@@ -7,7 +7,9 @@ use std::task::Poll;
 use std::time::Duration;
 
 use mokly_cli::cancellation::{Cancellation, ServeCancellation};
+use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
+use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_compare::comparison_steps::Step;
 use mokly_server::changes::{ChangeCancellation, ChangeToken};
 use tokio::sync::{mpsc, watch};
@@ -27,12 +29,12 @@ fn terminal() -> (
         TerminalMock::stdout
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, text| {
-                output.send(("out", text.into())).unwrap();
+                output.send(("out", text.to_string())).unwrap();
             })),
         TerminalMock::stderr
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, text| {
-                send.send(("err", text.into())).unwrap();
+                send.send(("err", text.to_string())).unwrap();
             })),
     ));
     (Arc::new(terminal), receive)
@@ -51,12 +53,25 @@ async fn ticks_erase_events_and_old_leases_cannot_clear_a_replacement() {
         style.clone(),
         terminal,
         Arc::new(ServeCancellation::default()),
+        Arc::new(Redactor::default()),
         true,
     ));
-    let first = progress.begin("Comparing with base", Arc::new(ChangeToken::default()));
+    let first = progress.begin(
+        Message::from(fixed!("Comparing with base")),
+        Arc::new(ChangeToken::default()),
+    );
     assert_eq!(
         lines.recv().await.unwrap(),
-        ("out", frame(&style, "Comparing with base", 0))
+        (
+            "out",
+            frame(
+                &style,
+                Message::from(fixed!("Comparing with base")),
+                0,
+                &Redactor::default()
+            )
+            .to_string()
+        )
     );
     let (stop, stopped) = watch::channel(false);
     let mut animate = progress.animate(stopped);
@@ -68,17 +83,32 @@ async fn ticks_erase_events_and_old_leases_cannot_clear_a_replacement() {
     poll_pending(animate.as_mut()).await;
     assert_eq!(
         lines.recv().await.unwrap(),
-        ("out", frame(&style, "Comparing with base", 1))
+        (
+            "out",
+            frame(
+                &style,
+                Message::from(fixed!("Comparing with base")),
+                1,
+                &Redactor::default()
+            )
+            .to_string()
+        )
     );
-    progress.stderr("diagnostic\n");
+    progress.stderr(&SafeText::from(fixed!("diagnostic\n")));
     assert_eq!(lines.recv().await.unwrap(), ("out", "\r\x1b[2K".into()));
     assert_eq!(lines.recv().await.unwrap(), ("err", "diagnostic\n".into()));
     let cancel: Arc<dyn ChangeCancellation> = Arc::new(ChangeToken::default());
-    let second = progress.begin("Comparing with next", cancel.clone());
+    let second = progress.begin(Message::from(fixed!("Comparing with next")), cancel.clone());
     assert_eq!(lines.recv().await.unwrap().1, "\r\x1b[2K");
     assert_eq!(
         lines.recv().await.unwrap().1,
-        frame(&style, "Comparing with next", 0)
+        frame(
+            &style,
+            Message::from(fixed!("Comparing with next")),
+            0,
+            &Redactor::default()
+        )
+        .to_string()
     );
     first.finish();
     assert!(lines.try_recv().is_err());
@@ -106,22 +136,26 @@ async fn pipes_keep_start_lines_plain_mode_is_silent_and_cancellation_suppresses
             },
             terminal,
             cancellation.clone(),
+            Arc::new(Redactor::default()),
             false,
         );
         let token: Arc<dyn ChangeCancellation> = Arc::new(ChangeToken::default());
-        let phase = progress.begin("Comparing with base", token.clone());
+        let phase = progress.begin(Message::from(fixed!("Comparing with base")), token.clone());
         if mode == Mode::Rich {
             assert_eq!(lines.recv().await.unwrap().1, "  Comparing with base…\n");
         }
         progress.step(&token, Step::Installing);
         assert!(lines.try_recv().is_err());
-        progress.stdout("ready\n");
-        progress.stderr("warning\n");
+        progress.stdout(&SafeText::from(fixed!("ready\n")));
+        progress.stderr(&SafeText::from(fixed!("warning\n")));
         assert_eq!(lines.recv().await.unwrap(), ("out", "ready\n".into()));
         assert_eq!(lines.recv().await.unwrap(), ("err", "warning\n".into()));
         phase.finish();
         cancellation.interrupt();
-        let _cancelled = progress.begin("Must stay silent", Arc::new(ChangeToken::default()));
+        let _cancelled = progress.begin(
+            Message::from(fixed!("Must stay silent")),
+            Arc::new(ChangeToken::default()),
+        );
         assert!(lines.try_recv().is_err());
     }
 }
@@ -133,7 +167,7 @@ async fn steps_relabel_only_the_live_phase_that_their_comparison_began() {
         TerminalMock::stdout
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, text| {
-                send.send(text.to_owned()).unwrap();
+                send.send(text.to_string()).unwrap();
             })),
     ));
     let progress = Arc::new(ServeProgress::new(
@@ -145,11 +179,12 @@ async fn steps_relabel_only_the_live_phase_that_their_comparison_began() {
         },
         terminal,
         Arc::new(ServeCancellation::default()),
+        Arc::new(Redactor::default()),
         true,
     ));
     let first: Arc<dyn ChangeCancellation> = Arc::new(ChangeToken::default());
     let other: Arc<dyn ChangeCancellation> = Arc::new(ChangeToken::default());
-    let _first = progress.begin("Comparing with base", first.clone());
+    let _first = progress.begin(Message::from(fixed!("Comparing with base")), first.clone());
     assert_eq!(
         lines.recv().await.unwrap(),
         "\r\x1b[2K  | Comparing with base"
@@ -170,7 +205,7 @@ async fn steps_relabel_only_the_live_phase_that_their_comparison_began() {
         lines.recv().await.unwrap(),
         "\r\x1b[2K  / Comparing with base · installing base dependencies"
     );
-    let _next = progress.begin("Comparing with next", other.clone());
+    let _next = progress.begin(Message::from(fixed!("Comparing with next")), other.clone());
     assert_eq!(lines.recv().await.unwrap(), "\r\x1b[2K");
     assert_eq!(
         lines.recv().await.unwrap(),

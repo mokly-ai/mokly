@@ -263,6 +263,20 @@
     the same class and fix, text errors in other follow-up items. The last
     one also edits `related-docs-viewer-compatibility.md`, which option B
     here edits. One branch can fix them all. None waits for another.
+  - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
+    the same class and fix, for the pointers that three branches moved in
+    other items. One branch can fix both, and neither item waits for the
+    other.
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
+    a rule for code pointers. Its option B puts a symbol beside each code
+    pointer, and its option D proposes code pointers with no line. So the
+    **Left out** and the **Wider fix** here are no longer true.
+    `follow-up-text-errors-2026-12-03.md` corrects them. Neither item waits
+    for the other.
+  - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
+    the same class. Its option B corrects the **Left out** and the **Wider
+    fix** here on a rule for code pointers. Neither item waits for the
+    other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.

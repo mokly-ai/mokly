@@ -128,6 +128,11 @@
     a `stories` variant and a `framework` variant. C here adds a message
     from the worker to its parent. The two changes do not conflict. Do both in one
     branch when both are open.
+  - `plans/follow-ups/one-shot-esbuild-services-outside-compile.md`: a weak
+    link, the same `runMain` worker and Storybook's TypeScript loader. Its
+    option B checks whether the esbuild service of that loader ends with the
+    worker. C here changes what the worker returns. The two fixes share no
+    code.
 - **Recommendation:** C. It keeps the load inputs on every outcome, also a
   worker exit, with one change in the parent.
 - **Action:** fix after merge, apply C, because the defect needs a rare

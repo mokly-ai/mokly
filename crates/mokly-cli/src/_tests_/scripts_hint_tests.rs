@@ -92,7 +92,7 @@ fn rich_changes_status_keeps_the_failure_reason_without_the_scripts_recovery() {
         Mode::Rich,
     );
     assert_eq!(
-        reason,
+        Redactor::default().redact(&reason),
         "base aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: render failed"
     );
     assert_eq!(

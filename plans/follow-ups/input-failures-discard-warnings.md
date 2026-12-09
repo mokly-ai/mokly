@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-26, from finding 163 of round 2 of the review of branch `calummoore/mokly-source-package-override-jkum`.
-- **Location:** `CatalogueBuild::settle_changes` at `crates/mokly-cli/src/build_changes.rs:100`, its caller `CatalogueBuild::compare_head` at `crates/mokly-cli/src/build_changes.rs:24`, `Changes::select_base` at `crates/mokly-compare/src/base_for_build.rs:117`, `warning_records` at `crates/mokly-cli/src/build_output.rs:85`, `PreparedHead::error` at `crates/mokly-cli/src/build_prepare.rs:146`, `ProtectedStage::protect` at `crates/mokly-cli/src/static_build.rs:241`, and the input capture at `crates/mokly-cli/src/build_prepare.rs:75`.
+- **Location:** `CatalogueBuild::settle_changes` at `crates/mokly-cli/src/build_changes.rs:100`, its caller `CatalogueBuild::compare_head` at `crates/mokly-cli/src/build_changes.rs:24`, `Changes::select_base` at `crates/mokly-compare/src/base_for_build.rs:117`, `warning_records` at `crates/mokly-cli/src/build_output.rs:99`, `PreparedHead::error` at `crates/mokly-cli/src/build_prepare.rs:146`, `ProtectedStage::protect` at `crates/mokly-cli/src/static_build.rs:247`, and the input capture at `crates/mokly-cli/src/build_prepare.rs:75`.
 - **Reason:** The recommended option changes the failure path of every build phase, and the build already stops safely, so the fix can wait.
 
 - **Source:** Review.
@@ -19,11 +19,11 @@
   - When base preparation reports a changed input, `settle_changes` returns `BuildError::Static` at `build_changes.rs:121`. When the input check on the failure path fails, it returns `BuildError::Static` at line 128. A failed stage write of the view pass returns `BuildError::Static` at line 113 in the same way. That error holds only the input or stage failure, and the `?` at line 94 drops the list.
   - Other exits of `compare_head` drop the list too:
     - `PreparedHead::error`, at `crates/mokly-cli/src/build_prepare.rs:146-151`, and `capture_head` return `BuildError::Rendering` with the catalogue warnings of the head, but not the list. They end the build at `build_changes.rs:48`, `:73`, `:80`, and `:85`.
-    - Before the view pass, `ViewOutput::new` can fail at `build_changes.rs:61-63`. The private stage can also fail to open after `protect`, in `PassStage::open` at `crates/mokly-cli/src/static_build.rs:261-264`. Both return `BuildError::Static`, which keeps no warning.
+    - Before the view pass, `ViewOutput::new` can fail at `build_changes.rs:61-63`. The private stage can also fail to open after `protect`, in `PassStage::open` at `crates/mokly-cli/src/static_build.rs:267-270`. Both return `BuildError::Static`, which keeps no warning.
   - `warning_records` gives the warnings of a `Strict`, `Comparison`, `Catalogue`, or `Rendering` error, and nothing for another error.
   - `BuildError::Comparison` already keeps the list, at `build_changes.rs:132`. The test at `crates/mokly-cli/src/_tests_/changes_checkpoint_tests.rs:90` checks the changed-input error alone.
   - Three older exits on `origin/main` drop warnings in the same way:
-    - `ProtectedStage::protect` returns `BuildError::Static` when `transaction.protect` fails, at `static_build.rs:249`. A build with Changes calls it from `compare_head` before the view pass. A build without Changes calls it from `Builder::prepare` at line 190. `Builder::prepare` prints the render warnings only after that, at line 192, so all warnings are lost.
+    - `ProtectedStage::protect` returns `BuildError::Static` when `transaction.protect` fails, at `static_build.rs:255`. A build with Changes calls it from `compare_head` before the view pass. A build without Changes calls it from `Builder::prepare` at line 196. `Builder::prepare` prints the render warnings only after that, at line 198, so all warnings are lost.
     - `warning_records` does not read the `primary` error of `BuildError::Shutdown`, which a failed render shutdown adds.
     - `warning_records` does not read the `primary` error of `BuildError::Cleanup`, which a failed output cleanup adds.
   - Also on `origin/main`, outside the scope of the review, the input capture at `build_prepare.rs:75` returns `BuildError::Static` and drops the catalogue warnings in `prepared.warnings`.

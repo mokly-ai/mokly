@@ -26,7 +26,7 @@ fn server_failures_keep_the_prepared_warning_scope_and_failure_layout() {
     let terminal = Unimock::new(TerminalMock::stderr.next_call(matching!(_)).answers_arc(
         Arc::new({
             let captured = captured.clone();
-            move |_, text| *captured.lock().unwrap() = text.into()
+            move |_, text| *captured.lock().unwrap() = text.to_string()
         }),
     ));
     let reporter = ServeLines {
@@ -68,7 +68,7 @@ fn catalogue_failures_keep_plain_compatibility_and_rich_source_diagnostics() {
         let captured = Arc::new(Mutex::new(String::new()));
         let written = captured.clone();
         let terminal = Unimock::new(TerminalMock::stderr.next_call(matching!(_)).answers_arc(
-            Arc::new(move |_, text| *written.lock().unwrap() = text.into()),
+            Arc::new(move |_, text| *written.lock().unwrap() = text.to_string()),
         ));
         let reporter = ServeLines {
             rebuild: Some(mpsc::channel(1).0),

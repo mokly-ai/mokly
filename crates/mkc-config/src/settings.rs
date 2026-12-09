@@ -6,6 +6,7 @@ use std::result;
 use std::sync::Arc;
 
 use internal_error::InternalError;
+use mokly_model::host_origin::HostOrigin;
 use thiserror::Error;
 use url::Url;
 
@@ -206,6 +207,10 @@ impl ConfigProvider for EnvironmentConfig {
 }
 
 /// Validate an exact origin, allowing HTTP only on loopback when the deployment permits it.
+///
+/// The serialized origin must also pass the shared host origin rule, [`HostOrigin`]. The rule
+/// reads the serialized origin, not the raw value, so a trailing `/`, an empty port, and
+/// spaces or line breaks around the value stay valid.
 pub fn validate_origin(value: &str, http_loopback: bool, key: &'static str) -> Result<String> {
     let url = match Url::parse(value) {
         Ok(url) => url,
@@ -222,7 +227,11 @@ pub fn validate_origin(value: &str, http_loopback: bool, key: &'static str) -> R
     {
         return Err(Error::Invalid(key));
     }
-    Ok(url.origin().ascii_serialization())
+    let origin = url.origin().ascii_serialization();
+    match origin.parse::<HostOrigin>() {
+        Ok(_) => Ok(origin),
+        Err(_) => Err(Error::Invalid(key)),
+    }
 }
 
 #[cfg(test)]

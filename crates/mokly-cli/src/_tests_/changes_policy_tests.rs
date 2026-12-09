@@ -10,6 +10,12 @@ use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use crate::build::BuildChanges;
 use crate::changes_diagnostics;
 use crate::output::Mode;
+use crate::redaction::{Message, Redactor, SafeText};
+
+/// The text of a message, with no secret to hide.
+fn text(message: &Message) -> SafeText {
+    Redactor::default().redact(message)
+}
 
 #[test]
 fn every_runtime_category_has_an_explicit_historical_outcome() {
@@ -60,7 +66,7 @@ fn every_runtime_category_has_an_explicit_historical_outcome() {
                 changes_diagnostics::unavailable(&error, "fixture-base"),
             ) {
                 (None, None) => assert!(
-                    changes_diagnostics::failure_detail(&error, Mode::Plain)
+                    text(&changes_diagnostics::failure_detail(&error, Mode::Plain))
                         .ends_with("authored diagnostic")
                 ),
                 (
@@ -71,10 +77,10 @@ fn every_runtime_category_has_an_explicit_historical_outcome() {
                         ..
                     }),
                 ) => {
-                    assert_eq!(reason, expected);
-                    assert_eq!(diagnostics[0].message, "authored diagnostic");
+                    assert_eq!(reason.as_str(), expected);
+                    assert_eq!(text(&diagnostics[0].message), "authored diagnostic");
                     assert_eq!(
-                        diagnostics[0].code.presentation().0,
+                        diagnostics[0].code.presentation().0.as_str(),
                         if code == RuntimeCode::Configuration {
                             "config-invalid"
                         } else {
@@ -114,5 +120,5 @@ fn a_fatal_runtime_failure_takes_precedence_over_historical_validation() {
         }),
     };
     assert!(changes_diagnostics::unavailable(&error, "fixture-base").is_none());
-    assert!(changes_diagnostics::failure_detail(&error, Mode::Plain).contains("bad frame"));
+    assert!(text(&changes_diagnostics::failure_detail(&error, Mode::Plain)).contains("bad frame"));
 }

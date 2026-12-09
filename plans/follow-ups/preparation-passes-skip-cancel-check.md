@@ -21,7 +21,7 @@
   `docs/protocol/mokly-base-preparation.md:193-195`
   ([Cancellation](../../docs/protocol/mokly-base-preparation.md#cancellation):
   "While Serve prepares a base, the cancellation ..."), and
-  `docs/protocol/mokly-terminal-errors.md:68-69`.
+  `docs/protocol/mokly-terminal-errors.md:70-71`.
 - **Reason:** The extra work happens only in a cancelled preparation and
   gives no wrong output, and the fix costs the same after the merge.
 
@@ -51,7 +51,7 @@
     the next entry or stylesheet starts."
   - `CancellableWorkers` in `crates/mokly-cli/src/cancelled_work.rs` answers
     that read, at lines 183-185. `build` and `publish` give it the
-    cancellation of the command, at `crates/mokly-cli/src/render_runtime.rs:213`.
+    cancellation of the command, at `crates/mokly-cli/src/render_runtime.rs:210`.
     Serve gives it the lifetime of a base preparation, at
     `crates/mokly-cli/src/serve_eager_native.rs:166` and
     `crates/mokly-cli/src/serve_changes_native.rs:159`.
@@ -100,7 +100,7 @@
   - `build` and `publish` still report that error as a cancelled build.
     `pre_installation::settle` turns it into `BuildError::Interrupted`, at
     `crates/mokly-cli/src/pre_installation.rs:19-26`.
-    `crates/mokly-cli/src/build_output.rs:127` prints that error as
+    `crates/mokly-cli/src/build_output.rs:139-143` prints that error as
     `build cancelled`.
   - The next check comes in `planning::documents`, which `graph.rs:224`
     calls. So a cancelled preparation returns its error only after the loop
@@ -109,7 +109,7 @@
     ([Cancellation](../../docs/protocol/mokly-base-preparation.md#cancellation):
     "While Serve prepares a base, the cancellation ...") says: "While Serve
     prepares a base, the cancellation of its owner stops all of its base
-    work." `docs/protocol/mokly-terminal-errors.md:68-69` says: "The first
+    work." `docs/protocol/mokly-terminal-errors.md:70-71` says: "The first
     interrupt cancels source reads, graph preparation, and queued renders,
     then drains the sidecar pool." Neither rule gives a time limit. A step
     that already runs can finish.

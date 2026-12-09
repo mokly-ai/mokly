@@ -5,7 +5,7 @@ Status: The Mokly MCP server, the `mokly mcp` command, is not built yet. [Milest
 [`mokly connect`](./mokly-connect.md) links a checkout to a host, so that the
 host can run agent sessions in the checkout. This page gives the requirements
 and the decisions for the agent runner of the command.
-[Output](./mokly-connect.md#output) gives the `agent` line and the warning of
+[Output](./mokly-connect-output.md) gives the `agent` line and the warning of
 each failure on this page.
 
 ## Runner
@@ -53,12 +53,11 @@ it starts no runner. The link and serve keep working.
 
 ## Agent Programs
 
-The command finds `claude` on its `PATH` and gives its path to the runner. It
-searches only the absolute entries of `PATH`, for the reason that
-[Secrets](./mokly-connect.md#secrets) gives for each child process.
-The runner offers an agent program only at the version that the runner checks.
-The command offers no other agent program. It prints one line for each agent
-program, as [Output](./mokly-connect.md#output) says.
+The command finds `claude` by the
+[program lookup rule](./mokly-program-lookup.md) and gives its path to the
+runner. The runner offers an agent program only at the version that the
+runner checks. The command offers no other agent program. It prints one line
+for each agent program, as [Output](./mokly-connect-output.md#lines) says.
 
 ## Mokly MCP Server
 

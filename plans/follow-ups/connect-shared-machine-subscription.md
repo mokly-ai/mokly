@@ -49,6 +49,7 @@
   - `plans/follow-ups/connect-exchange-schema-copies-link-rules.md`: a weak link. Option C here changes the exchange request, whose OpenAPI schema that item keeps equal to the `mokly-link` parser.
   - `plans/follow-ups/connect-member-link.md`: a weak link, the same shared user account. Members who share one user account share one machine ID, so one `checkoutId` for each checkout. By a design call of 2026-12-07 there, the exchange of one such member replaces the link of another for the same checkout.
   - Cal's answer of 2026-12-08 to the deleted item `connect-exchange-checks-body-before-version.md`, option C, applied in PR #750: the same cause as the cost of option C here. Each host now reads `linkVersion` first and answers 426 to a body of a version that it does not accept, whatever its other fields. The rejected option A of that item forbade a new exchange field, so option C here stays open.
+  - `plans/follow-ups/connect-page-decisions-name-no-rejected-alternative.md`: a weak link, the same page. Option B here adds an option of the command to the section "Usage" of `docs/protocol/mokly-connect.md`, where that item edits the decision at `:41-42`. The page has room for both.
 - **Recommendation:** B. It keeps decision 15 D for personal machines, and the member, who knows who shares the machine, gives the one fact that no program can read.
 - **Action:** ask the user, because each option adds a rule of the command or the link that no requirement covers, A narrows decision 15 D of 2026-12-04, and no option is clearly best.
 

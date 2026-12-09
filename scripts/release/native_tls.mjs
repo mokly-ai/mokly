@@ -3,18 +3,31 @@ import assert from "node:assert/strict";
 
 import { runCommand } from "./command.mjs";
 import { GLIBC_FLOOR, MACOS_FLOOR } from "./native_build.mjs";
+import {
+  otoolLibraries,
+  platformSetWarnings,
+  readelfLibraries,
+} from "./native_libraries.mjs";
 
 export function assertNoCryptoLibrary(output) {
   if (/\b(?:lib(?:ssl|crypto|aws[-_]lc|boring)|openssl)[\w.-]*/i.test(output))
     throw new Error(`native binary links a crypto shared library:\n${output}`);
 }
 
+/**
+ * Returns the inspection text of a packed binary. Rejects a runtime above its
+ * floor, a dynamic MSVC runtime, a crypto library, and missing data. After
+ * these checks pass, sends `warn` one line for each shared library outside
+ * the platform set. Such a library never fails the release.
+ */
 export async function inspectNativeTls(
   binary,
   os = process.platform,
   execute = runCommand,
+  warn = (line) => process.stderr.write(`${line}\n`),
 ) {
   let output;
+  let imported;
   if (os === "linux") {
     const dynamic = await execute("readelf", ["-d", binary]);
     const versions = await execute("readelf", [
@@ -28,6 +41,7 @@ export async function inspectNativeTls(
       `native binary requires GLIBC_${highest}, above the ${GLIBC_FLOOR} floor`,
     );
     output = `Highest GLIBC version: ${highest}\n${dynamic.stdout}\n${versions.stdout}`;
+    imported = readelfLibraries(dynamic.stdout);
   } else if (os === "darwin") {
     const libraries = (await execute("otool", ["-L", binary])).stdout;
     const headers = (await execute("otool", ["-l", binary])).stdout;
@@ -37,6 +51,7 @@ export async function inspectNativeTls(
       `native binary requires macOS ${minimum}, above the ${MACOS_FLOOR} floor`,
     );
     output = `macOS minos: ${minimum}\n${libraries}\n${headers}`;
+    imported = otoolLibraries(libraries);
   } else if (os === "win32") {
     const { stdout } = await execute("powershell", [
       "-NoProfile",
@@ -58,8 +73,10 @@ export async function inspectNativeTls(
       `native binary must link the MSVC runtime statically: ${dlls.join(", ")}`,
     );
     output = `DLL imports: ${dlls.join(", ")}\n${inspected}`;
+    imported = dlls;
   } else throw new Error(`unsupported native inspection OS: ${os}`);
   assertNoCryptoLibrary(output);
+  for (const line of platformSetWarnings(os, imported)) warn(line);
   return output;
 }
 

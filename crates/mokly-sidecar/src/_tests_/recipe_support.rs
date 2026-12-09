@@ -231,6 +231,7 @@ impl Fixture {
                 plan: None,
                 params: settings(entry, id),
                 capture: Some(capture),
+                end_service: false,
             }))
             .unwrap()
         else {
