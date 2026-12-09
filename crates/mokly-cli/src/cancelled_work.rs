@@ -15,6 +15,7 @@ use mokly_graph::error::{GraphError, Result};
 use mokly_graph::workers::{
     ArtifactWorker, ComparisonTask, DocumentWorker, RenderWorkers, StylesheetWorker, ValidatedView,
 };
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use mokly_source_interface::error::SourceError;
 use mokly_source_interface::read_evidence::ReadBaseline;
@@ -141,7 +142,7 @@ fn check(cancellation: &dyn Cancellation) -> Result<()> {
         Err(GraphError::Runtime {
             source: RuntimeDiagnostic {
                 code: RuntimeCode::Cancelled,
-                message: BUILD_CANCELLED.as_str().to_owned(),
+                message: MessageText::from(BUILD_CANCELLED),
             },
         })
     } else {

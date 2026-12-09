@@ -301,12 +301,12 @@ Depends on: 3
 
 Depends on: 4
 
-- [ ] Make `RuntimeDiagnostic.message` and the props and schema
+- [x] Make `RuntimeDiagnostic.message` and the props and schema
       `Diagnostic.message` a `MessageText`, and move each producer. Add
       `ModelError::text`.
-- [ ] Move the CLI readers in `render_errors.rs` and
+- [x] Move the CLI readers in `render_errors.rs` and
       `changes_diagnostics.rs`.
-- [ ] Add the short-secret test of a runtime diagnostic.
+- [x] Add the short-secret test of a runtime diagnostic.
 
 ## Milestone 6: Stylesheet and HTML errors
 

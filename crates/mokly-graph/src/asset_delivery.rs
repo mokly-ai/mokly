@@ -4,6 +4,8 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use mokly_source_interface::error::SourceError;
 use mokly_source_interface::stream::SourceStream;
@@ -86,7 +88,7 @@ fn source<T>(result: mokly_source_interface::error::Result<T>) -> Result<T> {
         Err(SourceError::Cancelled { .. }) => Err(GraphError::Runtime {
             source: RuntimeDiagnostic {
                 code: RuntimeCode::Cancelled,
-                message: "build cancelled".into(),
+                message: MessageText::from(fixed!("build cancelled")),
             },
         }),
         Err(source) => Err(InternalError::Provider {

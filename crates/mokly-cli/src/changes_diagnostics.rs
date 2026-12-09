@@ -188,7 +188,7 @@ pub(crate) fn failure_detail(error: &Error, mode: Mode) -> Message {
         Error::SourceFailure { source } => failure_detail(source, mode),
         Error::Catalogue {
             source: CatalogueError::Runtime { source },
-        } => Message::new().input(&source.message),
+        } => Message::new().text(&source.message),
         Error::Graph { source } => graph_detail(source),
         Error::Cancelled => Message::from(BUILD_CANCELLED),
         _ => Message::new().input(error),

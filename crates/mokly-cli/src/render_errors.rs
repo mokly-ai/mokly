@@ -3,7 +3,9 @@
 //!
 //! Each diagnostic is a [`Message`]: Mokly's own words are fixed, line and
 //! column numbers and the diagnostic codes of other Mokly crates are
-//! computed, and the other text of other crates is input.
+//! computed, the message of a catalogue issue, a runtime diagnostic, or a
+//! schema or props diagnostic keeps its fixed and input parts, and the other
+//! text of other crates is input.
 
 use std::collections::BTreeSet;
 
@@ -34,7 +36,7 @@ pub(crate) fn runtime(source: &RuntimeDiagnostic) -> Diagnostic {
         } else {
             codes::Code::BuildInvalid
         },
-        message: Message::new().input(&source.message),
+        message: Message::new().text(&source.message),
     }
 }
 
@@ -160,7 +162,7 @@ fn presentation(error: &GraphError) -> Message {
         GraphError::Invalid { message, .. } | GraphError::ResourceUnavailable { message, .. } => {
             Message::new().input(message)
         }
-        GraphError::Runtime { source } => Message::new().input(&source.message),
+        GraphError::Runtime { source } => Message::new().text(&source.message),
         GraphError::Html { source } => html(source),
         GraphError::Css { source } => css(source),
         GraphError::InputsChanged { path } => Message::new()
@@ -173,7 +175,7 @@ fn presentation(error: &GraphError) -> Message {
 fn html(error: &HtmlError) -> Message {
     match error {
         HtmlError::Attempt { source, .. } => html(source),
-        HtmlError::Runtime { source } => Message::new().input(&source.message),
+        HtmlError::Runtime { source } => Message::new().text(&source.message),
         HtmlError::Route { source, .. } | HtmlError::Located { source, .. }
             if source.runtime_diagnostic().is_some() =>
         {
@@ -226,9 +228,9 @@ fn html(error: &HtmlError) -> Message {
                     .fixed(fixed!(" at "))
                     .input(format!("{:?}", diagnostic.path))
                     .fixed(fixed!(": "))
-                    .input(&diagnostic.message)
+                    .text(&diagnostic.message)
             }
-            ModelError::Internal(source) => Message::new().input(source),
+            ModelError::Internal(source) => Message::new().text(&source.text()),
         },
         HtmlError::FragmentUnavailable { handle } => Message::new()
             .fixed(fixed!("JavaScript rendering is unavailable for "))
@@ -240,7 +242,7 @@ fn html(error: &HtmlError) -> Message {
 fn css(error: &CssError) -> Message {
     match error {
         CssError::Internal(source) => Message::new().input(source),
-        CssError::Runtime { source } => Message::new().input(&source.message),
+        CssError::Runtime { source } => Message::new().text(&source.message),
         CssError::Asset { message, .. } | CssError::Transform { message, .. } => {
             Message::new().input(message)
         }

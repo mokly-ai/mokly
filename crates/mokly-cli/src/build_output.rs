@@ -258,3 +258,7 @@ mod static_failure_tests;
 #[cfg(test)]
 #[path = "_tests_/catalogue_failure_tests.rs"]
 mod catalogue_failure_tests;
+
+#[cfg(test)]
+#[path = "_tests_/render_failure_tests.rs"]
+mod render_failure_tests;

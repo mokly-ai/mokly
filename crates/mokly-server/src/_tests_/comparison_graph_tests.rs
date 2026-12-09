@@ -12,7 +12,9 @@ use mokly_graph::error::{GraphError, InternalError};
 use mokly_graph::types::{
     ComparisonDocument, RenderGeneration, RenderGenerationMock, RenderSummary,
 };
+use mokly_model::fixed;
 use mokly_model::material::digest;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use unimock::{MockFn, Unimock, matching};
 
@@ -33,7 +35,7 @@ fn frozen_resources_preserve_the_generation_cancellation_error() {
             .returns(Err(GraphError::Runtime {
                 source: RuntimeDiagnostic {
                     code: RuntimeCode::Cancelled,
-                    message: "cancelled generation".into(),
+                    message: MessageText::from(fixed!("cancelled generation")),
                 },
             })),
     )));

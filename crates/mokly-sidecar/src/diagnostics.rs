@@ -1,5 +1,9 @@
 //! Source-attributed authoring diagnostics returned by describe.
 
+use std::fmt::{self, Display, Formatter};
+
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use ts_rs::TS;
@@ -9,53 +13,68 @@ use ts_rs::TS;
 #[serde(rename_all = "kebab-case")]
 pub enum DefinitionCode {
     /// One definition has two exporting modules.
-    #[error("duplicate-export")]
     DuplicateExport,
     /// An entry module exports no definition.
-    #[error("empty-module")]
     EmptyModule,
     /// An export contains an array instead of one definition.
-    #[error("array-export")]
     ArrayExport,
     /// A referenced definition has no exported entry.
-    #[error("unknown-link-definition")]
     UnknownLinkDefinition,
     /// An export has no definition brand.
-    #[error("invalid-definition")]
     InvalidDefinition,
     /// A move names the entry's own path.
-    #[error("invalid-moved-from")]
     InvalidMovedFrom,
     /// A move names another current entry.
-    #[error("moved-from-current")]
     MovedFromCurrent,
     /// A previous path has two claimants.
-    #[error("duplicate-moved-from")]
     DuplicateMovedFrom,
     /// An input declares an unknown field.
-    #[error("invalid-field")]
     InvalidField,
     /// A variant declares invalid variant metadata.
-    #[error("invalid-variants")]
     InvalidVariants,
     /// A folder definition is invalid.
-    #[error("invalid-folder")]
     InvalidFolder,
     /// A component schema fails the Rust profile validator.
-    #[error("component-schema")]
     ComponentSchema,
     /// A component supplies invalid data props.
-    #[error("component-props")]
     ComponentProps,
     /// A component element declaration is invalid.
-    #[error("component-element")]
     ComponentElement,
     /// A component control declaration is invalid.
-    #[error("component-controls")]
     ComponentControls,
     /// A component slot declaration is invalid.
-    #[error("component-slots")]
     ComponentSlots,
+}
+
+impl DefinitionCode {
+    /// The exact kebab-case diagnostic name, as fixed text of a message.
+    pub(crate) fn as_fixed(self) -> Fixed {
+        match self {
+            Self::DuplicateExport => fixed!("duplicate-export"),
+            Self::EmptyModule => fixed!("empty-module"),
+            Self::ArrayExport => fixed!("array-export"),
+            Self::UnknownLinkDefinition => fixed!("unknown-link-definition"),
+            Self::InvalidDefinition => fixed!("invalid-definition"),
+            Self::InvalidMovedFrom => fixed!("invalid-moved-from"),
+            Self::MovedFromCurrent => fixed!("moved-from-current"),
+            Self::DuplicateMovedFrom => fixed!("duplicate-moved-from"),
+            Self::InvalidField => fixed!("invalid-field"),
+            Self::InvalidVariants => fixed!("invalid-variants"),
+            Self::InvalidFolder => fixed!("invalid-folder"),
+            Self::ComponentSchema => fixed!("component-schema"),
+            Self::ComponentProps => fixed!("component-props"),
+            Self::ComponentElement => fixed!("component-element"),
+            Self::ComponentControls => fixed!("component-controls"),
+            Self::ComponentSlots => fixed!("component-slots"),
+        }
+    }
+}
+
+/// Writes [`DefinitionCode::as_fixed`].
+impl Display for DefinitionCode {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        formatter.write_str(self.as_fixed().as_str())
+    }
 }
 
 /// One failure attributed to its module and optional export.

@@ -8,6 +8,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use mokly_catalogue::diagnostic::Warning;
 use mokly_css::types::{Bundle, StylesheetRoot};
 use mokly_html::links::Reference;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use rayon::prelude::*;
 
@@ -272,7 +274,7 @@ pub(crate) fn check_cancelled(workers: &dyn RenderWorkers) -> Result<()> {
         Err(GraphError::Runtime {
             source: RuntimeDiagnostic {
                 code: RuntimeCode::Cancelled,
-                message: "build cancelled".into(),
+                message: MessageText::from(fixed!("build cancelled")),
             },
         })
     } else {

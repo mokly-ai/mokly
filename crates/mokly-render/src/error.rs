@@ -1,6 +1,8 @@
 //! Typed adapter failures preserve their subsystem sources.
 
 use mokly_css::error::CssError;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_sidecar::error::Error;
 use mokly_source_interface::error::SourceError;
 use thiserror::Error;
@@ -70,7 +72,10 @@ pub enum RenderError {
         source: CssError,
     },
     /// Invalid PostCSS dependency report.
-    #[error("[mokly-render/build-invalid] {}", .reason.message(.plugin, .stylesheet, .path))]
+    #[error(
+        "[mokly-render/build-invalid] {}",
+        .reason.message(.plugin, .stylesheet, .path).joined()
+    )]
     Dependency {
         /// Stylesheet whose transform reported the dependency.
         stylesheet: String,
@@ -124,17 +129,29 @@ pub enum InternalError {
 }
 
 impl DependencyFailure {
-    pub(crate) fn message(&self, plugin: &str, stylesheet: &str, path: &str) -> String {
+    /// The catalogued sentence of the failure: Mokly's words are fixed, and the
+    /// plugin, the stylesheet, and the path are input.
+    pub(crate) fn message(&self, plugin: &str, stylesheet: &str, path: &str) -> MessageText {
+        let start = MessageText::from(fixed!("PostCSS plugin ")).input(plugin);
         match self {
-            Self::File => format!(
-                "PostCSS plugin {plugin} reported a missing dependency for {stylesheet}: {path}; make it a regular file or correct the plugin"
-            ),
-            Self::Directory => format!(
-                "PostCSS plugin {plugin} reported a missing directory dependency for {stylesheet}: {path}; create the directory or correct the plugin"
-            ),
-            Self::Glob => format!(
-                "PostCSS plugin {plugin} reported an invalid dependency for {stylesheet}; report a file or directory path and optional glob"
-            ),
+            Self::File => start
+                .fixed(fixed!(" reported a missing dependency for "))
+                .input(stylesheet)
+                .fixed(fixed!(": "))
+                .input(path)
+                .fixed(fixed!("; make it a regular file or correct the plugin")),
+            Self::Directory => start
+                .fixed(fixed!(" reported a missing directory dependency for "))
+                .input(stylesheet)
+                .fixed(fixed!(": "))
+                .input(path)
+                .fixed(fixed!("; create the directory or correct the plugin")),
+            Self::Glob => start
+                .fixed(fixed!(" reported an invalid dependency for "))
+                .input(stylesheet)
+                .fixed(fixed!(
+                    "; report a file or directory path and optional glob"
+                )),
         }
     }
 }

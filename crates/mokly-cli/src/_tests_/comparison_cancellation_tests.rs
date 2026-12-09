@@ -11,6 +11,8 @@ use mokly_graph::types::ComparisonDocument;
 use mokly_graph::workers::{
     ComparisonTaskMock, ComparisonWorker, ComparisonWorkerMock, RenderWorkers, RenderWorkersMock,
 };
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use unimock::{MockFn, Unimock, matching};
 
@@ -69,7 +71,7 @@ fn capture_tasks_forward_capacity_and_keep_task_owned_cancellation_errors() {
                     Err(GraphError::Runtime {
                         source: RuntimeDiagnostic {
                             code: RuntimeCode::Cancelled,
-                            message: "build cancelled".into(),
+                            message: MessageText::from(fixed!("build cancelled")),
                         },
                     })
                 } else {

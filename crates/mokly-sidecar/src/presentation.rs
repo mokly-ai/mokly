@@ -1,5 +1,11 @@
 //! Preserve runtime categories without exposing nested library error prefixes.
+//!
+//! Each diagnostic gives Mokly's words as fixed parts and each value, such as a
+//! version, a deadline, the text of the sidecar's JavaScript side, or the
+//! PostCSS phase summary, as input parts.
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 
 use crate::error::{Error, FailureKind, RemoteCode, RequestCode};
@@ -9,42 +15,58 @@ impl Error {
     pub fn diagnostic(&self) -> Option<RuntimeDiagnostic> {
         let (code, message) = match self {
             Self::Postcss { source } => return Some(source.diagnostic()),
-            Self::Unavailable { part } => {
-                (RuntimeCode::Unavailable, format!("{part} is unavailable"))
-            }
+            Self::Unavailable { part } => (
+                RuntimeCode::Unavailable,
+                MessageText::new()
+                    .input(part)
+                    .fixed(fixed!(" is unavailable")),
+            ),
             Self::Version { expected, actual } => (
                 RuntimeCode::Version,
-                format!("expected {expected}, received {actual}"),
+                MessageText::from(fixed!("expected "))
+                    .input(expected)
+                    .fixed(fixed!(", received "))
+                    .input(actual),
             ),
-            Self::Protocol(source) => (RuntimeCode::Protocol, source.to_string()),
-            Self::Cancelled => (RuntimeCode::Cancelled, "build cancelled".into()),
+            Self::Protocol(source) => (RuntimeCode::Protocol, MessageText::new().input(source)),
+            Self::Cancelled => (
+                RuntimeCode::Cancelled,
+                MessageText::from(fixed!("build cancelled")),
+            ),
             Self::Crashed => (
                 RuntimeCode::Render,
-                "sidecar exited during a request".into(),
+                MessageText::from(fixed!("sidecar exited during a request")),
             ),
             Self::RequestTimeout {
                 call,
                 deadline_ms,
                 phase,
-            } => (
-                RuntimeCode::Timeout,
-                format!(
-                    "{call} exceeded {deadline_ms}ms{}",
-                    phase
-                        .as_deref()
-                        .map_or_else(String::new, |phase| format!("; {phase}"))
-                ),
-            ),
+            } => {
+                let message = call
+                    .text()
+                    .fixed(fixed!(" exceeded "))
+                    .input(deadline_ms)
+                    .fixed(fixed!("ms"));
+                (
+                    RuntimeCode::Timeout,
+                    match phase {
+                        Some(phase) => message.fixed(fixed!("; ")).input(phase),
+                        None => message,
+                    },
+                )
+            }
             Self::Timeout { deadline_ms, .. } => (
                 RuntimeCode::Timeout,
-                format!("request exceeded {deadline_ms}ms"),
+                MessageText::from(fixed!("request exceeded "))
+                    .input(deadline_ms)
+                    .fixed(fixed!("ms")),
             ),
             Self::RequestCrashed { kind, call } => (
                 match kind {
                     FailureKind::Bundle => RuntimeCode::Bundle,
                     FailureKind::Render => RuntimeCode::Render,
                 },
-                format!("sidecar exited twice during {call}"),
+                MessageText::from(fixed!("sidecar exited twice during ")).append(call.text()),
             ),
             Self::Remote { code, message } => (
                 match code {
@@ -55,8 +77,11 @@ impl Error {
                     RemoteCode::Definition(_) => RuntimeCode::Build,
                 },
                 match code {
-                    RemoteCode::Definition(code) => format!("[mokly/{code}] {message}"),
-                    _ => message.clone(),
+                    RemoteCode::Definition(code) => MessageText::from(fixed!("[mokly/"))
+                        .fixed(code.as_fixed())
+                        .fixed(fixed!("] "))
+                        .input(message),
+                    _ => MessageText::new().input(message),
                 },
             ),
             Self::HeadReturnDisabled { .. } | Self::Internal(_) => return None,

@@ -55,12 +55,12 @@ pub enum InternalError {
 impl CatalogueError {
     /// The text of the error, as `Display` writes it: the crate tag and
     /// Mokly's words are fixed, and each value is input. The searched
-    /// directories, the runtime diagnostic, and the provider failure are
-    /// input. A configuration issue keeps its own parts.
+    /// directories and the provider failure are input. A configuration issue
+    /// and a runtime diagnostic keep their own parts.
     pub fn text(&self) -> MessageText {
         match self {
             Self::Runtime { source } => {
-                MessageText::from(fixed!("[mokly-catalogue/runtime] ")).input(source)
+                MessageText::from(fixed!("[mokly-catalogue/runtime] ")).append(source.text())
             }
             Self::ConfigMissing { searched } => {
                 MessageText::from(fixed!("[mokly-catalogue/config-missing] "))

@@ -118,7 +118,7 @@ fn a_failed_story_rejects_live_props_with_a_render_failure() {
             });
         assert_eq!(
             failure,
-            Some((RuntimeCode::Render, WARNING.into())),
+            Some((RuntimeCode::Render, MessageText::new().input(WARNING))),
             "open={open}"
         );
     }

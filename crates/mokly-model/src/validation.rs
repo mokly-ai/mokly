@@ -8,6 +8,7 @@ use crate::data::DataValue;
 use crate::diagnostic::Context;
 use crate::error::{ModelError, Result};
 use crate::limits;
+use crate::message_text::MessageText;
 use crate::profile;
 use crate::prop_schema::PropSchema;
 
@@ -37,9 +38,12 @@ pub fn accepts(schema: &PropSchema, value: &DataValue) -> bool {
 impl PropValidator {
     /// Validate a schema against the profile and the draft 2020-12 metaschema.
     pub fn compile(value: &Value, context: &Context) -> Result<Self> {
-        if let Err((path, message)) = limits::check(value, false) {
-            let message = message.to_string();
-            return Err(ModelError::Schema(context.diagnostic(true, &path, message)));
+        if let Err((path, violation)) = limits::check(value, false) {
+            return Err(ModelError::Schema(context.diagnostic(
+                true,
+                &path,
+                violation.text(),
+            )));
         }
         if let Err((path, message)) = profile::check(value, "", true) {
             return Err(ModelError::Schema(context.diagnostic(true, &path, message)));
@@ -50,7 +54,7 @@ impl PropValidator {
                 return Err(ModelError::Schema(context.diagnostic(
                     true,
                     error.instance_path().as_str(),
-                    error.to_string(),
+                    MessageText::new().input(&error),
                 )));
             }
         };
@@ -60,7 +64,7 @@ impl PropValidator {
                 return Err(ModelError::Schema(context.diagnostic(
                     true,
                     "",
-                    error.to_string(),
+                    MessageText::new().input(error),
                 )));
             }
         };
@@ -75,15 +79,18 @@ impl PropValidator {
     /// Check complete props without inserting defaults or coercing values.
     /// JSON decoding excludes executable values, cycles and non-finite numbers.
     pub fn validate(&self, props: &Value, context: &Context) -> Result<()> {
-        if let Err((path, message)) = limits::check(props, true) {
-            let message = message.to_string();
-            return Err(ModelError::Props(context.diagnostic(false, &path, message)));
+        if let Err((path, violation)) = limits::check(props, true) {
+            return Err(ModelError::Props(context.diagnostic(
+                false,
+                &path,
+                violation.text(),
+            )));
         }
         if let Err(error) = self.validator.validate(props) {
             return Err(ModelError::Props(context.diagnostic(
                 false,
                 &property_path(&error),
-                error.to_string(),
+                MessageText::new().input(&error),
             )));
         }
         Ok(())

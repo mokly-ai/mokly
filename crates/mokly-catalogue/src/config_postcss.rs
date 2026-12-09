@@ -104,12 +104,13 @@ impl ResolvedConfig {
 
     /// The name in messages of the `postcss` setting that names a resolved PostCSS
     /// module: the setting of the first part, in configuration order, with that
-    /// module, such as `parts[1].postcss` in the parts shape.
-    pub fn postcss_setting(&self, module: &str) -> String {
+    /// module, such as `parts[1].postcss` in the parts shape. The words of the
+    /// setting are fixed, and the part index is input.
+    pub fn postcss_setting(&self, module: &str) -> MessageText {
         let part = (0..self.part_count())
             .find(|part| self.part_postcss(*part) == Some(module))
             .unwrap_or_default();
-        self.part_setting(part, fixed!("postcss")).joined()
+        self.part_setting(part, fixed!("postcss"))
     }
 }
 

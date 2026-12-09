@@ -101,11 +101,11 @@ fn from_model(
                     .fixed(fixed!("at "))
                     .input(format!("{:?}", diagnostic.path))
                     .fixed(fixed!(": "))
-                    .input(&diagnostic.message),
+                    .append(diagnostic.message),
             )
         }
         ModelError::Internal(error) => {
-            Issue::new(Code::HtmlFrontMatter, MessageText::new().input(error)).at(source.clone())
+            Issue::new(Code::HtmlFrontMatter, error.text()).at(source.clone())
         }
     }
 }

@@ -1,5 +1,7 @@
 //! Typed consumer PostCSS failures and their catalogued presentation.
 
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -67,51 +69,82 @@ impl PostcssFailure {
     /// Exact code and text from the imported stylesheet diagnostics catalogue, with
     /// `postcss` as the name of the setting that names the module.
     pub fn diagnostic(&self) -> RuntimeDiagnostic {
-        self.diagnostic_for("postcss")
+        self.diagnostic_for(&MessageText::from(fixed!("postcss")))
     }
 
     /// Exact code and text from the imported stylesheet diagnostics catalogue. The
     /// messages of a module that fails to load name `setting`, the setting that names
-    /// the module, such as `parts[1].postcss` in the parts shape.
-    pub fn diagnostic_for(&self, setting: &str) -> RuntimeDiagnostic {
+    /// the module, such as `parts[1].postcss` in the parts shape. Mokly's words are
+    /// fixed, the setting keeps its own parts, and each value from the sidecar reply,
+    /// such as a module, a plugin, an index, or the detail of the consumer's tools,
+    /// is input.
+    pub fn diagnostic_for(&self, setting: &MessageText) -> RuntimeDiagnostic {
         let code = if matches!(self, Self::Plugin { .. } | Self::Dependency { .. }) {
             RuntimeCode::Build
         } else {
             RuntimeCode::Configuration
         };
         let message = match self {
-            Self::Load { module, detail } => format!(
-                "could not load {setting} module {module}: {detail}; default-export an object with plugins"
-            ),
-            Self::Key { key } => format!(
-                "{setting} configuration has unsupported key: {key}; only plugins and map are supported"
-            ),
-            Self::Plugins => format!(
-                "{setting} plugins must be an array of plugin instances or an object mapping package names to option objects"
-            ),
-            Self::ArrayPlugin { index, detail } => format!(
-                "{setting} plugins[{index}] is not a PostCSS 8 plugin: {detail}; use a plugin instance, creator, function or object with a postcss factory"
-            ),
-            Self::Options { plugin } => {
-                format!("{setting} plugins[{plugin}] must be a plain option object")
-            }
+            Self::Load { module, detail } => MessageText::from(fixed!("could not load "))
+                .append(setting.clone())
+                .fixed(fixed!(" module "))
+                .input(module)
+                .fixed(fixed!(": "))
+                .input(detail)
+                .fixed(fixed!("; default-export an object with plugins")),
+            Self::Key { key } => setting
+                .clone()
+                .fixed(fixed!(" configuration has unsupported key: "))
+                .input(key)
+                .fixed(fixed!("; only plugins and map are supported")),
+            Self::Plugins => setting.clone().fixed(fixed!(
+                " plugins must be an array of plugin instances or an object mapping package names to option objects"
+            )),
+            Self::ArrayPlugin { index, detail } => setting
+                .clone()
+                .fixed(fixed!(" plugins["))
+                .input(index)
+                .fixed(fixed!("] is not a PostCSS 8 plugin: "))
+                .input(detail)
+                .fixed(fixed!(
+                    "; use a plugin instance, creator, function or object with a postcss factory"
+                )),
+            Self::Options { plugin } => setting
+                .clone()
+                .fixed(fixed!(" plugins["))
+                .input(plugin)
+                .fixed(fixed!("] must be a plain option object")),
             Self::Factory {
                 plugin,
                 module,
                 detail,
-            } => format!(
-                "could not load PostCSS plugin {plugin} from {module}: {detail}; install and configure it in the consumer repository"
-            ),
+            } => MessageText::from(fixed!("could not load PostCSS plugin "))
+                .input(plugin)
+                .fixed(fixed!(" from "))
+                .input(module)
+                .fixed(fixed!(": "))
+                .input(detail)
+                .fixed(fixed!(
+                    "; install and configure it in the consumer repository"
+                )),
             Self::Plugin {
                 plugin,
                 stylesheet,
                 detail,
-            } => format!(
-                "PostCSS plugin {plugin} failed for {stylesheet}: {detail}; fix the plugin configuration or stylesheet"
-            ),
-            Self::Dependency { plugin, stylesheet } => format!(
-                "PostCSS plugin {plugin} reported an invalid dependency for {stylesheet}; report a file or directory path and optional glob"
-            ),
+            } => MessageText::from(fixed!("PostCSS plugin "))
+                .input(plugin)
+                .fixed(fixed!(" failed for "))
+                .input(stylesheet)
+                .fixed(fixed!(": "))
+                .input(detail)
+                .fixed(fixed!("; fix the plugin configuration or stylesheet")),
+            Self::Dependency { plugin, stylesheet } => MessageText::from(fixed!("PostCSS plugin "))
+                .input(plugin)
+                .fixed(fixed!(" reported an invalid dependency for "))
+                .input(stylesheet)
+                .fixed(fixed!(
+                    "; report a file or directory path and optional glob"
+                )),
         };
         RuntimeDiagnostic { code, message }
     }
