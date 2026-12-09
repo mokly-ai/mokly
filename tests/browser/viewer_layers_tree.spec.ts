@@ -72,7 +72,7 @@ test("the embedded viewer keeps the reader's split while it stays mounted, and s
   await viewer.getByRole("tab", { name: "Browse", exact: true }).click();
   await inspect.click();
   await expect.poll(() => share(viewer)).toBe(kept);
-  expect(
-    await page.evaluate(() => localStorage.getItem("mokly:inspect-split:v1")),
-  ).toBeNull();
+  // A test starts with empty storage, and nothing of the host page writes
+  // to it, so any key here is one that the viewer stored.
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
 });
