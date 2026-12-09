@@ -1,5 +1,5 @@
-//! A current component variant's detail holds its own controls only when they differ from its
-//! parent's, and never the schema or the control order.
+//! A current component variant's detail holds its complete own controls only when they differ
+//! from its parent's, and never the schema or the control order.
 
 use serde_json::{Value, json};
 
@@ -9,6 +9,15 @@ use crate::catalogue::{
 };
 use crate::projection::{Publication, index, pending_details};
 use crate::public_metadata::ChangesStatus;
+
+/// The complete controls of one family member: the `label` control shows `label`, and the
+/// `count` control is the same for each member.
+fn controls(label: &str) -> Value {
+    json!({
+        "label": {"kind":"text","label":label},
+        "count": {"kind":"number","minimum":0,"step":1},
+    })
+}
 
 fn component(path: &str, variant_of: Option<&str>, label: &str) -> ModelEntry {
     ModelEntry {
@@ -35,12 +44,12 @@ fn component(path: &str, variant_of: Option<&str>, label: &str) -> ModelEntry {
             visual: VisualEntry {
                 color_schemes: vec![ColorScheme::Light],
                 prop_schema: serde_json::from_value(json!({"type":"object",
-                    "additionalProperties":false,"properties":{"label":{"type":"string"}}}))
+                    "additionalProperties":false,"properties":{"label":{"type":"string"},
+                    "count":{"type":"integer","minimum":0}}}))
                 .unwrap(),
-                props: serde_json::from_value(json!({"label":"Open"})).unwrap(),
-                controls: serde_json::from_value(json!({"label":{"kind":"text","label":label}}))
-                    .unwrap(),
-                control_order: vec!["label".into()],
+                props: serde_json::from_value(json!({"label":"Open","count":1})).unwrap(),
+                controls: serde_json::from_value(controls(label)).unwrap(),
+                control_order: vec!["label".into(), "count".into()],
             },
             element: None,
             slots: vec![],
@@ -52,7 +61,7 @@ fn component(path: &str, variant_of: Option<&str>, label: &str) -> ModelEntry {
 }
 
 #[test]
-fn a_component_variant_holds_its_own_controls_only_when_they_differ_from_its_parents() {
+fn a_component_variant_holds_its_complete_own_controls_only_when_they_differ_from_its_parents() {
     let model = CatalogueModel {
         entries: vec![
             component("card", None, "Label"),
@@ -85,12 +94,13 @@ fn a_component_variant_holds_its_own_controls_only_when_they_differ_from_its_par
             )
         })
         .collect();
-    let label = |label: &str| Some(json!({"label":{"kind":"text","label":label}}));
+    let parent = Some(controls("Label"));
+    let story = Some(controls("Story label"));
     assert_eq!(
         fields,
         [
-            ("card", true, label("Label"), Some(json!(["label"]))),
-            ("card/story", false, label("Story label"), None::<Value>),
+            ("card", true, parent, Some(json!(["label", "count"]))),
+            ("card/story", false, story, None::<Value>),
             ("card/plain", false, None, None),
         ]
     );
