@@ -10,6 +10,11 @@ use ring::rand::SecureRandom;
 pub(crate) struct SealingNonce([u8; NONCE_LEN]);
 
 impl SealingNonce {
+    #[cfg(test)]
+    pub(crate) fn from_test_bytes(bytes: [u8; NONCE_LEN]) -> Self {
+        Self(bytes)
+    }
+
     pub(crate) fn generate(random: &dyn SecureRandom) -> Result<Self, Error> {
         let mut nonce = [0; NONCE_LEN];
         if random.fill(&mut nonce).is_err() {

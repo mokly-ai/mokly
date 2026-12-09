@@ -225,6 +225,7 @@ The runner command queue stores sealed commands with an identity ID that gives
 the queue order. An insert whose command ID the record already has inserts
 nothing and returns `false`; its trigger notifies `mkc_runner_command` with the
 record ID after the commit.
+The pump can delete one refused command by sandbox and queue ID.
 
 Build persistence serializes claims and starts through an organization row
 lock. It counts every running build in a fresh statement and skips locked

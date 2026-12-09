@@ -18,6 +18,7 @@ use mkc_publications::build_worker::service::BuildWorker;
 use mkc_title_model::anthropic::{AnthropicFactory, TitleModelFactory};
 use tokio::net::TcpListener;
 
+use crate::agent_runners::RunnerWakes;
 use crate::billing_providers::{BillingProviderFactory, SystemBillingProviderFactory};
 use crate::branch_providers::{BranchProviderFactory, SystemBranchProviderFactory};
 use crate::build_providers::{BuildProviderFactory, SystemBuildProviderFactory};
@@ -108,6 +109,7 @@ pub(crate) struct ApiApplication {
     pub(crate) overage_verifier: Option<Arc<dyn OverageVerificationWorker>>,
     pub(crate) seat_worker: Option<Arc<dyn SeatReconciler>>,
     pub(crate) link_listener: Arc<dyn LinkListener>,
+    pub(crate) runner_wakes: Option<Arc<RunnerWakes>>,
     pub(crate) upload: Arc<dyn UploadHandler>,
     pub(crate) live: LiveComposition,
     pub(crate) model_gateway: Option<Arc<ModelGateway>>,

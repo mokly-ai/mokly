@@ -2914,6 +2914,7 @@ dependencies = [
  "ring",
  "rpc-error",
  "runner-protocol",
+ "runner-receiver",
  "runner-sidecar",
  "sandbox-e2b",
  "sandbox-interface",

@@ -17,11 +17,12 @@ use mkc_email_postmark::delivery::{LogMailer, PostmarkMailer};
 use mkc_email_postmark::transport::{PostmarkHttpFactory, TransportFactory};
 use mkc_publications::build_head::DatabaseBuildHeadRecorder;
 use mkc_publications::build_scheduler::DatabaseBuildScheduler;
-use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
+use mkc_store_pg::connection::{PgStoreFactory, PgStores, StoreFactory};
 use mkc_store_pg::runtime;
 use mokly_link::host::LinkHost;
 
 use crate::agent_logins;
+use crate::agent_runners::composition::from_key_ring;
 use crate::agent_sessions::pull_request::service::{AgentPullRequestService, AgentPullRequests};
 use crate::agent_sessions::service::AgentSessionsService;
 use crate::application::{ApiApplication, ConfiguredApplicationFactory};
@@ -54,7 +55,7 @@ impl ConfiguredApplicationFactory {
         let factory: &dyn StoreFactory = &PgStoreFactory {
             runtime: Arc::new(runtime::SystemRuntime),
         };
-        let store = factory.connect(&settings.database_url)?;
+        let PgStores { store, runners } = factory.connect_stores(&settings.database_url)?;
         let runtime = self.runtime.clone();
         let key_parts = mem::take(&mut settings.secret_keys)
             .into_iter()
@@ -63,6 +64,10 @@ impl ConfiguredApplicationFactory {
         let key_ring = KeyRing::new(key_parts.iter().cloned())
             .context("initialize stored secret keys")?
             .map(Arc::new);
+        let (runner_handler, runner_wakes) = key_ring.as_ref().map_or((None, None), |keys| {
+            let parts = from_key_ring(store.clone(), runners, keys.clone(), runtime.clone());
+            (Some(parts.handler), Some(parts.wakes))
+        });
         let mailer: Arc<dyn Mailer> = match &settings.mail {
             Mail::Log => Arc::new(LogMailer),
             Mail::Postmark {
@@ -201,7 +206,7 @@ impl ConfiguredApplicationFactory {
                 timings: Default::default(),
                 links_per_process: settings.connect.links_per_process,
             },
-            None,
+            runner_handler,
         ));
         let preview_seed = SystemSeedComposer.compose(
             auth.clone(),
@@ -261,6 +266,7 @@ impl ConfiguredApplicationFactory {
             overage_verifier: billing.overage_verifier,
             seat_worker: billing.seat_worker,
             link_listener,
+            runner_wakes,
             upload: publishing.upload,
             intervals: self.intervals,
             live: LiveComposition {

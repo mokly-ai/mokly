@@ -82,6 +82,9 @@ name no user reads.
 | agent_logins                | mkc-store-pg | agent login service and model gateway in mkc-api           |
 | agent_runner_states         | mkc-store-pg | `runner-receiver` of agent-runner, through `PgRunnerStore` |
 | agent_runner_receipts       | mkc-store-pg | `runner-receiver` of agent-runner, through `PgRunnerStore` |
+| agent_runner_commands       | mkc-store-pg | agent runners in mkc-api                                   |
+| agent_branch_sandboxes      | mkc-store-pg | agent session service in mkc-api, mkc-agent-sandboxes      |
+| agent_sandbox_intervals     | mkc-store-pg | mkc-agent-sandboxes                                        |
 | connect_codes               | mkc-store-pg | connect service in mkc-api                                 |
 | connect_links               | mkc-store-pg | connect service and link listener in mkc-api               |
 | connect_replicas            | mkc-store-pg | link listener in mkc-api                                   |
@@ -114,6 +117,15 @@ that its turn no longer keeps, so the revoke loop revokes it. A turn keeps at
 most one token that is not retired. A row stays until the revoke loop settles
 its token, and the loop then deletes the row. A row outlives its turn, also
 when a deletion of the turn's project or workspace removes the turn.
+
+Each runner state row names the sandbox record of its runner. A runner reads
+and writes only the rows of its own record, and its receipts go with its
+state row. Each `agent_runner_commands` row holds one command of a turn for
+the runner of a sandbox, sealed with the keys of agent logins and bound to
+its sandbox and its command ID. A sandbox holds at most one row for each
+command ID. The transaction that stores the first end of the turn deletes
+the turn's rows, and the end of the sandbox record deletes the record's
+rows.
 
 Each running model request of a turn on Mokly credits has at most one
 `agent_credit_holds` row, keyed by the gateway's ID of the request. The row

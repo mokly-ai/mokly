@@ -247,6 +247,8 @@ returns `false` and changes nothing. `waiting_agent_runner_commands` reads the
 `QueuedRunnerCommand` rows of a record in queue order. The queue holds only
 sealed bytes and never the text of a command. A command waits until the first
 end of its turn is stored or its record ends.
+`delete_waiting_agent_runner_command` removes one row by sandbox and queue ID
+when the receiver refuses the send because the turn already ended.
 
 The billing traits persist one customer, one current Checkout session and one
 subscription per organization. They retain confirmed seat and metered item
@@ -358,7 +360,7 @@ service.
 - [agent_sandboxes.rs](./src/agent_sandboxes.rs) — `AgentSandboxes`, the record queries of the API's transactions, with `BranchSandbox`, its state, setup, job and end values, `SandboxEndCause`, `NewBranchSandbox`, `SandboxResume`, `UnpausedSandbox`, `SandboxBinding` and `BranchSandboxFact`.
 - [agent_sandbox_jobs.rs](./src/agent_sandbox_jobs.rs) — `AgentSandboxJobs`, the worker's job claims, job writes, record end, `sandbox` events and pass reads, with `SandboxCandidate` and `SandboxRenewal`.
 - [agent_sandbox_intervals.rs](./src/agent_sandbox_intervals.rs) — `AgentSandboxIntervals` and `SandboxInterval`, the meter's due intervals, interval lock and charge mark.
-- [agent_runner_commands.rs](./src/agent_runner_commands.rs) — `AgentRunnerCommands`, the queue write and the queue-order read of the sealed runner commands of a sandbox record, with `NewRunnerCommand` and `QueuedRunnerCommand`.
+- [agent_runner_commands.rs](./src/agent_runner_commands.rs) — `AgentRunnerCommands`, the queue write, queue-order read and single-row delete, with `NewRunnerCommand` and `QueuedRunnerCommand`.
 - [scoped_tokens.rs](./src/scoped_tokens.rs) — `ScopedTokens`, the sealed scoped GitHub tokens of the turns: the running turn of a token digest, the keep write, and the retire, claim, `delete_scoped_token` and delay of the revoke loop, with `RunningTurn`, `KeptScopedToken`, `ScopedTokenWrite`, `ScopedTokenKeep` and `ClaimedScopedToken`.
 - [github_token.rs](./src/github_token.rs) — `GitHubTokens`, the members' sealed GitHub grants, their refusal marks and their rotation leases, with `StoredGitHubToken`, `GitHubTokenWrite` and `GitHubTokenRotation`.
 - [start_branch.rs](./src/start_branch.rs) — `StartBranches` and `StartBranch`, the Start from list of a project's linked repository and its ordering key.

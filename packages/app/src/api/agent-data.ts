@@ -68,12 +68,21 @@ function pullRequest(value: unknown): PullRequest | null | undefined {
     : undefined;
 }
 
+function sandboxLink(value: unknown): Sandbox["link"] | undefined {
+  if (value === null) return null;
+  if (!isFields(value)) return undefined;
+  const { id, online } = value;
+  return isText(id) && typeof online === "boolean" ? { id, online } : undefined;
+}
+
 function sandbox(value: unknown): Sandbox | undefined {
   if (!isFields(value)) return undefined;
   const { state, step } = value;
-  if (!isOneOf(sandboxStates, state)) return undefined;
-  if (step === null) return { state, step };
-  return isOneOf(steps, step) ? { state, step } : undefined;
+  const link = sandboxLink(value.link);
+  if (!isOneOf(sandboxStates, state) || link === undefined) return undefined;
+  return step === null || isOneOf(steps, step)
+    ? { state, step, link }
+    : undefined;
 }
 
 /** An agent branch read with only its own fields, or undefined when a value has another type. */

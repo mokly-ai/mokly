@@ -54,12 +54,18 @@ impl LiveComposition {
             None => Arc::new(PostgresRelay::start(database_url)),
         };
         let relay_ready = relay.readiness();
-        let hub = ReplicaHub::start(ReplicaId(Uuid::now_v7()), relay, self.event_kinds, capacity)
-            .context("start live hub")?;
+        let hub = ReplicaHub::start(
+            ReplicaId(Uuid::now_v7()),
+            relay.clone(),
+            self.event_kinds,
+            capacity,
+        )
+        .context("start live hub")?;
         Ok(Arc::new(LiveServer {
             access: self.access.clone(),
             clock: self.clock.clone(),
             hub: Arc::new(hub),
+            relay,
             relay_ready,
             stopping: CancellationToken::new(),
             sockets: TaskTracker::new(),
@@ -71,12 +77,17 @@ pub(crate) struct LiveServer {
     access: Arc<dyn SocketAccess>,
     clock: Arc<dyn LiveClock>,
     hub: Arc<dyn LiveHub>,
+    relay: Arc<dyn LiveRelay>,
     relay_ready: watch::Receiver<bool>,
     stopping: CancellationToken,
     sockets: TaskTracker,
 }
 
 impl LiveServer {
+    pub(crate) fn relay(&self) -> &dyn LiveRelay {
+        self.relay.as_ref()
+    }
+
     pub(crate) fn shutdown(&self) {
         self.hub.shutdown();
         self.stopping.cancel();

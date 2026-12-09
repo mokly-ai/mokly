@@ -53,4 +53,6 @@ pub trait AgentRunnerCommands {
     fn queue_agent_runner_command(&mut self, command: &NewRunnerCommand) -> Result<bool>;
     /// Read the waiting commands of a sandbox in queue order.
     fn waiting_agent_runner_commands(&mut self, sandbox: Uuid) -> Result<Vec<QueuedRunnerCommand>>;
+    /// Delete one waiting command of the sandbox. An absent row leaves the queue unchanged.
+    fn delete_waiting_agent_runner_command(&mut self, sandbox: Uuid, id: i64) -> Result<()>;
 }

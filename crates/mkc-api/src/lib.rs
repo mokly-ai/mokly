@@ -5,6 +5,7 @@
 mod action;
 mod agent_logins;
 mod agent_logins_dispatch;
+pub mod agent_runners;
 mod agent_session_error;
 mod agent_sessions;
 mod agent_sessions_dispatch;

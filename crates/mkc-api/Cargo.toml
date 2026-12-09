@@ -52,6 +52,7 @@ mkc-live-interface = { workspace = true, features = ["openapi"] }
 mkc-live-pg = { workspace = true }
 runner-sidecar.workspace = true
 runner-protocol.workspace = true
+runner-receiver.workspace = true
 internal-error.workspace = true
 axum = { version = "0.8.9", features = ["ws"] }
 tokio = { version = "1.53.1", features = ["macros", "rt-multi-thread", "net", "signal", "sync", "time"] }

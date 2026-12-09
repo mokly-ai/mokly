@@ -72,6 +72,17 @@ impl AgentRunnerCommands for PgQueries<'_> {
             .map(Into::into)
             .collect())
     }
+
+    fn delete_waiting_agent_runner_command(&mut self, sandbox: Uuid, id: i64) -> Result<()> {
+        diesel::delete(
+            agent_runner_commands::table
+                .filter(agent_runner_commands::sandbox_id.eq(sandbox))
+                .filter(agent_runner_commands::id.eq(id)),
+        )
+        .execute(self.connection)
+        .context("delete a refused runner command")?;
+        Ok(())
+    }
 }
 
 /// Delete the waiting commands of one turn of a sandbox, in the transaction that stores the first

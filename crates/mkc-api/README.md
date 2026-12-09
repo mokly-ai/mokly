@@ -339,8 +339,8 @@ received. It saves the goodbye on the link alone, also after the release. If
 the status task fails, the socket still releases its claim. The runner
 channel and the status channel start
 independently. The socket opens the runner channel only when the listener has
-a `RunnerHandler`. The production composition sets no handler yet. Every 30
-seconds, the socket runs
+a `RunnerHandler`. The API sets the handler when `MKC_SECRET_KEYS` has a
+key. Every 30 seconds, the socket runs
 [the link's own check](../../docs/protocol/cloud/connected-machines.md#the-links-own-check).
 The check closes the socket with 4403 `sandbox ended` or `project deleted`,
 with 4409 `replaced by a newer exchange`, or with 1001 when another socket or
@@ -348,6 +348,20 @@ the stale sweep took the claim. A check that cannot read the database keeps
 the socket open. A new socket of the same link on the same replica closes the
 earlier socket with 1001. When a socket ends, it releases its claim. Its link
 then goes offline, unless a newer claim holds the row.
+
+The runner handler binds each channel's receiver store to the link's sandbox.
+The receiver store shares the platform store's Postgres pool. The handler
+accepts an authenticated link's runner with no capabilities, extensions or
+backend tools. It denies each committed `secret.request` with the command ID
+`deny-{requestId}` and no message. A turn command waits in the sandbox queue
+from the caller's transaction. The first key of `MKC_SECRET_KEYS` seals it with
+a fresh nonce and binds it to the sandbox and command ID. The live relay gives
+each committed `mkc_runner_command` notice to the command dispatcher. The
+dispatcher wakes the pump if this replica holds the sandbox's runner channel.
+It wakes every pump when the relay first subscribes, reports a gap or lags.
+Each pump sends waiting commands in queue order once on its channel and sends
+them again on each new channel. The pump removes a row if the receiver has
+already stored the end of its turn and refuses the send.
 
 `maintain` runs beside the worker loops. Every 30 seconds, it writes the
 heartbeat and the internal address of the replica. It then marks offline the
@@ -907,6 +921,10 @@ setting or test detection that selects the fake runner. The
 - [connect_tests.rs](./tests/connect_tests.rs), with its modules in [tests/connect/](./tests/connect/) — the Postgres tests of the connect routes. Direct `ConnectService` exchanges check the order of the refusals, the peer window, the exclusive expiry, one code sent by two exchanges at once, a code that expires while its exchange waits for the row lock in [expiry_lock_tests.rs](./tests/connect/expiry_lock_tests.rs), a code whose sandbox record is missing, ended or bound to another project or branch, the replacement of the earlier link, and the rollback of an exchange that fails after its first write. [record_fixture.rs](./tests/connect/record_fixture.rs) gives each test sandbox a record on an agent branch of its own.
 - [exchange_http_tests.rs](./tests/connect/exchange_http_tests.rs) and [link_http_tests.rs](./tests/connect/link_http_tests.rs) — the answers of the full API over HTTP. The exchange gives a link grant without a session, and it refuses a bad body, an unsupported version, an unknown code, a checkout that does not match the code and a full peer window. The upgrade answers 101 and marks the link online, and it refuses a `HEAD` upgrade, the token of a replaced link and an upgrade to a full replica. [application_fixture.rs](./tests/connect/application_fixture.rs) serves the full API with a fixed clock, and [machine_fixture.rs](./tests/connect/machine_fixture.rs) holds the machine peers and the link state waits that the upgrade tests and the listener tests share.
 - [connect/link/mod.rs](./src/connect/link/mod.rs) and [connect/link/handshake.rs](./src/connect/link/handshake.rs) — `LinkListener` with `RunnerHandler`, `HeldLink`, `LinkTimings` and `LinkListenerOptions`, and `ConnectLinkListener`: `from_store` builds the listener, `bind_internal` binds the internal route, and `upgrade` checks the request, admits the socket, looks up the token, answers 101 and starts the socket task. [connect/link/error.rs](./src/connect/link/error.rs) holds `UpgradeError` and `ScreenError`.
+- [agent_runners/composition.rs](./src/agent_runners/composition.rs) builds the runner handler, command writer and wake registry.
+- [agent_runners/handler.rs](./src/agent_runners/handler.rs) serves each runner channel and denies committed secret requests.
+- [agent_runners/commands.rs](./src/agent_runners/commands.rs) queues a turn command in the caller's transaction. [agent_runners/seal.rs](./src/agent_runners/seal.rs) encodes the binding and seals and opens the protocol bytes.
+- [agent_runners/wakes.rs](./src/agent_runners/wakes.rs) dispatches live relay notices. [agent_runners/pump.rs](./src/agent_runners/pump.rs) reads the waiting commands, retries store failures and sends commands in queue order.
 - [connect/link/route.rs](./src/connect/link/route.rs) — `open`, the answer of the upgrade route, which calls `upgrade` and renders each `UpgradeError` in the `rpc-error` envelope. The router and the listener tests use it.
 - [connect/link/task.rs](./src/connect/link/task.rs), [connect/link/registry.rs](./src/connect/link/registry.rs) and [connect/link/check.rs](./src/connect/link/check.rs) — the socket task, which wraps the upgraded connection with `mokly_link::socket::server`, runs it from the host connection to the release of its claim and keeps its admission until it ends, the local registry that admits sockets under the cap until the stop and closes the earlier socket of a link, and the periodic check that chooses the close code.
 - [connect/link/status.rs](./src/connect/link/status.rs), [connect/link/status_queue.rs](./src/connect/link/status_queue.rs), [connect/link/status_writes.rs](./src/connect/link/status_writes.rs), [connect/link/status_unusable.rs](./src/connect/link/status_unusable.rs) and [connect/link/channels.rs](./src/connect/link/channels.rs) — the status channel that receives the status lines, the queue that keeps the latest unsaved value of each type, the writer that saves each type at most once each second under the socket's claim with retries, the count of the unusable status values of a socket with its two log lines, and the runner channel, with the backoff that both channels use before they open again.

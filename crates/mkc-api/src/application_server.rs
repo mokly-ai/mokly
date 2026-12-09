@@ -1,6 +1,6 @@
 //! API serving and worker lifetimes after composition completes.
 
-use std::future::{Future, IntoFuture};
+use std::future::{Future, IntoFuture, pending};
 use std::net::SocketAddr;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -180,6 +180,12 @@ impl ApiApplication {
             interval: self.intervals.session_titles,
         };
         let titles: &dyn WorkerLoop = &titles;
+        let runner_commands = async {
+            match &self.runner_wakes {
+                Some(wakes) => wakes.dispatch(live.relay()).await,
+                None => pending().await,
+            }
+        };
         let serving = async {
             let result = tokio::select! {
                 result = servers => result,
@@ -194,6 +200,7 @@ impl ApiApplication {
                 () = scoped_tokens.run() => Ok(()),
                 () = titles.run() => Ok(()),
                 () = self.link_listener.maintain() => Ok(()),
+                () = runner_commands => Ok(()),
             };
             live.shutdown();
             result

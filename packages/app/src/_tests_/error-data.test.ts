@@ -5,6 +5,7 @@ import { apiDataReasons, parseErrorData } from "../api/error-data";
 import type { ApiErrorData } from "../api/error-data";
 
 const uuid = "019a0000-0000-7000-8000-000000000001";
+const linkId = "019a0000-0000-7000-8000-000000000002";
 
 /** A running branch with a pull request, as its read gives it. */
 const running = {
@@ -20,7 +21,7 @@ const running = {
     state: "open",
     url: "https://github.com/mokly-ai/mokly/pull/7",
   },
-  sandbox: { state: "running", step: null },
+  sandbox: { state: "running", step: null, link: null },
 } as const;
 
 /** The session that runs the branch's turn, which the reader hid. */
@@ -43,7 +44,7 @@ const starting = {
     ...running,
     onGitHub: false,
     pullRequest: null,
-    sandbox: { state: "starting", step: "cloning" },
+    sandbox: { state: "starting", step: "cloning", link: null },
   },
   session: { ...turn, title: null, lastSequence: 1, hidden: false },
 } as const;
@@ -59,7 +60,17 @@ const carried: ApiErrorData = {
     minutes: 300,
   },
   "agent-sandbox-limit": {
-    branches: [{ branch: running, session: turn }, starting],
+    branches: [
+      { branch: running, session: turn },
+      starting,
+      {
+        branch: {
+          ...running,
+          sandbox: { ...running.sandbox, link: { id: linkId, online: false } },
+        },
+        session: turn,
+      },
+    ],
   },
   "slug-taken": { field: "slug", suggestedSlug: "mokly-team-2" },
   "slug-reserved": { field: "slug", suggestedSlug: "mokly-team-2" },
@@ -109,8 +120,25 @@ test("data whose values have another type is dropped, not assumed", () => {
             ...starting,
             branch: {
               ...starting.branch,
-              sandbox: { state: "starting", step: "pulling" },
+              sandbox: { ...starting.branch.sandbox, step: "pulling" },
             },
+          },
+        ],
+      },
+    ],
+    [
+      "agent-sandbox-limit",
+      {
+        branches: [
+          {
+            branch: {
+              ...running,
+              sandbox: {
+                ...running.sandbox,
+                link: { id: linkId, online: "true" },
+              },
+            },
+            session: turn,
           },
         ],
       },

@@ -96,3 +96,25 @@ fn the_end_of_a_sandbox_record_deletes_its_waiting_commands() {
     assert_eq!(waiting(&database, first), []);
     assert_eq!(waiting(&database, second), [row("a", "turn-1", 3)]);
 }
+
+#[test]
+fn deleting_a_waiting_command_matches_both_the_sandbox_and_queue_id() {
+    let database = database();
+    let (first, second) = two_records(&database);
+    let id = database.write(|queries| {
+        assert!(queries.queue_agent_runner_command(&command(first, "a", "turn-1", 1))?);
+        assert!(queries.queue_agent_runner_command(&command(first, "b", "turn-1", 2))?);
+        assert!(queries.queue_agent_runner_command(&command(second, "a", "turn-1", 3))?);
+        Ok(queries.waiting_agent_runner_commands(first)?[0].id)
+    });
+
+    database.write(|queries| queries.delete_waiting_agent_runner_command(second, id));
+    assert_eq!(
+        waiting(&database, first),
+        [row("a", "turn-1", 1), row("b", "turn-1", 2)]
+    );
+    assert_eq!(waiting(&database, second), [row("a", "turn-1", 3)]);
+    database.write(|queries| queries.delete_waiting_agent_runner_command(first, id));
+    assert_eq!(waiting(&database, first), [row("b", "turn-1", 2)]);
+    assert_eq!(waiting(&database, second), [row("a", "turn-1", 3)]);
+}
