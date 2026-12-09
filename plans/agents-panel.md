@@ -5126,27 +5126,27 @@ The briefs, the reports, the check logs and the test evidence are in
 
 Depends on: 4, 9
 
-- [ ] Bind each branch sandbox to its link, and route the commands of its
+- [x] Bind each branch sandbox to its link, and route the commands of its
       sessions to the replica that holds the link through a Postgres notice.
       Branch: `calummoore/agents-panel-m10-sessions-on-the-link-ld14`.
-  - [ ] Bind each runner state row to its sandbox record, drop the session's
+  - [x] Bind each runner state row to its sandbox record, drop the session's
         `runner_id`, and run the runner store on the shared pool in READ
         COMMITTED transactions, as the calls from the sessions on the link
         say.
-  - [ ] Run `runner-receiver` on each runner channel that a replica holds,
+  - [x] Run `runner-receiver` on each runner channel that a replica holds,
         with no capability, extension or backend tool, and deny each
         `secret.request`.
-  - [ ] Queue the commands of each turn in `agent_runner_commands`, sealed,
+  - [x] Queue the commands of each turn in `agent_runner_commands`, sealed,
         with the notice on `mkc_runner_command`. Send them from the replica
         that holds the link, and delete them at the end of their turn or
         sandbox.
-- [ ] Read the `connect-link` notices for the agents panel itself, so that
+- [x] Read the `connect-link` notices for the agents panel itself, so that
       the panel shows when the link of a branch sandbox drops or comes back.
       The `mokly-connect` work gives no such read to the panel. The branch
       read's `sandbox.link`, and the read after a `connect-link` notice in
       `agent-sessions.md`. Branch:
       `calummoore/agents-panel-m10-sessions-on-the-link-ld14`.
-- [ ] Test a replica restart during a turn: no event is lost, and the turn
+- [x] Test a replica restart during a turn: no event is lost, and the turn
       ends once. Branch: `calummoore/agents-panel-m10-sessions-on-the-link-ld14`.
 
 The briefs, the reports, the check logs and the test evidence are in
