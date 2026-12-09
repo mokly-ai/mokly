@@ -2,20 +2,19 @@
 
 use std::collections::BTreeMap;
 
-use mokly_model::axes::EntryKind;
 use mokly_model::canonical;
-use mokly_model::catalogue::{CatalogueModel, EntryContent, ModelEntry};
+use mokly_model::catalogue::CatalogueModel;
 use mokly_model::output::validation::{MARKER, digest};
 use mokly_model::projection::{self, Publication};
-use mokly_model::public_detail::{DetailEntry, EntryDetail};
 use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::public_metadata::ChangesStatus;
 use mokly_model::readers;
 use mokly_model::review::EntryChangeReason;
-use serde_json::{Value, json};
+use serde_json::Value;
 use unimock::Unimock;
 
 use crate::identity::{finalize, json};
+use crate::identity_support::{page_detail, page_index};
 use crate::stage_support::{active, writer, writer_at};
 
 fn index() -> CatalogueReadModel {
@@ -38,67 +37,6 @@ fn index() -> CatalogueReadModel {
     )
 }
 
-fn page_index(paths: &[&str]) -> CatalogueReadModel {
-    projection::index(
-        &CatalogueModel {
-            entries: paths
-                .iter()
-                .map(|path| ModelEntry {
-                    metadata: serde_json::from_value(json!({
-                        "path": path,
-                        "title": path,
-                        "description": "",
-                        "tags": [],
-                        "relatedDocs": [],
-                        "isIndex": false,
-                        "source": {"path": format!("specs/{path}.page.html"), "line": 1, "column": 1},
-                        "rootIndex": 0
-                    }))
-                    .unwrap(),
-                    content: EntryContent::Page,
-                })
-                .collect(),
-            folders: vec![],
-            sources: vec![],
-            color_schemes: vec![],
-        },
-        &[],
-        &Publication {
-            config_path: "mokly.config.json".into(),
-            deployment_id: "e".repeat(64),
-            revision: 0,
-            base: None,
-            changes_status: ChangesStatus::Disabled,
-            live_generation: None,
-        },
-    )
-}
-
-fn page_detail(index: &CatalogueReadModel, path: &str) -> EntryDetail {
-    EntryDetail {
-        schema_version: 5,
-        identity: index.identity.clone(),
-        detail_id: String::new(),
-        revision: Some(0),
-        entry: DetailEntry {
-            path: path.into(),
-            kind: EntryKind::Page,
-            snapshot_id: None,
-        },
-        views: vec![],
-        details: Default::default(),
-        props: None,
-        prop_schema: None,
-        controls: None,
-        document_key: Some("d".repeat(64)),
-        document_keys: None,
-        reasons: None,
-        before: None,
-        resource_evidence: None,
-        workspace: None,
-        control_order: None,
-    }
-}
 #[test]
 fn output_identity_is_order_and_location_independent_and_sensitive_to_content() {
     let generation = Unimock::new(());
