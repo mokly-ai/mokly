@@ -3,27 +3,31 @@
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m46-mokly-credit-holds-mjjo`, a problem outside the scope that the check of review finding 1902 found.
-- **Location:** `docs/ops/mokly-keys.md:38-60` ("First Key", whose step 5 sets `moklyCredits.enabled`).
-- **Reason:** The runbook is outside the diff of the branch that found the problem, and no turn runs on Mokly credits yet.
+- **Location:** `docs/ops/mokly-keys.md:38-66` ("First Key": step 5 links Milestone 49 of `plans/agents-panel.md`, and step 6 sets `moklyCredits.enabled`); `docs/protocol/cloud/agent-credit-holds.md:3` and `docs/protocol/cloud/agent-usage.md:3` (the status lines of the two Mokly credit pages).
+- **Reason:** Each step that is left waits for an event after the merge: the deletion of the agents panel plan, which changes step 5 anyway, or a new blocking item.
 
 - **Terms:**
   - **Mokly credits:** model use that Mokly's own Anthropic key pays for, within a Team workspace's pool and overage room or a Free member's trial credit.
-  - **Stable overlay:** the Helm values of a stable environment under `infra/helm/mokly-cloud/environments/`, where `moklyCredits.enabled` turns Mokly credits on.
+  - **Stable overlay:** the Helm values of a stable environment under `infra/helm/mokly-cloud/environments/`, where `moklyCredits.enabled` turns Mokly credits on. Both stable overlays set it to `false`.
+  - **Blocking item:** a follow-up item or a plan milestone that must land before Mokly credits are turned on, because Mokly would pay without a bound until it does.
+  - **Status line:** the line under the title of a protocol page that names the behaviour of the page that the code lacks, and links the milestone or the follow-up item that builds it. The `documentation` skill adds it and removes it.
 - **Background:**
-  - "First Key" in `docs/ops/mokly-keys.md` lists the steps that put the first Anthropic key of an environment in place. Step 5 sets `moklyCredits.enabled` to `true`, and step 6 promotes the environment.
-  - Some follow-up items must land before Mokly credits are turned on, because Mokly would pay without a bound until they do: `plans/follow-ups/running-holds-leave-their-credits.md` and `plans/follow-ups/workspace-delete-drops-running-holds.md`.
-  - The agents panel plan, `plans/agents-panel.md`, names these items under "After the merge", but the plan goes when its work merges into `main`.
-- **Problem:** No step of "First Key" names the items that must land before step 5, so an operator who follows the runbook can turn Mokly credits on while they are open.
-- **Impact if no action:** An operator turns Mokly credits on with known holes in the bound of Mokly's spend, and a workspace owner can make Mokly pay past the credits.
-- **Root question:** How does the operator who turns Mokly credits on know which work must land first?
+  - "First Key" in `docs/ops/mokly-keys.md` lists the steps that put the first Anthropic key of an environment in place. Step 5 says that Milestone 49 of `plans/agents-panel.md`, "Credits that change under a running hold", must be complete first, and links it. Step 6 sets `moklyCredits.enabled` to `true` in the stable overlay, and step 7 promotes the environment.
+  - The orchestrator asked for step 5 on 2026-12-09. Milestone 49 builds the two blocking items of that day: the charge of each held answer to the credits that its hold took, and the holds that outlive a delete of their workspace. The branch that adds step 5, `calummoore/agents-panel-m49-credits-under-running-holds-q7tc`, also builds Milestone 49. So when it merges, step 5 holds nothing back, and its sentence "Until then, an answer ... does not charge the credits that its hold took" describes the code before that branch.
+  - On 2026-12-09, a search of `plans/follow-ups/` found no other blocking item. A blocking item has no marker of its own. Until now each one said so in its own text, and the status line of `docs/protocol/cloud/agent-credit-holds.md` linked it, because the page states the bound that the item builds.
+  - The agents panel plan goes when its work merges into `main`. Step 3 of "Deleting a plan" in the `plans` skill then removes each link to the plan. When that step misses the link of step 5, `tests/markdown_links.test.ts` fails (`npm test -- tests/markdown_links.test.ts`).
+- **Problem:** Step 5 names a milestone of a plan that leaves with the plan, not the blocking items themselves, so a blocking item that a later review adds has no step, and the step has no place once the plan goes.
+- **Impact if no action:** An operator who follows the runbook after the plan goes, or while a later blocking item is open, can turn Mokly credits on with a known hole in the bound of Mokly's spend, and a workspace owner can then make Mokly pay past the credits.
+- **Root question:** How does the operator who turns Mokly credits on know which work must land first, also after the plan goes?
 - **Options:**
-  - **A.** Add a step before step 5 that names each item that must land first, by its file, and says to stop while one is open. Remove a name when its item lands. Effort: Small.
-  - **B.** A chart check that refuses `moklyCredits.enabled` while a file of such an item exists. It is a new gate, so it waits for the user, and it ties the chart to plan files. Effort: Small.
+  - **A.** Keep step 5 while the plan stays, and add each new blocking item to it by its file, with the rule to stop while one is open. When the plan goes, replace the link of the milestone with the blocking items that are still open, or remove the step when none is. Remove a name when its item lands. Cost: a person edits the step by hand for each blocking item that comes or lands, and a missed edit leaves the step wrong. Effort: Small.
+  - **B.** A chart check that refuses `moklyCredits.enabled` while a file of a blocking item exists. It is a new gate, so it waits for the user, and it ties the chart to plan files. Effort: Small.
+  - **C.** Step 5 tells the operator to stop while the status line of `docs/protocol/cloud/agent-credit-holds.md` or `docs/protocol/cloud/agent-usage.md` names an open milestone or follow-up item. The `documentation` and `plans` skills already keep those lines current: the commit that builds the behaviour removes its link, and the deletion of a plan moves each link to a follow-up item. Cost: a blocking item must be linked from one of those lines, which the rules require only when the page states the behaviour that the item builds, and the operator also waits for pending work that does not block, such as the turns milestone. Effort: Small.
 - **Left out:** A line in the plan only, because the plan goes at its merge into `main`, and the operator reads the runbook.
-- **Wider fix:** B, blocked, because it adds a gate that only the user can add.
-- **Previous examples:** Step 4 of "First Key", which already names a precondition: `agentLogins.enabled` must be `true`.
+- **Wider fix:** C. It uses the status lines that the skills already keep, so no list in the runbook can go stale; B is blocked, because it adds a gate that only the user can add.
+- **Previous examples:** Step 4 of "First Key", which already names a precondition: `agentLogins.enabled` must be `true`. The status line of `agent-credit-holds.md` linked both blocking items of 2026-12-09 until Milestone 49 built them.
 - **Related:**
-  - `plans/follow-ups/running-holds-leave-their-credits.md` and `plans/follow-ups/workspace-delete-drops-running-holds.md`: the items that the new step names; each one removes its name when it lands.
-  - `plans/follow-ups/leaked-secrets-have-no-fast-path.md`, a weak link: it cites `docs/ops/mokly-keys.md:72-79`, which move when A adds a step.
-- **Recommendation:** A. The operator sees the precondition where step 4 already names one.
-- **Action:** fix after merge, apply A, because the runbook is outside the diff of the branch that found the problem, and Mokly credits stay off until an operator follows it.
+  - `plans/follow-ups/leaked-secrets-have-no-fast-path.md`, a weak link: it cites `docs/ops/mokly-keys.md:78-85`, which move when a step is added or removed.
+  - `plans/follow-ups/monthly-usage-comparison-has-no-runbook.md`, a weak link: its option A can add a section to `docs/ops/mokly-keys.md`, and the turn-on of Mokly credits that step 5 guards ends its Reason.
+- **Recommendation:** C. The step then outlives the plan and needs no edit for each blocking item, because the status lines already follow each one.
+- **Action:** fix after merge, apply C, because the orchestrator asked on 2026-12-09 for step 5 to name Milestone 49, and C replaces that step when the plan goes at its merge into `main`, which changes the step anyway.

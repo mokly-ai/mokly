@@ -31,6 +31,7 @@
 - **Wider fix:** B. The value of a rolled-back run can no longer reach the caller.
 - **Previous examples:** None found. `crates/mkc-publications/src/_tests_/build_worker/claim_clock_tests.rs` runs the claim callback twice to check its clock reads; it is a rerun test, not an earlier case of the defect.
 - **Related:**
+  - `plans/follow-ups/absorbed-warning-logs-inside-a-retried-charge.md`: the same class, an effect of a transaction closure that a rerun repeats; its option B logs after the commit with the value of the run that committed.
   - `plans/follow-ups/transaction-callbacks-can-hide-store-failures.md`: the same seam. Its option B builds on the value-returning function of option B here, so that store failures and rejections get separate types. Do the two together.
   - `plans/follow-ups/rejected-plan-skips-race-retry.md`: the same reservation callback. Its option A changes `reserve_candidates`, which the reservation callback calls; option B here moves that callback. Do the two in one branch, or rebase the second onto the first.
   - `plans/follow-ups/build-warning-lost-when-attempt-task-stops.md`: the same review found both. Both fixes change how the finalization warning, the `settled` value, reaches the log.

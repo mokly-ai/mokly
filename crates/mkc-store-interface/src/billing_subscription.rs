@@ -98,6 +98,9 @@ pub trait BillingSubscriptions {
         checked_at: DateTime<Utc>,
     ) -> Result<()>;
     /// Save the subscription and confirm the end of any matching Stripe pool.
+    /// A live period also ends each earlier Stripe pool of the workspace that
+    /// runs past its start at that start, so that no pool counts the usage
+    /// of a later subscription, such as one that replaced a deleted one.
     fn save_billing_subscription(&mut self, value: &BillingSubscription) -> Result<()>;
     /// Record the metered identity and move date on the same live revision.
     /// Return whether the revision was still current.

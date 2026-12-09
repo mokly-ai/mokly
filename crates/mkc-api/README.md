@@ -103,12 +103,12 @@ class `invalid` at start, so the same alert notifies the operators.
 
 The gateway's usage sink, `MoklyUsageSink`, meters only the `mokly-claude`
 login, so the gateway reads a cut answer to its end only for a turn on Mokly
-credits. Each usage record charges once, at the answer's list price, through
-`Entitlements::charge_model_usage` of `mkc-billing`, the workspace and the
-payer that the hold of its request names, and deletes that hold in the same
-transaction. So an answer that ends after its project was deleted is still
-charged. A record with no hold charges the turn's workspace, with the turn's
-session starter as the payer. A record of an unknown turn or of another agent
+credits. Each usage record charges once, at the list price, the credits that
+the hold of its request took, with `Entitlements::charge_held_model_usage`,
+and deletes that hold in the same transaction, as "The End Of A Hold" of
+`docs/protocol/cloud/agent-credit-holds.md` says for each case of a delete.
+A record with no hold charges the turn's workspace and session starter with
+`charge_model_usage`. A record of an unknown turn or of another agent
 than Claude, and a record whose charge fails, log `agent usage not charged`
 with the cause and charge nothing. Mokly counts no use of a personal or a
 workspace login.

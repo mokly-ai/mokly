@@ -21,6 +21,8 @@
 - **Left out:** One schema file with no groups, because the schema has about 2,500 lines and Rust files are capped at 300.
 - **Wider fix:** C. A default output removes the skipped case, and it ranks above the detection of B and D.
 - **Previous examples:** Commit `56c586ed0` registered the build publish launch intent table by hand in both lists.
-- **Related:** `plans/follow-ups/queued-overage-reports-miss-a-replaced-meter.md`: the same file. Its options A and B add a column to `agent_overage_reports`, whose schema the script skips, so that change needs the README command of that table.
+- **Related:**
+  - `plans/follow-ups/queued-overage-reports-miss-a-replaced-meter.md`: the same file. Its options A and B add a column to `agent_overage_reports`, whose schema the script skips, so that change needs the README command of that table.
+  - `plans/follow-ups/late-charge-clips-a-held-calendar-pool.md`, the same kind of change: its option C migrates `agent_usage_entries`, whose schema the generator script skips.
 - **Recommendation:** C. It removes the silent skip without a new gate.
 - **Action:** fix after merge, apply C, because it changes the generation of every existing group.

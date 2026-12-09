@@ -1,7 +1,10 @@
 //! Billing integration composition and lifecycle scenarios.
 
+mod agent_held_charge_tests;
+mod agent_held_credit_change_tests;
 mod agent_hold_overage_tests;
 mod agent_hold_tests;
+mod agent_hold_workspace_delete_tests;
 mod agent_limit_tests;
 mod agent_overage_eligibility_tests;
 mod agent_pool_period_tests;

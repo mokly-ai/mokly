@@ -45,11 +45,15 @@ login pays for a turn.
 - If a continuing Team subscription renews before Mokly receives the new
   dates, the next pool starts at the last saved end. Its temporary end is one
   month later. The Stripe subscription update confirms that end. Late usage
-  can count in a saved Stripe pool that covers its occurrence time.
+  can count in a saved Stripe pool that covers its occurrence time. A new
+  billing period ends each earlier saved Stripe pool that runs past its start
+  at that start.
 - A Team pool follows the Editor count. Each read of the pool and each charge
   count the Editor seats that the workspace has at that time. So a removed
   Editor seat lowers the pool, also below what the period already used. An
-  earlier charge keeps its split between the pool and the overage.
+  earlier charge keeps its split between the pool and the overage. The answer
+  of a request that ran during the change still takes at least the pool that
+  its [hold](./agent-credit-holds.md#the-end-of-a-hold) counted.
 - Decision: the pool follows the Editor count, rather than keeping its
   largest size within the period, so that each seat adds its share only while
   it exists, and no seat change between two reads is lost.
@@ -67,8 +71,11 @@ login pays for a turn.
   of the period that it paid for, because its cancelled subscription stays
   live until then. From the end of that period, the Free pool applies, the
   minutes already used in that calendar month count against it, and overage
-  stops. Decision: the Team pool lasts for the paid period, rather than until
-  the calendar month ends, because the workspace paid for that period.
+  stops. The answer of a request that started before then still charges the
+  Team pool and its overage room, as
+  [Agent credit holds](./agent-credit-holds.md#the-end-of-a-hold) says.
+  Decision: the Team pool lasts for the paid period, rather than until the
+  calendar month ends, because the workspace paid for that period.
 
 ## Spent Pools
 
@@ -152,6 +159,10 @@ login pays for a turn.
   read it as a fact.
 - The limit of a Team workspace is zero until an owner sets it. Reason: no
   workspace pays overage that nobody chose.
+- A lower limit applies to the requests that start after it. The answer of a
+  request that runs still bills the overage room that its
+  [hold](./agent-credit-holds.md#the-end-of-a-hold) counted under the old
+  limit.
 
 ## Billing The Overage
 
@@ -176,9 +187,9 @@ login pays for a turn.
   raw usage. Mokly keeps nothing else of the answer.
 - The meter charges the whole answer, also an answer that the agent left, as
   [Model gateway](./model-gateway.md#metering) says.
-- Mokly charges each answer to the payer that its
-  [hold](./agent-credit-holds.md) names, also when the turn's project is
-  deleted before the answer ends.
+- Mokly charges each answer to the credits that its hold took, at the time of
+  its request's start, as [The end of a hold](./agent-credit-holds.md#the-end-of-a-hold)
+  says.
 - Each price input of a record costs the provider's list price: each kind of
   token, and each other input that the raw usage reports, such as fast mode.
   A model with no known price costs the highest price of the Claude models.

@@ -55,8 +55,14 @@ from the table.
 4. Make sure that `agentLogins.enabled` is already `true` in the environment's
    overlay under `infra/helm/mokly-cloud/environments/`. The chart refuses
    `moklyCredits.enabled` without `agentLogins.enabled`.
-5. Set `moklyCredits.enabled` to `true` in the same overlay.
-6. Run [stable promotion](./deploy.md#promotion-and-infrastructure-ownership)
+5. Make sure that
+   [Milestone 49 of the agents panel plan](../../plans/agents-panel.md#milestone-49-credits-that-change-under-a-running-hold)
+   is complete. Do not do the next step before it is. Until then, an answer
+   that ends after a change of its workspace's credits, or after a delete of
+   the workspace, does not charge the credits that its hold took, and Mokly
+   pays for the rest.
+6. Set `moklyCredits.enabled` to `true` in the same overlay.
+7. Run [stable promotion](./deploy.md#promotion-and-infrastructure-ownership)
    to start the API pods with the mounted key.
 
 An invalid key value does not stop the API pods. They start with no Mokly key,

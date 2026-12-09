@@ -2,11 +2,12 @@
 //!
 //! The sink meters Mokly's own key only, so the gateway reads a cut answer to
 //! its end only for a turn on Mokly credits. Each record charges once, at the
-//! answer's list price, the payer that the hold of its request names, and
-//! ends that hold in the same transaction. So an answer that ends after its
-//! project was deleted is still charged. A record with no hold charges the
-//! turn's workspace and its session starter. Mokly counts no use of a
-//! personal or a workspace login.
+//! answer's list price, the credits that the hold of its request took, at the
+//! time of the request's start, and ends that hold in the same transaction,
+//! as "The End Of A Hold" of `docs/protocol/cloud/agent-credit-holds.md` says,
+//! also after a delete of the project or the workspace. A record with no hold
+//! charges the turn's workspace and its session starter. Mokly counts no use
+//! of a personal or a workspace login.
 
 use std::sync::Arc;
 
@@ -14,7 +15,6 @@ use async_trait::async_trait;
 use mkc_auth::runtime::Runtime;
 use mkc_billing::agent_usage::{self, ModelAgent};
 use mkc_billing::entitlements::Entitlements;
-use mkc_store_interface::agent_turns::AgentTurnPayer;
 use mkc_store_interface::error::ErrorResultExt;
 use mkc_store_interface::store::Store;
 use mkc_store_pg::store_error::log_and_convert;
@@ -95,14 +95,14 @@ impl UsageSink for MoklyUsageSink {
         let at = self.runtime.now();
         let entitlements = self.entitlements.clone();
         let charged = blocking::transaction(self.store.clone(), CHARGE_USAGE, move |queries| {
-            let payer = match queries.agent_credit_hold(request)? {
-                Some(hold) => Some(AgentTurnPayer {
-                    workspace: hold.organization,
-                    starter: hold.payer,
-                }),
-                None => queries.agent_turn_payer(turn)?,
-            };
-            let Some(payer) = payer else {
+            if let Some(hold) = queries.agent_credit_hold(request)? {
+                entitlements
+                    .charge_held_model_usage(queries, entry_id, &hold, &usage)
+                    .context(CHARGE_USAGE)?;
+                queries.delete_agent_credit_hold(request)?;
+                return Ok(true);
+            }
+            let Some(payer) = queries.agent_turn_payer(turn)? else {
                 return Ok(false);
             };
             entitlements
@@ -115,7 +115,6 @@ impl UsageSink for MoklyUsageSink {
                     at,
                 )
                 .context(CHARGE_USAGE)?;
-            queries.delete_agent_credit_hold(request)?;
             Ok(true)
         })
         .await;
