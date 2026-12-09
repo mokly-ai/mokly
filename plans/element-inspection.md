@@ -8236,13 +8236,21 @@ Depends on: every other milestone
       release has shipped version 6, so the version 6 of this branch goes into
       the next release.
       Branch: `calummoore/json-data-views-mm0d`.
-- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
-- [ ] Commit with Conventional Commits and push the branch.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
+      CI run 48315932781 on `fff71709c` passed the complete gate, 59 of 59
+      jobs.
+      Branch: `calummoore/json-data-views-mm0d`.
+- [x] Commit with Conventional Commits and push the branch.
+      Branch: `calummoore/json-data-views-mm0d`.
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review
       once, and report.
+      Rounds 5 and 6 of the review ran in two waves, each with two fix
+      rounds. The findings file is
+      `.context/reviews/calummoore/json-data-views-mm0d/findings.md`.
+      Branch: `calummoore/json-data-views-mm0d`.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
 - [ ] Open the pull request. Its description gives the decisions and the
@@ -8338,9 +8346,11 @@ Evidence for the cloud frame probe merge is in
 
 ## Post-merge follow-up (non-blocking)
 
-- [ ] After the next release, publish a catalogue to a preview environment
+- [x] After the next release, publish a catalogue to a preview environment
       with the released CLI, and smoke-test element selection in the Mokly
       Cloud viewer.
+      Recorded on 2026-12-09 as a follow-up item, because the plan goes
+      before the merge: `plans/follow-ups/element-selection-released-cli-smoke.md`.
 - [x] Record the web fonts of private comparison documents, which load
       without the catalogue cookie, as a follow-up item.
       Done on 2026-12-09 in the fix round of review round 5:
