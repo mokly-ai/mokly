@@ -19,6 +19,8 @@ if str(HELM_TESTS) not in sys.path:
 
 import chart_support
 
+READER_ID = "00000000-0000-0000-0000-000000000001"
+
 
 class DatabaseResetTests(unittest.TestCase):
     @unittest.skipUnless(
@@ -70,13 +72,28 @@ class DatabaseResetTests(unittest.TestCase):
                     self.query(environment, self.reset_role(), "mokly", "SELECT to_regclass('public.old_data') IS NULL"),
                     "t",
                 )
-                self.sql(environment, self.api_role(), "mokly", self.migration_sql())
+                self.apply_migrations(environment)
+                self.sql(
+                    environment,
+                    self.api_role(),
+                    "mokly",
+                    "CREATE TABLE documents (value text); INSERT INTO documents VALUES ('visible');",
+                )
+                self.seed_screen_grant(environment)
                 self.shell(environment, self.api_role(), grant_script)
                 self.assertEqual(
                     self.query(environment, self.catalogue_role(), "mokly", "SELECT value FROM documents"),
                     "visible",
                 )
                 self.sql(environment, self.catalogue_role(), "mokly", "DELETE FROM catalogue_grants")
+                self.assertEqual(
+                    self.query(
+                        environment, self.catalogue_role(), "mokly",
+                        "WITH deleted AS (DELETE FROM screen_grants RETURNING user_id) "
+                        "SELECT user_id FROM deleted",
+                    ),
+                    READER_ID,
+                )
                 self.sql(
                     environment,
                     self.api_role(),
@@ -143,14 +160,14 @@ class DatabaseResetTests(unittest.TestCase):
         self.fail("disposable PostgreSQL did not become ready")
 
     def sql(self, environment, user, database, statement):
-        subprocess.run(
+        result = subprocess.run(
             ["psql", "-X", "--set=ON_ERROR_STOP=1", "--username=" + user, "--dbname=" + database, "--command=" + statement],
-            check=True,
             env=environment,
             capture_output=True,
             text=True,
             timeout=10,
         )
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def query(self, environment, user, database, statement):
         result = subprocess.run(
@@ -201,10 +218,42 @@ class DatabaseResetTests(unittest.TestCase):
             f'CREATE ROLE "{self.catalogue_role()}" LOGIN;'
         )
 
-    def migration_sql(self):
-        return (
-            "CREATE TABLE catalogue_grants (id integer); INSERT INTO catalogue_grants VALUES (1); "
-            "CREATE TABLE documents (value text); INSERT INTO documents VALUES ('visible');"
+    def apply_migrations(self, environment):
+        migrations = ROOT / "crates/mkc-db/migrations"
+        for migration in sorted(migrations.glob("*/up.sql")):
+            result = subprocess.run(
+                [
+                    "psql", "-X", "--set=ON_ERROR_STOP=1", "--single-transaction",
+                    "--username=" + self.api_role(), "--dbname=mokly", "--file", migration,
+                ],
+                env=environment,
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def seed_screen_grant(self, environment):
+        workspace = "00000000-0000-0000-0000-000000000002"
+        project = "00000000-0000-0000-0000-000000000003"
+        branch = "00000000-0000-0000-0000-000000000004"
+        self.sql(
+            environment, self.api_role(), "mokly", f"""
+            INSERT INTO users (id, email, name, created_at)
+            VALUES ('{READER_ID}', 'reader@example.invalid', 'Reader', now());
+            INSERT INTO organizations (id, name, slug, version, created_at)
+            VALUES ('{workspace}', 'Workspace', 'workspace', 1, now());
+            INSERT INTO organization_slugs (slug, organization_id)
+            VALUES ('workspace', '{workspace}');
+            INSERT INTO projects (id, organization_id, name, slug, repository, config_path, visibility, version)
+            VALUES ('{project}', '{workspace}', 'Project', 'project', 'owner/project', 'mokly.config.json', 'private', 1);
+            INSERT INTO project_slugs (organization_id, slug, project_id)
+            VALUES ('{workspace}', 'project', '{project}');
+            INSERT INTO agent_branches (id, project_id, name, start_branch, creator_id, creator_name, created_at)
+            VALUES ('{branch}', '{project}', 'work', 'main', '{READER_ID}', 'Reader', now());
+            INSERT INTO screen_grants (digest, agent_branch_id, user_id, expires_at)
+            VALUES (repeat('a', 64), '{branch}', '{READER_ID}', now() + interval '1 minute');
+            """,
         )
 
     def api_role(self):

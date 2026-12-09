@@ -11,6 +11,7 @@ import chart_support
 from api_secrets_contract import check_api_secrets
 from branch_sandbox_contract import check_branch_sandboxes
 from build_contract import ENABLED, check_builds
+from catalogue_contract import check_catalogue_stream
 from connect_contract import check_connect_port_rejections, check_connect_workload, check_stable_connect_route
 from maintenance_contract import check_maintenance
 from namespace_contract import (
@@ -34,45 +35,6 @@ def run(arguments, accepted=True):
     if (result.returncode == 0) != accepted:
         raise AssertionError(result.stdout + result.stderr)
     return result.stdout + (result.stderr if not accepted else "")
-
-
-def check_catalogue_stream(documents, environment, catalogue_domain):
-    host = "*." + catalogue_domain
-    ingress = chart_support.resource(documents, "Ingress", "mokly-cloud")["spec"]
-    paths = next(rule for rule in ingress["rules"] if rule["host"] == host)["http"]["paths"]
-    ordinary = {"service": {"name": "catalogue", "port": {"name": "http"}}}
-    if environment == "preview-pr":
-        assert paths == [{"path": "/", "pathType": "Prefix", "backend": ordinary}]
-        stream = chart_support.resource(documents, "Ingress", "mokly-cloud-catalogue-stream")
-        assert stream["metadata"]["annotations"] == {
-            "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
-            "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600",
-            "nginx.ingress.kubernetes.io/proxy-buffering": "off",
-        }
-        assert stream["spec"] == {
-            "ingressClassName": ingress["ingressClassName"],
-            "tls": ingress["tls"],
-            "rules": [{"host": host, "http": {"paths": [{
-                "path": "/mokly-viewer/events", "pathType": "Prefix", "backend": ordinary,
-            }]}}],
-        }
-    else:
-        service = chart_support.resource(documents, "Service", "catalogue-stream")
-        assert service["spec"] == chart_support.resource(documents, "Service", "catalogue")["spec"]
-        assert service["metadata"]["annotations"] == {
-            "cloud.google.com/backend-config": '{"default": "catalogue-stream"}',
-            "cloud.google.com/neg": '{"ingress": true}',
-        }
-        normal_backend = chart_support.resource(documents, "BackendConfig", "catalogue")["spec"]
-        assert normal_backend["timeoutSec"] == 30
-        stream_backend = chart_support.resource(documents, "BackendConfig", "catalogue-stream")["spec"]
-        assert stream_backend == {**normal_backend, "timeoutSec": 3600}
-        assert paths == [
-            {"path": "/mokly-viewer/events", "pathType": "Exact", "backend": {
-                "service": {"name": "catalogue-stream", "port": {"name": "http"}},
-            }},
-            {"path": "/*", "pathType": "ImplementationSpecific", "backend": ordinary},
-        ]
 
 
 def check(update=False):

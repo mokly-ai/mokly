@@ -135,9 +135,10 @@ exact path uses the `catalogue-stream` Service and its 3,600-second backend
 timeout. The default catalogue backend keeps its 30-second timeout.
 
 In PR previews, the `mokly-cloud-catalogue-stream` Ingress uses the
-catalogue wildcard TLS certificate. It sends the event path to the
+catalogue wildcard TLS certificate. It sends the exact event path to the
 `catalogue` Service with 3,600-second read and send timeouts. It disables
 response buffering so each event can reach the reader as Serve emits it.
+The main preview Ingress keeps its 300-second read timeout for other paths.
 
 ## Connect Routing
 

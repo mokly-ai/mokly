@@ -1,4 +1,5 @@
 {{- if .Values.ingress.enabled }}
+{{- $catalogueStreamRoute := dict "path" "/mokly-viewer/events" "pathType" "Exact" }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -54,8 +55,8 @@ spec:
                 port: { name: http }
           {{- end }}
           {{- else if and (eq $name "catalogue") (eq $.Values.database.mode "cloudsql") }}
-          - path: /mokly-viewer/events
-            pathType: Exact
+          - path: {{ $catalogueStreamRoute.path }}
+            pathType: {{ $catalogueStreamRoute.pathType }}
             backend:
               service:
                 name: catalogue-stream
@@ -137,8 +138,8 @@ spec:
     - host: {{ $catalogueHost | quote }}
       http:
         paths:
-          - path: /mokly-viewer/events
-            pathType: Prefix
+          - path: {{ $catalogueStreamRoute.path }}
+            pathType: {{ $catalogueStreamRoute.pathType }}
             backend:
               service:
                 name: catalogue

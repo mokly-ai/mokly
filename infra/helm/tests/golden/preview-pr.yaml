@@ -1137,7 +1137,7 @@ spec:
       http:
         paths:
           - path: /mokly-viewer/events
-            pathType: Prefix
+            pathType: Exact
             backend:
               service:
                 name: catalogue
