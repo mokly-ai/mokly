@@ -1,5 +1,7 @@
 # REST API
 
+Status: The operator operations are not built yet. [Operator identity](../../../plans/operator-section.md#milestone-3-operator-identity) adds their access check.
+
 The REST API serves the [OpenAPI 3.1 operations](../../api/openapi.json) under `/v1`.
 The application and published catalogues are served by other origins; this
 API never serves publication HTML.
@@ -163,7 +165,9 @@ Comments and approvals are registered, documented and unavailable.
 The document marks every deferred operation with `x-deferred: true` and omits
 the marker on implemented operations.
 Inaccessible reads return 404 even when the ID exists. Authentication precedes
-private store access. Publishing bearer authentication is implemented only on
+private store access. Operator operations return `not-found` to every caller
+that is not an operator, a signed-out caller included, as
+[Operator section](./operator-section.md#operations) defines. Publishing bearer authentication is implemented only on
 the plan, blob and completion upload routes. Some reasons carry their own
 HTTP status in place of the status of their code, as the HTTP column of the
 catalogue gives. Every other reason uses the standard status of its code. The

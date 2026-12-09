@@ -1,5 +1,7 @@
 # Platform Model
 
+Status: Operators are not built yet. [Operator identity](../../../plans/operator-section.md#milestone-3-operator-identity) adds them.
+
 The platform is the account and workspace boundary of the
 [REST API](./rest-api.md). [GitHub App](./github-app.md) defines installation
 authorization within this workspace and project model.
@@ -144,6 +146,11 @@ requests. Owner invitations are rejected: ownership is transferred/promoted
 only after acceptance. Admins cannot edit owners or grant the owner role.
 Pending invitations never count as owners. Self-removal requires the same
 administrative permission as removal of another member.
+
+Operators sit outside these roles. An operator is an account whose email the
+environment lists, as [Operator section](./operator-section.md#operators)
+defines. Being an operator gives no membership, seat, project grant or role in
+any workspace or project, and no row of this table.
 
 The project creator receives a direct admin grant. Project grants allow
 `admin`, `member`, `reviewer`; owners inherit `admin`. Effective access is the

@@ -1,5 +1,7 @@
 # Site Legal Documents
 
+Status: The Privacy Policy states operator access, internal counts and the last active date before the service has them. [Operator reads](../../../plans/operator-section.md#milestone-4-operator-reads) and [Operator section screens](../../../plans/operator-section.md#milestone-6-operator-section-screens) add the operator access, and [Counts and history](../../../plans/operator-section.md#milestone-5-counts-and-history) adds the counts and the date.
+
 This contract defines the Terms, Privacy, Complaints and Security documents on
 the public site. [Site](./site.md) owns their routes and shared navigation;
 [Site design](./site-design.md) owns their presentation.
@@ -55,6 +57,12 @@ the public site. [Site](./site.md) owns their routes and shared navigation;
 - For each item that the site keeps and for the Theme, the Privacy Policy
   gives the purpose, says that the item stays in the browser, and says how to
   remove it.
+- The Privacy Policy says that authorised Mokly operators can view account,
+  workspace and project records to run and support Mokly. It says that Mokly
+  counts service records for internal statistics and stores only the counts.
+  These counts are not product analytics, so the statement that Mokly runs no
+  product analytics stays. Silence on operator access was rejected, because
+  readers need to know who inside Mokly can see their records.
 - Provider and international-transfer statements distinguish the UK operator
   from US hosting and other provider processing. They do not claim UK hosting.
 - The controller/processor distinction names Calum Moore Consulting Limited as
@@ -69,6 +77,8 @@ the public site. [Site](./site.md) owns their routes and shared navigation;
   seven days after expiry; expired sessions
   and rate-limit records are normally pruned after one day; sessions have a
   30-day absolute and seven-day idle lifetime.
+- Account data includes the last date the account was active, recorded to the
+  day and kept while the account exists.
 - Publication wording states that successful publications remain until their
   project or workspace is deleted, whatever their age, branch or pull request
   state. Failed-attempt records become eligible for removal 30 days after the

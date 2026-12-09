@@ -159,6 +159,9 @@ Change a doc only when a requirement or a decision changes.
   fallbacks, and the navigation shell;
   [accounts and roles](./product-accounts-and-roles.md) owns account entry,
   onboarding, roles, slugs and screen states.
+- [Operator section](./operator-section.md) — operators, the `/v1/operator/`
+  reads and their `not-found` rule, `/admin`, the counts, the daily history
+  and the last-active date.
 - [Web application](./web-app.md) — the Expo app: pins, document and
   styling, routes and accessibility; the [API client](./web-api-client.md)
   owns the session, requests and the generated client.
@@ -197,7 +200,8 @@ Change a doc only when a requirement or a decision changes.
 - [Product mockups](./product-mockups.md) — complete screen/state inventory and journeys.
 - Product inventories: [account](./product-mockups-account.md) with its
   [desktop app](./product-mockups-account-desktop.md) drawings,
-  [settings](./product-mockups-settings.md), [viewer](./product-mockups-viewer.md)
+  [settings](./product-mockups-settings.md), [operator](./product-mockups-operator.md),
+  [viewer](./product-mockups-viewer.md)
   with its [builds](./product-mockups-viewer-builds.md), and
   [Mac app](./product-mockups-mac-app.md).
 - [Product API](../../api/README.md) — the OpenAPI document generated from the

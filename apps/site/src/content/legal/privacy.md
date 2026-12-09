@@ -27,8 +27,8 @@ lawful basis to include personal data in content they publish.
 
 We collect and process these categories where relevant:
 
-- **Account data:** name, email address, user identifier, workspace
-  membership and role.
+- **Account data:** name, email address, user identifier, the last date the
+  account was active, workspace membership and role.
 - **Authentication and security data:** hashed magic-link, desktop app
   sign-in grant, session and publishing-token credentials; session and CSRF records; authentication
   events; GitHub identity; invitation state; and rate-limit or abuse-prevention
@@ -104,6 +104,10 @@ preventing fraud and misuse, supporting users, maintaining integrations and
 improving reliability. We balance those interests against the rights and
 interests of affected people.
 
+Authorised Mokly operators can view account, workspace and project records to
+run and support Mokly. Mokly counts service records, such as accounts, active
+accounts and publications, for internal statistics, and stores only the counts.
+
 We do not sell personal data, use customer content for advertising or run
 product analytics on the public site or application.
 
@@ -160,6 +164,8 @@ Current service records follow these specific boundaries:
   normally removed seven days after expiry.
 - Sessions last no more than 30 days and expire after seven days without
   activity. Expired session records are normally removed after one day.
+- The last date each account was active is recorded to the day and kept while
+  the account exists.
 - Authentication rate-limit records are normally removed one day after their
   window resets.
 - GitHub OAuth flows expire after 10 minutes. GitHub user access credentials

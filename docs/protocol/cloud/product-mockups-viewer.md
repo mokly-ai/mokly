@@ -94,6 +94,9 @@ panel's bottom sheet, titled More, whose rows are 44px targets, and the sheet
 takes the document's `main` and `h1`, as a panel does. Catalogue-only links
 below the artboard lead to the settings index, the site's documentation and
 changelog, the sign-in screen and the settings drawing.
+`product/viewer/standalone/operator-menu` draws the same menu for an
+operator, with **Operator** beneath Settings, leading to the operator
+Overview that [Operator mockups](./product-mockups-operator.md) lists.
 `product/viewer/standalone/settings`, another screen beside
 `product/viewer/standalone`, draws the settings dialog over the viewer in
 Canvas, on the Members pane that its rail opens, because the menu's Settings

@@ -39,7 +39,7 @@
       ]
     },
     {
-      "match": "product/{account,recovery,settings,viewer}/**/index.html",
+      "match": "product/{account,operator,recovery,settings,viewer}/**/index.html",
       "stylesheets": [
         "docs/mockups/styles/base.css",
         "docs/mockups/styles/components.css",

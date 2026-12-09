@@ -17,7 +17,7 @@ File-derived paths below match the current mockup source. Screen coverage
 and flow intent stay aligned with the owning specs.
 
 Product sits beside Design and Flows as a top-level folder. It holds the
-Account, Recovery, Settings and Viewer screens. Design holds tokens, controls
+Account, Operator, Recovery, Settings and Viewer screens. Design holds tokens, controls
 and Site and Email screens. Flows holds the product journeys. Each standard owning screen is a parent entry drawing its
 canonical state, with Empty, Loading and Error as its variants in that order.
 The callback landings instead use the protocol-named states that
@@ -128,6 +128,11 @@ draws those surfaces. See [Viewer](./viewer.md) and the navigation shell in
 
 See [Settings inventory](./product-mockups-settings.md) for paths, states,
 composition and recovery.
+
+## Operator
+
+See [Operator inventory](./product-mockups-operator.md) for paths, states and
+composition.
 
 ## Viewer
 

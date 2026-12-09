@@ -1,5 +1,7 @@
 # Preview Sign-In
 
+Status: The shared account is not an operator yet. [Operator identity](../../../plans/operator-section.md#milestone-3-operator-identity) adds the operator list that names it.
+
 A [PR preview](./pr-preview-environments.md) signs in one shared account with
 one shared password, the preview password. The same password works in every
 preview, and each preview holds only a verifier of it. Every address, the
@@ -27,6 +29,8 @@ key. Stable environments run with `MKC_ENV=production`, so no stable API
 accepts a password. The preview [seed command](./preview-seed.md#seed-command)
 finds or creates the configured account under the same settings and
 capability, and it issues no session.
+A PR preview also names the shared account in `MKC_OPERATOR_EMAILS`, so that
+a reviewer can open the [operator section](./operator-section.md#previews).
 
 `MKC_PREVIEW_SIGN_IN_PLAN` is optional: `free` (the default when absent) or
 `team`. It requires the email and the same capability. A plan without the

@@ -9,9 +9,10 @@ import { MockLink } from "@mokly/mokly";
 
 import { Segmented } from "../../../entries/design/segmented.mockup";
 import { sample } from "../../../fixtures/product";
-import { site } from "../../../fixtures/site";
 import { Icon } from "../icons";
 
+import { accountItems } from "./account-menu-items";
+import type { DrawnRow } from "./account-menu-items";
 import { ReaderAvatar } from "./account-trigger";
 import { ShareGlyph } from "./glyphs";
 
@@ -32,14 +33,6 @@ import { ShareGlyph } from "./glyphs";
  * menu's width.
  */
 const placement: ViewStyle = { top: 0, right: 0, width: 260 };
-
-/**
- * One menu row: its glyph, its label, and where it leads: the catalogue
- * entry its action opens, or the page of the public site that it links.
- */
-type DrawnRow = { id: string; label: string; glyph: ReactNode } & (
-  { to: string; href?: undefined } | { href: string; to?: undefined }
-);
 
 /**
  * One menu: its rows, each with its glyph in a column of one width, so every
@@ -130,49 +123,20 @@ function ThemeChoice({
 }
 
 /**
- * The account menu's items. Docs and Changelog open the site, so each carries
- * the external glyph in place of a glyph of its own, and Settings stays the
- * first item.
- */
-const accountItems: readonly DrawnRow[] = [
-  {
-    id: "settings",
-    label: "Settings",
-    glyph: <Icon name="settings" />,
-    to: "product/settings/sections",
-  },
-  {
-    id: "docs",
-    label: "Docs",
-    glyph: <Icon name="external" />,
-    href: site.docs,
-  },
-  {
-    id: "changelog",
-    label: "Changelog",
-    glyph: <Icon name="external" />,
-    href: site.changelog,
-  },
-  {
-    id: "sign-out",
-    label: "Sign out",
-    glyph: <Icon name="signOut" />,
-    to: "product/account/sign-in",
-  },
-];
-
-/**
  * The account rows that end both menus: who is signed in and the Theme
- * choice, then the menu's own items, Settings, Docs, Changelog and Sign out.
+ * choice, then the menu's own items, Settings, Docs, Changelog and Sign out,
+ * with Operator after Settings for an operator.
  */
 function AccountRows({
   scheme,
   instance,
   marked,
+  operator,
 }: {
   scheme: ColorScheme;
   instance: string;
   marked: boolean;
+  operator: boolean;
 }) {
   return (
     <>
@@ -182,7 +146,7 @@ function AccountRows({
       </div>
       <Menu
         label="Account"
-        rows={accountItems}
+        rows={accountItems(operator)}
         marked={marked ? "settings" : undefined}
       />
     </>
@@ -235,22 +199,38 @@ function Popover({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/**
+ * What every open menu draws for: the document's scheme, and whether the
+ * reader is an operator, whose menu holds Operator.
+ */
+type MenuProps = { scheme: ColorScheme; operator: boolean };
+
 /** The account menu, open under the full bar's avatar. */
-export function AccountMenu({ scheme }: { scheme: ColorScheme }) {
+export function AccountMenu({ scheme, operator }: MenuProps) {
   return (
     <Popover label="Account">
-      <AccountRows scheme={scheme} instance="account-menu" marked />
+      <AccountRows
+        scheme={scheme}
+        instance="account-menu"
+        marked
+        operator={operator}
+      />
     </Popover>
   );
 }
 
 /** More, open under its trigger in a narrow desktop window's compact bar. */
-export function MorePopover({ scheme }: { scheme: ColorScheme }) {
+export function MorePopover({ scheme, operator }: MenuProps) {
   return (
     <Popover label="More">
       <MoreRows marked />
       <span className="fo-canvas-menu-rule" />
-      <AccountRows scheme={scheme} instance="more-menu" marked={false} />
+      <AccountRows
+        scheme={scheme}
+        instance="more-menu"
+        marked={false}
+        operator={operator}
+      />
     </Popover>
   );
 }
@@ -259,12 +239,17 @@ export function MorePopover({ scheme }: { scheme: ColorScheme }) {
  * More's rows in the phone's bottom sheet, where each row is a 44px touch
  * target.
  */
-export function MoreSheetRows({ scheme }: { scheme: ColorScheme }) {
+export function MoreSheetRows({ scheme, operator }: MenuProps) {
   return (
     <div className="fo-canvas-menu-body fo-canvas-menu-sheet">
       <MoreRows marked={false} />
       <span className="fo-canvas-menu-rule" />
-      <AccountRows scheme={scheme} instance="more-sheet" marked={false} />
+      <AccountRows
+        scheme={scheme}
+        instance="more-sheet"
+        marked={false}
+        operator={operator}
+      />
     </div>
   );
 }

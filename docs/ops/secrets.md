@@ -45,6 +45,17 @@ with `<app-origin>/auth/github/callback` as its user callback and
 `POSTMARK_FROM` is nonsecret environment configuration. Stable SQL uses short-lived IAM
 authentication; PR Postgres uses its generated namespace password.
 
+Each stable environment also delivers `MKC_OPERATOR_EMAILS`, the
+comma-separated list of its
+[operators](../protocol/cloud/operator-section.md#operators), as a secret
+mounted into the API only, so that no operator email is in this repository or
+in a chart value. The value is personal data, not a credential. Change it by
+adding a version and rolling the API, because the API reads it at startup. PR
+previews need no such secret, because they name only the public shared preview
+account. The secret is not built yet:
+[Operator identity](../../plans/operator-section.md#milestone-3-operator-identity)
+adds its ID, its mount and its row in the inventory.
+
 The separate `stripe-catalogue-key` follows the same environment modes but is
 read only by the deploy workflow; no workload can read it, and the API's
 `stripe-secret-key` never enters that workflow.

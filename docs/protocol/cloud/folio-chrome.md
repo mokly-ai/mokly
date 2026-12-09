@@ -1,5 +1,7 @@
 # Folio Chrome
 
+Status: The application has no list pages yet. [Operator section screens](../../../plans/operator-section.md#milestone-6-operator-section-screens) adds them with the operator lists.
+
 The composition rules for Mokly Cloud's product surfaces. Every value here comes
 from [Design tokens](./design-tokens.md); this document says how those values
 are arranged. Controls inside these compositions follow
@@ -181,6 +183,16 @@ wraps immediately beneath it, within the card at 320px with 200% text.
 The [viewer guide rule](./viewer-build-navigation.md#request-a-build)
 decides when Publish from CI appears; the fragment never adds a guide because
 a refusal occurred.
+
+**List pages**. A list of records that can pass one page, such as the
+[operator section](./operator-section.md)'s users and workspaces, shows its
+newest records first, one cursor page at a time. Under the list, one inline
+row of controls holds a compact **Next page** button and nothing else: no page
+number, no Previous and no total. The last page draws no **Next page**. Each
+page is its own history entry, so the browser's back step returns to the
+earlier page. While the list is read, the button draws its placeholder, as
+**Wait** defines. Decision: **Next page** only, because a cursor page has no
+number and the browser's back step already returns to the earlier page.
 
 **Selection**. A list the user chooses from in a select is the registered
 options list in its ring highlight: the chosen row takes `accentSoft`, an

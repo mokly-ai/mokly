@@ -38,6 +38,14 @@ export const viewerStageSituations = [
     name: "account-menu",
     states: ["default"],
   },
+  // The same menus opened by an operator, with Operator beneath Settings.
+  {
+    path: "product/viewer/standalone/operator-menu",
+    family: "viewer",
+    screen: "standalone",
+    name: "operator-menu",
+    states: ["default"],
+  },
   // The settings dialog over the viewer, on the Members pane that its rail
   // opens.
   {

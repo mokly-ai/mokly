@@ -1,5 +1,7 @@
 # Viewer Chrome: Account Menu
 
+Status: The **Operator** item is not built yet. [Operator section screens](../../../plans/operator-section.md#milestone-6-operator-section-screens) adds it.
+
 This is the account sub-contract of [Viewer chrome](./viewer-chrome.md): the
 `account` trigger, the account menu that it opens, the Theme choice in that
 menu, and the account rows that end the compact **More** menu. Their
@@ -29,12 +31,15 @@ The `account` trigger opens the account menu. Its rows, from the top:
 - **Theme**, with **Light** and **Dark**, as [Theme](#theme) defines.
 - **Settings**, which opens the [settings dialog](./settings-dialog.md) on its
   index, because it names no pane.
+- **Operator**, only for an operator, which opens the
+  [operator section](./operator-section.md#screens) on its Overview. The menu
+  shows it only when the session read's `operator` is `true`.
 - **Docs** and **Changelog**, which open the public site's `/docs/` and
   `/changelog/`, as [Docs and Changelog](#docs-and-changelog) defines.
 - **Sign out**, which ends the session.
 
-Who is signed in and Theme head the menu. Settings, Docs, Changelog and Sign
-out are its items, and choosing one closes the menu before the dialog opens,
+Who is signed in and Theme head the menu. Settings, Operator, Docs, Changelog
+and Sign out are its items, and choosing one closes the menu before the dialog opens,
 the site page opens or the session ends. When Sign out fails, the
 [settings dialog](./settings-dialog.md#sections-and-panes) opens on the
 Account pane, which shows the failure. Theme is a choice, not an item:
@@ -76,7 +81,8 @@ standalone shell has no account menu, as
 
 On compact widths, **More** holds the project, History and Share, each with
 its glyph, then a divider, then the same account rows as the account menu: who
-is signed in, Theme, Settings, Docs, Changelog and Sign out. More holds no
+is signed in, Theme, Settings, Operator for an operator, Docs, Changelog and
+Sign out. More holds no
 Search, because the package keeps its own search control in the compact bar.
 The project, History and Share open the same panels as their full-bar
 triggers.

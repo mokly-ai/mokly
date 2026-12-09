@@ -29,7 +29,8 @@ list, because Mokly has none of these fields.
 Stylesheet rules match the entry route `<path>/index.html`, not the generated
 view route. Use `design/site/**/index.html`, then
 `design/email/**/index.html`, then
-`product/{account,recovery,settings,viewer}/**/index.html`, then `**/*.html`.
+`product/{account,operator,recovery,settings,viewer}/**/index.html`, then
+`**/*.html`.
 The site rule links only the Geist and Instrument Serif font sheets; each site
 screen imports its other sheets per
 [Imported site styles](#imported-site-styles).

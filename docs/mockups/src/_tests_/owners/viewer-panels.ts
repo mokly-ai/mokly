@@ -34,6 +34,18 @@ export const viewerPanelOwners = {
       "viewer/account-menu.tsx",
     ],
   },
+  // An operator's menus, which hold Operator beneath Settings. The menus'
+  // items are links, which the comparison does not read, so the same sources
+  // answer for this page as for the menus above.
+  "product/viewer/standalone/operator-menu": {
+    region: "bar",
+    files: [
+      "viewer/chrome.tsx",
+      "screens/viewer/slots.tsx",
+      "screens/viewer/more-menu.tsx",
+      "viewer/account-menu.tsx",
+    ],
+  },
   // The settings dialog over the viewer, on the Members pane that its rail
   // opens, which the members pane's own parts draw. Nothing on it has
   // failed to load and no write has been refused, so neither shared answer is

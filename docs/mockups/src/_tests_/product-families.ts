@@ -38,6 +38,7 @@ export const productFamilies = {
     "access",
     "danger",
   ],
+  operator: ["overview", "users", "workspaces"],
 } as const;
 
 /** The canonical drawing and the three state variants every screen owns. */

@@ -1,6 +1,6 @@
 # Architecture
 
-Status: The branch sandboxes are not built yet. [Milestone 9 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-9-session-sandbox) starts them, [Milestone 10](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-10-sessions-on-the-link) runs their agent sessions, and [Milestone 12](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-12-session-screens) adds the session host that requests their live screens.
+Status: The branch sandboxes are not built yet. [Milestone 9 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-9-session-sandbox) starts them, [Milestone 10](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-10-sessions-on-the-link) runs their agent sessions, and [Milestone 12](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-12-session-screens) adds the session host that requests their live screens. The operator section is not built yet. [Operator reads](../../plans/operator-section.md#milestone-4-operator-reads) adds the operator reads, [Counts and history](../../plans/operator-section.md#milestone-5-counts-and-history) the daily counts command, and [Operator section screens](../../plans/operator-section.md#milestone-6-operator-section-screens) the app's operator section.
 
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud
@@ -52,6 +52,10 @@ publication service owns upload attempts, ready publications, branch
 aliases, access grants, retention, blob collection, the check outbox, and
 cloud builds with their attempts, logs, and build-scoped tokens; the billing
 service owns customers, subscriptions, seat commands, and plan entitlements.
+The operator reads serve the [operator section](../protocol/cloud/operator-section.md):
+they read the records and the counts of every tenant for the accounts that the
+environment lists as operators, check that list on the server for each
+request, and change no record.
 
 The same process runs the workers that drain the durable queues in the
 database: the GitHub delivery worker that applies webhook deliveries, the
@@ -64,6 +68,8 @@ attempt in a sandbox, and reconciles the environment's sandboxes. Publication
 cleanup and blob collection are workers behind the same traits; the API binary
 runs them as a daily maintenance command in each stable environment, using
 only the database and the file store.
+Another daily maintenance command in each stable environment stores one row
+of aggregate counts for the operator history, using only the database.
 
 The API binary is a composition root. It constructs the concrete adapters
 (Postgres, the file store, the GitHub, Stripe, and Postmark clients, the E2B
@@ -115,7 +121,8 @@ workspace `@mokly/viewer` owns Browse, Changes, and the catalogue tree, and
 the app composes workspace and project switching, branch switching,
 history, sharing, settings, and the account menu into the viewer's slots.
 Settings are panes of one dialog over the working page on desktop and
-full-screen routes on mobile. The desktop app serves the same web export
+full-screen routes on mobile. The operator section at `/admin`, which only operators
+open, uses the same dialog frame and full-screen layer. The desktop app serves the same web export
 from its own `mokly-app://desktop` origin, so the product opens without the
 network; iOS and Android host the web build in a web view with native chrome
 around it.

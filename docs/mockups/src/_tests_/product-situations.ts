@@ -6,6 +6,7 @@ import { buildSituations } from "./situations/build";
 import { memberRemovalSituations } from "./situations/member-removal";
 import { memberSituations } from "./situations/members";
 import { onboardingSituations } from "./situations/onboarding";
+import { operatorSituations } from "./situations/operator";
 import { projectSettingsSituations } from "./situations/project-settings";
 import { publishingSituations } from "./situations/publishing";
 import { pullRequestSituations } from "./situations/pull-request";
@@ -26,6 +27,7 @@ export const productSituations = [
   ...publishingSituations,
   ...pullRequestSituations,
   ...viewerPanelSituations,
+  ...operatorSituations,
 ] as const satisfies readonly ProductSituation[];
 
 /**

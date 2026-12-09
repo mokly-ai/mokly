@@ -15,17 +15,21 @@ import { viewerSettingsPath } from "./settings-screen";
 /** The ready viewer that the menus open over, and that Close returns to. */
 const viewerPath = "product/viewer/standalone";
 
+/** The same menus opened by an operator, whose account menu holds Operator. */
+export const operatorMenuPath = "product/viewer/standalone/operator-menu";
+
 /**
  * Where the menus' items lead in the catalogue, in their order. Settings
- * opens the settings dialog on its index, because it names no pane; Docs and
- * Changelog open the site's pages; Sign out ends on sign-in. The last link
- * shows the dialog's Canvas look over the viewer, on a pane that its rail
- * opens.
+ * opens the settings dialog on its index, because it names no pane; Operator
+ * opens the operator section on its overview; Docs and Changelog open the
+ * site's pages; Sign out ends on sign-in. The last link shows the dialog's
+ * Canvas look over the viewer, on a pane that its rail opens.
  */
-function MenuDestinations() {
+function MenuDestinations({ operator }: { operator: boolean }) {
   return (
     <CatalogueLinks>
       <MockLink to="product/settings/sections">Settings</MockLink>
+      {operator && <MockLink to="product/operator/overview">Operator</MockLink>}
       <MockLink to="design/site/docs">Docs</MockLink>
       <MockLink to="design/site/changelog">Changelog</MockLink>
       <MockLink to="product/account/sign-in">Sign in</MockLink>
@@ -44,8 +48,15 @@ function MenuDestinations() {
  * exactly as a panel opens, so the sheet takes the document's main landmark
  * and heading.
  */
-export function ViewerAccountMenuScreen({ viewport }: { viewport: Viewport }) {
+function AccountMenuPage({
+  viewport,
+  operator,
+}: {
+  viewport: Viewport;
+  operator: boolean;
+}) {
   const { colorScheme } = useMockupRenderContext();
+  const screen = operator ? operatorMenuPath : accountMenuPath;
   if (viewport === "mobile")
     return (
       <>
@@ -55,32 +66,39 @@ export function ViewerAccountMenuScreen({ viewport }: { viewport: Viewport }) {
           viewport={viewport}
           title="More"
           close={viewerPath}
-          screen={accountMenuPath}
+          screen={screen}
         >
-          <MoreSheetRows scheme={colorScheme} />
+          <MoreSheetRows scheme={colorScheme} operator={operator} />
         </ViewerPanelScreen>
-        <MenuDestinations />
+        <MenuDestinations operator={operator} />
       </>
     );
   return (
     <>
-      <div
-        className="folio-root fo-viewer-screen"
-        data-mkc-screen={accountMenuPath}
-      >
+      <div className="folio-root fo-viewer-screen" data-mkc-screen={screen}>
         <ViewerChrome
           viewport={viewport}
           heading={sample.project + " · " + publication.branch}
           published
         />
         <div className="fo-canvas-menu-layer fo-full-bar-only">
-          <AccountMenu scheme={colorScheme} />
+          <AccountMenu scheme={colorScheme} operator={operator} />
         </div>
         <div className="fo-canvas-menu-layer fo-compact-bar-only">
-          <MorePopover scheme={colorScheme} />
+          <MorePopover scheme={colorScheme} operator={operator} />
         </div>
       </div>
-      <MenuDestinations />
+      <MenuDestinations operator={operator} />
     </>
   );
+}
+
+/** The menus of a reader who is not an operator. */
+export function ViewerAccountMenuScreen({ viewport }: { viewport: Viewport }) {
+  return <AccountMenuPage viewport={viewport} operator={false} />;
+}
+
+/** The menus of an operator: Operator stands beneath Settings in each. */
+export function ViewerOperatorMenuScreen({ viewport }: { viewport: Viewport }) {
+  return <AccountMenuPage viewport={viewport} operator />;
 }

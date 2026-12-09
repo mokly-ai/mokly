@@ -1,6 +1,6 @@
 # Viewer Compositions
 
-Status: The application's panels and settings dialog lay the package modal's backdrop instead of the Overlay scrim. The [modal backdrop item](../../../plans/follow-ups/modal-backdrop-misses-canvas-scrim.md) brings the scrim.
+Status: The application's panels and settings dialog lay the package modal's backdrop instead of the Overlay scrim. The [modal backdrop item](../../../plans/follow-ups/modal-backdrop-misses-canvas-scrim.md) brings the scrim. The account menu's **Operator** item is not built yet. [Operator section screens](../../../plans/operator-section.md#milestone-6-operator-section-screens) adds it.
 
 The compositions of the viewer and of the surfaces layered over it, from
 [Folio chrome](./folio-chrome.md): the stage, the viewer top bar, the
@@ -125,8 +125,8 @@ end-aligned 6px below the trigger. The account rows lead with who is signed
 in, a 32px avatar beside the name in 13px semibold ink over the address in
 12px muted ink, cut with an ellipsis, then, under a hairline, Theme's 13px
 label with the registered Light and Dark segmented control at its own width.
-Settings, Docs, Changelog, Sign out and More's own rows each lead with a muted
-16px glyph in a column of one width, so every label starts at one edge. Docs
+Settings, Operator, Docs, Changelog, Sign out and More's own rows each lead
+with a muted 16px glyph in a column of one width, so every label starts at one edge. Docs
 and Changelog draw the external glyph there and take no hairline of their own,
 because the glyph already sets them apart from Settings and Sign out. A
 hairline separates More's own rows from the account rows. On a phone, **More**

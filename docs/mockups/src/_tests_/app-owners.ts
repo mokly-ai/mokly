@@ -18,6 +18,7 @@ import { billingOwners } from "./owners/billing";
 import { buildOwners } from "./owners/build";
 import { memberRemovalOwners } from "./owners/member-removal";
 import { memberOwners } from "./owners/members";
+import { operatorOwners } from "./owners/operator";
 import { projectOwners } from "./owners/project";
 import { viewerPanelOwners } from "./owners/viewer-panels";
 import { viewerStageOwners } from "./owners/viewer-stage";
@@ -37,6 +38,7 @@ const owners = {
   ...viewerStageOwners,
   ...buildOwners,
   ...viewerPanelOwners,
+  ...operatorOwners,
 } as const satisfies Record<ScreenId, Owner>;
 
 /**

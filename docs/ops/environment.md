@@ -246,6 +246,19 @@ rendered setting cannot go undocumented.
 
 <!-- workload-settings:end -->
 
+`MKC_OPERATOR_EMAILS` is the comma-separated list of the API's operator
+emails, as [Operator section](../protocol/cloud/operator-section.md#operators)
+defines. The API reads it at startup, so a change takes effect on the next
+rollout. An absent or empty value means that the environment has no operator,
+and a malformed entry stops startup with an error that names the key. Stable
+environments receive it as a secret-backed setting, as
+[Secrets](./secrets.md#inventory) says, so that no operator email is in this
+repository. A PR preview names its shared preview account,
+`preview@mokly.ai`, which its preview configuration already makes public. The
+setting is not built yet:
+[Operator identity](../../plans/operator-section.md#milestone-3-operator-identity)
+adds it, and its rows then join the tables of this section.
+
 Secret-backed settings use mounted files and are exported by each image
 entrypoint, so they are not Kubernetes environment entries and are outside the
 workload-settings parity matrix.

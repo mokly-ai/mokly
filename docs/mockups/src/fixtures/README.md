@@ -180,6 +180,17 @@ generator emits; only the content differs.
   and viewer families draw the same workspace once it is on Team, with that
   project private: one lifecycle, in the order a reader walks it.
 
+`operator.ts`, `operator-records.ts` and `operator-workspace.ts` supply the
+operator section, read on 15 Sep 2026 like the rest of the catalogue: the
+overview's totals and its seven days of history, the first page of users and
+of workspaces, Sam's account and the Mokly Team workspace that the details
+open, and the fresh account and workspace of their empty states. Sam has
+no last-active date, so the list and the detail say Not recorded for it. Cal is the
+operator, so no record the drawings open is his. The workspace detail takes
+its members, seats, projects, GitHub accounts, builds and publications from
+the fixtures above, so it never disagrees with the settings panes or the
+viewer.
+
 The default drawing and its empty, loading and error variants are independent
 static snapshots.
 Named components compose the same layout; pending reads replace only the

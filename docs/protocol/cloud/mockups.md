@@ -88,7 +88,7 @@ variants. Component variants use slugs such as
 `primary`, with the same path rule.
 
 The catalogue uses slug-derived titles and default order for Design, Site,
-Flows, Product, Account, Recovery, Settings and Viewer. It needs no
+Flows, Product, Account, Operator, Recovery, Settings and Viewer. It needs no
 `_folder.json` records for these folders.
 A folder that owns an index screen or component takes that entry's title. The
 folder stays a folder row, and the entry is its first child row.
@@ -104,7 +104,8 @@ Design holds Tokens, registered components, the Site folder with its tour,
 and the Email folder. The delivered sign-in and invitation screens use the
 `email` and `folio` tags in both viewports and schemes. They have no variants
 because a delivered document has one state, per [Email](./email.md). Flows
-holds product journeys; Product holds Account, Recovery, Settings and Viewer.
+holds product journeys; Product holds Account, Operator, Recovery, Settings
+and Viewer.
 The Review family is deferred. The package's one path tree presents Specs and
 Components. [Product mockups](./product-mockups.md) defines current paths and
 states.

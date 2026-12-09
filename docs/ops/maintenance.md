@@ -92,6 +92,14 @@ principals cannot list the shared bucket. Preview cleanup deletes the
 namespace database and then every object under the `pr-N/` prefix; see
 [PR retention](../protocol/cloud/pr-preview-environments.md#gcs-identity-and-retention).
 
+A daily counts command will store one row of aggregate counts for the
+[operator history](../protocol/cloud/operator-section.md#daily-history) in
+production and main preview. It will use the database only and mount no
+secret, and its row holds no personal data. It is not built yet:
+[Counts and history](../../plans/operator-section.md#milestone-5-counts-and-history)
+adds the command, its CronJob and its manual-run steps here. PR previews run
+no daily counts, so their operator history stays empty.
+
 All maintenance CronJobs use UTC, `concurrencyPolicy: Forbid`, a ten-minute
 deadline and no automatic Job retry. GCS lifecycle deletes only noncurrent
 versions and incomplete uploads; it never substitutes for reference-aware

@@ -1,5 +1,7 @@
 # Product Navigation
 
+Status: The `/admin` routes and the account menu's **Operator** item are not built yet. [Operator section screens](../../../plans/operator-section.md#milestone-6-operator-section-screens) adds them.
+
 The product's routes, their resolution and fallbacks, and the navigation shell
 around the hosted viewer. Accounts, onboarding, roles and settings are in
 [Product accounts and roles](./product-accounts-and-roles.md). See
@@ -19,32 +21,34 @@ origin. The site owns `/`, its declared first segments and built root files;
 those values, app static first segments and policy names are reserved against
 workspace slugs. See [Marketing site](./marketing-site.md).
 
-| Route                                                     | Purpose / next action                                               |
-| --------------------------------------------------------- | ------------------------------------------------------------------- |
-| `/sign-up`, `/sign-in`                                    | Account entry; preserve `returnTo`; linked from the public site     |
-| `/auth/email`                                             | Magic link sent; resend or change address                           |
-| `/auth/email/callback`                                    | Consume a one-use email link; restore the stored return destination |
-| `/workspaces/:uuid/invitations/:uuid/accept`              | Accept a pending invitation for the signed-in address               |
-| `/auth/github/callback`, `/auth/github/install`           | Complete GitHub authorization or installation                       |
-| `/connect/desktop`                                        | Sign the desktop app in from the browser; issue a desktop grant     |
-| `/auth/desktop/callback`                                  | Exchange a desktop grant in the app; restore the stored destination |
-| `/dashboard`                                              | Last opened project; otherwise continue onboarding                  |
-| `/new`, `/new?installationId=:id`                         | Create a workspace; carry a candidate installation into onboarding  |
-| `/install`, `/install?workspaceId=:uuid`                  | Install the App for a workspace                                     |
-| `/install?installationId=:id`                             | Connect a GitHub account to a workspace                             |
-| `/:workspace`                                             | Resolve the workspace's last opened project, or create one          |
-| `/:workspace/-/new`                                       | Choose an installed repository from a select, and the config path   |
-| `/:workspace/-/new/cli`                                   | Create a project that publishes with the CLI                        |
-| `/:workspace/:project/setup`                              | Project created; configure publishing                               |
-| `/:workspace/:project`                                    | Default branch's latest ready publication viewer                    |
-| `/:workspace/:project/branches?branch=...`                | Resolve a branch to its latest ready publication                    |
-| `/:workspace/:project/pull-requests/:number`              | Resolve a PR to its latest ready publication                        |
-| `/:workspace/:project/publications/:publicationId`        | Immutable publication viewer                                        |
-| `/:workspace/:project/builds/:buildId`                    | One build's details in the viewer stage                             |
-| `?settings=<pane>` and the settings route forms           | Settings dialog panes; see [Settings dialog](./settings-dialog.md)  |
-| `/:workspace/-/settings/github`                           | GitHub accounts settings pane                                       |
-| `/workspaces/:uuid`, `/projects/:uuid/…`                  | UUID permalink resolver; replace with the slug route                |
-| `/:retired-workspace/…`, `/:workspace/:retired-project/…` | Replace retired slugs with both current slugs                       |
+| Route                                                     | Purpose / next action                                                                                |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `/sign-up`, `/sign-in`                                    | Account entry; preserve `returnTo`; linked from the public site                                      |
+| `/auth/email`                                             | Magic link sent; resend or change address                                                            |
+| `/auth/email/callback`                                    | Consume a one-use email link; restore the stored return destination                                  |
+| `/workspaces/:uuid/invitations/:uuid/accept`              | Accept a pending invitation for the signed-in address                                                |
+| `/auth/github/callback`, `/auth/github/install`           | Complete GitHub authorization or installation                                                        |
+| `/connect/desktop`                                        | Sign the desktop app in from the browser; issue a desktop grant                                      |
+| `/auth/desktop/callback`                                  | Exchange a desktop grant in the app; restore the stored destination                                  |
+| `/dashboard`                                              | Last opened project; otherwise continue onboarding                                                   |
+| `/new`, `/new?installationId=:id`                         | Create a workspace; carry a candidate installation into onboarding                                   |
+| `/install`, `/install?workspaceId=:uuid`                  | Install the App for a workspace                                                                      |
+| `/install?installationId=:id`                             | Connect a GitHub account to a workspace                                                              |
+| `/:workspace`                                             | Resolve the workspace's last opened project, or create one                                           |
+| `/:workspace/-/new`                                       | Choose an installed repository from a select, and the config path                                    |
+| `/:workspace/-/new/cli`                                   | Create a project that publishes with the CLI                                                         |
+| `/:workspace/:project/setup`                              | Project created; configure publishing                                                                |
+| `/:workspace/:project`                                    | Default branch's latest ready publication viewer                                                     |
+| `/:workspace/:project/branches?branch=...`                | Resolve a branch to its latest ready publication                                                     |
+| `/:workspace/:project/pull-requests/:number`              | Resolve a PR to its latest ready publication                                                         |
+| `/:workspace/:project/publications/:publicationId`        | Immutable publication viewer                                                                         |
+| `/:workspace/:project/builds/:buildId`                    | One build's details in the viewer stage                                                              |
+| `?settings=<pane>` and the settings route forms           | Settings dialog panes; see [Settings dialog](./settings-dialog.md)                                   |
+| `/:workspace/-/settings/github`                           | GitHub accounts settings pane                                                                        |
+| `/admin`, `/admin/users`, `/admin/workspaces`             | Operator section: Overview, Users, Workspaces; see [Operator section](./operator-section.md#screens) |
+| `/admin/users/:userId`, `/admin/workspaces/:workspaceId`  | One user or one workspace in the operator section                                                    |
+| `/workspaces/:uuid`, `/projects/:uuid/…`                  | UUID permalink resolver; replace with the slug route                                                 |
+| `/:retired-workspace/…`, `/:workspace/:retired-project/…` | Replace retired slugs with both current slugs                                                        |
 
 Inside the desktop app, `/sign-in` and `/sign-up` show the entry screen of
 [Desktop sign-in](./desktop-sign-in.md#entry-screen), which opens
@@ -129,38 +133,44 @@ onboarding when they have none. No matched valid route ends on an error page or
 sends the user to a project or workspace page, because the product has
 neither. Invitation acceptance is an account handoff whose refused states stay
 on its route so the reader can switch accounts, request another invitation or
-retry. An unmatched app path renders the Mokly not-found screen instead.
+retry. An unmatched app path renders the Mokly not-found screen instead. An
+`/admin` route renders the same screen for a signed-in reader who is not an
+operator, so that the [operator section](./operator-section.md#screens) does
+not reveal that it exists.
 
-| Situation                                                  | Destination                                                                                                  |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `/dashboard`, no workspace                                 | `/new`                                                                                                       |
-| `/dashboard`, workspace with no project                    | `/install?workspaceId=W` until the installation is connected, otherwise `/:workspace/-/new`                  |
-| `/install?workspaceId=W`, connected                        | `/:workspace/-/new`                                                                                          |
-| `/install?workspaceId=W`, owner/admin and absent/suspended | Install step for the workspace's installation state                                                          |
-| `/install?workspaceId=W`, member                           | Install step with **Install the Mokly app**, no install action, and the CLI link                             |
-| `/install?workspaceId=W`, reviewer                         | Install step with **No projects yet** and no action                                                          |
-| `/install?installationId=N`, signed out                    | Sign-in with the full connect address as `returnTo`                                                          |
-| `/install?installationId=N`, no administered workspace     | Connect situation with **Create a workspace** opening `/new?installationId=N`                                |
-| `/install?installationId=N`, administered workspace        | Connect situation with a fact row or Workspace select                                                        |
-| `/:workspace/-/new/cli`, owner/admin/member                | CLI form regardless of installation availability                                                             |
-| CLI form Back, connected workspace                         | `/:workspace/-/new`                                                                                          |
-| CLI form Back, other workspace state                       | `/install?workspaceId=W`                                                                                     |
-| `/dashboard`, a last opened project                        | That project's current slug viewer                                                                           |
-| `/:workspace`, no project                                  | `/install?workspaceId=W` until the installation is connected, otherwise that workspace's `/:workspace/-/new` |
-| Named workspace unknown or inaccessible                    | Replace with `/dashboard`, then use its ordinary authorized destination                                      |
-| `/:workspace/:project`, no ready publication on any ref    | The project's viewer, the default branch's build or publishing card in the stage                             |
-| UUID permalink                                             | The subject's current slug route with tail and query preserved                                               |
-| Retired workspace or project slug                          | The route with both current slugs, tail and query preserved                                                  |
-| Branch or pull request alias with no ready publication     | The project's viewer for that ref, its build or publishing card in the stage                                 |
-| Publication expired, deleted or on another project         | The project's viewer, “This publication is unavailable” in the stage, switcher to recover                    |
-| Build unknown, deleted, elsewhere or not visible           | The project's viewer, “This build is unavailable” in the stage, switcher to recover                          |
-| Project unauthorized, another project accessible           | The last accessible project's viewer with the project switcher open                                          |
-| Project unauthorized, no project accessible                | `/dashboard`, which resolves as above                                                                        |
-| `?settings=` with no pane, or an unknown pane              | The settings index, then the first available pane                                                            |
-| `?settings=project` with no project in scope               | The dialog without the Project section, on the first available pane                                          |
-| `/:workspace/-/settings…` with no project                  | The workspace's destination as for `/:workspace`, hosting the dialog on the named pane                       |
-| `/settings…` on mobile                                     | The full-screen settings route; no viewer is required                                                        |
-| Unmatched product path                                     | App-owned not-found screen with one action to `/dashboard`; no product data is read                          |
+| Situation                                                                      | Destination                                                                                                  |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `/dashboard`, no workspace                                                     | `/new`                                                                                                       |
+| `/dashboard`, workspace with no project                                        | `/install?workspaceId=W` until the installation is connected, otherwise `/:workspace/-/new`                  |
+| `/install?workspaceId=W`, connected                                            | `/:workspace/-/new`                                                                                          |
+| `/install?workspaceId=W`, owner/admin and absent/suspended                     | Install step for the workspace's installation state                                                          |
+| `/install?workspaceId=W`, member                                               | Install step with **Install the Mokly app**, no install action, and the CLI link                             |
+| `/install?workspaceId=W`, reviewer                                             | Install step with **No projects yet** and no action                                                          |
+| `/install?installationId=N`, signed out                                        | Sign-in with the full connect address as `returnTo`                                                          |
+| `/install?installationId=N`, no administered workspace                         | Connect situation with **Create a workspace** opening `/new?installationId=N`                                |
+| `/install?installationId=N`, administered workspace                            | Connect situation with a fact row or Workspace select                                                        |
+| `/:workspace/-/new/cli`, owner/admin/member                                    | CLI form regardless of installation availability                                                             |
+| CLI form Back, connected workspace                                             | `/:workspace/-/new`                                                                                          |
+| CLI form Back, other workspace state                                           | `/install?workspaceId=W`                                                                                     |
+| `/dashboard`, a last opened project                                            | That project's current slug viewer                                                                           |
+| `/:workspace`, no project                                                      | `/install?workspaceId=W` until the installation is connected, otherwise that workspace's `/:workspace/-/new` |
+| Named workspace unknown or inaccessible                                        | Replace with `/dashboard`, then use its ordinary authorized destination                                      |
+| `/:workspace/:project`, no ready publication on any ref                        | The project's viewer, the default branch's build or publishing card in the stage                             |
+| UUID permalink                                                                 | The subject's current slug route with tail and query preserved                                               |
+| Retired workspace or project slug                                              | The route with both current slugs, tail and query preserved                                                  |
+| Branch or pull request alias with no ready publication                         | The project's viewer for that ref, its build or publishing card in the stage                                 |
+| Publication expired, deleted or on another project                             | The project's viewer, “This publication is unavailable” in the stage, switcher to recover                    |
+| Build unknown, deleted, elsewhere or not visible                               | The project's viewer, “This build is unavailable” in the stage, switcher to recover                          |
+| Project unauthorized, another project accessible                               | The last accessible project's viewer with the project switcher open                                          |
+| Project unauthorized, no project accessible                                    | `/dashboard`, which resolves as above                                                                        |
+| `?settings=` with no pane, or an unknown pane                                  | The settings index, then the first available pane                                                            |
+| `?settings=project` with no project in scope                                   | The dialog without the Project section, on the first available pane                                          |
+| `/:workspace/-/settings…` with no project                                      | The workspace's destination as for `/:workspace`, hosting the dialog on the named pane                       |
+| `/settings…` on mobile                                                         | The full-screen settings route; no viewer is required                                                        |
+| `/admin…`, signed out                                                          | Sign-in with the full address as `returnTo`                                                                  |
+| `/admin…`, signed in and not an operator                                       | App-owned not-found screen, as for an unmatched path                                                         |
+| `/admin/users/:userId` or `/admin/workspaces/:workspaceId`, unknown or deleted | The section's not-found state with a way back to its list                                                    |
+| Unmatched product path                                                         | App-owned not-found screen with one action to `/dashboard`; no product data is read                          |
 
 With no ready publication, the project and alias rows show the reference's
 build, its failed newest publication or the publishing card, as
@@ -195,7 +205,8 @@ catalogue for nothing the chrome cannot show. Once signed in with a project,
 the user is always inside the hosted `@mokly/viewer` stage, and every piece of
 cloud chrome lives in the package's slots: the workspace and project
 switcher, the branch and pull request switcher, publication history, share,
-and the account menu with Theme, Settings, Docs, Changelog and Sign out.
+and the account menu with Theme, Settings, Docs, Changelog and Sign out,
+with Operator beneath Settings for an operator.
 Project and workspace lists are panels opened from that chrome, not
 destinations. Settings opens the dialog over the viewer; workspace and project
 settings are its panes, not pages. Docs and Changelog open the site's `/docs/`
@@ -204,6 +215,8 @@ and `/changelog/`, as
 The only full pages outside the viewer are account entry and onboarding, which
 end by opening the new project's viewer with its build or publishing card until
 the first publication arrives.
+The [operator section](./operator-section.md#screens) at `/admin` opens in the
+settings dialog frame, so it is not a full page either.
 
 The package host contract, the mapping of five cloud controls into the package's
 three top-bar slots, and the mockup representation are in [Viewer
@@ -212,7 +225,8 @@ compositions](./folio-viewer.md).
 
 Mobile keeps the same model: the publication stays in the compact top bar, and
 its **More** menu holds the project, History and Share, then the account rows:
-who is signed in, Theme, Settings, Docs, Changelog and Sign out. The switcher,
+who is signed in, Theme, Settings, Operator for an operator, Docs, Changelog
+and Sign out. The switcher,
 history and Share open as bottom sheets, and Settings opens the full-screen
 settings layers.
 History/share confirmations may use a centered shared modal on desktop or a

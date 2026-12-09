@@ -1,5 +1,7 @@
 # Authentication And Sessions
 
+Status: The last-active date and the session read's `operator` flag are not built yet. [Counts and history](../../../plans/operator-section.md#milestone-5-counts-and-history) adds the date, and [Operator identity](../../../plans/operator-section.md#milestone-3-operator-identity) adds the flag.
+
 Email sign-in and sign-up share one flow. [GitHub sign-in](./github-sign-in.md)
 links by verified primary email and uses the same session policy. Previews add
 one [shared password](./preview-sign-in.md). The desktop app signs in with a
@@ -121,11 +123,16 @@ the last recorded activity is older than five minutes.
 record no session activity. Idle expiry is the last recorded activity plus
 seven days. The five-minute activity interval never extends the absolute
 deadline.
+Each time a session records activity, the API also sets the account's
+last-active date to the current UTC day. The date has day precision and stays
+while the account exists. Only the
+[operator section](./operator-section.md#last-active-date) reads it.
 At either boundary (`now >= deadline`) authentication fails with 401 `session-expired`. Unknown or revoked credentials
 return 401 `unauthenticated`.
 
-`GET /v1/session` returns the user, workspace IDs and a session-bound CSRF
-token. Its response and every auth/token response use `Cache-Control: no-store`.
+`GET /v1/session` returns the user, workspace IDs, a session-bound CSRF
+token and the `operator` flag that
+[Operator section](./operator-section.md#operations) defines. Its response and every auth/token response use `Cache-Control: no-store`.
 `POST /v1/session` rotates the credential and CSRF token, preserving the
 absolute deadline, invalidating the old credential atomically. Rotation selects
 `SameSite` from that request's Origin, exactly as the exchanges do. A successful

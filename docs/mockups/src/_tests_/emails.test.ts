@@ -156,7 +156,7 @@ test("an email document links only the base sheet and the inbox frame", () => {
   assert.ok(
     email <
       matches.indexOf(
-        "product/{account,recovery,settings,viewer}/**/index.html",
+        "product/{account,operator,recovery,settings,viewer}/**/index.html",
       ),
   );
   assert.ok(email < matches.indexOf("**/*.html"));

@@ -1,0 +1,243 @@
+# Operator Section
+
+Status: Active. On branch `calummoore/mokly-admin-section-b4a0`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says.
+
+The people who run Mokly Cloud cannot see the users, the workspaces, or the usage of every tenant in one place. Each workspace and project role applies inside one workspace or project only, so no account reads across tenants. Operators use command-line jobs and SQL runbooks today, and no person has a standing database login.
+
+This change adds an operator section to the Mokly Cloud app at `/admin`. New `/v1/operator/...` operations of the API serve it. A configured list of verified account emails defines the operators. The section lists and shows users and workspaces, shows usage counts with daily history, and lets operators take the actions that items 4 to 7 choose. The change does not show the content of customer publications, and it adds no product analytics.
+
+Contract owners:
+
+- A new operator section protocol doc, `docs/protocol/cloud/operator-section.md`, written in Milestone 2.
+- [Product navigation](../docs/protocol/cloud/product-navigation.md), [platform model](../docs/protocol/cloud/platform-model.md), [authentication and sessions](../docs/protocol/cloud/auth-sessions.md), [REST API](../docs/protocol/cloud/rest-api.md) and [site legal](../docs/protocol/cloud/site-legal.md).
+- The [privacy policy](../apps/site/src/content/legal/privacy.md).
+- The [API README](../crates/mkc-api/README.md), the [store README](../crates/mkc-store-pg/README.md), the [config README](../crates/mkc-config/README.md), the [app README](../packages/app/README.md), the [mockups README](../docs/mockups/README.md) and the [cloud architecture](../docs/architecture/cloud.md).
+
+## Decisions
+
+The brainstorm of 2026-12-08 is in `.context/admin-section/brainstorm.md`.
+
+1. **Where the operator view lives.** On 2026-12-09 the user chose D: an operator section in the existing app, backed by operator operations in the API. The user added that operators can act, not only read. Left out: A, a read-only database login and saved queries, which gives no view and drifts from the schema. B, operator commands and a Cloud Monitoring dashboard, which has no browser view. C, self-hosted Metabase behind IAP, which adds a service to patch and keeps its SQL outside the gate. E, a separate console behind IAP, which isolates best but needs the most new infrastructure and a second UI stack. Option D changes the navigation rule that only account entry and onboarding are full pages outside the viewer.
+2. **Which counts, and new stored data.** On 2026-12-09 the user answered "B/C". This plan reads the answer as C, because C holds all of B: a daily job stores aggregate counts in a new table, and each user gets a stored last-active date for 30-day and 90-day active users. Left out: A, current counts only, which gives no growth trend. Event tracking in the app, which breaks the published promise of no product analytics.
+3. **Privacy policy.** On 2026-12-09 the user chose B: the policy says that authorised operators can view account, workspace, and project records to run and support Mokly, and that Mokly counts service records for internal statistics. The legal contract changes to match. With decision 2, the policy also states the last-active date and its retention. Left out: A, change nothing.
+4. **Which actions operators take.** On 2026-12-09 the plan asked one item with nested options, from sign-out up to a complimentary plan. The options check of 2026-12-09, in `.context/operator-section/options-check.md`, found that the item mixed separate questions and that its effort grades were low. Items 4 to 7 below replace it. Two of its questions became design calls: a new owner for an ownerless workspace, and a free Team plan. Each item is open.
+
+### 4. Operators cannot act on accounts
+
+- **Severity:** High. **Effort:** Large.
+- **Source:** Design.
+- **Category:** security.
+- **Location:** None.
+- **Background:** A session ends only on sign-out, expiry, or rotation, and the store deletes one session by its credential only. Nobody can end the other sessions of an account. Accounts have no suspended state. No API operation deletes an account, though an unused store query does. The Security page asks users to report a suspected compromise, and the Terms let Mokly restrict or suspend access.
+- **Problem:** An operator cannot stop a compromised or abusive account. A suspension must refuse a new session in four places: email links, GitHub sign-in, desktop grants, and preview sign-in.
+- **Impact if no action:** Operators answer a compromise report with SQL, or not at all.
+- **Root question:** What can an operator do to a customer's account?
+- **Options:**
+  - **A.** Sign the user out everywhere: end all sessions and desktop grants. Effort: Medium.
+  - **B.** A, plus suspend and restore the user. A suspended user cannot sign in, and each sign-in page shows a refusal. Effort: Large.
+  - **C.** B, plus delete the account. It needs a rule for a workspace whose only owner is the deleted user. Effort: Large.
+- **Left out:** No account action, because the user said that operators can act.
+- **Wider fix:** None. This is a design question.
+- **Previous examples:** None found.
+- **Related:** Item 5: its safeguard applies to each action here.
+- **Recommendation:** B. It stops a compromised or abusive account and stays reversible.
+- **Action:** ask the user, because each option sets a different power over every account, and no option is clearly best.
+
+### 5. Operator writes need a safeguard
+
+- **Severity:** High. **Effort:** Medium.
+- **Source:** Design.
+- **Category:** security.
+- **Location:** None.
+- **Background:** A session lasts up to 30 days. Each operator write can change any tenant. A session keeps the 30-day deadline of its first sign-in, so the sign-in time is known without a migration.
+- **Problem:** A stolen or unattended operator session can act on every tenant until it expires.
+- **Impact if no action:** One stolen browser session gives every operator action.
+- **Root question:** What must an operator prove before a write?
+- **Options:**
+  - **A.** A typed confirmation of the target's email or slug only. Effort: Small.
+  - **B.** A, plus a sign-in within the last 15 minutes for each operator write. Otherwise the app sends the operator through sign-in and back. Effort: Medium.
+  - **C.** A, plus a recent sign-in only for an irreversible write, such as a deletion. Effort: Medium.
+- **Left out:** A second operator's approval, because it fails when only one operator is available. A delay before a deletion, because the content keeps serving during the delay.
+- **Wider fix:** B. One check covers every operator write, the later ones included.
+- **Previous examples:** None found.
+- **Related:** Items 4, 6, and 7: this safeguard applies to each of their actions.
+- **Recommendation:** B. One rule for every write is simpler to test and protects every tenant.
+- **Action:** ask the user, because B adds a new refusal to operator writes, and the user decides each new rejection.
+
+### 6. Operators cannot remove a workspace
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Design.
+- **Category:** security.
+- **Location:** `apps/site/src/content/legal/terms.md:198`.
+- **Background:** The Terms tell owners to email hello@mokly.ai to delete a workspace. The API has an owner deletion operation. It cancels a live Stripe subscription and detaches GitHub installations. The app has no control for it.
+- **Problem:** An operator answers a deletion email with SQL. An operator cannot stop a workspace that publishes abusive content.
+- **Impact if no action:** Deletion requests stay manual, and abusive catalogues keep serving.
+- **Root question:** How does an operator remove a workspace or stop what it serves?
+- **Options:**
+  - **A.** Operator deletion through the owner deletion operation, with the operator as the actor. It is irreversible. Effort: Medium.
+  - **B.** Restrict and restore a workspace. Its publications stop serving, uploads and builds are refused, and members see why. Effort: Large.
+  - **C.** A and B. Effort: Large.
+- **Left out:** Self-service deletion in Workspace settings. It does not help an owner who cannot sign in, and it does not stop abuse. It can be its own change.
+- **Wider fix:** None. This is a design question.
+- **Previous examples:** The owner deletion operation in `crates/mkc-api/src/platform/workspaces.rs`.
+- **Related:** Item 5: its safeguard applies.
+- **Recommendation:** A. It serves the deletion route that the Terms promise, and it reuses the tested Stripe and GitHub steps.
+- **Action:** ask the user, because A is fast but irreversible, B keeps evidence but costs more, and no option is clearly best.
+
+### 7. Failed deliveries need the command line
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Design.
+- **Category:** process.
+- **Location:** `crates/mkc-api/src/cli.rs:50`.
+- **Background:** GitHub check deliveries and Stripe event deliveries stop after too many failures. Commands in the API image count them and requeue them. A runbook lists them with `psql`.
+- **Problem:** An operator cannot see or retry a failed delivery from the section.
+- **Impact if no action:** A failed check or billing event waits until an operator runs a command in the cluster.
+- **Root question:** How does an operator see and retry failed deliveries?
+- **Options:**
+  - **A.** Keep the commands. Effort: Small.
+  - **B.** List the failed check and billing deliveries in the section, each with a requeue action that reuses the commands' services. Effort: Medium.
+- **Left out:** Re-running a failed build, because a member's own build request does it better.
+- **Wider fix:** None. This is a design question.
+- **Previous examples:** `crates/mkc-api/src/cli_recovery.rs` and `docs/ops/check-recovery.md`.
+- **Related:** Item 5: its safeguard applies to B.
+- **Recommendation:** B. It changes no customer record, so its risk is low, and it removes a cluster step.
+- **Action:** ask the user, because B adds a new operator write that no requirement covers.
+
+## Design
+
+Design calls of 2026-12-09, each mine:
+
+- Code, docs, and protocol text say "operator", because "admin" is already a workspace role. The route is `/admin`, because `admin` is already a reserved workspace slug, and a new reserved word needs a collision-audit migration.
+- `MKC_OPERATOR_EMAILS` lists the operator emails of each environment, read at startup and normalized like any account email. An operator must sign in with that verified email. A database role was not chosen, because an operator could then make more operators from a stolen session.
+- Every operator operation checks the operator list on the server and answers `not-found` to every other caller, as inaccessible reads already do.
+- The session read gains an `operator` flag. The account menu shows an **Operator** item only when it is true.
+- Each operator write stores one row in a new `operator_actions` table: the operator user ID, the action, the target IDs, and the time. Operator reads write one log line with the same fields and no emails. A write is a new control over a customer, so it gets a durable record, and a read does not.
+- A destructive action asks the operator to type the target's email or slug, as workspace deletion asks for the name. No second sign-in step in the first version. Item 5 reopened this second sign-in question on 2026-12-09, so it waits for the user.
+- The section uses Folio, the design system of the account and settings screens, with tables and no charts, because `@firna/ui` has tables but no chart control.
+- Billing details show the plan, the subscription state, and the seats, and link to the Stripe Dashboard for revenue.
+- The last-active date has day precision. It is updated when a session records activity, which happens at most once in five minutes. It stays while the account exists.
+- The daily counts job runs as a scheduled maintenance command in each stable environment, like publication cleanup. Its table holds counts only and no personal data.
+- Each operator write calls the customer operation where one exists, with the operator as the actor, so that the Stripe, GitHub, and cascade rules cannot drift. Added 2026-12-09 from the options check.
+- An operator action cannot target an operator account, so that a stolen operator session cannot lock out the other operators. Added 2026-12-09 from the options check.
+- An `operator_actions` row keeps its target IDs without a cascading foreign key, so that the record outlives a deleted user or workspace. Added 2026-12-09 from the options check.
+- Not in the first version: promoting a member to owner of a workspace whose only owner is gone, and a free Team plan. Operators use SQL for the first and Stripe coupons for the second. Both cases are rare, and both new powers add risk. Added 2026-12-09 from the options check.
+- In a PR preview, the operator list names the shared preview account, so that reviewers can test the section on seeded data.
+- The desktop and mobile apps get the section through the same web export. The API check is the boundary.
+
+Design calls of 2026-12-09 from the mockups, each mine:
+
+- On desktop, `/admin` opens the operator section in the frame of the settings dialog, with its own Overview, Users, and Workspaces rail, over the current page. On a phone it uses the full-screen settings layer. An operator with no open project sees it over the blank stage, as settings do. Folio has no full-page layout, and the dialog keeps the rule that only account entry and onboarding are full pages. So decision 1 needs no change to that rule. Close returns to the page under the dialog.
+- Lists that open a record use whole-row links. Records that open nothing, such as projects, builds, and publications, are tables. Projects do not open, so the section never shows customer publications.
+- Lists use cursor pages, newest first, with **Next page** only. The browser's back step returns to the earlier page. Folio's inline control row holds the button.
+- "Builds by result" counts the last 30 days.
+- The daily-history table shows day, users, sign-ups, builds, 30-day active users, workspaces, projects, and publications on desktop, and four of them on a phone. Sign-ups and builds are counts for that day. The other columns are totals at the end of that day. The stored row also keeps plans, storage, subscriptions, and seats for later use.
+- An account with no last-active date, such as an account from before the new column, shows "Not recorded".
+- The workspace detail's Stripe row links to the customer in the Stripe Dashboard, so the operator read model carries the Stripe customer ID.
+- An unknown or deleted user or workspace shows a not-found state with a way back to its list.
+
+Design calls of 2026-12-09 from the documentation milestone, each mine:
+
+- The addresses are paths: `/admin`, `/admin/users`, `/admin/users/:userId`, `/admin/workspaces`, and `/admin/workspaces/:workspaceId`. On desktop the dialog sits over the blank stage, and Close opens `/dashboard`. This replaces the call "over the current page" above, because a path address can be shared and reloaded, and a query form over any page would add a second address for each screen.
+- A signed-out reader of an `/admin` address signs in and returns to it, as on other app routes. A signed-in reader who is not an operator sees the app's not-found page, so the section does not reveal that it exists.
+- Search matches a case-insensitive substring of the email, or of the workspace slug or name.
+- The 7, 30, and 90-day windows end at the time of the read. Each daily row is for one UTC day. A second run on the same day replaces that day's row. A missed day stays missing, and the history shows only the stored days.
+- `MKC_OPERATOR_EMAILS` is a comma-separated list. Stable environments receive it through their secrets, not a chart value in this public repository, so operator emails stay out of the repository. The shared preview account is already public in the preview configuration.
+- Operator responses send `Cache-Control: no-store`.
+- The workspace detail lists the 10 newest builds and the 10 newest publications.
+- The docs agent's added requirements stand: a malformed `MKC_OPERATOR_EMAILS` stops startup with an error that names the key, an absent or empty value means no operator, and a change takes effect on restart. An unknown, revoked, or expired session also gets `not-found`. The read log line holds no search text. Only the operator section shows the last-active date. The overview totals are counted when read. The builds history column counts builds that ended that day. PR previews run no daily counts. The last list page shows no **Next page**, and lists show no page number, previous page, or total.
+
+## Milestone 1: Mockups
+
+Tags: mockup
+
+Depends on: none
+
+Draw the operator section under `product/operator/` in the cloud mockup catalogue, in the desktop and mobile layouts, light and dark. Each screen draws its default, empty, loading, and error states.
+
+Screenshots of each drawn screen, desktop light, desktop dark and mobile, are in `.context/operator-section/mockups/`.
+
+- [x] Overview: current totals and a daily-history table of sign-ups, workspaces by plan, projects, publications, builds by result, storage bytes, subscriptions, seats, and 30-day and 90-day active users.
+- [x] Users list with search by email, and user detail: email, GitHub login, creation date, last-active date, sessions count, workspaces with roles, and project grants.
+- [x] Workspaces list with search by slug or name, and workspace detail: plan, subscription state, seats, members with roles, projects, GitHub installations, and recent builds and publications.
+- [x] The **Operator** item in the account menu, shown only to operators.
+- [x] The not-found state of the user detail and the workspace detail, and "Not recorded" for an account with no last-active date.
+- [ ] The controls and confirmation dialogs of the actions that items 4 to 7 choose. Waits for items 4 to 7.
+- [ ] Run the mockup check that `docs/mockups/README.md` gives. Smoke-test the changed pages.
+- [ ] Update the design and the TODOs of this plan for each problem that the mockups show.
+
+## Milestone 2: Documentation and protocol
+
+Depends on: 1, except its TODO for the action controls, which waits for items 4 to 7. The actions part of the protocol doc waits for the same items.
+
+- [x] Write `docs/protocol/cloud/operator-section.md`: operator identity, the operations, the `not-found` rule, the audit record, the counts and their history, and the actions. Give it a status line.
+- [x] Update `product-navigation.md` with the `/admin` route and the changed full-page rule, `platform-model.md` with the operator role outside the workspace roles, `auth-sessions.md` with the last-active date, and `rest-api.md` with any new reasons.
+- [x] Update the privacy policy and `site-legal.md` for decisions 2 and 3. This is external docs work.
+- [x] Update `docs/architecture/cloud.md` and the `docs/ops` environment and maintenance runbooks.
+- [x] Add the operator family to `docs/protocol/cloud/mockups.md` and `product-mockups.md`, give `mockup-tooling.md` the new stylesheet pattern, and give `folio-chrome.md` the list paging rule.
+
+Docs agent reports and check logs are in `.context/operator-section/` and `.context/op-docs-*.log`.
+
+## Milestone 3: Operator identity
+
+Depends on: 2
+
+- [ ] Add `MKC_OPERATOR_EMAILS` to `mkc-config` with typed validation, and set it for previews and local development.
+- [ ] Add the stable operator-list secret: its ID, its mount into the API only, its inventory row in `docs/ops/secrets.md`, and the `docs/ops/environment.md` table row, as the runbooks now describe.
+- [ ] Add the operator policy in `mkc-domain` and `mkc-api`, the session read's `operator` flag, and the read log line.
+- [ ] Regenerate `docs/api/openapi.json` and the app client. Add tests for operators, other users, and signed-out callers.
+
+## Milestone 4: Operator reads
+
+Depends on: 3
+
+- [ ] Add the operator read model to `mkc-store-interface` and `mkc-store-pg`: user list and search, user detail, workspace list and search, workspace detail with the Stripe customer ID, with cursor pagination.
+- [ ] Add the operator read operations to `mkc-api`, regenerate the OpenAPI document and the client, and add the tests.
+
+## Milestone 5: Counts and history
+
+Depends on: 3
+
+- [ ] Add a migration with `users.last_active_on` and the daily counts table, with a `down.sql` that reverses it.
+- [ ] Record the last-active date where sessions record activity.
+- [ ] Add the daily counts maintenance command, its CronJob in `infra/helm` with golden tests, and the overview operation.
+
+## Milestone 6: Operator section screens
+
+Tags: ui
+
+Depends on: 1, 4, 5
+
+- [ ] Add the `/admin` routes, the account menu item, and the overview, users, and workspaces screens in `packages/app`, as the mockups draw them. Put the screens at `packages/app/src/operator/{overview,users,user,workspaces,workspace}.tsx`, the paths that `docs/mockups/src/_tests_/owners/operator.ts` names, or update that file.
+- [ ] Add the app tests and the browser specs.
+
+## Milestone 7: Operator actions
+
+Depends on: 3, and the answers to items 4 to 7
+
+- [ ] Add the `operator_actions` migration and the actions that items 4 to 7 choose, with their tests.
+
+## Milestone 8: Operator action controls
+
+Tags: ui
+
+Depends on: 1, 6, 7
+
+- [ ] Add the action controls and confirmation dialogs, as the mockups draw them, with their tests.
+
+## Milestone 9: Verification, commit, review, and pull request
+
+Depends on: every other milestone
+
+- [ ] Move the effective date of the four legal pages and of `apps/site/tests/legal.test.ts` to the planned merge date, because the privacy policy change is material and `apps/site/README.md` moves the four dates together.
+- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
+- [ ] Commit with Conventional Commits and push the branch.
+- [ ] Review the complete local diff against `origin/main` with the `implementation-review` skill after the push. Report the findings, then apply the fix rule: fix the `fix now` findings, record follow-up items under `plans/follow-ups/` for the rest, re-review once, and report.
+- [ ] Delete this plan when the `plans` skill says, under "Deleting the plan".
+- [ ] Open the pull request as the `finish-work` skill says. Its description into `main` starts with the `Needs an answer before merge` section. It also gives the decisions and the design calls of this plan with their dates, a permalink to this plan, and the follow-up items that the change adds.
+
+## Post-merge follow-up (non-blocking)
+
+- [ ] Set `MKC_OPERATOR_EMAILS` in main preview and production, and smoke-test the section there.
+- [ ] Ask the user whether and how to notify users of the privacy policy change, because section 12 of the policy promises reasonable steps to notify users of a material change.

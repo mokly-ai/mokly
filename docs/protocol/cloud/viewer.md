@@ -1,13 +1,13 @@
 # Publication Viewer
 
-Status: The blocked-cookie card of the app still offers **Open catalogue in a new tab**, until [the blocked-cookie message item](../../../plans/follow-ups/blocked-cookie-message-has-no-words.md) gives the card its words.
+Status: The blocked-cookie card of the app still offers **Open catalogue in a new tab**, until [the blocked-cookie message item](../../../plans/follow-ups/blocked-cookie-message-has-no-words.md) gives the card its words. The account menu's **Operator** item is not built yet. [Operator section screens](../../../plans/operator-section.md#milestone-6-operator-section-screens) adds it.
 
 The viewer is the application: once signed in with a project, the user is
 always inside it, and one viewer serves standalone browsing and pull request
 links. The app hosts the workspace `@mokly/viewer` and fills its slots with
 workspace and project switching, branch and pull request selection,
-publication history, share, the account menu with Theme, Settings, Docs,
-Changelog and Sign out, and the Mokly check in the Changes tab; the package
+publication history, share, the account menu with Theme, Settings, Operator
+for an operator, Docs, Changelog and Sign out, and the Mokly check in the Changes tab; the package
 owns Browse, Changes, search, screen rendering, comparisons and viewports, and
 draws its interface in the scheme that Theme sets.
 There is no separate project or workspace page: the viewer's slots carry

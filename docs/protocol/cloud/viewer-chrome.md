@@ -1,5 +1,7 @@
 # Viewer Chrome
 
+Status: The account menu's **Operator** item is not built yet. [Operator section screens](../../../plans/operator-section.md#milestone-6-operator-section-screens) adds it.
+
 This is the slot and publication-chrome sub-contract of [Viewer](./viewer.md).
 The slots are those of the workspace `@mokly/viewer` of
 [Viewer host](./viewer-host.md). The account trigger, the account menu and its
@@ -84,7 +86,7 @@ fallback again.
 | `publication` | The publication pill: the branch or pull request and state | Branches with the default first, then pull requests, each row showing its publication state, time and short SHA                 |
 | `history`     | History                                                    | This branch's publications and, for members, its builds, newest first, each an immutable link                                   |
 | `share`       | Share                                                      | The canonical publication link with the API-supported screen/view projection and Copy link                                      |
-| `account`     | The reader's avatar                                        | The account menu: who is signed in, Theme, Settings, Docs, Changelog and Sign out                                               |
+| `account`     | The reader's avatar                                        | The account menu: who is signed in, Theme, Settings, Operator for an operator, Docs, Changelog and Sign out                     |
 
 The project trigger uses the workspace display name when its authorized
 read succeeds and the readable slug while that optional read is pending or

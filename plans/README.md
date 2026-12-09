@@ -16,6 +16,9 @@ under [follow-ups](./follow-ups/).
 - [Loading states match their content](./loading-states-match-content.md) —
   draw each wait of the app in the layout that it waits for, and show each
   write's wait on its own control.
+- [Operator section](./operator-section.md) — an operator section of the app
+  at `/admin`, where the people who run Mokly Cloud see users, workspaces and
+  usage counts, and take support actions.
 
 ## Completed Plans
 
