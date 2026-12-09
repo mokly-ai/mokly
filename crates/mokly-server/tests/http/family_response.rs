@@ -7,7 +7,8 @@ use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::{canonical, detail_context};
 use serde_json::Value;
 
-use super::support::{self, Harness};
+use super::response_headers;
+use super::support::Harness;
 
 pub async fn read(
     harness: &Harness,
@@ -27,7 +28,7 @@ pub async fn read(
         return None;
     }
     assert_eq!(response.status(), 200);
-    support::headers(&response);
+    response_headers::headers(&response);
     let text = response.text().await.unwrap();
     assert!(!text.contains(&harness.snapshot.render_token));
     detail_context::read(&text, index, details).unwrap();
