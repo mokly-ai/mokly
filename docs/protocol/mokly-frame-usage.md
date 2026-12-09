@@ -1,7 +1,5 @@
 # Frame Usage
 
-Status: An active element pick ends with `evidence` at each usage update of its frames. [Milestone 33 of the element inspection plan](../../plans/element-inspection.md#milestone-33-answers-of-2026-12-08) starts it again after an update whose new usage is ready and valid and whose new runtime check passes.
-
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines when a mount inspects its document, how an adapter takes new usage
 for the same document, and how the viewer coordinates a usage change.

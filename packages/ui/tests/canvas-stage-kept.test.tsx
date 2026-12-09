@@ -12,7 +12,6 @@ import {
   type CanvasStageHandle,
   type CanvasStageSection,
 } from "../src/canvas-stage/canvas-stage.js";
-import { viewPlacer } from "../src/canvas-stage/canvas-view.js";
 
 import {
   SECTION,
@@ -40,7 +39,7 @@ const MOBILE: CanvasStageSection = {
 
 /** Who placed the kept view. */
 function placer(kept: { current?: CanvasKeptView }) {
-  return kept.current ? viewPlacer(kept.current.view) : undefined;
+  return kept.current?.view.placedBy;
 }
 
 /** A stage that hears each view and offers the latest as the kept view. */
@@ -156,8 +155,6 @@ test("a pan with no mover moves the view as the reader, as a host's call did bef
   act(() => handle.current?.panBy(-40, 25));
   const moved = placed(container);
   assert.equal(placer(kept), "reader");
-  // A reader's view carries no mover, so a host hears the values of before.
-  assert.equal("movedBy" in kept.current!.view, false);
   rerender(stage(NEXT, "details", kept, handle));
   assert.equal(placed(container), moved);
 });

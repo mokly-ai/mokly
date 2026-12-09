@@ -3,6 +3,8 @@ import { FrameError } from "@mokly/frame/internal";
 
 import type { PickEnd } from "../host/types.js";
 import type { ElementMountedFrame } from "../shell/frame_element_session.js";
+import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
+import type { ShellInspectionClaim } from "../shell/frame_inspection_types.js";
 import {
   captureFrame,
   currentFrameCapture,
@@ -14,6 +16,8 @@ import type {
 } from "../shell/frame_registry.js";
 import { ObsoleteInspection } from "../shell/inspection_work.js";
 
+import { restartFramePick } from "./host_bridge_element_restart.js";
+
 interface ElementPickInput {
   current(): boolean;
   end(reason: PickEnd, error?: unknown): void;
@@ -21,17 +25,42 @@ interface ElementPickInput {
   registry: ShellFrameRegistry;
   scope: readonly ShellFrameSession[];
   setSessions(sessions: ReadonlySet<ShellFrameSession>): void;
+  /** Watch the pick's claim from the call that takes it. */
+  watchClaim(
+    inspection: ShellInspectionController,
+    claim: ShellInspectionClaim,
+  ): void;
 }
 
-/** Own the frame requests and the runtime-check listener for one element pick. */
+interface ActiveElementPick {
+  /** The frames whose clicks pick nothing until their pick starts again. */
+  readonly held: ReadonlySet<ShellFrameSession>;
+  release(): void;
+  restart(sessions: readonly ShellFrameSession[]): void;
+}
+
+/**
+ * Own the frame requests, the runtime-check listener, and the restarts after
+ * usage updates for one element pick.
+ */
 export class ViewerElementPick {
-  private release: (() => void) | undefined;
+  private active: ActiveElementPick | undefined;
 
   stop(): boolean {
-    const release = this.release;
-    this.release = undefined;
-    release?.();
-    return Boolean(release);
+    const active = this.active;
+    this.active = undefined;
+    active?.release();
+    return Boolean(active);
+  }
+
+  /** Whether a click in this frame picks nothing while its pick restarts. */
+  holds(session: ShellFrameSession): boolean {
+    return this.active?.held.has(session) ?? false;
+  }
+
+  /** Start the element pick of these frames again after their usage update. */
+  restart(sessions: readonly ShellFrameSession[]): void {
+    this.active?.restart(sessions);
   }
 
   async activate({
@@ -41,17 +70,17 @@ export class ViewerElementPick {
     registry,
     scope,
     setSessions,
+    watchClaim,
   }: ElementPickInput) {
     if (!scope.length) throw new FrameError("unavailable");
     const inspection = registry.inspection;
     const captures = scope.map(captureFrame);
     const enabled = new Map<ShellFrameSession, ElementMountedFrame>();
+    const held = new Set<ShellFrameSession>();
     const claim = inspection.claim("pick");
+    watchClaim(inspection, claim);
     const valid = () => current() && inspection.current(claim);
     let unwatch: (() => void) | undefined;
-    const unsubscribe = inspection.subscribe(() => {
-      if (current() && !inspection.current(claim)) end({ reason: "cancelled" });
-    });
     const unsubscribeRegistry = registry.subscribe(() => {
       const mounted = new Set(registry.values());
       if (scope.every((session) => mounted.has(session))) return;
@@ -59,12 +88,25 @@ export class ViewerElementPick {
         if (valid()) end({ reason: "navigation" });
       });
     });
-    this.release = () => {
-      unwatch?.();
-      unsubscribe();
-      unsubscribeRegistry();
-      registry.elements.stopPickFrames(enabled.values());
-      inspection.release(claim);
+    this.active = {
+      held,
+      release() {
+        unwatch?.();
+        unsubscribeRegistry();
+        registry.elements.stopPickFrames(enabled.values());
+        inspection.release(claim);
+      },
+      restart(sessions) {
+        for (const session of sessions)
+          void restartFramePick({
+            enabled,
+            end,
+            held,
+            registry,
+            session,
+            valid,
+          });
+      },
     };
 
     await inspection.run(claim, async () => {

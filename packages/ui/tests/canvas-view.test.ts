@@ -43,7 +43,7 @@ test("Fit takes the largest zoom at which the frames, the padding and the gaps f
   // The section is 88 + 1670z wide and 134 + 1688z tall.
   near(view.x, 260 + (860 - (88 + (1670 * 638) / 1688)) / 2, "x");
   near(view.y, 16, "y");
-  assert.equal(view.fitted, true);
+  assert.equal(view.placedBy, "fit");
 });
 
 test("Fit stops at 100%, and a reading frame fills the stage's height up to a 760px width", () => {
@@ -54,7 +54,7 @@ test("Fit stops at 100%, and a reading frame fills the stage's height up to a 76
     sectionExtent("document", [{ column: 0, row: 0 }], reading),
     stage,
   );
-  assert.deepEqual(view, { fitted: true, x: 198, y: 16, zoom: 1 });
+  assert.deepEqual(view, { placedBy: "fit", x: 198, y: 16, zoom: 1 });
   const small = fitView(
     sectionExtent(
       "component",
@@ -91,14 +91,14 @@ test("the compact layout fits one frame with only its label's room, at the stage
     stage,
     "start",
   );
-  assert.deepEqual(small, { fitted: true, x: 121, y: 68, zoom: 1 });
+  assert.deepEqual(small, { placedBy: "fit", x: 121, y: 68, zoom: 1 });
   // A compact reading frame takes the stage's width less Fit's margins.
   assert.deepEqual(readingSize(stage, true), { width: 358, height: 614 });
 });
 
 test("Fit keeps 8% on a stage too small for the section and shows its top left", () => {
   const view = fitView(SCREEN, { left: 10, top: 20, width: 200, height: 200 });
-  assert.deepEqual(view, { fitted: true, x: 26, y: 36, zoom: 0.08 });
+  assert.deepEqual(view, { placedBy: "fit", x: 26, y: 36, zoom: 0.08 });
 });
 
 test("a hidden frame takes no room in the section, so Fit leaves it out", () => {
@@ -142,10 +142,10 @@ test("a use case's section keeps its step frames in one row, with room above it 
 });
 
 test("Zoom in and Zoom out step by 1.25 and 0.8 between 8% and 400%", () => {
-  const view: CanvasView = { fitted: true, x: 0, y: 0, zoom: 0.5 };
+  const view: CanvasView = { placedBy: "fit", x: 0, y: 0, zoom: 0.5 };
   const larger = stepZoom(view, SCREEN, STAGE, "in");
   near(larger.zoom, 0.625, "in");
-  assert.equal(larger.fitted, false);
+  assert.equal(larger.placedBy, "reader");
   near(stepZoom(view, SCREEN, STAGE, "out").zoom, 0.4, "out");
   const top = { ...view, zoom: 3.5 };
   assert.equal(stepZoom(top, SCREEN, STAGE, "in").zoom, 4);
@@ -154,12 +154,12 @@ test("Zoom in and Zoom out step by 1.25 and 0.8 between 8% and 400%", () => {
 });
 
 test("a zoom about a point keeps the section's point under it, in a frame and in the head", () => {
-  const view: CanvasView = { fitted: false, x: 100, y: 50, zoom: 0.5 };
+  const view: CanvasView = { placedBy: "reader", x: 100, y: 50, zoom: 0.5 };
   // 100px into the Mobile frame: 22 + 640 + 44 + 100 from the left edge,
   // and 30px down, in the head's padding.
   const point = { x: 906, y: 80 };
   const next = zoomAbout(view, SCREEN, 1, point);
-  assert.deepEqual(next, { fitted: false, x: -640, y: 50, zoom: 1 });
+  assert.deepEqual(next, { placedBy: "reader", x: -640, y: 50, zoom: 1 });
   // Back at 100%: 22 + 1280 + 44 + 200 puts the same point under 906.
   assert.equal(next.x + 22 + 1280 + 44 + 200, 906);
 });
@@ -170,24 +170,29 @@ test("the wheel zooms by e to the power of minus 0.008 for each pixel", () => {
 });
 
 test("a host's move ends the fit as the host's, keeps the reader's view the reader's, and the reader's move takes the host's view back", () => {
-  const fitted: CanvasView = { fitted: true, x: 10, y: 20, zoom: 0.5 };
+  const fitted: CanvasView = { placedBy: "fit", x: 10, y: 20, zoom: 0.5 };
   const hosted = panView(fitted, 0, -60, "host");
   assert.deepEqual(hosted, {
-    fitted: false,
-    movedBy: "host",
+    placedBy: "host",
     x: 10,
     y: -40,
     zoom: 0.5,
   });
+  assert.deepEqual(panView(hosted, 0, 30, "host"), {
+    placedBy: "host",
+    x: 10,
+    y: -10,
+    zoom: 0.5,
+  });
   assert.deepEqual(panView(hosted, 5, 0, "reader"), {
-    fitted: false,
+    placedBy: "reader",
     x: 15,
     y: -40,
     zoom: 0.5,
   });
-  const read: CanvasView = { fitted: false, x: 10, y: 20, zoom: 0.5 };
+  const read: CanvasView = { placedBy: "reader", x: 10, y: 20, zoom: 0.5 };
   assert.deepEqual(panView(read, 0, -60, "host"), {
-    fitted: false,
+    placedBy: "reader",
     x: 10,
     y: -40,
     zoom: 0.5,

@@ -27,7 +27,7 @@
       (`ShellFrameElementGeometry`);
     - `shell/frame_element_targets.ts:77-78` (`prepareFrameElements`), with
       the ready test of `frameElementRef` at `:40`;
-    - `viewer/host_bridge_events.ts:72`, which passes the raw state to
+    - `viewer/host_bridge_events.ts:75`, which passes the raw state to
       `frameElementRef`;
     - `shell/use_selection_frames.ts:65`, which passes the raw state to
       `canvasFrameStates`, which reads `elements.map.count` at
@@ -36,7 +36,7 @@
     `packages/viewer/src/shell/frame_session_usage.ts:31-99`, `adoptUsage`.
   - `packages/viewer/src/shell/frame_element_controller.ts:138-143`,
     `preparePick`, and its caller
-    `packages/viewer/src/viewer/host_bridge_element_pick.ts:84-89`, a reader
+    `packages/viewer/src/viewer/host_bridge_element_pick.ts:126-131`, a reader
     that every option leaves as it is.
 - **Reason:** Each option changes the element state that readers outside the
   diff of the branch that found the problem read, so the review fix split

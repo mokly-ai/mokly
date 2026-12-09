@@ -12,7 +12,7 @@
   - `sidecar-limit-named-core-count.md:18`, `:30`, and `:48`.
   - `sidecar-bundle-row-fields.md:48`.
   - `follow-up-list-approval-state.md:31`.
-  - `follow-up-list-hides-item-choices.md:6` and `:42`.
+  - `follow-up-list-hides-item-choices.md:6` and `:43`.
   - `doc-splits-have-no-removal-audit.md:29`.
   - `skills-repository-name.md:6`, `:15`, `:21`, and `:25`.
   - `installed-module-watch-paths.md:163-169`.
@@ -90,7 +90,7 @@
       `futex-ai/skills`, at lines 6, 15, 21, and 25. Two more items name it:
       `follow-up-list-hides-item-choices.md:6` and
       `doc-splits-have-no-removal-audit.md:29`.
-    - `follow-up-list-hides-item-choices.md:42` gives the reason "condition 6
+    - `follow-up-list-hides-item-choices.md:43` gives the reason "condition 6
       holds". The `decisions-and-findings` skill forbids a citation of a
       condition by its number.
     - The condition that holds, in words: D changes the shared `plans` skill

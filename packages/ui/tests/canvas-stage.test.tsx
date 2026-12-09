@@ -49,7 +49,7 @@ test("an entry opens fitted, and the handle zooms about the stage's centre and r
   assert.equal(zoomText(), "38%");
   // 88 + 1670z wide and 134 + 1688z tall, centred on 860 × 804 at x 260.
   assert.equal(placed(container), "translate(330px, 16px)");
-  assert.equal(views.at(-1)?.fitted, true);
+  assert.equal(views.at(-1)?.placedBy, "fit");
   const steps: [() => void, string][] = [
     [() => handle.current?.zoomTo(1), "100%"],
     [() => handle.current?.zoomIn(), "125%"],
@@ -65,7 +65,7 @@ test("an entry opens fitted, and the handle zooms about the stage's centre and r
     act(step);
     assert.equal(zoomText(), shown);
   }
-  assert.equal(views.at(-1)?.fitted, false);
+  assert.equal(views.at(-1)?.placedBy, "reader");
 });
 
 test("the wheel pans the canvas, and ⌘ or Ctrl with the wheel zooms about the pointer", () => {

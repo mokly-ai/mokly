@@ -92,12 +92,6 @@
   switch `claimClicks`, and added a case with that claim to
   `packages/viewer/tests/canvas_hover_target.test.ts`.
 - **Related:**
-  - `plans/follow-ups/instance-pick-end-leaves-highlight-mode.md`: the same
-    code. Its recommended option E adds the hand comparison
-    `inspection.getSnapshot().active?.kind === "workspace"`. B here moves
-    each rule of a claim kind into one typed record, so that comparison
-    would read the record, and the lint under **Left out** would have to
-    exempt it. Neither item waits for the other.
   - `plans/follow-ups/shell-input-target-repeated.md`: the same code, a weak
     link. Its **Location** names `useCanvasEscape` at `canvas_escape.ts`,
     whose claim test A covers and B changes. Neither item waits for the

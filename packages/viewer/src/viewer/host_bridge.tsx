@@ -24,6 +24,7 @@ import { registerHostBridgeFailureBarrier } from "./host_bridge_failure.js";
 import { useViewerHostHandle } from "./host_bridge_handle.js";
 import { useHostBridgeHighlight } from "./host_bridge_highlight.js";
 import { useHostBridgeLifecycle } from "./host_bridge_lifecycle.js";
+import { ViewerPickClaim } from "./host_bridge_pick_claim.js";
 import { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import {
   ViewerInspectionLayer,
@@ -62,6 +63,7 @@ export function ViewerHostBridge({
     [inspection],
   );
   const [elementPick] = useState(() => new ViewerElementPick());
+  const [pickClaim] = useState(() => new ViewerPickClaim());
   const geometry = useMemo(
     () => new ViewerInspectionGeometryOwnership(registry),
     [registry],
@@ -120,6 +122,7 @@ export function ViewerHostBridge({
         () => active.current,
         () => {
           pickSessions.current = undefined;
+          pickClaim.stop();
           if (!elementPick.stop()) inspection?.cancelPick();
           geometry.clear();
           publishPresentation(undefined);
@@ -131,6 +134,7 @@ export function ViewerHostBridge({
       elementPick,
       geometry,
       inspection,
+      pickClaim,
       publishPresentation,
       report,
       reportElement,
@@ -172,6 +176,7 @@ export function ViewerHostBridge({
   const { receive, receiveInstance } = useHostBridgeEvents({
     callbacks,
     clearInspection,
+    elementPick,
     geometry,
     inspection,
     picking,
@@ -185,11 +190,13 @@ export function ViewerHostBridge({
     active,
     cancellation,
     clearInspection,
+    elementPick,
     geometry,
     inspection,
     operation,
     pendingOperation,
     pendingSessions,
+    pickClaim,
     picking,
     pickSessions,
     presentation: presentationRef,
@@ -220,6 +227,7 @@ export function ViewerHostBridge({
     operation,
     pendingOperation,
     pendingSessions,
+    picking,
     publishPresentation,
     registry,
     report,
@@ -247,7 +255,9 @@ export function ViewerHostBridge({
     highlightElements,
     highlightInstances,
     latestStore,
+    operation,
     pendingSessions,
+    pickClaim,
     picking,
     pickSessions,
     publish: publishPresentation,

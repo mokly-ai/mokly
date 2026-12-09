@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-10-29, from PR #224, the investigation of CI run 40933916619.
 - **Location:** `packages/viewer/src/viewer/picking.ts:43` and
-  `packages/viewer/src/viewer/host_bridge_handle.ts:106`.
+  `packages/viewer/src/viewer/host_bridge_handle.ts:113`.
 - **Reason:** The picker code is byte-identical on `main`, and PR #224 changed
   only the timing that exposed the problem.
 
@@ -17,7 +17,7 @@
     the preview frame. React installs a new adapter after the host renders
     it.
 - **Background:**
-  - `startPick` at `packages/viewer/src/viewer/host_bridge_handle.ts:106`
+  - `startPick` at `packages/viewer/src/viewer/host_bridge_handle.ts:113`
     starts a pick through the picking state in
     `packages/viewer/src/viewer/picking.ts`. At line 43, the promise races
     the activation against the cancellation signal.
@@ -70,13 +70,11 @@
   - `plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`: the same
     owner. Both items change `Picking` in
     `packages/viewer/src/viewer/picking.ts` and the same `startPick` call at
-    `packages/viewer/src/viewer/host_bridge_handle.ts:106`. Option C here and
+    `packages/viewer/src/viewer/host_bridge_handle.ts:113`. Option C here and
     option E of that item each make one owner of the pick lifecycle.
-  - `plans/follow-ups/pick-end-at-another-claim.md`: the same wider fix. Its
-    wider fix is one owner of the pick lifecycle for both targets, as option C
-    here makes one owner that settles every pick. Cal chose its option B on
-    2026-12-08, and Milestone 33 of `plans/element-inspection.md` builds it.
-    Neither answer depends on the other.
+  - `plans/follow-ups/element-pick-end-at-mount-replacement.md`: the same rule,
+    that a frame replacement ends host picking. There a usage update replaces
+    a frame. Neither answer depends on the other.
   - `plans/follow-ups/browser-evaluate-promise-collected.md`: the same
     failure text from another cause. That item records "Promise was
     collected" for page work of the browser specs that Chromium can drop, and

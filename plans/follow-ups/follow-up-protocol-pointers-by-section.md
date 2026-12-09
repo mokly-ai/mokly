@@ -269,6 +269,21 @@
       beside the two pointers to the element highlight rule, which are
       protocol pointers in a plan, a case for D and E. The merge is a case
       for the merge run of H.
+  - On 2026-12-08 round 1 of the review of the branch
+    `calummoore/element-inspection-answers-of-2026-12-08-pzhv`, pull request
+    #787, found a pointer that the branch's line map skipped. That branch
+    added seven lines to the section "Element Pick" of
+    `docs/protocol/mokly-viewer-element-host-features.md`, and a script moved
+    each pointer whose path stood on the pointer's own line. Line 19 of
+    `element-highlight-returns-after-pending-call.md` named the page only in
+    prose and cited "(lines 131-132)" for the lifecycle rule, which had moved
+    to lines 138-139. The check of that finding also found two pointers of
+    decision 21 in `plans/element-inspection.md` that cited `:121-122` for the
+    element highlight rule, now at lines 128-129. The fix wrote each pointer
+    as `docs/protocol/mokly-viewer-element-host-features.md:138-139` and
+    `:128-129`. Option H as written takes a pointer's path only from the
+    pointer's own bullet, so it also misses a "lines N-M" pointer whose page
+    the bullet names only in prose. It is a case for options D, E, and H.
 - **Related:**
   - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): its option C extends `follow-ups.sh`, beside which H here adds a script. Neither answer depends on the other.
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):

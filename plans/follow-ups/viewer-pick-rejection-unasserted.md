@@ -11,7 +11,7 @@
 - **Terms:**
   - **`startPick`:** the public viewer method that starts instance selection, or element selection with the target `"element"`, and returns a promise for its activation.
 - **Background:**
-  - `docs/protocol/mokly-viewer-selection.md:163-164` says that a failed asynchronous viewer operation rejects the promise of the public method and emits one safe error.
+  - `docs/protocol/mokly-viewer-selection.md:169-170` says that a failed asynchronous viewer operation rejects the promise of the public method and emits one safe error.
   - The test makes the frame adapter's `mount` throw, calls `startPick`, and drops the outcome in an empty `catch`. It then asserts only the error event: `{ code: "frame", message: "This instance is unavailable in the current view." }`.
   - `packages/viewer/src/viewer/picking.ts:52`, in `Picking.start`, rejects with the failure that `viewerFailures` in `packages/viewer/src/host/failures.ts:41` reports. `packages/viewer/tests/picking.test.ts:23` and `packages/viewer/tests/frame_inspection_controller.test.ts:206` check the internal controllers only.
 - **Problem:** No test checks that the public `startPick` rejects when the mount fails, although the test title says so.
@@ -28,5 +28,6 @@
   - [pick-promise-unsettled-during-adapter-swap.md](./pick-promise-unsettled-during-adapter-swap.md): the same public promise and the same spec, `tests/browser/viewer_async.spec.ts`. That item makes every `startPick()` promise settle during an adapter swap, and this item asserts that the promise rejects on a failed mount. Neither answer depends on the other.
   - [browser-evaluate-promise-collected.md](./browser-evaluate-promise-collected.md): the same pattern. A and B here return the settled outcome of an asynchronous page function, and that item makes such page functions wait through `awaitViewerWork` or `startViewerPick`, so that Chromium cannot drop the result. Write the page function here with those helpers.
   - [element-failures-name-an-instance.md](./element-failures-name-an-instance.md): the same failure path. That item gives the failures of element operations their own message, and its test can share the setup of the test here.
+  - [pick-end-callback-runs-inside-viewer-work.md](./pick-end-callback-runs-inside-viewer-work.md): the same `Picking`. Option E of that item changes how `Picking` in `packages/viewer/src/viewer/picking.ts` delivers the pick events, beside the rejection of `startPick` at line 52 that B here asserts. Neither answer depends on the other.
 - **Recommendation:** B. It checks the exact rejection that the embedding app receives, in one page call.
 - **Action:** fix after merge, apply B, because the problem came before the branch that found it.

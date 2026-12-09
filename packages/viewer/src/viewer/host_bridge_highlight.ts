@@ -16,6 +16,7 @@ import { ObsoleteInspection } from "../shell/inspection_work.js";
 import { viewerInstanceSessions } from "./host_bridge_evidence.js";
 import type { ViewerInspectionGeometryOwnership } from "./inspection_geometry_ownership.js";
 import type { ViewerInspectionPresentation } from "./inspection_layer.js";
+import type { Picking } from "./picking.js";
 
 interface HighlightInput {
   cancellation: MutableRefObject<AbortController | undefined>;
@@ -25,6 +26,7 @@ interface HighlightInput {
   operation: MutableRefObject<number>;
   pendingOperation: MutableRefObject<number>;
   pendingSessions: MutableRefObject<ReadonlySet<ShellFrameSession> | undefined>;
+  picking: Picking;
   publishPresentation(
     presentation: ViewerInspectionPresentation | undefined,
   ): void;
@@ -41,6 +43,7 @@ export function useHostBridgeHighlight({
   operation,
   pendingOperation,
   pendingSessions,
+  picking,
   publishPresentation,
   registry,
   report,
@@ -57,7 +60,15 @@ export function useHostBridgeHighlight({
       pendingSessions.current = pending;
       const previousClaim = inspection.getSnapshot().active;
       try {
-        const activation = await inspection.highlightInstances(instances);
+        const presenting = inspection.highlightInstances(instances);
+        if (!instances.length) {
+          // A clear takes the claim away from a pick as another owner does,
+          // so it ends a pick of either target once with cancelled. The
+          // clear stays handled when the host's `onPickEnd` throws.
+          void presenting.catch(() => undefined);
+          picking.end({ reason: "cancelled" });
+        }
+        const activation = await presenting;
         if (operation.current !== request) throw new ObsoleteInspection();
         if (activation) geometry.begin(activation.sessions);
         else geometry.clear();
@@ -96,6 +107,7 @@ export function useHostBridgeHighlight({
       clearInspection,
       geometry,
       inspection,
+      picking,
       publishPresentation,
       registry,
       report,

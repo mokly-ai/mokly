@@ -60,8 +60,8 @@
   - A host's instance pick sets the highlight mode `pick` in every tab
     (`packages/viewer/src/shell/frame_inspection_controller.ts:242`). A host's
     element pick sets mode `off` and turns on the frame's element pick
-    (`packages/viewer/src/viewer/host_bridge_element_pick.ts:99` and
-    `:125-143`). In Inspect and in
+    (`packages/viewer/src/viewer/host_bridge_element_pick.ts:141` and
+    `:167-185`). In Inspect and in
     Changes, Highlight components sets `pick`, and a host's instance highlight
     sets `highlight`. While the Browse tab shows, both of these keep the frames
     in mode `off`. In a mode other than `off`, the probe reports only the hits
@@ -153,11 +153,6 @@
   - `plans/follow-ups/changes-click-on-gated-set-untested.md`: the same code.
     Its **Location** names `use_canvas_clicks.ts:58-80`, the listener that B
     changes. Neither item waits for the other.
-  - `plans/follow-ups/instance-pick-end-leaves-highlight-mode.md`: the same
-    cause. After a host pick ends that a host highlight took over, the frame
-    keeps mode `highlight` with no visible highlight, so it sends no `click`
-    event for a link outside the highlighted key, the highlight case here.
-    Neither item waits for the other.
   - `plans/follow-ups/valid-frame-usage-throws.md`: a weak link, the same
     listener. Its usage read reads malformed usage as unavailable since
     2026-12-08, and B here keeps that read. Neither item waits for the
