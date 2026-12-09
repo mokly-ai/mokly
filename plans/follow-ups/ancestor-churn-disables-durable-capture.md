@@ -261,6 +261,17 @@
       The suspected source is the one above: another writer changed an
       ancestor folder during a capture, under the load of the full run. The
       checkout is not inside a `.context` folder.
+    - An occurrence on 2026-12-09, not traced: on the branch
+      `calummoore/agents-panel-1520-a-dot-branch-names-7nrs`, which changes
+      nothing under `crates/mokly-*`, `cargo xtask check --suite repository`
+      failed at test 2502 of 3625.
+      `selectable_and_hidden_preferred_candidates_reject_plans_and_match_native_results`
+      in `crates/mokly-render/tests/integration/plan_candidate_tests.rs`
+      panicked at line 96 with "initial capture extension-only file", left
+      `durable: false, plan: false`, right `durable: true, plan: true`, after
+      7.6 s. Three reruns alone passed. The next two full runs of the suite
+      passed. The suspected source is the one above. That run also had little
+      free disk space, after earlier runs ran out of it.
     - A checkout or worktree inside a `.context` folder still has that
       `.context` folder and its task folder as ancestors of `target`. Agents
       run many worktrees there. The helpers cannot isolate those ancestors
