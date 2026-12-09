@@ -5175,6 +5175,54 @@ tab's drawings outside its scope. None of them is on `origin/main`.
       the sign-in notice. That member's composer place says "{starter} runs
       this session.".
 
+## Milestone 49: Credits that change under a running hold
+
+Depends on: 46
+
+Review findings 1907 and 1911 of Milestone 46, two High security items. A
+hold counts the credits of the plan when its request starts, but the answer
+charges the plan, the period, the pool and the overage room of the moment
+when it ends. So a plan change, a period end, a lower overage limit or a
+removed Editor seat while requests run lets their answers pass the credits
+that their holds counted, and Mokly absorbs the rest (1907). A workspace
+delete removes the holds of its running requests, so their answers charge
+nobody, and the payer's trial credit is free again at once (1911). The
+orchestrator settled both on 2026-12-09 under rule 185, which Cal can
+reverse: 1907 D and 1911 A. Mokly credits must not be turned on before this
+milestone is complete. Both stable overlays keep `moklyCredits.enabled`
+false, and "First Key" of the Mokly keys runbook says so before the step that
+turns them on.
+
+- [x] Record in this plan, in `first-key-names-no-blocking-items.md` and in
+      the Mokly keys runbook that Mokly credits must not be turned on before
+      this milestone is complete.
+- [ ] Record on each hold the credits that it takes: the payer's trial
+      credit, or the Team period with the pool's credits and the overage
+      limit that the hold counts. A new migration adds the columns, because
+      the migration of Milestone 46 is merged.
+- [ ] Charge each held answer to the credits and the period that its hold
+      took, at the time of its request's start (1907 D). A trial hold's
+      answer spends the trial credit. A pool hold's answer takes the pool and
+      the overage room of its Team period, also after a return to Free, with
+      at least the pool's credits and the overage limit that its hold
+      counted.
+- [ ] Keep each hold through a delete of its workspace (1911 A). The answer
+      of a trial hold spends its payer's trial credit, with no ledger entry,
+      and Mokly absorbs the answer of a pool hold. Each new hold also prunes
+      the payer's expired holds.
+- [ ] Tests: an upgrade, a return to Free by time and by Stripe's event of
+      the deleted subscription, a lower overage limit, a removed Editor seat,
+      an answer across a renewal, and an answer after the delete of its
+      workspace, for a trial hold and for a pool hold.
+- [ ] State the new behaviour in "Pools" and "The Meter" of `agent-usage.md`,
+      in "Holds" and "The End Of A Hold" of `agent-credit-holds.md` and in
+      the holds of `persistence-boundaries.md`, delete the items
+      `running-holds-leave-their-credits.md` and
+      `workspace-delete-drops-running-holds.md`, and remove their names from
+      the status line of `agent-credit-holds.md` and from the other items.
+- [ ] Review the branch with the `implementation-review` skill, one round,
+      and apply its fix rule. Number its findings from 1920.
+
 ## Milestone 22: Verification, commit, review, and pull request
 
 Depends on: every other milestone
