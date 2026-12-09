@@ -23,7 +23,7 @@ repository and never watched.
   ordinary file, and deleting it rebuilds like any other matched file. A
   denied leaf is pruned only when it is a directory.
 - Exact required files, including the configuration,
-  inventoried sources, the renderer module, the sidecar's reported modules,
+  inventoried sources, the renderer modules, the sidecar's reported modules,
   and configured stylesheets, keep their ancestor path and the file itself
   even when nested beneath a denied directory. Denied names apply to
   discovery and directory scans, not to inventoried files or their

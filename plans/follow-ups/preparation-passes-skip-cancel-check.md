@@ -17,8 +17,10 @@
   (`check_cancelled`), `crates/mokly-cli/src/cancelled_work.rs:108-119` (the
   checks of the source tree), `crates/mokly-graph/src/_tests_/cancellation_tests.rs:132`,
   `crates/mokly-graph/src/_tests_/watch_rules_tests.rs`,
-  `crates/mokly-graph/delivery.md:29-31`,
-  `docs/protocol/mokly-base-preparation.md:192-194`, and
+  `crates/mokly-graph/delivery.md:32-34`,
+  `docs/protocol/mokly-base-preparation.md:193-195`
+  ([Cancellation](../../docs/protocol/mokly-base-preparation.md#cancellation):
+  "While Serve prepares a base, the cancellation ..."), and
   `docs/protocol/mokly-terminal-errors.md:70-71`.
 - **Reason:** The extra work happens only in a cancelled preparation and
   gives no wrong output, and the fix costs the same after the merge.
@@ -103,7 +105,9 @@
   - The next check comes in `planning::documents`, which `graph.rs:224`
     calls. So a cancelled preparation returns its error only after the loop
     ends and the walk stops.
-  - `docs/protocol/mokly-base-preparation.md:192-194` says: "While Serve
+  - `docs/protocol/mokly-base-preparation.md:193-195`
+    ([Cancellation](../../docs/protocol/mokly-base-preparation.md#cancellation):
+    "While Serve prepares a base, the cancellation ...") says: "While Serve
     prepares a base, the cancellation of its owner stops all of its base
     work." `docs/protocol/mokly-terminal-errors.md:70-71` says: "The first
     interrupt cancels source reads, graph preparation, and queued renders,
@@ -173,7 +177,7 @@
       workers too, for example the same `Unimock` value. With no `cancelled`
       clause, that value runs the default body, which gives false.
     - Update the cancellation sentence of
-      `crates/mokly-graph/delivery.md:29-31`, a page that the crate README
+      `crates/mokly-graph/delivery.md:32-34`, a page that the crate README
       links. It names only the checks of the root jobs and of the entries.
     - Cost: a step that runs when cancellation comes still finishes. Effort:
       Small.

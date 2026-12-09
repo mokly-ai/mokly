@@ -60,12 +60,8 @@ async function serveBuiltCatalogue(
     path.join(source, "mokly.config.json"),
     JSON.stringify({
       repoRoot: ".",
-      roots: [
-        {
-          dir: "specs",
-          storybook: { config: ".storybook", url: STORYBOOK_URL },
-        },
-      ],
+      roots: [{ dir: "specs" }],
+      storybook: { config: ".storybook", url: STORYBOOK_URL },
     }),
   );
   await fs.writeFile(

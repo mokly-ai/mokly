@@ -49,6 +49,7 @@ fn root(path: &str) -> StylesheetRoot {
         excluded: BTreeSet::new(),
         vite_folder: None,
         local_css: true,
+        postcss: None,
     }
 }
 

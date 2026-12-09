@@ -39,17 +39,18 @@ pub(super) enum Diagnostics {
 }
 
 impl ChildProcess {
-    /// Start a child with explicit stderr routing and an owned process tree.
+    /// Start a child with the caller's stdin, explicit stderr routing, and an owned process tree.
     pub(super) fn start(
         groups: Arc<dyn ProcessGroups>,
         mut command: Command,
+        stdin: Stdio,
         diagnostics: Diagnostics,
         reporter: Arc<Reporter>,
     ) -> Result<(Self, ChildStdout), LaunchError> {
         command
             .env_remove("MOKLY_CONNECT_CODE")
             .env_remove("MOKLY_ENDPOINT")
-            .stdin(Stdio::null())
+            .stdin(stdin)
             .stdout(Stdio::piped())
             .stderr(match diagnostics {
                 Diagnostics::Discard => Stdio::null(),

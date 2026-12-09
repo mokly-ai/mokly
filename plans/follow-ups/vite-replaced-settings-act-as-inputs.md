@@ -9,8 +9,9 @@
   2026-11-25, round 2 of the same review added findings 112 and 139, which
   repeat each other: the render key symptom, the two protocol lines, the
   regression, and options F to I. The final call of round 2 kept E.
-- **Location:** `crates/mokly-catalogue/src/config_inputs.rs:46`,
-  `crates/mokly-catalogue/src/config_postcss.rs:48`,
+- **Location:** `crates/mokly-catalogue/src/config_inputs.rs:49-50`, the
+  `config_postcss::validate_part` call in `validate_inputs`,
+  `crates/mokly-catalogue/src/config_postcss.rs:68`,
   `crates/mokly-graph/src/config_key.rs:10`,
   `crates/mokly-graph/src/config_key.rs:13`,
   `crates/mokly-cli/src/changes_base_sources.rs:180`,
@@ -18,7 +19,9 @@
   `crates/mokly-render/src/side.rs:66`,
   `crates/mokly-render/src/render_environment.rs:151`,
   `crates/mokly-cli/src/base_dependency_selection.rs:16`,
-  `docs/protocol/mokly-watch.md:78`, and
+  `docs/protocol/mokly-watch.md:91`
+  ([Invalidation Through The Render Graph](../../docs/protocol/mokly-watch.md#invalidation-through-the-render-graph):
+  "the bundle settings, the selected dependency installation ..."), and
   `docs/protocol/mokly-watch-runtime.md:43`.
 - **Reason:** The split reaches every consumer of the resolved configuration
   on both compile paths, beyond the direct fix of the branch that found it.
@@ -110,7 +113,9 @@
     settings print the same fields (`crates/mokly-render/src/stylesheets.rs:61`),
     so every stylesheet root key moves, and Vite transforms every stylesheet
     again.
-  - Two protocol rules have no Vite scope. `docs/protocol/mokly-watch.md:78`
+  - Two protocol rules have no Vite scope. `docs/protocol/mokly-watch.md:91`
+    ([Invalidation Through The Render Graph](../../docs/protocol/mokly-watch.md#invalidation-through-the-render-graph):
+    "the bundle settings, the selected dependency installation ...")
     says that the bundle settings move every key.
     `docs/protocol/mokly-watch-runtime.md:43` says that a changed module
     resolution setting produces a new bundle generation. The fix must scope
@@ -281,6 +286,10 @@
     default compiler has one. E here builds the active inputs of the selected
     compiler, and D there can read that record. Neither item waits for the
     other.
+  - [part-view-borrows-config.md](./part-view-borrows-config.md): a weak
+    link, the same reader `collect_vite_replaced_settings` in
+    `crates/mokly-catalogue/src/config_warnings.rs`. Neither item waits for
+    the other.
 - **Recommendation:** E, with the two conditions of the wider fix. It keeps
   every replaced setting out of the compiler inputs at one place, and it
   keeps the warning on the authored field. Choose F, the typed form, when

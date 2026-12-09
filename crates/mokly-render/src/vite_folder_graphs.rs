@@ -2,8 +2,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use mokly_catalogue::render_sources::{JavaScriptFolderGraph, RenderMethod, RenderSource};
-use mokly_graph::delivery_inputs::RendererFolders;
+use mokly_catalogue::render_sources::{
+    FolderRenderer, JavaScriptFolderGraph, RenderMethod, RenderSource,
+};
 use mokly_sidecar::results;
 use mokly_sidecar::vite_folder_graph::ViteRendererState;
 
@@ -12,6 +13,8 @@ use crate::bundle_styles::BundleStyles;
 use crate::definition_handle;
 use crate::render_environment::{class_digests, resolution};
 
+/// The core record of each folder graph, with the compile outcome of each renderer
+/// that the graph defers.
 pub(crate) fn graphs(result: &results::Bundle) -> Vec<JavaScriptFolderGraph> {
     let Some(vite) = &result.compiled.vite else {
         return Vec::new();
@@ -22,7 +25,19 @@ pub(crate) fn graphs(result: &results::Bundle) -> Vec<JavaScriptFolderGraph> {
         .map(|graph| JavaScriptFolderGraph {
             folder: graph.folder.clone(),
             roots: graph.roots.iter().cloned().collect(),
-            renderer: matches!(graph.renderer, ViteRendererState::Ready),
+            renderers: graph
+                .renderers
+                .iter()
+                .map(|(module, state)| {
+                    let state = match state {
+                        ViteRendererState::Ready => FolderRenderer::Ready,
+                        ViteRendererState::Failed { message } => FolderRenderer::Failed {
+                            message: message.clone(),
+                        },
+                    };
+                    (module.clone(), state)
+                })
+                .collect(),
             modules: graph
                 .module_graph
                 .iter()
@@ -53,7 +68,7 @@ pub(crate) fn include_styles(graphs: &mut [JavaScriptFolderGraph], styles: &Bund
     }
 }
 
-/// The exporting modules whose documents render with the catalogue renderer.
+/// The exporting modules whose documents render a React screen or component.
 pub(crate) fn react_entries(entries: &BTreeMap<String, RenderSource>) -> BTreeSet<&str> {
     entries
         .values()
@@ -65,24 +80,4 @@ pub(crate) fn react_entries(entries: &BTreeMap<String, RenderSource>) -> BTreeSe
         })
         .map(|source| definition_handle::split(&source.handle).0)
         .collect()
-}
-
-/// Map React modules to the same folder graphs that supply their renders.
-pub(crate) fn renderer_folders(
-    graphs: &[JavaScriptFolderGraph],
-    react_entries: &BTreeSet<&str>,
-) -> Option<RendererFolders> {
-    (!graphs.is_empty()).then(|| RendererFolders {
-        order: graphs.iter().map(|graph| graph.folder.clone()).collect(),
-        by_module: graphs
-            .iter()
-            .flat_map(|graph| {
-                graph
-                    .roots
-                    .iter()
-                    .filter(|root| react_entries.contains(root.as_str()))
-                    .map(|root| (root.clone(), graph.folder.clone()))
-            })
-            .collect(),
-    })
 }

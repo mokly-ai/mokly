@@ -1,29 +1,46 @@
-//! Exchange admission counts valid bodies, including requests refused later.
+//! Exchange admission counts valid version 1 bodies and every body of another version.
 
 use mkc_api::connect::error::Error;
 
 use super::fixture::{Harness, PEER, SANDBOX, body, now, time};
 
 #[test]
-fn full_peer_window_counts_only_valid_bodies_and_resets_at_sixty_seconds() {
+fn peer_window_counts_valid_and_other_version_bodies_and_resets_at_sixty_seconds() {
     let Some(db) = Harness::new() else {
         return;
     };
     let issued = db.start(SANDBOX, 3);
     let valid = body(&issued.code);
-    let mut invalid = valid.clone();
-    invalid["machineLabel"] = "".into();
-    for sequence in [1, 2] {
-        let result = db.exchange_at(sequence, now(), &invalid, PEER);
+    let mut empty_label = valid.clone();
+    empty_label["machineLabel"] = "".into();
+    let mut zero_version = valid.clone();
+    zero_version["linkVersion"] = 0.into();
+    for (sequence, invalid) in [(1, &empty_label), (2, &zero_version)] {
+        let result = db.exchange_at(sequence, now(), invalid, PEER);
         assert!(
             matches!(result, Err(Error::InvalidInput)),
-            "{:?}",
+            "{sequence}: {:?}",
             result.err()
         );
     }
     assert_eq!(db.admission_window(PEER).map(|window| window.count), None);
 
-    for sequence in 10..30 {
+    let mut future_version = valid.clone();
+    future_version["linkVersion"] = 2.into();
+    future_version.as_object_mut().unwrap().remove("platform");
+    future_version["laterField"] = true.into();
+    let result = db.exchange_at(3, now(), &future_version, PEER);
+    assert!(
+        matches!(result, Err(Error::UnsupportedLinkVersion)),
+        "{:?}",
+        result.err()
+    );
+    assert_eq!(
+        db.admission_window(PEER).map(|window| window.count),
+        Some(1)
+    );
+
+    for sequence in 11..30 {
         let result = db.exchange_at(sequence, now(), &body("unknown"), PEER);
         assert!(
             matches!(result, Err(Error::CodeRefused)),
@@ -37,8 +54,6 @@ fn full_peer_window_counts_only_valid_bodies_and_resets_at_sixty_seconds() {
         "{:?}",
         result.err()
     );
-    let mut future_version = valid.clone();
-    future_version["linkVersion"] = 2.into();
     let result = db.exchange_at(31, now(), &future_version, PEER);
     assert!(
         matches!(result, Err(Error::RateLimited(60))),

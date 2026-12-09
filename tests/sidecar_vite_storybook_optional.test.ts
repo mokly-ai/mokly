@@ -56,7 +56,7 @@ test("the optional setup can load the folder parent's app config without loading
   assert.equal(result.compiled.metadataInputs[`${folder}/main.ts`], undefined);
 });
 
-test("a CommonJS optional file uses the configuration directory when there is no Storybook folder", async (context) => {
+test("a CommonJS optional file loads the app setup of the base folder of its part when there is no Storybook folder", async (context) => {
   const fixture = await storySidecar(
     context,
     {
@@ -74,6 +74,7 @@ test("a CommonJS optional file uses the configuration directory when there is no
   await fs.rm(path.join(fixture.root, ".storybook"), { recursive: true });
   const result = await fixture.compile({
     configurationDirectory: "tools",
+    parts: [{ storybook: "tools/.storybook", dir: "tools" }],
     viteInputs: { rebuildFiles: [], config: "tools/mokly.vite.cts" },
   });
   assert.equal(

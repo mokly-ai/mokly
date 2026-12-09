@@ -21,8 +21,8 @@ fn linked_consumer() -> Consumer {
     let consumer = Consumer::single();
     consumer.replace(
         "mokly.config.json",
-        r#"{ "dir": "specs" }"#,
-        r#"{ "dir": "specs", "storybook": { "config": ".storybook", "url": "https://example.com/" } }"#,
+        r#""roots": [{ "dir": "specs" }],"#,
+        r#""roots": [{ "dir": "specs" }], "storybook": { "config": ".storybook", "url": "https://example.com/" },"#,
     );
     consumer.write(
         MAIN,

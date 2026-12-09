@@ -147,7 +147,7 @@ repeat the same sentence.
 
 The sidecar's fail-closed codes of the
 [sidecar contract](./mokly-sidecar.md#fail-closed-rules) present as
-`build-invalid` with their own detail: the missing part, both versions, the
+`build-invalid` with their own detail: what is missing, both versions, the
 module and its diagnostic, or the entry with its viewport and scheme. A base
 commit whose sources fail validation makes Changes unavailable with those
 diagnostics in every command, and the `base-dependencies` warning is a

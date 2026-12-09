@@ -92,12 +92,17 @@ export function startSidecar(
   return { call, child, diagnostics, operations, stderr: () => stderr };
 }
 
+/**
+ * A request for one part. Unless `overrides` gives `fileParts`, every entry
+ * module and stories file belongs to that part, as the core sends it for a
+ * configuration with one part.
+ */
 export function bundleParams(
   overrides: Partial<BundleParams> = {},
 ): BundleParams {
-  return {
+  const params: BundleParams = {
     entryFiles: ["component.mockup.tsx", "screen.mockup.tsx", "page.mockup.ts"],
-    renderer: "renderer.tsx",
+    parts: [{ renderer: "renderer.tsx" }],
     storiesFiles: ["button.stories.tsx"],
     sourceRoot: sidecarFixture,
     configurationDirectory: ".",
@@ -112,6 +117,17 @@ export function bundleParams(
     },
     ...overrides,
   };
+  return { ...params, fileParts: overrides.fileParts ?? firstPart(params) };
+}
+
+/** Give every entry module and stories file of a request the first part. */
+export function firstPart({
+  entryFiles,
+  storiesFiles,
+}: Pick<BundleParams, "entryFiles" | "storiesFiles">): Record<string, number> {
+  return Object.fromEntries(
+    [...entryFiles, ...storiesFiles].map((file) => [file, 0]),
+  );
 }
 
 export async function installBindings(
@@ -145,13 +161,19 @@ export async function installBindings(
   return table;
 }
 
-/** Build the `prepareContext` params that the pool sends before a prepared `bundle`. */
+/**
+ * Build the `prepareContext` params that the pool sends before a prepared `bundle`,
+ * for a preparation of one module.
+ */
 export function contextParams(
   params: BundleParams,
   preparation: PostcssPreparation,
 ): PrepareContextParams {
+  const [postcss, ...others] = preparation.modules;
+  assert.ok(postcss !== undefined && others.length === 0);
   return {
-    ...preparation,
+    context: preparation.context,
+    postcss,
     sourceRoot: params.sourceRoot,
     repositoryRoots: params.repositoryRoots,
     moduleResolution: params.moduleResolution,

@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-03, from review finding 9 of the branch `calummoore/adding-new-workspace-not-possible-8n58`, its check, and the fresh check of its new items.
-- **Location:** `plans/follow-ups/projects-panel-unused-workspace-id.md:6`, `plans/follow-ups/desktop-menu-installer-can-edit-after-set.md:7-11`, `plans/follow-ups/manage-members-shown-to-project-guests.md:16`, `plans/follow-ups/cloud-comparison-check-after-deploy.md:82`, `plans/follow-ups/real-phone-slug-keyboards-unverified.md:6`, `plans/follow-ups/desktop-release-before-layout-release.md:59`, `plans/follow-ups/viewer-projects-without-workspaces-lacks-mockup.md:6` and `:15`, `plans/follow-ups/write-done-runs-after-unmount.md:6`, `plans/follow-ups/suggestion-failure-moves-the-form.md:6`.
+- **Location:** `plans/follow-ups/projects-panel-unused-workspace-id.md:6`, `plans/follow-ups/desktop-menu-installer-can-edit-after-set.md:7-11`, `plans/follow-ups/manage-members-shown-to-project-guests.md:16`, `plans/follow-ups/cloud-comparison-check-after-deploy.md:85`, `plans/follow-ups/real-phone-slug-keyboards-unverified.md:6`, `plans/follow-ups/desktop-release-before-layout-release.md:59`, `plans/follow-ups/viewer-projects-without-workspaces-lacks-mockup.md:6` and `:15`, `plans/follow-ups/write-done-runs-after-unmount.md:6`, `plans/follow-ups/suggestion-failure-moves-the-form.md:6`.
 - **Reason:** That branch had used both review fix rounds when the review found this, so the fix waits for its own branch.
 - **Category:** Process.
 
@@ -14,7 +14,7 @@
   - `projects-panel-unused-workspace-id.md:6`: `panel-host.tsx:89-91` is now `:86-88` (the `onCreateProject` prop).
   - `desktop-menu-installer-can-edit-after-set.md:7-11`: `menu.ts:23` is now `:81` (`installMenu`), `lifecycle.ts:109` is now `:113`, `menu.test.ts:38` is now `:40-41`, and `packages/desktop/README.md:272` is now `:274-277`. `main.ts:152` did not move.
   - `manage-members-shown-to-project-guests.md:16`: `product-accounts-and-roles.md:134` is now `:137`.
-  - `cloud-comparison-check-after-deploy.md:82`: `product-accounts-and-roles.md:150-153` is now `:153-156`.
+  - `cloud-comparison-check-after-deploy.md:85`: `product-accounts-and-roles.md:150-153` is now `:153-156`.
   - `real-phone-slug-keyboards-unverified.md:6`: `create-workspace-screen.tsx:33` is now `:39` (the slug field).
   - `desktop-release-before-layout-release.md:59`: `packages/desktop/README.md:175-187` is now `:178-189`.
   - `viewer-projects-without-workspaces-lacks-mockup.md:6` and `:15`: `projects.tsx:133` ("No workspaces yet") is now `:242`, and the range `:122-141` is now about `:239-243`. Wrong on `origin/main` too.
@@ -28,7 +28,7 @@
   - **B.** Apply A, and name the symbol beside each pointer, as the `onCreateProject` example above does. A reader then finds a moved target by its name. Cost: the lines can still drift. Effort: Small.
 - **Left out:** A rule in the shared skills for anchors, because `follow-up-protocol-pointers-by-section.md` already asks the user for one. A check that each cited line exists, because a moved line usually still exists.
 - **Wider fix:** None, because the shared `documentation` skill already holds the rule for this class.
-- **Previous examples:** Commit `a41725b48` corrected the install-step lines in `install-step-back-opens-new-workspace.md`. `folder-evidence-line-pointers.md` and its history list earlier cases.
+- **Previous examples:** Commit `a41725b48` corrected the install-step lines in `install-step-back-opens-new-workspace.md`. `folder-evidence-line-pointers.md` and its history list earlier cases. On 2026-12-08 round 1 of the review of the branch `calummoore/mokly-config-parts-jx9q` found 311 line pointers into code files that the branch changed, in 112 items that the branch did not edit, that led to other text at its reviewed commit `8678c062f`. The method: for each line pointer into such a code file, compare the text of the cited lines at the merge base `b561a50c6` with the text at the same lines at `8678c062f`, and count each pointer whose text differs. A rerun of that comparison lists the pointers. A later rerun at the same two commits counted 312 pointers in 112 items. No item re-anchors them.
 - **Related:**
   - `plans/follow-ups/folder-evidence-line-pointers.md`: the same class and the same fix for other items. One branch can fix both.
   - `plans/follow-ups/follow-up-protocol-pointers-by-section.md`: the same class for protocol pointers, such as the two into `product-accounts-and-roles.md` above. Its answer can change how those two are written.

@@ -48,7 +48,10 @@ test("Changes counts main dependencies only when Storybook selects sources", asy
       root,
       "mokly.config.json",
       JSON.stringify({
-        roots: [{ dir: "specs" }, { dir, storybook: { config: folder, url } }],
+        parts: [
+          { roots: [{ dir: "specs" }] },
+          { roots: [{ dir }], storybook: { config: folder, url } },
+        ],
       }),
     );
     const result = await command(

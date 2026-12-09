@@ -8,7 +8,8 @@
   `plans/follow-ups/renderer-route-folder-path.md`.
   The primary orchestrator asked to record it, because `main` has the same
   gap.
-- **Location:**
+- **Location:** The line numbers are those of the working tree of the
+  branch `calummoore/mokly-config-parts-jx9q` on 2026-12-08.
   - `crates/mokly-render/src/failures.rs:20-61`, `RenderError::diagnostic`.
     Lines 23-28 map only `CssError::Runtime`, `CssError::Transform`, and
     `CssError::Asset`. Line 55 returns `None` for every other error.
@@ -19,11 +20,11 @@
     returns `CssError::RootRoute`. `portable` and `portable_segment` in
     `crates/mokly-css/src/paths.rs` hold the segment check.
   - The places that wrap the error in `RenderError::Css`:
-    - `crates/mokly-render/src/bundle_styles.rs:131-197`, `prepare`, in the
+    - `crates/mokly-render/src/bundle_styles.rs:137-209`, `prepare`, in the
       describe step.
-    - `crates/mokly-render/src/bundle_style_roots.rs:79-87`,
+    - `crates/mokly-render/src/bundle_style_roots.rs:122-130`,
       `stylesheet_closure`, which the describe step and the graph step call.
-    - `crates/mokly-render/src/bundle_styles.rs:116-129`,
+    - `crates/mokly-render/src/bundle_styles.rs:119-132`,
       `local_input_digest`, in the graph step.
     - `crates/mokly-render/src/postcss_nested.rs:96-98`, in the PostCSS
       step, for a missing `@import`.
@@ -31,10 +32,11 @@
     error:
     - `crates/mokly-render/src/runtime_factories.rs:31-35`, in the describe
       step.
-    - `crates/mokly-render/src/graph.rs:70-74`, in the graph step. Lines
-      150-152 call `local_input_digest`, and lines 228-240 call
-      `prepare_roots`.
-    - `crates/mokly-render/src/postcss.rs:87-91`, in the PostCSS step.
+    - `crates/mokly-render/src/graph.rs:69-79`, in the graph step, with
+      `GraphError::Internal` at line 73. Lines 157-158 call
+      `local_input_digest`. Line 214 calls `module_styles::prepare`, which
+      calls `prepare_roots` at `crates/mokly-render/src/module_styles.rs:65`.
+    - `crates/mokly-render/src/postcss.rs:97-101`, in the PostCSS step.
   - `crates/mokly-catalogue/src/error.rs:38` and `:46`, the wrapper texts, and
     `crates/mokly-cli/src/build_output.rs:231-233`, which prints the wrapped
     text.
@@ -49,11 +51,19 @@
       `None`, and `crates/mokly-cli/src/build_changes.rs:132-136` fails the
       build with
       `BuildError::Comparison`.
-  - `docs/protocol/mokly-imported-styles-errors.md:82`, the catalogued row
-    "Root stylesheet route not portable", and `:107-108`, the rows of a
+  - `docs/protocol/mokly-imported-styles-errors.md:91`
+    ([Build (`build-invalid`)](../../docs/protocol/mokly-imported-styles-errors.md#build-build-invalid)),
+    the catalogued row
+    "Root stylesheet route not portable", and `:116-117`
+    ([Build (`build-invalid`)](../../docs/protocol/mokly-imported-styles-errors.md#build-build-invalid):
+    the row "Missing or invalid local CSS `@import`"), the rows of a
     missing CSS `@import`.
-  - `docs/protocol/mokly-imported-styles.md:120-126`, the portable segment
-    rule, and `docs/protocol/mokly-base-preparation.md:92-106`, the Changes
+  - `docs/protocol/mokly-imported-styles.md:95-101`
+    ([Routes And Ownership](../../docs/protocol/mokly-imported-styles.md#routes-and-ownership):
+    "Each route segment in the route form ..."), the portable segment
+    rule, and `docs/protocol/mokly-base-preparation.md:94-108`
+    ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
+    "Historical runtime failures keep typed diagnostic codes ..."), the Changes
     outcome of a base failure.
   - Test homes: `tests/static_imported_assets.test.ts:210-221` checks the
     terminal text of a similar route failure for a file name with a space.
@@ -80,22 +90,38 @@
   - **Changes:** the comparison of the head catalogue with the catalogue of a
     base commit, which a build and Serve show.
 - **Background:**
-  - `docs/protocol/mokly-imported-styles.md:120-126` says that each route
+  - `docs/protocol/mokly-imported-styles.md:95-101`
+    ([Routes And Ownership](../../docs/protocol/mokly-imported-styles.md#routes-and-ownership):
+    "Each route segment in the route form ...") says that each route
     segment starts with a letter, a digit, `_`, or `-`. Later characters can
     also be `.` or `~`. A Windows device name and a trailing dot are invalid.
     The code also accepts an `@` scope segment after `node_modules`.
   - The same lines say that a root module whose file or directory name
     cannot form a route fails with the catalogued message. The row at
-    `docs/protocol/mokly-imported-styles-errors.md:82` gives its exact text:
+    `docs/protocol/mokly-imported-styles-errors.md:91`
+    ([Build (`build-invalid`)](../../docs/protocol/mokly-imported-styles-errors.md#build-build-invalid):
+    the row "Root stylesheet route not portable") gives its exact text:
     `cannot deliver imported CSS for {module}: the module path is not URL-safe; rename its file or directories (an entry path override does not change stylesheet routes)`.
   - `Compiler::prepare` checks the route of each root and returns
     `CssError::RootRoute` with the root path.
   - The describe step bundles the CSS root of each entry module, each stories
-    module, and each Storybook preview. It bundles the renderer root too,
-    except under folder graphs. A folder graph is the Vite module graph of
-    one Storybook folder, when the roots name several Storybook folders under
-    the Vite adapter. Under folder graphs, the graph step bundles the renderer
-    roots at `crates/mokly-render/src/graph.rs:228-240`.
+    module, and each Storybook preview. It also bundles one renderer
+    root for each renderer module that a part names, once even when several
+    parts name the same module (`RendererRoots.modules` at
+    `crates/mokly-render/src/renderer_copies.rs:17-18`), except under folder
+    graphs (`RendererRoots` in
+    `crates/mokly-render/src/renderer_copies.rs:13-74`).
+    The core has done so since 2026-12-08, when each renderer module became a
+    stylesheet delivery root, under folder graphs once for each graph whose
+    documents link its copy. A folder graph is the Vite module graph of
+    one setup, when the parts of the catalogue have several setups under the
+    Vite adapter. A part is one product of a catalogue, with its own
+    renderer, and the user chose parts on 2026-12-03, option E. A part's
+    setup is the merged setup of its Storybook folder, or else the app setup
+    of its base folder. Under folder graphs, the graph step bundles the
+    renderer roots in `prepare_roots`, which `graph.rs:214` reaches through
+    `module_styles::prepare` and its call at
+    `crates/mokly-render/src/module_styles.rs:65`.
   - `RenderError::diagnostic` turns an expected failure into a runtime
     diagnostic. The callers report an error with a diagnostic as
     `CatalogueError::Runtime`, `GraphError::Runtime`, or `CssError::Runtime`,
@@ -115,18 +141,20 @@
   - The graph step has the same gap. Under the Vite adapter, a configured or
     component-declared local stylesheet fails in `local_input_digest`. Under
     folder graphs, a renderer root fails in `stylesheet_closure`. Both become
-    `GraphError::Internal` at `crates/mokly-render/src/graph.rs:70-74`, and
+    `GraphError::Internal` at `crates/mokly-render/src/graph.rs:73`, and
     the terminal shows the catalogued text after
     `runtime adapter failed: [mokly-render] [mokly-css/build-invalid]`.
   - In Changes, an internal error gets no outcome, so a base commit with such
     a root fails the whole build with a comparison error.
-    `docs/protocol/mokly-base-preparation.md:96-98` requires
+    `docs/protocol/mokly-base-preparation.md:98-100`
+    ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
+    the row "Configuration, build, bundle, render") requires
     "Changes unavailable: base validation failed" for a base build failure.
-    Lines 105-106 say that internal failures remain comparison failures.
+    Lines 108-109 say that internal failures remain comparison failures.
   - `CssError::Import` and `CssError::WorkspaceImport` also have no arm. A
     read of the code shows that a missing `@import` in the CSS of a root
     module takes the same path. In the PostCSS step,
-    `crates/mokly-render/src/postcss.rs:87-91` turns it into
+    `crates/mokly-render/src/postcss.rs:97-101` turns it into
     `CssError::Internal`. No run reproduced these cases.
   - `main` has the same gap. Check it with
     `git show origin/main:crates/mokly-render/src/failures.rs`. On `main`,
@@ -136,9 +164,9 @@
     Storybook folder path, such as `packages/@acme/ui/.storybook`. On
     2026-12-01 the user chose to escape each folder segment of that route
     that the portable segment rule rejects, as `x~` and the hexadecimal of
-    its bytes. The section "Routes And Ownership" of
-    `docs/protocol/mokly-imported-styles.md` states the escape. A root module
-    path that fails the portable segment rule still fails with
+    its bytes. The section "Routes Of Later Graphs" of
+    `docs/protocol/mokly-imported-styles-graph-routes.md` states the escape.
+    A root module path that fails the portable segment rule still fails with
     `CssError::RootRoute`.
   - No test checks the terminal text of a root route failure in the describe
     step or the graph step. A read of the code shows the failure.
@@ -190,7 +218,9 @@
       `docs/protocol/mokly-upload.md` says.
     - Effort: Small.
 - **Left out:**
-  - Change nothing: `docs/protocol/mokly-imported-styles.md:120-126` requires
+  - Change nothing: `docs/protocol/mokly-imported-styles.md:95-101`
+    ([Routes And Ownership](../../docs/protocol/mokly-imported-styles.md#routes-and-ownership):
+    "Each route segment in the route form ...") requires
     the catalogued message, so this fails the goal.
   - A new `CatalogueError` variant that carries the `CssError`:
     `mokly-catalogue` would then depend on `mokly-css`, the graph step still
@@ -223,6 +253,11 @@
     B here removes, and its option A gives the texts of `mokly-css` fixed
     parts, which removes the cost of B. The answer to that item can change
     the step of B that removes the copies in `css`.
+  - `plans/follow-ups/dot-route-loses-extension.md`: the same code. Both
+    items read the route check of `Compiler::prepare`, at
+    `crates/mokly-css/src/compiler.rs:56-68`. Its option C changes the route
+    form that this check tests, and B here changes how a failure of the
+    check reaches the terminal. Neither item waits for the other.
 - **Recommendation:** B. It fixes each catalogued stylesheet failure of the
   `mokly-render` crate and leaves one copy of each text.
 - **Action:** fix after merge, apply B, because the gap predates the

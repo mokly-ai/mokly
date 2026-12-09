@@ -34,7 +34,7 @@ export default definePage({title:"Assets",description:"",relatedDocs:[],render:(
   const params = bundleParams({
     sourceRoot: root,
     entryFiles: ["entry.mjs"],
-    renderer: null,
+    parts: [{}],
     storiesFiles: [],
   });
   params.moduleResolution.loaders = loaders;

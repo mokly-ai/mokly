@@ -114,6 +114,8 @@ The command passes the configuration, port 0, and the `hostOrigin` of the exchan
 Serve must [admit that origin](./mokly-serve-host.md): it answers the requests of that origin and lets that origin frame its pages.
 The command selects the [JSON reporter](./mokly-serve-host.md#json-reporter) of serve. It takes the loopback address of serve
 from the `listening` line. After the `ready` line, it reports serve as ready and sends screen requests to that address only.
+The command gives serve a [lifeline](./mokly-serve-host.md#lifeline) and keeps the write end of its pipe until it exits.
+So serve and its sidecars end with the command. Decision: no lifeline probe, because each CLI that accepts `--host-origin` holds it.
 
 When serve exits, the command sends a `stopped` status line and starts serve
 again after a delay. The first delay is 1 second. Each exit doubles it, up to
@@ -184,15 +186,13 @@ register the server, or prepare the files or the output filter of the runner,
 as [Mokly Connect Agents](./mokly-connect-agents.md) says. The `local serve request`
 warning comes each time the origin cannot accept a request, once each second while the cause lasts.
 In the `agent runner stopped` warning, `<reason>` is the error of the runner, or `it exited` when the runner ends with no error. In the `runner filter` warning, it is the error of the runner.
-In the other warnings, it is the error of the operating system, or a short
-fixed cause in the `MCP server` warning. The command redacts the input of each
-warning as [Secrets](#secrets) says, and escapes the control characters of that input.
+In the other warnings, it is the error of the operating system, or a short fixed cause in the `MCP server` warning.
+The command redacts the input of each warning as [Secrets](#secrets) says, and escapes the control characters of that input.
 Decision: each failure that the command recovers from prints its cause, because the host sees only a `stopped` line.
 
-The command writes each stderr line of serve to its own stderr, redacted as
-[Secrets](#secrets) says. A serve line above 64 KiB is replaced by the
-`too long` warning. The command also writes each warning of the agent runner
-and of Mokly's own libraries as a warning line, redacted the same way.
+The command writes each stderr line of serve to its own stderr, redacted as [Secrets](#secrets) says.
+A serve line above 64 KiB is replaced by the `too long` warning. The command also writes each warning
+of the agent runner and of Mokly's own libraries as a warning line, redacted the same way.
 
 ## Ends
 

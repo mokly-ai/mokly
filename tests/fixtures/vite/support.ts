@@ -57,7 +57,7 @@ export async function viteFixture(
     vite: true,
     sourceRoot: root,
     entryFiles: ["src/screen.mockup.tsx"],
-    renderer: "src/renderer.jsx",
+    parts: [{ renderer: "src/renderer.jsx" }],
     storiesFiles: [],
   });
   if (vite === "vite-floor") params.moduleResolution.packageRoots.unshift(root);
@@ -120,7 +120,7 @@ export async function noViteProject(
     vite: true,
     sourceRoot: root,
     entryFiles: [],
-    renderer: null,
+    parts: [{}],
     storiesFiles: [],
     moduleResolution: { ...bundleParams().moduleResolution, packageRoots: [] },
   });

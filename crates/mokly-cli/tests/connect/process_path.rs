@@ -19,6 +19,9 @@ pub(super) enum Tool {
     Python,
     /// The program that holds the stderr test's fake Serve open.
     Cat,
+    /// Node.js for the npm shim and for serve's sidecars in the Linux lifeline tests.
+    #[cfg(target_os = "linux")]
+    Node,
 }
 
 impl Tool {
@@ -27,6 +30,8 @@ impl Tool {
             Self::Git => "git",
             Self::Python => "python3",
             Self::Cat => "cat",
+            #[cfg(target_os = "linux")]
+            Self::Node => "node",
         }
     }
 }

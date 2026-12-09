@@ -37,7 +37,9 @@
     passes the importer as its fallback id.
   - `tests/sidecar_vite.test.ts:124`, `:160`, `:173`, and `:198`, the tests
     of these names.
-  - `docs/protocol/mokly-vite-adapter.md:155-158`, in the section "Module
+  - `docs/protocol/mokly-vite-adapter.md:137-140`
+    ([Module Graph](../../docs/protocol/mokly-vite-adapter.md#module-graph):
+    "The diagnostic of a transform or resolution ..."), in the section "Module
     Graph", where option B adds that a failure in a virtual module names its
     importer.
 - **Reason:** The fix reaches `vite-errors.ts` and `vite-urls.ts`, which the
@@ -57,10 +59,14 @@
   - **Compiled recipe:** the record of a Vite compile that another sidecar
     process replays, with no read of a current source file and no transform.
 - **Background:**
-  - `docs/protocol/mokly-vite-adapter.md:155-158` says that the diagnostic
+  - `docs/protocol/mokly-vite-adapter.md:137-140`
+    ([Module Graph](../../docs/protocol/mokly-vite-adapter.md#module-graph):
+    "The diagnostic of a transform or resolution ...") says that the diagnostic
     of a transform or resolution failure names the logical module, the
     plugin, and the plugin's message. No Vite diagnostic shows an absolute
-    path or a virtual module. `docs/protocol/mokly-sidecar.md:137-138` says
+    path or a virtual module. `docs/protocol/mokly-sidecar.md:148-149`
+    ([Bundling](../../docs/protocol/mokly-sidecar.md#bundling): "A bundle or
+    evaluation failure returns `bundle-failed` ...") says
     that an evaluation failure returns `bundle-failed` with its source and
     diagnostic.
   - `viteName` names each id without a file "entry module", at
@@ -174,7 +180,9 @@
     code.
   - `plans/follow-ups/storybook-preset-outside-roots.md` and
     `plans/follow-ups/vite-server-close-failures.md`: weak links. Their new
-    messages follow the rule of `docs/protocol/mokly-vite-adapter.md:157-158`
+    messages follow the rule of `docs/protocol/mokly-vite-adapter.md:139-140`
+    ([Module Graph](../../docs/protocol/mokly-vite-adapter.md#module-graph): "No
+    Vite diagnostic or `diagnostic` event shows ...")
     that no Vite diagnostic shows a virtual module. Option C here changes
     that rule.
   - `plans/follow-ups/vite-failed-dynamic-imports.md`: the same messages.

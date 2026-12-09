@@ -29,7 +29,7 @@
   `crates/mokly-render/src/stylesheet_watch.rs:14`,
   `crates/mokly-css/src/watch_inputs.rs:8`,
   `crates/mokly-watch/src/stylesheet_inputs.rs:6`,
-  `packages/mokly/src/sidecar/vite-graph.ts:48`, and
+  `packages/mokly/src/sidecar/vite-graph.ts:142`, and
   `crates/mokly-cli/tests/serve_js/watch_tests.rs:60`.
 - **Reason:** The stylesheet resolution fix of 2026-11-20 changes only CSS
   watch inputs, and this work changes JavaScript watch inputs outside its
@@ -175,7 +175,7 @@
     root or a nested `node_modules` directory to that directory, also outside
     the repository.
   - The Vite adapter names an installed module in the same way. `viteGraph`,
-    at `packages/mokly/src/sidecar/vite-graph.ts:48`, names the child of a
+    at `packages/mokly/src/sidecar/vite-graph.ts:142`, names the child of a
     package in a configured package root
     `node_modules/.mokly-roots/1/fixture-native/child.mjs`. `stamp` and
     `finish` keep that name, and `Plan::resolution` joins it to the

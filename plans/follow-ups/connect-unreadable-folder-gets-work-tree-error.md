@@ -17,7 +17,7 @@ The letters are those of the finding and its check.
 - **Background:**
   - `mokly connect` reads the current folder with `env::current_dir()` before it looks for the configuration. The loader needs the folder: it joins a relative `--config` to it, and it prints each configuration error path relative to it.
   - When that read fails, `prepare` prints `[mokly/git-failed] Connect requires a Git checkout. The configuration is outside a Git work tree.` This is the text of `CheckoutError::WorkTree`.
-  - `publish` prints `[mokly/git-failed] The working directory could not be read.` for the same failure, in `crates/mokly-cli/src/entry_publish.rs:85-95`. `build` and `serve` print the system error with `config-invalid`, in `crates/mokly-cli/src/entry_build.rs:38-45` and `crates/mokly-cli/src/entry_serve.rs:55-61`.
+  - `publish` prints `[mokly/git-failed] The working directory could not be read.` for the same failure, in `crates/mokly-cli/src/entry_publish.rs:86-96`. `build` and `serve` print the system error with `config-invalid`, in `crates/mokly-cli/src/entry_build.rs:38-45` and `crates/mokly-cli/src/entry_serve.rs:57-63`, the `env::current_dir()` match.
   - No case of the case table reaches the folder failure.
   - `GitCheckout::read` runs `git rev-parse --show-toplevel` first. It maps each error of that command to `CheckoutError::WorkTree`. The other Git failures of the same function have their own texts, such as "Connect could not read the Git directory." for `GitDirectory`.
   - In `crates/mokly-git/src/error.rs`, a failure to start Git is `Error::Internal(InternalError::Io { .. })`, made by `git()` of `IoResult`. A Git exit with a status is `Error::CommandFailed { status, .. }`.

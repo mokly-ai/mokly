@@ -52,7 +52,7 @@
   - The [stable capture rule](../../docs/protocol/mokly-base-cache.md#stable-capture)
     checks each directory on the path to a recorded input. It also checks
     each recorded configuration or manifest file.
-  - The [prepared context rules](../../docs/protocol/mokly-sidecar-postcss.md#prepared-contexts)
+  - The [prepared context rules](../../docs/protocol/mokly-sidecar-postcss-preparation.md#prepared-contexts)
     now state the decision in force: no process keeps a stylesheet bundle or
     a PostCSS result for a later process. They reject reuse under an age
     limit and reuse that compiles again after readiness.
@@ -603,8 +603,8 @@ known limit of the stable capture rule.
 - `docs/protocol/mokly-timings.md` adds two budget rows: a 256 MiB
   (268,435,456 bytes) namespace with complete and staged entries together,
   and a 64 MiB (67,108,864 bytes) entry.
-- `docs/protocol/mokly-sidecar-postcss.md` replaces its decision that no
-  process keeps a stylesheet result for a later process.
+- `docs/protocol/mokly-sidecar-postcss-preparation.md` replaces its decision
+  that no process keeps a stylesheet result for a later process.
 
 ## Parked design notes
 

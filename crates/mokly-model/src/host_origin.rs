@@ -62,7 +62,8 @@ impl FromStr for HostOrigin {
 fn stable(form: String) -> Result<HostOrigin, HostOriginError> {
     match serialize(&form) {
         Ok(again) if again == form => Ok(HostOrigin(form)),
-        Ok(_) | Err(_) => Err(HostOriginError::Invalid),
+        // A `Wildcard` or `Separator` result of the second pass becomes `Invalid`.
+        _ => Err(HostOriginError::Invalid),
     }
 }
 

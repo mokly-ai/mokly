@@ -21,6 +21,7 @@ use crate::serve_candidates::{CandidateWork, ManualCandidates};
 use crate::serve_delivery::{self, StateInputs};
 use crate::serve_git::{ServeGit, SystemRunners};
 use crate::serve_lifecycle::{self, ServeLifecycle};
+use crate::serve_lifeline::Lifeline;
 use crate::serve_progress::{Progress, ServeProgress};
 use crate::serve_rebuild::{ManualRebuilds, ServeActions};
 use crate::serve_reporter::ServeLines;
@@ -38,6 +39,7 @@ pub(super) fn run(
     style: &Style,
     redactor: Arc<Redactor>,
     reporter_output: Arc<ServeTerminal>,
+    lifeline: Lifeline,
 ) -> ExitCode {
     let terminal: Arc<dyn Terminal> = reporter_output.clone();
     let entropy: Arc<dyn Entropy> = Arc::new(RandomEntropy);
@@ -116,7 +118,7 @@ pub(super) fn run(
     };
     let result = runtime.block_on(async {
         let (stop, receiver) = watch::channel(false);
-        let signals = match serve_signals::install(stop.clone()) {
+        let signals = match serve_signals::install(stop.clone(), lifeline) {
             Ok(signals) => signals,
             Err(source) => return Err(ServerError::Internal(InternalError::Io { source })),
         };

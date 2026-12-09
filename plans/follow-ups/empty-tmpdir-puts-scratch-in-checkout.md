@@ -8,7 +8,7 @@
   was its option D and is option B here, and the problem outside the scope
   that the check of that finding found.
 - **Location:**
-  - `crates/mokly-cli/src/entry.rs:86-94` and `:106-118`: the command
+  - `crates/mokly-cli/src/entry.rs:97-105` and `:117-141`: the command
     dispatch of `main`, first for `connect` and then for the other commands,
     where option B installs the default.
   - `crates/mokly-git/src/checkout.rs:145`: `Checkout::new` makes the
@@ -61,7 +61,7 @@
   - `mokly connect` also uses the `tempfile` default for its private run
     folder `mokly-connect-{random}`, in `RunnerInputs::new` at
     `crates/mokly-cli/src/connect/runner/settings.rs:52-56`, which
-    `crates/mokly-cli/src/entry_connect.rs:216` calls. The folder holds the
+    `crates/mokly-cli/src/entry_connect.rs:214` calls. The folder holds the
     state of the agent runner and, while a turn runs, the credential file of
     that turn. Nobody ran `connect` with an empty `TMPDIR`.
   - `prepare_connect_environment` in `crates/mokly-cli/src/entry.rs` changes
