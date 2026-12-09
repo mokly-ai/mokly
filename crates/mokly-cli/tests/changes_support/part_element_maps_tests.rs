@@ -5,13 +5,7 @@ use std::fs;
 
 use mokly_model::routes;
 
-mod changes_support;
-#[expect(
-    dead_code,
-    reason = "this test reads only the output of the part shapes"
-)]
-#[path = "changes_support/part_shapes.rs"]
-mod part_shapes;
+use super::part_shapes;
 
 #[test]
 fn a_changes_build_of_two_parts_writes_each_current_view_map_from_its_own_document() {
