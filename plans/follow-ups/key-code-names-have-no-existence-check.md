@@ -29,6 +29,6 @@
   - [`plans/follow-ups/active-plans-name-deleted-items.md`](https://github.com/mokly-ai/mokly/blob/f44456779a6728269a41c26433df633c8d2a1d86/plans/follow-ups/active-plans-name-deleted-items.md), which #705 resolved on 2026-12-04, the same file and the same kind of fix. Its option B would have checked each follow-up path in a code span of an active plan. Cal chose its option A on 2026-12-04, which adds no check.
   - `plans/follow-ups/crate-topic-pages-skip-link-check.md`, the same test file: the topic pages beside a crate README hold Key Code lists too, such as `crates/mokly-model/element-maps.md`, and the link test reads none of them. Its options B and C select those pages, which option B here can then read.
 - **Recommendation:** B. The Key Code sections are now the only home of code references, so they need the protection that the protocol docs had.
-- **Action:** ask the user, because B adds a new gate check, and the user decides each new gate.
+- **Action:** decide after merge, because the recommended option B adds a new gate check, which only the user approves.
 
 Source: [the Milestone 12 review TODO](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/documentation-skill-alignment.md?plain=1#L673-L702) of the deleted plan.

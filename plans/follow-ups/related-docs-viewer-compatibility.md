@@ -133,9 +133,7 @@
 - **Recommendation:** A. One function change and one changed test input
   reach the protocol end state, and the index version 10 gate already
   rejects the catalogues that needed the lookup.
-- **Action:** ask the user, because A deletes a lookup that the published
-  viewer runs, which is live functionality, and no recorded decision
-  authorizes its removal.
+- **Action:** decide after merge, because A deletes the source-path lookup that the published viewer runs, live functionality on `origin/main` that no recorded decision lets the agent remove.
 - **Done when:** The viewer has one matching rule for related documents,
   its test follows that rule, and the status line of
   `docs/protocol/mokly-documents.md` that links this item is gone.

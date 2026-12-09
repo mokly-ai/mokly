@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the review of the branch `calummoore/smaller-json-milestone-5-share-panel-bfnb`: the blocked wider fix of finding 3, raised as finding 4, with the problem that the check of finding 3 listed outside the scope.
 - **Location:** `packages/app/testing.md:5-6`, `packages/app/package.json:15` and `packages/app/src/_tests_/`.
-- **Reason:** The recommended option adds a new check, and a new check needs the user's approval.
+- **Reason:** The 26 listed tests came from earlier branches, so the check that keeps new tests on their path can wait.
 
 - **Terms:**
   - **Logic suite:** the Node tests of the cloud app, every `*.test.ts` under `packages/app/src/_tests_`, at any depth, run by the `test:logic` script of `packages/app/package.json:15`.
@@ -33,6 +33,8 @@
 - **Left out:** Moving the source files to match the tests: it changes product imports to solve a test location problem.
 - **Wider fix:** C. Only a check keeps each new test on the path that the guide gives.
 - **Previous examples:** The 26 tests above, and the Share panel test of 2026-12-01. A later case: the smaller catalogue JSON change added `src/_tests_/viewer/catalogue-detail-source.test.ts`, a second test file of `src/viewer/catalogue-source.web.ts` under another name, beside its mirrored test `src/_tests_/viewer/catalogue-source.test.ts`. On 2026-12-09 a review fix merged it into `catalogue-source.test.ts`, with every assertion, and deleted it. So new tests still leave the mirrored path, and only review finds them. The check of option C would reject such a file.
-- **Related:** `plans/follow-ups/app-tests-replace-the-request-hook.md`: the same files. Its option C moves `settings/billing-stripe.test.ts` to a new setup, and the move can put it at its mirrored path at the same time.
+- **Related:**
+  - `plans/follow-ups/app-tests-replace-the-request-hook.md`: the same files. Its option C moves `settings/billing-stripe.test.ts` to a new setup, and the move can put it at its mirrored path at the same time.
+  - [cloud-version-gate-copies.md](./cloud-version-gate-copies.md): a weak link, the same files. Its option C edits `publish.test.ts` and `catalogue-source.test.ts`, which this item names. Neither item waits for the other.
 - **Recommendation:** C. A alone fixes today's 26 tests, and the check keeps the next ones on the path.
-- **Action:** ask the user, because C adds a new check, which the always-on rules reserve for the user.
+- **Action:** decide after merge, because C adds a new check of test paths, and the always-on rules reserve a new check for the user.

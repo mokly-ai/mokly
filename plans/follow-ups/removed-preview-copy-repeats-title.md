@@ -32,5 +32,6 @@
   - `plans/follow-ups/recovery-label-owned-by-ui.md`: the same failure state. It changes the recovery of `PreviewUnavailable`, and this item changes its body. When both apply, make the two edits in one pass.
   - `plans/follow-ups/moved-code-pointers-have-no-report.md`: the same class. Changes of 2026-12-08 moved this item's pointers into `removed_stage.tsx` and `mokly-removed-previews.md`. Its option C, which waits for the user, would list such pointers at the change.
   - `plans/follow-ups/ui-state-mockup-coverage.md`: its option C would let the mockups render the shipped state, which removes the copied text that A edits by hand in `removed_stage.tsx`.
+  - [retry-focus-repeated-failure.md](./retry-focus-repeated-failure.md): a weak link, the same failure state. Its option C makes the alert message of `PreviewUnavailable` take focus after a Try again that fails again, and A here changes the body of that state at `packages/viewer/src/shell/preview_unavailable.tsx:24`. Neither item waits for the other.
 - **Recommendation:** A. The title and the action already say everything that the reader needs.
 - **Action:** decide after merge, because A removes the body text that `docs/protocol/mokly-removed-previews.md:66-69` requires, and no answer of the user covers that change of a requirement.

@@ -231,6 +231,7 @@
     `crates/mokly-model/src/detail_encoding.rs:262-268` on 2026-12-09, and D
     here changes the family encoder of that file. Neither item waits for the
     other.
+  - [canonical-json-builds-a-value-tree.md](./canonical-json-builds-a-value-tree.md): the same code and an overlapping fix. That item removes the value tree of the same canonical writer, `crates/mokly-model/src/canonical.rs:43-58` and `:88-110`, which the family encoder at `crates/mokly-model/src/detail_encoding.rs:131-149` calls, and D here writes the canonical bytes field by field. Either change must keep the canonical bytes and the detail ids. Do them together or in order. Neither item waits for the other.
 - **Recommendation:** D. It removes both searches and the slot parse, and
   each later revisioned file gets its slots from the writer. C removes the
   splice at a small cost, and it can join D.

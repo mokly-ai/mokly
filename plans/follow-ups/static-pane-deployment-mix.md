@@ -1,7 +1,7 @@
 # Static comparisons can mix two deployments
 
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Large. **Confidence:** Medium. **Harder later:** No.
-- **Kind:** Fix after merge.
+- **Kind:** Needs decision.
 - **Added:** 2026-12-02, from finding 1 of round 1 of the implementation
   review of the branch `calummoore/comparison-copies-by-reference-nvrk`, and
   its finding check. Corrected on 2026-12-02 after round 2 of that review:
@@ -290,9 +290,7 @@
   own deployment, also in a request that starts after any check. The agent
   had recommended D, which closes only the requests that end before its
   check.
-- **Action:** fix after merge, apply C, because the user chose it on
-  2026-12-02, and its change starts with a plan that asks the user which form
-  of C to build and which version rule an earlier viewer gets.
+- **Action:** decide after merge, because C, which the user chose on 2026-12-02, needs two more answers of the user first: its form, a separate origin or a deployment folder, and the version rule for an earlier viewer.
 - **Done when:** C is merged. The status line of
   `docs/protocol/mokly-export-delivery.md` no longer names the comparison
   panes.

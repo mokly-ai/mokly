@@ -3,8 +3,8 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: the blocked wider fix E of review finding 4, and the receiver gap outside the scope that the check of finding 4 found. Option B stands for option E of finding 4. Option A has no letter in the finding.
-- **Location:** `docs/protocol/mokly-upload-validation.md:82-87` and `:103-112`, `crates/mokly-model/src/family_validation.rs:16-99`, `crates/mokly-model/README.md:259-299`, and steps 2 to 5 of the task of `plans/follow-ups/receiver-read-model-validation.md`.
-- **Reason:** No receiver checks the detail files of an upload with the core readers yet, because the post-merge task `receiver-read-model-validation.md` that adds the check, which this rule extends, has not started.
+- **Location:** `docs/protocol/mokly-upload-validation.md:82-87` and `:103-112`, `crates/mokly-model/src/family_validation.rs:16-99`, `crates/mokly-model/README.md:264-304`, and steps 2 to 5 of the task of `plans/follow-ups/receiver-read-model-validation.md`.
+- **Reason:** No receiver runs the catalogue content check yet, as the status line of `docs/protocol/mokly-upload-validation.md` says, and `main` has the same gap for its detail files, so no work of the smaller catalogue JSON change waits for the rule.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -28,8 +28,8 @@
   - `validate_family(&mut self, file)` at lines 50-99 takes one `DetailFileRead`. It requires the file to hold the family of the index in index order. Then it checks the fence once, each member against its index record, each table record once, and each view.
   - `validate_family` takes the parent path from the read file, not from the path of the file in the upload. So it cannot detect a file at another path, or a family without a file.
   - The planned receiver task, steps 3 and 4 of `plans/follow-ups/receiver-read-model-validation.md`, reads each current and each removed detail file that the upload holds. Its step 4 says to add no rule that the readers do not apply.
-  - Step 5 of that task checks every detail that the ownership marker lists, also a Blob that an earlier upload stored. Its lines 163-165 give the reason: the check depends on the index of this upload.
-  - The receiver example at `crates/mokly-model/README.md:259-299` loads the file at the parent path of each index family through a `load` function of the caller. So it fails when that `load` fails. It reads no historical file.
+  - Step 5 of that task checks every detail that the ownership marker lists, also a Blob that an earlier upload stored. Its **Background**, at line 108, gives the reason: the context check depends on the index of this upload, so a reused Blob needs the check again.
+  - The receiver example at `crates/mokly-model/README.md:264-304` loads the file at the parent path of each index family through a `load` function of the caller. So it fails when that `load` fails. It reads no historical file.
 - **Problem:** An upload can lack a family file or a historical file, or put a file at another path. It still passes every rule that a receiver must apply. The viewer then fails that page, and Try again cannot fix it.
 - **Impact if no action:** A damaged or hand-made upload is published. Its readers see failed pages until the next upload.
 - **Root question:** How does a receiver know that an upload holds every detail file that its index needs?
@@ -62,4 +62,4 @@
   - [readers-skip-component-variant-props.md](./readers-skip-component-variant-props.md): a weak link, the same code. Its option C moves the check of a component variant's props from the family check of `FamilyValidation` into the readers, and B here runs both on each family file. The change that lands second adapts. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** B. It keeps one copy of the upload rules for all receivers, as the decision of 2026-11-03 does for the rules of each file.
-- **Action:** ask the user, because both options add an upload rejection that no protocol page states.
+- **Action:** decide after merge, because both options add an upload rejection and a receiver rule that no protocol page states, and only the user can approve a new rejection.

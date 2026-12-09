@@ -34,7 +34,7 @@
   5. Recreate every labelled pull-request preview that was created before the merge.
   6. Run the preview capture proof on the next labelled pull request.
   7. Run the credentialed publish proof of `docs/ops/deploy.md`, and record it. After the index 11 change deploys, wait for the first release that writes index 11, and run the proof with that release, as step 8 of the Index 11 Cutover says at `docs/ops/mokly-release-cutover.md:45-46`. This also serves `plans/follow-ups/stable-publish-proof-incomplete.md`.
-  8. Follow the gzip Blob rollout of `docs/ops/publish-smoke.md`, as the last step of the section Order says at `docs/ops/mokly-release-cutover.md:111-112`.
+  8. Follow the gzip Blob rollout of `docs/ops/publish-smoke.md`, as the last step of the section Order says at `docs/ops/mokly-release-cutover.md:148-149`.
 
   Steps 2 to 8 are the seven steps of the section Order, in its order.
 

@@ -65,4 +65,4 @@
   - `plans/follow-ups/item-checks-miss-plan-process.md`: the same prompt of "Checking new items". One skills branch can carry both. Neither answer depends on the other.
   - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): the same prompt. Its option B adds a point to the prompt of "Checking new items" of the `plans` skill, as B here does, so one pull request can carry both. Neither answer depends on the other.
 - **Recommendation:** D, with B and C. D makes each writer answer the question when it writes the item, B finds a missed line before the commit, and C covers the closing commit of a milestone, for one template slot, two sentences, and one point of a prompt.
-- **Action:** ask the user, because B, C, and D change rules of the shared skills that every repository that uses them follows, and no recorded user decision covers the change.
+- **Action:** decide after merge, because B, C and D change rules of the shared skills that the user merged and that every repository follows.
