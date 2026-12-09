@@ -121,17 +121,17 @@
       "A fatal failure inside a grouped attempt ..."): a fatal failure
       takes precedence over historical validation. Base diagnostics name the
       full base commit and the original terminal code.
-    - `docs/protocol/mokly-git.md:156-157`: a failed conversion makes
+    - `docs/protocol/mokly-git.md:158-159`: a failed conversion makes
       that resource unavailable with a `base-conversion` warning.
     - `docs/protocol/mokly-root-discovery.md:30` to line 32
       ([Traversal And Races](../../docs/protocol/mokly-root-discovery.md#traversal-and-races):
       "Other read or projection errors fail with ..."): other read or
       projection errors of a walk fail with `config-invalid`. The text names
       the path and the error code, "`unknown` if absent".
-    - `docs/protocol/mokly-terminal-errors.md:108` to line 117: a rich error
+    - `docs/protocol/mokly-terminal-errors.md:110` to line 117: a rich error
       shows the original safe detail. `MOKLY_DIAGNOSTIC=1` appends the core
       cause chain, which an issue built from text does not have.
-    - `docs/protocol/mokly-terminal-errors.md:132`: the hint of
+    - `docs/protocol/mokly-terminal-errors.md:134`: the hint of
       `config-invalid` is "Fix the reported configuration value and retry."
 - **Problem:** A catalogue caller reduces a failed base read to "unknown".
   For a conversion failure, `build`, `publish`, and Serve then show no cause.

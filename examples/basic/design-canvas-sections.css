@@ -1,19 +1,66 @@
-/* The Canvas viewer's Inspect sections that a selection and the folded
-   sections fill: the Selection section with the selected instance's chip,
-   props, size, and source, the bodies of Props, Usage, and Components, and
-   the pill that names the selection on a phone. The instance tree, the
-   supplied props' message, the usage list, and the props form are the
-   shipped ones, from their @mokly/ui stylesheets, in the package's order;
-   the rules below set them in Inspect's type. */
-@import "../../packages/ui/src/instance-tree/instance-tree.css";
+/* The Canvas viewer's Inspect: its split between the Layers tree and the
+   details, the Selection section with the selected instance's chip, props,
+   size, and source, the bodies of Props and Usage, and the pill that names
+   the selection on a phone. The supplied props' message, the usage list,
+   and the props form are the shipped ones, from their @mokly/ui
+   stylesheets, in the package's order; the rules below set them in
+   Inspect's type. A selected element's source line comes from
+   `design-canvas-elements.css`. */
 @import "../../packages/ui/src/props-panel/props-panel.css";
 @import "../../packages/ui/src/usage-list/usage-list.css";
 @import "../../packages/ui/src/controls-panel/controls-panel.css";
+@import "./design-canvas-elements.css";
 
-/* The panel opens scrolled to this section, as it does after a selection or
-   once a reader unfolds a section. */
+/* The panel, or Inspect's details, open scrolled to this section, as after
+   a selection or once a reader unfolds a section. */
 .cv-initial {
   scroll-initial-target: nearest;
+}
+
+/* ---- Inspect's split ------------------------------------------------ */
+
+/* Inspect splits the panel's body: the Layers tree at the top takes the
+   height of its open rows, up to two fifths of the body, or up to the share
+   where the reader dragged the separator, and the details under it scroll
+   apart from the tree, so the body itself scrolls nothing. A phone's
+   Inspect sheet splits its body in the same way, up to two fifths. */
+.cv-float-body:has(> .cv-ins[data-cv-tab="inspect"]) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cv-ins[data-cv-tab="inspect"] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+:is(.cv-ins[data-cv-tab="inspect"], .cv-ins-copy) > .cv-layers {
+  flex: 0 1 auto;
+  max-height: var(--cv-layers-share, 40%);
+}
+
+/* A screen's Inspect with a selection holds a copy of itself with the
+   selection cleared, which the compact form shows once the frame picker
+   shows another frame. The wide canvas lays out the selected copy as
+   Inspect's own parts and never shows the cleared one. */
+.cv-ins-copy {
+  display: contents;
+}
+
+.cv-ins-copy[data-cv-copy="cleared"] {
+  display: none;
+}
+
+.cv-ins-details {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--cv-border-strong) transparent;
+  scrollbar-width: thin;
 }
 
 /* ---- Selection ------------------------------------------------------ */
@@ -120,22 +167,6 @@ a.cv-ins-chip:hover {
   font-size: 12px;
   font-weight: 560;
   margin: 0 0 4px;
-}
-
-/* Components: the tree's rows in the panel's type, its nested lists
-   stepping in beside a hairline. */
-.cv-fold-body .mbk-instance-tree li {
-  padding: 1px 0;
-}
-
-.cv-fold-body .mbk-instance-select {
-  font-size: 12.5px;
-  padding: 5px 8px;
-}
-
-.cv-fold-body .mbk-instance-tree summary {
-  font-size: 11.5px;
-  padding: 3px 8px;
 }
 
 /* Props: the shipped form in the panel's width. */

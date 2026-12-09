@@ -145,6 +145,7 @@ function MountedViewer(
           ? () => report(replacedDeployment, "catalogue")
           : undefined,
         typeof props.index === "string" || props.index instanceof URL,
+        () => callbacks.current.transport,
       ),
     [props.loaded, props.scrollTogether, report],
   );

@@ -74,7 +74,7 @@ impl ViewOutput {
                 .plans()
                 .get(route)
                 .ok_or_else(|| Error::Invalid { path: route.into() })?;
-            let usage = assembly_views::write_document(&self.writer, route, artifact)?;
+            let usage = assembly_views::write_current_view(&self.writer, plan, artifact)?;
             self.usage
                 .borrow_mut()
                 .insert(plan.route.clone(), usage.clone());

@@ -1,0 +1,88 @@
+# Frame paint rule misses three CSS cases
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, finding 88 of review round 2 of Milestone 5, with the problems outside the scope that its finding check found.
+- **Location:** `packages/frame/src/probe/clipping.ts:136-137` (`invisible`), `packages/frame/src/probe/clipping.ts:152-173` (`hiddenByStyle`), `packages/frame/src/probe/clipping.ts:185-188` (the hidden check of `ancestorClip`), `packages/frame/src/probe/clipping.ts:201-207` (`clip`), `packages/frame/src/probe/geometry.ts:81-87` (the hit filter of the cover check), `packages/frame/src/probe/geometry.ts:104` (the clip of each cover)
+- **Reason:** The cover cases that the branch caused are Rare, and one later fix of the rule reaches targets, covers, and the hit filter.
+
+- **Terms:**
+  - **Paint rule:** the code that decides whether a node paints. Today it is `invisible` (`clipping.ts:136-137`): a computed `visibility` other than `visible`, or an `opacity` of `0`, on the node or on any ancestor.
+  - **Cover:** an element outside the measured node whose box overlaps the node's box and can hide part of it.
+  - **Hit filter:** the walk over the browser's hit stack in the cover check (`geometry.ts:81-87`). It skips each hit that `hiddenByStyle` hides.
+  - **Skipped content:** content that the browser lays out but does not paint, such as the body of a closed `details`, of a `hidden="until-found"` element, or of an element with `content-visibility: hidden`. `checkVisibility()` reports it.
+- **Background:**
+  - The adapter contract says that boxes come "after internal scrolling, clipping ancestors and occlusion", and that "hidden/null ranges have empty arrays" (`docs/protocol/mokly-frame-adapter.md:120-123`). So a node that the browser does not paint gets no boxes, and a cover that it does not paint hides nothing.
+  - The paint rule runs in three places of `nodeClipper` (`clipping.ts:140-209`). Each place walks up from the node and stops at the first element that `invisible` matches:
+    - `clip` (`clipping.ts:201-207`) gives an empty clip to a measured node that the rule hides. The cover check uses the same `clip` for each cover (`geometry.ts:104`).
+    - `ancestorClip` (`clipping.ts:185-188`) gives the empty clip to each node below a hidden ancestor.
+    - `hiddenByStyle` (`clipping.ts:152-173`) answers the hit filter of the cover check (`geometry.ts:83`).
+  - A fix of the same branch on 2026-12-02 made the cover check walk the browser's hit stack, and its hit filter calls `hiddenByStyle`. So the hit filter reads the same rule, and a fix of the rule in `clipping.ts` reaches it with no change in `geometry.ts`. Today the filter also skips a visible child of a hidden wrapper, so the cover case below fails in the hit filter too.
+  - CSS lets a child set `visibility: visible` inside a `visibility: hidden` parent, and the child then paints. Chromium ignores the `opacity` of a `display: contents` element, because the element has no box. Chromium lays out the content of a closed `details` and of a `hidden="until-found"` element, but it does not paint it.
+  - `docs/protocol/mokly-frame-package.md:58-59` says that ancestor visibility and opacity stay in force across a fixed escape. Under a CSS reading, C keeps both halves. A fixed child inherits a hidden ancestor's visibility unless it sets its own. CSS gives a `display: contents` element no box, so its opacity has no effect, and C still applies the opacity of each ancestor with a box.
+  - `clipNode` (`clipping.ts:212-214`) also clips each frame to its host page, for the viewer's mask, markers, and labels (`packages/viewer/src/shell/component_geometry.ts:13`). That clip gets the same correction.
+  - The runtime fixture of the unit tests makes every element visible with `* { visibility: visible; opacity: 1; }` (`packages/frame/tests/probe_runtime_fixture.ts:64-66`), and it fakes the rectangles (`:72-89`). So these cases need browser tests. The cover cases so far are in `tests/browser/same_origin_elements.spec.ts:203-220` and `tests/browser/same_origin_cover_stack.spec.ts`.
+  - The probe budget: on 2026-12-01 Cal chose option B of decision 4 of the element inspection plan, "grow as needed". A change that needs more room raises the budget to the measured size of the built probe. It rounds the size up to the next 256 bytes, in minified uncompressed bytes. The raise needs no user decision. The section "Delivery Constraints" of `docs/protocol/mokly-frame-probe.md` holds the rule and the current budget, and `packages/frame/tests/probe_budget.test.ts` checks it. A new probe also changes the cloud contract fixtures, so run `cargo xtask mokly-fixtures` and commit its output.
+  - Chromium 149 gave these results at the branch head on 2026-12-02. Each case sits in a 100 by 20 absolute box that a red target fills. "The earlier code" is `0d75a0c98`, the code before the review fixes of the branch.
+    - A `visibility: hidden` wrapper, 35 px wide at left 20 px, holds an opaque black child with `visibility: visible`. Chromium paints and hits the child. The branch reports the full 100 px target, and the earlier code cut the 35 px strip.
+    - A black 35 px cover inside a `display: contents; opacity: 0` wrapper paints in Chromium. It cuts nothing in the branch, and the earlier code cut it.
+    - A target, its text, or a fixed child that sets `visibility: visible` inside a hidden wrapper paints, and it gets no boxes. The earlier code and `main` have the same rule.
+    - A target inside a `display: contents; opacity: 0` wrapper paints, and it gets no boxes. This target side is older than the branch.
+    - A target inside a closed `details` or a `hidden="until-found"` element paints nothing, and it gets its full box. This is older than the branch.
+  - Skipped content is common. On 2026-12-02, with the branch's code, 483 elements inside closed `details` got boxes on 67 of the 474 light example documents. The count leaves out each `summary`. An example is `div.cv-fold-body` on the pages of `design/canvas/components/inspection`. Chromium paints none of them. The `@mokly/ui` catalogue tree also shows its sections and folders as native `details` (`packages/ui/src/catalogue-tree/catalogue-tree.tsx:64` and `:200`).
+  - The finding check of 2026-12-02 wrote the root question of this item. A child that sets `visibility: visible` is only one of three cases where the rule disagrees with what Chromium paints.
+  - The check compared a sketch of C with Chromium's paint in 15 cases. Each case sits in a 100 by 20 absolute box that a red target fills.
+    - Five covers over the target:
+      - a visible child of a hidden wrapper
+      - a hidden wrapper wider than its visible child
+      - a child of an `opacity: 0` wrapper
+      - a child of a `display: contents; opacity: 0` wrapper
+      - a closed `details` with a hidden `summary`
+    - Ten targets:
+      - a visible child of a hidden wrapper, and its text in a visible `span`
+      - a fixed visible child of a hidden `overflow: hidden` wrapper
+      - a target that inherits `visibility: hidden`
+      - a visible child of an `opacity: 0` wrapper
+      - a child of a `display: contents; opacity: 0` wrapper
+      - text whose parent is `display: contents`
+      - a target inside `content-visibility: hidden`, a closed `details`, or a `hidden="until-found"` element
+    - The sketch matched all cases but the closed `details` cover. A missed the two `display: contents; opacity: 0` cases, the three skipped-content targets, and the closed `details` cover. The branch at `95414f615` matched only the inherited `hidden`, the two `opacity: 0` wrapper cases, and the text under `display: contents`.
+  - The review recommended B, and its finding check changed the recommendation to C.
+- **Problem:** The paint rule treats a parent's `visibility: hidden` as final, applies the opacity of a `display: contents` element, and does not see skipped content. So covers that paint cut nothing, targets that paint get no boxes, and content that the browser skips keeps a full box. In Chromium, a visible child of a hidden wrapper painted a 35 px strip over a target, and the branch reported the whole target.
+- **Screenshot:** A box, drawn in green, crosses the visible black child of a hidden wrapper over a red target, and the red box marks the child.
+- **Impact if no action:** Inspection reports covered pixels as visible, drops targets that the reader sees, and outlines content that a closed `details` hides.
+- **Root question:** Which nodes does the browser paint, so that the frame keeps their boxes as targets and subtracts them as covers?
+- **Options:**
+  - **A.** Check the computed visibility on the measured node, or on its parent for text, and keep the ancestor opacity check. It is a local change to the walk. It misses the `display: contents` case and skipped content. In a scratch build it grew the probe by 46 bytes. Effort: Small.
+  - **B.** Resolve the computed visibility apart from the opacity of rendered ancestors, and cache that result for node measurement and cover checks. The words "rendered ancestors" do not say whether a `display: contents` ancestor counts, and B leaves skipped content open. Effort: Medium.
+  - **C.** One paint predicate in `clipping.ts`, apart from the overflow walk and cached for each measurement. Target measurement, the cover clip, and the hit filter call it. A node paints when all of these hold:
+    - Its own computed visibility is `visible`. A text node uses the visibility of its parent.
+    - No ancestor with a box has opacity 0. The opacity of a `display: contents` element does not count.
+    - `checkVisibility()` without options reports no skipped content. Call it on the node, or on its nearest ancestor with a box. In a browser without the method, this check passes, as it does today.
+    - Add browser cases next to the existing cover cases:
+      - a hidden wrapper wider than its visible child, over a target. This case also catches the earlier code, which cut the whole wrapper.
+      - a target that sets `visibility: visible` inside a hidden wrapper.
+      - a cover under a `display: contents; opacity: 0` wrapper.
+      - a target inside a closed `details`.
+    - Risk: a scratch sketch matched Chromium's paint in 14 of the 15 cases of **Background**, where A matched 9 and the branch 4. The 15th case is an unpainted box that the browser hits, which fails in every version. [frame-cover-check-follows-hits-not-paint.md](./frame-cover-check-follows-hits-not-paint.md) records it. A and the sketch kept both cover cases of `tests/browser/same_origin_elements.spec.ts:203-220` right.
+    - Cost: the sketch grew the probe by 177 bytes. Older target results change too: a visible child of a hidden wrapper gains boxes, and skipped content loses its box.
+    - Effort: Medium.
+- **Left out:**
+  - Browser hit tests alone. They miss painted elements with `pointer-events: none`, and they cannot check text fragments.
+  - `checkVisibility()` with its opacity and visibility options as the whole rule. In Chromium the method reports a `display: contents` element as hidden, so a sketch that used it dropped text inside such a parent. It also applied the opacity of a `display: contents` ancestor to a child that Chromium painted. C is better on every point.
+  - Keep today's rule and write it into the doc. It fails the goal, because the boxes keep covered pixels.
+  - IntersectionObserver `isVisible`. It fails the goal: only Chromium has it, it is asynchronous, and it gives one value for each element, not boxes.
+- **Wider fix:** C, as the finding check named it. One predicate applies each paint rule to targets, covers, and hits, and it asks the browser about skipped content. The first pass named B.
+- **Previous examples:** The transparent native `select` of the Appearance control (`packages/ui/src/appearance-selector/appearance-selector.css:68-76`) erased the visible boxes below it on 272 of 474 example documents. A review fix of 2026-12-02 on the same branch applied the paint rule to covers. That fix stopped the erased boxes and brought in the cover case of this item. The search found no earlier visibility override case.
+- **Related:**
+  - [frame-cover-check-follows-hits-not-paint.md](./frame-cover-check-follows-hits-not-paint.md): the same code and a shared fix. Its option A asks the predicate of C whether a cover paints its own box. Do this item first, or both in one change.
+  - [frame-clip-edges-follow-containing-blocks.md](./frame-clip-edges-follow-containing-blocks.md): the same code. Both change `ancestorClip` and its cache. Keep the paint rule out of that item's clip-edge helper, or make both changes in one commit.
+  - [frame-clip-ignores-transforms.md](./frame-clip-ignores-transforms.md): the same code. Its option D caches the transforms of each element in `nodeClipper`, next to the paint result of C.
+  - [frame-clip-ignores-clip-path.md](./frame-clip-ignores-clip-path.md): the same code. Its option A hides a node under a clip that leaves no area. That check fits the predicate of C here.
+  - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): the same code and the same probe budget. The hit filter at `geometry.ts:81-87` lies inside `covers`, and the clip of each cover at `:104` lies inside the candidate search. Option D there changes both and removes the `hits` map. Both changes add probe bytes under the same budget rule.
+  - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md), [probe-error-withholds-geometry.md](./probe-error-withholds-geometry.md), and [viewer-hover-keeps-instance-after-error.md](./viewer-hover-keeps-instance-after-error.md): the same probe budget. Each one also changes the probe size under the same budget rule. The change that lands second measures the probe again.
+  - [foreign-noscript-numbering-untested.md](./foreign-noscript-numbering-untested.md): the same spec. Its option A adds elements to the fixture body of `tests/browser/same_origin_elements.spec.ts`, which holds cover cases at lines 203-220 beside which the cases here can go. The spec has 220 of the 300 lines that the gate allows, so the change that lands second checks its length.
+  - [frame-tag-checksum-misses-sibling-swaps.md](./frame-tag-checksum-misses-sibling-swaps.md): the same probe budget and the same spec. Every option there changes the built probe, and its options C and E change the reorder case of `tests/browser/same_origin_elements.spec.ts`, beside whose cover cases the cases here go. The change that lands second measures the probe again and checks the length of the spec.
+- **Recommendation:** C. One predicate that the hit filter also calls fixes the cover and target cases of this item, where A and B leave the `display: contents` cases or skipped content open.
+- **Action:** fix after merge, apply C, because the cover cases that the branch caused are Rare, and the common skipped-content case is older than the branch.
+- **Done when:** The paint rule follows the three CSS cases of this item, and the status lines of `docs/protocol/mokly-frame-adapter.md` and `docs/protocol/mokly-frame-package.md` no longer name them.

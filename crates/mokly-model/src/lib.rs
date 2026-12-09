@@ -29,6 +29,14 @@ pub mod detail_usage_read;
 mod detail_validation;
 mod detail_view_check;
 pub mod diagnostic;
+pub mod element_map;
+mod element_map_decode;
+mod element_map_encoding;
+#[doc(hidden)]
+pub mod element_map_memory;
+mod element_map_seed;
+mod element_map_validation;
+mod element_map_wire;
 pub mod error;
 pub mod evidence;
 pub mod family_validation;

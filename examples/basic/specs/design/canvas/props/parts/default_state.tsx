@@ -3,7 +3,6 @@ import {
   actionFields,
   type ActionValues,
 } from "../../parts/component_props.js";
-import { CANVAS_PAGES } from "../../parts/destinations.js";
 import { useChosenFrame } from "../../parts/picked_frames.js";
 
 import type { PropsDestination } from "./destinations.js";
@@ -35,10 +34,8 @@ const FIELDS = actionFields(DEFAULT_SAVED).length;
 /**
  * The Action's variant set with Default chosen, in one state of an edit:
  * Default's frames render the state's preview, a render in flight draws its
- * status over them, and Inspect opens at Props with the state's form.
- * Choosing Disabled opens the variant set with Disabled chosen, its saved
- * props in place of the edits; while editing starts, no artboard shows
- * Disabled, so it is a picture.
+ * status over them, and Inspect opens its details at Props with the state's
+ * form.
  */
 export function DefaultStateArtboard({
   state,
@@ -49,8 +46,6 @@ export function DefaultStateArtboard({
 }) {
   const frames = defaultFrames(state.preview, state.pending);
   const frame = useChosenFrame(frames, "default", viewport);
-  const starting =
-    state.form === "preparing" || state.form === "preparing-failed";
   return (
     <ChosenVariantArtboard
       design={state.design}
@@ -64,12 +59,6 @@ export function DefaultStateArtboard({
           props={{
             count: FIELDS,
             body: <DefaultEditForm state={state.form} values={state.values} />,
-          }}
-          variants={{
-            default: state.design,
-            ...(starting
-              ? {}
-              : { disabled: CANVAS_PAGES.componentSetDisabled }),
           }}
         />
       }

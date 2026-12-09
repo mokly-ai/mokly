@@ -8,11 +8,11 @@ order: 2
 ## Search the tree
 
 Type in the search field to narrow the navigation tree. An entry matches when
-the text you type appears, ignoring letter case, in its path, its title, one of
-its tags, the name of the Storybook story that its page renders, or the title
-of a folder that contains it. A matching variant keeps its parent's row in the
-tree. Open the variant from Inspect's **Variants** list. A folder hidden by its
-folder record stays out of the results. The
+the text you type appears, ignoring letter case, in its path, its title, one
+of its tags, the name of the Storybook story that its page renders, or the
+title of a folder that contains it. A matching variant keeps its parent's row
+in the tree. Open the variant from the Browse tab's **Variants** list. A
+folder hidden by its folder record stays out of the results. The
 [navigation reference](/docs/reference/navigation/) links to the complete rule.
 
 ## Search by tag
@@ -24,7 +24,8 @@ tag:forms
 ```
 
 You rarely type it: the field has a tag picker that enters the term for you,
-and the tags that Inspect lists for an entry are chips that do the same.
+and the tags that the Browse tab lists for an entry are chips that do the
+same.
 
 ## All and Changes
 

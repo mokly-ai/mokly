@@ -76,6 +76,15 @@ function instrumentMounted(
       await hold("list");
       return boundaries;
     },
+    // Record each element pick request once the frame applied it.
+    ...(mounted.pickElements
+      ? {
+          async pickElements(active: boolean) {
+            await mounted.pickElements!(active);
+            probe.calls.push(`${viewport}:pick:${active}`);
+          },
+        }
+      : {}),
     subscribe(listener) {
       listeners.add(listener);
       const unsubscribe = mounted.subscribe(listener);

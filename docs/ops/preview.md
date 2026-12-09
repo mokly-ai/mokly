@@ -33,9 +33,9 @@ operator commands below remain available for investigation and recovery.
    and the run then shows a warning. Only
    the shared account can open **Sample project**, because the seed creates
    that private **Mokly Cloud** project in its workspace. The publication carries this PR's mockups and its
-   comparison against `main`. The viewer cannot load a private comparison, so
-   Changes show an overlay without an action. Browse the current catalogue,
-   and do not treat unavailable private Changes as a seed failure.
+   comparison against `main`. In Changes, the comparisons and previous versions
+   load, but their documents show fallback fonts, because of the
+   [private artifact limit](../protocol/cloud/viewer.md#private-artifact-limit).
 4. Review your change. Data survives pushes, including accounts and publications.
    Removing the label or closing the PR deletes that data; save anything you
    need first.

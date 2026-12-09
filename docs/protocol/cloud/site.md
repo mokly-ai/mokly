@@ -220,6 +220,5 @@ fixtures. The desktop app has one exception outside these pages: the home's
 The Mokly packages are authoritative for CLI and viewer behavior, and the
 cloud docs are authoritative for cloud behavior. The site may claim that the
 cloud hosts the workspace `@mokly/viewer`. For a private
-catalogue, it must not claim comparisons, the previous versions of removed
-entries or the catalogue in its own tab until a credentialed transport closes
-the limitation in [Viewer](./viewer.md#private-artifact-limit).
+catalogue, it must not claim the catalogue in its own tab, under the
+limitation in [Viewer](./viewer.md#private-artifact-limit).

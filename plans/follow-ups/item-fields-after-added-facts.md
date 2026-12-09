@@ -14,6 +14,12 @@
   of pull request #798, branch
   `calummoore/smaller-json-milestone-13-delete-the-hmpr`: the options for
   links with no reverse side and for a wait that an added fact records.
+- **Answered:** On 2026-12-03, Cal chose A for the earlier
+  [item-field question](https://github.com/mokly-ai/mokly/blob/b99d4b84f9e007b97fca0934b2e998dafd6b102a/plans/follow-ups/item-fields-after-added-facts.md).
+  The decision keeps the existing item-field and link checks. The question
+  about the status lines that link an item stays open. The options B and D
+  below, which hold that rule, came back with the later facts of the review
+  of pull request #798.
 - **Location:** In the `Firna-AI/skills` repository at commit `dcd1662`:
   - `skills/plans/references/follow-up-items.md`: the section "Keeping an
     item current" at lines 160-175, the two-sided rule of "Writing an item"
@@ -235,12 +241,15 @@
   B that gives both linked items a **Related** line. L moved here from
   `follow-up-text-errors-2026-12-02.md` on 2026-12-09, and it answers the
   links with no reverse side too. I also conflicts with L: under I each link
-  lives in one item only, so the report of L would list every link.
+  lives in one item only, so the report of L would list every link. B is the
+  earlier item-field proposal that Cal declined on 2026-12-03, and D holds
+  it too.
   - **A.** Change nothing. Each review finds the gaps when it reads the item.
     Cost: the gaps come back in each change, as the review of pull request
     #798 found a wait with no change of outcome and 60 links with no reverse
     side. Effort: Small.
-  - **B.** Add a rule to "Keeping an item current": a change that adds a fact
+  - **B.** Earlier item-field proposal, declined on 2026-12-03. Add a rule
+    to "Keeping an item current": a change that adds a fact
     to an item re-checks every field of the item against it, searches for the
     item that owns the same problem and gives both items a **Related** line,
     re-checks each item that names the changed item or waits for it, and
@@ -263,8 +272,9 @@
     of B, it copies a wrong **Problem** into the line, as the case of
     `docs/protocol/mokly-build-warnings.md` in the **Background** shows.
     Effort: Small.
-  - **D.** Do B and C in one pull request to the skills repository. Cost: two
-    shared skills change. Effort: Small.
+  - **D.** Do B and C in one pull request to the skills repository. This
+    would reopen the choice of 2026-12-03. Cost: two shared skills change.
+    Effort: Small.
   - **E.** Add a rule to the section "Status lines" of the shared
     `documentation` skill: a status line names each gap at the level of the
     page rule that it breaks, and it leaves the exact cases to the item.
@@ -359,7 +369,9 @@
   reverse links or the wait. For a link with no reverse
   side, I is the structural fix, because each link then lives in one item
   only. For a wait that an added fact records, J keeps the outcome fields
-  true, because the wait no longer lives in them.
+  true, because the wait no longer lives in them. Without B, which Cal
+  declined on 2026-12-03, E keeps the status line accurate when the exact
+  cases in its follow-up item change.
 - **Previous examples:** On 2026-11-22,
   `plans/follow-ups/serve-edit-background-pass-split.md` missed the cuts of
   its own branch, and
@@ -449,7 +461,15 @@
   - [merge-trusts-stored-item-outcomes.md](./merge-trusts-stored-item-outcomes.md): a weak link, the same shared rules. Its option B changes the **Action** placeholder of `skills/plans/templates/follow-up.md`, the outcome rules of `skills/decisions-and-findings/references/outcomes.md` and the parent-item rule of "Work with more than one open question". J here changes the same template, the same outcome rules and the same parent-item rule, so that a waiting item keeps its own **Kind** and **Action**. One pull request to the skills repository can carry both. Neither item waits for the other.
   - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md): a weak link, the same page `skills/plans/references/follow-up-items.md`. Its option B adds a rule for code pointers to "Writing an item", and B here adds a rule for added facts to "Keeping an item current". One pull request to the skills repository can carry both. Neither item waits for the other.
   - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md): a case of the class. The **Background** here gives it as the item that copied the overstated **Problem** of `input-failures-discard-warnings.md` on 2026-12-09. Neither item waits for the other.
-- **Recommendation:** D. One change to the skills keeps the fields of an item and the status lines that link it true, because the re-check of B corrects a **Problem** before the rule of C copies it into a line. I best protects the codebase against links with no reverse side, but it drops the two-sided rule that B uses.
+  - [moved-findings-leave-pages-without-status-lines.md](./moved-findings-leave-pages-without-status-lines.md):
+    the same class, a status line that does not show the state of the work,
+    and the same page, `skills/plans/references/follow-up-items.md`. That item
+    adds a rule for a moved finding to that page and to the
+    `implementation-review` skill, and options C and E here add a rule to the
+    section "Status lines" of the `documentation` skill. One pull request to
+    the skills repository can carry both.
+  - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): a weak link. It asks which step of the shared skills catches an item that breaks a rule of the item layout, and this item asks how an item keeps a rule of its fields. Neither answer depends on the other.
+- **Recommendation:** D. One change to the skills keeps the fields of an item and the status lines that link it true, because the re-check of B corrects a **Problem** before the rule of C copies it into a line. D reopens Cal's choice of A of 2026-12-03 for the item-field part, which the **Answered** slot records, on the later facts of the review of pull request #798: a wait with no change of outcome and 60 links with no reverse side. If Cal keeps that choice, E is the recommendation for the status lines, because it gives readers the gap in the rule and keeps exact cases in the follow-up item. I best protects the codebase against links with no reverse side, but it drops the two-sided rule that B uses.
 - **Action:** decide after merge, because D changes the shared skills of
-  every repository that uses them, content that the user merged, and no
-  recorded user decision covers that change.
+  every repository that uses them, content that the user merged, and it
+  reopens the user's choice of 2026-12-03.

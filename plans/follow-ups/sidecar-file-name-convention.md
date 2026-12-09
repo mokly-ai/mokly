@@ -8,8 +8,8 @@
   the written rule says. Pull request #662 merged that branch as commit
   `09dffa72d`, which added this item.
 - **Location:**
-  - The rule: `AGENTS.md:190-193`, `packages/ui/README.md:484-487`,
-    `packages/frame/README.md:142`, `packages/model/README.md:90`, and
+  - The rule: `AGENTS.md:190-193`, `packages/ui/README.md:597-600`,
+    `packages/frame/README.md:169`, `packages/model/README.md:98`, and
     `packages/mokly/README.md`, which states no rule yet.
   - The lint: `eslint.config.js:20` and `:194-204`,
     `scripts/eslint/kebab-case-file-names.mjs`, and
@@ -42,8 +42,8 @@
     that the other packages keep snake_case. The `mokly/kebab-case-file-names`
     lint checks the rule only for `packages/ui`, at `eslint.config.js:196-204`.
     No lint checks the snake_case part.
-  - `packages/ui/README.md:484-487` repeats the kebab-case rule.
-    `packages/frame/README.md:142` and `packages/model/README.md:90` repeat
+  - `packages/ui/README.md:597-600` repeats the kebab-case rule.
+    `packages/frame/README.md:169` and `packages/model/README.md:98` repeat
     the snake_case rule, "as `AGENTS.md` says for every package except
     `@mokly/ui`". The other package READMEs state no file-name rule.
   - At commit `992aab0b2` of 2026-12-08, `packages/mokly/src/sidecar` holds
@@ -53,13 +53,14 @@
     the folder held 143 module files, and 120 of its 122 names with more
     than one word used hyphens. When commit
     `e4c6d2c85`, #243 on 2026-10-29, wrote the rule, 60 of the 80 sidecar
-    modules already used hyphens, and none used underscores.
+    modules already used hyphens, and none used underscores. On 2026-12-08
+    the folder holds 250 module files. 229 of their names have more than one
+    word, 227 of these use hyphens, and the same 2 use snake_case.
   - Hyphens also occur outside the sidecar folder.
     `packages/viewer/scripts/clean-dist.mjs` and three
-    `packages/frame/scripts/probe-*` files use them. At commit `992aab0b2`,
-    433 of the 600 JavaScript and TypeScript files in `packages/app/src` use
-    them. So do 21 of 50 in `packages/desktop/src`, and 2 of 4 in
-    `packages/tokens/src`, the other
+    `packages/frame/scripts/probe-*` files use them. On 2026-12-08, in
+    `packages/app/src`, 440 of the 606 JavaScript and TypeScript files use
+    them. So do 21 of 50 in `packages/desktop/src`, and 2 of 4 in `packages/tokens/src`, the other
     cloud packages. No file name in these `src` folders uses snake_case, and
     the READMEs of the cloud packages state no file-name rule. The `AGENTS.md`
     words "the other packages" still cover them.
@@ -68,7 +69,7 @@
     `heap_growth.ts`, the second snake_case name in the folder.
 - **Problem:** `AGENTS.md:193` gives snake_case to every package except
   `packages/ui`. In `packages/mokly/src/sidecar`, 227 of the 229 module names
-  with more than one word use hyphens. No check tells an author which
+  with more than one word use hyphens on 2026-12-08. No check tells an author which
   convention wins.
 - **Impact if no action:** Each new sidecar module follows either the folder or
   the rule, so the folder keeps two conventions, and reviews keep raising the
@@ -84,7 +85,7 @@
     catches the next hyphenated name. Effort: Small.
   - **B.** Record kebab-case for `packages/mokly/src/sidecar` in `AGENTS.md`,
     and state the rule in `packages/mokly/README.md`, as
-    `packages/frame/README.md:142` and `packages/model/README.md:90` state
+    `packages/frame/README.md:169` and `packages/model/README.md:98` state
     theirs. Correct their words "every package except `@mokly/ui`". Rename
     `html_input.ts` to `html-input.ts`, with its 10 import lines: 5 in
     `packages/mokly/src/sidecar` and 5 under `tests/`. Rename `heap_growth.ts`
@@ -147,11 +148,11 @@
       only in its README, and only the sidecar folder gets a lint. Effort:
       Small.
 - **Left out:**
-  - Kebab-case for every package, with the lint on each package. At commit
-    `992aab0b2` it renames 567 snake_case files in `packages/viewer`,
-    `packages/frame`, `packages/model`, and `packages/mokly`. At commit
-    `deb0bcc13`, when they were 545, about 3,000 lines in about 790 files
-    other than this item named them. The lint would also reject the
+  - Kebab-case for every package, with the lint on each package. It renames
+    680 snake_case files in `packages/viewer`, `packages/frame`,
+    `packages/model`, and `packages/mokly`, counted on 2026-12-08. At commit
+    `deb0bcc13` they were 545, and about 3,000 lines in about 790 files
+    named them. The lint would also reject the
     `_tests_` folders of `packages/app/src` and `packages/desktop/src`, and
     the Expo Router files `packages/app/app/_layout.tsx` and
     `packages/app/app/_sitemap.tsx`. It breaks a rule that stays: the names

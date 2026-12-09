@@ -21,14 +21,20 @@ function after(...actions: CanvasSelectionAction[]): CanvasSelectionState {
   return actions.reduce(canvasSelectionReducer, NO_SELECTION);
 }
 
-/** One frame's state: shown, mounted at `generation`, and its usage's keys. */
+/**
+ * One frame's state: shown, mounted at `generation`, and the copies of each
+ * instance of its ready usage.
+ */
 function frame(
-  usage: readonly string[] | undefined,
+  usage: Readonly<Record<string, readonly string[]>> | undefined,
   generation = 1,
   shown = true,
 ): ReadonlyMap<string, CanvasFrameState> {
   return new Map([
-    ["mobile-light", { generation, shown, usage: usage && new Set(usage) }],
+    [
+      "mobile-light",
+      { generation, shown, usage: usage && new Map(Object.entries(usage)) },
+    ],
   ]);
 }
 
@@ -41,20 +47,25 @@ const toolbar = {
   type: "select",
   generation: 1,
   reveal: false,
-  selected: { kind: "instance", frame: "mobile-light", key: "toolbar" },
+  selected: {
+    kind: "instance",
+    frame: "mobile-light",
+    key: "toolbar",
+    copy: "r-0",
+  },
 } as const;
 
 test("an instance selected without a reveal does not scroll Inspect when its usage leaves for one render and returns", () => {
   const state = after(
     toolbar,
     reconcile(frame(undefined)),
-    reconcile(frame(["toolbar"])),
+    reconcile(frame({ toolbar: ["r-0"] })),
   );
   assert.deepEqual(state.selected, toolbar.selected);
   assert.equal(state.reveal, 0);
 });
 
-test("a route's instance waits for its frame's ready usage, then selects and reveals once", () => {
+test("a route's instance waits for its frame's ready usage, then selects its first copy and reveals once", () => {
   const routed: CanvasSelectionAction = {
     type: "route",
     instance: { frame: "mobile-light", key: "toolbar" },
@@ -64,32 +75,41 @@ test("a route's instance waits for its frame's ready usage, then selects and rev
   const shown = after(
     routed,
     reconcile(frame(undefined)),
-    reconcile(frame(["toolbar"])),
+    reconcile(frame({ toolbar: ["r-0"] })),
     reconcile(frame(undefined)),
-    reconcile(frame(["toolbar"])),
+    reconcile(frame({ toolbar: ["r-0"] })),
   );
   assert.deepEqual(shown.selected, toolbar.selected);
   assert.equal(shown.reveal, 1);
+  assert.deepEqual(
+    after(routed, reconcile(frame({ toolbar: ["r-2", "r-5"] }))).selected,
+    { kind: "instance", frame: "mobile-light", key: "toolbar", copy: "r-2" },
+  );
   // A ready usage without the instance drops the route's instance.
-  assert.equal(after(routed, reconcile(frame(["other"]))).pending, undefined);
+  assert.equal(
+    after(routed, reconcile(frame({ other: ["r-0"] }))).pending,
+    undefined,
+  );
 });
 
 test("a frame's replacement or an instance that leaves its ready usage clears it, and a set keeps the frame", () => {
+  const usage = { toolbar: ["r-0"] };
+  assert.equal(after(toolbar, reconcile(frame(usage, 2))).selected, undefined);
   assert.equal(
-    after(toolbar, reconcile(frame(["toolbar"], 2))).selected,
+    after(toolbar, reconcile(frame({ other: ["r-0"] }))).selected,
     undefined,
   );
-  assert.equal(after(toolbar, reconcile(frame(["other"]))).selected, undefined);
+  assert.deepEqual(after(toolbar, reconcile(frame(usage, 2), true)).selected, {
+    kind: "frame",
+    frame: "mobile-light",
+  });
   assert.deepEqual(
-    after(toolbar, reconcile(frame(["toolbar"], 2), true)).selected,
-    {
-      kind: "frame",
-      frame: "mobile-light",
-    },
+    after(toolbar, reconcile(frame({ other: ["r-0"] }), true)).selected,
+    { kind: "frame", frame: "mobile-light" },
   );
   // A frame that the Frames filter hides takes its selection with it.
   assert.equal(
-    after(toolbar, reconcile(frame(["toolbar"], 1, false))).selected,
+    after(toolbar, reconcile(frame(usage, 1, false))).selected,
     undefined,
   );
   assert.equal(after(toolbar, { type: "clear" }).selected, undefined);

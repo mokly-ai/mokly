@@ -15,6 +15,7 @@ use super::{Lookup, MemoryPreviews, PreviewStore};
 
 fn preview(bytes: usize) -> PreviewDocument {
     PreviewDocument {
+        elements: None,
         files: BTreeMap::from([(
             "index.html".into(),
             File {
@@ -43,15 +44,11 @@ fn expiry_is_exact_and_foreign_ids_stay_not_found() {
             .returns(300_000u64),
     ));
     let store: &dyn PreviewStore = &MemoryPreviews::new(Arc::new(clock), "secret".into());
-    let result = store.insert(preview(8), &Default::default(), 1).unwrap();
-    assert!(matches!(
-        store.get(&result.render_id, "index.html"),
-        Lookup::File(_)
-    ));
-    assert!(matches!(
-        store.get(&result.render_id, "index.html"),
-        Lookup::Expired
-    ));
+    let prepared = store.prepare(preview(8), &Default::default(), 1).unwrap();
+    let id = prepared.id.clone();
+    store.insert(prepared).unwrap();
+    assert!(matches!(store.get(&id, "index.html"), Lookup::File(_)));
+    assert!(matches!(store.get(&id, "index.html"), Lookup::Expired));
     assert!(matches!(
         store.get("foreign", "index.html"),
         Lookup::Missing
@@ -62,20 +59,21 @@ fn expiry_is_exact_and_foreign_ids_stay_not_found() {
 fn bundle_count_and_bytes_are_bounded_and_clear_releases_them() {
     let clock = Unimock::new(ClockMock::milliseconds.each_call(matching!()).returns(0u64));
     let store = MemoryPreviews::new(Arc::new(clock), "secret".into());
-    let first = store.insert(preview(8), &Default::default(), 1).unwrap();
+    let first = store.prepare(preview(8), &Default::default(), 1).unwrap();
+    let first_id = first.id.clone();
+    store.insert(first).unwrap();
     for _ in 0..16 {
-        store.insert(preview(8), &Default::default(), 1).unwrap();
+        let prepared = store.prepare(preview(8), &Default::default(), 1).unwrap();
+        store.insert(prepared).unwrap();
     }
     assert!(matches!(
-        store.get(&first.render_id, "index.html"),
+        store.get(&first_id, "index.html"),
         Lookup::Expired
     ));
-    assert_eq!(
-        store
-            .insert(preview(32 * 1024 * 1024), &Default::default(), 1)
-            .unwrap_err(),
-        Rejection::Capacity
-    );
+    let oversized = store
+        .prepare(preview(32 * 1024 * 1024), &Default::default(), 1)
+        .unwrap();
+    assert_eq!(store.insert(oversized).unwrap_err(), Rejection::Capacity);
     store.clear();
     assert_eq!(store.state.lock().unwrap().bytes, 0);
     assert_eq!(store.state.lock().unwrap().bundles.len(), 0);

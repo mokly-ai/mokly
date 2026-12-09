@@ -1,14 +1,14 @@
 /**
  * The right panel of a page, a Markdown document, a use case, or a removed
- * page or document. Inspect holds the entry's head. A use case adds its
- * Frames filter, which chooses one viewport and one scheme for every step,
- * and the Selection section. An entry that the Changes filter lists has
- * Changes, which holds the stepper, the host's slot, the Compared rail and
- * the comparison details, and no compare modes: a current page's evidence,
- * or the sentences of the entry's reasons and a use case's changed steps.
- * Any other page keeps its evidence in Inspect, after the head. An embedded
- * root keeps the Dark preview control of a document's one preview scheme in
- * the head.
+ * page or document. None of them has anything to inspect, so the panel has
+ * no Inspect tab. The Browse tab holds the entry's head. A use case adds its
+ * Frames filter, which chooses one viewport and one scheme for every step.
+ * An entry that the Changes filter lists has Changes, which holds the
+ * stepper, the host's slot, the Compared rail and the comparison details,
+ * and no compare modes: a current page's evidence, or the sentences of the
+ * entry's reasons and a use case's changed steps. Any other page keeps its
+ * evidence in the Browse tab, after the head. An embedded root keeps the
+ * Dark preview control of a document's one preview scheme in the head.
  */
 
 import { useMemo } from "react";
@@ -19,7 +19,6 @@ import type { FramesToggleName } from "@mokly/ui/frames-filter";
 import { IconButton } from "@mokly/ui/icon-control";
 import { WorkspaceIcon } from "@mokly/ui/icons";
 import { InspectPanel } from "@mokly/ui/inspect-panel";
-import { InspectSelection } from "@mokly/ui/inspect-selection";
 import { MetadataRow } from "@mokly/ui/metadata-row";
 
 import type { UseCaseFramesChoice } from "./canvas_use_case_frames.js";
@@ -120,7 +119,7 @@ export function TargetPanel({
   return (
     <EntryRightPanel
       changes={changes}
-      inspect={
+      browse={
         <InspectPanel>
           <EntryInspectHead
             aside={
@@ -138,24 +137,17 @@ export function TargetPanel({
             <PageEvidence base={context.base} evidence={page} />
           ) : null}
           {entry.kind === "use-case" && useCase ? (
-            <>
-              <UseCaseFrames
-                choice={useCase.choice}
-                count={entry.steps.length}
-                hasDark={stepsHaveDark(
-                  catalogue,
-                  entry,
-                  useCase.choice.viewport,
-                )}
-                highlight={{
-                  active: false,
-                  available: false,
-                  reason: "Component inspection is unavailable for this view.",
-                }}
-                onChoose={useCase.choose}
-              />
-              <InspectSelection selection={{ kind: "none" }} />
-            </>
+            <UseCaseFrames
+              choice={useCase.choice}
+              count={entry.steps.length}
+              hasDark={stepsHaveDark(catalogue, entry, useCase.choice.viewport)}
+              highlight={{
+                active: false,
+                available: false,
+                reason: "Component inspection is unavailable for this view.",
+              }}
+              onChoose={useCase.choose}
+            />
           ) : null}
         </InspectPanel>
       }

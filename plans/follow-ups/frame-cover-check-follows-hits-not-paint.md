@@ -1,0 +1,88 @@
+# Frame cover check follows hits, not paint
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, the finding checks of findings 85 and 88 of review round 2 of Milestone 5, outside the scope.
+- **Location:** `packages/frame/src/probe/geometry.ts:65-90` (`covers` and its two maps), `packages/frame/src/probe/geometry.ts:96-109` (the cuts of each box), `packages/frame/src/probe/clipping.ts:136-137` (`invisible`), `packages/frame/src/probe/clipping.ts:152-173` (`hiddenByStyle`), `docs/protocol/mokly-frame-adapter.md:120-121`
+- **Reason:** The rule is older than the branch: `main` and the code before the review fixes also let the hit test decide which layers hide a box.
+
+- **Terms:**
+  - **Cover:** an element outside the measured node whose box overlaps the node's box and can hide part of it.
+  - **Cut:** the part of a box that a cover hides. `cutPieces` in `packages/frame/src/probe/pieces.ts` removes it from the box.
+  - **Hit stack:** the elements that the browser finds under a point, front first, from `document.elementsFromPoint`. It holds only the elements that take pointer events.
+  - **Paint order:** the order in which the browser paints overlapping elements. Stacking contexts, `z-index`, positioning, and document order decide it.
+- **Background:**
+  - The frame reports each box after occlusion (`docs/protocol/mokly-frame-adapter.md:120-121`). The highlight, the markers, and the pick outline use these boxes.
+  - For each box, the frame finds each element outside the node whose box overlaps it (`geometry.ts:96-103`). The cut is that overlap, clipped by the element's own ancestors (`geometry.ts:104`).
+  - `covers` (`geometry.ts:67-90`) decides whether the element hides the cut. At the center of the cut, it reads the hit stack, once for each point of a measurement. It walks the stack from the front:
+    - It stops with no cut at the measured node, at an ancestor of it, or at a descendant of it.
+    - It skips a hit that `hiddenByStyle` hides: a computed `visibility` other than `visible`, or an `opacity` of `0`, on the hit or on an ancestor.
+    - It cuts when a hit inside the element comes first. The element then cuts its whole overlap.
+  - A fix of the same branch on 2026-12-02 brought in this walk. Before it, `main` and the branch cut only when the front hit at the center lay inside the element.
+  - So the walk treats each element that takes hits as a layer that paints. It never sees an element with `pointer-events: none`, because the browser's hit test skips it, also when it paints.
+  - The frame cannot change the page's styles to read the paint order. Highlighting preserves consumer pixels, layout, and styles (`mokly-frame-adapter.md:144`). The frame's MutationObserver watches attributes on the whole document (`packages/frame/src/probe/runtime.ts:230-238`), and page scripts can observe each change too.
+  - Unit tests cannot cover the walk. happy-dom has no `elementsFromPoint`, and the runtime fixture stubs it with the front hit only (`packages/frame/tests/probe_runtime_fixture.ts:68-71`). The browser cases of the walk are in `tests/browser/same_origin_cover_stack.spec.ts`.
+  - The probe budget: on 2026-12-01 Cal chose option B of decision 4 of the element inspection plan, "grow as needed". A change that needs more room raises the budget to the measured size of the built probe. It rounds the size up to the next 256 bytes, in minified uncompressed bytes. The raise needs no user decision. The section "Delivery Constraints" of `docs/protocol/mokly-frame-probe.md` holds the rule and the current budget, and `packages/frame/tests/probe_budget.test.ts` checks it. A new probe also changes the cloud contract fixtures, so run `cargo xtask mokly-fixtures` and commit its output.
+  - Chromium 149 gave these results at the branch head on 2026-12-02. A 100 by 20 red target spans x 25 to 125, and each layer is an absolute box over it. The code before the review fixes gives the same boxes.
+    - An unpainted wrapper with `pointer-events: none` spans x 45 to 80. It holds an opaque black child with `pointer-events: auto` that spans x 55 to 70. The child is the hit at the center of the wrapper's cut, so the wrapper cuts all 35 px. The target keeps x 25 to 45 and 80 to 125, where Chromium paints x 25 to 55 and 70 to 125.
+    - A closed `details`, 35 px wide over the target, with a hidden `summary`, paints nothing, because the browser skips its content. The browser hits it, so it cuts 35 px.
+    - A painted black strip with `pointer-events: none`, 35 px wide, never cuts. The target keeps its whole 100 px box.
+  - The same rule fails for a painted target with `pointer-events: none`. The hit stack never holds the target, so the walk does not stop at it, and a layer behind it cuts it. A scan for the grades of this item found this case on 2026-12-02.
+    - The frame picker's glyph of the design catalogue (`examples/basic/design-canvas-inspect.css:236-243`) has `position: absolute`, `z-index: 1`, and `pointer-events: none` over the picker's `select`. It paints 13 by 13 px.
+    - It gets no box on each of the 102 mobile example pages that show it, at the branch head, at `95414f615`, and at `0d75a0c98`.
+  - The scan measured the reach of each half on the 474 light documents of the example build, with the branch's code:
+    - A scratch paint test for covers, as option A describes it, gives back visible area to 679 elements on 99 documents and takes area from none. It also brings back 260 boxes of 1 px or less on 175 documents, mostly visually hidden text that a `clip-path` hides.
+    - A scratch style then gave every element pointer events, so that the hit stack followed the browser's paint order. 1,411 elements with `pointer-events: none`, on 145 documents, gained visible area, because the layers behind them stopped cutting them.
+    - In the same run, 627 elements on 82 documents lost area to painted layers with `pointer-events: none`. One box of the clipped frame of the swipe comparison pages, `div.cv-frame-clip`, becomes 12 pieces.
+  - The walk of the branch has one more risk. An unpainted layer that takes hits and lies behind a third layer can now cut where the front-hit rule did not. A sampled check of the 474 light example documents found no such cut.
+  - A separate scan for finding 81 on 2026-12-02 counted instance boxes in the 474 light documents of the example build of 2026-12-01. Of those, 284 had instance ranges. The largest range had 10 boxes and the largest instance had 53. No range or instance passed 64.
+- **Problem:** The cover check lets the hit test decide which layers hide a box, so unpainted elements that take hits cut their whole overlap. Painted elements with `pointer-events: none` never cut, and the layers behind them cut them. In Chromium, a 15 px opaque child made its unpainted 35 px wrapper cut 35 px, and a painted strip with `pointer-events: none` cut nothing.
+- **Screenshot:** None, because the finding checks that found this problem are read-only and take no pictures, and the review takes none for a problem outside its scope.
+- **Impact if no action:** Highlights and markers miss visible parts of elements under unpainted layers, and painted glyphs and overlays without pointer events get no box. Highlights also cross painted layers without pointer events, such as glyphs, labels, and fades.
+- **Root question:** How does the frame find the layers that paint over each part of a measured box, when the browser's hits differ from its paint?
+- **Options:**
+  - **A.** Let only a cover that paints its own box cut.
+    - A cover paints its box when it has a background colour with alpha above 0, a background image, its own text, or replaced content. Replaced content is an `img`, `video`, `canvas`, `iframe`, `embed`, `object`, or a form control. An SVG shape paints when its fill or its stroke is not `none`.
+    - Its `::before` and `::after` count, because a hit on a pseudo-element names its element.
+    - A box that paints only a border, an outline, or a box shadow, or nothing, cuts nothing. Its painted descendants stay separate covers and cut with their own boxes.
+    - Put the test in the paint predicate of [frame-paint-rule-misses-css-cases.md](./frame-paint-rule-misses-css-cases.md), and cache it for each measurement.
+    - It fixes the wrapper case and the `details` case. Painted elements with `pointer-events: none` stay as they are.
+    - Risk: a paint source that the test misses stops a painted cover from cutting. A box that paints only a border and takes hits stops cutting its inside, which it does not paint.
+    - Add the wrapper case and the `details` case to `tests/browser/same_origin_cover_stack.spec.ts`.
+    - After `npm run build`, apply the [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints). Run `packages/frame/tests/probe_budget.test.ts`. Regenerate fixtures with `cargo xtask mokly-fixtures`.
+    - Effort: Medium.
+  - **B.** A, and order the elements that take no hits by CSS paint order.
+    - The hit stack holds no element with `pointer-events: none`. So for each such cover and each such measured node, the frame compares the two elements by paint order. It reads their shared stacking context, `z-index`, positioning, and document order.
+    - A painted cover with `pointer-events: none` then cuts where it paints in front of the node. A measured node with `pointer-events: none` keeps the parts that lie in front of a cover.
+    - It fixes the strip case and the glyph case.
+    - Risk: the probe emulates the browser's paint order, which the frame cannot check against the browser. A wrong order cuts visible area or keeps hidden area. The scan above measured the browser's own order, not an emulation.
+    - Cost: painted layers with `pointer-events: none`, such as glyphs, labels, dividers, and fades, start to cut the boxes below them, also where they are translucent. In the scan, 627 boxes on 82 documents split.
+    - More pieces can push an instance range above 64 boxes. That fails the whole instance measurement with `limit` (`packages/frame/src/probe/box_budget.ts:2`). An instance with more than 64 boxes across its ranges also fails an instance hover or click over it (`packages/frame/src/probe/inspection.ts:107`). During an element pick, such a limit keeps the pick active (`docs/protocol/mokly-frame-elements.md:159-161`). The hover and the click still report the numbered element under the pointer while the page matches the last passed runtime check (`docs/protocol/mokly-frame-elements.md:86-90`).
+    - Repeat the instance count with and without B. Build the example with `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/cover-instance-count`. Serve the build over HTTP and load each light HTML document under `static/mokly-generated` in Chromium. Use 390 by 844 for mobile and 1280 by 800 for desktop. Wait for `document.fonts.ready`.
+    - Match the start and end `mokly-instance` comment markers by range ID. Use one `geometry(document)` from `packages/frame/src/probe/geometry.ts` to measure all those ranges in the page. Count boxes for each range and sum them by instance key. Compare the number of documents with a range or instance above 64 before and after B.
+    - After `npm run build`, apply the [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints). Run `packages/frame/tests/probe_budget.test.ts`. Regenerate fixtures with `cargo xtask mokly-fixtures`.
+    - Effort: Large.
+- **Left out:**
+  - Change nothing, or record the limit in the adapter contract. It fails the goal, because boxes keep covered pixels and lose visible ones.
+  - Give each element pointer events for the measurement, with a style or an attribute, and read the hit stack. It writes to the consumer page, which highlighting must preserve (`mokly-frame-adapter.md:144`). Page scripts and the frame's own MutationObserver see each write.
+  - Order every cover by paint order from the document tree, also the covers that take hits. The hit stack already gives the browser's own order for those, so B is better on every point.
+  - A paint test of each hit, not of the cover. A painted child of an unpainted wrapper then still makes the wrapper cut its whole overlap, so A is better on every point.
+  - A cut by the box of the hit, not of the cover. A button whose label takes the hit then cuts only the box of the label.
+  - Let a measured node that takes no hits keep its box under every cover. It fixes a glyph over a control, but a decorative layer under content then keeps the parts that the content hides.
+  - A read of the painted pixels. No web API gives a page its own rendered pixels.
+  - More sample points for each cut. Each point meets the same rule.
+  - Only two approaches are real, because each other approach fails the goal, writes to the page, or loses to A or B.
+- **Wider fix:** B. It decides each cut by paint, for elements with and without pointer events. A decides by paint only for the elements that take hits.
+- **Previous examples:** The transparent native `select` of the Appearance control (`packages/ui/src/appearance-selector/appearance-selector.css:68-76`) takes hits and paints nothing. Until a review fix of 2026-12-02 on the same branch, it cut the visible boxes below it on 272 of 474 example documents. That fix stopped covers with `opacity: 0` from cutting, and a later fix of the same day made the cover check walk the hit stack.
+- **Related:**
+  - [frame-paint-rule-misses-css-cases.md](./frame-paint-rule-misses-css-cases.md): the same code and a shared fix. Option A here adds a question to the paint predicate of that item. Do that item first, or both in one change. Its finding check found the `details` case of this item.
+  - [frame-clip-ignores-clip-path.md](./frame-clip-ignores-clip-path.md): work that waits. Option A here brings back 260 boxes of 1 px or less on 175 example documents, mostly visually hidden text that a clip path hides. Today a glyph over that text cuts its box by chance. Fix that item before A, or with it.
+  - [frame-clip-edges-follow-containing-blocks.md](./frame-clip-edges-follow-containing-blocks.md): the same code. The cut that this item's check decides on is the overlap that that item's walk clips (`geometry.ts:104`). The two fixes do not conflict.
+  - [frame-clip-ignores-transforms.md](./frame-clip-ignores-transforms.md): the same code. Inside the border band of a turned container, Chromium hits a clipped child that paints nothing. The walk is right there only after that item corrects the clip.
+  - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): the same code and the same probe budget. Its option D keeps the cut and the hit result of each candidate in the candidate's entry. The paint test of A can join that entry.
+  - [probe-error-withholds-geometry.md](./probe-error-withholds-geometry.md) and [viewer-hover-keeps-instance-after-error.md](./viewer-hover-keeps-instance-after-error.md): an increase in documents that pass a box limit can change their Likelihood Rare grades.
+  - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md): the same probe budget. The change that lands second measures the probe again.
+  - [first-click-large-page-long-task.md](./first-click-large-page-long-task.md): the cost of the same cover check. On the largest example views, `elementsFromPoint` in `covers` took 63–87 ms of a 145–320 ms long task at the first click. A change of the rule here changes that cost, so one branch can take both and measure again.
+- **Recommendation:** A. It gives back visible area to 679 elements on 99 example documents at Medium effort, with no emulation of paint order that can be wrong. B best protects the codebase against the class.
+- **Action:** ask the user, because A and B have real trade-offs: B fixes 1,411 more boxes, but it needs a Large paint-order emulation and splits 627 boxes.
+- **Done when:** The cover check decides occlusion by paint, and the status line of `docs/protocol/mokly-frame-adapter.md` no longer names the cover check.

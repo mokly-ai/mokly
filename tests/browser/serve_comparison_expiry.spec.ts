@@ -10,7 +10,7 @@
  * it shows the new view, and never request an old document address. On the
  * canvas the Frames filter changes the shown views: a standalone shell's
  * Appearance colours only the chrome, and a variant set has no viewport. The
- * filter stands in Inspect, and the canvas shows a mode only while Changes is
+ * filter stands in the Browse tab, and the canvas shows a mode only while Changes is
  * the selected tab, so a comparison selects Changes again after the filter.
  */
 

@@ -2,7 +2,8 @@
  * The dock of the compact layout: a raised group named `Canvas controls`
  * that floats at the bottom centre of the canvas, with 44px targets.
  * Catalogue opens the catalogue sheet. The right panel's current tab, which
- * names what a tap on a frame does, opens the panel sheet. Fit refits the
+ * names what a tap on a frame does, opens the panel sheet: Browse with an
+ * open eye, Inspect with a pointer, or Changes with a split frame. Fit refits the
  * shown frame. The dock shows below the layout breakpoint only, where it
  * takes the zoom pill's place. In a static depiction that runs no script,
  * each control is a picture of itself.
@@ -13,12 +14,13 @@ import type { ReactNode, Ref } from "react";
 import { CanvasIcon, type CanvasIconName } from "../icons/canvas-icons.js";
 
 /** A tab of the right panel, which the dock names and opens. */
-export type CanvasDockTab = "changes" | "inspect";
+export type CanvasDockTab = "browse" | "changes" | "inspect";
 
 /** The name and the glyph of each tab, as the dock shows it. */
 const TABS: Readonly<
   Record<CanvasDockTab, { icon: CanvasIconName; label: string }>
 > = {
+  browse: { icon: "browse", label: "Browse" },
   changes: { icon: "changes", label: "Changes" },
   inspect: { icon: "inspect", label: "Inspect" },
 };

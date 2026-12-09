@@ -162,6 +162,7 @@ fn unplaced_slots_only_unfold_story_uses() {
 #[test]
 fn equal_documents_check_the_story_status_of_an_unplaced_use() {
     let artifact = Arc::new(Artifact {
+        elements: None,
         bytes: Vec::new(),
         content_type: "text/html".into(),
         fragment: None,

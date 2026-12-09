@@ -99,6 +99,7 @@ fn a_cached_fragment_releases_its_registration_without_a_provider_call() {
             RenderCacheMock::get
                 .next_call(matching!(_))
                 .returns(Some(Arc::new(Artifact {
+                    elements: None,
                     bytes: vec![],
                     content_type: "text/html".into(),
                     document: None,

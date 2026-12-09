@@ -13,11 +13,11 @@ import { removedState } from "./metadata.js";
 import { PendingArtboard } from "./removed_artboard.js";
 import type { RemovedRecord } from "./removed_entries.js";
 
-/** The two states of a removed screen's Inspect whose detail has not arrived. */
+/** The two states of a removed screen's Browse whose detail has not arrived. */
 type PendingState = "loading" | "unavailable";
 
 /**
- * A removed screen or a removed screen variant whose Inspect a state shows
+ * A removed screen or a removed screen variant whose Browse a state shows
  * while its previous version loads or after its request failed. A removed
  * page or document loads its reading frame apart from its detail, so its
  * states draw the loaded frame instead.
@@ -30,16 +30,16 @@ export interface PendingRemoved {
   frames: () => readonly CanvasFrameSpec[];
   /** The artboard of each state, whose last segment is the state's slug. */
   pages: Readonly<Record<PendingState, OutcomeDestination>>;
-  /** The entry's Inspect, with the state of its detail. */
+  /** The entry's Browse, with the state of its detail. */
   inspect: (details: PendingDetails) => ReactNode;
 }
 
 /**
- * A removed screen or variant on Inspect while its previous version loads,
+ * A removed screen or variant on Browse while its previous version loads,
  * or after its request failed. The previous version of a screen comes from
  * the removed entry's detail, the historical file that also carries the
  * description and the rationale, so the stage and the head wait and fail
- * together. The canvas holds the state in place of the section, and Inspect
+ * together. The canvas holds the state in place of the section, and Browse
  * keeps the record that the catalogue index gives while the description and
  * the rationale wait. The Try again of the stage and of the head both load
  * that file again, which shows it loading. On a phone, the panel sheet is
@@ -65,7 +65,7 @@ function PendingInspect({
       retry={failed ? details.retry : undefined}
       sheet="panel"
       status={details.status}
-      tab="inspect"
+      tab="browse"
       viewport={viewport}
     />
   );
@@ -77,7 +77,7 @@ function slug(page: OutcomeDestination): string {
 }
 
 /**
- * The saved states of a removed screen's or variant's Inspect while its
+ * The saved states of a removed screen's or variant's Browse while its
  * previous version loads, and after its request failed, with the
  * description of each.
  */
@@ -93,7 +93,7 @@ export function pendingInspectStates(
   return [
     removedState(
       slug(removed.pages.loading),
-      "Inspect loading",
+      "Browse loading",
       descriptions.loading,
       (viewport) => (
         <PendingInspect
@@ -105,7 +105,7 @@ export function pendingInspectStates(
     ),
     removedState(
       slug(removed.pages.unavailable),
-      "Inspect unavailable",
+      "Browse unavailable",
       descriptions.unavailable,
       (viewport) => (
         <PendingInspect

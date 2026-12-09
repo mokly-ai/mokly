@@ -91,6 +91,12 @@
     changed Markdown outside `docs/protocol/`, so it would report this README
     in the change that grows it. That check is a new gate, so it waits for
     the user.
+    This item is a current case of its class.
+  - [crate-topic-pages-skip-link-check.md](crate-topic-pages-skip-link-check.md):
+    the same cause. The link check reads no page beside a README unless the
+    page is named `README.md`. Its option C, which follows the links of each
+    README, would read the pages of B here too. Its option B covers `crates/`
+    and `packages/`.
   - [operator-docs-pass-300-lines.md](./operator-docs-pass-300-lines.md):
     the same class and the same shared wider fix, for four operator docs,
     `xtask/README.md` and the root `README.md`. Each item splits its own
@@ -100,7 +106,7 @@
     item splits its own README, so neither waits for the other.
   - [shell-breakpoint-source-claims.md](./shell-breakpoint-source-claims.md):
     the same file. Its option A rewords the breakpoint paragraph of
-    `packages/viewer/src/shell/README.md`, at lines 462-466, and each
+    `packages/viewer/src/shell/README.md`, at lines 477-481, and each
     option here can move it. The change that lands second moves or rewords
     that paragraph.
   - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same class and the same shared wider fix, for `crates/mokly-model/README.md`. Each item splits its own README, so neither waits for the other.
@@ -118,11 +124,11 @@
     the other.
   - [retry-focus-start-retry-second-path.md](./retry-focus-start-retry-second-path.md):
     the same file. Its option A rewrites the focus sentence at
-    `packages/viewer/src/shell/README.md:751-754`, which each option here can
+    `packages/viewer/src/shell/README.md:949-952`, which each option here can
     move.
   - [route-delivery-mapped-in-each-consumer.md](./route-delivery-mapped-in-each-consumer.md):
     the same file. Its option C edits the replaced status at
-    `packages/viewer/src/shell/README.md:433`, which each option here can
+    `packages/viewer/src/shell/README.md:443`, which each option here can
     move.
 - **Recommendation:** D. Module comments keep mechanics beside their owners and
   leave the README as an entry-point index, as the documentation rules require.

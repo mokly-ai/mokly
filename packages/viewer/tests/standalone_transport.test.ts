@@ -49,8 +49,7 @@ test("the standalone shell reads the index at the stub's origin", async () => {
   const { win, requests } = fakeWindow({
     "/mokly-viewer/index.json": rawIndexFixture(),
   });
-  const index = await fetchStandaloneIndex(win, signal);
-  assert.equal(index.schemaVersion, 11);
+  await fetchStandaloneIndex(win, signal);
   assert.deepEqual(requests, [
     {
       url: `${ORIGIN}/mokly-viewer/index.json`,

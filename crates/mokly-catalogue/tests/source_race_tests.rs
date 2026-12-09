@@ -45,6 +45,9 @@ fn a_matched_regular_file_replaced_by_a_symlink_is_dropped() {
                 matching!((path) if path.file_name()==Some(Path::new("home.md").as_os_str())),
             )
             .answers_arc(Arc::new(move |_, path| projection.project(path))),
+        SourceTreeMock::non_native_paths
+            .some_call(matching!((path) if path.ends_with("specs")))
+            .returns(Ok(Vec::new())),
     )));
     let discovery: &dyn Discovery = &Discoverer { tree: mock };
     let CatalogueError::Config(issue) = discovery.discover(&config, None).unwrap_err() else {

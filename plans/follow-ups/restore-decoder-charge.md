@@ -31,6 +31,11 @@
   - `plans/follow-ups/early-base-capture-evicted-results.md` records extra
     compact restores after early results leave the full cache. Fewer restores
     reduce this decoder cost. Neither fix replaces the other.
+  - `plans/follow-ups/base-captures-keep-unused-element-maps.md`: the same
+    payload decoder. `PackedView::restore` shares it with
+    `EncodedView::restore`. Each option of that item takes the map out of a
+    base view, so a base restore inflates fewer bytes. The payload decoder
+    still needs the same state. Neither fix replaces the other.
   - `plans/follow-ups/compact-payload-doubled-blocks.md`: the same class,
     compact-tier memory that its bound does not count, here the allocator
     blocks of the payloads. Neither fix replaces the other.

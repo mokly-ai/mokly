@@ -5,7 +5,7 @@
 
 import type { Ref } from "react";
 
-/** One variant of Inspect's list: the entry itself or one of its variants. */
+/** One row of the Variants list: the entry itself or one of its variants. */
 export interface InspectVariant {
   /**
    * Whether the variant changed since the branch point, which draws the

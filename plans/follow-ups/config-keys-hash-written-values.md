@@ -26,7 +26,7 @@
     `stylesheets::attempt` at `crates/mokly-render/src/stylesheets.rs:46`,
     which formats the projection at lines 64-66, with
     `render_key_settings()` at line 66.
-  - `crates/mokly-graph/src/planning.rs:154`, where each document key takes
+  - `crates/mokly-graph/src/planning.rs:155`, where each document key takes
     the configuration key.
   - `crates/mokly-catalogue/src/config_warnings.rs:104`,
     `collect_vite_replaced_settings`, which reads the authored fields.
@@ -66,8 +66,8 @@
   - Six key sites hash the configuration:
     - `config_key::resolved` makes the configuration key from a `json!`
       object. Each document key takes it at
-      `crates/mokly-graph/src/planning.rs:154`. The stylesheet node keys of
-      the graph and the Serve live generation take it at lines 135 and 260
+      `crates/mokly-graph/src/planning.rs:155`. The stylesheet node keys of
+      the graph and the Serve live generation take it at lines 135 and 261
       of `crates/mokly-graph/src/graph.rs`.
     - `session_proof::policy` makes the policy identity of the content
       proofs of a comparison.

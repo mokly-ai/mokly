@@ -7,7 +7,14 @@
   finding 2, "Authored file copies delay shutdown". The check of that day
   confirmed it with the severity Medium, not High. Updated 2026-11-23 for the
   route gate and the removed generated gzip copy of the second review fix
-  round.
+  round. Updated on 2026-12-02 on the branch
+  `calummoore/element-inspection-answered-follow-ups-b9o4`: a new **Related**
+  link names the item of the flaky deadline test. Updated again the same day
+  on the branch `calummoore/element-inspection-core-answers-m13-3bea`: that
+  branch fixes the drop order of the flaky deadline test and deletes its item,
+  so **Background** keeps the fact in place of the link. Updated on
+  2026-12-03 on the same branch: the preview render became one owned job,
+  so **Background** names the code by function, not by line.
 - **Location:** `crates/mokly-server/src/authored_assets.rs`
   (`AuthoredAssets::reserve`, `AuthoredRequest::admit`, and
   `AuthoredRecord::gzip`), `crates/mokly-server/src/work_delivery.rs`
@@ -47,6 +54,16 @@
   - `Workers::stop` in `crates/mokly-server/src/work.rs` sets `Workers.closed`
     before it waits. Then it takes back every worker permit, so it waits for
     each blocking job that holds one.
+  - A preview render that its 10-second deadline or a newer edit of its page
+    detached (the `tokio::select!` at the end of `Workers::preview_delivery`
+    in `crates/mokly-server/src/work_page.rs`) keeps its worker permit until
+    it drops its documents handle. Its blocking job binds every reservation
+    first and calls `PreviewRender::run` last, which consumes the documents.
+    So `Workers::stop` also waits for that drop. The tests
+    `stop_waits_for_a_detached_preview_to_drop_its_documents` and
+    `a_detached_preview_keeps_its_page_reserved_until_documents_drop` in
+    `crates/mokly-server/src/_tests_/work/timeout_tests.rs` hold that order.
+    Option D must keep that wait for preview renders.
   - `Workers::prepared_file_delivery` in
     `crates/mokly-server/src/work_delivery.rs` runs a file job in a
     `spawn_blocking` job that holds a worker permit. `Workers::file_delivery`
@@ -204,6 +221,10 @@
     code. Its option B changes the passes that the stop checks here must
     cover: a read with no copy, a second read on a conditional miss, and a
     gzip encode with no file.
+  - `plans/follow-ups/serve-request-owned-json-path-open-to-every-route.md`,
+    the same code. Its option A limits `Gzip::get` and
+    `JsonBody::temporary_response` to the store body types, so do the two
+    together or in order.
   - [sidecar-limit-named-core-count.md](./sidecar-limit-named-core-count.md): the same class. The **Terms** entry "Worker permit" here uses the name "core count", which that item replaces.
 - **Recommendation:** B. It covers the full job, including the detached gzip
   encode that the runtime drop waits for, and its owner can pass

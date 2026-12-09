@@ -40,13 +40,19 @@ pub enum ReadError {
         /// Original decoder error.
         source: serde_json::Error,
     },
-    /// A decoded current-version shape violates a relationship contract.
+    /// A payload violates a boundary contract.
     #[error("[mokly-model/read] invalid {boundary}: {message}")]
     Contract {
         /// Versioned boundary name.
         boundary: &'static str,
         /// Validation detail.
         message: ContractViolation,
+    },
+    /// The read needs more than its lookup memory allowance.
+    #[error("[mokly-model/read] {boundary} memory budget exceeded")]
+    TooLarge {
+        /// Versioned boundary name.
+        boundary: &'static str,
     },
 }
 

@@ -70,6 +70,9 @@ fn eager_source_starts_before_the_head_bundle_and_a_failed_head_drains_it() {
                     kind: FileKind::File,
                 }])
             }),
+        SourceTreeMock::non_native_paths
+            .each_call(matching!((path) if *path == Path::new("/repo/specs")))
+            .answers(&|_, _| Ok(Vec::new())),
     )));
     let bundling = events.clone();
     let preparation = AttemptPreparation {

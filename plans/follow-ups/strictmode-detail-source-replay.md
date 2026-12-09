@@ -20,7 +20,7 @@
   - **StrictMode:** the React development mode that mounts each component,
     unmounts it, and mounts it again, to find unsafe effects.
 - **Background:**
-  - `packages/viewer/docs/concepts/README.md:16` says that the viewer calls
+  - `packages/viewer/docs/concepts/README.md:15` (the `detail` row of section "Catalogue sources") says that the viewer calls
     the `detail` source once for each entry that it does not hold.
   - In `packages/viewer/src/shell/data_store.ts`, the effect at lines
     108-111 requests the first-load details, and the effect at line 112

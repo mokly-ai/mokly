@@ -39,7 +39,7 @@
     - Cost: the readers alone then refuse files that they read today.
 - **Left out:**
   - One refused document for each contract violation, the table test of `plans/follow-ups/contract-violation-table-test.md`. It fails the goal. `UsageProps` and `PropsSchema` each already have a refused document, at `family_validation_tests.rs:162-168` and `detail_head_tests.rs:32`, so that table still passes when the variant branch goes.
-  - A mutation run, options E and F of `plans/follow-ups/contract-violation-table-test.md`. It fails the goal for this case. That item says that a mutation run misses a removed call inside a function that other tests still run, and lines 161-166 are such a call inside `validate_member_record`.
+  - A mutation run, options E and H of `plans/follow-ups/contract-violation-table-test.md`. It fails the goal for this case. That item says that a mutation run misses a removed call inside a function that other tests still run, and lines 161-166 are such a call inside `validate_member_record`.
   - A new resolver of a member's schema. On 2026-12-09 the branch `calummoore/smaller-json-final-review-fixes-3eob` added `MemberControls`, which gives every member the head schema, so a reader check of member props through it is C in other words.
 - **Wider fix:** C. It removes the variant branch for read files, so one reader check runs for every member, and a later change must add a new branch to skip a member. A table of refused documents is no wider fix here, because it still passes when the branch goes.
 - **Previous examples:** `plans/follow-ups/contract-violation-table-test.md` names the family check, which had no refusing test until 2026-12-08, and the duplicate-tag check, which has none.

@@ -1,7 +1,7 @@
 # Mokly 0.19 Publication Smoke Fixture
 
-This frozen source catalogue belongs to the live publication smoke. The smoke
-uses the built workspace CLI until the first release that writes index 11.
+This frozen source catalogue belongs to the live publication smoke. The smoke chooses its CLI as
+[Live smoke](../../../../docs/protocol/cloud/mokly-fixture-regeneration.md#live-smoke) says.
 Its authored heading is `Ready to review`.
 It uses one `defineScreen` export with a shared render and JSON configuration.
 

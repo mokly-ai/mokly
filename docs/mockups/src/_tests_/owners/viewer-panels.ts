@@ -97,10 +97,6 @@ export const viewerPanelOwners = {
     region: "stage",
     files: ["viewer/stage.tsx", "viewer/stage-view.tsx"],
   },
-  "product/viewer/standalone/catalogue/comparison": {
-    region: "stage",
-    files: ["viewer/stage.tsx"],
-  },
   // Likewise the offer a newer publication produces: the chrome writes it, and
   // it appears beside the publication the reader is already on.
   "product/viewer/standalone/latest": {

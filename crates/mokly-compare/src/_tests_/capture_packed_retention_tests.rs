@@ -29,6 +29,7 @@ fn packing_keeps_views_with_usage_larger_than_the_capture_bound() {
     ];
     let usage = large_usage();
     let artifact = Arc::new(Artifact {
+        elements: None,
         bytes: b"<p>Large usage</p>".to_vec(),
         content_type: "text/html".into(),
         fragment: None,

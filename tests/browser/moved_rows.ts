@@ -63,7 +63,7 @@ export function dot(page: Page, entry: string): Promise<string> {
 }
 
 /**
- * Show the Details of Inspect's head, which the panel always holds: in the
+ * Show the Details of the entry's head, which the panel always holds: in the
  * compact layout the panel is a sheet that the dock opens.
  */
 export async function showDetails(page: Page): Promise<void> {

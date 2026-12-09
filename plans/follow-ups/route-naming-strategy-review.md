@@ -159,9 +159,8 @@
 - **Wider fix:** B, because it removes every rejected-name failure and keeps
   a stable identity for each file.
 - **Previous examples:**
-  - The `.mokly-roots` segment that Mokly Cloud rejects, which track E records
-    in `plans/follow-ups/mokly-roots-route-is-private-in-cloud.md` on its
-    branch.
+  - The `.mokly-roots` segment that Mokly Cloud rejects, recorded in the
+    [Storybook plan](https://github.com/mokly-ai/mokly/blob/a362ee6416fa841b0b60c542d955da4bc000e8ae/plans/storybook-support.md?plain=1#L4302).
   - The design call of 2026-12-01 on the `x~` escape of the folder part of a
     later-graph renderer route, described in the background.
 - **Related:**

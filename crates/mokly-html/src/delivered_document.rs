@@ -92,6 +92,7 @@ fn xml_elements(document: &Document<'_>) -> Vec<Node> {
                 origin: None,
                 navigation: None,
                 source: None,
+                link_control_source: None,
                 name: name.name().into(),
                 namespace: name.namespace().unwrap_or_default().into(),
                 attributes,

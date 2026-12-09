@@ -54,7 +54,7 @@ test("document pages retain metadata, anchors and mixed navigation at 1280px", a
   await expect(
     page.frameLocator(DOCUMENT_FRAME).locator("#next-steps"),
   ).toBeVisible();
-  // A page's Details rows stand in Inspect's head, in the right panel.
+  // A page's Details rows stand in the entry's head, in the right panel.
   const details = page.locator('[data-inspect-section="details"]');
   await revealInPanel(page, details);
   await expect(details).not.toContainText("example/getting-started/index.html");

@@ -59,19 +59,22 @@ type WebKitGesture = MouseEvent & { scale: number };
  * of the document's own scroll.
  */
 export function canvasPointerInput(
-  doc: Document,
+  win: Window,
+  Abort: typeof AbortController,
   schedule: () => void,
   emit: (event: CanvasWheel | CanvasPinch | CanvasScroll) => void,
 ) {
+  const doc = win.document;
   const options = { capture: true, passive: false };
   let wheels: (CanvasWheel | CanvasScroll)[] = [];
   let pinch: CanvasPinch | undefined;
   let previousScale = 0;
   let zooming = false;
   let panning = false;
+  let wheelListener: AbortController | undefined;
 
   // A wheel with ⌘ or Ctrl zooms, while subscribed. A plain wheel pans while
-  // forwarded, and the page's own wheel code does not hear it either. Shift
+  // forwarded, and the document's listeners do not hear it either. Shift
   // turns a vertical pan horizontal, as on the canvas. A wheel adds to the
   // last batch of its kind and mode, and starts a new batch otherwise.
   const wheel = (event: WheelEvent) => {
@@ -83,7 +86,7 @@ export function canvasPointerInput(
     )
       return;
     event.preventDefault();
-    if (!zoom) event.stopPropagation();
+    if (!zoom) event.stopImmediatePropagation();
     const swap = event.shiftKey && !deltaX;
     const next: CanvasWheel | CanvasScroll = zoom
       ? { type: "canvas-wheel", deltaY, deltaMode, x, y }
@@ -143,11 +146,17 @@ export function canvasPointerInput(
       wheels = wheels.filter(({ type }) =>
         type === "canvas-wheel" ? zooming : panning,
       );
-      doc[zooming || panning ? "addEventListener" : "removeEventListener"](
-        "wheel",
-        wheel as EventListener,
-        options,
-      );
+      if (!zooming && !panning) {
+        // The old window can be cross-origin by the time the runtime disposes.
+        wheelListener?.abort();
+        wheelListener = undefined;
+      } else if (!wheelListener) {
+        wheelListener = new Abort();
+        win.addEventListener("wheel", wheel, {
+          ...options,
+          signal: wheelListener.signal,
+        });
+      }
       if (
         toggle(
           "canvas-pinch",

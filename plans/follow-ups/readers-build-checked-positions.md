@@ -63,7 +63,7 @@
   - A review fix of 2026-12-08 that added `ownerAt`: the slot owner site could read the wrong table, and no test failed.
   - The same review on 2026-12-08 found that the Rust tests refused only the instance list of a view and the slot of an instance, and that the viewer tests refused two of the ten sites. Its fix added the literal cases and the viewer walk above.
 - **Related:**
-  - [contract-violation-table-test.md](./contract-violation-table-test.md): a detection fix for the same gap. Its options E and F run a mutation tool, which can find a check with no rejecting test but not a skipped call. Neither item waits for the other.
+  - [contract-violation-table-test.md](./contract-violation-table-test.md): a detection fix for the same gap. Its options E and H run a mutation tool, which can find a check with no rejecting test but not a skipped call. Neither item waits for the other.
   - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md): the same error. `at` of C or D here throws `DetailPositionError`, and that item asks whether the package exports it. Neither item waits for the other.
   - [route-failure-drops-decoder-message.md](./route-failure-drops-decoder-message.md): the same error. That item keeps the message of `DetailPositionError` in the shell, and C or D here keeps each message as it is. Neither item waits for the other.
   - [detail-contract-error-helper-copies.md](./detail-contract-error-helper-copies.md): a weak link, the same files at other lines. Its options change the helper import and the error calls of `crates/mokly-model/src/detail_records.rs` and `crates/mokly-model/src/detail_decode.rs`, which B or D here rewrites. Neither item waits for the other.

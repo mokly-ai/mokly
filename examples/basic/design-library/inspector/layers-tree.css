@@ -1,0 +1,20 @@
+/* The shipped Layers tree: the @mokly/ui stylesheet of the tree, with its
+   head, its rows, and the picture of its separator's grip. The rules below
+   are mockup-only. */
+@import "../../../../packages/ui/src/layers-tree/layers-tree.css";
+
+/* The tree's part of the mockups' own split of Inspect, which takes up to
+   the share where the reader dragged the separator. The shipped tree fills
+   it, and its rows scroll inside it. */
+.cv-layers {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* A head that holds a label for each frame of the compact picker names the
+   first one on the wide canvas, the first shown frame; the compact form
+   names the picked one instead. */
+.cv-layers-pick:not(:first-child) {
+  display: none;
+}

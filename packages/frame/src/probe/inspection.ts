@@ -1,6 +1,7 @@
 import type { InstanceBoundary, InstanceBoxModel } from "../frame_adapter.js";
 
-import { boundedBox, boundedPixel, edges, viewport } from "./clipping.js";
+import { boxListBudget, checkBoxEntry } from "./box_budget.js";
+import { measureBoxModel, scrollFirstBox } from "./element_geometry.js";
 import { geometry, hasText } from "./geometry.js";
 import { metadataKeys, type ProbeMetadata } from "./metadata.js";
 import { documentRanges } from "./ranges.js";
@@ -10,32 +11,106 @@ export const inspectionError = (error: unknown) =>
     ? error
     : "invalid-boundary";
 
-export const inspection = (doc: Document, metadata: ProbeMetadata) => {
+export const inspection = (
+  doc: Document,
+  metadata: ProbeMetadata,
+  onRangeError?: () => void,
+) => {
   const keys = metadataKeys(metadata);
+  const readRanges = () => {
+    try {
+      return documentRanges(doc, metadata);
+    } catch (error) {
+      onRangeError?.();
+      throw error;
+    }
+  };
   const requireKeys = (requested: readonly string[]) => {
-    if (metadata.error) throw metadata.error;
+    if (metadata.error) {
+      onRangeError?.();
+      throw metadata.error;
+    }
     if (requested.some((key) => !keys.includes(key))) throw "missing-instance";
   };
+  const depths: number[] = [];
+  for (const [, parent] of metadata.ranges)
+    depths.push(parent === null ? 0 : depths[parent]! + 1);
+  const measure = () => {
+    const ranges = readRanges();
+    const boxesFor = geometry(doc);
+    const addBoxes = boxListBudget();
+    const boundaries: readonly InstanceBoundary[] = keys.map((key) => ({
+      key,
+      ranges: metadata.ranges.flatMap(([owner], index) => {
+        if (owner !== key) return [];
+        const boxes = boxesFor(ranges[index]!);
+        checkBoxEntry(boxes.length);
+        addBoxes(boxes.length);
+        return [{ id: `r-${index}`, boxes }];
+      }),
+    }));
+    return { ranges, boundaries };
+  };
+  // Hover and click reuse the last measurement or its error until geometry,
+  // list, or highlight changes it. A list can take longer than a frame.
+  let listed: (() => ReturnType<typeof measure>) | undefined;
+  const refresh = () => {
+    try {
+      const measured = measure();
+      listed = () => measured;
+    } catch (error) {
+      listed = () => {
+        throw error;
+      };
+    }
+    return listed();
+  };
+  const cached = () => (listed ? listed() : refresh());
   return {
-    __list(): readonly InstanceBoundary[] {
-      const ranges = documentRanges(doc, metadata);
-      const boxesFor = geometry(doc);
-      let count = 0;
-      return keys.map((key) => ({
-        key,
-        ranges: metadata.ranges.flatMap(([owner], index) => {
-          if (owner !== key) return [];
-          const boxes = boxesFor(ranges[index]!);
-          count += boxes.length;
-          if (boxes.length > 64 || count > 8192) throw "limit";
-          return [{ id: `r-${index}`, boxes }];
-        }),
-      }));
+    __list: () => refresh().boundaries,
+    __cached: cached,
+    __invalidate() {
+      listed = undefined;
+    },
+    __ranges: readRanges,
+    __hit(
+      { clientX, clientY }: MouseEvent,
+      target: Element | null | undefined,
+      allowed?: readonly string[],
+    ) {
+      const { ranges, boundaries } = cached();
+      let boundary: InstanceBoundary | undefined;
+      let deepest = -1;
+      for (const candidate of boundaries) {
+        if (allowed && !allowed.includes(candidate.key)) continue;
+        for (const { id, boxes } of candidate.ranges) {
+          const index = Number(id.slice(2));
+          const depth = depths[index]!;
+          if (depth <= deepest) continue;
+          const matches =
+            target === undefined
+              ? boxes.some(
+                  ({ x, y, width, height }) =>
+                    clientX >= x &&
+                    clientX <= x + width &&
+                    clientY >= y &&
+                    clientY <= y + height,
+                )
+              : target !== null && ranges[index]!.comparePoint(target, 0) === 0;
+          if (matches) {
+            deepest = depth;
+            boundary = candidate;
+          }
+        }
+      }
+      const boxes = boundary?.ranges.flatMap(({ boxes }) => boxes) ?? [];
+      if (boxes.length > 64) throw "limit";
+      return { key: boundary?.key ?? null, boxes };
     },
     __keys: requireKeys,
     __boxModel(key: string): InstanceBoxModel | null {
       requireKeys([key]);
-      const ranges = documentRanges(doc, metadata).filter(
+      const ranges = readRanges().filter(
         (_, index) => metadata.ranges[index]![0] === key,
       );
       const range = ranges[0];
@@ -49,67 +124,22 @@ export const inspection = (doc: Document, metadata: ProbeMetadata) => {
             (node.nodeType !== 3 || hasText(node as Text)),
         );
       const element = nodes[0] as Element | undefined;
-      if (
-        nodes.length !== 1 ||
-        element?.nodeType !== 1 ||
-        !element.getClientRects().length
-      )
-        return null;
-      const rect = element.getBoundingClientRect();
-      const style = doc.defaultView!.getComputedStyle(element);
-      const sides = (border: boolean) => {
-        const [top, right, bottom, left] = (
-          ["Top", "Right", "Bottom", "Left"] as const
-        ).map((side) =>
-          boundedPixel(
-            parseFloat(
-              style[
-                border
-                  ? (`border${side}Width` as const)
-                  : (`padding${side}` as const)
-              ],
-            ),
-          ),
-        );
-        return {
-          top: top!,
-          right: right!,
-          bottom: bottom!,
-          left: left!,
-        };
-      };
-      return {
-        box: boundedBox(rect.left, rect.top, rect.width, rect.height),
-        border: sides(true),
-        padding: sides(false),
-      };
+      return nodes.length === 1 && element?.nodeType === 1
+        ? measureBoxModel(element)
+        : null;
     },
     __scroll(key: string): void {
       requireKeys([key]);
-      const range = documentRanges(doc, metadata).find(
+      const range = readRanges().find(
         (range, index) =>
           metadata.ranges[index]![0] === key && range.getClientRects().length,
       );
-      for (
-        let parent = range?.commonAncestorContainer as Element | null;
-        parent?.nodeType === 1;
-        parent = parent.parentElement
-      ) {
-        const rect = edges(range!.getClientRects()[0]!);
-        const bounds =
-          parent === doc.scrollingElement
-            ? viewport(doc)
-            : edges(parent.getBoundingClientRect());
-        parent.scrollBy(
-          ...([0, 1].map((axis) => {
-            const start = rect[axis]! - bounds[axis]!;
-            const end = rect[axis + 2]! - bounds[axis + 2]!;
-            return start < 0 && end > 0
-              ? 0
-              : Math.min(0, start) || Math.max(0, end);
-          }) as [number, number]),
+      if (range)
+        scrollFirstBox(
+          doc,
+          () => range.getClientRects()[0],
+          range.commonAncestorContainer as Element,
         );
-      }
     },
   };
 };

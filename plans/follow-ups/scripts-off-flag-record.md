@@ -161,6 +161,8 @@
     lists the `map_err` call of `StaticBase::admit` at
     `crates/mokly-cli/src/changes_static.rs:25` among the calls that break
     the error rules of the `rust` skill, and leaves it. Neither item waits
+    Option B of that item replaces the `tree` fixture of the same file with
+    one shared helper. No option of either item depends on the other.
     for the other.
   - A weak link: `plans/follow-ups/rich-base-diagnostics-width.md` keeps the
     rich scripts hint line whole, the hint that the flag here selects.

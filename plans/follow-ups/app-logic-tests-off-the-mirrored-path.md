@@ -32,7 +32,7 @@
   - **D.** Put each logic test in a `_tests_` folder beside its subject, as the Rust crates do, and change the `test:logic` glob, the README and the testing guide. Up to 100 tests move with their imports of the shared test helpers, and a test can still sit beside the wrong module. Effort: Large.
 - **Left out:** Moving the source files to match the tests: it changes product imports to solve a test location problem.
 - **Wider fix:** C. Only a check keeps each new test on the path that the guide gives.
-- **Previous examples:** The 26 tests above, and the Share panel test of 2026-12-01.
+- **Previous examples:** The 26 tests above, and the Share panel test of 2026-12-01. A later case: the smaller catalogue JSON change added `src/_tests_/viewer/catalogue-detail-source.test.ts`, a second test file of `src/viewer/catalogue-source.web.ts` under another name, beside its mirrored test `src/_tests_/viewer/catalogue-source.test.ts`. On 2026-12-09 a review fix merged it into `catalogue-source.test.ts`, with every assertion, and deleted it. So new tests still leave the mirrored path, and only review finds them. The check of option C would reject such a file.
 - **Related:** `plans/follow-ups/app-tests-replace-the-request-hook.md`: the same files. Its option C moves `settings/billing-stripe.test.ts` to a new setup, and the move can put it at its mirrored path at the same time.
 - **Recommendation:** C. A alone fixes today's 26 tests, and the check keeps the next ones on the path.
 - **Action:** ask the user, because C adds a new check, which the always-on rules reserve for the user.

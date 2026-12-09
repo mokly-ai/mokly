@@ -3,7 +3,7 @@
  * wire version that the session speaks.
  */
 
-import type { InstanceBoundary } from "../frame_adapter.js";
+import type { ElementBoundary, InstanceBoundary } from "../frame_adapter.js";
 
 import {
   envelope,
@@ -16,6 +16,7 @@ import {
   array,
   boxes,
   coordinate,
+  elementNumber,
   key,
   navigation,
   object,
@@ -25,6 +26,24 @@ import {
   type JsonObject,
 } from "./values.js";
 
+const validElementBoundaries = (value: unknown): value is ElementBoundary[] => {
+  if (!array(value, 1024)) return false;
+  let previous = -1;
+  let total = 0;
+  return value.every((item) => {
+    if (
+      !object(item) ||
+      !shape(item, 2) ||
+      !elementNumber(item.element) ||
+      item.element <= previous ||
+      !boxes(item.boxes)
+    )
+      return false;
+    previous = item.element;
+    total += item.boxes.length;
+    return total <= 8192;
+  });
+};
 const validBoundaries = (value: unknown): value is InstanceBoundary[] => {
   if (!array(value, 1024)) return false;
   let previous = "",
@@ -78,6 +97,17 @@ const messageFields = (
 ): boolean =>
   shape(value, 4 + count + +request) &&
   (!request || requestId(value.requestId));
+const listFields = (value: JsonObject, version: WireVersion): boolean => {
+  const more = Object.hasOwn(value, "more");
+  return (
+    messageFields(value, more ? 2 : 1, true) &&
+    (!more ||
+      (version === 6 &&
+        value.more === true &&
+        Array.isArray(value.boundaries) &&
+        value.boundaries.length > 0))
+  );
+};
 const deltaMode = (value: unknown): boolean =>
   value === 0 || value === 1 || value === 2;
 export const validFrameMessage = (
@@ -94,7 +124,13 @@ export const validFrameMessage = (
     case "ack":
       return messageFields(value, 0, true);
     case "boundaries":
-      return messageFields(value, 1, true) && validBoundaries(value.boundaries);
+      return listFields(value, version) && validBoundaries(value.boundaries);
+    case "element-boundaries":
+      return (
+        version === 6 &&
+        listFields(value, version) &&
+        validElementBoundaries(value.boundaries)
+      );
     case "box-model":
       return messageFields(value, 1, true) && validBoxModel(value.boxModel);
     case "content-box":
@@ -103,15 +139,18 @@ export const validFrameMessage = (
         (value.contentBox === null || boxes([value.contentBox]))
       );
     case "hover":
-    case "click":
+    case "click": {
+      const hasElement = version === 6 && Object.hasOwn(value, "element");
       return (
-        messageFields(value, 2) &&
+        messageFields(value, hasElement ? 3 : 2) &&
+        (!hasElement || elementNumber(value.element)) &&
         boxes(value.boxes) &&
         (key(value.key) ||
-          (value.type === "hover" &&
+          ((value.type === "hover" || hasElement) &&
             value.key === null &&
             value.boxes.length === 0))
       );
+    }
     case "navigation":
       return messageFields(value, 1) && navigation(value.navigation);
     case "pick-end":
@@ -146,14 +185,14 @@ export const validFrameMessage = (
       return messageFields(value, 1) && typeof value.visible === "boolean";
     case "canvas-scroll":
       return (
-        version === 5 &&
+        version >= 5 &&
         messageFields(value, 3) &&
         coordinate(value.deltaX, -1000000) &&
         coordinate(value.deltaY, -1000000) &&
         deltaMode(value.deltaMode)
       );
     case "canvas-press":
-      return version === 5 && messageFields(value, 0);
+      return version >= 5 && messageFields(value, 0);
     case "error":
       return (
         messageFields(value, 2) &&

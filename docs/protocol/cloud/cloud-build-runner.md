@@ -147,20 +147,20 @@ token) and `MOKLY_PROGRESS=redraw`. The runner never runs bare `npx mokly`,
 which can resolve the unregistered unscoped `mokly` name. A fixed release pin
 and the workspace CLI were rejected for this fallback. It must use the newest
 published release.
-The CLI floor is 0.25.0. Releases 0.25.0, 0.25.1, and 0.26.0 write index 10, which
+The CLI floor is 0.25.0. Releases 0.25.0, 0.25.1, 0.26.0, and 0.27.0 write index 10, which
 the [receiver refuses](./mokly-artifact-compatibility.md#version-boundary).
-The toolchain gate requires the workspace version to meet the floor, so the
-floor rises after the first index 11 release ships.
-Accepted risk: if npm publishes a release whose cloud deploy fails, the
-fallback CLI can be newer than the running cloud until the next deploy. The
-[build toolchain checks](./repository-layout.md#build-toolchain-checks) also
-validate the version in the failure sentence.
-In CI mode a CLI release that reads `MOKLY_PROGRESS` prints progress lines that
-redraw in place, as [CLI progress](../mokly-terminal-progress.md#redraw-mode)
-defines. Releases that predate progress ignore the variable. Each release
-keeps the counted result line, such as
-`Published Mokly catalogue. 3 files uploaded, 41 unchanged.`, and the viewer
-URL. A replay prints `Mokly catalogue already published for this commit.`
+Accepted risk: if npm publishes a release whose cloud deploy fails,
+the fallback CLI can be newer than the running cloud until the next deploy.
+The [build toolchain checks](./repository-layout.md#build-toolchain-checks)
+also validate the version in the failure sentence.
+In CI mode a CLI release that reads `MOKLY_PROGRESS` prints progress lines
+that redraw in place, as
+[CLI progress](../mokly-terminal-progress.md#redraw-mode) defines.
+Releases that predate progress ignore the variable.
+Each release keeps the counted result line, such as
+`Published Mokly catalogue. 3 files uploaded, 41 unchanged.`,
+and the viewer URL.
+A replay prints `Mokly catalogue already published for this commit.`
 and the existing viewer URL.
 
 **Comparison.** With `--base origin/B`, the CLI renders both sides from

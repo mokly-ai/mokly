@@ -51,7 +51,9 @@ fences every detail under the fence rules below. It does not check the other
 content of a document of a supported version, except that a detail file with a
 [position that names no record](./mokly-component-usage-records.md#encoded-records)
 or a cycle of positions fails as a fetch fails. It reads that content as the
-[read model](./mokly-catalogue.md) and the [entry details](./mokly-entry-details.md). Decision: a
+[read model](./mokly-catalogue.md) and the [entry details](./mokly-entry-details.md).
+It checks each element map under the
+[map rules](./mokly-element-map-validity.md#rules). Decision: a
 receiver checks the read model once, when it accepts an upload under the
 [upload check](./mokly-upload-validation.md#catalogue-content), and no viewer
 checks it. A check in every viewer either ships the core's readers, which add
@@ -62,21 +64,17 @@ second copy of the rules, and the two copies drift.
 current family's parent, or with a removed entry's path and its `snapshotId`,
 when it commits a selection whose file it does not hold. A current variant
 uses its parent's family file. The stage, Props, Usage and the text of
-Inspect's head that the details carry wait for all route details under the
+the Browse tab's head that the details carry wait for all route details under the
 [route delivery rules](./mokly-shell-fences.md#fetch-and-fences).
 The result is a detail object, a URL on
 the artifact origin root, or a promise of either. A URL is fetched under the
 fetch rules of the shell delivery contract: same origin, `credentials: "omit"`,
-no redirect outside the origin. A static viewer also reads `mokly-viewer/deployment.json` at the
-catalogue origin root with each detail request of an in-shell navigation, on the first in-shell navigation
-to a screen whose family file arrived with another entry, and before a comparison or removed-entry
-request when it fetched the index from a URL. An object index does not request
-the file. It does not request the file on the first load. The standalone shell
-keeps the same check for static catalogues.
-The [fence rules](./mokly-shell-fences.md#fetch-and-fences) say which fields
-of a detail file must match the installed index, and what an embedded host
-receives when one does not. A missing or unreadable deployment file
-changes nothing. Serve viewers do not request it. A detail that arrives after
+no redirect outside the origin. A static viewer also requests
+`mokly-viewer/deployment.json`, and Serve viewers do not.
+The [fetch and fence rules](./mokly-shell-fences.md#fetch-and-fences) say
+when it requests the file, which fields of a detail file must match the
+installed index, and what an embedded host receives when one does not. A
+detail that arrives after
 the selection moved on, or that a newer selection does not need, is discarded.
 Sources are host-supplied transports, not permission for viewer telemetry. A fetch failure
 renders an explicit error and retry state and emits `onError`. A document of a
@@ -107,7 +105,7 @@ Try again leaves the page when the reader presses it, so focus moves on. It
 moves to the status that replaces the button, and then to the content that
 replaces the status. When the reader moved focus to another element in the
 meantime, focus stays there. An element that shows both the load and the
-content takes focus at once.
+content takes focus [as soon as it can](./mokly-viewer-selection-canvas.md#clicks-by-tab).
 
 | Try again of                            | Status                                    | Content                                                       |
 | --------------------------------------- | ----------------------------------------- | ------------------------------------------------------------- |
@@ -118,7 +116,7 @@ content takes focus at once.
 | The previous version of a removed entry | `Loading previous version…`               | The first frame of its section                                |
 | Props                                   | `Loading props…`                          | The panel heading                                             |
 | Usage                                   | `Loading usage…`                          | The first section heading                                     |
-| Inspect's head                          | `Loading description…`                    | The description, or the entry's title when the entry has none |
+| The Browse tab's head                   | `Loading description…`                    | The description, or the entry's title when the entry has none |
 
 Decision (2026-11-20): one rule covers each Try again of the shell, so a
 keyboard or screen-reader reader always finds the recovery. Focus that stays
@@ -164,8 +162,8 @@ selected, not loading, fetch errors, missing current screens or unavailable
 evidence. Omitted slots add no visible space or controls. Slot children are
 ordinary React children of the shell tree and may rerender without resetting
 viewer state; the shell never reaches into their DOM or event handlers. The
-separate marker layer positions host React content on exact instances; it is
-not a general stage overlay and exposes no raw geometry.
+separate marker layer positions host React content on exact instances and
+elements; it is not a general stage overlay and exposes no raw geometry.
 
 The embedded top bar is one 48px row even when every top-bar slot is present.
 `topBarStart` fills the free room of the start column, so its content can fill
@@ -230,15 +228,15 @@ stage scroll container.
 
 ## Shell Tree And State
 
-The [viewer selection contract](./mokly-viewer-selection.md#shell-tree-and-state)
+The [viewer shell state contract](./mokly-viewer-shell-state.md#shell-tree-and-state)
 defines the shell tree and its state.
 
 ## Host Independence
 
 The viewer fetches only the index, the details, documents, removed previews,
-and comparison generation files of its artifact origin root, under the fetch
-rules of the [shell delivery contract](./mokly-shell-delivery.md#fetch-and-fences).
-It sends no telemetry and reads no cookies. Consumer code never
+comparison generation files, and element maps of its artifact origin root,
+under the fetch rules of the [shell delivery contract](./mokly-shell-delivery.md#fetch-and-fences),
+or through its host transport. It sends no telemetry and reads no cookies. Consumer code never
 enters the browser through the viewer. The
 [frame probe](./mokly-frame-probe.md) script is the one React-free part of the
 package. Several viewers can mount in one document with independent state, and

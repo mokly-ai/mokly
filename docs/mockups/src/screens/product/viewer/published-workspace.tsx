@@ -4,12 +4,12 @@ import type { ColorScheme, Viewport } from "@mokly/mokly";
 import { CanvasStage } from "@mokly/ui/canvas-stage";
 import { ChangeStatus } from "@mokly/ui/change-status";
 import { EntryBar } from "@mokly/ui/entry-bar";
-import type { PanelTab } from "@mokly/ui/panel-tabs";
 import { WorkspaceLayout } from "@mokly/ui/workspace-layout";
 
 import { staticNoop } from "../../../components/static-controls";
 import { currentScreen } from "../../../fixtures/viewer-catalogue";
 
+import { PublishedBrowse } from "./published-browse";
 import { canvasView } from "./published-canvas";
 import { sectionFrames } from "./published-frame";
 import {
@@ -18,16 +18,16 @@ import {
   screenFrames,
   shownStatus,
 } from "./published-frames";
-import { PublishedInspect } from "./published-inspect";
 import { PublishedChanges, PublishedPanel } from "./published-panel";
+import type { DrawnPanelTab } from "./published-panel";
 
 /**
  * The right panel's shown tab, which the drawing's dock names too: the tab
- * that the drawing asks for, or Inspect for a screen that did not change,
+ * that the drawing asks for, or Browse for a screen that did not change,
  * which has no Changes tab.
  */
-export function shownTab(tab: PanelTab): PanelTab {
-  return currentScreen.changed ? tab : "inspect";
+export function shownTab(tab: DrawnPanelTab): DrawnPanelTab {
+  return currentScreen.changed ? tab : "browse";
 }
 
 /**
@@ -35,7 +35,7 @@ export function shownTab(tab: PanelTab): PanelTab {
  * canvas, with every control a native control or a picture of itself, so the
  * drawing runs no script. A desktop drawing shows the screen's section with
  * Desktop beside Mobile and Light above Dark, the zoom pill, and the right
- * panel with Inspect and Changes. A phone drawing shows the compact layout:
+ * panel with Browse, Inspect and Changes. A phone drawing shows the compact layout:
  * the entry bar with the frame picker and the one frame of the document's
  * scheme, with the panel's sheet closed. Each frame holds the sample screen
  * in its own scheme. The status and the band describe the shown frames. The
@@ -45,22 +45,18 @@ export function shownTab(tab: PanelTab): PanelTab {
  * `tab` selects the right panel's tab, and the Changes tab draws
  * `changesStart` before the comparison band. The drawing's embedded layout
  * draws the dock over the canvas's bottom, as the app's does, so the
- * workspace draws none. `overlay` covers the preview pane, which the
- * package's own stage overlay covers in the app, under the right panel and
- * the dock.
+ * workspace draws none.
  */
 export function PublishedWorkspace({
   viewport,
   colorScheme,
-  overlay,
-  tab = "inspect",
+  tab = "browse",
   changesStart,
 }: {
   viewport: Viewport;
   /** The scheme that the reader asked for, the document's own. */
   colorScheme: ColorScheme;
-  overlay?: ReactNode;
-  tab?: PanelTab;
+  tab?: DrawnPanelTab;
   /** What the Changes tab's body draws first, such as the cloud's check. */
   changesStart?: ReactNode;
 }) {
@@ -95,7 +91,7 @@ export function PublishedWorkspace({
               />
             ) : undefined
           }
-          inspect={<PublishedInspect status={status} />}
+          browse={<PublishedBrowse status={status} />}
           tab={shownTab(tab)}
         />
       }
@@ -114,13 +110,6 @@ export function PublishedWorkspace({
           }}
           view={canvasView(viewport, frames)}
         />
-      }
-      previewStatus={
-        overlay === undefined ? undefined : (
-          <div className="fo-stage-overlay-static" data-mkc-stage-overlay="">
-            {overlay}
-          </div>
-        )
       }
     />
   );

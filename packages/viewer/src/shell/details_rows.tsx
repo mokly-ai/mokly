@@ -1,5 +1,5 @@
 /**
- * The Details rows of Inspect's head that read the catalogue: the views a
+ * The Details rows of the entry's head that read the catalogue: the views a
  * classification marked changed, the related docs, the tags, the use cases a
  * screen belongs to, and the parent of a variant. These containers resolve
  * the entries and their addresses, and `@mokly/ui/metadata-row` renders the

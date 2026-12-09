@@ -79,11 +79,27 @@ export async function openSettingsFromAccount(page: Page): Promise<void> {
 }
 
 /**
+ * The Browse tab of the right panel, which holds the entry's head, its
+ * Variants list and the Frames filter, and which a full page load opens. A
+ * dialog makes the page beneath it inert and hides it from assistive
+ * technology, so a read beneath one sets `includeHidden`.
+ */
+function browseTab(page: Page, includeHidden = false): Locator {
+  return page.getByRole("tabpanel", {
+    name: "Browse",
+    exact: true,
+    includeHidden,
+  });
+}
+
+/**
  * The Notice variant reads both consumer lists from its parent's detail, in
- * the Usage section of Inspect. The section starts folded, and a press on its
- * head, `Usage` with its count, unfolds it.
+ * the Usage section of Inspect. A full page load opens the Browse tab, so a
+ * press on the Inspect tab shows Inspect first. The section starts folded,
+ * and a press on its head, `Usage` with its count, unfolds it.
  */
 export async function expectParentUsage(page: Page): Promise<void> {
+  await page.getByRole("tab", { name: "Inspect", exact: true }).click();
   const usage = page
     .getByRole("tabpanel", { name: "Inspect", exact: true })
     .getByRole("group")
@@ -140,14 +156,14 @@ export async function expectShownViewport(
 }
 
 /**
- * A viewport toggle of the Frames filter in Inspect, by its name. Its
+ * A viewport toggle of the Frames filter in the Browse tab, by its name. Its
  * accessible name also holds its frame size, such as `Mobile 390 × 844`.
  */
 export function viewportToggle(
   page: Page,
   name: "Desktop" | "Mobile",
 ): Locator {
-  return page
+  return browseTab(page)
     .getByRole("group", { name: "Frames", exact: true })
     .getByRole("checkbox", { name: new RegExp(`^${name}\\b`) });
 }
@@ -172,12 +188,11 @@ export async function expectViewportToggles(
 
 /**
  * A saved variant's row of the shown component's variant set in the Variants
- * list of Inspect, by its title. The row is a link to the variant's own page,
- * which selects its frame, and the row of the shown variant is the current
- * page. An address that names a saved variant opens with its frame selected.
- * The title is a plain word, which the pattern takes as it is.
- * A dialog makes the page beneath it inert and hides it from assistive
- * technology, so a read beneath one sets `includeHidden`.
+ * list of the Browse tab, by its title. The row is a link to the variant's
+ * own page, which selects its frame, and the row of the shown variant is the
+ * current page. An address that names a saved variant opens with its frame
+ * selected. The title is a plain word, which the pattern takes as it is.
+ * A read beneath a dialog sets `includeHidden`, as `browseTab` says.
  */
 export function savedVariant(
   page: Page,
@@ -186,7 +201,7 @@ export function savedVariant(
 ): Locator {
   // A changed row's name ends in the word of its changed mark.
   const name = new RegExp(`^${title}( Changed)?$`, "u");
-  return page
+  return browseTab(page, includeHidden)
     .getByRole("region", { name: "Variants", exact: true, includeHidden })
     .getByRole("link", { name, includeHidden });
 }

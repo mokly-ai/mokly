@@ -34,6 +34,8 @@
 - **Wider fix:** C. It covers the press area and the hover fill of every drawn list in one sweep.
 - **Previous examples:** None found.
 - **Related:**
+  - [canvas-covered-link-sweep.md](canvas-covered-link-sweep.md): the same kind of sweep, with `document.elementFromPoint`, for the live page links of the Canvas artboards. One answer can settle both.
+  - [test-helper-comments-cite-plan-calls.md](test-helper-comments-cite-plan-calls.md): the same range. That item rewords the comment at `docs/mockups/src/_tests_/responsive.spec.ts:66`, which cites decision 38, inside the sweep at `:44-96` where B and C here add steps. The branch that comes second keeps the comment true for the steps of the other.
   - `plans/follow-ups/hover-fill-stylesheet-check.md`: the same review round and the same row hover rule, `controls.css:65-67`. Its option D checks each hover fill in the stylesheets, and option C here checks the same row fill in each drawing, so the two wider fixes overlap.
   - `plans/follow-ups/settings-skip-link-outside-open-modal.md`: its option A changes the link check of the same responsive sweep, `responsive.spec.ts:61-76`, which options B and C here extend.
   - `plans/follow-ups/usage-rows-link-only-the-title.md`: the same rule. That item makes each usage row of `@mokly/ui` one link over the whole row, as the user decided on 2026-11-26 for navigation rows. Its option A puts the whole row text in the anchor, with no `::after` box. Its option B copies the `.row-link` pattern that this item tests.

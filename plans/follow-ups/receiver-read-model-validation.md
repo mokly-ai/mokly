@@ -3,25 +3,29 @@
 - **Severity:** High. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Post-merge task.
 - **Added:** 2026-11-03, from the branch `calummoore/rust-viewer-checks-plan`: the two post-merge tasks of the plan that moved the read-model checks out of the viewer.
-- **Location:** The cloud receiver: `crates/mkc-mokly-contract/Cargo.toml`, the index parser `crates/mkc-mokly-contract/src/index.rs:31-46`, `crates/mkc-mokly-contract/src/index_validation.rs`, `crates/mkc-mokly-contract/README.md`, `crates/mkc-api/src/upload_complete.rs`, and `crates/mkc-publications/src/ingest.rs`. The cloud contract: `docs/protocol/cloud/publication-review.md`, sections "Content Check" and "Reader Conformance And Cloud Checks", `docs/protocol/cloud/mokly-artifact-compatibility.md`, sections "Version Boundary" and "Frame Boundary", `docs/protocol/cloud/publication-upload-validation.md`, section "Comparison Validation", `docs/protocol/cloud/publication-upload-exchange.md`, section "Completion", and `docs/protocol/cloud/viewer-catalogue.md`, section "Fetch And Version Gate". Each of these five cloud pages has a status line that links this item. The Mokly readers and rules: `crates/mokly-model/src/readers.rs`, `crates/mokly-model/src/detail_context.rs`, `crates/mokly-model/README.md`, `docs/protocol/mokly-upload-validation.md`, and `docs/protocol/mokly-catalogue-serialization.md`.
+- **Location:** The cloud receiver: `crates/mkc-mokly-contract/Cargo.toml`, the index parser `crates/mkc-mokly-contract/src/index.rs:31-46`, `crates/mkc-mokly-contract/src/index_validation.rs`, `crates/mkc-mokly-contract/README.md`, `crates/mkc-api/src/upload_complete.rs`, and `crates/mkc-publications/src/ingest.rs`. The answer of a failed check: `crates/mkc-publications/src/error.rs:25` (`Error::InvalidBundle`), `crates/mkc-mokly-contract/src/error.rs:43` (`Rejection`), `crates/mkc-api/src/upload_error.rs:137` (`ApiError::publication`), `crates/mkc-api/src/response.rs:21-23` (the HTTP 426 of `upload-unsupported-version` in `reason_status`), `crates/mkc-api/tests/github/build_upload/completion_tests.rs`, `docs/protocol/cloud/rest-api.md:138-139`, and `docs/protocol/cloud/publication-upload.md:82`. The cloud contract: `docs/protocol/cloud/publication-review.md`, sections "Content Check" and "Reader Conformance And Cloud Checks", `docs/protocol/cloud/mokly-artifact-compatibility.md`, sections "Version Boundary" and "Frame Boundary", `docs/protocol/cloud/publication-upload-validation.md`, section "Comparison Validation", `docs/protocol/cloud/publication-upload-exchange.md`, section "Completion", and `docs/protocol/cloud/viewer-catalogue.md`, section "Fetch And Version Gate". Each of these five cloud pages has a status line that links this item. The Mokly readers and rules: `crates/mokly-model/src/readers.rs`, `crates/mokly-model/src/detail_context.rs`, `crates/mokly-model/README.md`, `docs/protocol/mokly-upload-validation.md`, and `docs/protocol/mokly-catalogue-serialization.md`.
 - **Reason:** The check changes which uploads Cloud accepts, and its smoke test needs deploy access and a Mokly CLI that writes index 11 and entry detail 5, such as the workspace CLI from `npm run build`.
 
 - **Terms:**
   - **Read model:** the JSON that the Mokly core writes for the viewer: the
     catalogue index at `mokly-viewer/index.json`, and the entry details. In
     release `v0.24.0` of 2026-12-01, the index has version 9. Releases
-    `v0.25.0`, `v0.25.1`, and `v0.26.0` write index 10. All four releases use entry detail version 4.
+    `v0.25.0`, `v0.25.1`, `v0.26.0`, and `v0.27.0` write index 10. All five releases use entry detail version 4.
     The change to index 11 and entry detail 5 writes one family file for each current family, a
     parent and its variants, and one historical file for each removed entry.
   - **Receiver:** a catalogue service that accepts the uploads of
     `mokly publish`, such as Mokly Cloud. `docs/protocol/mokly-upload-exchange.md`
     gives the exchange.
   - **Lenient readers:** `readers::index_lenient` and `readers::detail_lenient`
-    in `crates/mokly-model/src/readers.rs:60` and `:92`. They apply the
+    in `crates/mokly-model/src/readers.rs:66` and `:98`. They apply the
     core's reader rules, but they ignore additive unknown fields.
   - **`mokly-model`:** the Rust crate of the Mokly core that owns the public
     shapes, the format numbers, and their readers. It is a crate of the
     Cargo workspace of this repository, and it is not on crates.io.
+  - **CLI floor:** `MIN_MOKLY_VERSION` at
+    `crates/mkc-build-sandbox/src/versions.rs:6`, now 0.25.0, the oldest
+    repository CLI that the cloud build runner runs, as
+    `docs/protocol/cloud/cloud-build-runner.md:150` also states.
 - **Background:**
   - Since 2026-10-10, a cloud requirement said that the cloud never accepts
     an upload that the viewer refuses. For Mokly 0.14.0, the receiver had a
@@ -91,6 +95,50 @@
     record many times costs memory and work in proportion to its size.
   - The strict readers `readers::index` and `readers::detail` stay. They
     reject every unknown field.
+  - The lenient readers share the version gate of `payload` in
+    `crates/mokly-model/src/readers.rs`. It reads `schemaVersion` with
+    `Value::as_u64`, so it rejects a version written as a decimal, such as
+    `11.0`, with `ReadError::Version`. The version probe of the cloud,
+    `schema_version` in `crates/mkc-mokly-contract/src/json.rs:35`, accepts a
+    decimal or exponent spelling of a non-negative integer of at most
+    9,007,199,254,740,991. On 2026-12-04 Cal chose that portable integer rule
+    for element maps only, so the gate of the lenient readers keeps its
+    result. The Mokly writer writes the integer 11, so only an index from
+    another writer has `schemaVersion` written as `11.0`.
+  - One rule gives the answer of the receiver:
+    - Only the receiver's own version gates answer HTTP 426
+      `upload-unsupported-version`.
+    - Every rejection of the content check answers HTTP 400
+      `upload-invalid-bundle`, whatever `ReadError` the core reader gives,
+      `ReadError::Version` included.
+    - So an index with `schemaVersion` written as `11.0` passes the probe of
+      the receiver at the plan. At Complete, `index_lenient` returns
+      `ReadError::Version`, the receiver answers HTTP 400
+      `upload-invalid-bundle`, and it publishes nothing. The CLI reports
+      `upload-invalid-bundle`.
+    - The cloud pages already require this answer. A failed content check
+      answers 400 `upload-invalid-bundle`
+      (`docs/protocol/cloud/publication-review.md`, section "Content Check",
+      and `docs/protocol/cloud/publication-upload-exchange.md:146-149`). The
+      reason catalogue gives `upload-invalid-bundle` HTTP 400, and it keeps
+      HTTP 426 for an unsupported envelope, ownership marker, or index
+      version (`docs/protocol/cloud/rest-api.md:138-139`).
+    - In the code, `UploadError` (`crates/mkc-api/src/upload_error.rs:18-34`)
+      gives `upload-unsupported-version` the code `failed-precondition`, and
+      `upload-invalid-bundle` the code `bad-request`. `failure` in
+      `crates/mkc-api/src/response.rs` takes its status from `reason_status`,
+      which answers `upload-unsupported-version` with HTTP 426 at lines
+      21-23. `upload-invalid-bundle` keeps the status of its code, so
+      `bad-request` answers HTTP 400.
+    - HTTP 426 is wrong for a content check. On 426 the CLI stops and
+      prints "The catalogue service does not support this Mokly version.
+      Update the service and try again.", although the receiver's gate
+      accepted version 11.
+    - A change of the receiver's gate to the gate of the lenient readers
+      would give `11.0` HTTP 426 at the plan. That change drops the cloud
+      rule that accepts equivalent integer spellings, which
+      `crates/mkc-mokly-contract/src/_tests_/json_numbers_tests.rs:16-18`
+      pins. It needs the user's approval, so this task keeps the gate.
   - `docs/protocol/mokly-catalogue-serialization.md`, section Versions, gives
     the lenient rule:
     - The check reads the fields that the version defines and ignores any
@@ -106,7 +154,8 @@
       entry detail of the upload, current and removed.
     - A failed check answers 400 or 422. The CLI maps both statuses to
       `upload-invalid-bundle`. The section Rejections, at lines 11-13, says
-      that Mokly does not read a rejection body.
+      that Mokly does not read a rejection body. Mokly Cloud chose 400 of the
+      two (`docs/protocol/cloud/publication-upload.md:82`).
   - The check adds no rule set of its own. It applies the rules of the
     core's readers as they are. Rules that only the old viewer applied are
     not part of it, for example a `relatedDocs` reference to a current
@@ -114,10 +163,10 @@
     options. Those stay producer rules of the core.
   - `crates/mokly-model/README.md` gives these context rules:
     - A structural detail read alone cannot validate the relationships that
-      need the index, at lines 170-171.
+      need the index, at lines 172-173.
     - `detail_context::read` reads a current family file and validates it
       against its installed index, and `FamilyValidation` validates the read
-      family files of one publication, at lines 143-159. They reject a file
+      family files of one publication, at lines 145-161. They reject a file
       whose identity or revision differs from the index, or that has a
       snapshot id.
     - So a check against the current index accepts current family files
@@ -125,10 +174,10 @@
       `validate_fence` at `crates/mokly-model/src/detail_context.rs:103-117`
       rejects it.
     - Historical callers supply the component schemas of the base catalogue,
-      at lines 169-170. An upload carries no base catalogue.
+      at lines 171-172. An upload carries no base catalogue.
     - `UsageSchemas` compiles each used component schema once per
       publication. `FamilyValidation::new` builds one `UsageSchemas` for
-      every family file of the publication, at lines 173-177.
+      every family file of the publication, at lines 175-179.
   - In release `v0.24.0`, current details live under `mokly-viewer/entries/`, one for
     each entry. Removed details live under
     `mokly-viewer/diffs/generations/{generation}/entries/` in the comparison
@@ -173,7 +222,11 @@
     and `checkEntryDetail` at
     `packages/viewer/src/catalogue/detail_reader.ts:23`. In the working tree
     of 2026-12-09, `checkEntryDetail` is at line 51 of that file. The readers
-    of 0.18.0 still checked every field.
+    of 0.18.0 still checked every field. At the head of the element
+    inspection branch on 2026-12-04, the same readers still checked only the
+    version, then index version 10 and entry detail version 4. After the
+    merge of that branch, they require index version 11 and entry detail
+    version 5 (`index_reader.ts:25-28` and `detail_reader.ts:45-48`).
   - The app embeds the workspace `@mokly/viewer` of this repository, 0.24.0
     at `packages/app/package.json:23` at commit `cf50a84bd`, with these
     readers.
@@ -193,7 +246,8 @@
       crate.
     - The receiver reads no entry detail.
     - The receiver reads the index only with its own parser. On 2026-11-18
-      the parser accepted index version 9 only. At commit `cf50a84bd`,
+      the parser accepted index version 9 only. Since commit `a52bb078a` of
+      2026-12-02 it accepted index version 10 only: at commit `cf50a84bd`,
       `CatalogueIndex::parse` at `crates/mkc-mokly-contract/src/index.rs:31-46`
       accepted only index version 10, through `INDEX_VERSION` at line 15.
       Commit `c55ee81fd` of 2026-12-02, on the branch
@@ -241,7 +295,7 @@
      index. Build the validation with `FamilyValidation::new` from the index
      and the read component family files, each a `DetailFileRead`. The head
      of each of those files supplies the component schema, so read those
-     files first. The receiver example at `crates/mokly-model/README.md:262-302`
+     files first. The receiver example at `crates/mokly-model/README.md:264-304`
      shows this read order.
   4. Read each removed detail file, a historical file under entry detail
      version 5, with `readers::detail_lenient`. Add no rule that the readers
@@ -249,9 +303,30 @@
   5. Check every detail that the ownership marker lists, under the section "Ownership Marker" of `docs/protocol/cloud/publication-upload-validation.md`. This includes a
      Blob that an earlier upload stored. Check the decoded bytes, after the
      digest and size checks of `docs/protocol/mokly-upload-validation.md`.
-  6. Answer 400 or 422 when a check fails. Publish nothing for that upload.
-     Keep the version gate, which answers 426, before the content check.
-  7. Make the receiver meet the cloud pages that the Location names. They
+  6. Answer HTTP 400 `upload-invalid-bundle` when a check fails, whatever
+     `ReadError` the core reader gives, `ReadError::Version` included.
+     Publish nothing for that upload. Keep the receiver's own version gates
+     before the content check. Only those gates answer HTTP 426
+     `upload-unsupported-version`.
+  7. Convert each `ReadError` of the content check to the invalid-bundle
+     error in one place. The target is `Error::InvalidBundle` of
+     `crates/mkc-publications/src/error.rs:25`, with a `Rejection` reason of
+     `crates/mkc-mokly-contract/src/error.rs:43` for the content check.
+     `ApiError::publication` (`crates/mkc-api/src/upload_error.rs:137`)
+     turns that error into `UploadError::InvalidBundle`, which answers
+     HTTP 400. Convert no content-check error to `Error::UnsupportedVersion`,
+     which answers HTTP 426.
+  8. Add one completion case: an index with `schemaVersion` written as
+     `11.0` passes the plan, gets HTTP 400 `upload-invalid-bundle` at
+     Complete, and publishes nothing. The case fails when a content-check
+     `ReadError::Version` maps to HTTP 426. Put it in
+     `crates/mkc-api/tests/github/build_upload/completion_tests.rs`, which
+     has 233 of its 300 lines. Its harness mints upload grants through real
+     queries and drives the public plan, Blob, and Complete routes, so the
+     case runs the real content check and reads the HTTP answer. It needs
+     Postgres. `crates/mkc-api/tests/github/upload_fixture.py` adapts the
+     released envelope and index for these tests.
+  9. Make the receiver meet the cloud pages that the Location names. They
      already state the full check through links to the Mokly pages, so they
      need no new rule. Keep the cloud quotas, the 400 answer, and the rule
      that every current and removed path is unique without ASCII case
@@ -261,37 +336,43 @@
      "Reader Conformance And Cloud Checks" of
      `docs/protocol/cloud/publication-review.md` for the reader that the
      receiver then runs.
-  8. Deploy the receiver, and smoke-test it. Publish with the steps of the
-     section "Interactive Local Procedure" of `docs/ops/publish-smoke.md`,
-     against the deployed API in place of the local one. Set `MOKLY_ENDPOINT`
-     to the upload endpoint `{API origin}/v1/projects/{project id}/publications`
-     of a project, and `MOKLY_TOKEN` to a publishing token of that project.
-     The production API origin is `https://api.mokly.ai`, under
-     `docs/ops/production.md:11`. Run `mokly publish` with the CLI from
-     `npm run build`, as `docs/ops/publish-smoke.md:9-13` does while the CLI
-     floor of the cloud runner stays at 0.25.0.
-     - Publish a good catalogue, such as `examples/basic/mokly.config.json`.
-       Cloud accepts it, and the embedded viewer shows it.
-     - Publish a bad catalogue, for example one with `usage` in an index
-       record, or a detail whose usage row has an invalid `instanceKey`. A
-       table record stores no key since entry detail 5. Cloud answers 400
-       or 422, and the CLI reports `upload-invalid-bundle`.
-  9. Remove the receiver clauses of the status lines that link this item
-     from `docs/protocol/mokly-upload-validation.md`,
-     `docs/protocol/mokly-catalogue-serialization.md`,
-     `docs/protocol/mokly-viewer-namespace.md`,
-     `docs/protocol/mokly-component-props.md`,
-     `docs/protocol/mokly-component-usage-records.md`,
-     `docs/protocol/mokly-entry-details.md`, and
-     `docs/architecture/package-boundary.md`. Keep status clauses owned by
-     other follow-up items. Remove the status lines that link this item from
-     the cloud pages `docs/protocol/cloud/publication-review.md`,
-     `docs/protocol/cloud/mokly-artifact-compatibility.md`,
-     `docs/protocol/cloud/publication-upload-validation.md`,
-     `docs/protocol/cloud/publication-upload-exchange.md`, and
-     `docs/protocol/cloud/viewer-catalogue.md`. Update the sentence of
-     `crates/mkc-mokly-contract/README.md` that says which index fields the
-     reader checks.
+  10. Deploy the receiver, and smoke-test it. Publish with the steps of the
+      section "Interactive Local Procedure" of `docs/ops/publish-smoke.md`,
+      against the deployed API in place of the local one. Set `MOKLY_ENDPOINT`
+      to the upload endpoint `{API origin}/v1/projects/{project id}/publications`
+      of a project, and `MOKLY_TOKEN` to a publishing token of that project.
+      The production API origin is `https://api.mokly.ai`, under
+      `docs/ops/production.md:11`. Run `mokly publish` with the CLI from
+      `npm run build` until the CLI floor rises to the first release that
+      writes index 11. After that, use the newest npm release when it meets the
+      CLI floor, and the workspace CLI otherwise. The required publish smoke,
+      the live smoke of the section "Live Smoke" of
+      `docs/protocol/cloud/mokly-fixture-regeneration.md`, makes the same
+      choice.
+      - Publish a good catalogue, such as `examples/basic/mokly.config.json`.
+        Cloud accepts it, and the embedded viewer shows it.
+      - Publish a bad catalogue, for example one with `usage` in an index
+        record, or a detail whose usage row has an invalid `instanceKey`. A
+        table record stores no key since entry detail 5. Cloud answers HTTP
+        400 `upload-invalid-bundle`, and the CLI reports
+        `upload-invalid-bundle`.
+  11. Remove the receiver clauses of the status lines that link this item
+      from `docs/protocol/mokly-upload-validation.md`,
+      `docs/protocol/mokly-catalogue-serialization.md`,
+      `docs/protocol/mokly-viewer-namespace.md`,
+      `docs/protocol/mokly-component-props.md`,
+      `docs/protocol/mokly-component-usage-records.md`,
+      `docs/protocol/mokly-entry-details.md`, and
+      `docs/architecture/package-boundary.md`. Keep status clauses owned by
+      other follow-up items. Remove the status lines that link this item from
+      the cloud pages `docs/protocol/cloud/publication-review.md`,
+      `docs/protocol/cloud/publication-upload-validation.md`,
+      `docs/protocol/cloud/publication-upload-exchange.md`, and
+      `docs/protocol/cloud/viewer-catalogue.md`. From the status line of
+      `docs/protocol/cloud/mokly-artifact-compatibility.md`, remove only the
+      receiver clause. Keep each clause that links other work. Update the sentence of
+      `crates/mkc-mokly-contract/README.md` that says which index fields the
+      reader checks.
 - **Impact if no action:** Cloud already runs the workspace `@mokly/viewer`,
   which trusts the content since 0.19.0. Its receiver lacks the shared lenient index checks and
   every entry detail check. It still checks its own index read fields. So
@@ -318,12 +399,20 @@
     historical file against its removed index record, or whether steps 2 to
     5 become one core call.
   - A Mokly CLI that writes index version 11 and entry detail version 5, for
-    the smoke test. Releases `v0.25.0`, `v0.25.1`, and `v0.26.0` write index version 10 and entry detail version 4. So, as `docs/ops/publish-smoke.md:9-13` says, the smoke uses the workspace CLI from `npm run build` until the first release that writes index 11.
-- **Done when:** The deployed Cloud receiver rejects the bad upload with 400
-  or 422, and the CLI reports `upload-invalid-bundle`. It accepts the good
-  upload, and the embedded viewer shows that catalogue. The status lines
-  that link this item are gone from the five cloud pages that the Location
-  names. Their receiver clauses are gone from these seven Mokly pages:
+    the smoke test. Releases `v0.25.0`, `v0.25.1`, `v0.26.0`, and `v0.27.0` write index version 10 and entry detail version 4. So the smoke test uses the workspace CLI from `npm run build` until the CLI floor rises to the first release that writes index 11. From then on, it uses the newest npm release when that release meets the CLI floor, and the workspace CLI otherwise. The required publish smoke, the live smoke of the section "Live Smoke" of `docs/protocol/cloud/mokly-fixture-regeneration.md`, makes the same choice.
+- **Done when:** The deployed Cloud receiver rejects the bad upload with HTTP
+  400 `upload-invalid-bundle`, and the CLI reports `upload-invalid-bundle`.
+  Every rejection of the content check answers HTTP 400, whatever `ReadError`
+  the core reader gives. Only the receiver's own version gates answer
+  HTTP 426. The completion case of step 8 passes: an index with
+  `schemaVersion` written as `11.0` gets HTTP 400 at Complete, and Cloud
+  publishes nothing. The receiver accepts the good upload, and the embedded
+  viewer shows that catalogue. The status lines that link this item are gone
+  from four of the five cloud pages that the Location names. From the status
+  line of `docs/protocol/cloud/mokly-artifact-compatibility.md`, only the
+  receiver clause is gone, and the other clauses stay. The receiver clauses
+  are gone from the status lines of these seven Mokly pages, and the other
+  clauses of those lines stay:
   - `docs/protocol/mokly-upload-validation.md`
   - `docs/protocol/mokly-catalogue-serialization.md`
   - `docs/protocol/mokly-viewer-namespace.md`
@@ -332,6 +421,30 @@
   - `docs/protocol/mokly-entry-details.md`
   - `docs/architecture/package-boundary.md`
 - **Related:**
+  - [cloud-compatibility-stale-version-claims.md](./cloud-compatibility-stale-version-claims.md)
+    corrects the index gate of `docs/protocol/cloud/publication-review.md:26-28`,
+    which names version 9. Step 9 of this task rewrites another section of
+    that page. Neither item waits for the other.
+  - [unsupported-version-message-blames-service.md](./unsupported-version-message-blames-service.md):
+    the same message. The Background here quotes the 426 message of the CLI
+    as the reason against HTTP 426 for a content check, and its option B
+    changes that message. Each wording of the message reports a version
+    mismatch, so the rule here stays. Neither item waits for the other.
+  - [upload-plan-index-version-status.md](./upload-plan-index-version-status.md):
+    the same split. It adds the HTTP 426 of an unsupported index version to
+    the rejection table of `docs/protocol/mokly-upload-validation.md:22`.
+    That table keeps HTTP 426 for the version gates and 400 or 422 for a
+    failed content check, the split that the rule here follows. Neither
+    item waits for the other.
+  - [cloud-contract-types-use-mokly-model.md](./cloud-contract-types-use-mokly-model.md):
+    the same crate. That task replaces the Mokly contract types of
+    `mkc-mokly-contract` with the `mokly-model` types, and step 1 here adds
+    `mokly-model` as a dependency of that crate. Do the two in one branch,
+    or the later one adapts.
+  - [cloud-element-comments-alignment-step.md](./cloud-element-comments-alignment-step.md)
+    owns a clause of the status line of
+    `docs/protocol/cloud/mokly-artifact-compatibility.md`. When step 11
+    removes the receiver clauses of that line, keep that clause.
   - [hosted-upload-reuse-check.md](./hosted-upload-reuse-check.md) confirms
     that uploads reuse unchanged detail Blobs. This task checks those reused
     Blobs again against each new index.
@@ -373,7 +486,7 @@
     `mokly publish --base HEAD` output, whose comparison generation holds no
     file, through the whole Cloud path in each gate run. So the gate fails
     when the Complete check of steps 2 to 5 rejects an empty generation.
-    Step 8 here can smoke-test the same case. Neither item waits for the
+    Step 10 here can smoke-test the same case. Neither item waits for the
     other.
   - [upload-misses-family-files.md](./upload-misses-family-files.md): work
     that waits for its answer. It asks whether a receiver rejects an upload
@@ -383,13 +496,34 @@
     the same gate and the same page. Its option D states the 426 row of
     `docs/protocol/mokly-upload-validation.md` for each versioned file of the
     Plan archive. Step 6 here keeps that 426 version gate before the content
-    check. Step 9 edits the status line of the same page, so one change can
+    check. Step 11 edits the status line of the same page, so one change can
     carry both edits.
-  - [index-reader-quadratic-scans.md](./index-reader-quadratic-scans.md):
-    the same code. Step 2 reads the index of each upload with
-    `readers::index_lenient`. Its relation checks scan a whole record list
-    for each variant, each use case path and each flow step. So on each
-    upload, their work grows with the square of the record count.
+  - [readers-keep-separate-version-gates.md](./readers-keep-separate-version-gates.md)
+    changes the same readers: its option A replaces the version step of
+    `payload` in `crates/mokly-model/src/readers.rs`, through which
+    `index_lenient` and `detail_lenient` read each upload of this task. After
+    A, a document with a wrong version and a payload number out of range,
+    such as `1e400`, gives `ReadError::Version`, not `ReadError::Invalid`.
+    This task answers HTTP 400 for every rejection of the content check,
+    whatever `ReadError` the core reader gives. Only the receiver's own
+    version gates answer HTTP 426. So A changes no answer of an upload. The
+    completion case of step 8 checks that a content-check
+    `ReadError::Version` keeps HTTP 400.
+  - [version-failure-card-offers-only-reload.md](./version-failure-card-offers-only-reload.md)
+    shares a cause: until this task lands, an upload with an older entry
+    detail version is stored and shows the version failure card, whose only
+    action cannot open another publication.
+  - [published-source-paths-have-no-validated-type.md](./published-source-paths-have-no-validated-type.md)
+    interacts with this task: `readers::index_lenient` rejects an index whose
+    entry `sourcePath` breaks the source path rule, so after this task Mokly
+    Cloud refuses such an upload. Since 2026-12-05 the build fails each
+    defining module of a JavaScript entry whose path breaks the rule, as
+    discovery fails each matched file, so no writer of today publishes such a
+    path. That item gives each published source path one validated type, so
+    that a later writer cannot publish one either. Neither item waits for the
+    other.
+  - [cloud-version-gate-copies.md](./cloud-version-gate-copies.md): the same gates. That item keeps one list of the receiver's version gates on the cloud pages. This task adds no version gate to that list. The content check answers HTTP 400 for an index with `schemaVersion` written as `11.0`, and only the gates of the list answer HTTP 426. So neither item changes the list for the other.
+  - [index-and-detail-readers-keep-unknown-fields.md](./index-and-detail-readers-keep-unknown-fields.md): the same input. The embedded viewer keeps every unknown field of an index or a detail that the lenient readers accept. Neither item waits for the other.
   - [two-decoders-for-tagged-props.md](./two-decoders-for-tagged-props.md)
     changes the decode of tagged props in `mokly-model`, which the readers
     of this task run on every upload.
@@ -406,19 +540,20 @@
     a former shared status line. Until commit `c3e1026b3` of 2026-12-01, the
     status line of `docs/protocol/mokly-shell-delivery.md` named both items.
     Now that line links only that item, and the status line of
-    `docs/protocol/mokly-entry-details.md` links only this item. So step 9
+    `docs/protocol/mokly-entry-details.md` links only this item. So step 11
     here and option A there edit different lines. Neither item waits for the
     other.
   - [cloud-version-gate-copies.md](./cloud-version-gate-copies.md): the same
     page. Its option B moves the statement of the receiver version gates on
     `docs/protocol/cloud/mokly-artifact-compatibility.md`, section Version
-    Boundary, and step 9 here removes the status line of that page. The
+    Boundary, and step 11 here removes the receiver clause of the status line of that page. The
     branch that lands second keeps the change of the other. Neither item
     waits for the other.
   - [usage-slot-name-check-scans-declared-slots.md](./usage-slot-name-check-scans-declared-slots.md): code that this work runs. The receiver check of an upload would run `usage_references::validate`, whose slot name check scans the declared slots of each component. Neither item waits for the other.
-  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same file. That item splits `crates/mokly-model/README.md` and moves the context rules that this item cites at lines 143-159, 169-171 and 173-177. The branch that lands second updates the citations. Neither item waits for the other.
-  - [select-option-builder.md](./select-option-builder.md): the same status line. `docs/protocol/mokly-component-props.md:3` names both items, and step 9 here removes only the receiver clause. Its option F adds a receiver check of each select in the Rust read-model reader, which this task would then run on each upload. This task treats select options as a producer rule. Neither item waits for the other.
-  - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md) and [serve-size-warning-for-reused-families.md](./serve-size-warning-for-reused-families.md): the same status line. `docs/protocol/mokly-catalogue-serialization.md:3` names this item and both of them, and step 9 here removes only the receiver clause. Each of them removes its own clause. Neither item waits for the other.
+  - [publish-smoke-switch-waits-for-floor.md](./publish-smoke-switch-waits-for-floor.md): the same switch point. Step 10 and **Needs** here copy the point at which the required publish smoke changes from the workspace CLI to the newest npm release. Options B and C there move that point, so they also change those lines here. Neither item waits for the other.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same file. That item splits `crates/mokly-model/README.md` and moves the context rules that this item cites at lines 145-161, 171-173 and 175-179. The branch that lands second updates the citations. Neither item waits for the other.
+  - [select-option-builder.md](./select-option-builder.md): the same status line. `docs/protocol/mokly-component-props.md:3` names both items, and step 11 here removes only the receiver clause. Its option F adds a receiver check of each select in the Rust read-model reader, which this task would then run on each upload. This task treats select options as a producer rule. Neither item waits for the other.
+  - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md) and [serve-size-warning-for-reused-families.md](./serve-size-warning-for-reused-families.md): the same status line. `docs/protocol/mokly-catalogue-serialization.md:3` names this item and both of them, and step 11 here removes only the receiver clause. Each of them removes its own clause. Neither item waits for the other.
   - [readers-build-checked-positions.md](./readers-build-checked-positions.md): code that this task runs. In `readers::detail` and `readers::detail_lenient`, each position site checks its own positions. That item makes each reader build checked positions, with the same refusals. Neither item waits for the other.
   - [contract-violation-table-test.md](./contract-violation-table-test.md): the same rules. It tests the checks of `detail_context.rs` and `family_validation.rs` that this task runs on each upload. A check with no rejecting test can let a receiver accept a payload that the contract rejects. Neither item waits for the other.
   - [screens-api-reparses-index.md](./screens-api-reparses-index.md): the same completion path. Its option C stores the screen titles in the ready transaction, and step 2 here parses the stored index before Complete. Both items link `stored-index-blocking-adapter.md` and `index-parse-copies-titles.md`. Neither item waits for the other.
@@ -426,7 +561,7 @@
   - A weak link: [unsupported-version-message-blames-service.md](./unsupported-version-message-blames-service.md), the same 426 gate and `docs/protocol/mokly-upload-validation.md:11-18`. Neither item waits for the other.
   - [rust-readers-accept-position-cycles.md](./rust-readers-accept-position-cycles.md): code that this task runs. Step 4 reads each historical file only with `readers::detail_lenient`, which today accepts a cycle through a slot's owner or source slot that the viewer refuses. Under the options that make the Rust walk follow every position, step 4 refuses such a file with no rule of its own. Neither item waits for the other.
   - [historical-file-unchecked-against-index.md](./historical-file-unchecked-against-index.md): work that waits for its answer. No core function checks a historical file against its removed index record, so step 4 accepts a historical file that the viewer's fence refuses. Under its options A and B, step 4 also calls a new core function. Under its option C, steps 2 to 5 become one core call.
-  - [index-corpus-copies-example-index.md](./index-corpus-copies-example-index.md): the same page and the same reader. Step 7 here rewrites the section "Reader Conformance And Cloud Checks" of `docs/protocol/cloud/publication-review.md`, which holds the corpus sentences at lines 98-110 that the options C and D of that item change. Step 2 here runs `readers::index_lenient`, a reader that refuses a stale record. The **Impact** of that item warns that such a reader, if it joins the corpus check, refuses every accepted case. The branch that lands second keeps the words of the first. Neither item waits for the other.
+  - [index-corpus-copies-example-index.md](./index-corpus-copies-example-index.md): the same page and the same reader. Step 9 here rewrites the section "Reader Conformance And Cloud Checks" of `docs/protocol/cloud/publication-review.md`, which holds the corpus sentences at lines 98-110 that the options C and D of that item change. Step 2 here runs `readers::index_lenient`, a reader that refuses a stale record. The **Impact** of that item warns that such a reader, if it joins the corpus check, refuses every accepted case. The branch that lands second keeps the words of the first. Neither item waits for the other.
   - [readers-skip-component-variant-props.md](./readers-skip-component-variant-props.md): code that this task runs. Its options B and C remove the owner filter of the member props check at `crates/mokly-model/src/detail_decode.rs:130`, which steps 3 and 4 run through `readers::detail_lenient`. Its option C also moves the variant branch of the family check at `crates/mokly-model/src/detail_context.rs:161-166`, which step 3 runs through `validate_family`. A receiver then refuses no new current upload, because the family check already refuses such a file. Neither item waits for the other.
   - A weak link, code that this task runs: [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md) (it changes how a component variant holds its controls, which the readers of steps 3 and 4 check with `ContractViolation::ControlOrder`) and [test-index-edits-keep-unknown-fields.md](./test-index-edits-keep-unknown-fields.md) (it checks the base of the cloud index corpus `crates/mkc-mokly-contract/fixtures/index-cases.json` with the strict reader, beside the lenient reader of step 2). Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes, in its entries of 2026-12-08 and 2026-12-09. Neither item waits for the other.

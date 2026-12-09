@@ -11,7 +11,7 @@ import { SEARCH_PAGES } from "./destinations.js";
  * The Canvas artboards of Welcome's search, by the tag that its query
  * enters, with the tag picker closed and open. With no query and the picker
  * closed, the artboard is the overview. The tag states of these artboards
- * name this map, so the top bar's picker button and chips, and Inspect's
+ * name this map, so the top bar's picker button and chips, and the
  * Tags row chips, open Canvas artboards.
  */
 export const TAG_FILTERS = {

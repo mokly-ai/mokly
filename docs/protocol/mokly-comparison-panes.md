@@ -1,5 +1,7 @@
 # Comparison Pane Presentation
 
+Status: A comparison document read whose body cancel never settles still keeps the loading state, until [the body cancel item](../../plans/follow-ups/catalogue-read-waits-for-body-cancel.md) shows the failure state.
+
 ## Behavior
 
 Compare works on the frames of the
@@ -31,7 +33,9 @@ The GET carries the comparison's abort signal and uses the comparison
 credential rule: `credentials: "omit"` for pinned delivery and
 `credentials: "same-origin"` for live delivery. The standalone shell sends
 `credentials: "same-origin"` for both, under the
-[shell fetch rules](./mokly-shell-fences.md#fetch-and-fences).
+[shell fetch rules](./mokly-shell-fences.md#fetch-and-fences). An embedded
+viewer whose host gives a [host transport](./mokly-shell-fences.md#host-transport)
+passes the read to the transport instead, and keeps every check below.
 
 Each pane resolves resources against its presentation address. For each
 pane except a marked before pane in pinned delivery, this is the fetched
@@ -223,10 +227,11 @@ An embedded viewer may fetch, on the source origin, every path beneath the
 [root of each pane side](#pane-roots) once a comparison is selected, under the
 CORS, `credentials: "omit"`, `nosniff`, and `text/html` rules of the
 [static delivery contract](./mokly-export-delivery.md#headers-caching-and-revalidation).
-The host CORS rule of that contract covers the whole catalogue origin, so it
-covers both roots. A `srcdoc` document inherits the embedding
-document's Content Security Policy; an embedded host must allow the artifact
-origin and generated inline styles for the resources a pane document needs.
+An embedded viewer can also use its host transport for these reads. The host
+CORS rule of that contract covers the whole catalogue origin, so it covers both
+roots. A `srcdoc` document inherits the embedding document's Content Security
+Policy. The host must allow the artifact origin and generated inline styles for
+the resources a pane document needs.
 No comparison document is fetched until a reader selects a diff mode.
 
 ## Design References

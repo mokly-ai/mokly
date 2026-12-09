@@ -173,13 +173,19 @@ tags from its own story under the
 
 ## Read Model
 
-The [public catalogue read model](./mokly-catalogue.md) gives every screen
-and component the same prop fields: `propSchema`, `props`, which holds its
-complete props, and `controls`. A component
+The [entry details](./mokly-entry-details.md#files) carry the prop fields of
+screens and components: `propSchema`, `props`, which holds the complete props,
+and `controls`. The
+[family schema rule](./mokly-catalogue-serialization.md#family-schema) says
+which file holds the prop schema and the controls.
+
+In the [public catalogue read model](./mokly-catalogue.md), a component
 parent has its own `views`, rendered from its own props without caller slot
 content, and an empty `suppliedSlots`; only a variant's `slots` and a
 composing caller fill slots. `variantOf` is present exactly on the variants of
-either kind. `propSchema` is the declared or inferred schema, unchanged, as a
+either kind.
+
+`propSchema` is the declared or inferred schema, unchanged, as a
 JSON Schema object under the profile; the viewer exports its type as
 `PropSchema`. The generated
 [`PropSchema`](../../packages/model/src/generated/catalogue/PropSchema.ts)

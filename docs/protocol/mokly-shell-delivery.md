@@ -24,6 +24,7 @@ rewrite rules.
 | `/mokly-viewer/index.json`                                                                   | live      | file                                    | the catalogue index v11                              |
 | `/mokly-viewer/deployment.json`                                                              | absent    | file                                    | the deployment file v1                               |
 | `/mokly-viewer/entries/<family path>.json`                                                   | live      | one file per current family             | the family file, entry detail v5                     |
+| `/mokly-viewer/elements/<document key>.json`                                                 | live      | one file per screen and component view  | the element map v1 of the view                       |
 | `/mokly-viewer/diffs/generations/<generation>/`                                              | live      | absent                                  | the generation root: 204 while Serve retains it      |
 | `/mokly-viewer/diffs/generations/<generation>/entries/<entry path>.json`                     | live      | one file per removed entry              | the historical file, entry detail v5                 |
 | `/mokly-viewer/live.json`                                                                    | live      | absent                                  | the live descriptor v3: the render capability        |
@@ -31,13 +32,15 @@ rewrite rules.
 | `/static/**`, `/mokly-viewer/client/**`, `/mokly-viewer/shell.css`, `/mokly-viewer/fonts/**` | live      | files                                   | documents, the shell bundle, styles, and fonts       |
 
 `<route>` is the entry route of the [path contract](./mokly-paths.md).
-`<entry path>` is the entry's path with `.json` appended, and `<family path>`
+`<entry path>` is the entry's path, and `<family path>`
 the path of a family's parent, under the
 [entry details](./mokly-entry-details.md#files); a path segment never
 contains `..`, and the file for `a/b` and the directory for `a/b/c` coexist.
+`<document key>` is the `documentKey` of a view in its family file.
 The routes under `diffs/` belong to the
 [comparison serving contract](./mokly-comparison-serving.md), those under
 `components/` to the [component controls contract](./mokly-component-controls.md),
+those under `elements/` to the [element map routes contract](./mokly-element-map-routes.md),
 and rendering on first request to the [on-demand contract](./mokly-on-demand.md).
 Every JSON route answers GET and HEAD with `application/json; charset=utf-8`,
 `X-Content-Type-Options: nosniff`, and `Vary: Accept-Encoding`. When the

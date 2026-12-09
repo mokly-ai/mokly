@@ -6,29 +6,28 @@
   `calummoore/storybook-milestone-1a-canvas-mockups-omnr`, review round 2.
   The finding check of finding 8 found it outside the review scope.
 - **Location:**
-  - `examples/basic/specs/design/canvas/parts/shell.tsx:151` and `:179-197`,
-    where only a mobile render draws a sheet, and `:199-208`, the dock. Its
-    Catalogue links to `design/canvas/stage/catalogue` at `:202`, and its
-    current tab links to the state's `panelSheet` at `:204`.
-  - `examples/basic/specs/design/canvas/parts/selection.tsx:93-94`, the
-    selection pill, which links to `panelSheet` too.
+  - `examples/basic/specs/design/canvas/parts/shell.tsx:159` and `:189-208`
+    (`CanvasWork`), where only a mobile render draws a sheet, and
+    `:210-222`, the dock. Its Catalogue links to
+    `design/canvas/stage/catalogue` at `:213`, and its current tab links to
+    the state's `panelSheet` at `:215`.
+  - `examples/basic/specs/design/canvas/parts/selection.tsx:161-204`
+    (`Pill`), the shared pill of `SelectionPill` and `ElementPill`, which
+    links to `panelSheet` too, at lines 173 and 200.
   - `examples/basic/design-canvas-compact.css:7-37`, the compact form below
     900 px.
-  - The sixteen links of the dock's current tab to its own artboard:
-    `examples/basic/specs/design/canvas/parts/navigation_states.ts:109`,
-    `examples/basic/specs/design/canvas/components/parts/navigation.ts:58`
-    and `:77`, `examples/basic/specs/design/canvas/evidence/parts/navigation.ts:20`
-    for nine states, and
-    `examples/basic/specs/design/canvas/outcomes/parts/navigation.ts:46`,
-    `:53`, `:73`, and `:77`.
-  - The two other links of the dock's current tab:
-    `examples/basic/specs/design/canvas/parts/navigation_states.ts:112` and
-    `examples/basic/specs/design/canvas/flows/parts/navigation.ts:26`.
-  - `tests/fixtures/design/expectations.json:327-331`, the `links` entry of
-    the Catalogue of `design/canvas/overview`, which names no viewport.
+  - Each `panelSheet:` record under `examples/basic/specs/design/canvas`,
+    which the search in the Background lists: the links of the dock's
+    current tab and of the pill.
+  - The `links` entry of `tests/fixtures/design/expectations.json` with the
+    `source` `design/canvas/overview` and the name `Catalogue`, which names
+    no viewport.
   - `docs/protocol/mokly-design-links.md:43-50`, the link behaviour, and
-    `docs/protocol/mokly-design-links-navigation.md:26` and `:30`, the rows
+    `docs/protocol/mokly-design-links-navigation.md:30` and `:37`, the rows
     of the dock and the selection pill.
+  - `docs/protocol/mokly-design-links-navigation.md:98-103` and
+    `docs/protocol/mokly-shell-canvas-inventory.md:189-190`, `:202-205`, and
+    `:219-221`, which name the dock destinations of three Inspect states.
 - **Reason:** The links lie in the shared Canvas shell and in sixteen states
   outside the Storybook mockups that the branch draws.
 
@@ -40,9 +39,11 @@
     an open panel is a bottom sheet, and the dock shows while no sheet is
     open.
   - **Dock:** the floating controls of the compact form: Catalogue, the
-    right panel's current tab, Inspect or Changes, and Fit.
-  - **Selection pill:** the pill above the dock that names a selected
-    instance and opens the panel sheet.
+    right panel's selected tab, Browse, Inspect, or Changes, and Fit. Cal
+    chose on 2026-12-03 that the right panel has these three tabs.
+  - **Selection pill:** the pill above the dock that names the selection and
+    opens the panel sheet. `SelectionPill` names a selected instance, and
+    `ElementPill` names a selected element. Both draw the shared `Pill`.
   - **Picture:** a drawn control without an address. A Canvas mockup draws a
     control as a picture when no artboard shows its outcome.
 - **Background:**
@@ -57,18 +58,28 @@
     `design/canvas/stage/catalogue`. It sends the dock's current tab and the
     selection pill to the artboard with the panel sheet open, such as
     `design/canvas/inspect/sections` from `design/canvas/inspect/selection`.
-  - `CanvasShell` draws a sheet only in a mobile render, as `shell.tsx:151`
-    and `:179-197` show. A desktop render draws both panels as floating
-    panels.
+  - `CanvasShell` draws a sheet only in a mobile render, as `shell.tsx:159`
+    and `:189-208` (`CanvasWork`) show. A desktop render draws both panels
+    as floating panels.
   - The Canvas inventory says that a desktop render turns compact below the
-    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:112-113`.
+    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:152-153`.
     There, `design-canvas-compact.css:7-10` hides each floating panel that is
     not a sheet, and `:26-37` shows the dock while no sheet is open.
   - So a desktop document never shows a sheet. In its compact form it shows
     the stage and the dock alone.
   - The dock's Catalogue links to `design/canvas/stage/catalogue` in every
-    Canvas document. The dock's current tab and the selection pill link to
-    the `panelSheet` destination of the state.
+    Canvas document. The dock's current tab links to the `panelSheet`
+    destination of the state. The selection pill links to the same
+    destination where the state draws a pill.
+  - The search `grep -rn 'panelSheet:' examples/basic/specs/design/canvas`
+    found 13 records at commit `e5bcec1f5`. It finds 14 since the merge of
+    Milestone 26 on 2026-12-04, which added the record of
+    `design/canvas/layers/default/highlight-nested-closed`. One record, the
+    `fitted` helper of
+    `examples/basic/specs/design/canvas/evidence/parts/navigation.ts`,
+    covers nine states. So 22 states give the dock's current tab a
+    destination: sixteen link to their own artboard, and six link to
+    another artboard.
   - Sixteen states link the dock's current tab to their own artboard:
     - `design/canvas/inspect/unchanged`
     - `design/canvas/components/affected/direct` and
@@ -84,10 +95,26 @@
       `design/canvas/outcomes/removed-variant/inspect`
   - The mobile render of each of these states opens its sheet, so the dock
     hides there, and the link shows only in a narrow desktop document.
-  - Two other tab links open another artboard. The dock's Inspect and the
-    selection pill of `design/canvas/inspect/selection` open
-    `design/canvas/inspect/sections`. The dock's Inspect of
-    `design/canvas/flows/tour` opens `design/canvas/flows/tour/mobile`.
+  - Six states link the dock's current tab to another artboard:
+    - `design/canvas/flows/tour` opens `design/canvas/flows/tour/mobile`.
+    - `design/canvas/inspect/selection` opens
+      `design/canvas/inspect/sections`. Its `SelectionPill` opens the same
+      artboard.
+    - `design/canvas/layers/default/closed` opens
+      `design/canvas/layers/default`.
+    - `design/canvas/layers/element` opens
+      `design/canvas/layers/element/hover`. Its `ElementPill` opens the same
+      artboard.
+    - `design/canvas/outcomes/added/inspect` opens
+      `design/canvas/outcomes/added/inspect-sheet`.
+    - `design/canvas/layers/default/highlight-nested-closed` opens
+      `design/canvas/layers/default/highlight-nested`. Its `SelectionPill`
+      opens the same artboard
+      (`examples/basic/specs/design/canvas/layers/parts/navigation.ts:57-64`).
+      Milestone 26 added this state on 2026-12-04.
+  - The dock's current tab is Browse on `design/canvas/flows/tour` and on
+    Profile's `design/canvas/inspect/unchanged`. It is Inspect on the other
+    five states that link to another artboard.
   - The viewer draws each desktop document in a 1280 × 800 frame. So the
     compact form of a desktop document shows only when a reader opens the
     document in a window narrower than 900 px.
@@ -103,10 +130,11 @@
   shown artboard reopens it with its panel hidden.
 - **Screenshot:** In an 800 px window, the desktop
   `design/canvas/inspect/unchanged` shows Profile's frame and the dock, with
-  no panel. Inspect in the dock reopens the same view. No picture was saved.
+  no panel. The dock's current tab, Browse, reopens the same view. No
+  picture was saved.
 - **Impact if no action:** A reader of a narrow desktop document follows
-  Catalogue, Inspect, or Changes and gets a stage with no catalogue and no
-  panel. A link to the shown artboard gives the same stage again. Each
+  Catalogue, Browse, Inspect, or Changes and gets a stage with no catalogue
+  and no panel. A link to the shown artboard gives the same stage again. Each
   control is a keyboard stop that promises an outcome that no desktop
   document shows.
 - **Root question:** How does a narrow desktop document offer the dock's
@@ -117,8 +145,8 @@
   states, the branch applied A on 2026-11-25.
   - **A.** Remove the sixteen links to the shown artboard, as the branch did
     for the three story Inspect states. The dock's tab is then a picture in
-    those states. The dock's Catalogue and the two other tab links stay
-    wrong. Effort: Small.
+    those states. The dock's Catalogue, the six other tab links, and their
+    pill links stay wrong. Effort: Small.
   - **B.** Let the shared shell open, in a narrow desktop document, the sheet
     that the state names. Each dock link then opens a desktop artboard that
     shows its sheet at that width.
@@ -133,9 +161,10 @@
   - **D.** Draw the dock's Catalogue, its current tab, and the selection pill
     as pictures in a desktop render, because no desktop document shows a
     sheet. Effort: Small.
-    - In `CanvasShell`, pass the destinations of Catalogue and of the tab to
-      the dock only in a mobile render. Give `SelectionPill` the viewport,
-      and let it link only in a mobile render.
+    - In `CanvasWork` of `CanvasShell`, pass the destinations of Catalogue
+      and of the tab to the dock only in a mobile render. Give the shared
+      `Pill` of `SelectionPill` and `ElementPill` the viewport, and let it
+      link only in a mobile render.
     - The mobile renders keep every link. The dock's Fit keeps its link,
       because its own artboard shows the fitted stage.
     - The sixteen links to the shown artboard then have no effect. Remove
@@ -145,13 +174,16 @@
       that the check stays as strict.
     - Say in the two dock rows of
       `docs/protocol/mokly-design-links-navigation.md` that a desktop render
-      draws these controls as pictures. The link rules of
-      `docs/protocol/mokly-design-links.md` already require it, so no
-      requirement changes.
+      draws these controls as pictures. Say it also in the statements that
+      name a dock destination:
+      `docs/protocol/mokly-design-links-navigation.md:98-103` and
+      `docs/protocol/mokly-shell-canvas-inventory.md:189-190`, `:202-205`,
+      and `:219-221`. The link rules of `docs/protocol/mokly-design-links.md`
+      already require it, so no requirement changes.
   - **E.** Let a desktop document keep the wide layout at every width, so
     that only a mobile render draws the compact form. The panels then cover
     most of a narrow stage. E changes the family rule at
-    `docs/protocol/mokly-shell-canvas-inventory.md:112-113`, so it needs the
+    `docs/protocol/mokly-shell-canvas-inventory.md:152-153`, so it needs the
     user's decision. Effort: Medium.
   - **F.** Add a design catalogue check. In a desktop view, a dock control or
     a selection pill has no address, or it opens an artboard whose desktop
@@ -187,6 +219,35 @@
     and of the two removed-variant artboards. Those links are among the
     sixteen here. A and D remove them. The two items change the catalogue
     row links of the same branches, not the dock. No item waits for another.
+  - [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md):
+    its options C and D move the dock links of
+    `examples/basic/specs/design/canvas/parts/shell.tsx` and of the
+    navigation files into one record. D here then becomes a default of that
+    record.
+  - [the item `phone-selection-under-open-sheet.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/phone-selection-under-open-sheet.md):
+    the same links. Milestone 19 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-19-the-layers-tree) built Cal's
+    answer C to that item on 2026-12-09 and deleted the item. A design call
+    of that item added
+    `design/canvas/layers/default/highlight-nested-closed`, whose pill and
+    dock open `design/canvas/layers/default/highlight-nested`
+    (`examples/basic/specs/design/canvas/layers/parts/navigation.ts:57-64`).
+    Under D here, the desktop render of that state draws its pill and its
+    dock as pictures. Cal chose option C there on 2026-12-04, and under C
+    the closed state stays as the destination of Close panel, so neither
+    answer depends on the other.
+  - [`design-catalogue-rule-checks.md` at commit `b28ac2068`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md),
+    deleted on 2026-12-07: the same kind of fix. Its options B to D were
+    checks of the rules of the mockups over every artboard, as F here checks
+    the dock controls and the selection pill. Cal chose its option B on
+    2026-12-06, one check of the Layers mark over every Inspect copy, and his
+    approval covers only that check. So F here still waits for the user's approval of
+    a new check.
+  - `plans/follow-ups/design-catalogue-test-at-line-cap.md`: room in the
+    test file of F here. `tests/design_catalogue.test.ts` has 297 lines,
+    and the file-length gate fails it above 300, so the test of F needs
+    room. Under option D of that item, F adds a row to a table of design
+    checks and no line to the test file. Neither answer depends on the
+    other.
 - **Recommendation:** D. One default of the shell removes every misleading
   dock link, and it changes no requirement. B best serves a reader of a
   narrow desktop document, but it needs the user's decision.

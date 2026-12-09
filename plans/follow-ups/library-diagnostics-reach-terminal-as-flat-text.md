@@ -16,7 +16,7 @@
     - `crates/mokly-cli/src/serve_gate.rs:216` and `:221`: the `Display` text of a `mokly_sidecar::error::Error`, passed to `Diagnostics::emit`.
     - The sinks of `Diagnostics::emit`, which add each emitted text as one input part: `crates/mokly-cli/src/serve_diagnostics.rs:25`, `crates/mokly-cli/src/one_shot_runtime.rs:67` and `crates/mokly-cli/src/serve_eager_diagnostics.rs:188`.
   - The producers: `Issue` and `Warning` of `crates/mokly-catalogue`, for example the `html-unused-props` warning at `crates/mokly-catalogue/src/templates.rs:107`, the `Display` text of the error types of the other Mokly crates, and Mokly's own fixed sentences that the host side of `mokly-sidecar` passes to `Diagnostics::emit`, such as the memory warning at `crates/mokly-sidecar/src/process_worker.rs:67`.
-  - The landed case: `WarningSubject::printed_kind` at `crates/mokly-catalogue/src/diagnostic.rs:201` and `printed_path` at `:213`, which `subject` at `crates/mokly-cli/src/build_output.rs:39-44` maps to a fixed part and an input part.
+  - The landed case: `WarningSubject::printed_kind` at `crates/mokly-catalogue/src/diagnostic.rs:222` and `printed_path` at `:234`, which `subject` at `crates/mokly-cli/src/build_output.rs:39-44` maps to a fixed part and an input part.
   - The rule: the section "Token Exposure" of `docs/protocol/mokly-upload.md:111-153`, with its definitions, rule and decision at `:111-128`.
 - **Reason:** Cal chose option A on 2026-12-09, and asked for a separate workspace with its own pull request into `main` after the pull request of the branch `calummoore/mokly-connect-544-f-terminal-message-npqp`, because A is Large and changes the message types of several producing crates.
 

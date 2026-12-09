@@ -282,6 +282,10 @@
     the fixture root. It asks whether a child step needs the Git
     configuration of the real home.
   - [flaky-windows-strict-build-hang.md](./flaky-windows-strict-build-hang.md): the same code, `run_configured` in `crates/mokly-cli/tests/changes_support/mod.rs`. Its options B and C change how that helper starts and waits for `mokly`. The branch that lands second keeps both changes.
+  - [local-install-test-times-out-on-slow-runners.md](./local-install-test-times-out-on-slow-runners.md):
+    the same file. Its option D adds a clock helper to
+    `crates/mokly-compare/tests/support/mod.rs`, whose `git` helper B here
+    replaces. Neither answer depends on the other.
   - Cal's answer of 2026-12-08 to the deleted item `program-lookups-search-relative-entries.md`, option G: every start of a program by name in Mokly finds the program through `mokly_platform::programs`, only on the absolute entries of `PATH`, and the render runtime has no fallback to the bare name `node`. A weak link, the same function `git_command`, which
     now finds `git` itself on the absolute entries of the `PATH` that the
     child gets, a `PATH` among the environment entries of the call included.
