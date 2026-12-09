@@ -38,6 +38,8 @@
 - **Wider fix:** D. Every billing period, the last one included, then settles through Stripe's normal renewal and collection, so no deletion path pauses an invoice.
 - **Previous examples:** Commit `028fae9e9` of 2026-12-05 fixed the same class for the current period. Before it, the immediate cancel sent no `invoice_now`, so no invoice billed the overage of that period.
 - **Related:**
+  - `plans/follow-ups/absorbed-warning-logs-inside-a-retried-charge.md`: its option B moves the warning at `held.rs:71-81` that option D here cites, and option D here can remove the absorbed answers that the warning records.
+  - `plans/follow-ups/monthly-usage-comparison-has-no-runbook.md`: the same delete removes the ledger that the monthly comparison sums; option D here keeps only the minimum customer and report records.
   - `plans/follow-ups/deletion-copy-omits-seat-changes.md`: the same deletion flow. Since commit `028fae9e9`, the final invoice bills the seat changes of the period, and that item asks how the confirmation names them. Option D here would change what the final invoice bills, and so that copy.
   - `plans/follow-ups/late-overage-reports-miss-the-invoice.md`: the same class, overage cents that no paid invoice collects. Its comparison of finalized invoices with the sent cents cannot find these cents, because the deletion removes the reports and the pool periods of the workspace. Under D here, they stay until the period end.
   - `plans/follow-ups/agent-pool-read-hides-unavailable-overage.md`: the same code. The overage stop that a deletion sets, at `crates/mkc-billing/src/lifecycle.rs:49-51`, gives the workspace no overage room, and a failed deletion keeps it. Option B of that item names this cause `deletion-started`.

@@ -46,7 +46,8 @@ login pays for a turn.
   dates, the next pool starts at the last saved end. Its temporary end is one
   month later. The Stripe subscription update confirms that end. Late usage
   can count in a saved Stripe pool that covers its occurrence time. A new
-  billing period ends each earlier saved Stripe pool at the period's start.
+  billing period ends each earlier saved Stripe pool that runs past its start
+  at that start.
 - A Team pool follows the Editor count. Each read of the pool and each charge
   count the Editor seats that the workspace has at that time. So a removed
   Editor seat lowers the pool, also below what the period already used. An

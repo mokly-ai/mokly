@@ -1,0 +1,48 @@
+# The absorbed warning logs inside a retried charge
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m49-credits-under-running-holds-q7tc`, review finding 1926 of round 2.
+- **Location:** `crates/mkc-billing/src/agent_usage/held.rs:71-81` (the warning `absorbed a held answer of a deleted workspace` in `charge_held`); `crates/mkc-api/src/model_gateway/usage_sink.rs:97-120` (the transaction of the usage sink) and `:73-77` (the error `agent usage not charged`); `crates/mkc-store-pg/src/retry.rs:20-43` (the retries of a transaction); `crates/mkc-api/src/model_gateway/blocking.rs:49-67` (`blocking::transaction`, which returns the value of the run that committed); `crates/mkc-api/tests/billing/agent_hold_workspace_delete_tests.rs:75-102` (the test of the warning); `crates/mkc-api/src/model_gateway/_tests_/usage_sink_tests.rs:46-52` and `:59` (the store mock and the empty `Unimock` of the sink tests).
+- **Reason:** It is a product bug with the likelihood Rare, which needs a workspace delete during a running request and a serialization failure in the same charge, and Mokly credits are off: `moklyCredits.enabled` is `false` in `infra/helm/mokly-cloud/environments/main-preview.yaml` and `production.yaml`.
+
+- **Terms:**
+  - **Mokly credits:** model use that Mokly's own Anthropic key pays for: a Team workspace's pool and overage room, or a Free member's trial credit.
+  - **Pool hold:** the largest cost of one running request on a Team workspace's pool and overage room, kept in a row of `agent_credit_holds` until the answer ends.
+  - **Usage sink:** the gateway code in `usage_sink.rs` that charges each answer on Mokly credits and deletes its hold, in one store transaction.
+  - **Absorbed warning:** the log line `absorbed a held answer of a deleted workspace`, with the workspace ID and the amount, which records an answer of a pool hold that Mokly pays after its workspace was deleted.
+- **Background:**
+  - A hold outlives a delete of its workspace. When the answer of a pool hold ends after the delete, `charge_held` finds no workspace, returns the whole cost as absorbed, and logs the absorbed warning. A design call of 2026-12-09 in Milestone 49 of the agents panel plan chose the log line, so that the monthly comparison of the usage records with the providers' reports finds each absorbed answer.
+  - `charge_held` runs inside the transaction closure of the usage sink, before the sink deletes the hold and before the commit.
+  - The store runs a transaction closure again after a serialization or uniqueness failure, up to eight times in all (`retry.rs:20-43`).
+  - The gateway calls the usage sink once for each answer, as the doc of `UsageSink::record` says in `crates/runner-sidecar/src/usage/mod.rs` of `Firna-AI/agent-runner` at the pinned commit `ee58a2d042b150a5a563afc177205a4cb9d68d62`: "The gateway calls this once on a background task."
+  - Three texts forbid effects inside a transaction closure: the "Atomic Work" rule of `docs/protocol/cloud/persistence-transactions.md`, the `Store` doc in `crates/mkc-store-interface/src/store.rs` ("Callbacks must perform database work only"), and the `QueryWork` doc in `crates/mkc-publications/src/transaction.rs` ("no external effects").
+  - Other code returns an outcome from its transaction and logs after the commit, for example `crates/mkc-api/src/model_gateway/token_lock.rs:65-88` and `crates/mkc-billing/src/overage_worker.rs:114-124`.
+- **Problem:** When the commit of a charge fails with a serialization failure, the rerun logs the absorbed warning again for the same answer. A transaction that fails for good also leaves the line, while its hold stays; that answer is absorbed too, because the gateway sends each record once, so only the repeat gives a wrong count.
+- **Impact if no action:** The monthly comparison can count one absorbed answer twice.
+- **Root question:** How does each absorbed answer of a deleted workspace give exactly one record, after its charge commits?
+- **Options:**
+  - **A.** Keep the warning in the closure, and add the request ID of the hold as a field, so that a reader can drop repeated lines. It still breaks the "Atomic Work" rule. Effort: Small.
+  - **B.** Return the absorbed outcome from `Entitlements::charge_held_model_usage`, with the workspace and the amount, and log the warning in the usage sink after `blocking::transaction` returns the value of the run that committed.
+    - Tests: a sink test in `usage_sink_tests.rs` whose store mock runs the closure twice, as `crates/mkc-publications/src/_tests_/build_worker/warning_replay_tests.rs:28-33` does, and whose `EntitlementsMock` (`crates/mkc-billing/src/entitlements.rs:19`) returns the absorbed outcome, expects one warning; today that mock runs the closure once and has an empty `Unimock`. The integration case `a_pool_holds_answer_after_its_workspace_delete_is_absorbed` then asserts the returned outcome in place of the warning.
+    - Texts: `crates/mkc-billing/README.md:54-55` ("Mokly absorbs a pool hold's answer with a warning"), the sink paragraph of `crates/mkc-api/README.md:104-114`, the citation of `held.rs:71-81` in option D of `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`, and the design call "It returns the split only" of Milestone 49, which the commit or the pull request of the fixing branch records when the plan is gone.
+    - Cost: an absorbed answer whose charge fails for good then logs no amount; only `agent usage not charged` with its cause stays (`usage_sink.rs:73-77`).
+    - Effort: Small.
+  - **C.** Give the store transaction a list of after-commit actions; a closure queues each log, and the store runs the list once after a successful commit. Cost: a second mechanism in the shared store interface, with this one user. Effort: Medium.
+  - **D.** Write each absorbed answer to a new table in the transaction of its charge, keyed by request ID, with no foreign key to the workspace, in place of the warning. Cost: a migration, a store query, a retention rule, a runbook step, and a second exception to "Billing rows live as long as their workspace" of `docs/protocol/cloud/persistence-boundaries.md`, which is on `origin/main`; the first exception is the credit hold rows, which a workspace delete keeps (`persistence-boundaries.md:125-127`). The other absorbed costs stay log lines, such as `crates/mkc-billing/src/lifecycle.rs:83-85`, so the comparison would read two sources. Effort: Medium.
+- **Left out:**
+  - A log at the workspace delete, because a hold keeps the largest cost of its request, not the cost of its answer.
+  - An in-memory set of logged request IDs, and a hold delete outside the transaction, because B is better on every point.
+  - A lint against a log in a function that takes `&mut dyn Queries`, and a test store that runs each callback twice, because they only detect a class whose rules are in force, and a new lint needs the user.
+  - A metric of absorbed cost, because `Cargo.lock` has no metrics library, and a counter in the closure would repeat too.
+  - Change nothing, because a rerun still repeats the line.
+- **Wider fix:** None. The rules in force forbid effects inside a transaction closure, and the helpers return the value of the run that committed.
+- **Previous examples:** `plans/follow-ups/transaction-callbacks-keep-outer-state.md`, callbacks that keep their results in outer state, which a rerun can leave stale.
+- **Related:**
+  - `plans/follow-ups/monthly-usage-comparison-has-no-runbook.md`: the comparison that reads this warning has no runbook, and the default log retention can drop the line before it runs. Neither item waits for the other.
+  - `plans/follow-ups/transaction-callbacks-keep-outer-state.md`: the same class, effects of a transaction closure that a rerun repeats or keeps. Neither item waits for the other.
+  - `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`: its option D cites the warning at `held.rs:71-81`, which B here moves, and it can remove the absorbed answers that this warning records.
+  - `plans/follow-ups/store-retry-reads-only-the-returned-error.md`, a weak link: it shares `retry.rs`, and its option C retries more failures, so this closure can run again more often until B lands.
+  - `plans/follow-ups/pending-work-rows-cascade-with-parent.md`, a weak link: option D here, a table with no foreign key to the workspace, follows its rule A.
+- **Recommendation:** B. It follows the rule in force with the value that `blocking::transaction` already returns, and adds no mechanism.
+- **Action:** fix after merge, apply B, because it is a product bug with the likelihood Rare, and a Rare product bug that can wait gets `fix after merge`.

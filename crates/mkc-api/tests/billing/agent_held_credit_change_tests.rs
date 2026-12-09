@@ -1,8 +1,9 @@
 //! The answer of a held request also takes the Mokly credits that grew while
-//! it ran, as long as they can pay its period; it bills no overage after the
-//! overage stop of a workspace delete, with no verified overage price, or on a
-//! period from the calendar; and a new subscription ends the period that its
-//! hold took.
+//! it ran, as long as they can pay its period. It keeps the overage that its
+//! hold counted, also with no verified overage price at its charge, and bills
+//! no other overage with no such price, after the overage stop of a workspace
+//! delete, or on a period from the calendar. A new subscription ends the
+//! period that its hold took, and no other.
 
 use chrono::{Months, TimeDelta};
 use mkc_billing::entitlements::{DatabaseEntitlements, Entitlements};
@@ -225,4 +226,53 @@ fn a_held_answer_keeps_the_limit_of_its_hold_after_a_new_subscription() {
             ..AgentChargeSplit::default()
         }
     );
+}
+
+#[test]
+fn a_held_answer_keeps_its_counted_overage_with_no_verified_price_at_its_charge() {
+    let Some(db) = Ledger::open() else { return };
+    let policy = verified_policy();
+    let (team, payer) = db.workspace(Plan::Team);
+    db.subscription(team, time(1), time(29), false);
+    db.limit(team, 5);
+    spend(&db, &policy, team, payer, Uuid::now_v7(), 700);
+    let pool_hold = held(&db, &policy, &request(team, payer, time(6)));
+
+    let unverified = DatabaseEntitlements::new(None);
+    let split = charge_answer(&db, &unverified, Uuid::now_v7(), &pool_hold, &model(300));
+
+    assert_eq!(split, last_dollar_of_the_pool(2));
+}
+
+#[test]
+fn a_new_period_keeps_the_end_of_a_pool_that_ended_before_it() {
+    let Some(db) = Ledger::open() else { return };
+    let policy = verified_policy();
+    let (team, payer) = db.workspace(Plan::Team);
+    db.subscription(team, time(1), time(10), false);
+    spend(&db, &policy, team, payer, Uuid::now_v7(), 100);
+    db.subscription(team, time(10), time(20), false);
+
+    db.subscription(team, time(20), time(29), false);
+
+    let first = db.transaction(|queries| queries.agent_pool_period(team, time(1)).unwrap());
+    assert_eq!(first.map(|period| period.end), Some(time(10)));
+}
+
+#[test]
+fn a_live_subscription_keeps_the_calendar_period_of_a_held_answer() {
+    let Some(db) = Ledger::open() else { return };
+    let policy = verified_policy();
+    let (team, payer) = db.workspace(Plan::Team);
+    db.subscription(team, time(1), time(29), false);
+    set_status(&db, team, SubscriptionStatus::Incomplete);
+    spend(&db, &policy, team, payer, Uuid::now_v7(), 700);
+    let pool_hold = held(&db, &policy, &request(team, payer, time(6)));
+
+    db.subscription(team, time(2), time(29), false);
+    let split = charge_answer(&db, &policy, Uuid::now_v7(), &pool_hold, &model(300));
+
+    // The Stripe period from day 2 ends no pool from the calendar, so the
+    // answer still counts the 7 dollars that its period charged on day 5.
+    assert_eq!(split, last_dollar_of_the_pool(0));
 }

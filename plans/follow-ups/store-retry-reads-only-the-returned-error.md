@@ -27,6 +27,7 @@
 - **Wider fix:** C. It keeps the retry whatever shape the returned error takes.
 - **Previous examples:** Commit `1578b776f` (#556): its test operations unwrapped store errors, so serialization failures failed tests. Its rule is at `crates/mkc-api/README.md:327-331`.
 - **Related:**
+  - `plans/follow-ups/absorbed-warning-logs-inside-a-retried-charge.md`, a weak link: the same `retry.rs`; option C here retries more failures, so the closure of that item can run again more often until its fix lands.
   - `plans/follow-ups/transaction-callbacks-can-hide-store-failures.md`: the same class for the callbacks of `crates/mkc-publications`, which can also turn a conflict into a policy rollback. C does not cover that case, because a policy rollback returns `Ok`. Its left-out line rejects a store that retries after any failed statement. C retries only on an `Err` with the two kinds that the store already retries, so that reason does not apply. Decide the two items together.
   - `plans/follow-ups/transaction-callbacks-keep-outer-state.md`: the same seam. A callback that runs again after a retry must not keep state from the first run.
   - `plans/follow-ups/superseding-build-request-can-answer-500.md` and `plans/follow-ups/build-supersession-deadlocks-with-log-append.md`: their options add deadlocks to the retried kinds in `retry.rs`. C must then record that kind too.

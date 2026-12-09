@@ -26,6 +26,8 @@
 - **Left out:** A line in the plan only, because the plan goes at its merge into `main`, and the operator reads the runbook.
 - **Wider fix:** C. It uses the status lines that the skills already keep, so no list in the runbook can go stale; B is blocked, because it adds a gate that only the user can add.
 - **Previous examples:** Step 4 of "First Key", which already names a precondition: `agentLogins.enabled` must be `true`. The status line of `agent-credit-holds.md` linked both blocking items of 2026-12-09 until Milestone 49 built them.
-- **Related:** `plans/follow-ups/leaked-secrets-have-no-fast-path.md`, a weak link: it cites `docs/ops/mokly-keys.md:78-85`, which move when a step is added or removed.
+- **Related:**
+  - `plans/follow-ups/leaked-secrets-have-no-fast-path.md`, a weak link: it cites `docs/ops/mokly-keys.md:78-85`, which move when a step is added or removed.
+  - `plans/follow-ups/monthly-usage-comparison-has-no-runbook.md`, a weak link: its option A can add a section to `docs/ops/mokly-keys.md`, and the turn-on of Mokly credits that step 5 guards ends its Reason.
 - **Recommendation:** C. The step then outlives the plan and needs no edit for each blocking item, because the status lines already follow each one.
 - **Action:** fix after merge, apply C, because the orchestrator asked on 2026-12-09 for step 5 to name Milestone 49, and C replaces that step when the plan goes at its merge into `main`, which changes the step anyway.

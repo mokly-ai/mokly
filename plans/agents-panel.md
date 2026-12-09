@@ -5388,8 +5388,10 @@ turns them on.
       `running-holds-leave-their-credits.md` and
       `workspace-delete-drops-running-holds.md`, and remove their names from
       the status line of `agent-credit-holds.md` and from the other items.
-- [ ] Review the branch with the `implementation-review` skill, one round,
-      and apply its fix rule. Number its findings from 1920.
+- [x] Review the branch with the `implementation-review` skill, one round,
+      and apply its fix rule. Number its findings from 1920. Round 1 found
+      1920 to 1922, and its High fix of 1920 allowed a second round, which
+      found 1923 to 1927.
 
 The test runs, the mutation results and the check reports are in
 `.context/m49/`.
@@ -5513,6 +5515,11 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
   `first-key-names-no-blocking-items.md`. The wider fix C of 1903 stays in
   `agent-runner-doc-links-at-older-pin.md`. Milestone 49 builds its two
   security items, 1907 and 1911.
+- From the review of Milestone 49: `absorbed-warning-logs-inside-a-retried-charge.md`
+  (1926) and `store-save-holds-pool-rules.md` (1927), after the merge;
+  `late-charge-clips-a-held-calendar-pool.md`, a new problem of the check of
+  1923; and `monthly-usage-comparison-has-no-runbook.md`, three problems
+  outside its scope from the check of 1926.
 
 ## Post-merge follow-up (non-blocking)
 

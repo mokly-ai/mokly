@@ -47,9 +47,10 @@ nothing again. `charge_held_model_usage` charges the answer of a held request
 to the credits and the period that its hold took, at the time of the request's
 start: the trial credit, or the pool and the overage room of the hold's Team
 period, with at least the pool's credits and the overage limit that the hold
-counted, also after a return to Free; a higher limit of now counts only while
-the period is current, and the overage stop of a workspace delete stops the
-overage. After a delete of the workspace, a trial
+counted, also after a return to Free. The counted limit stays also when no
+verified overage price exists at the charge; a higher limit of now counts only
+while the period is current and such a price exists, and the overage stop of a
+workspace delete stops the overage. After a delete of the workspace, a trial
 hold's answer spends the trial credit with no ledger entry, and Mokly absorbs
 a pool hold's answer with a warning. A sandbox charge takes an interval ID and its inclusive start and
 exclusive end. It splits the elapsed time at pool resets. Run each charge, and
@@ -58,11 +59,12 @@ transaction. `read_agent_pool`, `mokly_credits_available` and
 `sandbox_time_available` neither lock nor write, so they can run in a read-only
 transaction, and their answer can lag a charge that runs at the same time.
 A charge applies the included
-amounts, the trial credit, and any billable overage. Both charges take the
+amounts, the trial credit, and any billable overage. Each charge takes the
 overage price of the shared overage verification at the time of the charge, else
-the price verified at startup. So overage past the pool bills, and the overage
-room shrinks, while a verified overage price exists. The same transaction
-records each whole cent in the meter outbox.
+the price verified at startup. So the overage of `charge_model_usage` and of a
+sandbox charge bills past the pool, and their overage room shrinks, while a
+verified overage price exists. The same transaction records each whole cent in
+the meter outbox.
 
 `PriceVerifier` lists both seat prices in one request. `check_overage` checks
 the metered price and its meter separately and classifies a stable mismatch

@@ -270,7 +270,9 @@ fn an_expired_hold_stays_a_day_for_a_late_record_then_a_new_hold_prunes_it() {
     let Some(db) = Ledger::open() else { return };
     let (team, payer) = db.workspace(Plan::Team);
     let policy = verified_policy();
-    let first = request(team, payer, time(6));
+    let member = db.user();
+    db.member(team, member, Role::Member);
+    let first = request(team, member, time(6));
     hold(&db, &policy, &first);
     let kept_until = time(6) + TimeDelta::hours(26);
 
@@ -289,7 +291,7 @@ fn an_expired_hold_stays_a_day_for_a_late_record_then_a_new_hold_prunes_it() {
 
     assert_eq!(
         kept.map(|hold| (hold.payer, hold.nanocents)),
-        Some((payer, LARGEST))
+        Some((member, LARGEST))
     );
     assert_eq!(pruned, None);
 }
