@@ -5067,6 +5067,16 @@ From the report of work item A of Milestone 11, the same day:
     gets the cause of the API's own end: `sandbox`, `minutes` or `time-limit`.
     Reason: call 1 keeps the first stop cause, and a member who pressed Stop
     just before the sandbox ended reads "You stopped this turn.".
+42. The migration of the receipt numbers starts the cursor of each runner at
+    its newest stored receipt, so the projector projects only the receipts that
+    commit after the migration. The receipts stored before it stay, and no
+    projection reads them. Reason: the receipts of several streams of one
+    runner carry no order of their commits, so a replay could reorder session
+    events and set a stale commit count, and no environment ran a turn before
+    this milestone. Not chosen: a replay in event number order within each
+    stream, and a replay only for runners with one stream. Work item B asked
+    this on 2026-12-09; rule 185 makes it a design call, because no receipt
+    projection is on `origin/main`.
 
 **Replaced design calls**
 
