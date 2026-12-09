@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { act, within } from "@testing-library/react";
+import { act, fireEvent, within } from "@testing-library/react";
 
 import type { EntryDetailV5 } from "@mokly/model";
 
@@ -42,6 +42,8 @@ test("one screen detail request delivers the complete Props in declaration order
 
   assert.deepEqual(requests(), [{ path: HOME }]);
   assert.equal(view.queryByText("Loading props…"), null);
+  // Props are in the Inspect tab, which the reader opens.
+  fireEvent.click(view.getByRole("tab", { name: "Inspect" }));
   const props = within(view.getByLabelText("Supplied props"));
   assert.deepEqual(
     props.getAllByRole("term").map((term) => term.textContent),
