@@ -6,7 +6,7 @@
   `calummoore/element-inspection-layers-tree-m19-igr2`, Milestone 19 of the
   element inspection plan: the fix round of its highlight session, which left
   the hover outline out of the rule that keeps the selection's marks clear.
-- **Location:** `packages/viewer/src/shell/use_label_measures.ts:88`
+- **Location:** `packages/viewer/src/shell/use_label_measures.ts:99`
   (`useDrawnSelection`, which reads only the canvas selection's marks),
   `packages/viewer/src/shell/selection_overlay.tsx:40-55` (`hoverOverlay`,
   which draws `CanvasHoverOutline` over the frame),

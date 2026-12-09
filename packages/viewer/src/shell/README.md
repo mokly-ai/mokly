@@ -1,6 +1,6 @@
 # Shared Browse shell
 
-Status: Some host content cleanup errors reach `CatalogueBoundary` as catalogue failures. The [host content cleanup item](../../../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix.
+Status: Some host content cleanup errors reach `CatalogueBoundary` as catalogue failures. The [host content cleanup item](../../../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix. In a controlled embedded root, a panel press whose route the host does not install keeps its record, so a later history step or frame link that installs the same route can still pan the canvas, until [the press record item](../../../../plans/follow-ups/sheet-pan-press-record-outlives-requests.md) ends the record with its request.
 
 Serve, the static build, and React hosts render this same tree in the
 browser.

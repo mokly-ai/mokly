@@ -80,6 +80,5 @@
   - `plans/follow-ups/element-highlight-clears-at-measurement-error.md`: the same lifecycle rule, `docs/protocol/mokly-viewer-element-host-features.md:149-150`. Its wider fix covers the clear at lost evidence, which case 3 of D here tests. Neither answer depends on the other.
   - `plans/follow-ups/element-state-readers-take-checked-map.md`: the same class, rules of a usage update that no test runs. That item moves the usage check of the element map into the element state that every reader gets. Neither item waits for the other.
   - `plans/follow-ups/viewer-mutation-check.md`: the same class. Its mutation run would report the usage-update branches here that every test passes without. Neither item waits for the other.
-  - `plans/follow-ups/usage-harness-comments-name-host-detail.md`: the same harness. That item corrects two comments of `usage_update_harness.tsx` that name the source of a usage update. Neither item waits for the other.
 - **Recommendation:** D. It reuses the harness of 2026-12-08, and each new case fails under the break that it names. C best protects the codebase.
 - **Action:** fix after merge, apply D, because its cases also serve a condition of `plans/follow-ups/element-highlight-measures-twice.md`.

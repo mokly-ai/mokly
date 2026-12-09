@@ -137,7 +137,7 @@
       passed too.
     - Finding 105: `watch: false` for a host's layer, or a deleted
       `MutationObserver` in `useDrawnSelection` at
-      `packages/viewer/src/shell/use_label_measures.ts:118-138`, so that a
+      `packages/viewer/src/shell/use_label_measures.ts:129-149`, so that a
       host's layer misses a move of the canvas selection. And a dropped
       `marks` argument in the `frameHighlightMask` call of
       `packages/viewer/src/viewer/inspection_element_highlight.tsx:128`,

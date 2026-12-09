@@ -1,5 +1,7 @@
 # @mokly/model
 
+Status: The frame probe and the viewer routes still check the key form of an `instance` or a `slot` region with their own copies of the pattern, until [the key form item](../../plans/follow-ups/instance-key-form-copied-beside-model.md) makes them use this package.
+
 `@mokly/model` holds the catalogue rules and the generated types that Mokly's
 browser code shares: the path and link grammar, the static paths of current
 generated documents, the route and the id grammar of temporary renders, the

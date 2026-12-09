@@ -18,7 +18,7 @@
   - **Give way:** a highlight label draws no chip where a name tag covers it at the label's own place.
   - **Tag zoom:** the canvas zoom below which the shell draws no fixed-size tag on a frame, such as a highlight label.
   - **Shown part:** the part of a frame that the canvas stage shows, after a pan or a zoom.
-  - **Label rule:** the rule that places a label 22px above the first box of its copy, or 3px below the copy when another highlighted box covers the place above. `placeLabel` in `highlight_label_places.ts` holds it.
+  - **Label rule:** the rule that places a label so that it ends 3px above the first box of its copy, at the label's drawn height, or 3px below the copy when another highlighted box covers the place above. A label of the shipped 19px height then starts 22px above the box. `placeLabel` in `highlight_label_places.ts` holds it.
 - **Background:**
   - The viewer draws highlight labels in three layers. The shell's overlay draws the labels of Highlight components. The viewer's host layer draws the labels of a host's instance highlight, `InstanceInspectionLayer`, and of a host's element highlight, `ViewerElementHighlight`.
   - Review round 5 of the element inspection branch found that the element labels gave no way to the name tag, because `ViewerElementHighlight` read no name tag and kept its own placement function. The fix of 2026-12-09 built the element labels with the label step of `inspection_labels.ts` that builds the instance labels, and deleted that placement function. Since then, both host layers place their labels with `placeLabel` and apply the name tag test in one step. The tests in `packages/viewer/tests/viewer_label_places.test.tsx` render both host layers under a selection whose name tag covers the label.

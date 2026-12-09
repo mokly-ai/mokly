@@ -4830,6 +4830,14 @@ the complete branch.
   note for the value `browse` of the public `PanelTab` and `CanvasDockTab`
   types." The part of that call on `CanvasDockTab` stays, because a host
   only passes that type in `tab`, so its new value breaks no host.
+- Design call (2026-12-09), fix round of review round 5: the
+  `BREAKING CHANGE:` footer of this pull request also names the two breaks
+  of #789, a root `storybook` field and the setting `vite` that now fail,
+  marked as #789's. #789's squash has no `!` and no `BREAKING CHANGE:`
+  footer, and this pull request opens the next release. Reason: the release
+  notes then name every break that the release brings. Rejected: a footer
+  with the breaks of this branch only, because the release notes would then
+  miss two breaks that `docs/guides/start/upgrade.md` gives.
 
 ### Size and cost
 
@@ -8238,6 +8246,21 @@ Depends on: every other milestone
     with such a path that calls a definition function such as
     `defineScreen`, also outside the roots. A base commit with such a file
     shows Changes as unavailable.
+  - `build` and Serve write an element map for each current screen and
+    component view at `mokly-viewer/elements/{documentKey}.json`. A host on
+    another origin than its viewer sends the CORS headers of
+    `mokly-viewer/entries/**` on these files too.
+  - On Linux and macOS, a backslash in the path of the configuration file
+    from the Git root no longer becomes a slash, so `mokly publish` fails
+    with `export-invalid` after the render.
+  - Each element map counts toward the upload limit of 60,000 files, so
+    `mokly publish` of a catalogue near the limit can fail with
+    `upload-too-large`.
+  - From #789, whose squash has no `!` and no `BREAKING CHANGE:` footer: a
+    root `storybook` field fails with
+    `unknown configuration field: storybook`, and the setting `vite` fails
+    too. `docs/guides/start/upgrade.md` gives both steps: move `storybook` to
+    its part, and replace `vite` with `compiler`.
 
     Cal's answer of 2026-12-09, "merge when ready" and "when no blocking
     decisions remain", lets the orchestrator merge the pull request into

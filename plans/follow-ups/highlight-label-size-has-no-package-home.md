@@ -14,7 +14,7 @@
 - **Category:** Code structure.
 - **Terms:**
   - **Highlight label:** the chip that names a highlighted instance or element beside its box. `@mokly/ui/highlight-label` draws it.
-  - **Label rule:** the rule that places each label 22px above the first box of its copy, or 3px below the copy when another highlighted box covers the place above. The viewer holds it in `highlight_label_places.ts`, and the static design mockups copy it in `label_places.ts`.
+  - **Label rule:** the rule that places each label so that it ends 3px above the first box of its copy, or 3px below the copy when another highlighted box covers the place above. The viewer holds it in `highlight_label_places.ts` and places the label at its drawn height, so a label of the shipped 19px height starts 22px above the box. The static design mockups copy it in `label_places.ts` with a fixed place 22px above the box.
 - **Background:**
   - The label rule tests the label's area against the boxes of the other highlighted instances. It needs the label's width and height.
   - The package stylesheet sets the label's size: a 13px line with 3px above and below makes 19px, and 7px of padding on each side makes the narrowest width 14px.

@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: finding 156 of review round 2, with option C of its check.
-- **Location:** `packages/viewer/src/viewer/host_bridge_handle.ts:91-100` (`scrollToInstance`, with the branch `reportedPickError` at lines 96-97). `packages/viewer/src/host/failures.ts:17-52` (`viewerFailures`, which keeps the first failure of each error at lines 25-26). `packages/viewer/src/viewer/host_bridge.tsx:104-110` (`reportElement`). `packages/viewer/src/shell/frame_element_controller.ts:196-200` (`reportedPickError`). `packages/viewer/tests/frame_element_pick.test.tsx:272-289` (the test that asserts the code).
+- **Location:** `packages/viewer/src/viewer/host_bridge_handle.ts:91-100` (`scrollToInstance`, with the branch `reportedPickError` at lines 96-97). `packages/viewer/src/host/failures.ts:17-52` (`viewerFailures`, which keeps the first failure of each error at lines 25-26). `packages/viewer/src/viewer/host_bridge.tsx:104-110` (`reportElement`). `packages/viewer/src/shell/frame_element_controller.ts:196-200` (`reportedPickError`). `packages/viewer/tests/frame_element_pick.test.tsx:242-259` (the test that asserts the code).
 - **Reason:** The fix rule of the `decisions-and-findings` skill (`references/outcomes.md`, section "Fix now or after merge") defers a product bug with the likelihood Rare, and the fix belongs in one change with `plans/follow-ups/element-failures-name-an-instance.md`.
 
 - **Source:** Review.
@@ -19,7 +19,7 @@
 - **Problem:**
   - When an element pick is active and the scroll error ends the pick, `scrollToInstance` rejects with the `FrameError` and its `code` instead. `host_bridge_handle.ts:96-97` asks `reportedPickError` and then throws `reportElement(error)`.
   - A run against the real viewer showed both states. With no pick, `code` is `undefined`. With an active element pick, `code` is `invalid-boundary`.
-  - The test "an instance request with broken markers ends an element pick and reports one frame error" asserts the code (`frame_element_pick.test.tsx:280-282`).
+  - The test "an instance request with broken markers ends an element pick and reports one frame error" asserts the code (`frame_element_pick.test.tsx:250-252`).
 - **Impact if no action:** A host that reads `error.code` from `scrollToInstance` gets a code in one state and none in the other.
 - **Root question:** What does each instance method of the handle reject with, in every state of the viewer, also when another path reports the error first?
 - **Options:**

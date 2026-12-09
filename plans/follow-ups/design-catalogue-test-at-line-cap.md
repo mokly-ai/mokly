@@ -4,9 +4,9 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the branch
   `calummoore/element-inspection-layers-mark-check-m32-ie6u`, review round 1:
-  a problem that the review listed outside its scope.
+  a problem that the review listed outside its scope. Updated on 2026-12-09 from the branch `calummoore/json-data-views-mm0d`: the line count and the test ranges after the fix of finding 901 of its review round 5.
 - **Location:**
-  - `tests/design_catalogue.test.ts`, 299 lines.
+  - `tests/design_catalogue.test.ts`, 297 lines.
   - `scripts/verification/ratchets/length-policy.mjs:7`, `SOURCE_LIMIT`, and
     `:105-108`, `lengthFinding`, which fails a changed file with more than
     300 lines.
@@ -32,7 +32,7 @@
   - `tests/design_catalogue.test.ts` runs the design checks of the example.
     `fileFixture` starts one Serve for the whole file on first use, and each
     served test awaits it.
-  - The file has 299 lines. The repository gate fails a changed TypeScript or
+  - The file has 297 lines. The repository gate fails a changed TypeScript or
     JavaScript file with more than 300 lines, through
     `node scripts/verification/source-file-length.mjs` in the repository
     suite of `cargo xtask check`. No reviewed exception exists for a test
@@ -42,14 +42,14 @@
     took the file from 296 to 299 lines.
   - Fifteen tests of the file have the short form: a name, the shared setup,
     and an `assert.deepEqual` of the violations of a design check against
-    `[]`. They are at lines 58-80 and 215-299. Fourteen hold one such
-    assertion. The test at lines 243-251, "each artboard draws Highlight
+    `[]`. They are at lines 58-80 and 213-297. Fourteen hold one such
+    assertion. The test at lines 241-249, "each artboard draws Highlight
     components in the shell's state", holds two. Three tests
     hold long bodies with inline assertions: "nested and caller-owned
     instances keep their owner chains" at lines 82-141, "the Layers tree
     counts its components and lists component rows alone without element
-    details" at lines 143-175, and "a selection opens and marks its own row
-    in the Layers tree, whatever its kind" at lines 177-213.
+    details" at lines 143-174, and "a selection opens and marks its own row
+    in the Layers tree, whatever its kind" at lines 176-211.
   - The Node test runner runs each test file in its own process. So a new
     test file that reads the served example starts a second Serve. On
     2026-12-08 the first served test of the file took about 25 seconds on
@@ -68,7 +68,7 @@
   run, so that the file-length gate passes and the example serves once?
 - **Options:**
   - **A.** Change nothing. Add each new check inside an existing helper or
-    test, as the Layers mark check did. With one line left, a new check fits
+    test, as the Layers mark check did. With three lines left, a new check fits
     only when an existing helper returns its violations, so no import line
     is added. Cost: test names stop saying what they check, and the first
     check that needs its own test still meets the gate. Effort: Small.
