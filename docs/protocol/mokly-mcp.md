@@ -1,6 +1,6 @@
 # Mokly MCP Server
 
-Status: The build errors tool of the server is not built yet. [Milestone 33 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-33-the-mokly-mcp-server) builds it.
+Status: The build errors tool of the server is not built yet. [Milestone 33 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-33-the-mokly-mcp-server) builds it. The server still refuses an index whose prop schema holds an unknown keyword. [Unknown prop schema keyword fails MCP index reads](../../plans/follow-ups/mcp-index-read-refuses-prop-schema-keyword.md) fixes it.
 
 `mokly mcp` runs the Mokly MCP server on standard input and output. An agent
 uses it to check its work against a running serve. The server lists the
@@ -13,9 +13,8 @@ server for each agent process.
 
 `mcp` is a hidden command of the MIT CLI. The top-level help and the CLI
 guides do not list it. `mokly mcp --help` prints its own help. The command
-takes no options of its own. Decision: a hidden command, because `connect`
-starts it. A listed command was rejected, because it would change the help
-that Mokly ships.
+takes no options of its own. Decision: a hidden command. A listed command was
+rejected, because it would change the help and the guides that Mokly ships.
 
 The command runs on Linux and macOS, as `connect` does. On Windows, `mcp` is
 not a command. There, `mokly mcp` fails with
@@ -97,8 +96,9 @@ tool error, so the agent can correct its call. Each tool refuses an argument
 name that it does not know.
 
 When standard input ends, the server stops each running call and its browser.
-The server then exits with status 0. When standard output fails, the server
-exits with status 1.
+The server then exits with status 0. On SIGTERM, SIGINT or SIGHUP, the server
+ends as at the end of standard input. When standard input fails, the server
+exits with status 1, as when standard output fails.
 
 The server answers these protocol errors:
 
@@ -126,116 +126,23 @@ holds no removed entry. Each entry has these fields:
 - `variantOf`, on a variant only.
 - `change`, which is `added`, `changed` or `unmodified`, only while Changes is
   ready.
-- `viewports` and `colorSchemes`, on a screen and on a component.
-- `colorSchemes`, on a document.
+- `viewports` and `colorSchemes`, on a screen.
+- `colorSchemes`, on a component and on a document.
 - `steps`, the paths of the step screens, on a use case.
 
 `query` keeps the entries whose path or title holds it, in any letter case.
 
+The JSON text of one answer holds at most 50,000 characters. When the entries
+do not fit, the answer keeps the first entries in path order that fit. It then
+adds `omitted`, the number of the other entries, and `hint`, the text "Give
+query to narrow the list, such as a folder of the paths." An answer that fits
+has neither field. Decision: a bound, because a client refuses or saves aside
+a large tool result, as Claude Code does past its limit.
+
 ## Pictures
 
-The `render_entry` tool takes `path`, and the optional `viewport`,
-`colorScheme` and `fullPage`. `viewport` is `mobile` or `desktop`.
-`colorScheme` is `light` or `dark`. `fullPage` is a boolean, and it has no
-effect on a component.
-
-The tool returns a PNG picture of one view as serve renders it now. One text
-line follows the picture, such as
-"example/screens/welcome · Desktop · Light · 1280 × 800 · revision 3". The line
-ends with " · cut at 4,000 pixels" when the server cut a side of the picture
-at 4,000 pixels.
-
-### View Choice
-
-For a screen or a component, the server takes the first view, in the order of
-the index, that matches the given values. The index has mobile before desktop
-and light before dark, as the viewer opens a screen. A page has one light
-document. A document has the colour schemes of its catalogue.
-
-### The Picture
-
-The picture shows the document of the view as the frame of the viewer shows
-it. Page scripts are off. The device scale factor is 1. The document has the
-colour scheme of the view. The server makes the picture after the load and the
-fonts.
-
-A screen, a page and a document lay out at the
-[canvas frame](./mokly-shell-device-chrome.md#canvas-frames) size of the
-viewport. Desktop is 1280 × 800, and mobile is 390 × 844. When the call gives
-no viewport, a page or a document lays out at the desktop size. With
-`fullPage`, the picture takes the content height, from the frame height to
-4,000 pixels.
-
-A component lays out at the desktop size. Its picture is its
-[content box](./mokly-frame-content-box.md), rounded outward to whole pixels.
-Each side is from 1 to 4,000 pixels. When the box is empty, the picture is the
-desktop frame.
-
-Decision: the frame sizes of the viewer and its documents with scripts off,
-so that the agent sees what a member sees. Decision: a browser makes the
-pixels. The render sidecar was rejected, because it returns HTML only.
-
-The server first reads the document from serve, with a limit of 180 seconds.
-At most two pictures run at a time, and later calls wait. Decision: two
-pictures, to bound the memory of the browsers in a sandbox.
-
-| Case                                 | Text                                                                                                                                                                            |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No current entry has the path        | The catalogue has no current entry at {path}. Call list_entries for the paths.                                                                                                  |
-| The entry is a use case              | {path} is a use case, which has no document of its own. Render one of its step screens: {steps}.                                                                                |
-| No view matches                      | {path} has no {viewport} {colorScheme} view. Its views: {views}.                                                                                                                |
-| A page with the dark scheme          | {path} is a page, which has only a light document.                                                                                                                              |
-| A document without the scheme        | {path} has no {colorScheme} document. Its schemes: {list}.                                                                                                                      |
-| Serve answers 404 for the document   | Serve has no document for {path} now. The catalogue changed while the picture was made. Try again.                                                                              |
-| Serve answers 500 for the document   | Serve could not render {path}. Serve shows the cause only on its terminal. To see it, run npx mokly build --strict --no-changes --out {folder}, with a folder that Git ignores. |
-| Serve answers another status not 200 | Serve answered {status} for the document of {path}.                                                                                                                             |
-
-`{viewport}` and `{colorScheme}` are `any` when the call does not give them.
-`{folder}` stays in the text as written. The command is the check of the
-[catalogue validation guide](../guides/cli/check.md). Decision: the text names
-that check, because the agent cannot read the terminal of serve.
-
-A picture shows the newest publication of serve. After an edit, serve
-publishes again only when its rebuild ends, so a picture right after an edit
-can show the catalogue before it.
-
-## Browser
-
-The server uses Chromium. It finds the browser at each call, in this order:
-
-1. `MOKLY_BROWSER`, the absolute path of an executable.
-2. The first of `chrome-headless-shell`, `chromium`, `chromium-browser`,
-   `google-chrome-stable`, `google-chrome` and `chrome` in the absolute
-   entries of `PATH`.
-3. On macOS, the Google Chrome and the Chromium app bundles.
-
-Decision: Mokly bundles no browser, because the Chromium of each platform is
-about 150 MB, and the sandbox template installs one. A bundled browser was
-rejected for that reason.
-
-Each picture starts its own headless browser with a private profile folder.
-The server deletes the folder after the picture. The server controls the
-browser over a private pipe, not a network port. No other local process can
-then control it. The browser ends when the server ends. When a picture ends,
-fails or is cancelled, the server ends the browser and each process that the
-browser started.
-
-The browser runs without the sandbox of Chromium. Decision: no Chromium
-sandbox, as Playwright's default, because serve already runs the code of the
-checkout as the same user. That sandbox also fails as root and in many
-containers.
-
-A picture has a limit of 120 seconds.
-
-| Case                                 | Text                                                                                                       |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `MOKLY_BROWSER` is not valid         | MOKLY_BROWSER must be the absolute path of a Chromium executable.                                          |
-| No browser is found                  | No Chromium browser was found. Install Chromium or Google Chrome, or set MOKLY_BROWSER to the path of one. |
-| The picture passes its limit         | The browser did not finish the picture in 120 seconds.                                                     |
-| The browser stops early              | The browser {program} stopped before it answered: {last error line}.                                       |
-| The browser does not start           | The browser {program} could not start: {cause}.                                                            |
-| The browser cannot load the document | The browser could not load {url}: {cause}.                                                                 |
-| The browser cannot make the picture  | The browser could not make the picture: {message}.                                                         |
+The `render_entry` tool makes a PNG picture of one view of the catalogue.
+[Mokly MCP Pictures](./mokly-mcp-pictures.md) gives its rules.
 
 ## Build Errors
 

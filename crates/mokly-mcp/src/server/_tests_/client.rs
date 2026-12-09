@@ -2,7 +2,8 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use std::sync::Arc;
+use std::future::pending;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde_json::Value;
@@ -10,6 +11,7 @@ use tokio::io::{
     AsyncBufReadExt, AsyncWriteExt, BufReader, DuplexStream, Lines, ReadHalf, WriteHalf, duplex,
     split,
 };
+use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
 use tokio::time::timeout;
 use unimock::Unimock;
@@ -22,34 +24,61 @@ pub(super) const INITIALIZE: &str = r#"{"jsonrpc":"2.0","id":0,"method":"initial
 /// The polling deadline of one answer.
 const ANSWER_WAIT: Duration = Duration::from_secs(10);
 
+/// The events of one test, in their order. The client writes "server
+/// returned" right after `serve` returns, so a test can show what happened
+/// before that.
+pub(super) type Log = Arc<Mutex<Vec<&'static str>>>;
+
 /// The client end of a running server.
 pub(super) struct Client {
     writer: WriteHalf<DuplexStream>,
     answers: Lines<BufReader<ReadHalf<DuplexStream>>>,
     server: JoinHandle<Result<(), ServerError>>,
+    stop: Option<oneshot::Sender<()>>,
 }
 
 impl Client {
     /// Start a server of version 1.2.3 with these tools.
     pub(super) fn start(tools: Unimock) -> Self {
+        Self::logged(tools, Log::default())
+    }
+
+    /// Start a server of version 1.2.3 with these tools, and write its return
+    /// in `log`.
+    pub(super) fn logged(tools: Unimock, log: Log) -> Self {
         let (client, server) = duplex(1 << 22);
         let (server_reads, mut server_writes) = split(server);
+        let (stop, stopped) = oneshot::channel();
         let stdio = StdioServer::new(Arc::new(tools), "1.2.3");
         let server = tokio::spawn(async move {
             let mut input = BufReader::new(server_reads);
-            stdio.serve(&mut input, &mut server_writes).await
+            // Only a sent stop completes the future, not a dropped sender.
+            let stop = Box::pin(async move {
+                if stopped.await.is_err() {
+                    pending::<()>().await;
+                }
+            });
+            let served = stdio.serve(&mut input, &mut server_writes, stop).await;
+            log.lock().unwrap().push("server returned");
+            served
         });
         let (client_reads, writer) = split(client);
         Self {
             writer,
             answers: BufReader::new(client_reads).lines(),
             server,
+            stop: Some(stop),
         }
     }
 
     /// Start a server, and initialize it.
     pub(super) async fn initialized(tools: Unimock) -> Self {
-        let mut client = Self::start(tools);
+        Self::initialized_logged(tools, Log::default()).await
+    }
+
+    /// Start a server that writes its return in `log`, and initialize it.
+    pub(super) async fn initialized_logged(tools: Unimock, log: Log) -> Self {
+        let mut client = Self::logged(tools, log);
         client.send(INITIALIZE).await;
         assert_eq!(client.answer().await["id"], 0);
         client
@@ -71,6 +100,18 @@ impl Client {
             .unwrap()
             .unwrap_or_else(|| panic!("the server ended without an answer"));
         serde_json::from_str(&line).unwrap()
+    }
+
+    /// Send the stop, and keep the input open. Give the result of the server,
+    /// which must return within a polling deadline of 10 seconds.
+    pub(super) async fn stop(mut self) -> Result<(), ServerError> {
+        if let Some(stop) = self.stop.take() {
+            stop.send(()).unwrap();
+        }
+        let Ok(served) = timeout(ANSWER_WAIT, &mut self.server).await else {
+            panic!("the server did not stop in {ANSWER_WAIT:?}");
+        };
+        served.unwrap()
     }
 
     /// End the input. Give each answer that came after the last read, and the

@@ -27,6 +27,8 @@
   - An update message in the frame and a minimum desktop version keep no previews.
 - **Wider fix:** C. The probe then supports older adapters, so no release order matters.
 - **Previous examples:** The version 4 fallback of the adapter, in the section "Earlier Probes" of `docs/protocol/mokly-frame-probe-wire.md`.
-- **Related:** `plans/follow-ups/frame-probe-trusts-any-framing-origin.md`: both items change how the probe accepts `hello` in `packages/frame/src/probe/index.ts`, and both spend the same 13,312-byte probe budget.
+- **Related:**
+  - `plans/follow-ups/frame-probe-trusts-any-framing-origin.md`: both items change how the probe accepts `hello` in `packages/frame/src/probe/index.ts`, and both spend the same 13,312-byte probe budget.
+  - `plans/follow-ups/mcp-content-box-walk-copies-frame-probe.md`: a weak link. Its option D moves the content box walk of the probe into a plain JavaScript file under the same 13,312-byte probe budget.
 - **Recommendation:** C. The user chose it on 2026-12-02 for the time before the product goes live.
 - **Action:** fix after merge, apply C, because the user chose it for later and accepted the outage until then.

@@ -90,6 +90,11 @@
   - Commit `6d4f4f6cf`, "feat!: redesign the site, the viewer and the cloud
     chrome in Canvas (#488)", added the sizes of component frames from the
     content of their documents.
+- **Related:**
+  - [mcp-pictures-copy-viewer-frame-rules.md](./mcp-pictures-copy-viewer-frame-rules.md):
+    a weak link. The Mokly MCP server copies the frame size rule of a
+    component and always measures at 1280 × 800, so the answer here can change
+    a rule that the server copies.
 - **Recommendation:** C. It gives each document one size and keeps the canvas
   still at each rebuild. A is the cheapest way to one size, at the cost of
   that movement.

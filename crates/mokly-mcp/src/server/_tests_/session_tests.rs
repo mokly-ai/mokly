@@ -1,11 +1,10 @@
 //! Calls that run at the same time: the order of their answers, a
-//! cancellation, a busy ID, and the end of the input.
+//! cancellation, a busy ID, the end of the input, and a stop.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use std::future::pending;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -15,13 +14,14 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::tools::{ToolName, ToolOutput, ToolsMock};
 
-use super::client::Client;
+use super::client::{Client, Log};
 
-/// Tells a test that a call future was dropped.
+/// Tells a test that a call future was dropped, and writes "call stopped" in
+/// its log.
 #[derive(Default)]
 struct Probe {
-    stopped: AtomicBool,
     notify: Notify,
+    log: Log,
 }
 
 /// Marks the probe when the future that holds it drops.
@@ -29,7 +29,7 @@ struct Dropped(Arc<Probe>);
 
 impl Drop for Dropped {
     fn drop(&mut self) {
-        self.0.stopped.store(true, Ordering::SeqCst);
+        self.0.log.lock().unwrap().push("call stopped");
         self.0.notify.notify_one();
     }
 }
@@ -130,7 +130,8 @@ async fn the_id_of_a_running_call_is_refused_until_the_call_ends() {
 #[tokio::test]
 async fn the_end_of_the_input_stops_each_running_call_before_the_server_returns() {
     let probe = Arc::new(Probe::default());
-    let mut client = Client::initialized(tools(Arc::default(), probe.clone())).await;
+    let tools = tools(Arc::default(), probe.clone());
+    let mut client = Client::initialized_logged(tools, probe.log.clone()).await;
     client.send(&call(1, "stuck")).await;
     client
         .send(r#"{"jsonrpc":"2.0","id":2,"method":"ping"}"#)
@@ -139,8 +140,26 @@ async fn the_end_of_the_input_stops_each_running_call_before_the_server_returns(
     let (rest, served) = client.finish().await;
     assert_eq!(rest, Vec::<Value>::new());
     assert!(matches!(served, Ok(())), "{served:?}");
-    assert!(
-        probe.stopped.load(Ordering::SeqCst),
-        "the running call did not stop before the server returned"
+    assert_eq!(
+        *probe.log.lock().unwrap(),
+        ["call stopped", "server returned"]
+    );
+}
+
+#[tokio::test]
+async fn a_stop_stops_each_running_call_before_the_server_returns_with_its_input_open() {
+    let probe = Arc::new(Probe::default());
+    let tools = tools(Arc::default(), probe.clone());
+    let mut client = Client::initialized_logged(tools, probe.log.clone()).await;
+    client.send(&call(1, "stuck")).await;
+    client
+        .send(r#"{"jsonrpc":"2.0","id":2,"method":"ping"}"#)
+        .await;
+    assert_eq!(client.answer().await, pong(2));
+    let served = client.stop().await;
+    assert!(matches!(served, Ok(())), "{served:?}");
+    assert_eq!(
+        *probe.log.lock().unwrap(),
+        ["call stopped", "server returned"]
     );
 }

@@ -78,10 +78,15 @@ the binary's resident memory. The purge delay is the time after which a freed
 memory range becomes due for its return to the operating system. On Linux, the
 CLI turns off transparent huge pages for the binary's process when it starts,
 for every command, so that the memory that mimalloc returns does not stay
-allocated in partly freed 2 MiB pages. When the CLI itself turned them off, the
-sidecars, the package managers, full-tree Git, and a browser that Serve opens
-start with the host setting. In every other case, a child keeps the binary's
-setting.
+allocated in partly freed 2 MiB pages. When the CLI itself turned them off,
+each child that a Mokly crate starts through the process groups of
+`mokly-platform` gets the host setting. The Git commands that start no helper
+are the exception. Each process of the embedded agent runner keeps the
+binary's setting. Examples of children with the host setting are the
+sidecars, the package managers, full-tree Git, the browser that Serve opens,
+the serve and the CLI probe that `connect` starts, and the browser of the MCP
+server. When something else turned them off first, such as a parent process
+or `MIMALLOC_ALLOW_THP=0`, every child keeps them off.
 
 ## npm Packages
 

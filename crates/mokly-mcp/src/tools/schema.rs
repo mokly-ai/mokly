@@ -56,7 +56,7 @@ impl ToolName {
 
 const LIST_ENTRIES: &str = "List the current entries of the catalogue that serve shows: screens, components, pages, documents and use cases. Each entry has its path, kind, title and source file, and the views that render_entry takes. Give query to keep the entries whose path or title holds it.";
 
-const RENDER_ENTRY: &str = "Make a PNG picture of one entry as serve renders it now, in the frame of the viewer: desktop 1280 × 800 or mobile 390 × 844. A component takes the size of its content. Give the path from list_entries. After you change a screen, a component or a style, render each changed entry and check it.";
+const RENDER_ENTRY: &str = "Make a PNG picture of one entry as serve renders it now, in its frame in the viewer: desktop 1280 × 800, mobile 390 × 844, or the reading frame 760 × 800 of a page or a document without a viewport. A component shows its desktop view in a frame that fits its content. Give the path from list_entries. After you change a screen, a component or a style, render each changed entry and check it.";
 
 const LIST_PROPERTIES: ListProperties = ListProperties {
     query: Property::text(
@@ -67,7 +67,7 @@ const LIST_PROPERTIES: ListProperties = ListProperties {
 const RENDER_PROPERTIES: RenderProperties = RenderProperties {
     path: Property::text("The path of the entry, from list_entries."),
     viewport: Property::choice(
-        "The viewport of the view. A page or a document lays out at it, desktop when not given.",
+        "The viewport of a screen view, or the frame of a page or a document, which takes the reading frame when not given. It has no effect on a component, which always shows its desktop view.",
         &["mobile", "desktop"],
     ),
     color_scheme: Property::choice(

@@ -46,6 +46,17 @@ another build. Unit tests in
 every platform that closed or failed input ends the key reader and does not
 stop Serve.
 
+The `mokly mcp` cases in [`command_tests.rs`](./command_tests.rs) run only on
+Unix and start the crate's binary directly, with the helpers of
+[`mcp_command/mod.rs`](./mcp_command/mod.rs). One case points `HTTP_PROXY` at
+a local listener that answers 502 and serve at one that answers 503, so the
+503 text shows that the server uses no proxy. It then closes the only reader
+of standard output, sends `ping`, and expects exit 1 with one error line. A
+second case gives a folder as standard input, so its first read fails, and
+expects exit 1 with one error line. The third case sends SIGTERM, SIGINT and
+SIGHUP, each to its own server after a `ping` answer, with standard input
+still open, and expects exit 0. Each exit has a hang guard of 10 seconds.
+
 Each process test that starts Serve gives its child a temporary home through
 `Cache` in [`process_support/cache.rs`](./process_support/cache.rs). It sets
 `HOME`, `XDG_CACHE_HOME`, and `LOCALAPPDATA` on the child command only, outside

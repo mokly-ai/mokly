@@ -9,7 +9,9 @@ mod launch;
 mod lookup;
 mod picture;
 
-pub use capture::{BrowserCapture, CaptureError, ChromiumCapture, Layout, Picture, PictureRequest};
+pub use capture::{
+    BrowserCapture, CaptureError, ChromiumCapture, Frame, Layout, Picture, PictureRequest,
+};
 pub use cdp::CdpError;
 pub use lookup::{BrowserLookup, Executables, MACOS_BUNDLES, SystemExecutables};
 

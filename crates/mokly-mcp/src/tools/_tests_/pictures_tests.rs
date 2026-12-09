@@ -16,19 +16,18 @@ use url::Url;
 
 use crate::browser::{BrowserCaptureMock, CaptureError, Picture, PictureRequest};
 use crate::serve::{ServeError, ServeOrigin, ServeReaderMock};
-use crate::tools::support::{FIXTURE, tools};
+use crate::tools::support::{fixture, tools};
 use crate::tools::{ToolName, ToolOutput, Tools};
 
-/// A serve that answers each read, and tells `documents` of each document
-/// read.
+/// A serve that answers each read with the index fixture, and tells
+/// `documents` of each document read.
 fn serve(documents: mpsc::UnboundedSender<()>) -> Unimock {
+    let body = fixture().into_bytes();
     Unimock::new((
         ServeReaderMock::index
             .each_call(matching!(_))
             .answers_arc(Arc::new(
-                |_, _: &ServeOrigin| -> Result<Vec<u8>, ServeError> {
-                    Ok(FIXTURE.as_bytes().to_vec())
-                },
+                move |_, _: &ServeOrigin| -> Result<Vec<u8>, ServeError> { Ok(body.clone()) },
             )),
         ServeReaderMock::document
             .each_call(matching!(_, _))

@@ -12,9 +12,9 @@ use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 use url::Url;
 
-use crate::browser::{BrowserCaptureMock, CaptureError, Layout, Picture, PictureRequest};
+use crate::browser::{BrowserCaptureMock, CaptureError, Frame, Layout, Picture, PictureRequest};
 use crate::serve::{ServeError, ServeOrigin, ServeReaderMock};
-use crate::tools::support::{FIXTURE, index, refused, text, tools};
+use crate::tools::support::{fixture, index, refused, text, tools};
 use crate::tools::{Content, ToolName, ToolOutput, Tools};
 
 /// A serve whose index is the fixture and whose document read records its
@@ -24,7 +24,7 @@ fn serve(status: Result<u16, ServeError>, documents: Arc<Mutex<Vec<Url>>>) -> Un
     Unimock::new((
         ServeReaderMock::index
             .some_call(matching!(_))
-            .returns(Ok(FIXTURE.as_bytes().to_vec())),
+            .returns(Ok(fixture().into_bytes())),
         ServeReaderMock::document
             .some_call(matching!(_, _))
             .answers_arc(Arc::new(move |_, _: &ServeOrigin, url: &Url| {
@@ -72,11 +72,11 @@ async fn an_entry_without_a_matching_view_gives_its_refusal() {
         ),
         (
             json!({"path": "shop/cart/empty", "colorScheme": "dark"}),
-            "shop/cart/empty has no any dark view. Its views: desktop light.",
+            "shop/cart/empty has no any dark view. Its views: mobile light, desktop light.",
         ),
         (
-            json!({"path": "kit/button", "viewport": "mobile", "colorScheme": "dark"}),
-            "kit/button has no mobile dark view. Its views: desktop dark, mobile light, desktop light.",
+            json!({"path": "kit/button/primary", "viewport": "mobile", "colorScheme": "dark"}),
+            "kit/button/primary has no desktop dark view. Its views: desktop light.",
         ),
         (
             json!({"path": "guide/start", "colorScheme": "dark"}),
@@ -87,7 +87,7 @@ async fn an_entry_without_a_matching_view_gives_its_refusal() {
             "guide/plain has no dark document. Its schemes: light.",
         ),
     ] {
-        let tools = tools(index(FIXTURE), Unimock::new(()));
+        let tools = tools(index(&fixture()), Unimock::new(()));
         assert_eq!(
             text(&tools, ToolName::RenderEntry, arguments.clone()).await,
             (message.to_owned(), true),
@@ -152,52 +152,70 @@ async fn a_document_that_serve_does_not_give_ends_the_call() {
 
 #[tokio::test]
 async fn each_kind_of_entry_gets_its_picture_request_and_its_line() {
-    let frame = Layout::Frame { full_page: false };
-    for (arguments, route, viewport, scheme, layout, size, line) in [
+    let framed = Layout::Frame { full_page: false };
+    for (arguments, route, frame, scheme, layout, size, line) in [
         (
             json!({"path": "shop/cart"}),
             routes::view("shop/cart", Viewport::Mobile, ColorScheme::Light),
-            Viewport::Mobile,
+            Frame::Mobile,
             ColorScheme::Light,
-            frame,
+            framed,
             (390, 844, false),
             "shop/cart · Mobile · Light · 390 × 844 · revision 7",
         ),
         (
             json!({"path": "shop/cart", "viewport": "desktop", "colorScheme": "dark", "fullPage": true}),
             routes::view("shop/cart", Viewport::Desktop, ColorScheme::Dark),
-            Viewport::Desktop,
+            Frame::Desktop,
             ColorScheme::Dark,
             Layout::Frame { full_page: true },
             (1280, 4000, true),
             "shop/cart · Desktop · Dark · 1280 × 4000 · revision 7 · cut at 4,000 pixels",
         ),
         (
-            json!({"path": "kit/button", "fullPage": true}),
+            json!({"path": "kit/button"}),
+            routes::view("kit/button", Viewport::Desktop, ColorScheme::Light),
+            Frame::Desktop,
+            ColorScheme::Light,
+            Layout::Component,
+            (148, 88, false),
+            "kit/button · Desktop · Light · 148 × 88 · revision 7",
+        ),
+        (
+            json!({"path": "kit/button", "viewport": "mobile", "colorScheme": "dark", "fullPage": true}),
             routes::view("kit/button", Viewport::Desktop, ColorScheme::Dark),
-            Viewport::Desktop,
+            Frame::Desktop,
             ColorScheme::Dark,
-            Layout::ContentBox,
+            Layout::Component,
             (4000, 86, true),
             "kit/button · Desktop · Dark · 4000 × 86 · revision 7 · cut at 4,000 pixels",
         ),
         (
             json!({"path": "guide/start", "viewport": "mobile"}),
             routes::document("guide/start", ColorScheme::Light),
-            Viewport::Mobile,
+            Frame::Mobile,
             ColorScheme::Light,
-            frame,
+            framed,
             (390, 844, false),
             "guide/start · Mobile · Light · 390 × 844 · revision 7",
         ),
         (
-            json!({"path": "guide/notes"}),
+            json!({"path": "guide/start"}),
+            routes::document("guide/start", ColorScheme::Light),
+            Frame::Reading,
+            ColorScheme::Light,
+            framed,
+            (760, 800, false),
+            "guide/start · Reading · Light · 760 × 800 · revision 7",
+        ),
+        (
+            json!({"path": "guide/notes", "colorScheme": "dark"}),
             routes::document("guide/notes", ColorScheme::Dark),
-            Viewport::Desktop,
+            Frame::Reading,
             ColorScheme::Dark,
-            frame,
-            (1280, 800, false),
-            "guide/notes · Desktop · Dark · 1280 × 800 · revision 7",
+            framed,
+            (760, 800, false),
+            "guide/notes · Reading · Dark · 760 × 800 · revision 7",
         ),
     ] {
         let (width, height, cut) = size;
@@ -238,7 +256,7 @@ async fn each_kind_of_entry_gets_its_picture_request_and_its_line() {
             *requests.lock().unwrap(),
             [PictureRequest {
                 url,
-                viewport,
+                frame,
                 scheme,
                 layout
             }],

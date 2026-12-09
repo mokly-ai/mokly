@@ -1,5 +1,7 @@
 # mokly-mcp
 
+Status: The server still refuses an index whose prop schema holds an unknown keyword. [Unknown prop schema keyword fails MCP index reads](../../plans/follow-ups/mcp-index-read-refuses-prop-schema-keyword.md) fixes it.
+
 `mokly-mcp` is the Mokly MCP server. An agent uses its tools to check its
 work against a running `mokly serve`: `list_entries` lists the entries of the
 catalogue, and `render_entry` makes a PNG picture of one view. The hidden
@@ -15,7 +17,7 @@ not a command.
 - Speak MCP over stdio: one JSON-RPC 2.0 message on each LF-ended line, with
   the protocol errors, the lifecycle, and the cancellation of a call.
 - Run the tool calls at the same time, and stop each running call when
-  standard input ends.
+  standard input ends or the caller stops the server.
 - Read the catalogue index and the documents of serve at the origin of
   `MOKLY_SERVE_ORIGIN`, and keep no catalogue state.
 - Choose the view of an entry, and make its picture with headless Chromium
@@ -29,38 +31,58 @@ and writes only answers. `tools/list` and `tools/call` work after the
 `initialize` answer. Each tool call runs as its own task, so the answers come
 in the order in which the calls end. `notifications/cancelled` aborts its
 call, which then gets no answer. When standard input ends, the server aborts
-each running call, waits for each one to stop, and returns.
+each running call, waits for each one to stop, and returns. It does the same
+when the stop future that its caller gives completes, such as at a signal.
 
 `McpTools` reads the index at each call through `ServeReader`. `HttpServe`
 reads with one `reqwest` client that follows no redirect and uses no proxy,
 with a limit of 30 seconds for the index and 180 seconds for a document. The
 index must have the index version of this build. Unknown fields are ignored,
 because the serve of a checkout can be another Mokly release. `list_entries`
-gives one compact JSON object with the current entries sorted by path.
-`render_entry` chooses the first view of the entry that matches the given
-viewport and scheme, reads its document from serve, and then asks
-`BrowserCapture` for the picture. At most two pictures run at a time, and a
-picture has a limit of 120 seconds. A call without a valid
-`MOKLY_SERVE_ORIGIN` gives the origin error, and the server still starts.
+gives one compact JSON object with the current entries sorted by path. A
+screen gives its viewports and colour schemes, and a component its colour
+schemes only. The JSON text holds at most 50,000 characters. When the entries
+do not fit, it keeps the first entries that fit, whole, and adds `omitted`,
+the number of the others, and a `hint` to give `query`.
+
+`render_entry` chooses the view, reads its document from serve, and then asks
+`BrowserCapture` for the picture. A screen takes the first view of the index
+that matches the given viewport and scheme. A component always takes its
+first desktop view that matches the scheme, light first, as its frame in the
+viewer does, so `viewport` has no effect on it. A page or a document lays out
+at the frame of the given viewport, or at the reading frame of the viewer,
+760 × 800, without one. At most two pictures run at a time, and a picture has
+a limit of 120 seconds. A call without a valid `MOKLY_SERVE_ORIGIN` gives the
+origin error, and the server still starts.
 
 `ChromiumCapture` finds the browser at each picture through `BrowserLookup`:
 `MOKLY_BROWSER`, then each Chromium name in the absolute entries of `PATH`,
 name by name, then the app bundles on macOS. It starts the browser with a
 private profile folder, in its own process group, with the DevTools pipe on
 descriptors 3 and 4 through `mokly_platform::descriptors::pass_descriptors`.
-Page scripts are off, the device scale factor is 1, and the browser emulates
-the colour scheme of the view. A screen, a page and a document take the frame
-of their viewport, or the content height with `fullPage`. A component takes
-its content box. The browser ends on every path: the server kills its process
-group, waits for its root, and then deletes the profile folder. A drop of the
-picture future does the same, so a cancelled or timed-out picture also ends
-its browser.
+Scripts are off in the document and in each of its frames: the browser switch
+`--blink-settings=…,scriptEnabled=false` turns them off in each renderer
+process from its start, and `Emulation.setScriptExecutionDisabled` stays on
+the page as a second guard. The device scale factor is 1, and the browser
+emulates the colour scheme of the view. A screen, a page and a document take
+their frame, or the content height with `fullPage`. A component first lays
+out at the desktop frame, where the server measures its content box. It then
+lays out again at its own frame, as the viewer sizes the frame of a
+component: on each axis twice the offset of the box plus its size, rounded
+up, each side from 1 to 4,000 pixels. The server waits again for the fonts and
+for each image, and takes that frame from the corner of the document. Without
+a content box, the picture is the desktop frame. The browser ends on every
+path: the server kills its process group, waits for its root, and then
+deletes the profile folder. A drop of the picture future does the same, so a
+cancelled or timed-out picture also ends its browser.
 
 ## Quick Start
 
 ```rust
+use std::future::pending;
 use std::sync::Arc;
 
+use mokly_mcp::BoxFuture;
 use mokly_mcp::browser::{BrowserLookup, ChromiumCapture, SystemExecutables};
 use mokly_mcp::serve::{HttpServe, ServeOrigin};
 use mokly_mcp::server::{McpServer, StdioServer};
@@ -79,7 +101,10 @@ async fn serve_stdio() -> Result<(), Box<dyn std::error::Error>> {
     let capture = ChromiumCapture::new(lookup, Arc::new(SystemProcessGroups));
     let tools = McpTools::new(origin, Arc::new(HttpServe::new()?), Arc::new(capture));
     let server = StdioServer::new(Arc::new(tools), "0.0.0");
-    server.serve(&mut BufReader::new(stdin()), &mut stdout()).await?;
+    // Serve until standard input ends. A future that a signal completes
+    // stops the server in the same way.
+    let stop: BoxFuture<'static, ()> = Box::pin(pending());
+    server.serve(&mut BufReader::new(stdin()), &mut stdout(), stop).await?;
     Ok(())
 }
 ```
@@ -100,12 +125,26 @@ npm run test:browser -- tests/browser/mokly_mcp.spec.ts
 
 The unit tests use unimock doubles and in-memory streams, with no disk,
 network, process, or real clock. The server tests drive `StdioServer` over
-`tokio::io::duplex`. The DevTools tests answer from a scripted browser on an
-in-memory pipe. The tool tests read the small index under
-`src/tools/_tests_/fixtures/`. The limit of 120 seconds runs on the paused
-clock of Tokio. The browser spec starts `mokly mcp` against the example
-catalogue with Playwright's Chromium and reads the size of each PNG. Use the
-`mock` feature to mock the traits of the crate in the tests of another crate.
+`tokio::io::duplex`, and an ordered log shows that the end of the input and a
+stop each end every running call before the server returns. The DevTools tests
+answer from a scripted browser on an in-memory pipe. The tool tests read the
+small index under `src/tools/_tests_/fixtures/`. Before a test serves it, the
+strict index reader of `mokly-model` must accept it, so the tests read only
+an index that serve can give. The bound of the entry list runs on an index of
+1,000 pages that a test builds in memory. The limit of 120 seconds runs on the
+paused clock of Tokio.
+
+The integration tests under `tests/` run the real boundaries. `HttpServe`
+reads local listeners: a redirect gives its status after one request, and
+each read limit ends the read on the paused clock of Tokio. `ChromiumCapture`
+starts a fake browser, a shell script that records its process, its profile
+folder and a child that it starts. A browser that stops early and a dropped
+picture each leave no process and no profile folder. The browser spec starts
+`mokly mcp` with Playwright's Chromium. It reads the size of each PNG against
+the example catalogue, compares the picture of a component with its frame in
+the viewer, and checks against a small test server that no script of a
+document or of its frames runs. Use the `mock` feature to mock the traits of
+the crate in the tests of another crate.
 
 ### Key Code
 
@@ -115,9 +154,11 @@ catalogue with Playwright's Chromium and reads the size of each PNG. Use the
   [`answers.rs`](./src/server/answers.rs) holds the answers and the protocol
   errors. [`lines.rs`](./src/server/lines.rs) reads the lines with their limit.
 - [`src/tools/set.rs`](./src/tools/set.rs) defines `Tools` and `McpTools`.
-  [`entries.rs`](./src/tools/entries.rs) is `list_entries`,
-  [`render.rs`](./src/tools/render.rs) is `render_entry` with the picture
-  limits, and [`view.rs`](./src/tools/view.rs) chooses the view.
+  [`entries.rs`](./src/tools/entries.rs) is `list_entries`, and
+  [`entry_list.rs`](./src/tools/entry_list.rs) writes its JSON text within
+  the bound of one answer. [`render.rs`](./src/tools/render.rs) is
+  `render_entry` with the picture limits, and
+  [`view.rs`](./src/tools/view.rs) chooses the view.
   [`schema.rs`](./src/tools/schema.rs) describes the tools for `tools/list`,
   and [`errors.rs`](./src/tools/errors.rs) gives the text of each tool error.
 - [`src/serve/`](./src/serve/) holds `ServeOrigin`, the rules of
@@ -130,10 +171,13 @@ catalogue with Playwright's Chromium and reads the size of each PNG. Use the
   and profile folder. [`cdp.rs`](./src/browser/cdp.rs) is the DevTools
   connection, [`frames.rs`](./src/browser/frames.rs) reads its NUL-ended
   messages, and [`picture.rs`](./src/browser/picture.rs) holds the steps of a
-  picture and the content box script.
+  picture, the content box script and the frame of a component.
+- [`tests/boundaries/`](./tests/boundaries/) holds the integration tests, the
+  local listeners and the fake browser.
 
 ### Related Docs
 
 - [Mokly MCP server](../../docs/protocol/mokly-mcp.md)
+- [Mokly MCP pictures](../../docs/protocol/mokly-mcp-pictures.md)
 - [Mokly Connect agents](../../docs/protocol/mokly-connect-agents.md)
 - [Frame content box](../../docs/protocol/mokly-frame-content-box.md)

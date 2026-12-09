@@ -2,11 +2,11 @@
 
 use std::time::Duration;
 
-use mokly_model::axes::{ColorScheme, Viewport};
+use mokly_model::axes::ColorScheme;
 use serde_json::Value;
 use tokio::time::timeout;
 
-use crate::browser::{Picture, PictureRequest};
+use crate::browser::{Frame, Picture, PictureRequest};
 
 use super::errors::ToolError;
 use super::output::ToolOutput;
@@ -39,7 +39,7 @@ pub(super) async fn render(context: &Context, arguments: Value) -> Result<ToolOu
     }
     let request = PictureRequest {
         url,
-        viewport: choice.viewport,
+        frame: choice.frame,
         scheme: choice.scheme,
         layout: choice.layout,
     };
@@ -59,16 +59,17 @@ pub(super) async fn render(context: &Context, arguments: Value) -> Result<ToolOu
 /// The line after the picture, such as
 /// "example/screens/welcome · Desktop · Light · 1280 × 800 · revision 3".
 fn caption(path: &str, choice: &Choice, picture: &Picture, revision: u64) -> String {
-    let viewport = match choice.viewport {
-        Viewport::Mobile => "Mobile",
-        Viewport::Desktop => "Desktop",
+    let frame = match choice.frame {
+        Frame::Mobile => "Mobile",
+        Frame::Desktop => "Desktop",
+        Frame::Reading => "Reading",
     };
     let scheme = match choice.scheme {
         ColorScheme::Light => "Light",
         ColorScheme::Dark => "Dark",
     };
     let mut line = format!(
-        "{path} · {viewport} · {scheme} · {} × {} · revision {revision}",
+        "{path} · {frame} · {scheme} · {} × {} · revision {revision}",
         picture.width, picture.height
     );
     if picture.cut {

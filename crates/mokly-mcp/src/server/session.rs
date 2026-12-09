@@ -10,6 +10,7 @@ use thiserror::Error;
 use tokio::io::{AsyncBufRead, AsyncWrite, AsyncWriteExt};
 use tokio::task::{self, AbortHandle, JoinError, JoinSet};
 
+use crate::BoxFuture;
 use crate::tools::{ToolOutput, Tools};
 
 use super::answers::{Answer, ProtocolError};
@@ -20,12 +21,14 @@ use super::protocol::{self, Message, Method};
 /// Serves the MCP tools on a pair of streams.
 #[async_trait]
 pub trait McpServer: Send + Sync {
-    /// Read the requests and write the answers until the input ends. Then
-    /// stop each running call and return.
+    /// Read the requests and write the answers until the input ends or
+    /// `stop` completes, such as at a signal. Then stop each running call and
+    /// return.
     async fn serve(
         &self,
         input: &mut (dyn AsyncBufRead + Send + Unpin),
         output: &mut (dyn AsyncWrite + Send + Unpin),
+        stop: BoxFuture<'_, ()>,
     ) -> Result<(), ServerError>;
 }
 
@@ -80,6 +83,7 @@ struct Session {
 enum Event {
     Line(io::Result<Line>),
     Ended(Result<(task::Id, (RequestId, ToolOutput)), JoinError>),
+    Stop,
 }
 
 #[async_trait]
@@ -88,6 +92,7 @@ impl McpServer for StdioServer {
         &self,
         input: &mut (dyn AsyncBufRead + Send + Unpin),
         output: &mut (dyn AsyncWrite + Send + Unpin),
+        mut stop: BoxFuture<'_, ()>,
     ) -> Result<(), ServerError> {
         let mut lines = Lines::new(input);
         let mut session = Session {
@@ -99,9 +104,10 @@ impl McpServer for StdioServer {
             let event = tokio::select! {
                 line = lines.next() => Event::Line(line),
                 Some(ended) = session.calls.join_next_with_id() => Event::Ended(ended),
+                () = &mut stop => Event::Stop,
             };
             let answer = match event {
-                Event::Line(Ok(Line::End)) => break Ok(()),
+                Event::Line(Ok(Line::End)) | Event::Stop => break Ok(()),
                 Event::Line(Ok(Line::TooLarge)) => {
                     Some(Answer::error(None, ProtocolError::TooLarge))
                 }

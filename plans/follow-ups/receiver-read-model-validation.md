@@ -271,3 +271,5 @@
   - [usage-check-reencodes-props.md](./usage-check-reencodes-props.md)
     removes a second encode from `usage_context::validate_with`, which step 3
     of this task runs on every uploaded detail.
+  - [mcp-index-read-refuses-prop-schema-keyword.md](./mcp-index-read-refuses-prop-schema-keyword.md): the same type. Its option E keeps the refusal of an unknown prop schema keyword in the lenient readers with an explicit check, so the receiver check of this task keeps it too.
+  - [lenient-readers-refuse-prop-schema-keywords.md](./lenient-readers-refuse-prop-schema-keywords.md): its answer decides whether the lenient readers that this task runs accept an unknown prop schema keyword, as `docs/protocol/mokly-catalogue-serialization.md`, section "Versions", says.

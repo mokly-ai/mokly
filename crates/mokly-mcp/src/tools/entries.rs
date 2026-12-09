@@ -2,11 +2,12 @@
 
 use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
 use mokly_model::public_index::CatalogueReadModel;
-use mokly_model::public_metadata::{CatalogueChanges, CatalogueEntry, ChangeKind, ChangesStatus};
+use mokly_model::public_metadata::{CatalogueChanges, CatalogueEntry, ChangeKind};
 use mokly_model::public_records::CatalogueView;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::entry_list;
 use super::errors::ToolError;
 use super::output::ToolOutput;
 use super::schema::ToolName;
@@ -19,19 +20,10 @@ struct ListInput {
     query: Option<String>,
 }
 
-/// The text of the tool: one compact JSON object.
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct EntryList<'a> {
-    revision: u64,
-    changes_status: ChangesStatus,
-    entries: Vec<EntryLine<'a>>,
-}
-
 /// One current entry.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct EntryLine<'a> {
+pub(super) struct EntryLine<'a> {
     path: &'a str,
     kind: EntryKind,
     title: &'a str,
@@ -48,17 +40,14 @@ struct EntryLine<'a> {
     steps: Option<Vec<&'a str>>,
 }
 
-/// Read the index of serve and give the entry list as one JSON text.
+/// Read the index of serve and give the entry list as one JSON text, within
+/// the bound of one answer.
 pub(super) async fn list(context: &Context, arguments: Value) -> Result<ToolOutput, ToolError> {
     let input: ListInput = set::arguments(ToolName::ListEntries, arguments)?;
     let origin = context.origin()?;
     let index = context.index(origin).await?;
-    let list = EntryList {
-        revision: index.revision,
-        changes_status: index.changes_status,
-        entries: entries(&index, input.query.as_deref()),
-    };
-    match serde_json::to_string(&list) {
+    let entries = entries(&index, input.query.as_deref());
+    match entry_list::text(index.revision, index.changes_status, &entries) {
         Ok(text) => Ok(ToolOutput::text(text)),
         Err(source) => Err(ToolError::Encode { source }),
     }
@@ -69,14 +58,16 @@ pub(super) async fn list(context: &Context, arguments: Value) -> Result<ToolOutp
 fn entries<'a>(index: &'a CatalogueReadModel, query: Option<&str>) -> Vec<EntryLine<'a>> {
     let screens = index.screens.iter().map(|screen| EntryLine {
         variant_of: screen.variant_of.as_deref(),
-        ..with_views(line(&screen.entry, EntryKind::Screen), &screen.visual.views)
+        viewports: Some(distinct(
+            screen.visual.views.iter().map(|view| view.viewport),
+        )),
+        color_schemes: Some(schemes(&screen.visual.views)),
+        ..line(&screen.entry, EntryKind::Screen)
     });
     let components = index.components.iter().map(|component| EntryLine {
         variant_of: component.variant_of.as_deref(),
-        ..with_views(
-            line(&component.entry, EntryKind::Component),
-            &component.visual.views,
-        )
+        color_schemes: Some(schemes(&component.visual.views)),
+        ..line(&component.entry, EntryKind::Component)
     });
     let pages = index
         .pages
@@ -132,25 +123,27 @@ fn line(entry: &CatalogueEntry, kind: EntryKind) -> EntryLine<'_> {
     }
 }
 
-/// Add the distinct viewports and schemes of the views, in the view order.
-fn with_views<'a>(line: EntryLine<'a>, views: &[CatalogueView]) -> EntryLine<'a> {
-    let mut viewports = Vec::new();
-    let mut schemes = Vec::new();
-    for view in views {
-        if !viewports.contains(&view.viewport) {
-            viewports.push(view.viewport);
-        }
-        if !schemes.contains(&view.color_scheme) {
-            schemes.push(view.color_scheme);
+/// The distinct schemes of the views, in the view order. A component gives
+/// these only, because its frame in the viewer always shows its desktop view.
+fn schemes(views: &[CatalogueView]) -> Vec<ColorScheme> {
+    distinct(views.iter().map(|view| view.color_scheme))
+}
+
+/// The distinct values, in their order.
+fn distinct<T: PartialEq>(values: impl Iterator<Item = T>) -> Vec<T> {
+    let mut kept = Vec::new();
+    for value in values {
+        if !kept.contains(&value) {
+            kept.push(value);
         }
     }
-    EntryLine {
-        viewports: Some(viewports),
-        color_schemes: Some(schemes),
-        ..line
-    }
+    kept
 }
 
 #[cfg(test)]
 #[path = "_tests_/entries_tests.rs"]
 mod entries_tests;
+
+#[cfg(test)]
+#[path = "_tests_/entries_bound_tests.rs"]
+mod entries_bound_tests;

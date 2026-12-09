@@ -10,33 +10,33 @@ use serde_json::{Value, json};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::serve::{ServeError, ServeOrigin, ServeReaderMock};
-use crate::tools::support::{FIXTURE, index, origin, refused, text, tools};
+use crate::tools::support::{fixture, index, origin, refused, text, tools};
 use crate::tools::{McpTools, ToolName};
 
 #[tokio::test]
 async fn lists_each_current_entry_by_path_with_its_views_and_its_change() {
-    let tools = tools(index(FIXTURE), Unimock::new(()));
+    let tools = tools(index(&fixture()), Unimock::new(()));
     let (listed, error) = text(&tools, ToolName::ListEntries, json!({})).await;
     assert!(!error, "{listed}");
     assert_eq!(
         serde_json::from_str::<Value>(&listed).unwrap(),
         json!({"revision": 7, "changesStatus": "ready", "entries": [
             {"path": "flow/buy", "kind": "use-case", "title": "Buy", "sourcePath": "specs/buy.use-case.yaml",
-             "steps": ["shop/cart", "shop/cart/empty"]},
+             "change": "unmodified", "steps": ["shop/cart", "shop/cart/empty"]},
             {"path": "guide/notes", "kind": "document", "title": "Notes", "sourcePath": "specs/notes.md",
-             "colorSchemes": ["dark", "light"]},
+             "change": "changed", "colorSchemes": ["light", "dark"]},
             {"path": "guide/plain", "kind": "document", "title": "Plain", "sourcePath": "specs/plain.md",
              "colorSchemes": ["light"]},
             {"path": "guide/start", "kind": "page", "title": "Start here", "sourcePath": "specs/start.page.html",
              "change": "unmodified"},
             {"path": "kit/button", "kind": "component", "title": "Button", "sourcePath": "src/button.tsx",
-             "viewports": ["desktop", "mobile"], "colorSchemes": ["dark", "light"]},
+             "colorSchemes": ["light", "dark"]},
             {"path": "kit/button/primary", "kind": "component", "title": "Primary", "sourcePath": "src/button.tsx",
-             "variantOf": "kit/button", "viewports": ["desktop"], "colorSchemes": ["light"]},
+             "variantOf": "kit/button", "change": "added", "colorSchemes": ["light"]},
             {"path": "shop/cart", "kind": "screen", "title": "Cart", "sourcePath": "specs/cart.tsx",
              "change": "changed", "viewports": ["mobile", "desktop"], "colorSchemes": ["light", "dark"]},
             {"path": "shop/cart/empty", "kind": "screen", "title": "Empty cart", "sourcePath": "specs/cart.tsx",
-             "variantOf": "shop/cart", "change": "added", "viewports": ["desktop"], "colorSchemes": ["light"]}
+             "variantOf": "shop/cart", "change": "added", "viewports": ["mobile", "desktop"], "colorSchemes": ["light"]}
         ]})
     );
 }
@@ -49,7 +49,7 @@ async fn a_query_keeps_the_entries_whose_path_or_title_holds_it_in_any_letter_ca
         ("button/", vec!["kit/button/primary"]),
         ("nothing", vec![]),
     ] {
-        let tools = tools(index(FIXTURE), Unimock::new(()));
+        let tools = tools(index(&fixture()), Unimock::new(()));
         let (listed, _) = text(&tools, ToolName::ListEntries, json!({"query": query})).await;
         let listed: Value = serde_json::from_str(&listed).unwrap();
         let found: Vec<_> = listed["entries"]
@@ -60,11 +60,27 @@ async fn a_query_keeps_the_entries_whose_path_or_title_holds_it_in_any_letter_ca
             .collect();
         assert_eq!(found, paths, "{query}");
     }
-    let tools = tools(index(FIXTURE), Unimock::new(()));
+    let tools = tools(index(&fixture()), Unimock::new(()));
     let (listed, _) = text(&tools, ToolName::ListEntries, json!({"query": "PLAIN"})).await;
     assert_eq!(
         listed,
         r#"{"revision":7,"changesStatus":"ready","entries":[{"path":"guide/plain","kind":"document","title":"Plain","sourcePath":"specs/plain.md","colorSchemes":["light"]}]}"#
+    );
+}
+
+#[tokio::test]
+async fn an_index_with_fields_that_this_mokly_does_not_know_still_lists_its_entries() {
+    let mut body: Value = serde_json::from_str(&fixture()).unwrap();
+    body["futureField"] = json!({"added": "by a later Mokly"});
+    body["screens"][1]["futureField"] = json!(true);
+    body["screens"][1]["views"][0]["futureField"] = json!(1);
+    let tools = tools(index(&body.to_string()), Unimock::new(()));
+    assert_eq!(
+        text(&tools, ToolName::ListEntries, json!({"query": "empty"})).await,
+        (
+            r#"{"revision":7,"changesStatus":"ready","entries":[{"path":"shop/cart/empty","kind":"screen","title":"Empty cart","sourcePath":"specs/cart.tsx","variantOf":"shop/cart","change":"added","viewports":["mobile","desktop"],"colorSchemes":["light"]}]}"#.to_owned(),
+            false
+        )
     );
 }
 

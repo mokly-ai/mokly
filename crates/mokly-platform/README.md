@@ -3,11 +3,11 @@
 `mokly-platform` isolates operating-system primitives for the Mokly core.
 Use its traits for output transactions, cache locks, child-tree ownership, and
 local volume enumeration.
-`mokly-git`, `mokly-sidecar`, and `mokly-compare` own child processes through
-it. `mokly-static` moves output with its exclusive rename. `mokly-sidecar`
-lists the local volumes for its capture hint through it. `mokly-cli` turns off
-transparent huge pages for its process through it. It depends on no other
-workspace crate.
+`mokly-git`, `mokly-sidecar`, `mokly-compare`, `mokly-cli`, and `mokly-mcp`
+own child processes through it. `mokly-static` moves output with its exclusive
+rename. `mokly-sidecar` lists the local volumes for its capture hint through
+it. `mokly-cli` turns off transparent huge pages for its process through it.
+It depends on no other workspace crate.
 
 ## Responsibilities
 

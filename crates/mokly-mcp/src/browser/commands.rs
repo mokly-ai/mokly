@@ -25,7 +25,8 @@ pub(super) enum Command<'a> {
     /// Send the page events.
     #[serde(rename = "Page.enable")]
     EnablePage {},
-    /// Turn the scripts of the page off.
+    /// Turn the scripts of the page off: a second guard beside the switch
+    /// that turns scripts off in each renderer process of the browser.
     #[serde(rename = "Emulation.setScriptExecutionDisabled")]
     DisableScripts {
         /// True turns the scripts off.

@@ -62,12 +62,10 @@ operating system becomes free at once, and no partly freed 2 MiB huge page keeps
 it allocated. A valid `MIMALLOC_ALLOW_THP` value in the environment also keeps
 priority, so `1` or `2` keeps transparent huge pages on.
 
-When the binary itself turned off transparent huge pages, its sidecars with
-their esbuild, the package managers, and full-tree Git start with the host
-setting. A browser that Serve opens also starts with the host setting.
-Plain-group Git, the Git commands that start no helper, keeps the binary's
-setting. When something else turned them off first, such as a parent process or
-`MIMALLOC_ALLOW_THP=0`, every child keeps them off.
+The children of the binary get the host setting as the
+[rule of the Rust core architecture](../../docs/architecture/rust-core.md#crates)
+says, and when `MIMALLOC_ALLOW_THP=0` or a parent process turned transparent
+huge pages off first, every child keeps them off.
 
 Build and Serve share the same runtime composition. Each command owns one
 lazy sidecar pool. `--sidecars` and `MOKLY_SIDECARS` set an exact size.
@@ -462,10 +460,15 @@ command takes no options of its own. Like `connect`, it builds only on Unix,
 and on another platform `mokly mcp` fails with `cli-invalid` as an unknown
 command. The binary starts it before `options::validate`. It reads
 `MOKLY_SERVE_ORIGIN`, `MOKLY_BROWSER`, and `PATH`, composes the server with the
-system services, and exits 0 when standard input ends. It exits 1 with one
-error line when its runtime or its HTTP client cannot start, or when standard
-output fails. The [MCP server contract](../../docs/protocol/mokly-mcp.md) gives
-its requirements.
+system services, and exits 0 when standard input ends. On SIGTERM, SIGINT or
+SIGHUP, it ends as at the end of standard input: it stops each running call,
+so each browser ends and each profile folder goes, and then it exits 0. Its
+handlers take these signals before it reads standard input. It exits 1 with
+one error line when its runtime, its signal handlers or its HTTP client cannot
+start, or when standard input or standard output fails. The
+[MCP server contract](../../docs/protocol/mokly-mcp.md) and the
+[MCP pictures](../../docs/protocol/mokly-mcp-pictures.md) give its
+requirements.
 
 ## Quick Start
 
@@ -812,9 +815,11 @@ changed.
 - [`src/entry_mcp.rs`](./src/entry_mcp.rs) runs the hidden `mcp` command. It
   builds a runtime with two worker threads, reads the three variables, composes
   `McpTools` with `HttpServe`, `ChromiumCapture`, and `SystemProcessGroups`, and
-  serves standard input and output with `StdioServer`. After the serve, it gives
-  blocking work up to two seconds, so that a read of standard input that never
-  ends cannot hold the exit.
+  serves standard input and output with `StdioServer`. Before the serve, it
+  takes SIGTERM, SIGINT and SIGHUP with the signal handlers of Tokio, and the
+  first of them completes the stop future of the server. After the serve, it
+  gives blocking work up to two seconds, so that a read of standard input that
+  never ends cannot hold the exit.
 - [`src/connect/lifecycle.rs`](./src/connect/lifecycle.rs) defines `Lifecycle`
   and `CommandLifecycle`. `CommandLifecycle::run` opens the stop signals before
   it builds the runtime with 2 worker threads, and it runs the command in that
@@ -975,6 +980,7 @@ changed.
   [upload](../../docs/protocol/mokly-upload.md).
 - [Mokly Connect](../../docs/protocol/mokly-connect.md), the
   [connect link](../../docs/protocol/mokly-connect-link.md), the
-  [connect agents](../../docs/protocol/mokly-connect-agents.md), and the
-  [Mokly MCP server](../../docs/protocol/mokly-mcp.md).
+  [connect agents](../../docs/protocol/mokly-connect-agents.md), the
+  [Mokly MCP server](../../docs/protocol/mokly-mcp.md), and its
+  [pictures](../../docs/protocol/mokly-mcp-pictures.md).
 - [Rust core architecture](../../docs/architecture/rust-core.md).

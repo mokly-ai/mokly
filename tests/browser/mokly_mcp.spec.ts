@@ -2,21 +2,29 @@ import { chromium, expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import { ownExampleServerUrl } from "./example_servers.js";
+import {
+  BEACON,
+  SCRIPTED_SCREEN,
+  ScriptedFramesServe,
+} from "./mokly_mcp_frames.js";
 import { McpProcess, pngSize, type ToolResult } from "./mokly_mcp_process.js";
+import { canvasFrame } from "./workspace_actions.js";
 
 const WELCOME = "example/screens/welcome";
 const ACTION = "example/components/action";
+const MEMBER = "example/components/workspace-member";
 const TOUR = "example/tour";
 
 /**
- * Run the steps with a `mokly mcp` process that reads the example serve of
- * this worker and makes its pictures with Playwright's Chromium. The process
- * must exit 0 when its input ends, and write only answers.
+ * Run the steps with a `mokly mcp` process that reads the serve at `origin`,
+ * by default the example serve of this worker, and makes its pictures with
+ * Playwright's Chromium. The process must exit 0 when its input ends, and
+ * write only answers.
  */
 async function withServer(
   steps: (server: McpProcess) => Promise<void>,
+  origin = ownExampleServerUrl(),
 ): Promise<void> {
-  const origin = ownExampleServerUrl();
   if (!origin)
     throw new Error("The browser suite gives this worker no example serve");
   const server = new McpProcess(origin, chromium.executablePath());
@@ -84,7 +92,11 @@ test("mokly mcp initializes and lists both read-only tools", async () => {
 test("list_entries lists the example entries, and a query narrows them", async () => {
   await withServer(async (server) => {
     await server.initialize();
-    const listed = entries(await server.call("list_entries", {}));
+    // The whole catalogue passes the bound of one answer, so the agent gives
+    // a folder of the paths as the query.
+    const listed = entries(
+      await server.call("list_entries", { query: "example/" }),
+    );
     expect(listed).toContainEqual(
       expect.objectContaining({
         path: WELCOME,
@@ -127,18 +139,69 @@ test("render_entry pictures a screen in the frame of each viewport", async () =>
   });
 });
 
-test("render_entry pictures a component at its content box", async () => {
+test("render_entry pictures a component at the size of its frame in the viewer", async ({
+  page,
+}) => {
+  // The member's root has a margin of 24 pixels, which its frame keeps on
+  // each side.
+  await page.goto(`/view/${MEMBER}/`);
+  const own = page.locator(
+    `${canvasFrame("desktop", "light")}[data-workspace-variant="${MEMBER}"]`,
+  );
+  await expect(own).toHaveAttribute("data-mokly-frame-state", "ready");
+  const frame = page.locator(".mbk-canvas-frame").filter({ has: own });
+  const nominal = () =>
+    frame.evaluate(({ style }) => {
+      return {
+        height: Number(style.getPropertyValue("--mbk-canvas-frame-height")),
+        width: Number(style.getPropertyValue("--mbk-canvas-frame-width")),
+      };
+    });
+  // The frame keeps the desktop size until the viewer measures its content.
+  await expect
+    .poll(async () => {
+      const { width, height } = await nominal();
+      return width !== 1280 || height !== 800;
+    })
+    .toBe(true);
+  const { width, height } = await nominal();
+  const size = { width: Math.ceil(width), height: Math.ceil(height) };
   await withServer(async (server) => {
     await server.initialize();
-    const { width, height } = pictureSize(
-      await server.call("render_entry", { path: ACTION }),
+    const picture = await server.call("render_entry", {
+      path: MEMBER,
+      colorScheme: "light",
+    });
+    expect(pictureSize(picture)).toEqual(size);
+    expect(text(picture)).toMatch(
+      new RegExp(
+        `^${MEMBER} · Desktop · Light · ${size.width} × ${size.height} · revision \\d+$`,
+        "u",
+      ),
     );
-    expect(width).toBeGreaterThan(0);
-    expect(height).toBeGreaterThan(0);
-    expect(width * height).toBeLessThan(1280 * 800);
-    expect(width).toBeLessThanOrEqual(1280);
-    expect(height).toBeLessThanOrEqual(800);
   });
+});
+
+test("render_entry runs no script of the document or of its frames", async () => {
+  const frames = await ScriptedFramesServe.start();
+  try {
+    await withServer(async (server) => {
+      await server.initialize();
+      pictureSize(
+        await server.call("render_entry", {
+          path: SCRIPTED_SCREEN,
+          viewport: "desktop",
+        }),
+      );
+    }, frames.origin);
+    // The frame from another site loaded, and no script asked for its path.
+    expect(frames.requests).toContain("/frame.html");
+    expect(frames.requests.filter((path) => path.startsWith(BEACON))).toEqual(
+      [],
+    );
+  } finally {
+    await frames.close();
+  }
 });
 
 test("render_entry gives a tool error for a path with no entry", async () => {

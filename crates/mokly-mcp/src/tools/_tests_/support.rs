@@ -6,14 +6,24 @@ use std::ffi::OsStr;
 use std::io;
 use std::sync::Arc;
 
+use mokly_model::readers;
 use serde_json::Value;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::serve::{ServeError, ServeOrigin, ServeReaderMock};
 use crate::tools::{Content, McpTools, ToolName, ToolOutput, Tools};
 
-/// A small index of version 10, with fields that this Mokly does not know.
-pub(crate) const FIXTURE: &str = include_str!("fixtures/index.json");
+/// A small index of version 10 that serve can give.
+const FIXTURE: &str = include_str!("fixtures/index.json");
+
+/// The index fixture, after the strict index reader of the model accepts it.
+/// So each tool test reads an index that serve can give.
+pub(crate) fn fixture() -> String {
+    if let Err(error) = readers::index(FIXTURE) {
+        panic!("serve cannot give the index fixture: {error}");
+    }
+    FIXTURE.to_owned()
+}
 
 /// The origin of the tests.
 pub(crate) fn origin() -> ServeOrigin {

@@ -1,6 +1,7 @@
 //! The `list_entries` and `render_entry` tools.
 
 mod entries;
+mod entry_list;
 mod errors;
 mod output;
 mod render;

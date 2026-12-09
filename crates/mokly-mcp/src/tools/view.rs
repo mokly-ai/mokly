@@ -7,7 +7,7 @@ use mokly_model::routes;
 use serde::Deserialize;
 use thiserror::Error;
 
-use crate::browser::Layout;
+use crate::browser::{Frame, Layout};
 
 /// The arguments of `render_entry`.
 #[derive(Debug, Deserialize)]
@@ -19,11 +19,12 @@ pub(super) struct RenderInput {
     pub(super) full_page: Option<bool>,
 }
 
-/// The view to render: its document route and how its picture takes its size.
+/// The view to render: its document route, the frame that it lays out in,
+/// and how its picture takes its size.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Choice {
     pub(super) route: String,
-    pub(super) viewport: Viewport,
+    pub(super) frame: Frame,
     pub(super) scheme: ColorScheme,
     pub(super) layout: Layout,
 }
@@ -118,23 +119,30 @@ pub(super) fn choose(
         .iter()
         .find(|screen| screen.entry.path == path)
     {
-        return view(input, &screen.visual.views, Layout::Frame { full_page });
+        let views: Vec<_> = screen.visual.views.iter().collect();
+        return view(input, input.viewport, &views, Layout::Frame { full_page });
     }
     if let Some(component) = index
         .components
         .iter()
         .find(|component| component.entry.path == path)
     {
-        return view(input, &component.visual.views, Layout::ContentBox);
+        let desktop: Vec<_> = component
+            .visual
+            .views
+            .iter()
+            .filter(|view| view.viewport == Viewport::Desktop)
+            .collect();
+        return view(input, Some(Viewport::Desktop), &desktop, Layout::Component);
     }
-    let viewport = input.viewport.unwrap_or(Viewport::Desktop);
+    let frame = input.viewport.map_or(Frame::Reading, Frame::from);
     if index.pages.iter().any(|page| page.entry.path == path) {
         if input.color_scheme == Some(ColorScheme::Dark) {
             return Err(ChoiceError::DarkPage { path: path.into() });
         }
         return Ok(Choice {
             route: routes::document(path, ColorScheme::Light),
-            viewport,
+            frame,
             scheme: ColorScheme::Light,
             layout: Layout::Frame { full_page },
         });
@@ -150,7 +158,7 @@ pub(super) fn choose(
         return match scheme.filter(|scheme| document.color_schemes.contains(scheme)) {
             Some(scheme) => Ok(Choice {
                 route: routes::document(path, scheme),
-                viewport,
+                frame,
                 scheme,
                 layout: Layout::Frame { full_page },
             }),
@@ -178,17 +186,19 @@ pub(super) fn choose(
     Err(ChoiceError::NoEntry { path: path.into() })
 }
 
-/// The first view, in the order of the index, that matches the viewport and
-/// the scheme of `input`. A value that the input does not give matches each.
+/// The first of `views`, in the order of the index, that matches `viewport`
+/// and the scheme of `input`. A value that is not given matches each view. A
+/// screen gives the viewport of the call and each of its views. A component
+/// gives desktop and its desktop views, as its frame in the viewer shows its
+/// desktop view.
 fn view(
     input: &RenderInput,
-    views: &[CatalogueView],
+    viewport: Option<Viewport>,
+    views: &[&CatalogueView],
     layout: Layout,
 ) -> Result<Choice, ChoiceError> {
-    let matches = |view: &&CatalogueView| {
-        input
-            .viewport
-            .is_none_or(|viewport| viewport == view.viewport)
+    let matches = |view: &&&CatalogueView| {
+        viewport.is_none_or(|viewport| viewport == view.viewport)
             && input
                 .color_scheme
                 .is_none_or(|scheme| scheme == view.color_scheme)
@@ -196,13 +206,13 @@ fn view(
     match views.iter().find(matches) {
         Some(view) => Ok(Choice {
             route: routes::view(&input.path, view.viewport, view.color_scheme),
-            viewport: view.viewport,
+            frame: view.viewport.into(),
             scheme: view.color_scheme,
             layout,
         }),
         None => Err(ChoiceError::NoView {
             path: input.path.clone(),
-            viewport: input.viewport,
+            viewport,
             scheme: input.color_scheme,
             views: views
                 .iter()

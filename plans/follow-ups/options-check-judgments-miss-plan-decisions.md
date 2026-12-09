@@ -1,0 +1,41 @@
+# Options check judgments never reach plan decisions
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m33-mokly-mcp-server-kiaa`, review round 1 of Milestone 33: the wider fix D of review finding 2243, which needs Cal.
+- **Location:** In the `Firna-AI/skills` repository: `skills/implementation-review/references/second-pass-prompt.md`, the step "Widen" and the field **Places not covered** of its answer layout. `skills/plans/SKILL.md`, the rule "Merge the result of the check into the plan before you commit". `skills/implementation-review/references/findings-file.md`, the rule that a place that is not a real choice stays in the saved check report.
+- **Reason:** The fix changes two shared skills that every repository uses, and no recorded user decision covers that change.
+
+- **Terms:**
+  - **Options check:** the fresh read-only check that the `plans` skill runs over each new plan decision, with the second-pass prompt of the `implementation-review` skill. It checks that the options are complete and that the recommendation is the best one.
+  - **Place not covered:** a place where a fix could live that no option of the decision uses. The check gives each such place a new option, or one sentence that says why it is not a real choice.
+- **Background:**
+  - The answer layout of the second-pass prompt has the fields **Root question**, **Places not covered**, **Assumptions**, **New options**, **Left out**, **Recommendation** and **Wider fix**.
+  - The `plans` skill says only: merge the result of the check into the plan before you commit, a new option keeps the letter that the check gave it, when the recommendation changed the **Recommendation** line gives the new letter and names the first one, and save the check's report under `.context/`. It maps no other field of the check to a field of the decision.
+  - For a review finding, `findings-file.md` keeps a place that is not a real choice in the saved check report.
+  - Line 1 of `.gitignore` in this repository ignores `.context/`, so a reader of the committed plan cannot open the check report.
+  - The decision layout of the `decisions-and-findings` skill gives a **Left out** line to each approach that the narrowing step drops, with one of three reasons: it fails the goal, it breaks a requirement that stays, or another option is better on every point. A "not a real choice" sentence of the check is in none of these fields.
+  - The case of 2026-12-09: a decision of `plans/agents-panel.md` asks how the MCP server reads the build errors of serve. Its options check judged three places "not a real choice": a serve that cannot start, a status file that serve writes on its own, and a Claude Code Stop hook that keeps a turn open until the check passes.
+    - The plan copied the five **Left out** lines of the check, but none of the three places.
+    - The judgment on a serve that cannot start, "not a real choice on its own, because only a restart of serve meets it", held.
+    - The status file's judgment held, because another option already covers a file that `connect` names.
+    - The Stop hook's judgment did not hold. The check said that a hook "sets when the check runs, not where the errors come from", but the root question of the decision starts "Before Claude ends a turn", so the time of the check is part of the question.
+    - Only a later review found the gap. Its fix round brings the Stop hook back as a new option of the decision.
+- **Problem:** A place that the options check judges "not a real choice" has no field in a plan decision, and the check report is git-ignored. So the user never sees that place or its reason, also when the reason is wrong.
+- **Impact if no action:** The user can answer a plan decision without an approach that the check dropped for an invalid reason. Only a later review can find it.
+- **Root question:** How does each approach that an options check drops reach the user with its reason?
+- **Options:**
+  - **A.** Change nothing. Reviews find such gaps when they read the decision. Cost: a decision that no review reads before the user answers keeps the gap, and a review finds it only after the plan is committed. Effort: Small.
+  - **B.** Change only the merge rule of the `plans` skill. The merge copies each "not a real choice" place of the check to the **Left out** line of the decision, with its sentence. Cost: a reason that is none of the three **Left out** reasons reaches the plan unchecked. Effort: Small.
+  - **C.** Change both skills. The second-pass prompt writes each place that is not a real choice as a **Left out** line with one of the three reasons. The merge rule of the `plans` skill maps each field of the check to one field of the decision, as `findings-file.md` does for a finding. Cost: it changes a rule of every review and every plan. Effort: Small.
+  - **D.** Add a field **Places not covered** to the item layout of the `decisions-and-findings` skill and to the follow-up template of the `plans` skill. Cost: every item of every message gets one more field, and the field repeats **Left out** for each place that the check drops. Effort: Medium.
+- **Left out:**
+  - A link from the decision to the check report: `.context/` is git-ignored, so a reader of the committed plan cannot open it. It fails the goal.
+  - Committing the check report beside the plan: it breaks a requirement that stays, the always-on rule that keeps review reports and other evidence under `.context/`, not in the repository.
+  - A new options check of each decision: it has the same fields, so its "not a real choice" places are lost in the same way. It fails the goal.
+- **Wider fix:** C. Each dropped approach then reaches the decision in a field that the user reads, with a reason that the **Left out** rule accepts.
+- **Previous examples:** The case of 2026-12-09 in the **Background**. None found before it.
+- **Related:**
+  - `plans/follow-ups/partial-milestone-status-lines-unsearched.md`: another change to the shared `plans` skill from the same review. One pull request to the skills repository can carry both.
+- **Recommendation:** C. One field mapping and one prompt rule bring every dropped approach and its reason into the decision, so the user can bring it back.
+- **Action:** decide after merge, because C changes the shared skills, which the user merged in the `Firna-AI/skills` repository, and no recorded user decision covers the change.

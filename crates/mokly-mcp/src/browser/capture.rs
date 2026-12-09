@@ -31,25 +31,46 @@ pub trait BrowserCapture: Send + Sync {
 pub struct PictureRequest {
     /// The address of the document on serve.
     pub url: Url,
-    /// The viewport of the view, which sets the frame of a screen, a page and
-    /// a document.
-    pub viewport: Viewport,
+    /// The frame of the viewer that the document lays out in first.
+    pub frame: Frame,
     /// The colour scheme that the browser emulates.
     pub scheme: ColorScheme,
     /// How the picture takes its size.
     pub layout: Layout,
 }
 
+/// A frame of the viewer, which sets the size that a document lays out at.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Frame {
+    /// The mobile frame, 390 × 844.
+    Mobile,
+    /// The desktop frame, 1280 × 800.
+    Desktop,
+    /// The widest reading frame, 760 × 800, of a page or a document that the
+    /// call gives no viewport.
+    Reading,
+}
+
+impl From<Viewport> for Frame {
+    fn from(viewport: Viewport) -> Self {
+        match viewport {
+            Viewport::Mobile => Self::Mobile,
+            Viewport::Desktop => Self::Desktop,
+        }
+    }
+}
+
 /// How a picture takes its size.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Layout {
-    /// The frame of the viewport, or the content height with `full_page`.
+    /// The frame, or the content height with `full_page`.
     Frame {
         /// Take the content height, from the frame height to 4,000 pixels.
         full_page: bool,
     },
-    /// The content box of a component, laid out in the desktop frame.
-    ContentBox,
+    /// The frame of a component, as the viewer sizes it from the content box
+    /// that the document has in the desktop frame.
+    Component,
 }
 
 /// A PNG picture.

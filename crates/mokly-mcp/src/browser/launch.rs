@@ -28,12 +28,15 @@ const BROWSER_WRITES: RawFd = 4;
 const STDERR_TAIL: usize = 2048;
 
 /// The switches of Playwright's default headless Chromium that the picture
-/// needs, after the pipe and the profile folder.
+/// needs, after the pipe and the profile folder. `scriptEnabled=false` turns
+/// scripts off in each renderer process from its start, so a frame in another
+/// process, such as a frame from another site or a sandboxed frame, runs no
+/// script either.
 const SWITCHES: [&str; 17] = [
     "--no-sandbox",
     "--hide-scrollbars",
     "--mute-audio",
-    "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4",
+    "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4,scriptEnabled=false",
     "--force-color-profile=srgb",
     "--no-first-run",
     "--no-default-browser-check",

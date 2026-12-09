@@ -27,6 +27,8 @@
 - **Left out:** A transparent layer above the frames, because the first touch of a pinch already reaches the frame, and a layer that stays stops taps and scrolling in the frame.
 - **Wider fix:** None, because this is one missing input, not a class of defects.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/frame-probe-trusts-any-framing-origin.md`: a weak link. Its option C also needs probe bytes under the same 13,312-byte cap, so the first fix to land reduces the bytes left for A here.
+- **Related:**
+  - `plans/follow-ups/frame-probe-trusts-any-framing-origin.md`: a weak link. Its option C also needs probe bytes under the same 13,312-byte cap, so the first fix to land reduces the bytes left for A here.
+  - `plans/follow-ups/mcp-content-box-walk-copies-frame-probe.md`: a weak link. Its option D changes the probe source under the same 13,312-byte cap, so the first fix to land reduces the bytes left for the other.
 - **Recommendation:** A. The compact layout depends on the pinch, and the scroll delay touches only canvas frames on touch screens. Measure the scroll delay on an Android phone first.
 - **Action:** ask the user, because option A trades touch scrolling and probe bytes for the pinch, and no option is clearly best before a measurement.
