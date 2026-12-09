@@ -56,7 +56,7 @@ test("a route scheme sets the previews and never the stored appearance", async (
   assert.equal(world.stored(), "light");
 });
 
-test("a route scheme never replaces Auto before the reader chooses", async (t) => {
+test("under Auto, a system change sets the previews after a route scheme", async (t) => {
   const world = await environment(t, { systemDark: true });
   await world.start();
   await world.navigate("light");

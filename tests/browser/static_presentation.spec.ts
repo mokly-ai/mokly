@@ -15,7 +15,7 @@ test.beforeAll(async () => {
   host = await staticActivationFixture();
 });
 
-test("a copied catalogue ignores a scheme in the address and restores its saved appearance", async ({
+test("in a copied catalogue, an address scheme never sets the appearance, and a saved appearance is restored", async ({
   page,
 }) => {
   const requests = staticRequests(page);
