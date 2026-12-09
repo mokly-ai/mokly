@@ -174,7 +174,7 @@
       its **Action** said that no option was clearly best. Its
       **Recommendation** ranked C first. C changed a requirement by removing
       three required index fields, `controls`, `propSchema`, and `props`.
-      "Versions" at `docs/protocol/mokly-catalogue-serialization.md:143-145`
+      "Versions" at `docs/protocol/mokly-catalogue-serialization.md:157-159`
       gave such a removal a new number. C also
       changes the six files of `packages/viewer/src/shell` that read the
       fields: `control_values.ts`, `public_compared.ts`,

@@ -52,7 +52,7 @@
     `crates/mokly-server/src/changes.rs:208`. On 2026-11-22, when this item
     was added, each current detail also went through it. Since commit
     `412ab3ff5` of 2026-12-02, `EncodedDetails::encode` at
-    `crates/mokly-server/src/detail_encoding.rs:47-53` takes the revision
+    `crates/mokly-server/src/detail_encoding.rs:40-46` takes the revision
     range from the shared encoder. It builds the `RevisionFile` of a current
     family file from that range, with no search. A missing range returns
     `EncodeError::Slots`, not a panic.
@@ -174,7 +174,7 @@
   so it does not turn on `missing_docs`.
   - [rust-test-only-items.md](./rust-test-only-items.md): the same code. Its option A moves the test-only items out of the product files, among them `synchronize_releases` in `crates/mokly-sidecar/src/pool_releases.rs` and the test-only `impl Wake` in `crates/mokly-cli/src/serve_return.rs`, which hold the `unwrap` calls counted here. Its option B is a lint over product files, as option D here is. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
-  - [failed-stage-spans-report-ok.md](./failed-stage-spans-report-ok.md): the same code. The `EncodeError::Slots` return of `crates/mokly-server/src/detail_encoding.rs:47-53` is one failure that the Serve `detail.build` span reports as `ok`, which that item fixes. Neither item waits for the other.
+  - [failed-stage-spans-report-ok.md](./failed-stage-spans-report-ok.md): the same code. The `EncodeError::Slots` return of `crates/mokly-server/src/detail_encoding.rs:40-46` is one failure that the Serve `detail.build` span reports as `ok`, which that item fixes. Neither item waits for the other.
   - [rust-full-field-pattern-rule.md](./rust-full-field-pattern-rule.md): a weak link, the same shared `rust` skill. Its option B adds a rule for full-field patterns to the section "Architecture" of `rust/SKILL.md`, with an example under "Typing" of `rust/references/architecture.md`, and option A here changes the same skill. One skills pull request can carry both. Neither item waits for the other.
   - [unused-rust-dependency-check.md](./unused-rust-dependency-check.md): a weak link, the same lint table. Its option C adds `unused_crate_dependencies` to `[workspace.lints.rust]` at `Cargo.toml:81-83`, and it gives the same setting to each crate without `[lints] workspace = true`, among them the Mokly crates. One way of D here opts the Mokly crates into that table, so the change that lands second keeps the lint setting of the first. Neither item waits for the other.
   - [folder-records-one-resolved-path.md](./folder-records-one-resolved-path.md): a weak link, the same rule. The cost of its option A counts a branch for a lookup result that cannot be missing, because the `rust` skill forbids `unwrap` and `expect`. A here allows `expect` for an impossible state of same-version output, which can remove that branch. Neither item waits for the other.

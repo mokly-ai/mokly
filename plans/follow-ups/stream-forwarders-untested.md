@@ -82,7 +82,7 @@
   - Since 2026-12-06, every build streams the entry detail files, one JSON
     file for each catalogue entry, through the head generation, just before
     it writes the index (`crates/mokly-static/src/identity.rs:36` and
-    `crates/mokly-static/src/detail_files.rs:76`). In a build with Changes
+    `crates/mokly-static/src/detail_files.rs:77`). In a build with Changes
     that generation is the head `Session` without a view pass
     (`crates/mokly-cli/src/build_changes.rs:74`), which forwards at
     `session.rs:212`. In a build without Changes
@@ -239,7 +239,7 @@
     moves `comparison_details::project` onto a typed helper over the indexed
     tasks, whose forwards A here tests for that projection.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. Its work deletes the head capture, whose `CapturedGeneration` stream forward this item names.
-  - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md): a weak link, the same file. This item names the stream of `crates/mokly-static/src/detail_files.rs` that writes the detail files, and option A of that item keeps the size warning flag with each encode result that the stream hands to `Writes::file`. Neither item waits for the other.
+  - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md): a weak link, the same file. This item names the stream of `crates/mokly-static/src/detail_files.rs` that writes the detail files, and option A of that item keeps the stored size warning with each encode result that the stream hands to `Writes::file`. Neither item waits for the other.
 - **Recommendation:** A. It is the best option that needs no approval and
   no runtime change, and B, which removes the silent fallback, waits for the
   user's approval first.

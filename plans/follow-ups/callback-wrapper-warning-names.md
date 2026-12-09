@@ -125,10 +125,20 @@
 - **Wider fix:** C. A and B work only because the tree names differ from the
   token names in ASCII case alone. Only C also prevents the table form.
 - **Related:**
-  [reserved-navigation-names-in-authored-html.md](./reserved-navigation-names-in-authored-html.md)
-  waits for the user. Its option C removes the reserved-name form of
-  `html-ignore-attribute`. Until it is answered, C here keeps the reserved
-  navigation names out of callback warnings.
+  - [reserved-navigation-names-in-authored-html.md](./reserved-navigation-names-in-authored-html.md)
+    waits for the user. Its option C removes the reserved-name form of
+    `html-ignore-attribute`. Until it is answered, C here keeps the reserved
+    navigation names out of callback warnings.
+  - [warning-subject-type-picked-by-hand.md](./warning-subject-type-picked-by-hand.md):
+    a weak link, the same code. Its option D picks the subject type of each
+    warning about an entry with one constructor. It changes the
+    `html-ignore-attribute` warning of page callback documents at
+    `crates/mokly-html/src/javascript.rs:91-95`, and
+    `TemplateRole::warning_subject`, which gives the subject of the token
+    collector of authored bodies at
+    `crates/mokly-catalogue/src/templates.rs:56`. C here moves the callback
+    warnings to that collector. The change that lands second adapts. Neither
+    item waits for the other.
 - **Previous examples:** Commit `02eec937` made the checks and the tree read
   one token stream. No earlier warning-name case after SVG or MathML name
   adjustment was found.

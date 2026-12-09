@@ -80,6 +80,7 @@
     cause: the transport of the sidecar cannot carry a lone surrogate.
     Neither fix waits for the other.
   - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md): a weak link, the same file at other lines. Its option D changes the story hints at `crates/mokly-catalogue/src/provided_entries.rs:61-105`, beside the warnings at lines 48-59 here. Neither item waits for the other.
+  - [warning-subject-type-picked-by-hand.md](./warning-subject-type-picked-by-hand.md): the same warning. Its option D changes the subject of `storybook-parameter-ignored` at `crates/mokly-catalogue/src/provided_entries.rs:53`, and D here changes the path in its message, which the sidecar builds. The options do not conflict. Neither item waits for the other.
 - **Recommendation:** D. Each key keeps its own warning with a visible path,
   and only the sidecar changes. `json_quoted` then doubles the backslash of
   the sidecar's text, so the message shows `\\ud800`, while a control

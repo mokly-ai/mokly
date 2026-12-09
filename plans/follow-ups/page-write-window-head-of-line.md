@@ -6,7 +6,7 @@
   `calummoore/conductive-page-writes-at-full-cpu-998a`, option D of its second
   design call.
 - **Location:** `crates/mokly-static/src/assembly_views.rs:45`,
-  `crates/mokly-static/src/detail_files.rs:76`,
+  `crates/mokly-static/src/detail_files.rs:77`,
   `crates/mokly-graph/src/comparison_stream.rs:38-43` and `:54-66`,
   `crates/mokly-graph/src/workers.rs:207-210`,
   `docs/protocol/mokly-export.md:139-140`,
@@ -86,7 +86,7 @@
     `mokly publish` also streams the entry detail files, one JSON file for
     each family of a parent entry and its variants, through
     `comparison_stream::parallel` with the window of twice the worker count
-    (`crates/mokly-static/src/detail_files.rs:76`), and writes them in path
+    (`crates/mokly-static/src/detail_files.rs:77`), and writes them in path
     order. For Conductive pull request #709 at `fa86dd8b1`, a commit of
     Conductive, with one detail file for each entry (1,746 detail files,
     415 MB, the largest 12.2 MB), that stream took 2.53 s on a 4 vCPU
@@ -195,7 +195,7 @@
     Its option D keeps embed bytes with each view in the window of the view
     pass, and option D here puts a byte bound on the views that wait in that
     window.
-  - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md): a weak link, the same file. This item names the window of the detail file stream in `crates/mokly-static/src/detail_files.rs`, and option A of that item keeps the size warning flag with each encode result that the stream hands to `Writes::file`. Neither item waits for the other.
+  - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md): a weak link, the same file. This item names the window of the detail file stream in `crates/mokly-static/src/detail_files.rs`, and option A of that item keeps the stored size warning with each encode result that the stream hands to `Writes::file`. Neither item waits for the other.
   - [build-error-static-converted-by-hand.md](./build-error-static-converted-by-hand.md):
     a weak link, the same file. Its option D changes the calls at
     `crates/mokly-cli/src/build_changes.rs:63` and `:128`, near the lines that
