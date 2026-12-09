@@ -3,7 +3,7 @@
 - **Severity:** High. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m46-mokly-credit-holds-mjjo`, a problem inside the scope that the check of review finding 1907 found; number 1911 in the report of that branch.
-- **Location:** `crates/mkc-db/migrations/202612082140_agent_credit_holds/up.sql:3` (`organization_id ... REFERENCES organizations (id) ON DELETE CASCADE`); `crates/mkc-api/src/model_gateway/usage_sink.rs:97-107` (a record with no hold and no turn row charges nobody); `crates/mkc-api/src/platform/workspaces.rs:180-213` (the delete of a workspace); `docs/protocol/cloud/persistence-boundaries.md:110` ("Deleting the workspace deletes its holds."); `docs/protocol/cloud/agent-credit-holds.md:48-51` (the bound that the page states).
+- **Location:** `crates/mkc-db/migrations/202612082140_agent_credit_holds/up.sql:3` (`organization_id ... REFERENCES organizations (id) ON DELETE CASCADE`); `crates/mkc-api/src/model_gateway/usage_sink.rs:97-107` (a record with no hold and no turn row charges nobody); `crates/mkc-api/src/platform/workspaces.rs:180-213` (the delete of a workspace); `docs/protocol/cloud/persistence-boundaries.md:113` ("Deleting the workspace deletes its holds."); `docs/protocol/cloud/agent-credit-holds.md:48-51` (the bound that the page states).
 - **Reason:** No turn runs on Mokly credits yet, both stable overlays keep `moklyCredits.enabled` false, and the fix changes the hold table and the usage sink, which the last fix round of the branch that found it could not change with a review after it.
 
 - **Terms:**
@@ -30,7 +30,7 @@
   - **C.** Charge each answer at its start: the hold is the charge, and the end refunds the difference. A delete then removes nothing that is not paid. It changes the meter, the overage report and the pool view. Effort: Large.
 - **Left out:** Stop the running requests at a delete, because the provider bills a cut answer. Count the deleted workspace's holds by the payer only, with no charge of their answers, because the answers stay uncharged.
 - **Wider fix:** C. When a hold is a charge, no later change of the workspace can make an answer unpaid. A and B keep the hold and the charge apart.
-- **Previous examples:** `docs/protocol/cloud/persistence-boundaries.md:110-111`, which keeps the holds through a project delete, so that the charge of a late answer still finds its payer.
+- **Previous examples:** `docs/protocol/cloud/persistence-boundaries.md:113-114`, which keeps the holds through a project delete, so that the charge of a late answer still finds its payer.
 - **Related:**
   - `plans/follow-ups/running-holds-leave-their-credits.md`: the same class, credits that change or vanish under running holds; its D charges a held answer to the credits that its hold took, which needs the hold rows that A keeps.
   - `plans/follow-ups/first-key-names-no-blocking-items.md`: the runbook step that it adds names this item, and this item removes its name when it lands.
