@@ -24,5 +24,6 @@
 - **Related:**
   - `plans/follow-ups/installed-docs-link-unshipped-pages.md`: the same package boundary, and the links that cross it. On 2026-12-02 the user chose its option F, which rewrites those links in the package build that `npm run build` and `prepack` both run. Do the two items in one branch.
   - `plans/follow-ups/site-docs-states-wrong-reference-title-rule.md`: the same section. Its option C changes the title rule of "Published Protocol Documents" in `docs/protocol/mokly-guides.md`, at lines 143 to 144, and option A here changes line 130 of that section.
+  - `plans/follow-ups/guides-cannot-link-protocol-rules.md`: a weak link, the same package boundary. Its option D lets a guide link only a protocol page outside `docs/protocol/cloud/`, the boundary that A here states. Its options B, E and F change the table of the same section "Published Protocol Documents". Neither item waits for the other.
 - **Recommendation:** A. It makes the guides contract agree with the package contract.
 - **Action:** fix after merge, apply A, because the sentences are older than the branch that found them.

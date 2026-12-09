@@ -1,0 +1,91 @@
+# Guides cannot link the protocol rules they name
+
+- **Severity:** Low, because each guide line still states what the reader sees, and only the link to the full rule is missing. **Effort:** Medium, because D changes two protocol pages, the guide plugin of the site and three test files. **Confidence:** High, because a read of the guide link rule, both `allowedLink` functions and the link test on 2026-12-09 shows that no guide can link an unpublished protocol page with a checked link. **Harder later:** No, because the rule "Each fact lives in one place. Other docs link to it." of the `documentation` skill keeps new guides from adding copies, so a later fix has no more copies to replace.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the review of the pull request #815 of the branch `calummoore/smaller-json-milestone-14-size-warning-fqi6`, as the wider fix of its guide finding.
+- **Location:**
+  - `docs/guides/start/upgrade.md:523-528`: the size bullet of the section "Upgrade to index version 11 and entry detail version 5", which starts at line 471.
+  - `docs/protocol/mokly-guides.md:114-126`: the section "Guide Links". `:128-156`: the section "Published Protocol Documents", with its table at `:133-141`. `:160-161`: the version rule.
+  - `docs/protocol/cloud/site-docs.md:107-108`: the guide sentence of the section "Reference Section". `:91-99`: its table of published pages. `:101-105`: the rule for a change of that table.
+  - `docs/protocol/mokly-catalogue-serialization.md:113-138`: the section "Family File Size".
+  - `docs/protocol/mokly-build-warnings.md:17-77`: the section "Record", with the `detail-size` row at `:55` and the status line at `:3`.
+  - `apps/site/src/docs/guides.ts:23-43`: `guideDocument`, the Markdown plugin of the site for guides.
+  - `apps/site/src/docs/reference.ts:20`: `GITHUB_BLOB`. `:40-63`: `rewriteHref`.
+  - `apps/site/src/docs/reference-allowlist.ts:26-83`: `REFERENCE_DOCUMENTS`, the allowlist of published pages.
+  - `tests/guides_structure.test.ts:56-74`: `allowedLink`, with its cases at `:159-186`. `apps/site/tests/docs_package.test.ts:71-86`: the `allowedLink` of the site. `apps/site/tests/docs_guides.test.ts:13-47`: the test of the guide links of the site.
+  - `tests/markdown_links.test.ts:150`: the line that skips each absolute URL.
+  - `tests/helpers/site_routes.ts:5-16` and `apps/site/tests/helpers/published-protocols.ts:2-26`: the two test lists of published pages. `docs/mockups/src/screens/design/site/parts/docs_data.ts:90-101`: the Reference list of the docs mockup.
+- **Reason:** D and E each change content on `origin/main` that the user merged, and no work of the branch of the **Added** line waits for the answer.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Guide:** a Markdown page under `docs/guides` that the npm package `@mokly/mokly` ships and the site under `apps/site` renders at `/docs/{section}/{slug}/`.
+  - **Protocol page:** a Markdown page under `docs/protocol` that states requirements and the decisions in force.
+  - **Reference section:** the section of the site that publishes seven allowlisted protocol pages at `/docs/reference/{slug}/`.
+  - **Release tag:** the Git tag `v{version}` of a release of `@mokly/mokly`.
+  - **`detail-size` warning:** the build warning that `build`, `publish` and Serve give for a family file larger than 32 MiB. A family file is the detail file of one entry and its variants.
+- **Background:**
+  - The package ships `docs/guides` and `docs/protocol` without `docs/protocol/cloud/`, as `packages/mokly/package.json:30-32` and `docs/protocol/mokly-package.md:18` say. The site renders the guides of the workspace package.
+  - The section "Guide Links" of `docs/protocol/mokly-guides.md:114-126` allows four link forms: another guide, a published protocol page at `/docs/reference/{reference-slug}/`, `/docs/` or `/changelog/`, and an absolute HTTP or HTTPS URL. It says that a guide never links to "a repository file path, relative Markdown path, unversioned GitHub source, or another cloud-owned route".
+  - The section "Reference Section" of `docs/protocol/cloud/site-docs.md:107-108` says: "Guides keep their authored links unchanged; the Reference link rewriting below never runs on a guide." So `guideDocument` only checks that a `/docs/reference/` link names an allowlisted slug.
+  - Both tables, at `docs/protocol/mokly-guides.md:133-141` and `docs/protocol/cloud/site-docs.md:91-99`, list the seven published pages. `docs/protocol/cloud/site-docs.md:101-105` says that a change of the list updates both tables and the test expectations in the same change.
+  - In a published page, `rewriteHref` maps each relative link to the Reference route of a published page. It maps every other relative link to `GITHUB_BLOB`, `https://github.com/mokly-ai/mokly/blob/v{version}/{path}`. The version is that of the workspace `@mokly/mokly`, 0.27.0 on 2026-12-09.
+  - `tests/markdown_links.test.ts` checks the file and the anchor of each relative link in `docs/`, the guides included. Line 150 skips each absolute URL, so no test checks a GitHub link. Both `allowedLink` functions reject a relative link in a guide. `grep -rn github.com docs/guides` finds nothing, so no guide links GitHub today.
+  - The version rule at `docs/protocol/mokly-guides.md:160-161` says that every semantic version literal in `docs/guides/` equals the package version. `tests/guides_versions.test.ts:20-33` expects exactly three such literals.
+  - `main` squash-merges each pull request, so no commit of a branch enters the history of `main`.
+  - The finding of 2026-12-09: the size bullet repeated the subject rule of the `detail-size` warning with no link. The home of that rule is the section "Family File Size" of `docs/protocol/mokly-catalogue-serialization.md`. The `detail-size` row of `docs/protocol/mokly-build-warnings.md` links that section. The branch of the **Added** line applied option C and deleted the subject sentence. The bullet now ends with "give the `detail-size` warning when a family file is larger than 32 MiB."
+  - The section "The home of each kind of content" of the `documentation` skill says: "Each fact lives in one place. Other docs link to it."
+  - The count of warning codes in the guides comes from this command at the repository root, on 2026-12-09. It gives 13 lines in 6 guides, with 9 distinct codes, and none of the 13 lines holds a link:
+
+    ```sh
+    codes=$(sed -n '/^## Record/,/^## Producers/p' docs/protocol/mokly-build-warnings.md | grep -o '^| `[a-z-]*`' | tr -d '|` ' | sort -u | paste -sd'|')
+    grep -rnoE "\`($codes)\`" docs/guides
+    ```
+
+- **Problem:** The size bullet names the `detail-size` warning, but it cannot link the section "Family File Size" with a link that a test checks. A guide links a protocol page only at `/docs/reference/{slug}/`, and only seven pages are published. The guides name 9 warning codes 13 times in 6 pages, and no such line links its contract.
+- **Impact if no action:** A guide reader who needs the full rule of a step must search the repository. A writer who wants to give the rule copies it into the guide, and the copy can drift from its protocol page.
+- **Root question:** How does a guide send its reader to the protocol rule that a step names, with a link that a test checks?
+- **Options:**
+  - **B.** Publish `docs/protocol/mokly-catalogue-serialization.md` in the Reference section, and link the bullet to its section "Family File Size". Effort: Medium.
+    - It adds a row to both tables, an entry with a title and a description to `REFERENCE_DOCUMENTS`, a row to both test lists, and a title to the Reference list of the docs mockup.
+    - It changes the set of published pages that both tables fix, so it needs the user.
+    - Cost: it publishes a page of 205 lines on the catalogue file format to reach one section. The other 8 warning codes keep no link. Its status line links three follow-up items, which the site maps to GitHub at the release tag.
+  - **D.** Let a guide link a protocol page that the package ships by its relative path, such as `../../protocol/mokly-catalogue-serialization.md#family-file-size`. Effort: Medium.
+    - The site maps that link as `rewriteHref` maps the links of a published page: to its Reference route, or else to GitHub at the release tag. `guideDocument` in `apps/site/src/docs/guides.ts` applies the map. It rejects every other relative link, and a link into `docs/protocol/cloud/`, which the package does not ship.
+    - `allowedLink` at `tests/guides_structure.test.ts:56-74` and the `allowedLink` of `apps/site/tests/docs_package.test.ts:71-86` accept such a link. The test at `tests/guides_structure.test.ts:159-186` and the site test `apps/site/tests/docs_guides.test.ts` each get a case for an accepted link and a case for a rejected link.
+    - `tests/markdown_links.test.ts` then checks the file and the anchor, with no change.
+    - It changes two requirements on `origin/main`, so it needs the user. The first is the section "Guide Links" of `docs/protocol/mokly-guides.md`, which forbids a relative Markdown path. The second is the sentence at `docs/protocol/cloud/site-docs.md:107-108`, which says that the rewriting never runs on a guide.
+    - In the installed docs under `node_modules`, the relative link opens the shipped page. A site route does not open there.
+    - Cost: until the release, the link opens the page at the previous tag, as the links of the published pages do. On 2026-12-09 the tag `v0.27.0` holds the serialization page with no section "Family File Size", so the fragment finds no heading until the next release.
+    - It makes the checked relative link work in every guide, for every protocol page that the package ships.
+  - **E.** Publish `docs/protocol/mokly-build-warnings.md` in the Reference section, and link the bullet to its section "Record", `#record`. Effort: Medium.
+    - Its `detail-size` row links the section "Family File Size", which the site maps to GitHub at the release tag.
+    - Each warning code that the guides name then has one public page. Each of the 13 guide lines that name a code can link it.
+    - It changes both tables of published pages, the allowlist in `apps/site/src/docs/reference-allowlist.ts`, the two test lists and the Reference list of the docs mockup. It changes the set of published pages that both tables fix, so it needs the user.
+    - Cost: the status line of the page links three follow-up items, which the site maps to GitHub. The rule of each code stays one link away, on GitHub at the release tag. The title of the new page follows the rule that `plans/follow-ups/site-docs-states-wrong-reference-title-rule.md` decides.
+  - **F.** Publish every protocol page that the package ships in the Reference section, and link the bullet to the section "Family File Size" there. Effort: Large.
+    - On 2026-12-09, `ls docs/protocol/*.md | wc -l` gives 276 pages, and 89 of them have a status line.
+    - The allowlist, both tables, both test lists and the docs mockup then follow the files under `docs/protocol`, outside `docs/protocol/cloud/`. The rule that the allowlist is fixed changes, so it needs the user.
+    - Cost: the Reference section lists 276 pages in place of 7, and each page must pass the checks of a published page. The 89 status lines link plan files, which the site maps to GitHub.
+- **Left out:**
+  - **A.** Link the section "Family File Size" at an immutable Git commit. `main` squash-merges each pull request, so no commit of the branch of the **Added** line enters the history of `main`. Line 150 of `tests/markdown_links.test.ts` skips every absolute URL, so no test checks the link. No guide links GitHub today.
+  - **C.** Remove the copy from the guide. The branch of the **Added** line applied it. It does not give the reader a link.
+  - A copy of the rule or the message in the guide. It is a second home for one fact, against the rule "Each fact lives in one place" of the `documentation` skill.
+  - Change nothing more after C. It fails the goal, because no guide line that names a warning code then reaches its rule.
+  - A GitHub URL at a release tag. It breaks the version rule at `docs/protocol/mokly-guides.md:160-161`, which `tests/guides_versions.test.ts:20-33` checks.
+- **Wider fix:** D. It makes the checked relative link work in every guide, for every protocol page that the package ships, so a guide never needs a copy of a rule.
+- **Previous examples:**
+  - The subject sentence of the `detail-size` warning in the size bullet of `docs/guides/start/upgrade.md`. It copied the subject rule of the section "Family File Size" with no link, and the branch of the **Added** line deleted it on 2026-12-09.
+  - `plans/follow-ups/connect-members-guide.md`: the guide of `connect` needs facts of two unpublished protocol pages, and that item lists a restatement of each fact as one way.
+- **Related:** Neither item of each link waits for the other.
+  - `plans/follow-ups/connect-members-guide.md`: the same question for another guide. Its **Background** gives three ways to bring the facts of `docs/protocol/mokly-connect.md` and `docs/protocol/mokly-connect-output.md` into the guide: a restatement, a change of the published list, or a GitHub link at a release tag. D here gives a fourth way, a checked relative link. Both items name the two `allowedLink` functions.
+  - `plans/follow-ups/installed-docs-link-unshipped-pages.md`: the same link map. On 2026-12-02 the user chose its option F, which rewrites, in the package build, each relative link to a file that the package does not ship to the address of `GITHUB_BLOB`. D here allows a guide link only to a page that the package ships, so F leaves it relative.
+  - `plans/follow-ups/site-docs-states-wrong-reference-title-rule.md`: the same section "Reference Section" of `docs/protocol/cloud/site-docs.md`. D here changes the guide sentence at lines 107-108, and that item changes the title sentence. E and B here add a published page, whose title follows the rule that that item decides.
+  - `plans/follow-ups/guides-contract-says-all-protocol-pages-ship.md`: a weak link, the same package boundary. D here allows a guide link only to a page outside `docs/protocol/cloud/`, the boundary that that item states in `docs/protocol/mokly-guides.md`. E, B and F here change the table of the same section "Published Protocol Documents".
+  - `plans/follow-ups/warning-subject-type-picked-by-hand.md`: the same page. Its option D adds the subject rule to the section "Record" of `docs/protocol/mokly-build-warnings.md`, which E here publishes and links. Under E, a guide reader then reaches that rule on the site.
+  - `plans/follow-ups/upgrade-guide-passes-300-lines.md`: the same file. Each option here adds a link to the size bullet, in the index 11 section that its option B keeps on `docs/guides/start/upgrade.md` at other lines. The change that lands second re-anchors the pointer of the other.
+  - `plans/follow-ups/oversized-family-loses-size-warning.md`: a weak link, the same sentence. Its option C changes the size bullet, to which each option here adds a link. The change that lands second keeps both edits.
+  - `plans/follow-ups/follow-up-text-errors-2026-12-08.md`: the same function. Its entry from the review of #815 proposes that `allowedLink` at `tests/guides_structure.test.ts:56-74` reject an unversioned GitHub source link. D here changes the same function to accept a relative link to a protocol page. The change that lands second adapts.
+- **Recommendation:** D. One checked relative link then works for every protocol page in every guide, on the site and in the installed docs, and the Reference section keeps the pages that the user fixed.
+- **Action:** decide after merge, because D changes two requirements on `origin/main` that the user merged, and E changes the set of published Reference pages.
