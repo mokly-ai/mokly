@@ -5,7 +5,6 @@ import {
   MetadataChips,
   MetadataCode,
 } from "../../../../../../packages/ui/src/metadata-row/metadata-row.js";
-import { NoPropsPanel } from "../../components/controls/parts/limits.js";
 import { PREVIOUS_PATHS } from "../../parts/entry_paths.js";
 import { MetaRow } from "../../parts/metadata_row.js";
 import { SUBJECTS, type ScreenSubject } from "../../parts/subjects.js";
@@ -16,14 +15,11 @@ import type { PendingDetails } from "../loading/parts/details.js";
 import { CANVAS_PAGES } from "./destinations.js";
 import { CANVAS_ENTRIES } from "./entries.js";
 import {
-  InspectFold,
   InspectFrames,
   InspectHead,
   InspectRationale,
-  InspectSelection,
   WrappingPath,
 } from "./inspect.js";
-import { NoComponents, ScreenUsage } from "./inspect_folds.js";
 import { InspectVariants } from "./inspect_variants.js";
 
 /**
@@ -91,10 +87,10 @@ export function SubjectRows({
 }
 
 /**
- * Inspect for Profile: unmodified, light only, and rendering no registered
+ * Browse for Profile: unmodified, light only, and rendering no registered
  * component, so Highlight components is unavailable.
  */
-export function ProfileInspect() {
+export function ProfileBrowse() {
   const subject = SUBJECTS.profile;
   return (
     <>
@@ -124,26 +120,16 @@ export function ProfileInspect() {
           unavailable: "empty",
         }}
       />
-      <InspectSelection />
-      <InspectFold name="props" title="Props">
-        <NoPropsPanel />
-      </InspectFold>
-      <InspectFold name="usage" title="Usage">
-        <ScreenUsage />
-      </InspectFold>
-      <InspectFold count={0} name="components" title="Components">
-        <NoComponents />
-      </InspectFold>
     </>
   );
 }
 
 /**
- * Inspect for the Payment terms document, which moved under Account: its
- * head alone. Until the route's details arrive, the description's place
- * holds their state.
+ * Browse for the Payment terms document, which moved under Account: a
+ * document's Browse holds its head alone. Until the route's details arrive,
+ * the description's place holds their state.
  */
-export function PaymentTermsInspect({
+export function PaymentTermsBrowse({
   details,
 }: {
   /** The route's details while they load or failed; they arrived by default. */

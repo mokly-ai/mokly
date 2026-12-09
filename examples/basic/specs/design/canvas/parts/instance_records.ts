@@ -53,6 +53,7 @@ export const WELCOME_INSTANCES: InstanceRecords<WelcomeInstanceId> = {
     padding: ACTION_PADDING,
     source: ACTION.source,
     page: CANVAS_PAGES.selection,
+    loadingPage: CANVAS_PAGES.layersLoadingSelected,
     componentPage: CANVAS_PAGES.componentSet,
   },
   toolbar: {
@@ -70,20 +71,12 @@ export const WELCOME_INSTANCES: InstanceRecords<WelcomeInstanceId> = {
   primary: toolbarAction(
     "primary",
     { x: 33, y: 256.875 },
-    {
-      frame: MOBILE_LIGHT,
-      page: CANVAS_PAGES.selectionPrimary,
-      parent: "toolbar",
-    },
+    { frame: MOBILE_LIGHT, page: CANVAS_PAGES.selectionPrimary },
   ),
   secondary: toolbarAction(
     "secondary",
     { x: 33, y: 288.875 },
-    {
-      frame: MOBILE_LIGHT,
-      page: CANVAS_PAGES.selectionSecondary,
-      parent: "toolbar",
-    },
+    { frame: MOBILE_LIGHT, page: CANVAS_PAGES.selectionSecondary },
   ),
 };
 
@@ -122,22 +115,18 @@ export const DETAILS_INSTANCES: InstanceRecords<DetailsInstanceId> = {
   primary: toolbarAction(
     "primary",
     { x: 33, y: 234 },
-    { frame: MOBILE_LIGHT, page: CANVAS_PAGES.addedPrimary, parent: "toolbar" },
+    { frame: MOBILE_LIGHT, page: CANVAS_PAGES.addedPrimary },
   ),
   secondary: toolbarAction(
     "secondary",
     { x: 33, y: 266 },
-    {
-      frame: MOBILE_LIGHT,
-      page: CANVAS_PAGES.addedSecondary,
-      parent: "toolbar",
-    },
+    { frame: MOBILE_LIGHT, page: CANVAS_PAGES.addedSecondary },
   ),
 };
 
 /**
  * The Toolbar's frame of its own example in Light, the first frame of its
- * set, where its nested components select its Actions.
+ * set, where its Layers tree selects its Actions.
  */
 const TOOLBAR_FRAME: SelectionFrame = {
   id: `${CANVAS_ENTRIES.toolbar.slug}-light`,
@@ -170,7 +159,7 @@ function ownToolbarAction(id: ToolbarInstanceId, page: CanvasDestination) {
 
 /**
  * The Toolbar's two Actions on its Toolbar · Light frame, side by side, as
- * its nested components list them.
+ * its Layers tree lists them.
  */
 export const TOOLBAR_INSTANCES: InstanceRecords<ToolbarInstanceId> = {
   primary: ownToolbarAction("primary", CANVAS_PAGES.componentSetPrimary),

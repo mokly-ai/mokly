@@ -20,6 +20,7 @@ test("a generation that resolved elsewhere is not reused", async () => {
     await renewPreview(
       loaded,
       {
+        ...same.win,
         fetch: async (input, init) => {
           assert.equal(init?.credentials, "omit");
           assert.equal(init?.headers, undefined);

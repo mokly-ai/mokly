@@ -4,6 +4,10 @@ import {
   disclosureStorageKey,
   parseDisclosureMap,
 } from "../shell/disclosure_storage.js";
+import {
+  INSPECT_SPLIT_STORAGE_KEY,
+  storedInspectShare,
+} from "../shell/store_inspect_split.js";
 import type { ShellInitialState } from "../shell/store_state.js";
 
 const WIDTH_KEY = "mokly:navigation-width:v1";
@@ -17,8 +21,8 @@ export interface PreferenceWindow {
 }
 
 /**
- * Read the stored disclosure map and navigation width. A blocked or invalid
- * store is a missing preference, never a failure.
+ * Read the stored disclosure map, navigation width, and Inspect's split. A
+ * blocked or invalid store is a missing preference, never a failure.
  */
 export function readStandalonePreferences(
   win: PreferenceWindow,
@@ -37,9 +41,11 @@ export function readStandalonePreferences(
     Math.min(MAXIMUM_WIDTH, Math.floor(win.innerWidth / 2)),
   );
   const stored = Number(read(WIDTH_KEY) ?? Number.NaN);
+  const inspectShare = storedInspectShare(read(INSPECT_SPLIT_STORAGE_KEY));
   return {
     colorScheme,
     disclosures,
+    ...(inspectShare === undefined ? {} : { inspectShare }),
     navigationMaximum: maximum,
     ...(Number.isFinite(stored)
       ? {

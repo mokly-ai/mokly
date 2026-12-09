@@ -7,9 +7,9 @@ import { CONTROLS_COPY } from "../../../components/controls/parts/copy.js";
 import type { CanvasDestination } from "../../parts/destinations.js";
 
 /**
- * The route's details while the stage, Inspect's head, Props, and Usage wait
- * for them: they load, or a load failed, and Try again opens the artboard
- * that shows them loading again.
+ * The route's details while the stage, Browse's head, and Inspect's Props
+ * and Usage wait for them: they load, or a load failed, and Try again opens
+ * the artboard that shows them loading again.
  */
 export type PendingDetails =
   { status: "loading" } | { status: "failed"; retry: CanvasDestination };
@@ -20,7 +20,7 @@ export function retryHref(details: PendingDetails): string | undefined {
 }
 
 /**
- * The settled copy of the line that stands in Inspect's head where the
+ * The settled copy of the line that stands in Browse's head where the
  * description shows once the route's details arrive.
  */
 const DESCRIPTION_COPY = {

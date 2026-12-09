@@ -132,6 +132,7 @@ export function hostClick(
     ? changesActivation(catalogue, context, state.selection, requested)
     : requested;
   event.preventDefault();
+  elements?.pressRoute(anchor, route);
   if (route.view.kind === "missing") {
     environment.events().onError?.({
       code: "selection",

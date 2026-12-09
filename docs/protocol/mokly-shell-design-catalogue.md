@@ -10,7 +10,8 @@ navigation, the entry paths and the details agree across screens:
   row, `Overview`, above `Screens` (Welcome and Details),
   `Example tour`, and the `Getting started` page. `Account` holds
   `Billing & Payments`, titled by its folder record because its slug is
-  `billing`, with the Invoice screen and the Payment terms document.
+  `billing`, with the Invoice screen and the Payment terms document. Invoice
+  is an HTML screen.
 - `Account` also holds the `Profile` folder after `Billing & Payments`,
   because both are folder rows sorted by title. Its first row is `Profile`, a
   screen at `account/profile` that is the folder's own page because its module
@@ -20,7 +21,7 @@ navigation, the entry paths and the details agree across screens:
 - Components lists the same `Example` folder above its `Components` library,
   so a folder holding both kinds appears in each section with only that
   section's children.
-- Inspect's Path row and the path chips show paths such as
+- The Path row of the Browse tab and the path chips show paths such as
   `example/screens/welcome`. A component's details add the shown entry's
   path, a document's details name its Markdown source, and a moved entry's
   details add a `Moved from` row with its previous path. A removed entry's
@@ -49,6 +50,7 @@ their own:
 | Action               | The Action's render changed the corners and the padding of its button                                                                    | 4: the Action and its three saved variants                     | `design/canvas/components/compare`, `usage`, `affected` and their variants, except `direct`        |
 | Direct change        | The Action branch's change, and Welcome changed the label of its own Action from `Continue` to `View details`                            | 5: Welcome, the Action and its saved variants                  | `design/canvas/components/affected/direct`                                                         |
 | Removal              | The Action's saved variant Compact was removed, and so was Farewell, a screen that rendered the Action                                   | 2: Farewell and Compact                                        | `design/canvas/components/removed` and its variants                                                |
+| Storybook stories    | The catalogue also holds the Menu stories file, its Expanded story could not render, and the branch adds its Disabled story              | 2: Expanded and Disabled                                       | `design/canvas/stories/failed`, `design/canvas/stories/storybook`, and their variants              |
 | Handbook removal     | Example's `Handbook` folder was removed with its four pages                                                                              | 4: Getting started, Field guide, Printing tips and Style notes | `design/canvas/outcomes/removed-document` and its variants, except `light-only`                    |
 | Variant removal      | Welcome's saved variant `Save failed` was removed                                                                                        | 1: Save failed                                                 | `design/canvas/outcomes/removed-variant` and its variant                                           |
 | Light-only removal   | Payment terms was removed after the catalogue enabled Dark, so its previous version has a light render only                              | 1: Payment terms                                               | `design/canvas/outcomes/removed-document/light-only`                                               |
@@ -77,15 +79,22 @@ The Canvas states of the canonical branch depict these entries:
 
 - Welcome, which the branch changed, stands on the overview as four frames,
   with its Changes tab and the five compare modes. It is also the subject of
-  the selection, the tag search and the entry loading states.
+  the selection, the element selection, the Layers states, the Browse states
+  of a link, a highlight and a kept selection, the tag search and the entry
+  loading states.
 - Details, which the branch added, depicts an added entry, whose Changes tab
   offers Current alone. It is also the subject of screen inspection.
 - Profile, which the branch did not modify and which renders in Light only,
-  depicts an entry with the Inspect tab alone and the Light frames alone.
+  depicts an entry without Changes: its panel has the Browse tab and Inspect,
+  and its canvas shows the Light frames alone.
 - Payment terms, which moved unchanged, opens as one reading frame, and its
   right panel also has Changes.
+- The `Getting started` page opens as one reading frame. A page has no
+  Inspect tab, and the branch did not modify this page, so it has no Changes
+  tab. Its panel shows the Browse tab alone.
 - Invoice, which moved with edits, compares in Overlay on its Light frames
-  with the version at its previous path.
+  with the version at its previous path. It is an HTML screen without
+  components, so an element selected on it shows its own template line.
 - The Action and the Toolbar, two unmodified components, open as their variant
   sets, and the Props states edit and show the Action's saved variants.
 - The Example tour, a use case whose steps are Welcome and Details, opens as
@@ -93,9 +102,9 @@ The Canvas states of the canonical branch depict these entries:
   the stepper, Compared and the comparison details, with one
   `Changed step:` line for each changed step, and no compare mode.
 - The five removed screens open their previous versions: Farewell on its
-  Changes tab and on Inspect, the Survey as a long screen, Invite while its
-  previous version loads, Archive after the request failed, and Timeline,
-  which has no mobile view, on Inspect.
+  Changes tab and on the Browse tab, the Survey as a long screen, Invite while
+  its previous version loads, Archive after the request failed, and Timeline,
+  which has no mobile view, on the Browse tab.
 
 ## Transitions
 
@@ -108,18 +117,25 @@ itself:
   `design/canvas/outcomes/added`, Profile `design/canvas/inspect/unchanged`,
   Payment terms `design/canvas/stage/document`, the Action
   `design/canvas/stage/component-set`, the Toolbar
-  `design/canvas/stage/component-set/toolbar` and the Example tour
-  `design/canvas/flows/tour`. The other rows, such as the README's `Overview`
-  and `Getting started`, are pictures.
+  `design/canvas/stage/component-set/toolbar`, the Example tour
+  `design/canvas/flows/tour` and the `Getting started` page
+  `design/canvas/browse/page`. The other rows, such as the README's
+  `Overview`, are pictures.
+- From All on Inspect, Welcome opens `design/canvas/layers/default`, Details
+  `design/canvas/outcomes/added/inspect`, the Action
+  `design/canvas/stage/component-set/inspect` and the Toolbar
+  `design/canvas/stage/component-set/toolbar-inspect`. The
+  [navigation controls](./mokly-design-links-navigation.md#navigation-controls)
+  give the tab that each catalogue row keeps.
 - In Changes, `Example tour` opens `design/canvas/flows/tour/changes`, or
-  `design/canvas/flows/tour` from an artboard on the Inspect tab.
+  `design/canvas/flows/tour` from an artboard on the Browse tab or on Inspect.
   `Invoice · Moved` opens `design/canvas/outcomes/moved`, or
-  `design/canvas/outcomes/moved/inspect` from an artboard on the Inspect tab,
-  and `Payment terms · Moved` opens `design/canvas/stage/document`.
+  `design/canvas/outcomes/moved/inspect` from an artboard on the Browse tab or
+  on Inspect, and `Payment terms · Moved` opens `design/canvas/stage/document`.
   `Farewell · Removed` opens `design/canvas/outcomes/removed`, or
-  `design/canvas/outcomes/removed/inspect` from an artboard on the Inspect
-  tab. The rows of Survey, Invite, Archive and Timeline open the `long`,
-  `loading`, `unavailable` and `no-view` states of
+  `design/canvas/outcomes/removed/inspect` from an artboard on the Browse tab
+  or on Inspect. The rows of Survey, Invite, Archive and Timeline open the
+  `long`, `loading`, `unavailable` and `no-view` states of
   `design/canvas/outcomes/removed`.
 - The moved Invoice's Related docs row opens `design/canvas/stage/document`.
   The stepper's Previous change and Next change open the Changes artboards of
@@ -133,13 +149,17 @@ itself:
   removed screen's artboard opens `design/canvas/stage/home`, because the
   removed entry is not in All.
 - Welcome's Changes tab opens `design/canvas/changes/current`, each compare
-  mode opens the Welcome artboard of that mode, and the Inspect tab there
-  returns to the overview. Details' tabs move between
-  `design/canvas/outcomes/added` and `design/canvas/outcomes/added/changes`,
-  and Farewell's between `design/canvas/outcomes/removed` and
-  `design/canvas/outcomes/removed/inspect`. The Changes tab of each Inspect
+  mode opens the Welcome artboard of that mode, and the Browse tab there
+  returns to the overview. Welcome's Inspect tab opens
+  `design/canvas/layers/default`, whose Browse tab returns to the overview.
+  Details' tabs move between `design/canvas/outcomes/added`,
+  `design/canvas/outcomes/added/inspect` and
+  `design/canvas/outcomes/added/changes`, so Details' Inspect tab opens
+  `design/canvas/outcomes/added/inspect`. Farewell's tabs move between
+  `design/canvas/outcomes/removed` and
+  `design/canvas/outcomes/removed/inspect`. The Changes tab of each Browse
   state of the Example tour opens `design/canvas/flows/tour/changes`, whose
-  Inspect tab returns to `design/canvas/flows/tour`.
+  Browse tab returns to `design/canvas/flows/tour`.
 - In the use case, a step's title opens the artboard of its screen: Welcome
   opens `design/canvas/overview` and Details `design/canvas/outcomes/added`.
   On its Changes tab, the title in a `Changed step:` line opens that screen's
@@ -147,10 +167,17 @@ itself:
   `design/canvas/outcomes/added/changes`. The `Used by` chips of Welcome and
   Details open `design/canvas/flows/tour`.
 - Zoom in on the overview opens `design/canvas/stage/zoomed`, whose Fit
-  returns to the overview. Every other Fit opens its own fitted artboard.
-- An instance in a component tree, a highlight label and a variant in Inspect
-  open the artboard that shows that selection. A sheet's close opens the
-  artboard that shows the sheet closed.
+  returns to the overview. Every other Fit follows the Fit rows of the
+  [navigation controls](./mokly-design-links-navigation.md#navigation-controls).
+- A Layers row, a highlight label and the owner chip open the artboard that
+  shows their component or element selected, and a variant in the Browse tab
+  opens the artboard that shows it chosen. Each is a picture where no such
+  artboard exists. The
+  [navigation controls](./mokly-design-links-navigation.md#navigation-controls)
+  give three exceptions: a Layers row of
+  `design/canvas/layers/default/highlight`, the Action · details row while
+  element details load, and the highlight labels of the Example tour. A
+  sheet's close opens the artboard that shows the sheet closed.
 - Payment terms has no Changes artboard, so its Changes tab is a picture.
 - On a branch of its own, a row or a control opens an artboard of that branch,
   and every other row or control is a picture.

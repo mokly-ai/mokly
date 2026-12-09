@@ -151,7 +151,7 @@ types are the shapes.
 
 `path` is a nonempty repository-relative POSIX path to the invocation site,
 not the component definition. `line` and `column` are positive safe integers,
-both 1-based. No absolute path, drive prefix, URL, backslash, NUL, empty or
+both 1-based. No absolute path, drive prefix, URL, backslash, colon, NUL, empty or
 dot segment, or `..` escape is permitted. A location is confined to `repoRoot`
 and serialized as the normalized relative path only; an escaping location
 fails validation, and an unavailable location is omitted, never guessed from

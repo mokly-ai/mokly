@@ -34,7 +34,7 @@
   (`crates/mokly-graph/src/workers.rs:239-264`) runs `par_iter` on its own
   pool and repeats the same index and skip for stylesheet roots. Its
   cancellation check comes from `CancellableWorkers::stylesheets`
-  (`crates/mokly-cli/src/cancelled_work.rs:198-210`), which wraps each job.
+  (`crates/mokly-cli/src/cancelled_work.rs:203-215`), which wraps each job.
 - **Problem:** A caller can get the stop wrong in ways that its tests miss.
   Replacing `fetch_min` with a plain `store` lets a later failure overwrite an
   earlier one, so a path between them still runs. Since 2026-12-02 the
@@ -97,9 +97,6 @@
 - **Previous examples:** `plans/follow-ups/comparison-error-order-one-schedule.md`,
   a finish order that hides a change to error priority.
 - **Related:**
-  - `plans/follow-ups/stream-forwarders-untested.md`: a weak link. Its option
-    A tests the indexed task forwards that `comparison_details::project` uses,
-    and option C here moves that projection onto the helper.
   - `plans/follow-ups/ordered-results-helper.md`: the same kind of typed
     helper, for the ordered stream. Design both together.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: its option C
@@ -119,7 +116,9 @@
     B removes the serial default bodies of the same schedulers, `stylesheets`
     included. It also changes the `Serial` double of
     `crates/mokly-graph/src/_tests_/stylesheet_workers_tests.rs`, which the
-    stylesheet failure test uses.
+    stylesheet failure test uses. Its option A tests the indexed task
+    forwards that `comparison_details::project` uses, and option C here
+    moves that projection onto the helper, a weak link.
   - `plans/follow-ups/threaded-test-waits-without-exit.md`: the projection
     overlap test that C moves is a recorded case of that class.
   - `plans/follow-ups/indexed-overlap-test-hangs-serially.md`: the overlap test

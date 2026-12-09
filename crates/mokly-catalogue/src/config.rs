@@ -1,7 +1,7 @@
 //! Upward config lookup and confined source-tree path resolution.
 
 use std::collections::BTreeMap;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Component, Path, PathBuf, is_separator};
 use std::sync::Arc;
 
 use mokly_source_interface::tree::{FileKind, Node, SourceTree};
@@ -196,12 +196,15 @@ pub fn normalize(path: &Path) -> PathBuf {
     result
 }
 
-/// Convert an internal source-tree path to repository-relative POSIX spelling.
+/// Spell a source-tree path with '/' separators, relative to the repository when possible.
+/// Keep repeated separators and dot segments in the remaining path.
 pub fn relative(path: &Path, repository: &Path) -> String {
     path.strip_prefix(repository)
         .unwrap_or(path)
         .to_string_lossy()
-        .replace('\\', "/")
+        .split(is_separator)
+        .collect::<Vec<_>>()
+        .join("/")
 }
 
 #[cfg(test)]

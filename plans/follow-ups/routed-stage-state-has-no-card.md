@@ -6,7 +6,7 @@
 - **Location:**
   - The product: `packages/viewer/src/shell/stage_delivery.tsx:33-37` (`StageDelivery`), `packages/ui/src/preview-state/preview-state.tsx:13-43` (`StageLoading` and `StageFailure`), and `packages/ui/src/shell-layout/shell-layout.css:108-113` (the rule that places a bare `.mbk-empty` state on the canvas).
   - The product's card: `packages/viewer/src/shell/canvas_removed_section.tsx:67-69` (`RemovedHolding`), `packages/ui/src/canvas-state/canvas-state.tsx:12-32` (`CanvasState`), `packages/ui/src/empty-state/empty-state.tsx:190-208` (`OnCanvas`, the card of `HomeState` and `MissingRouteState`) and `packages/ui/src/empty-state/empty-state.css:53-80`.
-  - The mockups: `examples/basic/specs/design/canvas/loading/parts/stage_state.tsx:59-84` (`StageState`, which puts the state in the `cv-home` card), `examples/basic/design-canvas-inspect.css:256-265` (the `cv-home` card) and `examples/basic/design-canvas-loading.css:6-21`.
+  - The mockups: `examples/basic/specs/design/canvas/loading/parts/stage_state.tsx:59-84` (`StageState`, which puts the state in the `cv-home` card), `examples/basic/design-canvas-inspect.css:257-266` (the `cv-home` card) and `examples/basic/design-canvas-loading.css:6-21`.
   - The protocol pages: `docs/protocol/mokly-shell-canvas-inventory-states.md:49-58`, `docs/protocol/mokly-shell-canvas-stage.md:20-34` and `:67-68`, and `docs/protocol/mokly-removed-previews.md:66-67`.
 - **Reason:** No protocol page says whether the state stands in a card, so the choice between the mockups and the product waits for the user.
 

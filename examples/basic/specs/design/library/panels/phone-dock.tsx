@@ -10,7 +10,7 @@ const propSchema = {
   type: "object",
   additionalProperties: false,
   properties: {
-    tab: { enum: ["inspect", "changes"] },
+    tab: { enum: ["browse", "inspect", "changes"] },
     zoom: { type: "integer", minimum: 1, maximum: 800 },
     catalogueDestination: destination,
     tabDestination: destination,
@@ -21,11 +21,18 @@ export type PhoneDockProps = LibraryProps<typeof propSchema>;
 
 /** Own props hold only the keys that every saved variant sets. */
 const base = { catalogueDestination: CANVAS_PAGES.catalogue } as const;
+const browse = {
+  ...base,
+  tab: "browse",
+  zoom: 72,
+  fitDestination: CANVAS_PAGES.overview,
+} as const;
+/** The dock of a selection, whose tab opens the Inspect sheet. */
 const inspect = {
   ...base,
   tab: "inspect",
   zoom: 72,
-  fitDestination: CANVAS_PAGES.overview,
+  tabDestination: CANVAS_PAGES.sections,
 } as const;
 
 export const phoneDock = defineComponent({
@@ -46,6 +53,7 @@ export const phoneDock = defineComponent({
   },
   render: PhoneDockView,
   variants: [
+    { slug: "browse", title: "Browse", props: browse },
     { slug: "inspect", title: "Inspect", props: inspect },
     {
       slug: "home",

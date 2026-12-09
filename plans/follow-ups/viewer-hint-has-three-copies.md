@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-544-f-terminal-message-npqp`, found by the implementer of the fix round of its review. The three copies are on `origin/main` too.
-- **Location:** The hint of `Code::ViewerUnavailable` at `crates/mokly-cli/src/codes.rs:127`, the message of `BuildError::Viewer` at `crates/mokly-cli/src/build_output.rs:174`, and the module-error sentence at `crates/mokly-cli/src/static_errors.rs:39-40`. The near copy `VIEWER_UNAVAILABLE` at `crates/mokly-cli/src/build.rs:33-34`, printed through the `#[error]` of `BuildError::Viewer` at `:93` and through `crates/mokly-cli/src/recovery_output.rs:88`. The rule at `docs/protocol/mokly-terminal-errors.md:158-159`.
+- **Location:** The hint of `Code::ViewerUnavailable` at `crates/mokly-cli/src/codes.rs:127`, the message of `BuildError::Viewer` at `crates/mokly-cli/src/build_output.rs:174`, and the module-error sentence at `crates/mokly-cli/src/static_errors.rs:39-40`. The near copy `VIEWER_UNAVAILABLE` at `crates/mokly-cli/src/build.rs:33-34`, printed through the `#[error]` of `BuildError::Viewer` at `:93` and through `crates/mokly-cli/src/recovery_output.rs:88`. The rule at `docs/protocol/mokly-terminal-errors.md:160-161`.
 - **Reason:** The copies are older than the branch that found them, and that branch only moved each copy into a fixed part of a terminal message.
 
 - **Terms:**
@@ -15,7 +15,7 @@
   - `static_errors.rs` adds the same sentence after the text of a module error of the static output.
   - A fourth, near copy has no "and retry": the constant `VIEWER_UNAVAILABLE`, "Build or reinstall the matching @mokly/viewer package.", at `build.rs:33-34`. It is the `Display` text of `BuildError::Viewer` at `build.rs:93`, and the recovery message of `BuildError::Viewer` at `recovery_output.rs:88`. Before #790 (`3a7df65c5`, 2026-12-09) it was a literal in the `#[error]` of `BuildError::Viewer` on `origin/main`.
 - **Problem:** The three copies are equal only by hand. No test ties them together. If one copy changes, rich mode no longer strips the hint from the `BuildError::Viewer` message, and the sentence prints twice: once as a detail line and once as the hint.
-- **Impact if no action:** A later edit of one copy gives a rich error that repeats its recovery sentence. The rule "A rich detail and hint never repeat the same sentence" of `docs/protocol/mokly-terminal-errors.md:125-126` then breaks.
+- **Impact if no action:** A later edit of one copy gives a rich error that repeats its recovery sentence. The rule "A rich detail and hint never repeat the same sentence" of `docs/protocol/mokly-terminal-errors.md:127-128` then breaks.
 - **Root question:** How does the viewer recovery sentence keep one source in the CLI?
 - **Options:**
   - **A.** Read the hint from `Code::ViewerUnavailable.presentation()` in `build_output.rs` and `static_errors.rs`, so the hint of `codes.rs` is the one source. Keep every output byte. Cost: the two sites read the third field of the tuple that `presentation()` returns, which is less clear than a named constant, and `static_errors.rs` then reads the code table. Effort: Small.

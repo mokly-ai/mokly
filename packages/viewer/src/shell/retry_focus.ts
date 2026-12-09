@@ -3,6 +3,9 @@
  * pressed, so focus moves to the status that replaces it, and then to the
  * content that replaces the status. Focus moves only while the reader has
  * not moved it: a step that finds focus on another element does nothing.
+ * An element of the content that takes no focus yet, such as a preview frame
+ * whose page Inspect holds, keeps the step when it comes first, and takes
+ * focus once it can.
  */
 
 import {
@@ -15,14 +18,19 @@ import {
   type RefObject,
 } from "react";
 
-/** Where one recovery is: none, waiting for its status, or for its content. */
-type Step = "content" | "status" | undefined;
+/**
+ * Where one recovery is: none, waiting for its status, or for its content.
+ * The content's step waits for the element that claimed it, if one did.
+ */
+type Step = "content" | "status" | { claimed: HTMLElement } | undefined;
 
 /**
  * The focus of one Try again. `retry` wraps the action of the button,
  * `status` receives the status that replaces the button, and `content`
  * receives the content that replaces the status. When several elements of
- * the content attach, the first one takes focus.
+ * the content attach, the first one takes focus. `claim` receives an element
+ * of the content that takes no focus yet: when it comes first, the step
+ * waits until `content` receives that element.
  */
 export class RetryFocus {
   #step: Step;
@@ -58,10 +66,34 @@ export class RetryFocus {
 
   /** Attach an element of the content that replaces the status. */
   readonly content: RefCallback<HTMLElement> = (element) => {
-    if (!element || this.#step === undefined || this.#status) return;
+    if (!element || !this.#waitsFor(element)) return;
     this.#step = undefined;
     if (focusIsFree(element)) element.focus();
   };
+
+  /**
+   * Attach an element of the content that takes no focus yet, such as a
+   * preview frame whose page Inspect holds. When it comes first, it claims
+   * the step, so the other elements of the content take no focus.
+   */
+  claim(element: HTMLElement): void {
+    if (this.#waitsFor(element)) this.#step = { claimed: element };
+  }
+
+  /**
+   * Whether the step waits for `element`: the status has left, and no other
+   * element claimed the step. A claimed element that left the page, such as
+   * a frame's element that a new element replaced, keeps no claim.
+   */
+  #waitsFor(element: HTMLElement): boolean {
+    const step = this.#step;
+    if (step === undefined || this.#status) return false;
+    return (
+      typeof step === "string" ||
+      step.claimed === element ||
+      !step.claimed.isConnected
+    );
+  }
 }
 
 /**
@@ -85,13 +117,20 @@ export function useRetryFocus(): RetryFocus {
  */
 export const RetryContent = createContext<RetryFocus | undefined>(undefined);
 
-/** Offer an element of the content to the recovery above, after each commit. */
+/**
+ * Offer an element of the content to the recovery above, after each commit.
+ * While `held`, the element takes no focus yet, so it claims the step.
+ */
 export function useRetryContent(
   ref: RefObject<HTMLElement | null> | undefined,
+  held = false,
 ): void {
   const recovery = useContext(RetryContent);
   useLayoutEffect(() => {
-    if (recovery && ref?.current) recovery.content(ref.current);
+    const element = ref?.current;
+    if (!recovery || !element) return;
+    if (held) recovery.claim(element);
+    else recovery.content(element);
   });
 }
 

@@ -3,7 +3,7 @@ import { defineScreen } from "@mokly/mokly";
 import { artboards, type ArtboardViewport } from "../../parts/artboards.js";
 import { CANVAS_PAGES } from "../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
-import { WelcomeInspect } from "../parts/inspect_welcome.js";
+import { WelcomeBrowse } from "../parts/inspect_welcome.js";
 import { canvasDesignMetadata } from "../parts/metadata.js";
 import { CanvasShell } from "../parts/shell.js";
 import { FITS, welcomeFrames, welcomeHighlighted } from "../parts/sketches.js";
@@ -23,11 +23,11 @@ const LIGHT_HIGHLIGHTED = {
 } as const;
 
 /**
- * Welcome with the Frames filter's Dark turned off, so the stage refits
- * around the two Light frames at 42%, and Highlight components on, so the
- * shipped mask outlines the registered instances on each frame. Below 60%,
- * the frames draw no labels. On a phone, the one frame shows the highlight
- * with its labels, and the frame picker lists the shown frames.
+ * Welcome on Browse with the Frames filter's Dark turned off, so the stage
+ * refits around the two Light frames at 42%, and Highlight components on,
+ * so the shipped mask outlines the registered instances on each frame.
+ * Below 60%, the frames draw no labels. On a phone, the one frame shows the
+ * highlight with its labels, and the frame picker lists the shown frames.
  */
 function Frames({ viewport }: { viewport: ArtboardViewport }) {
   const entry = CANVAS_ENTRIES.welcome;
@@ -38,7 +38,8 @@ function Frames({ viewport }: { viewport: ArtboardViewport }) {
       compactZoom={FITS.phone}
       design={CANVAS_PAGES.frames}
       entry={entry}
-      panel={<WelcomeInspect frames={LIGHT_HIGHLIGHTED} initial="frames" />}
+      panel={<WelcomeBrowse frames={LIGHT_HIGHLIGHTED} initial="frames" />}
+      tab="browse"
       viewport={viewport}
       zoom={FITS.welcomeLight}
     >
@@ -63,6 +64,6 @@ export const canvasFramesScreen = defineScreen({
   }),
   slug: "frames",
   rationale:
-    "The Frames filter replaces the viewport dropdown: a reader keeps the frames they compare on the canvas, and the switch that highlights the components sits beside them.",
+    "The Frames filter replaces the viewport dropdown: a reader keeps the frames they compare on the canvas, and the switch that highlights the components sits beside them in Browse.",
   title: "Frames filter",
 });

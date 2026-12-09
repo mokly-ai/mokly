@@ -1,0 +1,36 @@
+# The Browse head keeps the Inspect names
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`, review round 5, area v3: a problem outside the scope of the review.
+- **Location:**
+  - `packages/ui/src/inspect-panel/inspect-head.tsx:12`, `InspectHead`, with its classes `mbk-inspect-*` and its marks `data-inspect-section` and `data-inspect-variant`.
+  - `packages/viewer/src/shell/inspect_head.tsx`, `packages/viewer/src/shell/target_panel.tsx`, and `packages/viewer/src/shell/workspace_panel.tsx`, which render it.
+  - `tests/browser/inspect_head.ts:14-25`, the spec helpers `inspectHead`, `inspectTitle`, and `inspectStatus`, and `tests/browser/comparison_ui.ts:109`, `inspectVariant`. 14 other files under `tests/browser` use the first three.
+- **Reason:** The names predate the branch that renamed the tab, the review put them outside its area, and a rename of the package part reaches a published `@mokly/ui` export, its stylesheet, the design mockups, and many browser specs.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Browse tab:** the first tab of the right panel. It shows the entry's head, its rationale, and its variants, and the page takes input there. The element inspection branch renamed it from the old Inspect tab and added a new Inspect tab that selects.
+  - **Entry head:** the section at the top of the Browse tab that names the entry: its title, the kind tag of a component, its change status, its description, and its Details rows.
+- **Background:**
+  - Before the element inspection branch merged, the right panel on `main` had an Inspect tab whose body was the entry head, the rationale, and the variants. `InspectHead` and the spec helpers took their names from that tab. The element inspection branch renamed that tab to Browse, under Cal's decision of 2026-12-03 that the first tab is labelled Browse, and added a new Inspect tab with the Selection section and the Layers tree. `docs/protocol/mokly-component-inspector-design.md` states the tabs.
+  - The Browse tab still renders the head with `InspectHead` of `@mokly/ui/inspect-panel`. Its markup carries the classes `mbk-inspect-section`, `mbk-inspect-head`, and `mbk-inspect-title`, and the marks `data-inspect-section="details"`, `"rationale"`, and `"variants"`, and `data-inspect-variant`.
+  - The browser specs read the head through `inspectHead`, `inspectTitle`, `inspectStatus`, and `inspectVariant`, which follow the same names.
+- **Problem:** The head of the Browse tab carries the name of the other tab in its component, its classes, its marks, and its test helpers. A reader of the code or of a spec takes the Browse head for a part of the Inspect tab.
+- **Impact if no action:** Each later change of the two tabs can put Browse code under an Inspect name, or test the wrong tab, as review round 1 of the Browse and Inspect milestone found with specs whose titles named one tab and whose steps opened the other.
+- **Root question:** How does the code name the parts of the Browse tab, so that no reader takes them for the Inspect tab?
+- **Options:**
+  - **A.** Change nothing, and say in the header of `inspect-head.tsx` that the Browse tab renders it. Effort: Small.
+  - **B.** Rename the spec helpers only, such as `browseHead`, `browseTitle`, `browseStatus`, and `browseVariant`, and keep the package names. The specs then name the tab that they test. Effort: Small.
+  - **C.** Rename the package part and its marks: `InspectHead` to a Browse or entry name, the classes `mbk-inspect-*` of the head, and the marks `data-inspect-*`, with the spec helpers, the design mockups that import the part, and the guides that name it. It renames a published export of `@mokly/ui`, so it is a break of the package and needs a line in the upgrade guide and the release record. Effort: Medium.
+- **Left out:** A second head component for the Browse tab beside `InspectHead`, because two parts would draw the same head and drift.
+- **Wider fix:** C. One name for each part of each tab then holds in the package, the viewer, and the tests.
+- **Previous examples:** Review round 1 of the Browse and Inspect milestone of the element inspection work, on the branch `calummoore/element-inspection-browse-and-inspect-62jf`, found Changes specs whose titles named Inspect and whose steps opened only the Browse tab. `plans/follow-ups/canvas-tab-rules-lack-a-class-test.md` records them.
+- **Related:**
+  - `plans/follow-ups/move-rules-miss-comments-and-pictures.md`: the same class, names that a move of a part leaves behind. Its rule would have made the move of the head to the Browse tab search these names. Neither answer depends on the other.
+  - `plans/follow-ups/canvas-tab-rules-lack-a-class-test.md`: the same tabs. Neither answer depends on the other.
+  - `plans/follow-ups/inspect-long-words-overflow.md` and `plans/follow-ups/canvas-component-heads-details-rows.md`: the same head and its classes, such as `.mbk-inspect-title`, which C renames. The later change rebases on the earlier one. Neither answer depends on the other.
+- **Recommendation:** B. It gives the specs the name of the tab that they test, at no cost to hosts. C best protects the codebase, but it renames a published export of `@mokly/ui`.
+- **Action:** fix after merge, apply B, because the names predate the tab rename and the review put them outside its area, and a rename of test helpers in 14 spec files needs its own runs.

@@ -23,7 +23,7 @@ import {
 
 const WELCOME = "/view/example/screens/welcome/";
 
-/** A toggle of the Frames filter in Inspect. */
+/** A toggle of the Frames filter. */
 function toggle(scope: Page | Locator, name: "desktop" | "mobile"): Locator {
   return scope
     .getByRole("group", { name: "Frames" })

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 
 import { catalogueNavSections } from "../src/shell/nav_model.js";
 import { shellContext } from "../src/shell/projection.js";
@@ -14,8 +14,11 @@ import {
   shellCatalogue,
 } from "./disclosure_evidence_fixture.js";
 
-/** A standalone store over the public fixture, from a state on `route`. */
-function harness(route: string) {
+/**
+ * A store over the public fixture, from a state on `route`: a standalone
+ * shell's, or an embedded one's.
+ */
+function harness(route: string, embedded = false) {
   const model = baseModel();
   const catalogue = shellCatalogue(model);
   let state = initialState(model, route);
@@ -23,7 +26,7 @@ function harness(route: string) {
   const store = shellStore({
     catalogue,
     context: shellContext(catalogue.publicModel, state.selection),
-    embedded: false,
+    embedded,
     interactive: true,
     navigation: {
       navigateFrame() {},
@@ -85,7 +88,8 @@ test("a navigation closes the catalogue's sheet and keeps the panel's sheet whil
   assert.deepEqual(install(open("panel"), "/"), [undefined, false]);
 });
 
-test("the chosen catalogue width persists until a reset forgets it", (context) => {
+/** An origin store for the test, which it removes after the test. */
+function originStore(context: TestContext): Map<string, string> {
   const saved = new Map<string, string>();
   const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
   Object.defineProperty(globalThis, "localStorage", {
@@ -100,6 +104,11 @@ test("the chosen catalogue width persists until a reset forgets it", (context) =
     if (previous) Object.defineProperty(globalThis, "localStorage", previous);
     else Reflect.deleteProperty(globalThis, "localStorage");
   });
+  return saved;
+}
+
+test("the chosen catalogue width persists until a reset forgets it", (context) => {
+  const saved = originStore(context);
   const { state, store } = harness("/");
   assert.equal(state().navigationWidth, undefined);
   store.setNavigationWidth(300);
@@ -109,4 +118,24 @@ test("the chosen catalogue width persists until a reset forgets it", (context) =
   store.resetNavigationWidth();
   assert.equal(state().navigationWidth, undefined);
   assert.equal(saved.has("mokly:navigation-width:v1"), false);
+});
+
+test("a standalone shell keeps Inspect's chosen split for its origin until a double click forgets it, and an embedded shell keeps it in its state only", (context) => {
+  const saved = originStore(context);
+  const standalone = harness("/view/product/browse/home");
+  assert.equal(standalone.state().inspectShare, undefined);
+  standalone.store.setInspectShare(0.62513);
+  standalone.store.persistInspectShare(0.62513);
+  assert.equal(standalone.state().inspectShare, 0.625);
+  assert.equal(saved.get("mokly:inspect-split:v1"), "0.625");
+  standalone.store.resetInspectShare();
+  assert.equal(standalone.state().inspectShare, undefined);
+  assert.equal(saved.has("mokly:inspect-split:v1"), false);
+
+  const embedded = harness("/view/product/browse/home", true);
+  embedded.store.setInspectShare(0.3);
+  embedded.store.persistInspectShare(0.3);
+  assert.equal(embedded.state().inspectShare, 0.3);
+  // The standalone part above left the origin store empty.
+  assert.deepEqual([...saved.entries()], []);
 });

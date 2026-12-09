@@ -18,7 +18,7 @@
     `docs/protocol/mokly-export.md:37-40`,
     `docs/protocol/mokly-package.md:91-92`, and
     `docs/protocol/cloud/mockup-links-and-flows.md:18-19`.
-  - The design library: `examples/basic/specs/design/library/README.md:353-354`.
+  - The design library: `examples/basic/specs/design/library/README.md:236-237`.
 - **Reason:** The Rust rebuild merged with these summaries stale, and the fix
   reaches guides, protocol pages, and the CLI help, so it needs a separate docs
   branch.
@@ -53,7 +53,7 @@
       `docs/protocol/mokly-export.md`, at lines 37-40.
     - `docs/protocol/mokly-package.md:91-92`, and
       `docs/protocol/mokly-terminal-help.md:86` and `:122`.
-    - `examples/basic/specs/design/library/README.md:353-354`.
+    - `examples/basic/specs/design/library/README.md:236-237`.
     - `docs/protocol/cloud/mockup-links-and-flows.md:18-19`: "Every build,
       validation and publish that this repository runs uses `--strict`, so
       both errors and warnings must be fixed in source." A

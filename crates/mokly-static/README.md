@@ -10,8 +10,8 @@ by publish. It reads documents from `mokly-graph` and comparison results from
 
 ## Responsibilities
 
-- Write every shell route, current family detail file, document, and reached
-  resource.
+- Write every shell route, current family detail file, document, element map,
+  and reached resource.
 - Write the before generation, removed records, and preview metadata.
 - Insert bounded frame probe metadata into current document heads.
 - Validate package module requests against the exact browser inventory.
@@ -41,6 +41,9 @@ each family file and gives its content id. A family file above 32 MiB sends a
 stops assembly with `Error::FamilyTooLarge`, which names the family.
 `StageWriter` checks and writes each file into the private stage as
 assembly produces it. It retains the file path, size, and SHA-256 digest.
+The [element maps](../../docs/protocol/mokly-element-map-routes.md) of current
+views pass through the same writer. Their recorded digests enter the deployment
+identity and ownership inventory that publish reads.
 Assembly verifies each public file against its first captured digest as it
 copies the file. An admission failure returns the typed `Error` that names
 the rejected path.
@@ -193,8 +196,11 @@ exercise retained recovery bytes through debug-only fault adapters.
 - [`src/assembly.rs`](./src/assembly.rs) defines `Assembler` and
   `CatalogueAssembler`, which assemble each document and reached resource
   into the private stage.
-- [`src/assembly_views.rs`](./src/assembly_views.rs) writes head documents and
-  copies their usage into their details. It also runs the stream for head-only builds.
+- [`src/assembly_views.rs`](./src/assembly_views.rs) runs the ordered stream
+  of a head-only build and copies the usage of its documents into their
+  details. Its `write_current_view` writes the outputs of one current view,
+  the document with its frame probe and the element map when the view has
+  one, for both build flows: the head-only build and the view pass.
 - [`src/assembly_pass.rs`](./src/assembly_pass.rs) provides `ViewOutput` for
   writing both documents in each comparison slot and `PassChanges` for
   closing the stage.

@@ -89,6 +89,7 @@ fn usage(route: &str) -> CatalogueUsage {
 
 fn artifact(route: &str) -> Arc<Artifact> {
     Arc::new(Artifact {
+        elements: None,
         bytes: vec![],
         document: Some(Composed {
             tree: parse::html(DeliveredHtml::document(&format!("<h1>{route}</h1>"))),

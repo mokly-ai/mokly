@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 
 import { optional, useDesignInstance } from "../../library/composition.js";
 import { floatingPanel } from "../../library/panels/floating-panel.js";
@@ -8,17 +8,32 @@ import { useDesignNavigation } from "../../parts/design_navigation.js";
 import type { CanvasDestination } from "./destinations.js";
 import type { CanvasEntry } from "./entries.js";
 
-/** A tab of the right panel. */
-export type PanelTab = "inspect" | "changes";
+/**
+ * A tab of the right panel, which also sets what a click on a frame does:
+ * Browse acts on the page, Inspect selects, and Changes compares.
+ */
+export type PanelTab = "browse" | "inspect" | "changes";
+
+/** Whether the right panel draws as the phone's bottom sheet. */
+const PanelSheet = createContext(false);
 
 /**
- * The right panel's tabs: Inspect always, and Changes on an entry that the
- * branch changed, added, removed, or moved, and on an affected entry, which
- * stays unmodified and outside the Changes filter but has an eligible
- * comparison, because a changed component renders in it. The selected tab
- * opens this artboard. The other tab opens the artboard that the navigation
- * state names for it, and stays a picture while no Canvas artboard shows
- * that tab.
+ * Whether the panel that holds a part is the phone's bottom sheet, whose
+ * Inspect has no separator, because the sheet's grabber takes a drag.
+ */
+export function usePanelSheet(): boolean {
+  return useContext(PanelSheet);
+}
+
+/**
+ * The right panel's tabs, in their order: Browse always; Inspect on an entry
+ * that a reader can inspect, a screen or a component; and Changes on an
+ * entry that the branch changed, added, removed, or moved, and on an
+ * affected entry, which stays unmodified and outside the Changes filter but
+ * has an eligible comparison, because a changed component renders in it. The
+ * selected tab opens this artboard. Another tab opens the artboard that the
+ * navigation state names for it, and stays a picture while no Canvas
+ * artboard shows that tab.
  */
 function PanelTabs({
   design,
@@ -37,10 +52,19 @@ function PanelTabs({
       moklyInstance={useDesignInstance("panel-tabs")}
       tabs={[
         {
-          id: "inspect",
-          label: "Inspect",
-          ...destination("inspect", transitions.inspectTab),
+          id: "browse",
+          label: "Browse",
+          ...destination("browse", transitions.browseTab),
         },
+        ...(entry.inspectable
+          ? [
+              {
+                id: "inspect" as const,
+                label: "Inspect",
+                ...destination("inspect", transitions.inspectTab),
+              },
+            ]
+          : []),
         ...(entry.changed
           ? [
               {
@@ -58,7 +82,8 @@ function PanelTabs({
 
 /**
  * The floating right panel: the tab strip in its head, and the selected
- * tab's body. In the compact form it is the panel sheet, with the same tabs.
+ * tab's body, which Inspect splits between the Layers tree and the details.
+ * In the compact form it is the panel sheet, with the same tabs.
  */
 export function RightPanel({
   children,
@@ -84,7 +109,9 @@ export function RightPanel({
       {...optional("closeDestination", sheet ? close : undefined)}
       head={<PanelTabs design={design} entry={entry} selected={selected} />}
     >
-      <div className="cv-ins">{children}</div>
+      <div className="cv-ins" data-cv-tab={selected}>
+        <PanelSheet.Provider value={sheet}>{children}</PanelSheet.Provider>
+      </div>
     </floatingPanel.Component>
   );
 }

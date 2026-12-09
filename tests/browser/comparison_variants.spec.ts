@@ -11,7 +11,7 @@ import {
 } from "./comparison_ui.js";
 import { inspectHead, inspectTitle } from "./inspect_head.js";
 
-/** Whether a row of Inspect's Variants list carries the changed dot. */
+/** Whether a row of the Variants list carries the changed dot. */
 async function marked(page: Page, path: string): Promise<boolean> {
   return (
     (await inspectVariant(page, path)
@@ -20,7 +20,7 @@ async function marked(page: Page, path: string): Promise<boolean> {
   );
 }
 
-test("Changes shows a changed variant's parent with its mark, lists no variants, and Inspect marks them", async ({
+test("Changes shows a changed variant's parent with its mark, lists no variants, and the Variants list marks them", async ({
   page,
 }) => {
   await page.goto(`/view/${comparisonPaths.unchanged}/`);
@@ -53,7 +53,7 @@ test("Changes shows a changed variant's parent with its mark, lists no variants,
   expect(await marked(page, comparisonPaths.removedVariant)).toBe(false);
 });
 
-test("Changes opens an unmodified parent itself, and Inspect marks its changed variant", async ({
+test("Changes opens an unmodified parent itself, and the Variants list marks its changed variant", async ({
   page,
 }) => {
   await page.goto(`/view/${comparisonPaths.unchanged}/`);
@@ -105,7 +105,7 @@ test("the changed mark draws one trailing dot the reader can hear", async ({
   expect(await changedText(page, comparisonPaths.unchanged)).toBe("none");
 });
 
-test("a removed variant of a surviving parent opens from Inspect's Variants list", async ({
+test("a removed variant of a surviving parent opens from the Variants list", async ({
   page,
 }) => {
   await page.goto(`/view/${comparisonPaths.component}/`);
@@ -119,7 +119,7 @@ test("a removed variant of a surviving parent opens from Inspect's Variants list
   await expect(page).toHaveURL(
     new RegExp(`/view/${comparisonPaths.removedVariant}/`),
   );
-  // Inspect's head names the surviving parent.
+  // The entry's head names the surviving parent.
   await expect(inspectTitle(page)).toHaveText("Card");
   await expect(page.locator("[data-workspace-status]")).toHaveText("Removed");
   // The surviving parent keeps its own status, so the stage names the variant.
@@ -129,7 +129,7 @@ test("a removed variant of a surviving parent opens from Inspect's Variants list
       exact: true,
     }),
   ).toBeVisible();
-  // Inspect's head links back to the surviving parent in its Variant of row.
+  // The entry's head links back to the surviving parent in its Variant of row.
   await expect(
     inspectHead(page).getByRole("link", { name: "Card", exact: true }),
   ).toHaveAttribute("href", `/view/${comparisonPaths.component}/`);

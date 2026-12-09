@@ -109,6 +109,11 @@
     that reads the generated types that `@mokly/model` exports at the same
     release tags. The branch that lands second keeps one list of audited
     packages for both checks. Neither item waits for the other.
+  - `plans/follow-ups/breaking-changes-recorded-only-at-branch-end.md`:
+    the same detection area. Its option B, a declaration report of the public
+    entries of every package of the shared root release, also reports a changed
+    type of an existing export, and it can build on the package list of C here.
+    Neither answer depends on the other.
 - **Recommendation:** C. It covers both packages now and each later package of
   the shared root release, so the gap cannot recur.
 - **Action:** decide after merge, because C extends the public-export ratchet to

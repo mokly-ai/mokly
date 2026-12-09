@@ -43,8 +43,8 @@ test("MockLink navigation reveals the destination and preserves shell state", as
   await chooseScheme(page, "dark");
   const mobile = page.locator(canvasFrame("mobile", "dark"));
   await expect(mobile).toHaveAttribute("data-mokly-frame-state", "ready");
-  const inspect = page.getByRole("tab", { name: "Inspect", exact: true });
-  await expect(inspect).toHaveAttribute("aria-selected", "true");
+  const browse = page.getByRole("tab", { name: "Browse", exact: true });
+  await expect(browse).toHaveAttribute("aria-selected", "true");
   const other = page.locator('details[data-nav-folder="folder:other"]');
   await other.evaluate((element: HTMLDetailsElement) => {
     element.open = true;
@@ -81,7 +81,7 @@ test("MockLink navigation reveals the destination and preserves shell state", as
     .all()) {
     await expect(ancestor).toHaveAttribute("open", "");
   }
-  await expect(inspect).toHaveAttribute("aria-selected", "true");
+  await expect(browse).toHaveAttribute("aria-selected", "true");
   // The Frames filter keeps the Mobile column alone on the canvas.
   await expect(page.locator(canvasFrame("desktop", "dark"))).toBeHidden();
   await expect(mobile).toBeVisible();

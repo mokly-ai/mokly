@@ -56,8 +56,8 @@ const SCHEME_TOGGLES: readonly FrameToggle[] = [
 ];
 
 /**
- * The Frames filter of Inspect: a toggle for each viewport and each scheme,
- * and the Highlight components switch. A static artboard runs no script, so
+ * The Frames filter: a toggle for each viewport and each scheme, and the
+ * Highlight components switch. A static artboard runs no script, so
  * each toggle and the switch are native checkboxes that start in the shown
  * state; the Canvas stylesheet reads them to hide frames and to reveal the
  * shipped highlight in place. The switch starts in the state that the shell

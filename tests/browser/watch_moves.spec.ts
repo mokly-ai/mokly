@@ -56,7 +56,7 @@ test("watched path moves keep the missing old URL until the new row is selected"
   await moved.click();
   await expect(page).toHaveURL(/\/view\/fixture\/archive\/moved\/$/u);
   await expect(page.locator("#mb-main h2")).toHaveText("Moved home");
-  // Inspect's Path row names the moved screen's folders.
+  // The Path row names the moved screen's folders.
   const path = page.locator("[data-inspect-path]");
   await expect(path.locator("code")).toHaveText("fixture/archive/moved");
   await expect(

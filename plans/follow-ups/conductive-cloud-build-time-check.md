@@ -154,7 +154,7 @@
   - `plans/follow-ups/runner-base-install-not-measured.md` and
     `plans/follow-ups/production-ingest-timing-not-reviewed.md`: the same kind
     of measurement on a real repository build.
-  - The deleted `plans/follow-ups/index-room-under-file-ceiling.md` had named
+  - The deleted item `index-room-under-file-ceiling.md` had named
     a risk to step 3: the conductive index was near the file limit. Index 11
     moves the large fields to one detail file for each family, so that item
     closed. Each family file must still fit the 64 MiB file limit, so a newer
@@ -165,8 +165,9 @@
     for the first `@mokly/mokly` release that writes catalogue index 11.
     Only the frame proof after the cutover shares that wait. Desktop 0.5.0
     introduced wire version 5 and reads index 10.
-  - `plans/follow-ups/stream-forwarders-untested.md`: a weaker link, the same
-    measurement. A dropped forwarder turns off the parallel output reads that
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`, which
+    holds the merged item `stream-forwarders-untested.md`: a weaker link, the
+    same measurement. A dropped forwarder turns off the parallel output reads that
     the `output.stage` span of step 2 measures. On conductive, assembly took
     93 to 110 s with parallel reads and 185 to 193 s with serial reads. So a
     slow `output.stage` in step 2 can come from that defect.

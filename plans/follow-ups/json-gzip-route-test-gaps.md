@@ -147,6 +147,9 @@
   - [serve-scoped-tracing-context.md](./serve-scoped-tracing-context.md): a
     weak link, the same function. Its options wrap the thread hop of the
     gzip encode inside `Gzip::get`. Neither item waits for the other.
+  - `plans/follow-ups/serve-request-owned-json-path-open-to-every-route.md`,
+    the same rule: it narrows the request-owned encoding helpers so that no
+    current JSON route can skip the publication gzip cache.
 - **Recommendation:** C. It tests each part of the user's gzip condition at
   the route, through one seam that stays valid when the once-guard or its
   detached job changes. B is the smaller choice when only the two gaps get a

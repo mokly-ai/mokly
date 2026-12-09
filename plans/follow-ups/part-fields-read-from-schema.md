@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from round 1 of the review of the branch `calummoore/mokly-config-parts-jx9q`, the wider fix of finding 18 that the final call split off.
-- **Location:** `crates/mokly-catalogue/src/config_parts.rs:18-19`, the constant `PART_FIELDS`, and `:68-81`, the function `shape` that reads it. `packages/mokly/config.schema.json:7-17`, the `dependentSchemas.parts.properties` rule. `crates/mokly-catalogue/src/config_validation.rs:19`, where `CONFIG_SCHEMA` embeds the schema with `include_str!`. `crates/mokly-catalogue/Cargo.toml:22`, the `serde_json` dependency without `preserve_order`. `crates/mokly-model/Cargo.toml:18`, which turns `preserve_order` on for the workspace build. `docs/protocol/mokly-configuration-parts.md:196-205`, the rule and its message order.
+- **Location:** `crates/mokly-catalogue/src/config_parts.rs:18-19`, the constant `PART_FIELDS`, and `:68-81`, the function `shape` that reads it. `packages/mokly/config.schema.json:7-17`, the `dependentSchemas.parts.properties` rule. `crates/mokly-catalogue/src/config_validation.rs:19`, where `CONFIG_SCHEMA` embeds the schema with `include_str!`. `crates/mokly-catalogue/Cargo.toml:23`, the `serde_json` dependency without `preserve_order`. `crates/mokly-model/Cargo.toml:18`, which turns `preserve_order` on for the workspace build. `docs/protocol/mokly-configuration-parts.md:196-205`, the rule and its message order.
 - **Reason:** The fix changes how the shape check reads the schema, and the configuration parts change is correct without it once its tests cover all five fields.
 
 - **Source:** Review.

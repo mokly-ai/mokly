@@ -1,5 +1,7 @@
 # Comparison Tree Model
 
+Status: A Review-ignore region that holds the first content of a `pre` or a `listing` still drops a leading line feed, until [the pre line feed item](../../plans/follow-ups/ignore-region-drops-pre-line-feed.md) keeps it. The end comment of a Review-ignore region still adds a wrapper around a nested `noscript`, until [the private comments item](../../plans/follow-ups/private-comments-force-noscript-replacement.md) writes the fallback without it.
+
 The [comparison contract](./mokly-comparison.md) uses the following tree model.
 
 A deeply nested rendered tree never aborts comparison. Canonical equality,
@@ -50,7 +52,43 @@ through repair, even though plaintext consumes the trailing root boundary.
 The parsed element must confirm the predicted HTML plaintext start. If it
 does not, composition escapes all text so authored text stays inert. That
 output keeps its end tags and region markers.
+
 Inside HTML `noscript`, raw text escapes every case-insensitive `</noscript` to `&lt;/noscript`, preserving case but changing authored characters to prevent browser markup activation.
+The served bytes inside an HTML `noscript` also hold no end tag of an inner
+element named `noscript`, in the HTML, SVG, or MathML namespace. A browser
+that runs scripts ends the outer element at the first `</noscript` end tag,
+and a browser without scripts parses the content as elements. Serialization
+omits the inner end tag when an end tag of an enclosing element closes the
+inner element, with no other node or marker between them, so the parse keeps
+the authored tree. Otherwise an empty SVG or MathML element named `noscript`
+closes in its start tag. Any other inner element keeps its name, its
+attributes, and its children inside a wrapper of its namespace: an HTML
+`applet`, an SVG `g`, or a MathML `mrow`. The wrapper adds one parent to the
+parsed tree. The end tag of a wrapper closes the inner element and no authored
+element outside the wrapper. No authored end tag targets a wrapper. An authored
+end tag closes the same element it closes without the wrapper. If that element
+encloses the wrapper, the wrapper closes with it. The ownership rule above
+still applies to parser repair of the composed content. For example, an HTML
+start tag can end foreign content. Child combinators and position
+pseudo-classes see that parent.
+Browsers with and without scripts then end the outer `noscript` at the same
+point, and parse the same elements outside it.
+
+Usage and comparison read the parsed tree with its wrappers. No private mark of
+a wrapper reaches the served bytes. A generated wrapper produces no
+`html-foster-parented`. Content that the parser moves still produces it, also
+inside a wrapper.
+
+Decision: one serialization rule, not a flattened tree, which changes the
+selectors that match the `noscript` content and does not cover SVG and MathML
+elements, and not a build warning, because a new warning fails
+`build --strict`. Decision: the inner element keeps its name inside a wrapper,
+because a replacement element changes which selectors and scripts match the
+fallback, and each replacement must parse and draw as the authored element,
+which an HTML `span` and an SVG `defs` do not. A replacement element, such as
+an HTML `applet`, an SVG `mokly-noscript`, or a MathML `mrow`, was rejected,
+because selectors and scripts that name `noscript` miss it.
+
 Serialization omits private markers and attributes inside plaintext mode. Other
 HTML text modes follow the parser-context namespace, including component grafts
 inside SVG and MathML. Foreign raw-text tag names keep text escaped.

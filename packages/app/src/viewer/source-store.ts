@@ -2,6 +2,7 @@ import type {
   CatalogueReadModel,
   DetailSource,
   ViewerError,
+  ViewerTransport,
 } from "@mokly/viewer";
 
 /** One publication's catalogue, as the stage asks for it. */
@@ -10,7 +11,7 @@ export interface SourceRequest {
   origin: string;
   /** Whether the reads carry the publication host's confirmed cookie. */
   credentialed: boolean;
-  /** The publication whose access exchange a private detail read renews. */
+  /** The publication whose access exchange a private read renews. */
   projectId: string;
   publicationId: string;
 }
@@ -31,7 +32,12 @@ export type IndexRead =
   | { status: "idle" }
   | { status: "loading" }
   | { status: "failed" }
-  | { status: "ready"; index: CatalogueReadModel; detail: DetailSource };
+  | {
+      status: "ready";
+      index: CatalogueReadModel;
+      detail: DetailSource;
+      transport?: ViewerTransport;
+    };
 
 /** What the stage shows for one source. */
 export interface SourceState {
@@ -52,6 +58,7 @@ export interface SourceReads {
     index: CatalogueReadModel,
     renew: () => Promise<void>,
   ): DetailSource;
+  viewerTransport(renew: () => Promise<void>): ViewerTransport;
   renew(request: SourceRequest): Promise<void>;
 }
 
@@ -98,16 +105,20 @@ async function settle(
     }
     const renew = shared(() => reads.renew(request));
     const detail = reads.detail(request, answer.index, renew);
-    return { read: { status: "ready", index: answer.index, detail } };
+    const transport = request.credentialed
+      ? reads.viewerTransport(renew)
+      : undefined;
+    return {
+      read: { status: "ready", index: answer.index, detail, transport },
+    };
   } catch {
     return { read: { status: "failed" } };
   }
 }
 
 /**
- * Keep one source in memory: the index it read, its `detail` function and
- * its version failure. A traversal that rebuilds the route finds them again;
- * another origin or policy, or a new document, starts empty.
+ * Keep the index, detail source, private transport and version failure in
+ * memory for one origin and access policy. A rebuilt route finds them again.
  */
 export function createCatalogueSources(reads: SourceReads): CatalogueSources {
   let active: Entry | undefined;

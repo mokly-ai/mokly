@@ -83,15 +83,24 @@
       with `configPresent` at 105-113. `vite-context.ts:110` → `:166-171`.
       `crates/mokly-cli/src/changes_base.rs:166` → `:169-173`. In section "Tree,
       Blob, And Source Archive Reads" of `docs/protocol/mokly-git.md`: `:151`
-      → `:152-153`, "Extraction preserves executable files", `:127` →
-      `:128-130`, "A base file read requires exact regular-file mode", and
-      `:142` to line 166 → `:143-167`.
+      → `:154-155`, "Extraction preserves executable files", `:127` →
+      `:130-132`, "A base file read requires exact regular-file mode", and
+      `:142` to line 166 → `:145-169`.
     - `base-link-target-batch-reads.md`: `docs/protocol/mokly-git.md:142` →
       `:143-147`, "One Git process converts each bounded batch", and `:151` →
       `:152-153`. `docs/protocol/mokly-base-cache.md:23` → `:24-25`, with the
       source identity at `:228`. `crates/mokly-cli/src/changes_base.rs:166` →
       `:169-173`. `crates/mokly-compare/src/base_vite_env.rs:35` → `:45`,
       `repository.read_link`.
+    - `static-evidence-callback-boundary.md`, after `87e8984cf`:
+      `crates/mokly-cli/src/changes_base.rs:174` to line 181 →
+      `NativeBase::prepare` at `:47-48`, `NativePhases::admit` at `:53-59`,
+      and `graph.prepare` at `:212`. `:178` → `:54-56`.
+      `base_render_admission.rs:23` → `:24`.
+      `crates/mokly-graph/src/types.rs:111` → `:132`, and `:98` and line 121 →
+      119-120, 146, 151, 156, and 181-182. `document_composition.rs:16` →
+      `:18`. `session_render.rs:47` → `:52`. `temporary.rs:114` → `:135`.
+      `static_build.rs:209` → `:204`.
     - The deleted `index-room-under-file-ceiling.md` had pointed to the
       wrong lines of the "Canonical Bytes" section of
       `docs/protocol/mokly-catalogue-serialization.md`. The index 11
@@ -108,7 +117,7 @@
       `toWellFormed()` calls. `crates/mokly-catalogue/src/diagnostic.rs:219-229`
       → `:221-232`, `normalize_warnings` with its `warnings.dedup()` at line 231.
     - `base-batch-fallback-processes.md`, at its lines 30 and 49:
-      `docs/protocol/mokly-git.md:106` → `:156-159`, "When a batch conversion
+      `docs/protocol/mokly-git.md:106` → `:158-161`, "When a batch conversion
       fails", the retry of each file alone.
     - `css-base-imports-read-one-at-a-time.md`, in its **Location**:
       `crates/mokly-css/src/compiler.rs:97` → `:122`, `Preparation::source`,
@@ -235,10 +244,9 @@
   decides the items that need a decision from their text, so it fails the
   goal. Code pointers with no line: no open item proposes that convention, and
   `folder-evidence-line-pointers.md` leaves it out.
-- **Wider fix:** None in this item. The open class fixes are option E of
-  `follow-up-protocol-pointers-by-section.md` and option B of
-  `item-fields-after-added-facts.md`, rules of the shared skills. For code
-  lines that move, the `documentation` skill is the rule in force.
+- **Wider fix:** None in this item. Option E of
+  `follow-up-protocol-pointers-by-section.md` is open. For code lines that
+  move, the `documentation` skill is the rule in force.
 - **Previous examples:**
   [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md), with
   50 code pointers in 17 items that cite wrong lines, by its count of
@@ -260,12 +268,15 @@
     that form.
   - [confined-inputs-line-references.md](./confined-inputs-line-references.md):
     the same class, in one more item. Neither waits for the other.
-  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a
-    shared wider fix. Its option B keeps the links and fields of an item true
-    when a change adds facts.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md):
+    its option B covered these stale links and fields. Cal declined it on
+    2026-12-03. Its status-line question stays open.
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md): a
     shared wider fix. Its option B covers the stale list of copies in
     `shared-longest-alias-rule.md`.
+  - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: the same
+    class. Its options D and E list or prevent the line pointers that later
+    commits move, such as the 47 here. Neither item waits for the other.
   - [follow-up-text-errors-2026-11-22.md](./follow-up-text-errors-2026-11-22.md),
     [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md),
     [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md),

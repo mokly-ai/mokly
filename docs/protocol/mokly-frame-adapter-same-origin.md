@@ -59,6 +59,15 @@ new mount. Readiness installs inspection and geometry over the authenticated
 document. Unsubscribing or disposing removes the receiver, so an unenhanced
 document continues to use its portable native links.
 
+After a mount settles, each completed load of the frame keeps the mount or
+ends it, under the [later load rules](./mokly-frame-mount-lifecycle.md#later-loads).
+A load of the assigned resource keeps the mount, and the runtime of the new
+document takes the mount's [Inspect state](./mokly-frame-inspect-state.md#state).
+A load of any other document ends the mount, also while the frame's `src`
+still names the assignment, such as after a native link. Before the mount
+settles, a load of another document does not end it while the frame's `src`
+still names the assignment.
+
 ## Sandbox And Viewer-Owned Documents
 
 The sandbox remains exactly `allow-same-origin`; consumer scripts stay disabled.

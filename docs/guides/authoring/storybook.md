@@ -57,7 +57,7 @@ first dot. For example, `Button.compact.stories.tsx` gives the path segment
 An `index.stories.tsx` file supplies its folder's own page. The component
 appears first in that folder. If it is the only entry and the folder has no
 `_folder.json` record, the component takes the folder's place in the tree.
-Open story variants from Inspect's **Variants** list.
+Open story variants from the Browse tab's **Variants** list.
 
 Mokly does not render a page for the meta itself, so the meta's `args` do not
 need to be complete. The last segment of the meta's `title` gives the entry's

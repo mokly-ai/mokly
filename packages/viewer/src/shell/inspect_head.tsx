@@ -1,5 +1,5 @@
 /**
- * The head of Inspect: the routed entry's title, its `Component` tag, its
+ * The entry's head: the routed entry's title, its `Component` tag, its
  * change status and its description, then its Details rows from
  * `inspect_head_rows.tsx`. The rationale follows in its own section. The
  * index gives the title, the status and the rows at once; the description,
@@ -36,9 +36,9 @@ function pendingText(
 }
 
 /**
- * Inspect's head of the routed entry, with its rationale after it. `aside`
- * holds what the head adds at its end, such as an embedded root's Dark
- * preview control of a document.
+ * The Browse tab's head of the routed entry, with its rationale after it.
+ * `aside` holds what the head adds at its end, such as an embedded root's
+ * Dark preview control of a document.
  */
 export function EntryInspectHead({
   aside,

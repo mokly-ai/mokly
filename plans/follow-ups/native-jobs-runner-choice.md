@@ -30,6 +30,8 @@
   - Blacksmith only for pull request runs: merges to `main` would then save the build cache on GitHub, and the Blacksmith jobs would run with cold caches.
 - **Wider fix:** None, because this is a choice of runners and not a defect class.
 - **Previous examples:** #211, 2026-10-26, moved Windows to 8 vCPUs, because on 2 vCPUs it was the slowest CI job.
-- **Related:** `plans/follow-ups/native-ci-timeout-headroom.md` waits for this answer. A closes it. B keeps it for macOS only. C keeps it as it is.
+- **Related:**
+  - `plans/follow-ups/native-ci-timeout-headroom.md` waits for this answer. A closes it. B keeps it for macOS only. C keeps it as it is.
+  - `plans/follow-ups/local-install-test-times-out-on-slow-runners.md`: the same runners. A test passed its 120-second install limit on a slow hosted Windows runner. A or B here can make that flake rarer, but the test would still depend on the speed of the runner. Neither answer depends on the other.
 - **Recommendation:** B. It keeps most of the speed for about 40% of the cost of A.
 - **Action:** ask the user, because each option trades the monthly bill against the CI wait.

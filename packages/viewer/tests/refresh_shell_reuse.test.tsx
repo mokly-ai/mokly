@@ -172,6 +172,11 @@ test("equal usage keeps an active highlight and selected instance during a publi
     fireEvent.click(toggle);
     await flush();
   });
+  // A click on a frame selects in Inspect.
+  await act(async () => {
+    fireEvent.click(shell.view.getByRole("tab", { name: "Inspect" }));
+    await flush();
+  });
   await act(async () => {
     desktop.receive?.({ type: "click", key, boxes: [] });
     await flush();

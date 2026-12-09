@@ -6,6 +6,8 @@ pub const CATALOGUE_INDEX: u32 = 11;
 pub const DEPLOYMENT_FILE: u32 = 1;
 /// Entry detail file version.
 pub const ENTRY_DETAIL: u32 = 5;
+/// Element map version.
+pub const ELEMENT_MAP: u32 = 1;
 /// In-memory material and resource review version; never written.
 pub const REVIEW_RESULT: u32 = 8;
 /// Catalogue change snapshot version.

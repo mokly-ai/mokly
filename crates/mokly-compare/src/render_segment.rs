@@ -9,6 +9,8 @@ use sha2::{Digest, Sha256};
 use crate::bundle_cache_types::BundleInput;
 
 pub(crate) const MAX_BYTES: usize = 2 * 1024 * 1024;
+/// Version of the render store entry envelope and its document records.
+pub(crate) const FORMAT_VERSION: u8 = 2;
 const MAX_HEADER: usize = 32 * 1024;
 pub(crate) const MAX_DOCUMENTS: usize = 64;
 const PREFIX: usize = 12;
@@ -58,7 +60,7 @@ pub(crate) fn header(
     let mut first = vec![0; length];
     input.read_exact(&mut first).or(Err(EntryFault::Damaged))?;
     let version_header: Version = serde_json::from_slice(&first).or(Err(EntryFault::Damaged))?;
-    if version_header.format_version != 1 || version_header.mokly_version != version {
+    if version_header.format_version != FORMAT_VERSION || version_header.mokly_version != version {
         return Err(EntryFault::Foreign);
     }
     let header: Header = serde_json::from_slice(&first).or(Err(EntryFault::Damaged))?;

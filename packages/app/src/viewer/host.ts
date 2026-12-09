@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 
-import type { CatalogueReadModel, DetailSource } from "@mokly/viewer";
+import type {
+  CatalogueReadModel,
+  DetailSource,
+  ViewerTransport,
+} from "@mokly/viewer";
 
 import type { CatalogueSource } from "./source-store";
 
@@ -72,6 +76,7 @@ export interface HostedCatalogue {
   index: CatalogueReadModel;
   /** The host's own entry detail reads, one identity per source. */
   detail: DetailSource;
+  transport?: ViewerTransport;
 }
 
 /**

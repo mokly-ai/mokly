@@ -104,3 +104,17 @@
     a weaker link, the same wait. Its step 3 records a managed conductive
     build with the first Mokly release that writes catalogue index 11, so it
     can run in the same window as this check.
+  - [publish-proof-needs-compatible-release.md](./publish-proof-needs-compatible-release.md)
+    shares a window: a released CLI gets HTTP 426 from a deployed receiver
+    until an npm release writes the formats that the receiver reads.
+  - [cloud-compatibility-stale-version-claims.md](./cloud-compatibility-stale-version-claims.md):
+    the same stale gate. That item records lines 38-39 here, which still
+    say that the receiver reads index version 9 only. The receiver gates
+    index 11 now, at `crates/mkc-mokly-contract/src/index.rs:15`. Step 1
+    and **Needs** here name the first release that writes catalogue index
+    11, so that item no longer records a CLI minimum here. Neither item
+    waits for the other.
+  - [cloud-version-gate-copies.md](./cloud-version-gate-copies.md): the same
+    cause. That item counts lines 38-39 here among the copies of the
+    receiver's version gates, and its options correct them. Neither item
+    waits for the other.

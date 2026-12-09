@@ -99,6 +99,9 @@
   [git-scratch-inside-checkout.md](./git-scratch-inside-checkout.md) uses the
   same mechanism: its option F adds a `disallowed-methods` rule to the same
   root `clippy.toml`, so one approval of a lint can cover both.
+  - `plans/follow-ups/lookup-heap-test-misses-small-tables.md`: a shared
+    approach. Its option E adds a `disallowed-*` rule to the same new root
+    `clippy.toml`, so one approval of a lint can cover both.
 - **Recommendation:** B. It keeps all canonicalization on `dunce`, gives a
   reason text for each new call, and stops a repeat of the npm failure.
 - **Action:** ask the user, because B adds a lint, and the 2026-10-28 answer

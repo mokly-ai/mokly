@@ -17,8 +17,9 @@ Changes. `build` and `publish` neither read nor write it, so static output and
 uploads render every document from sources. The store has no setting.
 
 A stored document keeps its exact bytes and every record that a fresh render
-keeps with it: the ownership tree, usage, resource evidence, instance
-identities, links, build warnings, and content type. The store keeps no
+keeps with it. These records include the ownership tree, usage, resource
+evidence, instance identities, links, build warnings, content type, and
+the [element map](./mokly-element-map.md) when present. The store keeps no
 description, fragment, live prop render, catalogue state, or Changes result.
 Decision: the store keeps the complete documents of Serve only. Stored
 descriptions were rejected, because a description depends on peers, the
@@ -160,14 +161,14 @@ not measured memory.
 ## Entry Format
 
 An entry holds a bounded batch of complete documents. It names the entry
-format version 1, the Mokly version that wrote it, the SHA-256 digest of its
+format version 2, the Mokly version that wrote it, the SHA-256 digest of its
 payload, and the SHA-256 digest of each document. A reader rejects another
 format or Mokly version before it reads the payload. Before the store indexes
 an entry that this process did not write, it checks the size of the entry and
 the digest of its whole payload. Before it serves a document, it checks the
 digest of that document and that the entry is still the one that it indexed.
-A replaced entry is checked as a whole again. The payload is lossless: a read restores the exact bytes and
-every record of the document.
+A replaced entry is checked as a whole again. A read restores the exact
+bytes and every record of the document, including its element map.
 
 One durable receipt publishes the whole entry, after all of its data is
 durable, under the common rules. So a reader finds every document of an entry

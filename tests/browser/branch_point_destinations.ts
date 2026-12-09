@@ -153,7 +153,7 @@ export async function expectAffectedBand(
   await expect(page.locator("[data-workspace-status]")).toHaveText(status);
   // Show the panel, which the compact layout holds in a sheet, so a check
   // of its band reads the panel's tabs.
-  await openPanelTab(page, "Inspect");
+  await openPanelTab(page, "Browse");
   if (destination.comparison === null) return expectCurrentAlone(page);
   await openPanelTab(page, "Changes");
   await expect(

@@ -67,17 +67,18 @@ build into a temporary directory.
 Paths are relative to the output directory. Every rendered file name derives
 from its entry's path under the [artifact path contract](./mokly-artifact-paths.md).
 
-| Path                                               | Content                                                                                          |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `index.html`, `view/<path>/index.html`, `404.html` | the shell stub, one file per shell route for every current and removed entry, identical bytes    |
-| `mokly-viewer/index.json`                          | the catalogue index with `revision: 0`, the stamped `deploymentId`, and no `live` field          |
-| `mokly-viewer/deployment.json`                     | the static deployment file with `schemaVersion: 1` and the index's `deploymentId`                |
-| `mokly-viewer/entries/<family path>.json`          | one family file per current family, with a content `detailId`                                    |
-| `static/mokly-generated/<route>`                   | every rendered view and document, with the instance and slot markers of the comparison contract  |
-| `static/<closure path>`                            | the authored resources the documents reference                                                   |
-| `mokly-viewer/diffs/generations/<generation>/**`   | one comparison generation: removed entries' historical files, snapshots, resources, and previews |
-| `mokly-viewer/client/**`, `shell.css`, `fonts/**`  | the standalone shell bundle, the frame probe, styles, and fonts under `mokly-viewer/`            |
-| `.mokly-export-artifact`                           | the [ownership marker](./mokly-export-ownership.md), written last                                |
+| Path                                               | Content                                                                                                                                 |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`, `view/<path>/index.html`, `404.html` | the shell stub, one file per shell route for every current and removed entry, identical bytes                                           |
+| `mokly-viewer/index.json`                          | the catalogue index with `revision: 0`, the stamped `deploymentId`, and no `live` field                                                 |
+| `mokly-viewer/deployment.json`                     | the static deployment file with `schemaVersion: 1` and the index's `deploymentId`                                                       |
+| `mokly-viewer/entries/<family path>.json`          | one family file per current family, with a content `detailId`                                                                           |
+| `mokly-viewer/elements/<document key>.json`        | one [element map](./mokly-element-map.md) per current screen and component view that has one, by the key of its view in the family file |
+| `static/mokly-generated/<route>`                   | every rendered view and document, with the instance and slot markers of the comparison contract                                         |
+| `static/<closure path>`                            | the authored resources the documents reference                                                                                          |
+| `mokly-viewer/diffs/generations/<generation>/**`   | one comparison generation: removed entries' historical files, snapshots, resources, and previews                                        |
+| `mokly-viewer/client/**`, `shell.css`, `fonts/**`  | the standalone shell bundle, the frame probe, styles, and fonts under `mokly-viewer/`                                                   |
+| `.mokly-export-artifact`                           | the [ownership marker](./mokly-export-ownership.md), written last                                                                       |
 
 The [format inventory](./mokly-format-versions.md) gives the version of each
 JSON file. The [shell delivery contract](./mokly-shell-delivery.md) owns the
@@ -155,8 +156,11 @@ grows with the catalogue and has no limit.
 
 ### Input Fingerprint
 
-The input fingerprint continues in
-[Static Build Input Fingerprint](./mokly-export-fingerprint.md).
+`build` fingerprints its inputs when it starts, and checks every input again
+before installation. An edit to a fingerprinted input during the build aborts
+with `export-invalid` and the instruction to build again, and the earlier
+output stays in place. The [input fingerprint contract](./mokly-export-fingerprint.md)
+defines the inputs, their baselines, and the final check.
 
 ### Assembly And Installation
 
@@ -211,3 +215,5 @@ Output confinement and ownership reservations follow the separate
 imported CSS capture follow the
 [public files contract](./mokly-export-public-files.md).
 The [ownership marker](./mokly-export-ownership.md) records exact file bytes.
+The [input fingerprint contract](./mokly-export-fingerprint.md) defines the
+inputs that a build checks.

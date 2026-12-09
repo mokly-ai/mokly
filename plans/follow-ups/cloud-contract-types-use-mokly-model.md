@@ -23,6 +23,8 @@
   - `plans/follow-ups/index-parse-copies-titles.md`: the same types. Its options C and F change the strings of the contract types that this task replaces.
   - `plans/follow-ups/receiver-read-model-validation.md`: the same crate and the same dependency. Both add `mokly-model` to `mkc-mokly-contract`, so one branch can add it for both.
   - `plans/follow-ups/detail-view-match-copies.md`: its option C adds a view-axes type in `mokly-model`.
+  - `plans/follow-ups/cloud-element-comments-alignment-step.md`: the same code. That task adds `documentKey` to the screen views of the index types that this task replaces (`ViewAxes` in `crates/mkc-mokly-contract/src/index_records.rs:10-15`), and it adds the views of components. Do the two in one branch, or the later one adapts.
+  - `plans/follow-ups/receiver-read-model-validation.md`: the same crate. Its step 1 adds `mokly-model` as a dependency of `mkc-mokly-contract` for the content check, and this task replaces the contract types of that crate with the `mokly-model` types. Do the two in one branch, or the later one adapts.
   - `plans/follow-ups/two-decoders-for-tagged-props.md`: its option A changes the decode of tagged props in `mokly-model`, which this task makes the cloud API run on every upload.
   - `plans/follow-ups/connect-exchange-schema-copies-link-rules.md`: the same class. The OpenAPI schema of the connect exchange copies the rules of the `mokly-link` parser by hand.
   - The deleted item `crates-copy-private-rules-of-dependencies.md`: the same class, one home for each rule that two workspace crates need. Cal answered A on 2026-12-08: no rule for the class, so each copy is fixed where it is found.

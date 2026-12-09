@@ -118,6 +118,9 @@
 - **Done when:** A measurement shows whether a compact copy changes the
   startup usage pass, and this item records the result or the change merges.
 - **Related:**
+  - [large-benchmark-release-build-limit.md](./large-benchmark-release-build-limit.md):
+    each arm's own checkout runs a cold acceptance build, which the harness
+    stops after 600 s. A cold build took 541 s on 4 CPUs.
   - [eager-base-competes-with-head-usage.md](./eager-base-competes-with-head-usage.md):
     the same code, the harness default of 2 sidecars. That task adds a value
     that starts a default pool. It keeps the default of 2 that step 6 here

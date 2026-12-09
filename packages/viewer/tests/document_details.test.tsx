@@ -63,7 +63,7 @@ test("a related document opens its entry, labelled with its title", () => {
   assert.doesNotMatch(html, /mock:product/u);
 });
 
-test("a document's Inspect head shows its tags and Markdown source, and no empty description", () => {
+test("a document's head shows its tags and Markdown source, and no empty description", () => {
   const html = details("product");
   const shell = catalogue();
   const entry = shell.byPath.get("product");

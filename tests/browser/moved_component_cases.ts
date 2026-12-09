@@ -10,7 +10,7 @@ import { ACTION, dot, row, type MovedHost } from "./moved_rows.js";
 import { openInspectFold, revealInPanel } from "./workspace_actions.js";
 
 /**
- * Inspect's Variants of the moved Action: its own example, then its
+ * The Variants list of the moved Action: its own example, then its
  * variants, each with its changed mark. Ghost and Iconic changed beyond the
  * move, Primary only moved, and Secondary was removed.
  */
@@ -40,7 +40,7 @@ function variantRows(page: Page): Promise<string[]> {
 }
 
 /**
- * Expect the shown entry's status in Inspect's head, Inspect's Variants, and
+ * Expect the shown entry's status in the entry's head, the Variants list, and
  * the checked row of the routed variant, whose frame is selected.
  */
 async function expectVariants(
@@ -65,8 +65,8 @@ export function registerMovedComponentCases(
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    // Inspect's head describes the shown views, so Ghost's metadata-only
-    // change reads Unmodified there; Inspect marks the variant's own change,
+    // The entry's head describes the shown views, so Ghost's metadata-only
+    // change reads Unmodified there; Variants marks the variant's own change,
     // never the move. The tree lists no variants, so the Action's row stands
     // for them, carries their mark, and stays in the Changes filter.
     for (const [entry, status, checked] of [

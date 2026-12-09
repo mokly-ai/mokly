@@ -87,7 +87,7 @@ test("live Difference requests the active screen and keeps real before/current p
   await expectPresentedPane(layer(light, "before"));
   await expectPresentedPane(layer(light, "after"));
   // The Frames filter shows the Dark views alone; the same selection has them.
-  await openPanelTab(page, "Inspect");
+  await openPanelTab(page, "Browse");
   await setFrames(page, { dark: true, light: false });
   // The canvas shows the compare only while Changes is the selected tab.
   await openPanelTab(page, "Changes");
@@ -116,7 +116,8 @@ test("saved variant selection and refresh keep each compared row's comparison sc
   await page.goto(`/view/${card}/`);
   await chooseViewport(page, "mobile");
   await openVariant(page, "Featured");
-  // The row opens Featured's own route, which selects its frame in the set.
+  // The row opens Featured's own route, which selects its frame in the set,
+  // and the frame's label shows as pressed.
   await expect(
     page.getByRole("button", { name: "Featured · Light", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");

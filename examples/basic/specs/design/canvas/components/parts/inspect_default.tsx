@@ -8,23 +8,21 @@ import {
   type PendingDetails,
 } from "../../loading/parts/details.js";
 import { COMPONENT_IDENTITIES } from "../../parts/component_identity.js";
-import type { CanvasDestination } from "../../parts/destinations.js";
 import type { CanvasFrameSpec } from "../../parts/frames.js";
-import { InspectFold, InspectFrames } from "../../parts/inspect.js";
+import { InspectFold } from "../../parts/inspect.js";
 import {
   actionUsedBy,
   instancesOf,
   usageConsumer,
 } from "../../parts/inspect_folds.js";
+import { InspectBody, InspectLayers } from "../../parts/inspect_layers.js";
 import { InspectFrameSelected } from "../../parts/inspect_selection.js";
-import { ComponentHead, SET_FILTER } from "../../parts/inspect_sets.js";
-import { InspectVariants } from "../../parts/inspect_variants.js";
 import {
   DETAILS_INSTANCES,
   WELCOME_INSTANCES,
 } from "../../parts/instance_records.js";
+import { ACTION_LAYERS } from "../../parts/layer_components.js";
 
-import { CHANGED_DEFAULT } from "./branch.js";
 import { EXPLORER_PAGES as E } from "./destinations.js";
 import { DEFAULT_FIELD_COUNT, DefaultControls } from "./props.js";
 
@@ -69,26 +67,20 @@ export const PENDING_DETAILS = {
 /**
  * Inspect for the Action's saved variant Default on the Action branch, with
  * its Light frame selected, and on a phone its frame of the appearance's
- * scheme: the Action's head with Default's path and its Changed status, the
- * Action itself and its saved variants with Default checked, the eight
- * frames, and the selected frame. Inspect shows the current frames whatever
- * mode the Changes tab holds, so Props edits Default and Highlight components
- * says that the Action renders no registered component, also while Overlay
- * stays chosen there. Usage holds the Action's own lists, Used by
- * and the affected screens, which the family file holds. Until that file
- * arrives, the head holds its state in place of the description, Props and
- * Usage wait without counts, and no frame mounts, so Highlight components
- * waits for the component preview. After its load failed, the head, Props
- * and Usage say so, and each Try again loads it again. A leaf component has
- * no nested components.
+ * scheme: the Layers tree of that frame, the selected frame, Props, and
+ * Usage. Inspect shows the current frames whatever mode the Changes tab
+ * holds, so Props edits Default, also while Overlay stays chosen there.
+ * Usage holds the Action's own lists, Used by and the affected screens,
+ * which the family file holds. Until that file arrives, Props and Usage wait
+ * without counts, and no frame mounts, so the tree waits for the component
+ * preview. After its load failed, Props and Usage say so, and each Try again
+ * loads it again. A leaf component renders no registered component, so its
+ * tree lists elements alone.
  */
 export function DefaultInspect({
-  design,
   frame,
   state,
 }: {
-  /** The artboard that renders this Inspect. */
-  design: CanvasDestination;
   /** Default's selected frame. */
   frame: CanvasFrameSpec;
   state: DefaultInspectState;
@@ -99,27 +91,15 @@ export function DefaultInspect({
       ? PENDING_DETAILS[state]
       : undefined;
   return (
-    <>
-      <ComponentHead
-        component={COMPONENT_IDENTITIES.action}
-        details={details}
-        entry={CHANGED_DEFAULT}
-      />
-      <InspectVariants
-        variants={[
-          { label: COMPONENT_IDENTITIES.action.title, changed: true },
-          { label: "Default", changed: true, current: true, to: design },
-          { label: "Disabled", changed: true },
-          { label: "Secondary", changed: true },
-        ]}
-      />
-      <InspectFrames
-        count={8}
-        filter={{
-          ...SET_FILTER,
-          unavailable: details === undefined ? "empty" : "loading",
-        }}
-      />
+    <InspectBody
+      layers={
+        <InspectLayers
+          frames={[frame]}
+          nodes={ACTION_LAYERS.default}
+          status={details === undefined ? "elements" : "waiting"}
+        />
+      }
+    >
       <InspectFrameSelected frame={frame} variant="Default" />
       <InspectFold
         count={details === undefined ? DEFAULT_FIELD_COUNT : undefined}
@@ -143,7 +123,7 @@ export function DefaultInspect({
           <PendingUsage details={details} />
         )}
       </InspectFold>
-    </>
+    </InspectBody>
   );
 }
 

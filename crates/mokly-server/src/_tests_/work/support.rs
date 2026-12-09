@@ -10,8 +10,9 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::backend::{Documents, DocumentsMock, PreviewDocument};
 use crate::diagnostics::DiagnosticsMock;
+use crate::preview::MemoryPreviews;
 use crate::revision::{RenderLease, RenderLeaseMock};
-use crate::work::Workers;
+use crate::work::{PreviewJob, Workers};
 
 pub(super) type BlockGate = Arc<(Mutex<bool>, Condvar)>;
 pub(super) type BlockedWork = (
@@ -51,6 +52,7 @@ pub(super) fn blocked_with(parallelism: u32, block_all: bool, timeouts: usize) -
                         }
                     }
                     Ok(PreviewDocument {
+                        elements: None,
                         files: BTreeMap::new(),
                         document: "index.html".into(),
                         usage: CatalogueUsage::Ready {
@@ -92,6 +94,24 @@ pub(super) fn lease() -> Arc<dyn RenderLease> {
     Arc::new(Unimock::new(
         RenderLeaseMock::valid.each_call(matching!()).returns(true),
     ))
+}
+
+pub(super) fn job(
+    documents: Arc<dyn Documents>,
+    page_id: impl Into<String>,
+    route: &str,
+    lease: Arc<dyn RenderLease>,
+) -> PreviewJob {
+    let clock = Unimock::new(()).no_verify_in_drop();
+    PreviewJob {
+        documents,
+        page_id: page_id.into(),
+        route: route.into(),
+        props: Default::default(),
+        revision: 1,
+        lease,
+        previews: Arc::new(MemoryPreviews::new(Arc::new(clock), "bundle".into())),
+    }
 }
 
 pub(super) struct ReleaseOnDrop(BlockGate);

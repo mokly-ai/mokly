@@ -5,7 +5,7 @@ import { CANVAS_ENTRIES } from "../../parts/entries.js";
 import { CanvasShell } from "../../parts/shell.js";
 
 import { FLOW_PAGES as F } from "./destinations.js";
-import { UseCaseInspect } from "./inspect.js";
+import { UseCaseBrowse } from "./inspect.js";
 import { UseCaseEntryBar } from "./stage.js";
 import { TOUR_STEPS } from "./steps.js";
 
@@ -23,11 +23,11 @@ export const PENDING_TOUR = {
  * after their load failed: the use case's own detail and the detail of each
  * step screen. The canvas holds the shipped state in place of the section,
  * so neither the zoom pill nor the dock's Fit shows, and the compact entry
- * bar names the tour and picks its first step. Inspect shows the head's
+ * bar names the tour and picks its first step. Browse shows the head's
  * title, status, and Details rows at once, with the state of the details in
  * place of the description, then the Frames filter, which chooses Desktop,
- * or Mobile on a phone, and Light, and the Selection section. On a phone,
- * the Inspect sheet is open, so the stage's state shows above it.
+ * or Mobile on a phone, and Light. A use case has no Inspect tab. On a
+ * phone, the Browse sheet is open, so the stage's state shows above it.
  */
 export function PendingUseCase({
   details,
@@ -43,12 +43,13 @@ export function PendingUseCase({
       design={details.status === "failed" ? F.useCaseFailed : F.useCaseLoading}
       entry={entry}
       panel={
-        <UseCaseInspect
+        <UseCaseBrowse
           chosen={{ viewport, scheme: "light" }}
           details={details}
         />
       }
       sheet="panel"
+      tab="browse"
       viewport={viewport}
     >
       <UseCaseEntryBar entry={entry} picked={1} steps={TOUR_STEPS} />

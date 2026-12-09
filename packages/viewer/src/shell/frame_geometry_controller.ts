@@ -1,5 +1,7 @@
 /** Registry-scoped geometry shared by inspection labels and host markers. */
 
+import type { InstanceBoundary } from "@mokly/frame";
+
 import { ShellFrameGeometry } from "./frame_geometry.js";
 import type { ShellGeometrySnapshot } from "./frame_geometry.js";
 import type {
@@ -14,31 +16,32 @@ interface GeometryConsumer {
 
 type GeometryListener = (cycle: number) => void;
 
-interface GeometryScheduler {
+interface GeometryScheduler<Boundary> {
   dispose(): void;
   refresh(sessions?: readonly ShellFrameSession[]): Promise<void>;
   setDemand(demand: () => readonly ShellFrameSession[]): void;
-  snapshot(session: ShellFrameSession): ShellGeometrySnapshot;
+  snapshot(session: ShellFrameSession): ShellGeometrySnapshot<Boundary>;
   subscribe(listener: GeometryListener): () => void;
   supersede(sessions: readonly ShellFrameSession[]): void;
   sync(sessions: readonly ShellFrameSession[]): void;
 }
 
-type GeometryFactory = (root: HTMLElement) => GeometryScheduler;
+type GeometryFactory<Boundary> = (
+  root: HTMLElement,
+) => GeometryScheduler<Boundary>;
 
-/** Coordinate one coalescing geometry scheduler for every registry consumer. */
-export class ShellFrameGeometryController {
+/** Coordinate one coalescing geometry scheduler for the registry consumers of one boundary kind. */
+export class FrameGeometryController<Boundary> {
   private readonly consumers = new Map<object, GeometryConsumer>();
   private readonly listeners = new Set<GeometryListener>();
-  private geometry: GeometryScheduler | undefined;
+  private geometry: GeometryScheduler<Boundary> | undefined;
   private root: HTMLElement | undefined;
   private unsubscribe: (() => void) | undefined;
   private revisions = new Map<ShellFrameSession, number>();
 
   constructor(
     private readonly registry: ShellFrameRegistry,
-    private readonly create: GeometryFactory = (root) =>
-      new ShellFrameGeometry(root),
+    private readonly create: GeometryFactory<Boundary>,
   ) {}
 
   acquire(
@@ -59,7 +62,7 @@ export class ShellFrameGeometryController {
     return () => this.listeners.delete(listener);
   }
 
-  snapshot(session: ShellFrameSession): ShellGeometrySnapshot {
+  snapshot(session: ShellFrameSession): ShellGeometrySnapshot<Boundary> {
     return (
       this.geometry?.snapshot(session) ?? {
         pending: false,
@@ -137,5 +140,19 @@ export class ShellFrameGeometryController {
     this.geometry = undefined;
     this.root = undefined;
     this.revisions.clear();
+  }
+}
+
+export class ShellFrameGeometryController extends FrameGeometryController<InstanceBoundary> {
+  constructor(
+    registry: ShellFrameRegistry,
+    create: GeometryFactory<InstanceBoundary> = (root) =>
+      new ShellFrameGeometry(root, (session, mounted) =>
+        registry.elements.inspect(session, "instance", () =>
+          mounted.listInstanceBoundaries(),
+        ),
+      ),
+  ) {
+    super(registry, create);
   }
 }

@@ -1,7 +1,7 @@
 /**
  * The rendered UI each branch-point case shows on the host that runs it:
  * affected destinations, saved props, removed rows, kept comparison mode,
- * Changes activation, and the breadcrumbs of Inspect's Path row. The branch
+ * Changes activation, and the breadcrumbs of the Path row. The branch
  * copy runs every case; Serve and the embedded viewer run some of them.
  */
 

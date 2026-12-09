@@ -22,7 +22,9 @@ const canonical = (state: NavigationState): NavigationState => ({
  * The authored transitions of the Change outcomes artboards that this family
  * adds beside the added entry. `../../parts/navigation_states.ts` spreads
  * them into the family's states. The moved Invoice's tabs move between its
- * Changes tab and Inspect, and so do Farewell's and Save failed's. Each Fit
+ * Changes tab and Browse, and so do Farewell's and Save failed's. The moved
+ * Invoice's Inspect tab is a picture, because no artboard shows its Inspect
+ * with nothing selected. Each Fit
  * opens its own fitted artboard, and a state that loads or failed holds no
  * section, so it has no Fit. No artboard shows Archive or Style notes loading
  * again, so the Try again of their failed state is a picture. No artboard
@@ -38,7 +40,7 @@ const canonical = (state: NavigationState): NavigationState => ({
  * from its detail, so those states hold a section, and Fit refits it.
  */
 export const OUTCOME_NAVIGATION_STATES = {
-  [O.moved]: { canvas: { inspectTab: O.movedInspect, fit: O.moved } },
+  [O.moved]: { canvas: { browseTab: O.movedInspect, fit: O.moved } },
   [O.movedInspect]: {
     canvas: {
       changesTab: O.moved,
@@ -46,7 +48,7 @@ export const OUTCOME_NAVIGATION_STATES = {
       panelSheet: O.movedInspect,
     },
   },
-  [O.removed]: canonical(fitted(O.removed, { inspectTab: O.removedInspect })),
+  [O.removed]: canonical(fitted(O.removed, { browseTab: O.removedInspect })),
   [O.removedInspect]: canonical(
     fitted(O.removedInspect, {
       changesTab: O.removed,
@@ -69,7 +71,7 @@ export const OUTCOME_NAVIGATION_STATES = {
     O.removedDocumentInspectUnavailable,
   ),
   [O.removedVariant]: fitted(O.removedVariant, {
-    inspectTab: O.removedVariantInspect,
+    browseTab: O.removedVariantInspect,
     panelSheet: O.removedVariant,
   }),
   [O.removedVariantInspect]: fitted(O.removedVariantInspect, {

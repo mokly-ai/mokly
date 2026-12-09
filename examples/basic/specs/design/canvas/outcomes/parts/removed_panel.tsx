@@ -78,7 +78,7 @@ function RemovedRows({ record }: { record: RemovedRecord }) {
 }
 
 /**
- * The head of a removed entry's Inspect: its title, status and record. The
+ * The head of a removed entry's Browse: its title, status and record. The
  * removed entry's detail comes with its previous version and carries the
  * description, so until it arrives the description's place holds its state.
  */
@@ -100,8 +100,8 @@ function RemovedHead({
   );
 }
 
-/** A removed page's or document's Inspect, which holds its head alone. */
-export function RemovedDocumentInspect({
+/** A removed page's or document's Browse, which holds its head alone. */
+export function RemovedDocumentBrowse({
   details,
   record,
 }: {
@@ -113,16 +113,16 @@ export function RemovedDocumentInspect({
 }
 
 /**
- * A removed screen's Inspect: its head, its rationale, its variants, and the
+ * A removed screen's Browse: its head, its rationale, its variants, and the
  * Frames filter of its historical frames, whose Highlight components switch
  * is unavailable, because no current preview exists to inspect. A previous
- * version has no current bindings, props or usage, so Inspect holds no
- * Selection, Props, Usage or Components section. A screen whose views are
- * light only disables the Dark toggle, which reads Light only. Until the
- * removed entry's detail arrives, the head holds its state in place of the
- * description, and the rationale waits for it.
+ * version has no current bindings, props or usage, so its panel has no
+ * Inspect tab. A screen whose views are light only disables the Dark toggle,
+ * which reads Light only. Until the removed entry's detail arrives, the head
+ * holds its state in place of the description, and the rationale waits for
+ * it.
  */
-export function RemovedScreenInspect({
+export function RemovedScreenBrowse({
   details,
   frames,
   record,
