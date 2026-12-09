@@ -255,3 +255,7 @@
     same function. Its option D salts the source key of a filtered checkout
     with a random value, at `crates/mokly-git/src/source_key.rs:62` to line
     80, where option D here derives the key from one settings sample.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    it records the stale lines of `crates/mokly-cli/src/serve_preparation.rs`
+    in the **Location** and the body here, which a later branch fixes.
+    Neither item waits for the other.

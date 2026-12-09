@@ -127,6 +127,9 @@
     `packages/ui/src/reset/reset.css`, which every design view loads. A view
     that draws the link without its registered use then still hides the
     label. The missing usage record and stylesheet link stay for this item.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    it records the stale line of `ServedView` in the **Location** here, which
+    a later branch fixes. Neither item waits for the other.
 - **Recommendation:** C. It closes the gap for the one shared component that
   no view had to record, at Small effort and with no page list. D best
   protects the codebase, because it covers every shared component.

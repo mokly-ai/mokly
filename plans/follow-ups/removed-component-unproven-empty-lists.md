@@ -186,6 +186,9 @@
     members there, and Serve encodes the family again. Option B here changes
     when a file gets a workspace, so it changes that share test. The change that
     lands second adapts. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    it records the stale lines of the encoder at lines 16 to 17 and 97 to 98
+    here, which a later branch fixes. Neither item waits for the other.
 - **Recommendation:** B. It proves every input of the lists of both kinds of
   file, while A leaves each base view that is not ready out of `affected`
   with no sign.

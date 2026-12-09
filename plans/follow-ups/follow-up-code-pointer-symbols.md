@@ -216,6 +216,11 @@
     `skills/plans/templates/follow-up.md`. Each changes other placeholders
     of it, and B here changes its **Location** slot. One pull request can
     carry them all. No item waits for another.
+  - `plans/follow-ups/workspace-plan-edits-have-no-owner.md`: the same
+    section of the shared skills. Its options C and D change "Removals and
+    renames" of `skills/git-commit/SKILL.md` for a workspace branch, and B
+    here extends the rename search of the same section. One pull request to
+    the skills repository can carry both. Neither item waits for the other.
 - **Recommendation:** B. A symbol beside each code pointer makes a moved
   line cost one search, at the cost of one rule, but the lines still drift.
   D removes the drift, but it loses the precision of the line in long

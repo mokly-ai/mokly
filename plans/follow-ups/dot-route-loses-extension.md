@@ -176,6 +176,9 @@
     folder at a route that names that folder, such as `dot-storybook`. C
     here changes those segments to `dot.storybook`. Neither item waits for
     the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    it records the stale lines of the test routes at line 122 here, which a
+    later branch fixes. Neither item waits for the other.
 - **Recommendation:** C. It keeps every extension without a special case,
   costs the same as A, and changes only routes that the `dot-` form added.
   The rule to prefer graceful handling puts C and A above D and E, because

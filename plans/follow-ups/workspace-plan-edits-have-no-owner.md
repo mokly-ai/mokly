@@ -1,0 +1,56 @@
+# Workspace plan edits have no owner
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the review of the branch `calummoore/smaller-json-final-review-fixes-3eob`.
+- **Location:** In the shared skills repository `Firna-AI/skills`, at commit `dcd1662`:
+  - `skills/delegating/SKILL.md:147-149`, the bullet "The plan file is the one shared file", and `:165-172`, step 2 of "Check, merge, and continue".
+  - `skills/git-commit/SKILL.md:96-101`, the section "Removals and renames".
+  - `skills/implementation-review/references/review-prompt.md:20-22`, the paragraph for a branch that targets a primary branch.
+  - For option B only: the section `## Repository rules` of `AGENTS.md`, at line 136.
+- **Reason:** Each orchestrator brief can still name the editor of the plan by hand, so no branch waits for the shared rule.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Primary branch:** the branch of a plan, which every workspace branch starts from and merges into before the plan's pull request into `main`.
+  - **Workspace branch:** a branch that one delegated agent writes for a milestone of a plan, in its own workspace, with a pull request into the primary branch.
+  - **Orchestrator:** the agent of the primary branch that plans, delegates, reviews and merges each workspace branch, as the `delegating` skill says.
+  - **Live plan text:** the parts of an active plan that are not history: everything except completed milestones and checked TODOs, as the `plans` skill says.
+- **Background:**
+  - The `delegating` skill at `skills/delegating/SKILL.md:147-149` says: "The plan file is the one shared file. A workspace adds `Branch:` and its branch name to the TODO lines that it owns, and it ticks only those lines."
+  - "Removals and renames" at `skills/git-commit/SKILL.md:98-101` says that a change that removes a file searches `plans/` for its name, updates each stale reference in live content in the same change, and records each plan edit.
+  - Step 2 of "Check, merge, and continue" at `skills/delegating/SKILL.md:165-172` merges a reviewed workspace branch into the primary branch. It names no plan edit.
+  - The review prompt at `skills/implementation-review/references/review-prompt.md:20-22` only replaces `origin/main` with the primary branch for a branch that targets one.
+  - The `plans` skill says that a new design call goes below the old call, with its date and reason, and that the old call stays.
+- **Problem:** No shared skill says who edits live plan text that the change of a workspace branch makes stale, or when. The `delegating` skill lets a workspace touch only its TODO lines, and the `git-commit` skill asks the same change to update the plan. Each orchestrator brief settled the case in its own way, and on 2026-12-09 the plan `plans/smaller-catalogue-json.md` named a deleted file.
+- **Impact if no action:** A plan and the pull request description into `main`, which keeps the plan's dated calls, can describe a removed thing. Each case costs a review finding and a hand-off that a brief can forget.
+- **Root question:** Who edits the one shared plan file when the change of a workspace branch makes live plan text stale, and when, so that the plan and the pull request into `main` never describe a removed thing?
+- **Options:**
+  - **A.** Change nothing. Each orchestrator brief names the editor of the plan for its workspace, as the three briefs under **Previous examples** did. Cost: a brief that forgets the case leaves the plan stale until a review finds it, and each review that finds it adds a finding. Effort: Small.
+  - **B.** Write the hand-off rule of C only in `AGENTS.md` of this repository, under `## Repository rules`. Cost: the other repositories that use workspaces keep the gap. Agents in this repository read a repository rule that contradicts "Removals and renames" of the shared `git-commit` skill. Effort: Small.
+  - **C.** Write one hand-off rule in the shared skills `Firna-AI/skills`. Effort: Small.
+    - In `skills/delegating/SKILL.md`, at the bullet "The plan file is the one shared file": a workspace branch lists, in its pull request description, each edit of live plan text that its change needs. It changes no plan line other than its own TODO lines.
+    - In step 2 of "Check, merge, and continue" of the same file: the orchestrator applies the listed plan edits in the merge commit of the workspace branch.
+    - In "Removals and renames" of `skills/git-commit/SKILL.md`: a workspace branch lists the plan edit for the orchestrator in place of the edit.
+    - In `skills/implementation-review/references/review-prompt.md`, for a branch that targets a primary branch: the plan belongs to the orchestrator, so the reviewer checks that the list holds each plan edit that the change needs.
+    - Cost: it changes the shared skills of every repository. Each merge of a workspace branch keeps one manual step.
+  - **D.** Write the reverse rule in the shared skills `Firna-AI/skills`. Effort: Small.
+    - A workspace branch edits the live plan text that its own change makes stale, in the same change, as "Removals and renames" of the `git-commit` skill already asks.
+    - The plan file bullet of the `delegating` skill names that edit beside the TODO lines.
+    - The reviewer of the workspace branch checks the edit, and the orchestrator resolves a plan conflict at the merge, as the plan file bullet already says.
+    - Cost: it changes the shared skills, as C does. Parallel workspace branches edit the one shared file more often, and a workspace writes design calls that the orchestrator made.
+- **Left out:**
+  - Record the plan edit only in a pull request description. It fails the goal, because the plan keeps the stale text, and the pull request into `main` copies the plan's calls.
+  - A test or a check that fails when the plan names a deleted file. It breaks a rule that stays: the `testing` skill, at `skills/testing/SKILL.md:61-62` of commit `dcd1662`, gives plans no test apart from the link check and the drift check of generated files. A search by file name also misses the stale lines of 2026-12-09, because they name no path.
+- **Wider fix:** C. It keeps the one owner of the plan file that the `delegating` skill names, and it puts each plan edit into the merge step that the orchestrator already runs, whatever the stale text is.
+- **Previous examples:**
+  - On 2026-12-09 commit `1c3c031fe`, on the branch `calummoore/smaller-json-final-review-fixes-3eob`, deleted `crates/mkc-mokly-contract/artifact-versions.json` and the example that wrote it. The capture and smoke tools now read their versions from `crates/mkc-mokly-contract/fixtures/plan.tar.gz`, in `scripts/cloud/publication_artifact_versions.py`.
+  - At the head of that branch, `plans/smaller-catalogue-json.md:33`, a Replaced ways row, still names "one generated version record". The design call at `plans/smaller-catalogue-json.md:638` still says that the tools "read one generated record of the accepted versions".
+  - The briefs of that branch kept the plan with the orchestrator of the primary branch `calummoore/json-optimisation-plan-4bg8`. That orchestrator applies the two plan edits when it merges the branch.
+  - On 2026-12-08 commit `d4173156f`, a review fix on the workspace branch `calummoore/smaller-json-milestone-8-records-by-qmnl`, added a Replaced ways bullet and a new milestone to the plan. It left out the notes for the design calls that the chosen fix named, because its brief allowed no other plan line.
+  - On 2026-12-04 commit `ed8eed5ca`, a review fix on the workspace branch `calummoore/smaller-json-milestone-9-no-comparison-ib0a`, rewrote the live design bullet of the plan about that milestone, which the review of that branch found incomplete. That workspace edited the plan itself.
+- **Related:**
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md): the same section of the shared skills. Its option B extends the rename search of "Removals and renames" in `skills/git-commit/SKILL.md`, and C and D here change the same section. One pull request to the skills repository can carry both. Neither item waits for the other.
+- **Recommendation:** C. It keeps one editor of the shared plan file and puts each plan edit into the merge that the orchestrator already makes, at Small effort.
+- **Action:** decide after merge, because C and D change the shared skills on the `main` branch of `Firna-AI/skills`, which the user merged.
