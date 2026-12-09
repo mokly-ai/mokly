@@ -23,7 +23,7 @@ MARKER = ".mokly-export-artifact"
 
 
 def marker_bytes(files, declared=()):
-    """Render a schema 3 ownership marker the way the exporter writes it."""
+    """Render an ownership marker of the supported version the way the exporter writes it."""
     entries = [
         {"path": name, "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}
         for name, data in files.items()

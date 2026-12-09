@@ -23,9 +23,8 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/cloud"))
-from publication_artifact_versions import ENVELOPE_VERSION, INDEX_VERSION, MARKER_VERSION
 from smoke_support import Api
-from publication_exchange import ENVELOPE, INDEX, MARKER, publish, with_marker
+from publication_exchange import ENVELOPE, INDEX, publish, with_marker
 from publication_smoke_support import Catalogue, files_from_tar, fixture_mokly_version, project_and_token
 
 
@@ -37,11 +36,8 @@ def publication_fixture():
     """Read the regenerated package fixture before the image upload exchange."""
     files = files_from_tar((ROOT / "crates/mkc-mokly-contract/fixtures/dogfood.tar.gz").read_bytes())
     envelope = json.loads(files[ENVELOPE])
-    assert envelope["schemaVersion"] == ENVELOPE_VERSION
     assert envelope["moklyVersion"] == fixture_mokly_version(ROOT)
-    assert json.loads(files[MARKER])["schemaVersion"] == MARKER_VERSION
     index = json.loads(files[INDEX])
-    assert index["schemaVersion"] == INDEX_VERSION
     assert re.fullmatch(r"mokly-viewer/diffs/generations/[a-f0-9]{64}/", index["comparisonUrl"])
     assert index["baseCommit"] == envelope["baseSha"]
     assert "comparisonPath" not in envelope

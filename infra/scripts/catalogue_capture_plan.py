@@ -89,7 +89,7 @@ def json_object(data, name):
 
 
 def marker_entries(data):
-    """Return the typed `(path, sha256, size)` entries of a schema 3 marker."""
+    """Return the typed `(path, sha256, size)` entries of a marker of the supported version."""
     marker = json_object(data, MARKER)
     version = marker.get("schemaVersion")
     if type(version) is not int or version != MARKER_VERSION:
