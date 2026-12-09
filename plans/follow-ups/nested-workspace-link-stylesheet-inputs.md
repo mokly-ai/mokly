@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-26, from the end-to-end test of Milestone 7 on branch `calummoore/mokly-source-package-override-jkum`.
-- **Location:** `crates/mokly-css/src/resolver.rs:164`, `crates/mokly-graph/src/graph.rs:185`, and `crates/mokly-static/src/fingerprint.rs:195`.
+- **Location:** `crates/mokly-css/src/resolver.rs:164`, `crates/mokly-graph/src/graph.rs:188`, and `crates/mokly-static/src/fingerprint.rs:195`, the lookup in `capture` that fails with `Error::InputsChanged`.
 - **Reason:** The same failure occurs on `origin/main` at `34ac2acef`, so it does not come from the source package override.
 
 - **Source:** Implementation.

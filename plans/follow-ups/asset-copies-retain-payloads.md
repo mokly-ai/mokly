@@ -21,13 +21,13 @@
   - **Streaming write:** the stage-writer write that the branch added for public files. It copies through a fixed buffer, hashes while it writes, and checks the digest captured at the first read.
   - **Embed scan:** the scan that finds the catalogue documents that each before document and each copied base public file loads in a nested frame, so that the build keeps their before snapshots. `EmbeddedDocuments` in `crates/mokly-static/src/comparison_embeds.rs` holds it.
 - **Background:**
-  - `mokly build` writes each output file to the stage as it makes it. The memory rule of `docs/protocol/mokly-export.md:137-153` says what output assembly holds:
-    - The bytes of one resource or public file at a time, while it writes that file, at lines 138-139. This item calls it the one-file rule.
-    - In a build without Changes, at most twice the worker count of rendered views, at lines 139-140.
-    - In a build with Changes, the views in the window of its view pass, at lines 141-142. The view pass is the step of such a build that reads, compares, and writes each view at its own turn.
-    - At most 16 MiB of before documents that repeat a current document, at lines 142-144.
-    - Up to 8 MiB of serialized base view usage for the closing projection, at lines 144-145.
-    - The page says that the memory of assembly grows with the number of output files and entries and with the worker count, not with the total bytes of the output, at lines 150-152.
+  - `mokly build` writes each output file to the stage as it makes it. The memory rule of `docs/protocol/mokly-export.md:138-152` says what output assembly holds:
+    - The bytes of one resource or public file at a time, while it writes that file, at lines 139-140. This item calls it the one-file rule.
+    - In every build, the views in the window of its view pass, at lines 140-141. The view pass is the step of a build that reads and writes each view at its own turn. In a build with Changes, it also compares each view.
+    - At most 16 MiB of before documents that repeat a current document, at lines 141-143.
+    - Up to 8 MiB of serialized base view usage for the closing projection, at lines 143-144.
+    - The page says that the memory of assembly grows with the number of output files and entries and with the worker count, not with the total bytes of the output, at lines 149-151.
+  - The status line at line 3 of `docs/protocol/mokly-export.md` says that a build without Changes still writes its views after a head capture. Since #746 of 2026-12-07, no page states the bound of those views. The code holds at most twice the worker count of them, at `crates/mokly-graph/src/workers.rs:207-210`. The section "Window" of `docs/protocol/mokly-build-pass.md` gives the same bound to a view pass with no base side, at lines 123-128.
   - On 2026-11-30 the branch made the public-file copy of the main output a streaming write. It reads each head public file through the confined working-tree stream, `WorkingTree::open_stream` at `crates/mokly-catalogue/src/working_tree.rs:148-149`.
   - The comparison copies base files only, in `write_resources` at `crates/mokly-static/src/comparison_files.rs:27-56`:
     - It reads the base opaque assets at line 37 and the base public files at line 45.
@@ -45,7 +45,7 @@
     - `static_generation_keeps_only_different_or_required_before_documents`, in `crates/mokly-static/src/_tests_/comparison/marker_tests.rs:34`, and the tests of `crates/mokly-static/src/_tests_/comparison/embed_tests.rs` fail when a change drops a needed snapshot. Since commit `4a2abae9f`, these tests run through `BeforeFiles`, the writer of the view pass.
   - The scan reads each file through `mokly_html::delivered_document::read`. It checks the asset types in `imported_content_type` at `crates/mokly-content-types/src/lib.rs:45-50` first, then the `mime_guess` type of the path. It parses HTML types and files of unknown type as HTML. It parses XML types, `text/xml`, `application/xml`, and every `+xml` type, as HTML and also as XML, with `roxmltree` 0.21.2. It skips every other known type, because no browser renders it as markup, such as PDF, ZIP, WebAssembly, plain text, Markdown, CSV, and raster image files.
   - For a file that it parses, the scan needs the whole document. It decodes a UTF-8 or UTF-16 byte-order mark, so it can hold a decoded copy beside the bytes, and it builds a parse tree.
-  - The scan holds no more than one public file at a time, so a whole read for it meets the one-file rule of `docs/protocol/mokly-export.md:138-139`.
+  - The scan holds no more than one public file at a time, so a whole read for it meets the one-file rule of `docs/protocol/mokly-export.md:139-140`.
 - **Problem:** The opaque-asset copies and the comparison copy of public files read whole files into memory before the stage write. The base side keeps up to 48 MiB of written bytes in its Git cache and holds base opaque assets twice. A plain streaming write gives the embed scan no bytes, so the files that the scan parses need another design.
 - **Impact if no action:** Peak build memory holds the largest copied file, up to the 64 MiB file limit, plus up to 48 MiB of base cache and a second copy of each base opaque asset. A fix that streams every public file without a scan can drop a before snapshot that a nested frame loads.
 - **Root question:** How can every copy of a source file into the stage stay bounded and keep no bytes after its write, while the embed scan still reads each base public file that can embed a document?
@@ -67,7 +67,7 @@
   - `plans/follow-ups/unread-comparison-snapshots.md`: it changes which before files the loop writes, which changes how much this loop copies.
   - `plans/follow-ups/finalized-artifact-mutation.md`: it covers `StageWriter::write`, which this item extends.
   - `plans/follow-ups/verified-copy-error-side.md`: the copies that this item routes through the streaming write would report a destination write failure with the source path until that item lands.
-  - `plans/follow-ups/page-write-window-head-of-line.md`: it changes the bound of rendered views of a build without Changes, at `docs/protocol/mokly-export.md:139-140`, which this item copies. Neither item waits for the other.
+  - `plans/follow-ups/page-write-window-head-of-line.md`: the same memory rule. It changes how many rendered views the page writes of a build without Changes hold, a bound that no page states since #746. Its options C and D add or change the window rules that `docs/protocol/mokly-export.md:140-141` names, in the memory rule that this item copies. Neither item waits for the other.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It moves the writes of head-only builds into the view pass, with `assembly.rs` and the stage writer. Cal chose that work on 2026-12-05. The copies that this item changes stay in the closing work, at `crates/mokly-static/src/assembly.rs:174-221` and in `write_resources`. Neither item waits for the other.
 - **Recommendation:** A. It keeps each copy within the memory rule. The one-file rule allows the whole read of each scanned file. A needs no parser work.
 - **Action:** fix after merge, apply A, because it reaches readers outside the branch that found it.

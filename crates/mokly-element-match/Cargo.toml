@@ -1,0 +1,11 @@
+[package]
+name = "mokly-element-match"
+version = "0.14.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+mokly-model = { workspace = true }
+thiserror = "2.0.21"

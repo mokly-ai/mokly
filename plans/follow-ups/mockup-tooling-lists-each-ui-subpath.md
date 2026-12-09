@@ -1,0 +1,36 @@
+# Mockup tooling lists each UI subpath by hand
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`, review round 5, finding 902: the wider fix that the fix round split off.
+- **Location:**
+  - `apps/mockups/tsconfig.json`, the `@mokly/ui/*` entries of `compilerOptions.paths`, 18 entries after the fix of 2026-12-09.
+  - `apps/mockups/tsconfig.runtime.json`, the same entries for tsx and Playwright.
+  - `apps/mockups/README.md:164-165`, which says that both files resolve `paths` to the installed packages' public declarations and JavaScript entries.
+  - `apps/mockups/src/_tests_/register-web.mjs:1-15`, whose comment says what the tsconfig paths cover.
+- **Reason:** The direct fix of 2026-12-09 removed the one stale entry, and the removal of every entry changes how the cloud mockup typecheck and the policy run resolve 18 subpaths, which needs the cloud mockup suites to prove that nothing changes.
+
+- **Source:** Review.
+- **Category:** Dead code.
+- **Terms:**
+  - **Cloud mockups:** the drawings of Mokly Cloud's screens under `docs/mockups`. The private project `apps/mockups` builds, typechecks, and tests them.
+  - **Path mapping:** an entry of `compilerOptions.paths` that points one import name at one file. `tsconfig.json` serves the typecheck, and `tsconfig.runtime.json` serves tsx and Playwright.
+- **Background:**
+  - The element inspection branch renamed the cloud drawing `published-inspect.tsx` to `published-browse.tsx`, because a full page load now opens the Browse tab. The Browse tab holds no Selection section, so the drawing lost its import of `@mokly/ui/inspect-selection`, the only importer.
+  - Both tsconfig files kept a mapping of `@mokly/ui/inspect-selection`. Review round 5 of that branch found it, and its fix of 2026-12-09 deleted both mappings.
+  - The mapping lists still name each `@mokly/ui` subpath by hand. Nothing ties the lists to the imports of the drawings.
+  - `@mokly/ui/palette` already resolves with no mapping, through the `exports` of the package, for `docs/mockups/src/_tests_/tokens.test.ts:10`.
+  - Typecheck: `moduleResolution` is `Bundler` at `apps/tsconfig.json:6`, which follows the `types` condition of each export. The `@mokly/ui` declarations import only `react`, which `paths` pins for every file. No mockup policy reads a resolved file name. The Expo app resolves its `@mokly/viewer` imports through `exports` in the same way, because `packages/app/tsconfig.json:9-24` maps no `@mokly/viewer`.
+  - Runtime: Node resolves each subpath to the same real file. Of the 47 `@mokly/ui` subpaths that the viewer imports as values, 30 already resolve through `exports` in the policy run. `test:determinism` runs plain Node, so it resolves all 47 in this way.
+- **Problem:** A later change that removes the last import of a `@mokly/ui` part can again leave its two mappings, as the rename of the cloud drawing did.
+- **Impact if no action:** The mapping lists can name parts that the cloud mockups no longer draw, and nothing reports it.
+- **Root question:** How does the cloud mockup tooling resolve exactly the `@mokly/ui` parts that the cloud mockups import, with no entry left over?
+- **Options:**
+  - **A.** Change nothing. Each later removal of an import must also remove its mappings by hand. Effort: Small.
+  - **B.** Delete every `@mokly/ui/*` mapping of both files, so that the `exports` of the package resolve each subpath to the same declaration and JavaScript files. The cloud mockup typecheck, the policy run, and `test:determinism` must pass with the same resolved files. Rewrite `apps/mockups/README.md:164-165` and the comment of `apps/mockups/src/_tests_/register-web.mjs`, which say what the paths cover. Effort: Medium.
+  - **C.** Add a case to `docs/mockups/src/_tests_/runtime-contract.test.ts`, beside its Firna check. The case reads the `@mokly/ui` script subpaths that the drawings import, and it asserts that both tsconfig files map exactly these subpaths, each to the export target of its condition. A stale or a missing entry then fails the policy run, but the list and its upkeep stay. It is a test for the class, so the user decides it. Effort: Small.
+- **Left out:** A check that each mapping has an importer, because a new check needs the user's approval, and B removes the list.
+- **Wider fix:** B. It is structural: with no list, no `@mokly/ui` entry can outlive its import. C is the detection fix, and it waits for the user.
+- **Previous examples:** Commit `0ea64b910` removed the last writer of `.fo-viewer-overlay`, a part of the private comparison overlay, and kept its style rule. Commit `4f429e993` deleted that rule later, with five other style rules that no code wrote.
+- **Recommendation:** B. Without a list, no `@mokly/ui` entry can outlive its import, and the evidence in **Background** shows that the resolved files stay the same.
+- **Action:** fix after merge, apply B, because the stale entry is gone, and B changes the resolution of every `@mokly/ui` subpath in the cloud mockup tooling, which needs its own runs of the cloud mockup suites.

@@ -96,7 +96,7 @@ fn collect_lines<T>(
     let output = records.clone();
     let terminal = Unimock::new(TerminalMock::stderr.each_call(matching!(_)).answers_arc(
         Arc::new(move |_, line| {
-            output.lock().unwrap().push(line.to_owned());
+            output.lock().unwrap().push(line.to_string());
         }),
     ));
     let layer = Timings {

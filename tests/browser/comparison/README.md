@@ -71,7 +71,7 @@ stylesheet Details specs share. Its readers require one Comparison details
 heading and exactly one changed-files list. Each reader shows the details in
 the right panel's tab that the spec expects to hold them, also from the
 compact layout's closed panel sheet. `openEvidence` reads the details of an
-entry without a Changes tab in Inspect and requires the branch-point
+entry without a Changes tab in the Browse tab and requires the branch-point
 sentence, or its absence when a spec passes `null` for an index without a
 base. `openChangesEvidence` reads them in the entry's Changes tab, where
 `expectRailBase` requires the Compared rail to name the branch point in place
@@ -83,7 +83,7 @@ Changes tab once its detail makes it comparison-eligible, so a spec waits for
 changed-files list. `configuredStylesheets` and
 `pageStylesheets` in `comparison_evidence_groups.ts` name the copy's
 stylesheets as the shell shows them. `inspect_head.ts` reads the routed
-entry's title and status in Inspect's head, which the old screen head held.
+entry's title and status in the entry's head, which the old screen head held.
 `comparison_frames.ts` checks every pane frame attribute that the comparison
 panes contract requires, on the copied output and in an embedded viewer
 through both frame adapters.
@@ -170,7 +170,7 @@ mobile width in an embedded viewer over this copy through both frame adapters,
 and moved parent through the cross-origin adapter, for the compact search.
 Each passes a `MovedHost`. The checks read its `BranchPointHost` part, which
 keeps the `EntryHost` path check and says when comparisons are captured.
-`branch_point_ui.ts` reads Inspect's head: its title, the breadcrumbs of its
+`branch_point_ui.ts` reads the entry's head: its title, the breadcrumbs of its
 Path row, the Location row of a removed entry, and the Variants list.
 `branch_point_siblings.ts` holds the journey of a family's removed sibling,
 and `branch_point_destinations.ts` the shown status and the outcome lines of

@@ -154,6 +154,7 @@ fn static_root_choice_ignores_cache_and_never_starts_preparation_or_work() {
     cache.insert(
         NodeKey("caller".into()),
         Arc::new(Artifact {
+            elements: None,
             bytes: vec![],
             content_type: "text/html".into(),
             document: None,

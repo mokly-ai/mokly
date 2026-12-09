@@ -12,7 +12,10 @@ comparison generation that the catalogue's `comparisonUrl` names: the removed
 entry's detail, `entries/{path}.json`, for a screen, and
 `previewMetadataPath(path)` for a page or document. The screen uses the
 route's held detail after the shell accepts its fence. It never fetches that
-detail again. Pages and documents fetch their metadata through `fetchJson`.
+detail again. Pages and documents use `readCatalogueResponse` to fetch their
+metadata. The response consumer runs the checks and reads the body. The
+helper cancels an unread body after the consumer returns or throws.
+`fetchJson` checks the response inside the metadata consumer.
 Pages use the light
 `snapshotDocumentPath`, and Markdown documents use each historical scheme.
 Selection loads only the requested document scheme. A screen uses only the
@@ -25,7 +28,8 @@ identity from the metadata's baseline commit. This keeps a late response or
 Retry from replacing an open historical record after the baseline changes.
 `renewPreview` extends a live generation's retention with a non-cached HEAD at
 the removed detail's address for a screen, or the metadata address for a page
-or document. It omits credentials and rejects a different final address.
+or document. The standalone shell sends same-origin credentials for this
+request. The renewal rejects a different final address.
 A failed screen renewal asks the shell data layer to discard and reload that
 route detail under its fences. The preview waits for acceptance before it
 requests documents for the new viewport or scheme. A rejected reload shows the
@@ -35,8 +39,16 @@ renew.
 
 ## Presentation
 
-A loader caches each accepted presentation by pane address and shares
-in-flight reads by source address. It removes failures for Retry. The guard
+A loader takes one immutable generation URL and a purpose. The purpose sets
+the read kind and the unavailable message.
+`readCatalogueResponse` of
+[`../catalogue/catalogue_response.ts`](../catalogue/catalogue_response.ts)
+checks that the request uses HTTP(S) on the configured
+catalogue origin and has no userinfo. It then uses the current host
+transport or the shell's Fetch function, gives the response to a consumer,
+and cancels an unread body when that consumer finishes. A loader caches each accepted
+presentation by pane address and shares in-flight reads by source address.
+It removes failures for Retry. The guard
 scrolls a same-document anchor into view by default. Comparison panes pass a
 `reveal` hook, which moves their shared viewport.
 
@@ -61,9 +73,9 @@ cargo xtask check --suite viewer
 - [`content.ts`](./content.ts) holds `screenContent` and `pageContent`, which
   derive the historical document addresses inside the accepted generation.
 - [`presentation.ts`](./presentation.ts) holds
-  `createSnapshotPresentationLoader`, the shared loader that fetches and
-  prepares documents for previews and comparison panes. The loader's purpose
-  selects its unavailable copy. Removed previews read the generation's
+  `createSnapshotPresentationLoader`. The shared loader
+  fetches and prepares documents for previews and comparison panes.
+  Removed previews read the generation's
   `before` side. Live comparisons read both snapshot sides. Pinned
   comparisons read the `before` side and current generated documents at the
   source origin root. A marked before pane uses the current document as its

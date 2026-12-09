@@ -1,6 +1,6 @@
 # Browser fixtures
 
-Status: Follow-up work remains in the [browser evaluate promise item](../../plans/follow-ups/browser-evaluate-promise-collected.md).
+Status: Follow-up work remains in the [browser evaluate promise item](../../plans/follow-ups/browser-evaluate-promise-collected.md). The Canvas checks of `registerCanvasCases` and the dark focus glow check still run in every delivery, although their result does not depend on it, until [the Canvas delivery checks item](../../plans/follow-ups/canvas-design-checks-run-in-every-delivery.md) runs them on Serve only.
 
 `npm run test:browser` builds the workspace and runs the selected browser
 specs. Select a spec file, and optionally a test name with `-g`:
@@ -65,7 +65,8 @@ worker has loaded `@mokly/viewer`.
   expected frame URL and the complete document state together. The outer Browse
   URL or an iframe `src` attribute alone is not enough.
 - A test awaits viewer work, such as a pick, through `awaitViewerWork` in
-  `viewer_work.ts` or `startViewerPick` in `viewer_pick.ts`, not through the
+  `viewer_work.ts` or `startViewerPick` in `viewer_pick.ts`, and the next load
+  of a frame through `untilFrameLoads` in `frame_load.ts`, not through the
   promise of a `page.evaluate`. Chromium's protocol holds that promise only
   weakly. When it settles in a later task, a garbage collection before the
   protocol reply loses the reply, and Playwright reports "Execution context

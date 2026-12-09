@@ -2,9 +2,9 @@ import type { Box } from "../frame_adapter.js";
 
 import {
   boundedPixel,
-  clipNode,
   combineEdges,
   edges,
+  nodeClipper,
   viewport,
   type Edges,
 } from "./clipping.js";
@@ -18,9 +18,10 @@ export const nodeRects = (doc: Document, node: Node): DOMRectList => {
 };
 const GRID = 16;
 /** Read actual element/text rectangles, clipping each node's own ancestors. */
-export const geometry = (doc: Document) => {
+const clippedGeometry = (doc: Document) => {
   const frame = viewport(doc);
   frame.forEach((value) => boundedPixel(value));
+  const { clip: clipOf, hiddenByStyle } = nodeClipper(doc, frame);
   // Every box lies inside the viewport, so only a rectangle that meets the
   // viewport can cut one. A grid over the viewport finds the rectangles that
   // meet a box, in document order.
@@ -54,7 +55,7 @@ export const geometry = (doc: Document) => {
       const rects = read.get(node) ?? [...nodeRects(doc, node)].map(edges);
       // A rectangle outside the viewport stays outside after clipping.
       const clip = rects.some((rect) => visible(combineEdges(rect, frame)))
-        ? clipNode(node, frame)
+        ? clipOf(node)
         : frame;
       boxes = rects.map((rect) => combineEdges(rect, clip)).filter(visible);
       measured.set(node, boxes);
@@ -62,25 +63,74 @@ export const geometry = (doc: Document) => {
     return boxes;
   };
   const hits = new Map<Edges, Map<number, boolean>>();
-  const covers = (box: Edges, index: number, cut: Edges) => {
+  const stacks = new Map<string, readonly Element[]>();
+  const covers = (node: Node, box: Edges, index: number, cut: Edges) => {
     const known = hits.get(box) ?? new Map<number, boolean>();
     hits.set(box, known);
     let hit = known.get(index);
-    if (hit === undefined)
-      known.set(
-        index,
-        (hit = occluders[index]![0].contains(
-          doc.elementFromPoint((cut[0] + cut[2]) / 2, (cut[1] + cut[3]) / 2),
-        )),
-      );
+    if (hit !== undefined) return hit;
+
+    const x = (cut[0] + cut[2]) / 2;
+    const y = (cut[1] + cut[3]) / 2;
+    const point = `${x},${y}`;
+    let stack = stacks.get(point);
+    if (!stack) stacks.set(point, (stack = doc.elementsFromPoint(x, y)));
+
+    const cover = occluders[index]![0];
+    hit = false;
+    for (const element of stack) {
+      if (element.contains(node) || node.contains(element)) break;
+      if (cover.contains(element) && !hiddenByStyle(element)) {
+        hit = true;
+        break;
+      }
+    }
+    known.set(index, hit);
     return hit;
   };
+  return (
+    node: Node,
+    outside: (candidate: Element) => boolean,
+    result: Edges[],
+  ) => {
+    for (const box of boxesOf(node)) {
+      const near = new Set<number>();
+      span(box, (cell) => cell.forEach((index) => near.add(index)));
+      let pieces = [box];
+      for (const index of [...near].sort((a, b) => a - b)) {
+        const [candidate, rect] = occluders[index]!;
+        const overlap = combineEdges(box, rect);
+        if (!visible(overlap) || !outside(candidate)) continue;
+        const cut = combineEdges(overlap, clipOf(candidate));
+        if (visible(cut) && covers(node, box, index, cut))
+          pieces = cutPieces(pieces, cut);
+      }
+      result.push(...pieces);
+    }
+  };
+};
+
+const boxFromEdges = ([x, y, right, bottom]: Edges): Box => ({
+  x,
+  y,
+  width: right - x,
+  height: bottom - y,
+});
+
+export const geometry = (doc: Document) => {
+  const measure = clippedGeometry(doc);
   return (range: Range): Box[] => {
     const root = range.commonAncestorContainer,
       start = range.startContainer,
       walker = doc.createTreeWalker(root, 5),
-      outside = new Map<Element, boolean>(),
+      membership = new Map<Element, boolean>(),
       result: Edges[] = [];
+    const outside = (candidate: Element) => {
+      let away = membership.get(candidate);
+      if (away === undefined)
+        membership.set(candidate, (away = !range.intersectsNode(candidate)));
+      return away;
+    };
     // The nodes of a range are one run in document order. The walk starts at
     // the range start and stops at the first node after the range.
     const first =
@@ -97,27 +147,22 @@ export const geometry = (doc: Document) => {
       const order = range.comparePoint(node, 0);
       if (order > 0) break;
       if (order) continue;
-      for (const box of boxesOf(node)) {
-        const near = new Set<number>();
-        span(box, (cell) => cell.forEach((index) => near.add(index)));
-        let pieces = [box];
-        for (const index of [...near].sort((a, b) => a - b)) {
-          const [candidate, rect] = occluders[index]!,
-            cut = combineEdges(box, rect);
-          if (!visible(cut)) continue;
-          let away = outside.get(candidate);
-          if (away === undefined)
-            outside.set(candidate, (away = !range.intersectsNode(candidate)));
-          if (away && covers(box, index, cut)) pieces = cutPieces(pieces, cut);
-        }
-        result.push(...pieces);
-      }
+      measure(node, outside, result);
     }
-    return outermost(result).map(([x, y, right, bottom]) => ({
-      x,
-      y,
-      width: right - x,
-      height: bottom - y,
-    }));
+    return outermost(result).map(boxFromEdges);
+  };
+};
+
+export const elementGeometry = (doc: Document) => {
+  const measure = clippedGeometry(doc);
+  return (element: Element): Box[] => {
+    const result: Edges[] = [];
+    measure(
+      element,
+      (candidate) =>
+        !element.contains(candidate) && !candidate.contains(element),
+      result,
+    );
+    return result.map(boxFromEdges);
   };
 };

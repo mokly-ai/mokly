@@ -25,8 +25,8 @@
       `packages/ui/src/frames-filter/frames-filter.tsx:171`.
     - `packages/ui/src/canvas-frame/canvas-frame.css:162`,
       `.mbk-canvas-frame-step-word`, drawn at
-      `packages/ui/src/canvas-frame/frame-label.tsx:123`.
-    - `packages/ui/src/inspect-panel/inspect-panel.css:189`,
+      `packages/ui/src/canvas-frame/frame-label.tsx:128`.
+    - `packages/ui/src/inspect-panel/inspect-panel.css:203`,
       `.mbk-inspect-variant-changed-text`, drawn at
       `packages/ui/src/inspect-panel/inspect-head.tsx:128`.
     - `packages/ui/src/comparison-evidence/comparison-evidence.css:173`,
@@ -42,7 +42,7 @@
   - `examples/basic/design-library/canvas/canvas-frame.css:94`,
     `.cv-frame-step-word`, a mockup copy in every state, drawn at
     `examples/basic/specs/design/library/canvas/canvas-frame.view.tsx:136`.
-  - `examples/basic/design-canvas-inspect.css:158`, `.cv-variant-changed-text`,
+  - `examples/basic/design-canvas-inspect.css:159`, `.cv-variant-changed-text`,
     a mockup copy in every state, drawn at
     `examples/basic/specs/design/canvas/parts/inspect_variants.tsx:31`.
   - `examples/basic/design-library/chrome/appearance-selector.css:17`, a
@@ -58,9 +58,9 @@
         that the evidence tests under `tests/` and `packages/viewer/tests`
         share.
   - `packages/ui/README.md`:
-    - `:52`, the paragraph of the reset class.
-    - `:518`, the rule that the reset class is last in each class list.
-    - `:580`, the file entry of `src/reset/reset.css`.
+    - `:54`, the paragraph of the reset class.
+    - `:570`, the rule that the reset class is last in each class list.
+    - `:632`, the file entry of `src/reset/reset.css`.
 - **Reason:** The shared class changes the markup and the styles of controls
   besides the link, outside the diff of the branch that found it.
 
@@ -119,7 +119,7 @@
     `examples/basic/design-canvas-inspect.css` hide in every state. The value
     of the Appearance control of the design library hides under the compact
     flag.
-  - `packages/ui/README.md:518` says that the reset class is last in the class
+  - `packages/ui/README.md:633` says that the reset class is last in the class
     list of each element.
   - On 2026-11-29 the branch extended `tests/browser/storybook_links.spec.ts`.
     It takes a screenshot of Details, removes the new-tab label in the page,
@@ -185,7 +185,7 @@
       it takes the class directly.
     - Cost: one more component, its export, its test, and its README entry.
     - Gain: the component sets the class order that
-      `packages/ui/README.md:518` requires, and authors find it among the
+      `packages/ui/README.md:633` requires, and authors find it among the
       package components.
 - **Left out:**
   - A, which the branch applied on 2026-11-29: the browser check of the
@@ -209,7 +209,7 @@
   `span` labels of the design mockups included. F draws only a `span`, so it
   still needs the class for those, and it adds a second way to apply one
   rule. Its one gain, the class order, is already a rule at
-  `packages/ui/README.md:518`.
+  `packages/ui/README.md:633`.
 - **Previous examples:**
   - `plans/follow-ups/design-views-draw-unregistered-links.md` records the
     same visible label in a design view that misses the link stylesheet.
@@ -232,12 +232,16 @@
     inside one package row, and C changes only the class of the hidden label.
     They do not conflict.
   - `plans/follow-ups/inspect-long-words-overflow.md`: the same README,
-    `packages/ui/README.md`, and the same variant row of Inspect. That item
+    `packages/ui/README.md`, and the same row of the Variants list. That item
     lets the label of a variant row wrap and makes the row grow. C changes the
     class of the hidden word `Changed` in the same row. Each item edits
     another rule, so they do not conflict.
-  - `plans/follow-ups/unmarked-lists-lose-list-role.md`: the same variants of
-    Inspect and the same README. That item gives the list of variants its
+  - [docs-deny-package-canvas-parts.md](docs-deny-package-canvas-parts.md):
+    the mockup copy at `examples/basic/design-library/canvas/canvas-frame.css:94`
+    exists because the canvas frame part keeps its own markup. Option C
+    there makes the part render `CanvasFrame` and removes that copy.
+  - `plans/follow-ups/unmarked-lists-lose-list-role.md`: the same Variants
+    list and the same README. That item gives the list of variants its
     list role, and C changes the hidden word inside a variant row. They do
     not conflict.
   - `plans/follow-ups/wrapping-parts-shared-component.md`: the same

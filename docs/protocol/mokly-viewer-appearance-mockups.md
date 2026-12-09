@@ -9,14 +9,13 @@ shared components and existing screen compositions. Every Canvas screen, and
 the appearance selector and top bar samples of the design library, render
 Light and Dark views for both viewports through Mokly's authoring: the
 entries inherit the configured `colorSchemes`, and every view renders once
-per scheme. Browse shows both renders of an entry under the [frame scheme
-rules](./mokly-viewer-appearance.md#interface-appearance-and-frame-schemes). A
-shared render context carries the renderer's `input.colorScheme` to the
-artboard roots as a pass-through, not a second theme setting, and each
-artboard's `data-mbk-appearance` reflects that requested scheme. Rendered
-pages must not read the building or viewing machine's system theme; the top
-bar's `auto-appearance` sample uses the requested scheme as its deterministic
-system-theme fixture.
+per scheme. The Browse shell shows both renders of an entry under the [frame
+scheme rules](./mokly-viewer-appearance.md#interface-appearance-and-frame-schemes).
+Each artboard draws the scheme that the renderer's `input.colorScheme` asks
+for, with no second theme setting. The artboard's `data-mbk-appearance`
+states that scheme. Rendered pages must not read the building or viewing
+machine's system theme; the top bar's `auto-appearance` sample uses the
+requested scheme as its deterministic system-theme fixture.
 
 Each artboard that draws a top bar draws exactly one appearance control: the
 registered `chrome/appearance-selector` composed into the top bar. It depicts
@@ -42,10 +41,10 @@ bar, so their one status line takes the reader's appearance alone. The frames
 do not follow the artboard. Each frame draws its own scheme, so a screen's
 Light and Dark frames and a variant set's Light and Dark variants show in both
 renders. Only a Markdown document's reading frame takes the rendered scheme,
-except a light-only document below. Inspect's Frames filter draws the Light
-and Dark toggles, which choose frames and are not an appearance control. A
-light-only screen, such as Profile, holds its Light frames and draws the
-filter's Dark toggle disabled with Light only.
+except a light-only document below. The Frames filter of the Browse tab draws
+the Light and Dark toggles, which choose frames and are not an appearance
+control. A light-only screen, such as Profile, holds its Light frames and
+draws the filter's Dark toggle disabled with Light only.
 
 A use case's step frames show the scheme that its Frames filter chooses, not
 the rendered scheme. Both steps of the Example tour have a dark view, so

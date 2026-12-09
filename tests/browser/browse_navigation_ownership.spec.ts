@@ -12,7 +12,7 @@ import {
   startNavigationFixture,
   type NavigationFixture,
 } from "./navigation_fixture.js";
-import { canvasFrame } from "./workspace_actions.js";
+import { canvasFrame, openPanelTab } from "./workspace_actions.js";
 
 let navigation: NavigationFixture;
 
@@ -104,6 +104,8 @@ test("an unowned frame document stays frame-owned during shell replacement", asy
     releaseRequest();
     await expect(element).toHaveAttribute("data-mokly-frame-state", "ready");
     await expect(frame.locator("#note")).toHaveText("Edited");
+    // A link follows in the Browse tab.
+    await openPanelTab(page, "Browse");
     await frame.locator("#mock-link").click();
     await expectDestination(page);
   } finally {

@@ -3119,6 +3119,7 @@ dependencies = [
  "mkc-auth",
  "mkc-domain",
  "mkc-file-store-interface",
+ "mokly-model",
  "psl",
  "thiserror",
  "unimock",
@@ -3488,6 +3489,7 @@ dependencies = [
  "mokly-model",
  "mokly-source-interface",
  "pulldown-cmark",
+ "regex-automata",
  "serde",
  "serde_json",
  "sha2",
@@ -3627,6 +3629,14 @@ dependencies = [
  "thiserror",
  "tracing",
  "unimock",
+]
+
+[[package]]
+name = "mokly-element-match"
+version = "0.14.0"
+dependencies = [
+ "mokly-model",
+ "thiserror",
 ]
 
 [[package]]
@@ -3770,6 +3780,7 @@ version = "0.14.0"
 dependencies = [
  "libc",
  "mokly-platform",
+ "rustix",
  "tempfile",
  "thiserror",
  "tracing",

@@ -2,6 +2,14 @@
 
 import { currentDocumentPath } from "@mokly/model";
 
+import {
+  mimeEssence,
+  readBoundedBody,
+  readCatalogueResponse,
+  sameResponseUrl,
+  type CatalogueReadEnvironment,
+} from "../catalogue/catalogue_response.js";
+import type { ViewerRead } from "../host/types.js";
 import { snapshotSidePath } from "../navigation/routes.js";
 import type { ComparisonDelivery } from "../shell/comparison_context.js";
 
@@ -22,11 +30,7 @@ export interface SnapshotPresentation {
 }
 
 /** Browser boundaries injected into the presentation pipeline. */
-export interface SnapshotPresentationEnvironment {
-  /** Configured catalogue source whose origin owns the generation. */
-  baseUrl: string | URL;
-  /** Fetch one confined document. */
-  fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
+export interface SnapshotPresentationEnvironment extends CatalogueReadEnvironment {
   /** Parse HTML into an inert document. */
   parse(source: string): Document;
 }
@@ -60,6 +64,7 @@ export function createSnapshotPresentationLoader(
   delivery: ComparisonDelivery,
   environment: SnapshotPresentationEnvironment,
 ): SnapshotPresentationLoader {
+  const kind = purpose === "comparison" ? "comparison" : "previous-version";
   const failureCopy =
     purpose === "comparison"
       ? COMPARISON_UNAVAILABLE
@@ -84,6 +89,7 @@ export function createSnapshotPresentationLoader(
     if (previous && !previous.signal.aborted) return previous.promise;
     const promise = fetchDocument(
       source,
+      kind,
       delivery,
       environment,
       signal,
@@ -164,103 +170,53 @@ async function loadPresentation(
 
 async function fetchDocument(
   source: URL,
+  kind: ViewerRead["kind"],
   delivery: ComparisonDelivery,
   environment: SnapshotPresentationEnvironment,
   signal: AbortSignal,
   failureCopy: string,
 ): Promise<string> {
   signal.throwIfAborted();
-  const response = await environment.fetch(source, {
-    credentials: delivery.kind === "pinned" ? "omit" : "same-origin",
-    headers: { accept: "text/html" },
-    signal,
-  });
-  if (
-    !response.ok ||
-    !sameResponseUrl(response.url, source) ||
-    mimeEssence(response.headers.get("content-type")) !== "text/html"
-  )
-    return unavailable(failureCopy);
-  return readBoundedBody(response, signal);
-}
-
-function sameResponseUrl(responseUrl: string, requested: URL): boolean {
-  let received: URL;
-  try {
-    received = new URL(responseUrl);
-  } catch {
-    return false;
-  }
-  const extensionless = requested.pathname.endsWith(".html")
-    ? requested.pathname.slice(0, -".html".length)
-    : undefined;
-  const directory = requested.pathname.endsWith("/index.html")
-    ? requested.pathname.slice(0, -"index.html".length)
-    : undefined;
-  return (
-    received.origin === requested.origin &&
-    !received.username &&
-    !received.password &&
-    received.search === "" &&
-    received.hash === "" &&
-    (received.pathname === requested.pathname ||
-      received.pathname === extensionless ||
-      (directory !== undefined &&
-        (received.pathname === directory ||
-          received.pathname === directory.slice(0, -1))))
+  return readCatalogueResponse(
+    environment,
+    kind,
+    source,
+    {
+      credentials: delivery.kind === "pinned" ? "omit" : "same-origin",
+      headers: { accept: "text/html" },
+      signal,
+    },
+    async (response) => {
+      if (
+        !response.ok ||
+        !sameResponseUrl(
+          response.url,
+          source,
+          snapshotResponsePaths(source.pathname),
+        ) ||
+        mimeEssence(response.headers.get("content-type")) !== "text/html"
+      )
+        return unavailable(failureCopy);
+      const bytes = await readBoundedBody(
+        response,
+        signal,
+        MAX_SNAPSHOT_DOCUMENT_BYTES,
+      );
+      if (!bytes)
+        throw new RangeError("The snapshot document exceeds the body limit.");
+      return new TextDecoder().decode(bytes);
+    },
   );
 }
 
-function mimeEssence(value: string | null): string | undefined {
-  return value?.split(";", 1)[0]?.trim().toLowerCase();
-}
-
-async function readBoundedBody(
-  response: Response,
-  signal: AbortSignal,
-): Promise<string> {
-  const reader = response.body?.getReader();
-  if (!reader) return "";
-  signal.throwIfAborted();
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  const abort = (): void => {
-    void reader.cancel(signal.reason).catch(() => undefined);
-  };
-  signal.addEventListener("abort", abort, { once: true });
-  try {
-    while (true) {
-      signal.throwIfAborted();
-      const next = await reader.read();
-      signal.throwIfAborted();
-      if (next.done) break;
-      length += next.value.byteLength;
-      if (length > MAX_SNAPSHOT_DOCUMENT_BYTES) {
-        await cancelReader(reader);
-        throw new RangeError("The snapshot document exceeds the body limit.");
-      }
-      chunks.push(next.value);
-    }
-  } finally {
-    signal.removeEventListener("abort", abort);
+function snapshotResponsePaths(path: string): string[] {
+  const paths = [path];
+  if (path.endsWith(".html")) paths.push(path.slice(0, -".html".length));
+  if (path.endsWith("/index.html")) {
+    const directory = path.slice(0, -"index.html".length);
+    paths.push(directory, directory.slice(0, -1));
   }
-  const bytes = new Uint8Array(length);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return new TextDecoder().decode(bytes);
-}
-
-async function cancelReader(
-  reader: ReadableStreamDefaultReader<Uint8Array>,
-): Promise<void> {
-  try {
-    await reader.cancel();
-  } catch {
-    return;
-  }
+  return paths;
 }
 
 function unavailable(message: string): never {

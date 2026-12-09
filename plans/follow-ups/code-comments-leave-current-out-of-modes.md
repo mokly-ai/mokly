@@ -1,0 +1,37 @@
+# Code comments leave Current out of compare modes
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: a problem outside the scope that the orchestrator of Milestone 17 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-17-documentation-of-browse-inspect-and-layers) listed after the review of pull request #697.
+- **Location:** In `@mokly/ui`: `packages/ui/src/compare-modes/compare-modes.tsx:14`. In `@mokly/viewer`: `packages/viewer/src/shell/component_controls.tsx:72-75` and `packages/viewer/src/shell/workspace_inspection_runtime.ts:84-88`, the comment of `inspectionAvailability`, which the branch `calummoore/element-inspection-browse-and-inspect-62jf` already reworded, so under B it only names the predicate. The term in force: `docs/protocol/mokly-changes-controls.md:148-156`.
+- **Reason:** The review that found the comments did not change the code, and the comments sit in two packages.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Compare modes:** the five tiles of the Changes tab of the right panel: Current, Side by side, Overlay, Difference, and Swipe.
+- **Background:**
+  - The Changes contract counts Current as a compare mode: "The compare modes are tiles in the order of their keys: Current (1), Side by side (2), Overlay (3), Difference (4) and Swipe (5)." It also says: "A comparison shows while Changes is the selected tab and its compare mode is not Current." (`docs/protocol/mokly-changes-controls.md:148-156`).
+  - A design call of 2026-12-03 of the orchestrator of Milestone 17 defined that condition once. Its reason: Current is a compare mode, and the edit reset and the Highlight components switch use the one condition.
+  - The type `CompareMode` of `@mokly/ui` includes `"current"`. Its comment says: "A comparison presentation: Current, or one of the four compare modes." (`compare-modes.tsx:14`).
+  - The prop `comparing` of the Props container in `@mokly/viewer` says: "A compare mode shows. Showing one, or leaving it, starts the edits again from the saved props" (`component_controls.tsx:72-75`). It means a mode other than Current.
+  - `inspectionAvailability` of `@mokly/viewer` said: "A shown compare mode gives no reason: Changes shows it, and Inspect, whose Highlight components would say the reason, is hidden while it does." (`workspace_inspection_runtime.ts:84-88`). On 2026-12-08 the branch `calummoore/element-inspection-browse-and-inspect-62jf` reworded it under option A, because the Frames filter had moved out of Inspect: "A compare mode other than Current gives no reason: it shows only in Changes, and the Frames filter, whose switch would say the reason, hides meanwhile." (`workspace_inspection_runtime.ts:84-88`).
+  - The code writes the condition by hand in several places, such as `packages/viewer/src/shell/workspace.tsx:120`, `packages/viewer/src/shell/comparison_canvas.tsx:135`, `packages/viewer/src/shell/use_comparison.ts:156`, and `packages/viewer/src/viewer/host_bridge_lifecycle.ts:129`.
+- **Problem:** Two comments use "compare mode" for the modes other than Current, where the Changes contract and the type `CompareMode` count Current as a compare mode.
+- **Impact if no action:** A reader of the code can take Current for a state that is not a compare mode. A change that follows the comment of `comparing` can, for example, restart the edits when the reader selects Current.
+- **Root question:** How does the code name the condition in which a comparison shows?
+- **Options:**
+  - **A.** Reword the two comments that remain, such as "A compare mode other than Current shows" and "the four compare modes other than Current". Effort: Small.
+  - **B.** A, and give the condition one named predicate, such as `showsComparison(mode)` beside `CompareMode` in `@mokly/ui/compare-modes`. The viewer's checks of `mode !== "current"` then call it, and the comments name it. Effort: Small.
+- **Left out:**
+  - Rename the type so that Current is not a compare mode, because the Changes contract counts Current as one, and the tiles show it as one.
+  - Change nothing, because the comments keep a second meaning of a contract term.
+  - Only two approaches exist, because the item chooses between reworded comments and one predicate.
+- **Wider fix:** B. One predicate holds the condition, so a comment or a check cannot give "compare mode" a second meaning.
+- **Previous examples:** The review of Milestone 17 corrected the same term in the protocol pages. The Highlight components switch is disabled while a compare mode other than Current shows, not while a comparison is chosen ([`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#design-calls-of-milestone-17), section "Design calls of Milestone 17").
+- **Related:**
+  - [highlight-reason-after-failed-details.md](./highlight-reason-after-failed-details.md): the same code. Its option C derives every disabled reason of the Highlight components switch in `inspectionAvailability`, whose comment already names a compare mode other than Current; under B here that comment names the predicate. Neither answer depends on the other.
+  - [canvas-tab-rules-lack-a-class-test.md](./canvas-tab-rules-lack-a-class-test.md): the same condition. `comparing` in `packages/viewer/src/shell/workspace.tsx` (`tab === "changes" && comparison.mode !== "current"`) is the compare rule that its option B checks for each tab, and B here would call the predicate there. Neither answer depends on the other.
+  - [workspace-presentation-copies-usage-guard.md](./workspace-presentation-copies-usage-guard.md): a weak link, the same file. That item replaces the test of a usable frame in `presentWorkspaceInspection`, and it leaves `inspectionAvailability`, whose comment this item rewords, as it is. Neither answer depends on the other.
+- **Recommendation:** B. One predicate names the condition that the contract defines once, and the comments then point to it.
+- **Action:** fix after merge, apply B, because the change reaches two packages outside the scope of the review that found it.

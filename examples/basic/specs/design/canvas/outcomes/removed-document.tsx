@@ -23,7 +23,7 @@ import {
 } from "./parts/removed_entries.js";
 import {
   RemovedChanges,
-  RemovedDocumentInspect,
+  RemovedDocumentBrowse,
 } from "./parts/removed_panel.js";
 import {
   fieldGuideFrames,
@@ -92,7 +92,7 @@ function PendingPage({
 
 /**
  * The Payment terms document, which a branch of its own removed after the
- * catalogue enabled Dark, on Inspect, which holds its head alone. Its
+ * catalogue enabled Dark, on Browse, which holds its head alone. Its
  * previous version has a light render only, so its reading frame keeps the
  * light version under Dark, and the head's label then says so.
  */
@@ -104,9 +104,9 @@ function LightOnly({ viewport }: { viewport: ArtboardViewport }) {
       design={O.removedDocumentLightOnly}
       frames={lightOnlyFrames()}
       lightOnly
-      panel={<RemovedDocumentInspect record={LIGHT_ONLY_RECORD} />}
+      panel={<RemovedDocumentBrowse record={LIGHT_ONLY_RECORD} />}
       record={LIGHT_ONLY_RECORD}
-      tab="inspect"
+      tab="browse"
       viewport={viewport}
       zoom={FITS.document}
     />

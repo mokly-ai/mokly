@@ -8,8 +8,8 @@ import { AgentGlyph } from "../agent-icons";
 
 /**
  * The cloud's Agent tab, the host tab that holds the agents panel in the
- * viewer's right panel after Inspect and Changes. The package's tab strip
- * and dock know only their own two tabs, so the drawings depict the strip,
+ * viewer's right panel after Browse, Inspect and Changes. The package's tab
+ * strip and dock know only their own three tabs, so the drawings depict the strip,
  * the dock and the host tab's body here, with the package's own classes and
  * in the shape of the package's static depictions, so they keep the
  * package's look, and `viewer-host-tab.css` depicts the right panel's
@@ -17,7 +17,7 @@ import { AgentGlyph } from "../agent-icons";
  * `@mokly/ui` gives the right panel a host tab and its width.
  */
 
-/** A tab of the right panel: the package's two, or the cloud's Agent tab. */
+/** A tab of the right panel: the package's three, or the cloud's Agent tab. */
 export type ShownTab = PanelTab | "agent";
 
 /** One tab of the strip: its name and its label. */
@@ -28,21 +28,24 @@ interface ShownTabItem {
 
 /** The right panel's tabs, in the order the strip lists them. */
 const tabItems = {
+  browse: { id: "browse", label: "Browse" },
   inspect: { id: "inspect", label: "Inspect" },
   changes: { id: "changes", label: "Changes" },
   agent: { id: "agent", label: "Agent" },
 } as const satisfies Record<ShownTab, ShownTabItem>;
 
 /**
- * The tabs that the strip lists: Inspect, Changes where the entry has it,
- * and the Agent tab where the reader has it: a reader with member access
- * and a connected GitHub account, on a project that Mokly can push to.
+ * The tabs that the strip lists: Browse and Inspect, which every published
+ * screen has, Changes where the entry has it, and the Agent tab where the
+ * reader has it: a reader with member access and a connected GitHub
+ * account, on a project that Mokly can push to.
  */
 export function panelTabs(
   changes: boolean,
   agent: boolean,
 ): readonly ShownTabItem[] {
   return [
+    tabItems.browse,
     tabItems.inspect,
     ...(changes ? [tabItems.changes] : []),
     ...(agent ? [tabItems.agent] : []),

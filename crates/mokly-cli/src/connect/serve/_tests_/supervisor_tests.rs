@@ -27,7 +27,7 @@ use crate::connect::serve::launch::{
 };
 use crate::connect::serve::select::{CliProbeMock, SelectedCli};
 use crate::output::{Mode, Style};
-use crate::redaction::Redactor;
+use crate::redaction::{Redactor, SafeText};
 
 use super::{ServeAddress, Supervisor};
 
@@ -281,11 +281,17 @@ enum Observed {
 struct Capture(Mutex<Vec<Observed>>);
 
 impl Output for Capture {
-    fn stdout(&self, text: &str) {
-        self.0.lock().unwrap().push(Observed::Stdout(text.into()));
+    fn stdout(&self, text: &SafeText) {
+        self.0
+            .lock()
+            .unwrap()
+            .push(Observed::Stdout(text.to_string()));
     }
 
-    fn stderr(&self, text: &str) {
-        self.0.lock().unwrap().push(Observed::Stderr(text.into()));
+    fn stderr(&self, text: &SafeText) {
+        self.0
+            .lock()
+            .unwrap()
+            .push(Observed::Stderr(text.to_string()));
     }
 }

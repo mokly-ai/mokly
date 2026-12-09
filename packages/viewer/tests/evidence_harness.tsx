@@ -17,11 +17,14 @@ import type { ShellCatalogueView } from "../src/catalogue/scoped_types.js";
 import { shellCatalogueModel } from "../src/catalogue/shell_model.js";
 import type { LoadedIndex } from "../src/catalogue/sources.js";
 import type {
+  ElementRef,
   InstanceRef,
   MarkerState,
+  PickTarget,
   ViewerMarker,
   ViewerSelection,
 } from "../src/host/types.js";
+import type { ComparisonEnvironment } from "../src/shell/comparison_context.js";
 import type { MarkerPlacement } from "../src/shell/marker_store.js";
 import { ShellStoreProvider } from "../src/shell/store.js";
 import { hostRoute } from "../src/shell/store_host_routes.js";
@@ -39,14 +42,18 @@ export interface EvidenceFrames {
   cancelPick(): void;
   highlight(instance: InstanceRef | null): Promise<void>;
   highlightInstances(instances: readonly InstanceRef[]): Promise<void>;
-  startPick(): Promise<void>;
+  startPick(target?: PickTarget): Promise<void>;
 }
 
 export interface EvidenceProbe {
   frames: EvidenceFrames;
   instance: InstanceRef;
   instances: readonly InstanceRef[];
+  /** The document key of each Light view, which its element map names. */
+  documentKeys: Readonly<Record<EvidenceViewport, string>>;
   events: string[];
+  /** The element of the latest pick end that selected an element. */
+  pickedElement?: ElementRef;
   calls: string[];
   mounts: number;
   updates: number;
@@ -101,10 +108,16 @@ export function startEvidenceHarness(
       };
     });
   let revision = 0;
+  const documentKeys = Object.fromEntries(
+    original
+      .filter((view) => view.colorScheme === "light")
+      .map((view) => [view.viewport, view.documentKey]),
+  ) as Record<EvidenceViewport, string>;
   const probe: EvidenceRuntimeProbe = {
     frames: emptyFrames,
     instance: instances[0]!,
     instances,
+    documentKeys,
     events: [],
     calls: [],
     mounts: 0,
@@ -137,6 +150,12 @@ export function startEvidenceHarness(
   const adapter = evidenceAdapter(selected, probe);
   const baseUrl = cross ? origin : location.origin;
   const loaded: LoadedIndex = { index, root: new URL("/", baseUrl) };
+  // The frames read the element maps of their documents from the catalogue.
+  const comparisonEnvironment: ComparisonEnvironment = {
+    baseUrl: loaded.root,
+    delivery: () => ({ kind: "pinned", comparisonUrl: null }),
+    fetch: (input, init) => fetch(input, init),
+  };
   const selection: ViewerSelection = {
     colorScheme: "light",
     screenPath: home.path,
@@ -155,6 +174,7 @@ export function startEvidenceHarness(
   ) as Record<EvidenceViewport, CatalogueUsage>;
   createRoot(root).render(
     <ShellStoreProvider
+      comparisonEnvironment={comparisonEnvironment}
       context={{ embedded: true }}
       embeddedHost={viewerShellEnvironment(
         loaded,

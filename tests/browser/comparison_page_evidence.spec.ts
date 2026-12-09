@@ -104,11 +104,12 @@ async function openHandbook(page: Page): Promise<Locator> {
 }
 
 /**
- * How many lines Inspect's title takes; its status wraps before the title
- * does. Inspect shows first, because a hidden title has no lines.
+ * How many lines the Browse tab's title takes; its status wraps before the
+ * title does. The Browse tab shows first, because a hidden title has no
+ * lines.
  */
 async function titleLines(page: Page): Promise<number> {
-  await openPanelTab(page, "Inspect");
+  await openPanelTab(page, "Browse");
   return inspectTitle(page).evaluate((title) => {
     const range = document.createRange();
     range.selectNodeContents(title);
@@ -190,7 +191,7 @@ test.describe("desktop whole-page evidence", () => {
   }) => {
     await page.goto(`/view/${CATALOG}/`);
     await expect(inspectStatus(page)).toHaveText("Unmodified");
-    const evidence = await openPageEvidence(page, "Inspect");
+    const evidence = await openPageEvidence(page, "Browse");
     await openStylesheetCards(evidence, 1);
     await expectEvidenceFiles(evidence, [
       [configuredStylesheets.theme, [[PAGE_MATCHED_LEAD, [".accent"]]]],

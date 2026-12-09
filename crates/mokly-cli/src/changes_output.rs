@@ -1,148 +1,176 @@
 //! Changes presentation shares the shell's entry, move, and ignored-entry counts.
 
-use mokly_catalogue::diagnostic;
+use std::time::Duration;
+
 use mokly_compare::comparison_types::ComparisonCounts;
 
 use crate::build::BuildChanges;
-use crate::build_output::has_location_lines;
 use crate::codes::Code;
-use crate::output::{Mode, Style, bounded, warning_line};
-use crate::redaction::Redactor;
+use crate::computed_values::PhaseDuration;
+use crate::fixed;
+use crate::output::{Mode, Style, warning_line};
+use crate::redaction::{Fixed, Message, Redactor, SafeText};
 
 /// A historical source diagnostic keeps its terminal category.
 #[derive(Clone, Debug)]
 pub struct ChangeDiagnostic {
     /// Original configuration or build category.
     pub code: Code,
-    /// Authored diagnostic text, without crate display wrappers.
-    pub message: String,
-    /// Original catalogue code, when the diagnostic came from a catalogue issue.
-    pub catalogue_code: Option<diagnostic::Code>,
+    /// Authored diagnostic text, without crate display wrappers. The message
+    /// of a catalogue issue with location lines keeps its line feeds.
+    pub message: Message,
 }
 
 /// Serve's ready line in rich output.
-pub fn ready(style: &Style, counts: ComparisonCounts) -> String {
+pub fn ready(style: &Style, counts: ComparisonCounts) -> SafeText {
     ready_timed(style, counts, None)
 }
 
-fn ready_timed(style: &Style, counts: ComparisonCounts, elapsed: Option<&str>) -> String {
+/// The ready line holds Mokly's words, the counts, and the elapsed time, so
+/// it is built from fixed and computed text.
+fn ready_timed(style: &Style, counts: ComparisonCounts, elapsed: Option<Duration>) -> SafeText {
     if style.mode == Mode::Plain && elapsed.is_none() {
-        return String::new();
+        return SafeText::default();
     }
-    let heading = if style.mode == Mode::Plain {
-        "Changes ready".into()
+    let mut text = if style.mode == Mode::Plain {
+        SafeText::from(fixed!("Changes ready"))
     } else {
-        format!(
-            "  {} Changes ready",
-            glyph(style, if style.ascii { "+" } else { "✔" }, 32)
-        )
+        let mut heading = SafeText::from(fixed!("  "));
+        heading.push_fixed(ready_glyph(style));
+        heading.push_fixed(fixed!(" Changes ready"));
+        heading
     };
-    let mut parts = vec![
-        heading,
-        format!(
-            "{} change{}",
-            counts.changes,
-            if counts.changes == 1 { "" } else { "s" }
-        ),
-    ];
+    text.push_fixed(fixed!(" · "));
+    text.push_computed(counts.changes);
+    text.push_fixed(if counts.changes == 1 {
+        fixed!(" change")
+    } else {
+        fixed!(" changes")
+    });
     if counts.moved > 0 {
-        parts.push(format!("{} moved", counts.moved));
+        text.push_fixed(fixed!(" · "));
+        text.push_computed(counts.moved);
+        text.push_fixed(fixed!(" moved"));
     }
     if counts.ignored_only > 0 {
-        parts.push(format!("{} ignored-only", counts.ignored_only));
+        text.push_fixed(fixed!(" · "));
+        text.push_computed(counts.ignored_only);
+        text.push_fixed(fixed!(" ignored-only"));
     }
-    let text = format!("{}{}", parts.join(" · "), suffix(elapsed));
-    if style.mode == Mode::Plain {
-        format!("{text}\n")
+    if let Some(elapsed) = elapsed {
+        text.push_fixed(fixed!(" ("));
+        text.push_computed(PhaseDuration(elapsed));
+        text.push_fixed(fixed!(")"));
+    }
+    let mut line = if style.mode == Mode::Plain {
+        text
     } else {
-        format!("{}\n", bounded(&text, style.columns))
-    }
+        text.bounded(style.columns)
+    };
+    line.push_fixed(fixed!("\n"));
+    line
 }
 
-/// Success and move diagnostics are retained with the accepted comparison only.
-pub fn summary(style: &Style, changes: &BuildChanges, redactor: &Redactor) -> String {
-    summary_with_duration(style, changes, redactor, None)
-}
-
-/// Complete a comparison with the one-shot phase owner's formatted duration.
+/// Complete a comparison with the elapsed time that the one-shot phase owner
+/// measured.
 pub fn summary_with_duration(
     style: &Style,
     changes: &BuildChanges,
     redactor: &Redactor,
-    elapsed: Option<&str>,
-) -> String {
+    elapsed: Option<Duration>,
+) -> SafeText {
     match changes {
-        BuildChanges::Disabled => String::new(),
-        BuildChanges::Unavailable { reason, .. } if style.mode == Mode::Rich => warning_line(
-            style,
-            &format!(
-                "Changes unavailable · {}{}",
-                redactor.safe(reason),
-                suffix(elapsed)
-            ),
-            true,
-        ),
-        BuildChanges::Unavailable { reason, .. } => elapsed.map_or_else(String::new, |elapsed| {
-            format!(
-                "Changes unavailable · {} ({elapsed})\n",
-                redactor.safe(reason)
-            )
-        }),
-        BuildChanges::Ready(result) => {
-            let mut output = String::new();
-            for diagnostic in &result.pairing.diagnostics {
-                let safe = redactor.safe(diagnostic);
-                output.push_str(&if style.mode == Mode::Plain {
-                    safe
-                } else {
-                    bounded(&safe, style.columns)
-                });
-                output.push('\n');
+        BuildChanges::Disabled => SafeText::default(),
+        BuildChanges::Unavailable { reason, .. } if style.mode == Mode::Rich => {
+            warning_line(style, &unavailable(*reason, elapsed), redactor, true)
+        }
+        BuildChanges::Unavailable { reason, .. } => match elapsed {
+            Some(elapsed) => {
+                redactor.redact(&unavailable(*reason, Some(elapsed)).fixed(fixed!("\n")))
             }
-            output + &ready_timed(style, result.counts, elapsed)
+            None => SafeText::default(),
+        },
+        BuildChanges::Ready(result) => {
+            let mut output: SafeText = result
+                .pairing
+                .diagnostics
+                .iter()
+                .map(|diagnostic| {
+                    let safe = redactor.redact(&Message::new().input(diagnostic));
+                    let mut line = if style.mode == Mode::Plain {
+                        safe
+                    } else {
+                        safe.bounded(style.columns)
+                    };
+                    line.push_fixed(fixed!("\n"));
+                    line
+                })
+                .collect();
+            output.push(&ready_timed(style, result.counts, elapsed));
+            output
         }
     }
 }
 
-/// Base diagnostics make Changes unavailable while the head catalogue remains usable.
-pub fn diagnostics(style: &Style, changes: &BuildChanges, redactor: &Redactor) -> String {
-    match changes {
-        BuildChanges::Unavailable {
-            base_commit,
-            diagnostics,
-            ..
-        } => diagnostics
-            .iter()
-            .map(|diagnostic| {
-                let text = format!(
-                    "base {base_commit}: [mokly/{}] {}",
-                    diagnostic.code.presentation().0,
-                    diagnostic.message
-                );
-                let text = if diagnostic.catalogue_code.is_some_and(has_location_lines) {
-                    redactor.safe_lines(&text)
-                } else {
-                    redactor.safe(&text)
-                };
-                let indent = if style.mode == Mode::Plain { "" } else { "  " };
-                text.split('\n')
-                    .map(|line| format!("{indent}{line}\n"))
-                    .collect::<String>()
-            })
-            .collect(),
-        _ => String::new(),
+/// The Changes unavailable line: Mokly's reason and the elapsed time that
+/// Mokly measured. It holds no input.
+fn unavailable(reason: Fixed, elapsed: Option<Duration>) -> Message {
+    let message = Message::new()
+        .fixed(fixed!("Changes unavailable · "))
+        .fixed(reason);
+    match elapsed {
+        Some(elapsed) => message
+            .fixed(fixed!(" ("))
+            .computed(PhaseDuration(elapsed))
+            .fixed(fixed!(")")),
+        None => message,
     }
 }
 
-fn suffix(elapsed: Option<&str>) -> String {
-    elapsed.map_or_else(String::new, |elapsed| format!(" ({elapsed})"))
+/// Base diagnostics make Changes unavailable while the head catalogue remains usable.
+pub fn diagnostics(style: &Style, changes: &BuildChanges, redactor: &Redactor) -> SafeText {
+    let BuildChanges::Unavailable {
+        base_commit,
+        diagnostics,
+        ..
+    } = changes
+    else {
+        return SafeText::default();
+    };
+    let indent = if style.mode == Mode::Plain {
+        fixed!("")
+    } else {
+        fixed!("  ")
+    };
+    diagnostics
+        .iter()
+        .flat_map(|diagnostic| {
+            let text = Message::new()
+                .fixed(fixed!("base "))
+                .input(base_commit)
+                .fixed(fixed!(": [mokly/"))
+                .fixed(diagnostic.code.presentation().0)
+                .fixed(fixed!("] "))
+                .append(diagnostic.message.clone());
+            redactor.redact(&text).split_line_feeds()
+        })
+        .map(|line| {
+            let mut text = SafeText::from(indent);
+            text.push(&line);
+            text.push_fixed(fixed!("\n"));
+            text
+        })
+        .collect()
 }
 
-fn glyph(style: &Style, text: &str, color: u8) -> String {
-    if style.color {
-        format!("\x1b[{color}m{text}\x1b[0m")
-    } else {
-        text.into()
+/// The success glyph of the ready line, coloured when the style asks for
+/// colour.
+fn ready_glyph(style: &Style) -> Fixed {
+    match (style.ascii, style.color) {
+        (true, true) => fixed!("\x1b[32m+\x1b[0m"),
+        (true, false) => fixed!("+"),
+        (false, true) => fixed!("\x1b[32m✔\x1b[0m"),
+        (false, false) => fixed!("✔"),
     }
 }
 

@@ -12,6 +12,7 @@ use tokio_util::sync::CancellationToken;
 use crate::connect::backoff::{Backoff, Pause};
 use crate::connect::checkout::Checkout;
 use crate::connect::lines::Reporter;
+use crate::connect::own_warnings::ConnectWarning;
 
 use super::launch::{LaunchError, ServeEvent, ServeLauncher};
 use super::select::{CliProbe, SelectedCli, select};
@@ -72,10 +73,10 @@ impl Supervisor<'_> {
             let wait = backoff.next();
             let retry_in_seconds = wait.as_secs();
             if let Err(error) = ready_for {
-                self.reporter.warning(&format!(
-                    "Serve could not start: {}. Retrying in {retry_in_seconds} s.",
-                    error.reason(),
-                ));
+                self.reporter.warning(ConnectWarning::ServeStartFailed {
+                    reason: error.reason(),
+                    retry_in_seconds,
+                });
             }
             (self.publish)(ServeState::Stopped { retry_in_seconds });
             if stop

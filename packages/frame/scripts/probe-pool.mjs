@@ -11,8 +11,11 @@ const globals = [
   "Math",
 ];
 const builtins = ["Math.min", "Math.max", "Array.isArray"];
-export const probePrivateProperties =
-  /^__(?:list|scroll|boxModel|contentBox|highlight|subscribe|dispose|keys|flush)$/;
+/**
+ * Every private member of the probe: `__` and a camelCase word. The pattern
+ * leaves out `__proto__` and the `__defineGetter__` family, which end in `__`.
+ */
+export const probePrivateProperties = /^__[a-z][A-Za-z]*$/;
 
 /** Pool repeated names as ordinary constants, preserving property names and receivers. */
 export function probePool(code) {

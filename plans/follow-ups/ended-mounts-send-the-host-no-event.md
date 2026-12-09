@@ -1,0 +1,56 @@
+# Ended mounts send the host no event
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-05, from the branch `calummoore/element-inspection-answers-of-2026-12-05-qgcr`, Milestone 31 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-31-answers-of-2026-12-05): the blocked wider fix D of item 149, which Cal did not choose on 2026-12-05.
+- **Location:**
+  - `packages/frame/src/adapters/post_message_adapter.ts:259-263` (a later `load` ends the mount) and line 98 (`dispose` sends an event only for `timeout`).
+  - `packages/frame/src/adapters/same_origin_mount.ts:189-196` (a load whose document a settled mount does not authenticate ends it) and lines 140-151 (`dispose`, which sends no event).
+  - `packages/frame/src/frame_adapter.ts:58-67` (`FrameErrorCode`) and line 68 (`FrameEvent`).
+  - The viewer's watch of later loads: `watchSameOriginRemount` in `packages/frame/src/adapters/frame_mount.ts`, which `packages/viewer/src/shell/frame_mount_hook.ts` calls when a mount resolves.
+  - `docs/protocol/mokly-frame-mount-lifecycle.md`, section "Later Loads", with the decision of 2026-12-05 that rejected an event, and `docs/protocol/mokly-frame-adapter.md`, sections "Public Interface" and "Mount Lifecycle".
+- **Reason:** On 2026-12-05 Cal chose to end the mount without an event, and a new public event is a new rule for hosts, which needs his answer.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Mount:** the connection of a frame adapter to the document of one frame, the `MountedFrame` that `FrameAdapter.mount` resolves.
+  - **Assigned resource:** the document that a mount was asked to show, by origin, decoded path, and query, under the section "Document Authentication" of `docs/protocol/mokly-frame-adapter-same-origin.md`.
+  - **Host:** the code that mounts frames and calls their methods, such as the viewer of this repository or an application that uses `@mokly/frame` without it.
+  - **Inspect state:** the frame state that `MountedFrame.inspect(on)` turns on and off. It stops the default action of each unmodified primary press and click.
+- **Background:**
+  - On 2026-12-05 Cal chose that a load that a settled mount does not accept ends the mount, in both built-in adapters. `sameOriginAdapter` ends it at a load of a document other than the assigned resource, also while the frame's `src` still names the assignment. `postMessageAdapter` ends it at each later load, because it cannot read the new document.
+  - The ended mount sends no event. Each later request rejects with `disposed`. `docs/protocol/mokly-frame-mount-lifecycle.md`, section "Later Loads", states both rules.
+  - In `postMessageAdapter`, a later `load` calls `dispose()`, and `dispose` sends an event only for `timeout`. The same-origin mount's `dispose` sends no event either.
+  - The public interface of `@mokly/frame` has no event, error code, or state that says that a load ended a mount. Its `FrameErrorCode` is `origin`, `timeout`, `unavailable`, `invalid-message`, `invalid-boundary`, `limit`, `missing-instance`, `disposed`, and `version`.
+  - The viewer of this repository watches the later loads of a frame whose mount a built-in adapter made. When the mount resolves, it calls `watchSameOriginRemount` of the internal entry `@mokly/frame/internal`, which adds a `load` listener only when a built-in mount owns the frame. Only `@mokly/viewer` imports that entry, under the section "Package And Entries" of `docs/protocol/mokly-frame-package.md`.
+  - At each later load, the watch mounts the frame again when no built-in mount owns the frame any more and the frame's readable same-origin document is the assigned resource. A frame of a custom adapter gets no watch and no fresh mount, because the viewer cannot tell whether a custom mount ended.
+  - Under a design call of 2026-12-05 of the orchestrator of the Milestone 31 workspace, the viewer learns of such an end at the load itself. Under a later call of the same day, after review round 1 of pull request #731, it ends its session of the frame there, as its own disposal does. So no inspection, marker, or usage update uses the ended mount, while the page and the status `ready` stay. In Inspect, its hold then keeps the frame's page from input while the frame has no ready mount, under the section "Clicks By Tab" of `docs/protocol/mokly-viewer-selection-canvas.md`.
+  - A host that uses the adapters without the viewer, or a host with its own adapter, has no such check. It learns of the end only from its next request.
+- **Problem:** A host other than the viewer cannot tell that a load ended its mount until it makes a request. Until then, it can show highlights, markers, or a selection for a page that the frame no longer shows, and it can count on an Inspect state that no page applies.
+- **Impact if no action:** Such a host can keep the Inspect mode of its own interface on a page with no Inspect state, so clicks follow links and toggle controls there. It recovers only after a request fails.
+- **Root question:** How does a host that does not use the viewer learn that a load ended its mount?
+- **Shared assumptions:**
+  - A load that a settled mount does not accept ends the mount. Source: Cal's answer of 2026-12-05. It stays.
+  - The viewer needs no event, because it learns of the end at the load. Source: a design call of 2026-12-05 of the orchestrator of the Milestone 31 workspace. Every option keeps it.
+- **Options:**
+  - **A.** Change nothing. A host learns of the end from its next request, which rejects with `disposed`, or by a check of its own at each `load` event of the frame. The pages already state that the end sends no event. Effort: Small.
+  - **B.** Both built-in adapters send the host one event when a load ends a mount. Effort: Medium.
+    - The event is a new `FrameEvent`, or an `error` event with a new `FrameErrorCode` that the viewer does not count as a failed frame. For such an end, the viewer keeps the frame's page visible and shows no error, under a design call of 2026-12-05 of the orchestrator of the Milestone 31 workspace.
+    - It changes both adapters, `docs/protocol/mokly-frame-adapter.md`, and the section "Later Loads" of `docs/protocol/mokly-frame-mount-lifecycle.md`, with its decision of 2026-12-05.
+    - In `postMessageAdapter`, only the event is new, because a later `load` already ends the mount.
+    - It needs no frame message, because each adapter sees the load on the host side.
+  - **C.** Give `MountedFrame` a public signal that ends with the mount, for each cause: disposal, a timeout, or a load. A host listens to it in place of an event. It adds a member to the public interface and changes both adapters and the same pages as B. Effort: Medium.
+  - **D.** Export `watchSameOriginRemount`, or a check like it, from the root entry of `@mokly/frame`, so that a host can call it at each `load` of its frame. It moves shell session data into the public interface, which the decision of the section "Package And Entries" of `docs/protocol/mokly-frame-package.md` keeps out. Effort: Small.
+- **Left out:**
+  - A mount that stays across such a load, because Cal chose on 2026-12-05 that the load ends it.
+  - A frame message that reports each new document, because each adapter already sees the load on the host side, so the end itself needs no frame message. `plans/follow-ups/cross-origin-frames-stay-unmounted-after-back.md` weighs such a message for another purpose.
+- **Wider fix:** B. The host then learns of each end without a request: it calls `dispose` itself, a timeout already sends an `error` event, and B covers the load.
+- **Previous examples:**
+  - The deleted item `same-origin-inspect-on-retired-document.md`, from finding 2 of round 1 of the review of pull request #724. After a native load of another page, `inspect(true)` resolved through the runtime of the retired document, while the visible page still acted on clicks. Cal's answer of 2026-12-05 ended the mount at such a load, and this item is the event that he did not choose then.
+- **Related:**
+  - `plans/follow-ups/shell-learns-of-mount-ends-only-at-loads.md`: the same ends, for the viewer. That item gives the viewer one private callback for each end of a built-in mount, whatever its cause, because today the viewer learns of an end only at a later load. Option C here would give the viewer a public end signal for each cause, so that item would no longer need its private callback. No option of either item depends on the other.
+  - `plans/follow-ups/cross-origin-frames-stay-unmounted-after-back.md`: the same end. B here tells a host that a load ended a cross-origin mount. It does not tell the host whether the new document is the assigned page, which that item asks. No option of either item depends on the other.
+  - `plans/follow-ups/frame-index-path-on-html-stripping-hosts.md`: the same rule. Its option A changes `normalizedHtmlPath` (`packages/frame/src/adapters/same_origin_identity.ts:111`), which decides which documents are the assigned resource. So it decides which loads end a same-origin mount and would send the event of B. No option of either item depends on the other.
+- **Recommendation:** B, because it fits the event subscription that each host already has and needs no frame message. C best protects the codebase, because one signal covers each cause of an end.
+- **Action:** ask the user, because B adds a public event, a new rule for hosts, and Cal did not choose it on 2026-12-05.

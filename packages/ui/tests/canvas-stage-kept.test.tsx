@@ -13,7 +13,14 @@ import {
   type CanvasStageSection,
 } from "../src/canvas-stage/canvas-stage.js";
 
-import { SECTION, laidOut, placed, zoomText } from "./canvas-stage-fixture.js";
+import {
+  SECTION,
+  laidOut,
+  observeResizes,
+  placed,
+  room,
+  zoomText,
+} from "./canvas-stage-fixture.js";
 
 /** Another screen with the same frames, as a link in a frame opens it. */
 const NEXT: CanvasStageSection = {
@@ -29,6 +36,11 @@ const MOBILE: CanvasStageSection = {
     .filter((frame) => frame.key.startsWith("mobile"))
     .map((frame) => ({ ...frame, column: 0 })),
 };
+
+/** Who placed the kept view. */
+function placer(kept: { current?: CanvasKeptView }) {
+  return kept.current?.view.placedBy;
+}
 
 /** A stage that hears each view and offers the latest as the kept view. */
 function stage(
@@ -59,14 +71,14 @@ test("a section of the same tracks keeps the view that the reader left, and othe
   );
   assert.equal(zoomText(), "38%");
   act(() => handle.current?.zoomTo(1));
-  act(() => handle.current?.panBy(-40, 25));
+  act(() => handle.current?.panBy(-40, 25, "reader"));
   const moved = placed(container);
   rerender(stage(NEXT, "details", kept, handle));
   assert.equal(zoomText(), "100%");
   assert.equal(placed(container), moved);
-  assert.equal(kept.current?.view.fitted, false);
+  assert.equal(placer(kept), "reader");
   rerender(stage(MOBILE, "mobile", kept, handle));
-  assert.equal(kept.current?.view.fitted, true);
+  assert.equal(placer(kept), "fit");
   assert.notEqual(zoomText(), "100%");
 });
 
@@ -91,4 +103,58 @@ test("a kept view that Fit placed fits the next section", () => {
   rerender(stage(NEXT, "details", kept));
   assert.equal(zoomText(), "38%");
   assert.equal(placed(container), fitted);
+});
+
+test("a host's move of a fitted view stays on its section, and the next section fits", () => {
+  const kept: { current?: CanvasKeptView } = {};
+  const handle = createRef<CanvasStageHandle>();
+  const { container, rerender } = render(
+    stage(SECTION, "welcome", kept, handle),
+  );
+  const fitted = placed(container);
+  act(() => handle.current?.panBy(0, -60, "host"));
+  assert.notEqual(placed(container), fitted);
+  assert.equal(placer(kept), "host");
+  rerender(stage(NEXT, "details", kept, handle));
+  assert.equal(placed(container), fitted);
+});
+
+test("a host's move of the reader's view keeps it the reader's for the next section", () => {
+  const kept: { current?: CanvasKeptView } = {};
+  const handle = createRef<CanvasStageHandle>();
+  const { container, rerender } = render(
+    stage(SECTION, "welcome", kept, handle),
+  );
+  act(() => handle.current?.panBy(-40, 25, "reader"));
+  act(() => handle.current?.panBy(0, -60, "host"));
+  const moved = placed(container);
+  assert.equal(placer(kept), "reader");
+  rerender(stage(NEXT, "details", kept, handle));
+  assert.equal(placed(container), moved);
+});
+
+test("a resize keeps a view that the host moved", (t) => {
+  const resize = observeResizes(t);
+  const handle = createRef<CanvasStageHandle>();
+  const kept: { current?: CanvasKeptView } = {};
+  const { container } = render(stage(SECTION, "welcome", kept, handle));
+  act(() => handle.current?.panBy(0, -60, "host"));
+  const moved = placed(container);
+  Object.assign(room, { clientWidth: 1720, clientHeight: 1608 });
+  resize();
+  assert.equal(zoomText(), "38%");
+  assert.equal(placed(container), moved);
+});
+
+test("a pan with no mover moves the view as the reader, as a host's call did before movers", () => {
+  const kept: { current?: CanvasKeptView } = {};
+  const handle = createRef<CanvasStageHandle>();
+  const { container, rerender } = render(
+    stage(SECTION, "welcome", kept, handle),
+  );
+  act(() => handle.current?.panBy(-40, 25));
+  const moved = placed(container);
+  assert.equal(placer(kept), "reader");
+  rerender(stage(NEXT, "details", kept, handle));
+  assert.equal(placed(container), moved);
 });

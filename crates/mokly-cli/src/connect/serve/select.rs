@@ -1,7 +1,7 @@
 //! Choose the first compatible checkout CLI or use this binary.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -93,9 +93,14 @@ impl SystemProbe {
         tokio::time::timeout(PROBE_DEADLINE, async {
             let mut command = Command::new(executable);
             command.current_dir(directory).args(args);
-            let (mut running, stdout) =
-                ChildProcess::start(self.groups.clone(), command, Diagnostics::Discard, reporter)
-                    .ok()?;
+            let (mut running, stdout) = ChildProcess::start(
+                self.groups.clone(),
+                command,
+                Stdio::null(),
+                Diagnostics::Discard,
+                reporter,
+            )
+            .ok()?;
             let mut bytes = Vec::new();
             stdout
                 .take(PROBE_OUTPUT_BYTES + 1)

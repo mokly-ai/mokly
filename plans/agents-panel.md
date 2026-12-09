@@ -1904,7 +1904,7 @@ I. Its report is in `.context/agents-panel/m35/reports/options-check-1300.md`.
 - **Related:** Decision 1100 asks how an operator learns that a Mokly key
   fails, and B, C, H and I add one more call on Mokly's account. The open
   usage-sink TODO of Milestone 8 adds the Mokly keys to the gateway.
-  `plans/follow-ups/legal-pages-omit-three-providers.md` records that the
+  [`plans/follow-ups/legal-pages-omit-three-providers.md`](https://github.com/mokly-ai/mokly/blob/d40a05cd51ff7ea73ada5cbff5a429e88c0beddc/plans/follow-ups/legal-pages-omit-three-providers.md) records that the
   legal pages name no model provider. Only E and I give every first session
   a title for Open pull request (`github-app-requests.md`).
 - **Recommendation:** I. A name costs Mokly about a hundredth of a US cent,

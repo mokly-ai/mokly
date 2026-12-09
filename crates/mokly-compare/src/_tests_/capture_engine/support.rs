@@ -106,6 +106,7 @@ pub(super) fn generation(
         artifacts.insert(
             route.clone(),
             Arc::new(Artifact {
+                elements: None,
                 bytes: html.as_bytes().to_vec(),
                 content_type: "text/html".into(),
                 fragment: None,

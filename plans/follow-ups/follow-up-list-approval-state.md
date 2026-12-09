@@ -112,6 +112,10 @@
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
     the same code. Its option B adds a report mode to the listing helper,
     whose list option B here changes.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md):
+    the same field. Its option B limits the **Action** field to one
+    sentence. Option B here reads the outcome of that field, the words
+    before its first comma.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
     the same page. Its option C adds a rule for copied claims to
     `references/follow-up-items.md` and fields to the placeholders of
@@ -131,6 +135,7 @@
     a weak link, the same page. Its option B adds a rule to "Keeping an item
     current" of `references/follow-up-items.md`. Neither item waits for the
     other.
+  - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): a weak link. Its option C extends `follow-ups.sh` to mark items that break a rule of the item layout, and this item also changes that script. Neither answer depends on the other.
 - **Recommendation:** B. It shows every pending choice at once,
   reads the field that is already the authority, and needs no migration.
   D best separates origin and approval state as data, but it is Large, and

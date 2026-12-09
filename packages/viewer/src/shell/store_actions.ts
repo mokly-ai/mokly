@@ -24,8 +24,10 @@ import { clearTagTerm, parseSearchQuery, setTagTerm } from "./search_query.js";
 import type { ShellBrowserActions } from "./store_browser.js";
 import type { ShellStore } from "./store_context.js";
 import { withFilterSelection } from "./store_filters.js";
+import { inspectSplitActions } from "./store_inspect_split.js";
 import { panelTabActions, type PanelTabControl } from "./store_panel_tab.js";
 import { openDisclosures, type ShellState } from "./store_state.js";
+import { forget, persist } from "./store_storage.js";
 
 const widthStorageKey = "mokly:navigation-width:v1";
 
@@ -70,6 +72,7 @@ export function shellStore(input: StoreActionsInput): ShellStore {
     state: input.state,
     ...input.navigation,
     ...panelTabActions(input.setState, input.panelTab),
+    ...inspectSplitActions(input),
     collapseAll() {
       input.setState((current) => {
         const disclosures = Object.fromEntries(
@@ -170,6 +173,13 @@ export function shellStore(input: StoreActionsInput): ShellStore {
         next.schemes.light !== frames.light
       )
         input.setState((current) => ({ ...current, frames: next.schemes }));
+    },
+    showPanelTab(panelShown) {
+      input.setState((current) =>
+        current.panelShown === panelShown
+          ? current
+          : { ...current, panelShown },
+      );
     },
     setNavigationMaximum(value) {
       input.setState((current) => ({
@@ -273,20 +283,4 @@ function copyText(text: string): void {
   area.select();
   document.execCommand("copy");
   area.remove();
-}
-
-function persist(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    return;
-  }
-}
-
-function forget(key: string): void {
-  try {
-    localStorage.removeItem(key);
-  } catch {
-    return;
-  }
 }

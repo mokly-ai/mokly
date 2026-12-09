@@ -7,7 +7,6 @@ import { DetailsStage } from "../../loading/parts/stage_state.js";
 import type { CanvasDestination } from "../../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../../parts/entries.js";
 import type { CanvasFrameSpec } from "../../parts/frames.js";
-import { frameSelectionOverlays } from "../../parts/selection.js";
 import { CanvasShell } from "../../parts/shell.js";
 import { SET_FITS } from "../../parts/sketches.js";
 import { CanvasStage } from "../../parts/stage.js";
@@ -46,7 +45,6 @@ export function ChosenVariantArtboard({
   panel: ReactNode;
   viewport: ArtboardViewport;
 }) {
-  const selection = frameSelectionOverlays(frame);
   const entry = CANVAS_ENTRIES.action;
   const section = details === undefined;
   return (
@@ -57,6 +55,7 @@ export function ChosenVariantArtboard({
       entry={entry}
       panel={panel}
       sheet="panel"
+      tab="inspect"
       viewport={viewport}
       zoom={section ? SET_FITS.action.zoom : undefined}
     >
@@ -64,17 +63,9 @@ export function ChosenVariantArtboard({
         <CanvasStage
           entry={entry}
           frames={frames}
-          overlays={{
-            ...overlays,
-            [frame.id]: (
-              <>
-                {selection[frame.id]}
-                {overlays[frame.id]}
-              </>
-            ),
-          }}
+          overlays={overlays}
           picked={frame.id}
-          selected={frame.id}
+          selection={{ frame }}
           zoom={SET_FITS.action.zoom}
         />
       ) : (

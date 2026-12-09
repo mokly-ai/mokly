@@ -35,6 +35,7 @@ fn a_full_key_queue_returns_the_render_while_disk_publication_is_blocked() {
     let cache: Arc<dyn RenderCache> =
         Arc::new(MemoryCache::new(256 * 1024 * 1024, 128 * 1024 * 1024));
     let artifact = Arc::new(Artifact {
+        elements: None,
         bytes: b"rendered".to_vec(),
         content_type: "text/html".into(),
         fragment: None,

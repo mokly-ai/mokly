@@ -1,0 +1,105 @@
+/**
+ * The outline of the Layers row under the pointer, in a workspace: it shows
+ * what a press of the row selects, none for a slot row, over the selection,
+ * or in the compact layout; it measures again when the row's frame moves its
+ * page; and it hides during a host's pick only, so a host's instance
+ * highlight and Highlight components keep it.
+ */
+
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { act } from "@testing-library/react";
+
+import type { Box } from "@mokly/frame";
+
+import { flush } from "./data_fakes.js";
+import { renderElementWorkspace } from "./element_workspace_fixture.js";
+import { measured, reader, TOOLBAR_BOX } from "./workspace_layers_fixture.js";
+
+test("the row under the pointer outlines what its press selects, and no outline shows for a slot row or for the selection", async (t) => {
+  const workspace = await renderElementWorkspace(t, { shape: measured([]) });
+  const { container, registry, session } = workspace;
+  assert.equal((await registry.elements.prepare(session)).kind, "ready");
+  await act(flush);
+  const layers = reader(container);
+  await layers.enter("Toolbar · top");
+  assert.deepEqual(layers.outline(), ["instance", "Toolbar", "0"]);
+  await layers.leave("Toolbar · top");
+  assert.equal(layers.outline(), undefined);
+  await layers.open("Toolbar · top");
+  await layers.open("Action · save");
+  await layers.enter("button.action");
+  assert.deepEqual(layers.outline(), ["element", "button.action", "3"]);
+  await layers.leave("button.action");
+  await layers.enter("children · from Action");
+  assert.equal(layers.outline(), undefined);
+  await layers.leave("children · from Action");
+  // A press would select what is selected already.
+  await layers.press("Action · save");
+  await layers.enter("Action · save");
+  assert.equal(layers.outline(), undefined);
+  await layers.enter("Toolbar · top");
+  assert.deepEqual(layers.outline(), ["instance", "Toolbar", "0"]);
+});
+
+test("the compact layout draws no outline for the row under the pointer", async (t) => {
+  const workspace = await renderElementWorkspace(t, {
+    narrow: true,
+    shape: measured([]),
+    wide: false,
+  });
+  const { container, registry, session } = workspace;
+  assert.equal((await registry.elements.prepare(session)).kind, "ready");
+  await act(flush);
+  const layers = reader(container);
+  await layers.enter("Toolbar · top");
+  assert.equal(layers.outline(), undefined);
+});
+
+test("a geometry event of the row's frame measures the row's outline again at the moved box", async (t) => {
+  let toolbar: Box = TOOLBAR_BOX;
+  const workspace = await renderElementWorkspace(t, {
+    shape: measured([], () => toolbar),
+  });
+  const { container, emit, registry, session } = workspace;
+  assert.equal((await registry.elements.prepare(session)).kind, "ready");
+  await act(flush);
+  const layers = reader(container);
+  await layers.enter("Toolbar · top");
+  assert.deepEqual(layers.outline(), ["instance", "Toolbar", "0"]);
+  // The page scrolls under the resting pointer, and the row still names the
+  // Toolbar.
+  toolbar = { ...TOOLBAR_BOX, x: 40 };
+  emit({ type: "geometry" });
+  await act(flush);
+  assert.deepEqual(layers.outline(), ["instance", "Toolbar", "40"]);
+});
+
+test("a host's pick hides the row's outline, and a host's instance highlight and Highlight components keep the outline on the row's element", async (t) => {
+  const workspace = await renderElementWorkspace(t, { shape: measured([]) });
+  const { container, registry, session } = workspace;
+  assert.equal((await registry.elements.prepare(session)).kind, "ready");
+  await act(flush);
+  const layers = reader(container);
+  await layers.open("Toolbar · top");
+  await layers.open("Action · save");
+  await layers.enter("button.action");
+  const element = ["element", "button.action", "3"];
+  assert.deepEqual(layers.outline(), element);
+  // A host's instance highlight claims "highlight", and Highlight
+  // components claims "workspace". Neither claim changes what a press of
+  // the row selects.
+  for (const kind of ["pick", "highlight", "workspace"] as const) {
+    const claim = registry.inspection.claim(kind);
+    await act(flush);
+    assert.deepEqual(
+      layers.outline(),
+      kind === "pick" ? undefined : element,
+      kind,
+    );
+    registry.inspection.release(claim);
+    await act(flush);
+    assert.deepEqual(layers.outline(), element, `after ${kind}`);
+  }
+});

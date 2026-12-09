@@ -44,6 +44,9 @@
   before it. An earlier decision kept the browser test guide,
   `tests/browser/README.md`, as one page with a heading for each subject and
   a recorded exception.
+- **Related:** [changed-files-have-no-length-check.md](changed-files-have-no-length-check.md):
+  the shared wider fix, a length check for changed files that the length
+  audit does not read, such as Markdown outside `docs/protocol/`. This item is a current case of its class. [crate-topic-pages-skip-link-check.md](crate-topic-pages-skip-link-check.md): the same cause. The link check reads no page beside a README unless the page is named `README.md`. Its option C, which follows the links of each README, would read the pages of B here too. Its option B covers `crates/` and `packages/`.
 - **Recommendation:** D. Module comments keep mechanics beside their owners and
   leave the README as an entry-point index, as the documentation rules require.
 - **Action:** fix after merge, apply D, because the documentation rules move

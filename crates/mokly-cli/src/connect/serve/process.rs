@@ -10,6 +10,7 @@ use tokio::process::{ChildStderr, ChildStdout};
 use tokio_util::task::AbortOnDropHandle;
 
 use crate::connect::lines::Reporter;
+use crate::connect::own_warnings::ConnectWarning;
 
 use super::launch::LaunchError;
 
@@ -38,17 +39,18 @@ pub(super) enum Diagnostics {
 }
 
 impl ChildProcess {
-    /// Start a child with explicit stderr routing and an owned process tree.
+    /// Start a child with the caller's stdin, explicit stderr routing, and an owned process tree.
     pub(super) fn start(
         groups: Arc<dyn ProcessGroups>,
         mut command: Command,
+        stdin: Stdio,
         diagnostics: Diagnostics,
         reporter: Arc<Reporter>,
     ) -> Result<(Self, ChildStdout), LaunchError> {
         command
             .env_remove("MOKLY_CONNECT_CODE")
             .env_remove("MOKLY_ENDPOINT")
-            .stdin(Stdio::null())
+            .stdin(stdin)
             .stdout(Stdio::piped())
             .stderr(match diagnostics {
                 Diagnostics::Discard => Stdio::null(),
@@ -168,7 +170,7 @@ async fn read_diagnostics(stderr: ChildStderr, reporter: Arc<Reporter>) {
         let input = match reader.fill_buf().await {
             Ok(input) => input,
             Err(source) => {
-                reporter.warning(&format!("Serve output could not be read: {source}."));
+                reporter.warning(ConnectWarning::ServeOutputReadFailed(&source));
                 return;
             }
         };
@@ -195,7 +197,7 @@ async fn read_diagnostics(stderr: ChildStderr, reporter: Arc<Reporter>) {
 /// Write a whole line through the redactor, or the warning for a longer line.
 fn write_diagnostic(line: &[u8], overflow: bool, reporter: &Reporter) {
     if overflow {
-        reporter.warning("A serve output line was too long to show.");
+        reporter.warning(ConnectWarning::ServeLineTooLong);
     } else {
         let bytes = line.strip_suffix(b"\r").unwrap_or(line);
         reporter.serve_stderr(&String::from_utf8_lossy(bytes));

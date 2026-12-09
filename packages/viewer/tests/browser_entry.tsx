@@ -13,10 +13,11 @@ import type {
   EntryDetailV4,
   MoklyViewerHandle,
   MoklyViewerProps,
-  ViewerMarker,
   ViewerSelection,
   ViewerTheme,
 } from "@mokly/viewer";
+
+import type { MarkerTarget } from "../src/shell/frame_marker_elements.js";
 
 import { browserDetails } from "./browser_details.js";
 import { harnessHostTab, type HarnessHostTab } from "./browser_host_tab.js";
@@ -46,7 +47,7 @@ interface Host {
   ref: { current: MoklyViewerHandle | null };
   events: { name: string; value: unknown }[];
   render(): void;
-  setMarkers(markers: readonly Omit<ViewerMarker, "content">[]): void;
+  setMarkers(markers: readonly MarkerTarget[]): void;
   setSelection(value: ViewerSelection): void;
   setTheme(theme: ViewerTheme): void;
   options: HostOptions;

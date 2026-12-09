@@ -10,8 +10,10 @@ owning folders.
 
 Component pages use the Canvas viewer of the shell designs. The canvas holds
 the component's variant set between the top bar, the floating catalogue and
-the right panel. The right panel holds Inspect and, where the Changes filter
-lists the entry or the set offers the compare modes, Changes. Components use
+the right panel. The right panel holds the
+[tabs](./mokly-component-inspector-design.md#right-panel) Browse, Inspect,
+and, where the Changes filter lists the entry or the set offers the compare
+modes, Changes. Components use
 the stacked-layers icon of the Components panel in the Components section.
 Both sections are views of one tree, so the `Example` folder appears above
 `Screens` in Specs and above its `Components` library in Components, and
@@ -27,10 +29,11 @@ The variant set follows the
 outline. A row for the component's own example comes first, and the
 component's title names its frames, such as `Action · Light`. One row for each
 saved variant follows, and each row holds its Light frame beside its Dark
-frame. Inspect's Variants section names the component itself first, then its
-saved variants in authored order: the Action, then Default, Disabled, and
-Secondary. A variant's row opens the variant's own page, which selects its
-Light frame, and Props edits that variant.
+frame. The Variants section of the Browse tab names the component itself
+first, then its saved variants in authored order: the Action, then Default,
+Disabled, and Secondary. A variant's row opens the variant's own page on the
+Browse tab, which selects its Light frame. On Inspect, Props edits that
+variant.
 
 The chosen variant reads in the ink colour, its mark takes the
 deep signal colour, and it carries an explicit current-link state. Default and
@@ -101,9 +104,10 @@ Removed state, `design/canvas/components/removed/consumer`, which
 previous version: its Light frames under “Showing previous version”, with no
 compare mode. The catalogue-wide Appearance selector is the only theme
 control, while the historical frames stay Light because that is the only
-scheme captured for the views. Inspect keeps Farewell's record, and
-Highlight components is unavailable. The depicted catalogue's Action row
-returns to Compact. Farewell's Changes tab,
+scheme captured for the views. The Browse tab keeps Farewell's record, and
+Highlight components is unavailable. A previous version has no Inspect, so
+Farewell's panel has no Inspect tab. The depicted catalogue's Action row
+returns to Compact on the same tab. Farewell's Changes tab,
 `design/canvas/components/removed/consumer-changes`, is the first of the
 branch's two changes and offers no compare mode, and its Next change opens
 Compact's comparison.
@@ -134,45 +138,51 @@ screen uses affect its preview.” A component in Welcome's position ends with
 “Changed components that this variant uses affect its preview.”
 `design/canvas/evidence/unchanged/action` opens an unchanged Action from All,
 on a branch that changed only `styles/actions.css`. Its excluded stylesheet
-evidence stays in Inspect, and it has no Changes tab or Changes row.
-Comparison evidence appears only in the comparison details, or in Inspect for
-an entry without Changes. Its typed fixture records show output/variant changes, paired prop
-values, and related changed components; they do not generate visual-analysis
-prose or a separate banner. See the
+evidence stays in the Browse tab after the head, and it has no Changes tab or
+Changes row. Comparison evidence appears only in the comparison details, or in
+the Browse tab for an entry without Changes. The evidence shows the changes of
+the output and of the variant, the paired prop values, and the related changed
+components. It shows no visual-analysis prose and no separate banner. See the
 [workspace evidence contract](./mokly-component-workspace-design.md#comparison-details).
 
 ## Screen Inspection
 
-Inspect's Components section lists the view's instances by owner, with native
-disclosures for nested instances, counts, and a link from each instance to its
-selection. Selecting an instance shows it in Selection with the contents that
-the
+The [Layers tree](./mokly-viewer-layers.md) at the top of Inspect lists the
+components and the elements of one frame's page as they nest on the page,
+after its count line, such as `4 instances · 2 components` for Welcome.
+Selecting an instance shows it in Selection with the contents that the
 [explorer contract](./mokly-component-explorer.md#components-in-the-screen-inspector)
-states. Details and Usage stay available without crowding the selected
-instance. Welcome has four instances: its own Action, the Toolbar, and the
-Toolbar's two Actions. The nested Toolbar contents start collapsed and expand
-in the nested selection, `design/canvas/inspect/selection/primary`. Each
-instance of the component tree opens its own selection artboard, whose
-Selection head links the instance's component to its variant set.
+states. Props and Usage stay available below Selection without crowding the
+selected instance. Welcome has four instances: its own Action, the Toolbar,
+and the Toolbar's two Actions. At the tree's default depth, the rows down to
+Welcome's own Action and the Toolbar stand open, and both component rows
+stand closed. The nested selection,
+`design/canvas/inspect/selection/primary`, opens the Toolbar's row down to its
+first Action. Each component row of the tree opens its own selection
+artboard, whose Selection head links the instance's component to its variant
+set. An element row opens the artboard that shows its element selected, where
+one exists.
 
-Highlight components is a native switch in the Frames filter. It toggles the
-highlight without navigation. The enabled artboards draw the shell's highlight
-mask and labels: the shell's scrim with a cutout and an outline over each
-highlighted component, and the shell's label of each, which names its
-component and its instance. The same consumer DOM is used with highlighting off
-and on, and no mask sets ancestor opacity. Each frame uses its own mask, with a
-unique SVG mask id.
+Highlight components is a native switch in the Frames filter of the Browse
+tab. It toggles the highlight without navigation. The enabled artboards draw
+the shell's highlight mask and labels: the shell's scrim with a cutout and an
+outline over each highlighted component, and the shell's label of each, which
+names its component and its instance. The same consumer DOM is used with
+highlighting off and on, and no mask sets ancestor opacity. Each frame uses
+its own mask, with a unique SVG mask id.
 
 Mask geometry is fixed to the synthetic artboard's layout and matches its
 actual DOM bounds. The runtime owns geometry collection, selection, Escape
 handling, and cleanup. Comparison artboards disable highlighting, as does
 a Removed screen because it has no current preview to inspect.
-An empty usage list says no registered components are used in this view;
-unavailable inspection never claims a zero count. Welcome's Usage in
+For a view without a registered component, the head of the Layers tree says
+`No registered components are used in this view.` above its element rows.
+Unavailable inspection never claims a zero count. Welcome's Usage in
 `design/canvas/inspect/sections` shows an explicit empty Used by list.
 
 Disabled highlight controls explain whether there are no registered components,
-inspection is unavailable, a comparison is selected, or the screen was removed.
+inspection is unavailable, [a comparison shows](./mokly-changes-controls.md#changes-tab),
+or the screen was removed.
 Highlight chips have a small gap above an intact rounded outline, shared by
 outer and nested regions.
 
@@ -185,9 +195,9 @@ component entry of a stories file. Under the
 its first story, Collapsed, renders the Menu's own page, and Expanded and
 Disabled are its variants. On the branch, Expanded opens its list through a
 portal, so it could not render. The branch also adds Disabled. Changes counts
-Expanded and Disabled and shows one marked Menu row. Inspect's Variants list
-marks both stories and opens their pages. No screen uses the Menu, so Usage
-lists no consumers.
+Expanded and Disabled and shows one marked Menu row. The Variants list of the
+Browse tab marks both stories and opens their pages. No screen uses the Menu,
+so Usage lists no consumers.
 
 Each view of a story that could not render holds an error document in place
 of the story. The document starts where the story would render, and its title
@@ -200,10 +210,13 @@ dark. Project CSS therefore cannot change its look or mark a failed view as
 changed.
 
 Around the document, the shell does not change. On
-`design/canvas/stories/failed`, Expanded keeps its Changed badge and its
-Changes tab. Props still edits the story's args, so a reader can try args that
-render. The error document renders no registered component, and neither does
-the Menu, so Highlight components is unavailable.
+`design/canvas/stories/failed`, which shows the Browse tab, Expanded keeps its
+Changed badge and its Changes tab. On its Inspect tab,
+`design/canvas/stories/failed/inspect`, Props still edits the story's args, so
+a reader can try args that render. The error document renders no registered
+component, and neither does the Menu, so Highlight components is unavailable.
+The Layers tree lists the error document's elements under the line
+`No registered components are used in this view.`
 
 Changes shows a failed story as an ordinary changed variant. On Expanded's
 Changes tab, `design/canvas/stories/failed/changes`, Side by side shows

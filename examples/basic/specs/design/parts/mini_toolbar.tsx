@@ -2,6 +2,7 @@ import { HighlightLayer } from "../components/parts/highlight.js";
 
 import { BUTTON_WIDTHS } from "./mini_action.js";
 import { MiniToolbarCard } from "./mini_views.js";
+import { useSketchTargets } from "./sketch_links.js";
 
 /** The Toolbar's own example, or its saved variant Default. */
 export type MiniToolbarVariant = "default" | "own";
@@ -46,13 +47,20 @@ export const TOOLBAR_ACTIONS_TOP = {
  * the built document at the desktop size: the card 24px from the top left,
  * with its title, Default's paragraph, and the two Actions that it renders
  * at their measured boxes, and the highlight of the depicted view over it.
- * It reads the preview tokens, so a dark frame draws it on the dark screen.
+ * On a Browse artboard, its Actions open the screens that they name, as the
+ * Toolbar's real Actions do; elsewhere they stay inert. It reads the
+ * preview tokens, so a dark frame draws it on the dark screen.
  */
 export function MiniToolbar({ variant }: { variant: MiniToolbarVariant }) {
+  const targets = useSketchTargets(false);
   return (
     <div className="mbk-shot mbk-shot--toolbar">
       <div className="mbk-shot-pad">
-        <MiniToolbarCard measured {...TOOLBAR_EXAMPLES[variant]} />
+        <MiniToolbarCard
+          measured
+          targets={targets}
+          {...TOOLBAR_EXAMPLES[variant]}
+        />
       </div>
       <HighlightLayer viewport="desktop" />
     </div>

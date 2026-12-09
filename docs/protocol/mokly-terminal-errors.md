@@ -1,10 +1,12 @@
 # CLI Terminal Compatibility And Errors
 
+Status: Serve does not show the issues of a base catalogue that fails validation yet. It shows `catalogue validation failed` in their place. The [Serve base diagnostics item](../../plans/follow-ups/serve-hides-base-diagnostics.md) shows each issue. Eleven catalogue diagnostics, such as `invalid-segment` and `document-front-matter`, still print their location twice, until [the location item](../../plans/follow-ups/catalogue-diagnostics-print-location-twice.md) prints it once.
+
 This document supplements [CLI Terminal Output](./mokly-terminal-output.md)
 with the exact plain output, the rich error presentation, and the exit
 statuses of `serve`, `build`, `publish`, and `connect`. The
-[connect contract](./mokly-connect.md#output) gives the stdout lines and the
-warnings of `connect`.
+[connect output contract](./mokly-connect-output.md) gives the stdout lines and
+the warnings of `connect`.
 
 ## Plain Compatibility
 
@@ -52,8 +54,8 @@ location once, outside the source message. JavaScript locations use
 `{module} export {name}` when no coordinate is available. The entry-module
 codes `array-export`, `duplicate-export`, `empty-module`, `invalid-definition`,
 and `unknown-link-definition` are an exception: their exact messages contain
-the module-and-export locations, after the inner code tag. Do not add another
-location prefix. A diagnostic whose exact text lists locations prints
+the module-and-export locations, after the inner code tag. The [path diagnostic](./mokly-paths.md#diagnostics) `invalid-source-path` is an exception too: its exact message
+contains the repository path of its file, after the inner code tag. Do not add another location prefix. A diagnostic whose exact text lists locations prints
 those locations as following lines, as `git-uncommitted` does. Each line
 escapes its control characters and has its own width bound in rich mode.
 Timing mode keeps the same stdout and adds its JSON
@@ -109,7 +111,9 @@ Rich errors use `✖ <headline>  [mokly/<code>]`, with the code dimmed, followed
 by the original safe detail when it adds information and one indented hint.
 The [width rule](./mokly-terminal-output.md#colour-glyphs-and-width) never
 truncates the hint line, which holds the recovery action of the error.
-Secrets are redacted before every line. `MOKLY_DIAGNOSTIC=1` appends the
+Mokly redacts the secrets in the input of each line under the
+[token exposure rule](./mokly-upload.md#token-exposure). The fixed copy of an
+error prints unchanged. `MOKLY_DIAGNOSTIC=1` appends the
 core error cause chain, one cause per line, and any supplied sidecar JavaScript
 stack. Expected failures show only their normal error output when this option
 is absent.

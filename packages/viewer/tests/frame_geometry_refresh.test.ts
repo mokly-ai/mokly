@@ -5,12 +5,13 @@ import type { InstanceBoundary, MountedFrame } from "@mokly/frame";
 import type { CatalogueUsage } from "@mokly/model";
 
 import { SupersededFrameGeometry } from "../src/shell/frame_geometry.js";
-import { ShellFrameGeometryController } from "../src/shell/frame_geometry_controller.js";
-import type {
+import type { ShellFrameGeometryController } from "../src/shell/frame_geometry_controller.js";
+import {
   ShellFrameRegistry,
-  ShellFrameSession,
+  type ShellFrameSession,
 } from "../src/shell/frame_registry.js";
 
+import { adapter } from "./frame_inspection_fixture.js";
 test("workspace inspection and markers share one trailing geometry read", async () => {
   const frames = animationFrames();
   const first = deferred<readonly InstanceBoundary[]>();
@@ -158,10 +159,9 @@ for (const rejectOld of [false, true]) {
 function geometryController(
   session: ShellFrameSession,
 ): ShellFrameGeometryController {
-  const registry = {
-    values: () => [session],
-  } as unknown as ShellFrameRegistry;
-  return new ShellFrameGeometryController(registry);
+  const registry = new ShellFrameRegistry(adapter);
+  registry.add(session);
+  return registry.geometry;
 }
 
 interface Deferred<T> {

@@ -15,7 +15,7 @@ origin.
 - Deliver an atomic index, current entry details, and live descriptor.
 - Compress JSON for clients that accept gzip.
 - Revalidate stylesheets and assets with strong `ETag` values.
-- Render generated documents on request through an injected graph adapter.
+- Deliver generated documents and element maps through the on-demand graph adapter.
 - Read only reached authored resources through confined file handles.
 - Authenticate live prop edits and retain previews in bounded process memory.
 - Let one optional host origin read, frame, and render the catalogue, with
@@ -109,6 +109,13 @@ Every route that sends a file, generated or authored, gives it the type of the
 [content type rule](../../docs/protocol/mokly-content-types.md),
 through `delivered_content_type` in `mokly-content-types`.
 
+A saved view's [element map](../../docs/protocol/mokly-element-map-routes.md)
+request uses the view's document key. The document and map share foreground
+render admission and usage completion. A control render returns its render id
+and usage. Serve delivers its map from the preview bundle at
+`/mokly-viewer/components/renders/{render-id}/elements.json`. The route returns
+404 when the bundle has no map file and 410 when the bundle expires.
+
 A host origin lets one host page on another origin use the catalogue, under
 the [serve host contract](../../docs/protocol/mokly-serve-host.md).
 Serve keeps no host origin parser of its own. It takes the `HostOrigin` of
@@ -198,6 +205,8 @@ immutable generation files and the `no-store` root and selection.
   `BoundServer`, and `TokioServer`, the loopback transport.
 - [`src/application.rs`](./src/application.rs) defines `Application`, which
   dispatches every HTTP route over the current publication.
+- [`src/generated_routes.rs`](./src/generated_routes.rs) delivers generated
+  documents, assets, and maps from the pinned render generation.
 - [`src/host_origin.rs`](./src/host_origin.rs) defines `HostHeaders`, the
   exact header values of the host origin that `Application` adds to its
   responses. `HostHeaders::new` builds them from the `HostOrigin` of
@@ -234,6 +243,7 @@ See [Serve modules](./code.md) for more entry points.
 ### Related Docs
 
 - [Shell delivery](../../docs/protocol/mokly-shell-delivery.md).
+- [Element maps](../../docs/protocol/mokly-element-map.md).
 - [On-demand Serve](../../docs/protocol/mokly-on-demand.md), its
   [background pass](../../docs/protocol/mokly-on-demand-background.md), and
   [eager base preparation](../../docs/protocol/mokly-eager-base-preparation.md).
