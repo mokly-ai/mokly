@@ -81,23 +81,26 @@ Depends on: none
 State the rule, the signal, and the decision, and update the follow-up items
 that this change touches.
 
-- [ ] Add the rule, the `endService` signal, and the decision to
+- [x] Add the rule, the `endService` signal, and the decision to
       `docs/protocol/mokly-sidecar-kept-context.md`, with options B and D of
       `esbuild-memory-after-bundle.md` as rejected, with their measured costs.
-- [ ] Add `endService` to the `bundle` row of the methods table of
+- [x] Add `endService` to the `bundle` row of the methods table of
       `docs/protocol/mokly-sidecar.md`.
-- [ ] Update `plans/follow-ups/esbuild-memory-after-bundle.md`: the signal
+- [x] Update `plans/follow-ups/esbuild-memory-after-bundle.md`: the signal
       exists, and option E becomes a change of the core's choice plus its own
       Serve measurement. Keep the item.
-- [ ] Update `plans/follow-ups/view-pass-end-peak-memory.md`: its check of
+- [x] Update `plans/follow-ups/view-pass-end-peak-memory.md`: its check of
       2026-12-03 did not sample the esbuild services. Make no claim about its
       unexplained 175 to 235 MiB.
-- [ ] Add the follow-up item for the esbuild services outside the compile
+- [x] Add the follow-up item for the esbuild services outside the compile
       path of one-shot commands: the Vite adapter, the PostCSS children, and
       the Storybook `main.*` loader. Link
       `plans/follow-ups/sidecar-shutdown-keeps-esbuild.md` where they overlap.
-- [ ] Update each other item that names the kept-context page or the old
+- [x] Update each other item that names the kept-context page or the old
       decision.
+
+Evidence: `.context/esbuild-memory/checks/item-check-1.md`, the fresh check
+of the new and changed items, whose problems are fixed.
 
 ## Milestone 2: The signal and the end of the service
 
@@ -105,20 +108,23 @@ Depends on: 1
 
 Red tests first, then the code.
 
-- [ ] Core: `BundleRequest` gets the request-only `end_service`, the
+- [x] Core: `BundleRequest` gets the request-only `end_service`, the
       one-shot runtime sets it, and `Runtime::for_base` keeps the mark.
       Regenerate the TypeScript types.
-- [ ] Core tests: the bundles of a one-shot runtime, head and base, carry the
+- [x] Core tests: the bundles of a one-shot runtime, head and base, carry the
       signal, and the bundles of a Serve head and of its base do not. The
       one-shot profile marks its runtime, and the Serve profile does not.
-- [ ] Sidecar: `Session` keeps `endService` out of the settings, and after an
+- [x] Sidecar: `Session` keeps `endService` out of the settings, and after an
       esbuild bundle with the signal it asks `KeptContext` to end the idle
       service.
-- [ ] Sidecar tests in `tests/sidecar_esbuild_service.test.ts`: a signalled
+- [x] Sidecar tests in `tests/sidecar_esbuild_service.test.ts`: a signalled
       bundle ends the service once, and a later compile in the same process
       gives the same result; a process that keeps a build context keeps its
       service; a bundle without the signal keeps the service.
-- [ ] Update the READMEs that name the changed entry points.
+- [x] Update the READMEs that name the changed entry points.
+
+Evidence: `.context/esbuild-memory/impl/red-failures.txt` and
+`.context/esbuild-memory/impl/ten-runs.log`.
 
 ## Milestone 3: Local proof
 
@@ -126,20 +132,31 @@ Depends on: 2
 
 Evidence goes under `.context/esbuild-memory/`.
 
-- [ ] #709 with `--base 9d94cdcc`, `main` against the branch: identical output,
+- [x] #709 with `--base 9d94cdcc`, `main` against the branch: identical output,
       stdout, and stderr under the bars, esbuild memory at the end of the pass,
       and two services in each build.
-- [ ] `examples/basic` with `--no-changes` and with `--base e7631becf`: the
+- [x] `examples/basic` with `--no-changes` and with `--base e7631becf`: the
       same output checks.
-- [ ] Serve on `examples/basic`: the first edit and three warm edits start no
-      new esbuild service, on `main` and on the branch.
+- [x] Serve on `examples/basic`: the first edit and three warm edits start the
+      same esbuild services on the branch as on `main`. In both, the first edit
+      starts one service in a sidecar that had not compiled, and the warm
+      edits start none.
+
+Evidence: `.context/esbuild-memory/evidence.md`, section "Local proof of the
+branch", with the run data under `.context/esbuild-memory/proof/`.
 
 ## Milestone 4: Verification, commit, review, and pull request
 
 Depends on: 1, 2, 3
 
-- [ ] Run the targeted tests, each new test 10 times, the repository suite,
+- [x] Run the targeted tests, each new test 10 times, the repository suite,
       and the complete gate named in `AGENTS.md`.
+
+Evidence: `.context/esbuild-memory/ledger.md`. Sixteen suites pass locally.
+`cloud-terraform`, `cloud-helm`, `cloud-infrastructure`, and
+`cloud-toolchain-pins` stop because this machine has no `terraform` and no
+`helm`, so CI runs them on the pull request.
+
 - [ ] Commit with Conventional Commits and push the branch. Send the SHA and
       the runtime patch id to the performance orchestrator.
 - [ ] Review the complete local diff against `origin/main` with the
