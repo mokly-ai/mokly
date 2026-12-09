@@ -18,7 +18,7 @@
     seen set after a successful attempt.
   - `crates/mokly-server/src/backend.rs:52`: the doc comment of
     `Documents::report`, which starts at line 53.
-  - `docs/protocol/mokly-build-warnings.md:82-83` and
+  - `docs/protocol/mokly-build-warnings.md:84-85` and
     `crates/mokly-server/README.md:99-100`: the text that names the encoder as
     the Serve producer.
 - **Reason:** The defect needs a family file above 32 MiB, which is rare, and
@@ -42,9 +42,9 @@
   - `docs/protocol/mokly-catalogue-serialization.md:115-116` says that
     `build`, `publish` and Serve warn when a family file passes half of the
     ceiling. Line 119 says that Serve warns and still delivers the file.
-  - `docs/protocol/mokly-build-warnings.md:148-150` says that a successful
+  - `docs/protocol/mokly-build-warnings.md:150-152` says that a successful
     attempt prints its collected warnings once, sorted and deduplicated,
-    immediately before its `Catalogue ready` line. Lines 164-165 say that the
+    immediately before its `Catalogue ready` line. Lines 166-167 say that the
     next attempt after a successful repair starts with an empty seen set.
     `docs/protocol/mokly-terminal-output.md:123-125` also says that Serve
     reports each state's build warnings immediately before `Catalogue ready`.
@@ -131,7 +131,7 @@
       Changes pass them as `next.generation.documents`.
     - The new report replaces the callback of `EncodedDetails::encode`.
     - Update the producer sentence at
-      `docs/protocol/mokly-build-warnings.md:82-83`, the Serve README at
+      `docs/protocol/mokly-build-warnings.md:84-85`, the Serve README at
       `crates/mokly-server/README.md:99-100`, and the doc comment of
       `Documents::report`. Each then names the producers that it has.
     - Move the test of the Serve record to the new report. Add a reuse case:
@@ -191,7 +191,7 @@
     warnings of a skipped read and prints them with no read, as B here
     replays the warning of a reused record. The two B options can share one
     store of kept warnings.
-  - [static-error-codes-default-by-catch-all.md](./static-error-codes-default-by-catch-all.md):
+  - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md):
     the same class, another producer. Both items keep the `detail-size`
     warning that `docs/protocol/mokly-catalogue-serialization.md:115-116`
     requires. There the static writer of `build` and `publish` drops the
@@ -210,3 +210,7 @@
   place.
 - **Action:** fix after merge, apply C, because the defect needs a rare large
   family, and the fix moves reporting across the Serve publication paths.
+- **Done when:** each Serve attempt reports the `detail-size` warning of every
+  family file above 32 MiB, also a reused one, and the status lines of
+  `docs/protocol/mokly-catalogue-serialization.md` and
+  `docs/protocol/mokly-build-warnings.md` no longer name the reused family.

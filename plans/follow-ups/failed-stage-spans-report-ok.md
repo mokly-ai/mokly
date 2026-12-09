@@ -217,7 +217,7 @@
     `crates/mokly-static/src/detail_files.rs`, which opens the `detail.build`
     span at line 106, onto a shared stream helper. Neither item waits for the
     other.
-  - [static-error-codes-default-by-catch-all.md](./static-error-codes-default-by-catch-all.md):
+  - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md):
     the same code. Its option A moves the warning flag that `Encodings::run`
     sets inside the `detail.build` span, at
     `crates/mokly-static/src/detail_files.rs:110-114`, beside the result. The

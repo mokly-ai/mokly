@@ -1,6 +1,6 @@
 # Catalogue Serialization, Identity And Versions
 
-Status: No receiver checks an upload under the lenient rule yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud.
+Status: No receiver checks an upload under the lenient rule yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud. `build` and `publish` give no `detail-size` warning for a family file above the ceiling. The [oversized family item](../../plans/follow-ups/oversized-family-loses-size-warning.md) adds that warning. Serve gives no `detail-size` warning for a family file that it reuses with no new encode. The [reused family item](../../plans/follow-ups/serve-size-warning-for-reused-families.md) adds that warning.
 
 ## Canonical Bytes
 
@@ -97,18 +97,18 @@ A family file requires `detailId` and `revision`. A historical file requires
 The family file of a screen or component family holds the prop schema, the
 controls and the control order of the family once, in its head, and its
 variants use them. A component variant whose controls differ from its
-parent's, such as a Storybook story variant with control hints of its own,
-also holds its own `controls` in its entry and uses them. A variant holds no
-copy of its parent's controls, and no prop schema or control order of its own.
-A historical file holds the prop schema, the controls and the control order of
-its one entry in its head, also for a variant.
-Decision: a variant holds only controls that differ, so that a family file
-repeats no controls. Controls in every variant entry were rejected, because
-each other variant then repeats its parent's controls. One merged set of
-controls in the head was rejected, because the hints of two stories can
-conflict.
-Each screen family file holds its own copy of a schema that other screens
-share, under the [controls decision](./mokly-component-controls.md#scope-and-user-behaviour).
+parent's, such as a Storybook story variant with hints of its own, also holds
+its own `controls` in its entry, one control for each key of the control
+order, and uses them. A variant whose controls equal its parent's holds none,
+and no variant holds a prop schema or a control order of its own. A historical
+file holds the three fields of its one entry in its head, also for a variant.
+Decision: a component variant holds its complete controls only when they
+differ from its parent's, so that an ordinary variant holds none and each
+reader uses one map. Controls in every variant entry, only the changed
+controls, and one merged set in the head were rejected: ordinary variants would
+repeat their parent's controls, each reader would merge two maps, and the hints
+of two stories can conflict. Each screen family file holds its own copy of a
+schema that other screens share, under the [controls decision](./mokly-component-controls.md#scope-and-user-behaviour).
 
 A family file that `build` or `publish` writes must fit the 64 MiB file
 ceiling of the [export contract](./mokly-export.md#assembly-and-installation),

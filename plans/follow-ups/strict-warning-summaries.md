@@ -5,7 +5,7 @@
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: user item 186, with more lines from the second delta review.
 - **Location:**
   - The rule: the section Strict Mode of
-    `docs/protocol/mokly-build-warnings.md:175`.
+    `docs/protocol/mokly-build-warnings.md:177`.
   - The CLI help: `crates/mokly-cli/src/grammar.rs:116` and `:142`, and its
     copy at `docs/protocol/mokly-terminal-help.md:86` and `:122`.
   - The README and the guides: `README.md:166` and `:173`,

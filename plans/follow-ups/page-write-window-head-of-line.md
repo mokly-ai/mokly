@@ -187,14 +187,14 @@
     Its option D keeps embed bytes with each view in the window of the view
     pass, and option D here puts a byte bound on the views that wait in that
     window.
-  - [static-error-codes-default-by-catch-all.md](./static-error-codes-default-by-catch-all.md): a weak link, the same file. This item names the window of the detail file stream in `crates/mokly-static/src/detail_files.rs`, and option A of that item changes the encode results that the stream hands to `Writes::file`. Neither item waits for the other.
+  - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md): a weak link, the same file. This item names the window of the detail file stream in `crates/mokly-static/src/detail_files.rs`, and option A of that item keeps the size warning flag with each encode result that the stream hands to `Writes::file`. Neither item waits for the other.
 - **Recommendation:** B. It removes the block for the output of a head-only
   build, with fewer held views and no byte budget. D also needs a view
   comparison measurement first, and only D reaches the view pass of a build
   with Changes. B leaves the entry detail stream as it is, and only D removes
   its loss. After the head-only work that Cal chose on 2026-12-05, B has
   nothing left to fix, so weigh D again when that work lands.
-- **Action:** ask the user, because B changes the window rules of
+- **Action:** decide after merge, because B changes the window rules of
   `docs/protocol/mokly-export.md` and of the section "Window" of
-  `docs/protocol/mokly-build-pass.md`, and no recorded user decision covers
-  that change.
+  `docs/protocol/mokly-build-pass.md`, which are requirements on `main`, and
+  no recorded user decision covers that change.

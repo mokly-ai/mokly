@@ -13,7 +13,7 @@
 - **Category:** Docs or spec.
 - **Terms:**
   - **Control hints:** the select options, the number bounds and step, the label and the help text that a story's `argTypes` give to the derived Props controls of its entry.
-  - **`props-control-bounds`:** the build warning for a saved prop or story arg outside its control bounds, under `docs/protocol/mokly-build-warnings.md:65`.
+  - **`props-control-bounds`:** the build warning for a saved prop or story arg outside its control bounds, under `docs/protocol/mokly-build-warnings.md:67`.
 - **Background:**
   - The guides under `docs/guides` ship with the npm package and describe the released product.
   - `docs/protocol/mokly-storybook.md:171-180` says that story `argTypes` give control hints and never change the prop schema. It also says: "The bounds apply to the complete merged props during live validation. A saved arg outside the bounds gives a `props-control-bounds` warning".

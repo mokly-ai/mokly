@@ -1,0 +1,55 @@
+# Oversized family file loses its size warning
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from the final review of the branch `calummoore/json-optimisation-plan-4bg8` and its fix round on the branch `calummoore/smaller-json-final-review-fixes-3eob`. Split from `static-error-codes-default-by-catch-all.md`.
+- **Location:**
+  - `crates/mokly-static/src/detail_files.rs:109-115`, the warning flag in `Encodings::run` at lines 97-116, and `:178-192`, its use in `Writes::file` at lines 172-196.
+  - `crates/mokly-static/src/_tests_/assembly_tests.rs:128-142`: the test `rejects_a_current_family_above_the_output_file_limit_with_its_path`.
+- **Reason:** The warning is lost only for a family file above 64 MiB, which no measured catalogue reaches, and the build still fails with an error that names the family and the fix.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Family file:** the detail file of a parent entry and all its variants, at `mokly-viewer/entries/{parent path}.json`.
+  - **`detail-size` warning:** the build warning for a family file above 32 MiB, half of the 64 MiB file ceiling.
+  - **Detail file stream:** the stream of `crates/mokly-static/src/detail_files.rs`, where `Encodings::run` encodes each family on a render worker and `Writes::file` writes it.
+- **Background:**
+  - `docs/protocol/mokly-catalogue-serialization.md:113-118` states the size rule that the user chose on 2026-11-30. `build`, `publish` and Serve warn when a family file passes half of the ceiling. A family file above the ceiling fails `build` and `publish` with `export-invalid`. The page exempts no family above the ceiling from the warning.
+  - The `detail-size` row of `docs/protocol/mokly-build-warnings.md:55` names `build`, `publish` and Serve. `crates/mokly-static/README.md:39-41` says that every family file above 32 MiB sends the warning to `Assembly::warnings`.
+  - The message of the warning is `FAMILY_SIZE_WARNING` of `crates/mokly-model/src/detail_encoding.rs:31-33`.
+  - The shared encoder calls its `warn` callback when the bytes pass `FILE_LIMIT / 2`, and then returns `EncodeError::TooLarge` above `FILE_LIMIT`, at `crates/mokly-model/src/detail_encoding.rs:106-111`. `identity::encoded_detail` at `crates/mokly-static/src/identity.rs:50-58` maps that error to `Error::FamilyTooLarge`.
+  - `Encodings::run` sets `warned` at `crates/mokly-static/src/detail_files.rs:109-114`. At line 115 it stores the flag only inside the `Ok` value of `State::Encoded`. `Writes::file` returns the error at line 181, before the warning at lines 186-192.
+  - The test `rejects_a_current_family_above_the_output_file_limit_with_its_path` at `crates/mokly-static/src/_tests_/assembly_tests.rs:128-142` gives a page a description of exactly 64 MiB, at line 130. It asserts `Error::FamilyTooLarge` with the path `home`, and it does not check the warning.
+  - The mock `AssemblyCase::emit` at `crates/mokly-cli/src/_tests_/static_build/warning_support.rs:25-37` sends the warning and then `FamilyTooLarge` for `home`, and `crates/mokly-cli/src/_tests_/static_build/warning_tests.rs:96` asserts that warning. So the CLI tests show a behaviour that the real writer does not have.
+- **Problem:** The static writer drops the `detail-size` warning of a family file that also passes the 64 MiB ceiling, because `Encodings::run` keeps its warning flag only on success, at `crates/mokly-static/src/detail_files.rs:115`. `Writes::file` then returns the error at line 181 and never reaches the warning.
+- **Impact if no action:** A `build` or `publish` of a family above 64 MiB prints no `detail-size` warning, against the protocol, while the CLI tests show that warning.
+- **Root question:** How do `build` and `publish` give the `detail-size` warning for every family file above 32 MiB, also when the family passes the 64 MiB ceiling and the build fails?
+- **Options:**
+  - **A.** Keep the warning flag on both outcomes of an encode. Effort: Small.
+    - In `crates/mokly-static/src/detail_files.rs`, store `warned` beside the result in `State::Encoded`, not inside its `Ok` value.
+    - `Writes::file` sends the `detail-size` warning first, and then returns the error or writes the file.
+    - Extend `rejects_a_current_family_above_the_output_file_limit_with_its_path` to collect the warnings and assert the warning for `home` with the error.
+    - Cost: only a test of assembly checks the case, and no CLI test runs the real writer above the ceiling.
+  - **B.** A, and one CLI integration test that builds a catalogue with a family above 64 MiB, and checks the printed error line and the warning. Cost: it needs more than 64 MiB of input and a full build in the test suite. Effort: Medium.
+- **Left out:** Only two approaches are real: the writer keeps the warning of a failed encode, or the requirement drops it.
+  - Let the worker task send the warning at once. The `warnings` callback of `Writes` is a plain `&dyn Fn(Warning)` on the calling thread, at `crates/mokly-static/src/detail_files.rs:150`, and `ComparisonTask` at `crates/mokly-graph/src/workers.rs:26` requires `Send + Sync`. A worker call needs a thread-safe sink and loses the path order of the warnings. A is better on every point.
+  - Change the requirement, so that a family above the ceiling gets only the error. The error already names the same fix as the warning. A is better on every point: it costs the same, keeps the requirement that the user chose on 2026-11-30, and needs no decision.
+- **Wider fix:** A. Once the flag sits beside the result, every outcome of an encode carries it, so a later error path of the writer cannot drop the warning. B adds only a test of one case.
+- **Previous examples:**
+  - `plans/follow-ups/serve-size-warning-for-reused-families.md`, added on 2026-12-02: Serve skips the encoder for a reused family, so it drops the `detail-size` warning that the protocol requires.
+  - `plans/follow-ups/input-failures-discard-warnings.md`: a strict `build` stops before assembly, so it omits the `detail-size` warning.
+- **Related:**
+  - [static-error-codes-default-by-catch-all.md](./static-error-codes-default-by-catch-all.md): the same failure, another question. This item was split from it. That item asks which printed code each static error gets, such as the `Error::FamilyTooLarge` that follows the warning here. No code is shared, and neither item waits for the other.
+  - [serve-size-warning-for-reused-families.md](./serve-size-warning-for-reused-families.md): the same class, another producer. Both items keep the `detail-size` warning that `docs/protocol/mokly-catalogue-serialization.md:115-116` requires. There Serve skips the encoder for a reused family. Here the static writer drops the flag of a failed encode. No code is shared, and neither item waits for the other.
+  - [size-warning-subject-and-message.md](./size-warning-subject-and-message.md): the same warning and the same encoder callback. That item decides the subject and the message of the warning. Its option E lets the `warn` callback also say that a file passes the ceiling. A here keeps whatever the callback reports, so the options do not conflict. Neither item waits for the other.
+  - [input-failures-discard-warnings.md](./input-failures-discard-warnings.md): the same `detail-size` producer in `Writes::file`, with another cause. There a strict exit of preparation or an earlier error hides the warning. If its fix moves the warning out of `Writes::file`, it keeps the warning of a failed encode that A here adds. Neither item waits for the other.
+  - [ordered-results-helper.md](./ordered-results-helper.md): the same code. Its option B moves the result store of `crates/mokly-static/src/detail_files.rs`, with `State::Encoded`, to a shared helper in `mokly-graph`. A here changes `State::Encoded` so that it keeps the warning flag on both outcomes, and the helper must then do the same. The change that lands second keeps the warning of the first. Neither item waits for the other.
+  - [ordered-stream-jobs-skip-cancel-check.md](./ordered-stream-jobs-skip-cancel-check.md): the same function, `Writes::file` at `crates/mokly-static/src/detail_files.rs:172-196`. Its option C adds a cancellation checkpoint there, and A here sends the warning before an encode error returns. The options do not conflict. The change that lands second adapts. Neither item waits for the other.
+  - [failed-stage-spans-report-ok.md](./failed-stage-spans-report-ok.md): the same code. Its `detail.build` span reports `ok` on `EncodeError::TooLarge`. That span is in `Encodings::run` at `crates/mokly-static/src/detail_files.rs:110-114`, the lines where A here moves the warning flag. The change that lands second keeps the other's span or flag. Neither item waits for the other.
+  - [stream-forwarders-untested.md](./stream-forwarders-untested.md): a weak link, the same file. It names the stream of `crates/mokly-static/src/detail_files.rs` that writes the detail files, and A here changes the encode results that this stream hands to `Writes::file`. Neither item waits for the other.
+  - [page-write-window-head-of-line.md](./page-write-window-head-of-line.md): a weak link, the same file. It names the window of the same stream in `crates/mokly-static/src/detail_files.rs`, and A here changes the encode results that the stream hands to `Writes::file`. Neither item waits for the other.
+  - [serve-warning-form-written-by-hand.md](./serve-warning-form-written-by-hand.md): a weak link, the same warning. Its options change `warnings` at `crates/mokly-cli/src/build_output.rs:22-37`, which prints the `detail-size` warning that A here keeps. Neither item waits for the other.
+- **Recommendation:** A. It adds the warning that the protocol requires at Small effort, and the extended assembly test checks it without a 64 MiB build.
+- **Action:** fix after merge, apply A, because a product bug with the likelihood Rare and the severity Low waits for a later branch, also when its fix is Small, unless the fix gets much harder after the merge, which it does not.
+- **Done when:** `build` and `publish` give the `detail-size` warning for a family file above 64 MiB, and the status lines of `docs/protocol/mokly-catalogue-serialization.md`, `docs/protocol/mokly-build-warnings.md` and `crates/mokly-static/README.md` no longer name the oversized family.

@@ -115,7 +115,7 @@
     the same class in the same static build tests. There a static error
     takes its printed code from a catch-all arm, so a wrong error, and so a
     wrong code, passes the tests. A here pins the typed error of each
-    failing step, and the options B and D of that item pin the code of each
+    failing step, and the options A and C of that item pin the code of each
     static error. Neither item waits for the other.
   - [build-error-static-converted-by-hand.md](./build-error-static-converted-by-hand.md):
     the same code, `static_result`. Its options C and D move the one
