@@ -31,6 +31,6 @@
 - **Left out:** Extend the parity suite in `docs/mockups/src/_tests_/app-parity.ts`. It reads the app's source text, so it cannot count rendered rows.
 - **Wider fix:** B.
 - **Previous examples:** Until 2026-11-26 the app's spec counted Open words. When the label went, the spec stopped proving one row per list, and only review found it.
-- **Related:** `plans/follow-ups/share-screen-load-failure-lacks-mockup.md`: the same lines. `share.tsx:26-58` holds the failure state of the screen list that that item draws.
+- **Related:** `plans/follow-ups/share-screen-load-failure-lacks-mockup.md`: the same lines. `share.tsx:26-58` holds the failure state of the screen list that that item draws. `plans/follow-ups/test-copy-source-check-rule.md` is a weak link, the same class: its option C adds a rule that one test compares each hand copy of values with its source. Neither item waits for the other.
 - **Recommendation:** B. It compares what each side draws, so neither side can drift alone.
-- **Action:** ask the user, because B adds a test for a whole class of defect, and the user approves each such test.
+- **Action:** decide after merge, because B adds a test for a whole class of defect, which the user approves.

@@ -33,4 +33,4 @@
   - `plans/follow-ups/moved-code-pointers-have-no-report.md`: the same class. Changes of 2026-12-08 moved this item's pointers into `removed_stage.tsx` and `mokly-removed-previews.md`. Its option C, which waits for the user, would list such pointers at the change.
   - `plans/follow-ups/ui-state-mockup-coverage.md`: its option C would let the mockups render the shipped state, which removes the copied text that A edits by hand in `removed_stage.tsx`.
 - **Recommendation:** A. The title and the action already say everything that the reader needs.
-- **Action:** ask the user, because A changes the text that `docs/protocol/mokly-removed-previews.md:66-69` requires.
+- **Action:** decide after merge, because A removes the body text that `docs/protocol/mokly-removed-previews.md:66-69` requires, and no answer of the user covers that change of a requirement.

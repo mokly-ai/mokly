@@ -49,15 +49,15 @@ pub(crate) fn apply(next: &mut Snapshot, encoder: &dyn DetailEncoder) -> Result<
         let route = detail_family::route(&path);
         let shared = next
             .recent_details
-            .record(&path, kind)
-            .filter(|(record, _)| {
-                record.len() == source.len()
-                    && record.iter().zip(&source).zip(&projected).all(
-                        |((record, source), inputs)| {
-                            builds(record, source, inputs.workspace.as_ref(), &inputs.evidence)
-                        },
-                    )
-            })
+            .matching(
+                &path,
+                kind,
+                &source,
+                &projected,
+                |record, source, inputs| {
+                    builds(record, source, inputs.workspace.as_ref(), &inputs.evidence)
+                },
+            )
             .map(|(record, file)| (record.clone(), file.clone()));
         let (members, file) = match shared {
             Some(shared) => shared,

@@ -3,7 +3,9 @@
 These scripts run local services and test the API with real processes,
 Postgres and local file storage. The publication smoke chooses between the built workspace
 CLI and the newest npm release as [Live smoke](../../docs/protocol/cloud/mokly-fixture-regeneration.md#live-smoke) says.
-The publication boundary uses envelope 3, ownership marker 3 and index 11.
+[Artifact compatibility](../../docs/protocol/cloud/mokly-artifact-compatibility.md#version-boundary)
+gives the envelope, ownership marker and index versions that the publication
+boundary accepts.
 
 Run the publication integration and its Python tests from the repository root:
 
@@ -29,6 +31,14 @@ format dependency.
 - `smoke_publications.py` runs the publication scenarios against real services.
 - `publication_exchange.py` builds three-file Plans and runs Blob and Complete.
   It also converts test uploads to current-only indexes and envelopes.
+- `publication_artifact_versions.py` reads the envelope, ownership marker and
+  index versions that the receiver accepts from the Plan fixture `plan.tar.gz`
+  of the [fixture guide](../../crates/mkc-mokly-contract/fixtures/README.md).
+  Capture and smoke code reads each accepted version from this module. It
+  builds from the module each refused version that a version raise changes,
+  such as the next version or the accepted version as a string, as the marker
+  and index rejection cases do. A fixed refused version that stays refused
+  after every raise needs no change.
 - `publication_smoke_support.py` reads the committed fixture's producer version
   from `checksums.json`. Fixture consumers use that metadata, not a release pin.
 - `publication_smoke_fixture.py` strictly validates two source-only revisions

@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 454, its option B for the message.
 - **Location:** `crates/mokly-html/src/url_safety.rs:30-42`, the `rejection_reason` function. `crates/mokly-html/src/_tests_/url_safety_tests.rs:13` and `:17`, which hold the exact message. `crates/mokly-cli/tests/review_render_tests.rs:111-112`, which expects the loader advice for a hand-written `<img src="data:...">`. `docs/protocol/mokly-document-safety.md:46-48`, the exact message, and `:61-80`, section "URL Policy". `tests/sidecar_vite_assets.test.ts:31-62`, where an `?inline` import gives a `data:` URL under Vite. `docs/guides/authoring/styles.md:134-135`, section "Import images, fonts, and media", and `docs/guides/authoring/vite.md:69-70`.
-- **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option B changes the exact message that `docs/protocol/mokly-document-safety.md` states, and no recorded user decision covers that change.
+- **Reason:** The recommended option B changes the exact message that `docs/protocol/mokly-document-safety.md` states, and no recorded user decision covers that change.
 
 - **Source:** Review.
 - **Category:** UX wording.
@@ -116,8 +116,9 @@
     D here chooses the advice from the active configuration, so it can read
     that record.
   - [upgrade-guide-passes-300-lines.md](./upgrade-guide-passes-300-lines.md): the same file. Its option B moves the Rust core sections of `docs/guides/start/upgrade.md`, with `:96-98` that this item cites, to a new guide. The branch that lands second updates the path and the lines. Neither item waits for the other.
+  - [upgrade-guide-calls-every-story-a-variant.md](./upgrade-guide-calls-every-story-a-variant.md): a weak link, the same section "Update your authoring" of `docs/guides/start/upgrade.md`. That item corrects the Storybook bullet at `:86-87`. One guide change can carry both. Neither item waits for the other.
 - **Recommendation:** B. It keeps the rejection and gives a repair that works
   for each compiler. The guide part of E is already on the branch.
-- **Action:** ask the user, because B changes the exact message of
-  `docs/protocol/mokly-document-safety.md`, and no recorded user decision
+- **Action:** decide after merge, because B changes the exact message that
+  `docs/protocol/mokly-document-safety.md` states, and no recorded user decision
   covers that change.

@@ -53,14 +53,14 @@
   - The catalogue index is the file `mokly-viewer/index.json`. "Index 10"
     and "index 11" are its format versions. The receiver accepts envelope 3,
     marker 3 and index 11 only.
-  - On 2026-12-02 the review of #667, commit `deb0bcc13`, found that two
-    pages described the receiver gates of envelope 3, marker 3 and index 10.
-    Two copies left out marker 3: the build runner page and the item
+  - On 2026-12-02 the review of pull request #667, commit `deb0bcc13`, found
+    that two pages described the receiver gates of envelope 3, marker 3 and
+    index 10. Two copies left out marker 3: the build runner page and the item
     `plans/follow-ups/unsupported-version-message-blames-service.md`.
-  - The index 11 merge is the merge `bb1ff176b` of `main` with #667 into
-    `calummoore/json-optimisation-plan-4bg8` on 2026-12-02. It corrected the
-    two copies. Since then, three pages link the section Version Boundary of
-    `mokly-artifact-compatibility.md` for the accepted versions:
+  - The index 11 merge is the merge `bb1ff176b` of `main` with pull request #667
+    into the branch `calummoore/json-optimisation-plan-4bg8` on 2026-12-02. It
+    corrected the two copies. Since then, three pages link the section Version
+    Boundary of `mokly-artifact-compatibility.md` for the accepted versions:
     `publication-ingest-lifecycle.md:127`,
     `publication-upload-exchange.md:28` and `repository-typescript.md:46`.
     `cloud-build-runner.md:151` links it for the refusal of index 10.
@@ -117,8 +117,11 @@
     product's readers and builders, or through one test helper." It also
     says: "Never compute an expected value with the code under test."
 - **Problem:** Two protocol pages still state the same receiver version
-  gates. Nine places in the app and the cloud mockups also name index version
-  11 by hand, beside the one constant of the index gate.
+  gates: envelope 3, marker 3, index 11 and HTTP 426, at
+  `docs/protocol/cloud/publication-upload.md:53-59` and
+  `docs/protocol/cloud/mokly-artifact-compatibility.md:110-112`. Nine places
+  in the app and the cloud mockups also name index version 11 by hand, beside
+  the one constant of the index gate.
 - **Impact if no action:** A later format change must update both page
   copies and the nine code copies. A missed copy states a wrong version, as
   the mockups README did on `main`.
@@ -235,6 +238,11 @@
   - [viewer-catalogue-copies-wire-version.md](./viewer-catalogue-copies-wire-version.md):
     the same class. A cloud page copies the frame probe wire version by hand.
     Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    the same class. It records four crate READMEs that copy the receiver's
+    version numbers in five places, and their fix links the page that states
+    the version gates, which B here chooses, as part of E. Neither item waits
+    for the other.
 - **Recommendation:** E. It leaves one home for each accepted version in the
   pages and in the code, with no new export and no new check.
 - **Action:** fix after merge, apply E, because each copy names the current

@@ -105,8 +105,8 @@
   where contributors look for it, with no new failure mode and no network
   dependency in the gate. C best protects the codebase, at the cost of
   network access in every local gate.
-- **Action:** ask the user, because A adds a required clone-preparation step to
-  docs/protocol/developer-test-commands.md. No recorded user decision approves
-  that requirement.
+- **Action:** decide after merge, because A adds a required clone-preparation
+  step to `docs/protocol/developer-test-commands.md`, a requirement that no
+  recorded user decision approves.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/render-cache-weight-and-watch-recheck.md?plain=1#L431).

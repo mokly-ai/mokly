@@ -5,8 +5,8 @@ import {
   detailPairs,
   indexFixture,
   rawDetailFixtures,
+  withDarkViews,
 } from "./catalogue_reader_fixture.js";
-import { withDarkViews } from "./presentation_v7_helpers.js";
 import { standaloneMarkup } from "./shell_markup.js";
 
 const SCREEN = "product/browse/home";

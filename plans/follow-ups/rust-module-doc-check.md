@@ -51,7 +51,7 @@
   undocumented public item. So one answer can settle both.
 - **Recommendation:** B. It checks the exact repository rule for
   every Rust file.
-- **Action:** ask the user, because the recommended option adds a new repository
-  gate.
+- **Action:** decide after merge, because B adds a new repository gate, which
+  only the user can approve.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/usage-list-in-parent-detail.md?plain=1#L381).

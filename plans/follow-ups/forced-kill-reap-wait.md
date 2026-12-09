@@ -110,5 +110,5 @@
 - **Recommendation:** B. One bounded wait keeps every caller live and reports
   the stuck process, and the pending kill still ends it when the kernel lets
   it.
-- **Action:** ask the user, because B relaxes the rule that a sidecar never
-  outlives its binary, and no recorded decision covers that change.
+- **Action:** decide after merge, because B relaxes the rule that a sidecar
+  never outlives its binary, and no recorded decision covers that change.

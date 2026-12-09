@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: the blocked wider fix D of review finding 104, with options C and D of its check. The orchestrator asked it as user item 21 on 2026-12-02. Options A, B and C stand for options A, C and D of finding 104. The review fix applied option A.
 - **Location:** `packages/viewer/src/shell/data_loading.ts:122-189`, `packages/viewer/src/shell/data_commit.ts:105-131`, `packages/viewer/src/shell/data_reuse.ts:93-107`, `docs/protocol/mokly-shell-delivery.md:154-171`, and `docs/protocol/mokly-shell-fences.md:58-59`.
-- **Reason:** Options B and C change the refresh rule, C also changes the held-file rule, and no user decision covers those changes.
+- **Reason:** The repeated fetch costs a few milliseconds of each Serve refresh and changes no format, so the choice of the refresh rule can wait for the user after the merge.
 
 - **Source:** Review.
 - **Category:** Performance.
@@ -92,4 +92,4 @@
   - [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. Its option D gives the Fail-Closed row at `docs/protocol/mokly-shell-fences.md:82` the term "a position that names no record". Neither item waits for the other.
   - [route-failure-drops-decoder-message.md](./route-failure-drops-decoder-message.md): the same code. Its option B gives the failed outcome of `loadRefresh` in `packages/viewer/src/shell/data_loading.ts` a cause. The branch that lands second adapts. Neither item waits for the other.
 - **Recommendation:** C. An equal `detailId` proves equal content, so C removes all refresh work for each unchanged family, also when a reader returns to it.
-- **Action:** ask the user, because B and C change the refresh rule, C also changes the held-file rule, and no user decision covers those changes.
+- **Action:** decide after merge, because B and C change the refresh rule of `docs/protocol/mokly-shell-delivery.md`, and C also changes the held-file rule of `docs/protocol/mokly-shell-fences.md`, both requirements on `main` that no user answer covers.

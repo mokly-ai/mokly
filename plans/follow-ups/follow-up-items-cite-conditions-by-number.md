@@ -44,5 +44,6 @@
   - [follow-up-template-workspace-rule.md](./follow-up-template-workspace-rule.md): the same kind of fix, an item rule that the follow-up template does not show. Its fix changes the shared `plans` skill, so it waits for the user.
   - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same rule. Its later case of pull request #768 records item bodies that name review finding numbers and plan labels, which only another document explains. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): the same class, and that item adds a reverse link here and edits items whose **Action** this item rewrites.
+  - [pr-39-doc-fixes-still-apply.md](./pr-39-doc-fixes-still-apply.md): a weak link. The **Background** here names it among the five items whose numbered reasons the branch that found this rewrote on 2026-12-01. Neither item waits for the other.
 - **Recommendation:** A. It removes every case and corrects the items whose only reason was their effort.
 - **Action:** fix after merge, apply A, because the items come from many earlier branches, outside the plan of the branch that found them.

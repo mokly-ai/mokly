@@ -1,0 +1,66 @@
+# Props order lives in two fields
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from the final review of the branch `calummoore/json-optimisation-plan-4bg8` and its fix round on the branch `calummoore/smaller-json-final-review-fixes-3eob`.
+- **Location:**
+  - The shell model: `packages/viewer/src/catalogue/scoped_types.ts:36-38`, the type `VisualProps`, and `packages/viewer/src/catalogue/shell_model.ts:150-157`, the function `propsFrom` that fills it.
+  - The Props target: `packages/viewer/src/shell/control_values.ts:24-31`, the type `ControlTarget`, and `:52-58`, the function `controlEntries`.
+  - The other product readers of `controls`: `packages/viewer/src/shell/component_controls_panel.tsx:106` and `:126`, `component_control_fields.tsx:60`, `component_controls_state.ts:94`, and `workspace_props.tsx:64` and `:82`.
+  - The order checks: `tests/control_order.test.ts:96-103` and `packages/viewer/tests/screen_props_delivery.test.tsx:16`.
+  - A fixture that builds its order from the names: `packages/viewer/tests/component_workspace.test.tsx:62`.
+- **Reason:** The wider fix changes the shell model's shared `VisualProps` type and each of its readers, beyond the purpose of the branch `calummoore/smaller-json-final-review-fixes-3eob`, which applied the direct fix on 2026-12-08.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Props:** the panel of the viewer that edits the props of a screen or a component entry through its controls.
+  - **`ControlTarget`:** the entry that Props edits: its path, title, kind, props, schema, controls, order, supplied slots and removed state.
+  - **`VisualProps`:** the shell model's join of an entry's saved props, its prop schema, its controls and its declared control order, from the entry detail.
+  - **Declared order:** the order of the controls that the entry detail gives in `controlOrder`.
+- **Background:**
+  - The `controls` field of an entry detail is an object keyed by prop name, and the Rust writer puts its keys in name order.
+  - On `main`, `controlTarget` took the props, the schema and the controls from the index record. It took `controlOrder` from the routed detail, as an optional argument. So `ControlTarget.controlOrder` was optional, and `controlEntries` fell back to `Object.keys(target.controls)`, the name order.
+  - The branch `calummoore/json-optimisation-plan-4bg8` builds the target from the shell model's `props` field. `propsFrom` makes that field ready only when all four fields are present. `VisualProps` types all four as required. The Rust reader refuses a screen or component file without `controlOrder`, at `crates/mokly-model/src/detail_decode.rs:93-98`.
+  - On 2026-12-09 the branch `calummoore/smaller-json-final-review-fixes-3eob` gave a current component variant optional own controls. `propsFrom` takes them through `memberControls` at `packages/viewer/src/catalogue/member_controls.ts:17-25`, with the schema and the control order of the family head. `VisualProps` keeps its four fields.
+  - The same branch applied the direct fix on 2026-12-08: `ControlTarget` extends `VisualProps`, so `controlOrder` is required, and `controlEntries` maps `controlOrder` only. Each Props fixture gives its declared order. Each test helper that spreads a target and replaces its `controls` sets its own order, because the typecheck cannot see that case, for example `packages/viewer/tests/component_edit_lifecycle.test.ts:138`.
+  - Two tests check a declared order that differs from the name order: `packages/viewer/tests/screen_props_delivery.test.tsx:16`, "one screen detail request delivers the complete Props in declaration order", and the build test of `tests/control_order.test.ts:14-106`.
+  - `tests/control_order.test.ts:96-103` calls `controlEntries` with the `controls` and the `controlOrder` of the built file, and compares the keys with the expected order.
+  - A reader that iterates `controls` gets the name order, and no type stops it.
+  - Three product readers read `controls` directly today, for a name check or a count: `component_controls_panel.tsx:126`, `component_controls_state.ts:94` and `workspace_props.tsx:64`.
+  - `packages/viewer/tests/component_workspace.test.tsx:62` builds a fixture's order with `Object.keys(declared.controls)`. That is correct today, because the object literal at line 18 lists its controls in the order that the test means.
+  - But that fixture takes its order from the keys of `controls`, which a file from the Rust writer holds in name order.
+- **Problem:** The shell model holds one order in two fields, the `controls` object and the `controlOrder` list, and only `controlEntries` joins them. Three product readers already read `controls` directly, and a later reader that iterates it gets the name order. A fixture can keep an order that its controls do not match, as `component_workspace.test.tsx:62` shows.
+- **Impact if no action:** A later reader that iterates `controls`, or a fixture that replaces `controls` and keeps an old order, can show the controls in another order than the declared one. The Props tests then check a path that the product does not use.
+- **Root question:** How does Props get one field order, the declared one, for every entry that it edits?
+- **Options:**
+  - **A.** Change nothing more. The direct fix of 2026-12-08 removed the only path that the product never ran, and two tests check the declared order. Cost: the order stays in two fields, and only `controlEntries` joins them. Effort: Small.
+  - **B.** Replace `controls` and `controlOrder` in `VisualProps` with one `ReadonlyMap` of the controls in declared order. Effort: Medium.
+    - `propsFrom` builds the map once from the controls and the order that `memberControls` gives, and `ControlTarget` gets it through `VisualProps`.
+    - Delete `controlEntries`. Its callers iterate the map. `Object.keys(target.controls).length` and `Object.hasOwn(target.controls, name)` become `size` and `has`.
+    - The fixtures give maps in their current order. `component_workspace.test.tsx:62` then gives a map, not an order from `Object.keys`.
+    - `tests/control_order.test.ts:96-103` checks the keys of the map that the same builder makes from the built file.
+    - No reader of the target can then list the controls in name order, and no fixture can keep an order that its controls do not match.
+    - Cost: the seven product files that the Location names change, `scoped_types.ts`, `shell_model.ts`, `control_values.ts`, `component_controls_panel.tsx`, `component_control_fields.tsx`, `component_controls_state.ts` and `workspace_props.tsx`. Nine test files change: `component_controls_state.test.ts`, `component_controls_panel.test.tsx`, `control_previews.test.ts`, `props_empty_states.test.tsx`, `component_edit_lifecycle.test.ts`, `control_values.test.ts`, `component_workspace.test.tsx` and `component_control_fields.test.tsx` in `packages/viewer/tests/`, and `tests/control_order.test.ts`. The viewer's model no longer mirrors the two wire fields.
+  - **C.** Add a repository check, built on the TypeScript compiler API, that reports an optional property of a product interface when every product object that the checker types as that interface sets it. Effort: Large.
+    - It reports a field such as the old optional `controlOrder`, and the next field that a replaced way leaves optional.
+    - Cost: ESLint rules see one file at a time, so the check needs a whole-program pass. Fields that are optional by design need an allow list. It does not cover the same class in Rust, such as optional ids.
+    - A new check needs the user's approval.
+- **Left out:**
+  - A shared fixture builder that fills `controlOrder` from `Object.keys(controls)`. It fails the goal, because it keeps the name-order path in test code.
+  - The type-aware rule `@typescript-eslint/no-unnecessary-condition`. It fails the goal. It reports a `??` only when the left value cannot be nullish, and an optional field made the old fallback look needed. The repository also lints without type information, at `eslint.config.js:43-44`.
+  - Make `controlOrder` required in `ControlTarget` alone, without the `VisualProps` type, delete the fallback, and give each fixture its declared order. The direct fix of 2026-12-08 is the stronger form of that direct fix, in which `ControlTarget` extends `VisualProps`, so it is done.
+- **Wider fix:** B. It prevents a name-order path when the detail changes shape, for example a new reader that iterates `controls`, or a fixture that keeps an old order after it replaces `controls`. C detects the class in the TypeScript code, but it waits for the user's approval of a new check.
+- **Previous examples:** `f08d02dfb`, #281, "refactor(viewer): remove the viewer's leftover layers", on `main`. It is the same class, a path that a replaced way left in the viewer: it removed the layers that the viewer kept from the replaced TypeScript backend, such as the conversion into the old live-index-2 manifest and recalculated values that Rust already writes. It touched no `controlOrder` line.
+- **Related:**
+  - [node-tests-pass-detail-families.md](./node-tests-pass-detail-families.md): the same code. Both items edit `tests/control_order.test.ts`. Its option C removes the family argument of the `builtDetail` calls at lines 72 and 78, beside the `controlEntries` call at lines 96-103 that B here replaces. Its option A rewrites the owner lookup and the placement checks at lines 74-93 and keeps a call of `controlEntries`, which B here deletes. So the branch that lands second must replace that call with the map of B. Edit the test in one pass when both apply.
+  - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md): the same code, `propsFrom` at `packages/viewer/src/catalogue/shell_model.ts:150-157`. Its option C lets `propsFrom` read the requested member's own detail in place of its parent's, and its option D changes the model, not the file. B here changes only the shape that `propsFrom` builds, so the options do not conflict. The branch that lands second adapts `propsFrom`. Neither item waits for the other.
+  - [readers-build-checked-positions.md](./readers-build-checked-positions.md): a weak link, the same function. The Background here relies on the refusal of a screen or component file without `controlOrder` in `detail_decode::read`, whose view check that item changes. Neither item waits for the other.
+  - [route-delivery-mapped-in-each-consumer.md](./route-delivery-mapped-in-each-consumer.md): a weak link, the same files at other lines. Its option B rewrites the delivery mapping of `packages/viewer/src/shell/workspace_props.tsx:120-123` and checks it in `packages/viewer/tests/props_empty_states.test.tsx`, and B here changes the reads of `controls` at lines 64 and 82 of the first file and the fixtures of the second. Neither item waits for the other.
+  - [evidence-paired-props-unstyled.md](./evidence-paired-props-unstyled.md): a weak link, the same file at other lines. It cites `propText` at `packages/viewer/src/shell/workspace_props.tsx:36`, and B here changes the reads of `controls` at lines 64 and 82. Neither item waits for the other.
+  - [dark-view-helper-copies.md](./dark-view-helper-copies.md): a weak link, the same file at other lines. It cites `ShellCatalogueView` at `packages/viewer/src/catalogue/scoped_types.ts:45-52`, and B here replaces two fields of `VisualProps` at lines 36-38. Neither item waits for the other.
+  - [evidence-cards-keep-state-across-pages.md](./evidence-cards-keep-state-across-pages.md): a weak link, the same file at other lines. It cites `resourceEvidence` at `packages/viewer/src/catalogue/scoped_types.ts:90`, and B here replaces two fields of `VisualProps` at lines 36-38. Neither item waits for the other.
+  - [index-types-allow-mixed-records.md](./index-types-allow-mixed-records.md): a weak link, the same file at other lines. It cites the shell record types at `packages/viewer/src/catalogue/scoped_types.ts:71-79`, and B here replaces two fields of `VisualProps` at lines 36-38. Neither item waits for the other.
+  - A weak link, the same files at other lines, for `packages/viewer/src/shell/component_controls_panel.tsx` and `packages/viewer/src/shell/workspace_props.tsx`, whose reads of `controls` B here changes: [recovery-label-owned-by-ui.md](./recovery-label-owned-by-ui.md) edits the Try again label at `component_controls_panel.tsx:62` and `workspace_props.tsx:127`, [retry-focus-repeated-failure.md](./retry-focus-repeated-failure.md) edits the Props recovery at `workspace_props.tsx:118-129`, and [retry-focus-start-retry-second-path.md](./retry-focus-start-retry-second-path.md) edits the failed-render Try again at `component_controls_panel.tsx:60-65`. Neither item waits for the other.
+- **Recommendation:** B. It removes the second order path for every reader and every fixture at Medium effort, and it needs no new check.
+- **Action:** fix after merge, apply B, because B changes the shell model's shared `VisualProps` type and each of its readers, beyond the purpose of the branch `calummoore/smaller-json-final-review-fixes-3eob`.

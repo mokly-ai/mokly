@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use mokly_model::controls::ControlInput;
 use mokly_model::readers;
 use serde_json::{Value, json};
 
@@ -172,4 +173,55 @@ fn complete_props_obey_control_bounds_even_when_the_prop_is_not_overridden() {
     );
     edit.overrides = serde_json::from_value(json!({"label":{"kind":"set","value":"Fit"}})).unwrap();
     assert!(validate(&edit, &index, &details).is_ok());
+}
+
+#[test]
+fn a_variant_edit_starts_from_its_own_props_and_obeys_its_family_controls() {
+    let mut index = readers::index(include_str!(
+        "../../../../docs/protocol/fixtures/catalogue.json"
+    ))
+    .unwrap();
+    index.revision = 1;
+    let mut details = fixture_details();
+    let mut edit = request();
+    edit.entry_path = "components/action/default".into();
+    edit.overrides.clear();
+    assert_eq!(
+        validate(&edit, &index, &details).map(|render| serde_json::to_value(render.props).unwrap()),
+        Ok(json!({"label": "Continue"}))
+    );
+    let family = Arc::make_mut(details.get_mut("components/action").unwrap());
+    let label = family.controls.as_mut().unwrap().get_mut("label").unwrap();
+    label.input = ControlInput::Text {
+        max_length: Some(3.into()),
+    };
+    for (value, expected) in [
+        ("abcd", Err(Rejection::InvalidInput)),
+        ("abc", Ok(json!({"label": "abc"}))),
+    ] {
+        edit.overrides =
+            serde_json::from_value(json!({"label": {"kind": "set", "value": value}})).unwrap();
+        assert_eq!(
+            validate(&edit, &index, &details)
+                .map(|render| serde_json::to_value(render.props).unwrap()),
+            expected,
+            "{value}"
+        );
+    }
+    let variant = Arc::make_mut(details.get_mut("components/action/default").unwrap());
+    variant.controls =
+        Some(serde_json::from_value(json!({"label": {"kind": "text", "maxLength": 5}})).unwrap());
+    for (value, expected) in [
+        ("abcd", Ok(json!({"label": "abcd"}))),
+        ("abcdef", Err(Rejection::InvalidInput)),
+    ] {
+        edit.overrides =
+            serde_json::from_value(json!({"label": {"kind": "set", "value": value}})).unwrap();
+        assert_eq!(
+            validate(&edit, &index, &details)
+                .map(|render| serde_json::to_value(render.props).unwrap()),
+            expected,
+            "the variant's own controls: {value}"
+        );
+    }
 }

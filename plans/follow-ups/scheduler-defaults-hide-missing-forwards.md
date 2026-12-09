@@ -10,10 +10,10 @@
   `calummoore/conductive-stylesheet-compilations-once-3nk2`, review round 2,
   finding 9, "Tests miss stylesheet sharing through Serve": the
   `kept_stylesheet` case.
-- **Location:** `crates/mokly-graph/src/types.rs:184-215`,
+- **Location:** `crates/mokly-graph/src/types.rs:186-217`,
   `crates/mokly-graph/src/workers.rs:112-169`,
   `crates/mokly-graph/workers.md:38-66`,
-  `crates/mokly-graph/src/types.rs:250-253` (the `kept_stylesheet` default),
+  `crates/mokly-graph/src/types.rs:252-255` (the `kept_stylesheet` default),
   `crates/mokly-server/src/comparison_graph.rs:100-102` (its forward),
   `crates/mokly-compare/src/capture_styles.rs:96` (its reader), and
   `crates/mokly-graph/README.md:99-104`.
@@ -52,7 +52,7 @@
     `crates/mokly-cli`, down to `ThreadWorkers`.
   - `build` and `publish` always add `CountedWorkers`
     (`crates/mokly-cli/src/capture_workers.rs:98-155`), because they report
-    progress (`crates/mokly-cli/src/render_runtime.rs:152-166`).
+    progress (`crates/mokly-cli/src/render_runtime.rs:153-167`).
   - Most scheduler methods have a default body that runs the work on the
     calling thread. Two defaults call other methods instead: `prefetch_tasks`
     calls `capture_window` with the limit of `capture_parallelism`
@@ -276,10 +276,14 @@
     option B adds a typed helper on top of `schedule_comparison_stream`, whose
     serial default the **Location** here names. Neither item waits for the
     other.
+  - `plans/follow-ups/scripts-off-flag-record.md`: a weak link, the same
+    class. There a base provider wrapper can drop the scripts-off flag, and
+    no test fails, as a wrapper here can drop a forward. The fixes share no
+    code. Neither item waits for the other.
 - **Recommendation:** B. A missing forward then cannot compile, so no wrapper
   can lose a parallel phase or the kept text of its capture in silence. D
   also fails the build on a dropped forward, but a new wrapper escapes it
   without a second rule, and each wrapper must write every default method,
   not only its forwards.
-- **Action:** ask the user, because B adds a build error, which only the user
-  can approve.
+- **Action:** decide after merge, because B adds a build error, which only the
+  user can approve.

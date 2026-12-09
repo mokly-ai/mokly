@@ -55,10 +55,8 @@
     that read.
   - `docs/protocol/mokly-on-demand.md:76`: the rule that no base capture or
     comparison starts before the pass of its state ends.
-- **Reason:** On 2026-11-22 the performance orchestrator chose to wait with
-  C2, C3, W2, and W4 until it chooses them, after B1, B2, and B4 merged in
-  #472 and after it measured and closed the second speed change of branch
-  `calummoore/mokly-edit-background-render-olos`.
+- **Reason:** The open cuts are Large work that pays only when a measurement
+  shows a gain, and no option is clearly best.
 
 - **Source:** Implementation.
 - **Category:** Performance.
@@ -574,12 +572,9 @@
   option F merged in #472. C1 and W1 were measured and reverted on 2026-11-22.
   On 2026-11-23 the performance orchestrator chose to bring C1 back for the
   cold start of Serve. Until 2026-11-22 the recommendation was F without B3.
-- **Action:** ask the user, because the performance orchestrator chose on
-  2026-11-22 to wait with C2, C3, W2, and W4 until it chooses them. H comes
-  back only through option I of
-  [changes-detail-revision-copies.md](./changes-detail-revision-copies.md).
-  A later proposal of B3 needs a protocol decision first. D, E, and the V8
-  code cache need their own scope approval.
+- **Action:** decide after merge, because no option is clearly best: A closes
+  the record at no cost, and G builds the open cuts C2, C3, W2 and W4 only when
+  a measurement shows a gain.
 
 ## Measurements of 2026-11-22
 

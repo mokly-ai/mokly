@@ -50,8 +50,14 @@ rationale and the related docs, which the
 component entry also carries its [complete props](./mokly-entry-props.md#one-model)
 as `props`, in the shape of the
 [canonical wire props](./mokly-component-props.md#canonical-wire-props). It
-carries one view for each view of its index record, in the same order. Each
-view carries the `documentKey` of its document and its usage, which names
+carries one view for each view of its index record, in the same order. A
+current component variant carries its own `controls` only when they differ
+from its parent's, under the
+[family schema rule](./mokly-catalogue-serialization.md#family-schema). Their
+keys are exactly the keys of the head's `controlOrder`, and the core's readers
+reject a file whose variant controls name other keys. No other entry carries
+`controls`.
+Each view carries the `documentKey` of its document and its usage, which names
 records of the table. A page entry carries the document key of its page, and a
 document entry the key of each colour scheme. The
 [document key rules](./mokly-shell-delivery.md#document-keys) define each key.

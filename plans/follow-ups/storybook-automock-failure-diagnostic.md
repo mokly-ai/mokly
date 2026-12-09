@@ -132,6 +132,5 @@
 - **Recommendation:** B. It tells the author when and why a mock does not
   apply, as Storybook's own builder does, at Small effort, and it fails no
   build.
-- **Action:** ask the user, because B adds terminal text, a sidecar
-  `diagnostic` event, that no requirement covers. The rule to warn and
-  continue favours the message, and the user decides on the new text.
+- **Action:** decide after merge, because B adds terminal text, a sidecar
+  diagnostic event, at a boundary that no requirement covers.

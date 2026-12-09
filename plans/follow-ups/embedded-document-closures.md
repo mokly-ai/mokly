@@ -254,5 +254,6 @@
   the Changes evidence of embedded documents, although the static build
   keeps its own reader for the files that the walk does not read. B fixes
   Serve alone without a protocol change.
-- **Action:** ask the user, because option C changes the closure rule of a
-  protocol page, and the evidence change alters which views Changes lists.
+- **Action:** decide after merge, because C changes the closure rule of
+  `docs/protocol/mokly-public-closure.md:59-62`, and no recorded user decision
+  covers that change.

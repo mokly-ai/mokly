@@ -7,12 +7,14 @@
 - **Location:** The call in `Source::finished` in
   `crates/mokly-cli/src/serve_changes.rs:179` (`return_freed_memory_sooner`),
   the completion after the publication in
-  `crates/mokly-server/src/changes_execution.rs:63-72`, the sentence of the
+  `crates/mokly-server/src/changes_execution.rs:62-74`, the sentence of the
   section "What This Crate Does" at `crates/mokly-cli/README.md:50-51` that
   names the trigger, the Key Code entry of
-  `src/allocator.rs` in `crates/mokly-cli/README.md:509-516`, the module and
-  trait docs of `crates/mokly-cli/src/allocator.rs`, and the definition in
-  `plans/follow-ups/purge-delay-unmeasured-platforms.md:35-41`.
+  `src/allocator.rs` in `crates/mokly-cli/README.md:515-522`, the module and
+  trait docs of `crates/mokly-cli/src/allocator.rs:1-13` and `:66-73`, the
+  sentence of `docs/architecture/rust-core.md:74-76` that names the trigger,
+  and the definition in
+  `plans/follow-ups/purge-delay-unmeasured-platforms.md:35-37`.
 - **Reason:** The fix rule of the `decisions-and-findings` skill defers this
   Rare product bug, because it is not High and gets no harder later.
 
@@ -42,9 +44,9 @@
     then reached clients, but `Source::finished` does not run for it. The delay
     stays at 1,000 ms until the next ready Changes that Serve completes.
   - The other completion effects of Serve also skip a replaced comparison on
-    purpose, such as `resume` in `crates/mokly-graph/src/document_store.rs:99`.
+    purpose, such as `resume` in `crates/mokly-graph/src/document_store.rs:100`.
     The protocol says "Superseded generations stay silent"
-    (`docs/protocol/mokly-moves.md:161`).
+    (`docs/protocol/mokly-moves.md:162-163`).
   - The README of `mokly-cli` and the docs of `allocator.rs` say that the
     switch comes after Serve publishes its first ready Changes. In this race,
     they do not match the code.
@@ -62,7 +64,7 @@
   1,000 ms.
 - **Impact if no action:** In this rare case, the core keeps the mimalloc
   default of 1,000 ms for longer. It then keeps up to about 100 MiB more
-  memory. The docs promise a switch that does not come at that point.
+  memory.
 - **Root question:** Which event counts as Serve's first ready Changes for the
   switch, and how do the code and the docs agree on it when Serve replaces a
   comparison right after its ready publication?
@@ -72,7 +74,7 @@
     path of `mokly-server`, and a test that cancels right after a real ready
     publication. Effort: Small.
   - **B.** Notify the Changes source from the successful state swap in
-    `SharedPublication`, at `crates/mokly-server/src/shared_publication.rs:117`
+    `SharedPublication`, at `crates/mokly-server/src/shared_publication.rs:116`
     (`state.publish`) inside `cancel.commit`. This puts the publication and its
     notification in one place. It adds work under the lock that every Changes
     publication takes. On 2026-11-22, this code was in `publication.rs`. That
@@ -86,28 +88,31 @@
     Changes that Serve completes before a newer comparison replaces it, and say
     that a replaced ready result does not count. Edit the sentence of
     `crates/mokly-cli/README.md` that starts with "After Serve publishes its
-    first ready Changes", the module and trait docs of `allocator.rs`, and the
+    first ready Changes", the module and trait docs of `allocator.rs`, the
+    sentence of `docs/architecture/rust-core.md:74-76` that says the CLI
+    shortens the purge delay "after Serve's first ready Changes", and the
     definition and Background of
     `plans/follow-ups/purge-delay-unmeasured-platforms.md`. Also edit the Key
-    Code entry of `src/allocator.rs` in `crates/mokly-cli/README.md:509-516`.
+    Code entry of `src/allocator.rs` in `crates/mokly-cli/README.md:515-522`.
     It says that `Source::finished` calls the switch "after each ready Changes
     result". Keep the rule of the README: state the setting, not a time.
     Effort: Small.
   - **E.** Keep `mokly-server` unchanged. In
-    `crates/mokly-cli/src/serve_delivery.rs:148`, give `ChangesPass` a CLI
+    `crates/mokly-cli/src/serve_delivery.rs:153`, give `ChangesPass` a CLI
     wrapper around the shared publications. It forwards each `Publications`
     method and calls `PurgeDelay` when a ready `changes` call returns
     `Ok(true)`. A method that the wrapper misses silently uses the trait
-    default. Effort: Small.
+    default. The trait and its default methods are at
+    `crates/mokly-server/src/publication.rs:59-94`. Effort: Small.
 - **Left out:**
   - Running the hook after classification: Serve can still reject the result
-    before its publication (`crates/mokly-server/src/changes_execution.rs:153-157`
-    and line 173), and only a ready result switches the delay.
+    before its publication (`crates/mokly-server/src/changes_execution.rs:154-165`
+    and line 180), and only a ready result switches the delay.
   - Running the completion for each ready publication, also after a later
     cancel: the terminal would report a comparison that Serve already replaced,
     and the staging and sidecar steps skip a replaced comparison on purpose.
 - **Wider fix:** None. `install_ready` is the only ready publisher
-  (`crates/mokly-server/src/changes_execution.rs:204`), so A and B are direct
+  (`crates/mokly-server/src/changes_execution.rs:198`), so A and B are direct
   fixes for this one switch. The `documentation` skill already requires the
   docs to match the code.
 - **Previous examples:** None found.
@@ -122,6 +127,9 @@
     not conflict.
   - [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md) uses
     the same switch, because its option F adds a forced purge right after it.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md)
+    records text problems of this item that a later branch fixes. Neither item
+    waits for the other.
 - **Recommendation:** D. It adds no code and matches the measured design and
   the other completion effects of Serve. If the switch must come at the
   publication, A is a better code fix than B.

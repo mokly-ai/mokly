@@ -22,7 +22,7 @@ def digest(data):
 
 
 def with_marker(files):
-    """Declare every export file in a fresh schema 3 ownership marker."""
+    """Declare every export file in a fresh ownership marker of the supported version."""
     declared = [{"path": path, "sha256": digest(data), "size": len(data)}
                 for path, data in sorted(files.items()) if path != MARKER]
     owned = dict(files)

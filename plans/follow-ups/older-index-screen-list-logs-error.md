@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the Milestone 5 work of the plan `plans/smaller-catalogue-json.md`, on the branch `calummoore/json-optimisation-plan-4bg8`.
 - **Location:** `crates/mkc-api/src/viewer/service.rs:101-103`, `crates/mkc-api/src/error.rs:235-242`, `crates/mkc-api/src/_tests_/severity_tests.rs:17-28`, `docs/protocol/cloud/rest-transport.md:36-37`, `crates/mkc-api/README.md:49-50`, `packages/app/src/viewer/panels/share.tsx:179-186`, `docs/protocol/cloud/viewer-chrome.md:124-130`, `docs/protocol/cloud/viewer-read-model.md:197-202` and `docs/ops/mokly-release-cutover.md:32-37`.
-- **Reason:** The recommended option changes the logging requirement of `docs/protocol/cloud/rest-transport.md:36-37`, and no recorded user decision covers that change.
+- **Reason:** The extra error lines cost only log volume, no alert reads them, and B costs the same after the deploy.
 
 - **Terms:**
   - **Screens list:** The API operation `listScreens`, `GET /v1/projects/{projectId}/publications/{publicationId}/screens`. It lists the screens of a publication that a Share link can point at.
@@ -50,4 +50,4 @@
     change of the accepted index still increases the set of publications
     that return the 503.
 - **Recommendation:** B. It keeps the answer that the user chose and moves only its log level, for every call site of the reason, with a small change.
-- **Action:** ask the user, because B changes the requirement of `docs/protocol/cloud/rest-transport.md:36-37` that every 5xx answer logs at error, and no recorded user decision covers that change.
+- **Action:** decide after merge, because B changes the requirement of `docs/protocol/cloud/rest-transport.md:36-37` that every 5xx answer logs at error, and no recorded user decision covers that change.

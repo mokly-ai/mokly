@@ -38,4 +38,4 @@
   - `plans/follow-ups/view-pass-end-peak-memory.md`: a weak link. It records the closing peak of the same all-added build.
   - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md): the same code. Its option B keeps the carried props off `ImmutableView` and off its charge in `reuse_weight.rs`, which this item names. Neither item waits for the other.
 - **Recommendation:** C. A makes a skipped interner a compile error, and B covers the Serve recording consumer, which the test above does not reach.
-- **Action:** ask the user, because A and C add a compile-time guard, a new build error for code that skips the interner, which the rules reserve for the user.
+- **Action:** decide after merge, because C adds a compile-time guard, a new build error for code that skips the interner, which the rules reserve for the user.

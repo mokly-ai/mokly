@@ -1,7 +1,7 @@
 /**
  * Presentation helpers over the protocol fixtures: the embedded viewer's first
- * render, the embedded shell once it holds details, and the dark views that a
- * light-only fixture entry gains.
+ * render, the embedded shell once it holds details, and the compare mode tiles
+ * that a render offers.
  */
 
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
@@ -123,25 +123,6 @@ export function heldEmbeddedMarkup(
       <EmbeddedViewerShell />
     </ShellStoreProvider>,
   );
-}
-
-/**
- * Each light view followed by its dark twin, which is the index and detail
- * axis order. A dark index view gets its own document key.
- */
-export function withDarkViews<
-  View extends { colorScheme: "light" | "dark"; documentKey?: string },
->(views: readonly View[]): View[] {
-  return views.flatMap((view) => [
-    view,
-    {
-      ...structuredClone(view),
-      colorScheme: "dark" as const,
-      ...(view.documentKey === undefined
-        ? {}
-        : { documentKey: [...view.documentKey].reverse().join("") }),
-    },
-  ]);
 }
 
 /**

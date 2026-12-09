@@ -30,7 +30,7 @@
     in `crates/mokly-graph/src/config_key.rs` makes from the whole authored
     configuration.
   - **Document key:** the hash of the inputs of one rendered document. Each
-    one includes the configuration key. The public index shows it as
+    one includes the configuration key. Each detail file carries it as
     `documentKey`.
   - **Live generation:** the Serve hash in `live.generation` of the index and
     in `generation` of `live.json`. It hashes the configuration key and every
@@ -140,14 +140,25 @@
 - **Previous examples:** Before 2026-10-28, the install environment guessed
   the mode from the install arguments. The user's decision of that day to
   store the mode on `Command` removed that copy.
-- **Related:** `plans/follow-ups/config-keys-hash-written-values.md`: the
-  same key code. Its option D builds the configuration key from one identity
-  of the resolved configuration, and it keeps `review.baseInstallScripts` in
-  that identity. A here removes the value that a run writes into the
-  configuration before the key code reads it. The two changes do not
-  conflict.
+- **Related:**
+  - `plans/follow-ups/config-keys-hash-written-values.md`: the same key code.
+    Its option D builds the configuration key from one identity of the
+    resolved configuration, and it keeps `review.baseInstallScripts` in that
+    identity. A here removes the value that a run writes into the
+    configuration before the key code reads it. The two changes do not
+    conflict.
+  - `plans/follow-ups/scripts-off-flag-record.md`: the same class, hand
+    copies of the scripts state. Its option D changes the `BaseProvider`
+    types in `crates/mokly-compare/src/base_render.rs`, the file of the
+    `ChangesService::classify` trait that C here changes. The change that
+    lands second adapts. Neither item waits for the other.
+  - [vite-replaced-settings-act-as-inputs.md](./vite-replaced-settings-act-as-inputs.md):
+    a weak link, the same code and cause. Both items change what
+    `config_key::resolved` reads, because that key comes from the whole
+    authored configuration. There a replaced Vite setting changes it. Here a
+    one-run scripts flag changes it. Neither item waits for the other.
 - **Recommendation:** A. It is the smallest option that stops a one-run flag
   from changing head document keys.
-- **Action:** ask the user, because A deletes a live configuration write on
-  `origin/main` that can change head document keys, and no user decision
-  approves it.
+- **Action:** decide after merge, because A removes the configuration write
+  that the decision of 2026-10-28 did not remove, and no later answer of the
+  user covers that removal.

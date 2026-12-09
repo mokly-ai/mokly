@@ -26,7 +26,7 @@
 - **Wider fix:** None. The parity suite already finds this class.
 - **Previous examples:** Other states of the same milestone have their own items. They are `plans/follow-ups/share-screen-load-failure-lacks-mockup.md` and `plans/follow-ups/viewer-unresolved-project-lacks-mockup.md`.
 - **Recommendation:** B. The state exists in the product, so the catalogue must draw it.
-- **Action:** ask the user, because B decides that the product side of a mockup and product mismatch is right, and no requirement names the projects panel of a reader without a workspace.
+- **Action:** decide after merge, because B decides that the product side of a mismatch between the mockups and the product is right, and no requirement names the projects panel of a reader without a workspace.
 
 Checks for the work:
 

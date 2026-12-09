@@ -4,6 +4,7 @@ import path from "node:path";
 import test from "node:test";
 
 import { currentDocumentPath } from "../packages/model/dist/index.js";
+import { entryDetailRequest } from "../packages/viewer/src/catalogue/detail_fences.js";
 
 import {
   assetRoute,
@@ -209,8 +210,11 @@ test("a renderer CSS edit moves only the linked document keys and Changes uses b
     new Map(
       await Promise.all(
         [...index.screens, ...index.components].map(async (entry) => {
-          const parent = "variantOf" in entry ? entry.variantOf : entry.path;
-          const detail = await currentDetail(output, entry.path, parent);
+          const detail = await currentDetail(
+            output,
+            entry.path,
+            entryDetailRequest(entry, true).path,
+          );
           return [
             entry.path,
             detail.views.map(({ documentKey }) => documentKey),

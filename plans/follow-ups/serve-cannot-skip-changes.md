@@ -28,4 +28,4 @@
   - [onboarding-serve-test-near-timeout.md](./onboarding-serve-test-near-timeout.md): a weak link, the same served fixture and the same Serve start. `npm run mockups:serve:test` starts Serve through `apps/mockups/src/_tests_/serve-fixture.ts` for the served product flow tests of that item, at `apps/mockups/playwright.serve.config.ts:19`. Option B here changes that start, so it can change the timing of the waits that flake there. Neither item waits for the other.
   - `plans/follow-ups/connect-members-guide.md`: a weak link. Its option C lists `connect` in the same top-level help block of `docs/protocol/mokly-terminal-help.md:16-45` and its snapshot, and it changes the options table that option B here also changes.
 - **Recommendation:** B. The suite states what it needs, and it stops relying on a failure path.
-- **Action:** ask the user, because B adds a public CLI option, a change at the CLI boundary that no requirement covers.
+- **Action:** decide after merge, because B adds a public CLI option, a change at the CLI boundary that no requirement covers.

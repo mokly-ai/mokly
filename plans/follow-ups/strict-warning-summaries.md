@@ -5,16 +5,16 @@
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: user item 186, with more lines from the second delta review.
 - **Location:**
   - The rule: the section Strict Mode of
-    `docs/protocol/mokly-build-warnings.md:175`.
-  - The CLI help: `crates/mokly-cli/src/grammar.rs:111` and `:137`, and its
-    copy at `docs/protocol/mokly-terminal-help.md:84` and `:120`.
+    `docs/protocol/mokly-build-warnings.md:177`.
+  - The CLI help: `crates/mokly-cli/src/grammar.rs:116` and `:142`, and its
+    copy at `docs/protocol/mokly-terminal-help.md:86` and `:122`.
   - The README and the guides: `README.md:166` and `:173`,
     `docs/guides/start/build.md:52`, `docs/guides/cli/check.md:16`,
     `docs/guides/cli/build.md:26`, `docs/guides/cli/publish.md:33` and
-    `:105-106`, `docs/guides/cli/serve.md:70`,
+    `:105-106`, `docs/guides/cli/serve.md:71`,
     `docs/guides/authoring/screens.md:236-237`, and
-    `docs/guides/cli/options-and-exit-status.md:34` and `:51-52`.
-  - The protocol pages: `docs/protocol/mokly-upload.md:84-85`,
+    `docs/guides/cli/options-and-exit-status.md:35` and `:52-53`.
+  - The protocol pages: `docs/protocol/mokly-upload.md:82-83`,
     `docs/protocol/mokly-export.md:37-40`,
     `docs/protocol/mokly-package.md:91-92`, and
     `docs/protocol/cloud/mockup-links-and-flows.md:18-19`.
@@ -39,28 +39,30 @@
     except `base-dependencies`.
   - The record also named `docs/architecture/build-pipeline.md:114`. That page
     later merged into `docs/architecture/rust-core.md` without this summary.
-- **Problem:** Short summaries elsewhere still say that every warning
-  fails. On 2026-12-02 they are at:
-  - `README.md:166` and `:173`, and `docs/guides/start/build.md:52`.
-  - `docs/guides/cli/check.md:16`, `docs/guides/cli/build.md:26`, and
-    `docs/guides/cli/publish.md:33` and `:105-106`.
-  - `docs/guides/cli/serve.md:70`, `docs/guides/authoring/screens.md:236-237`,
-    and `docs/guides/cli/options-and-exit-status.md:34` and `:51-52`.
-  - `docs/protocol/mokly-upload.md:84-85`, and the
-    [Command](../../docs/protocol/mokly-export.md#command) section of
-    `docs/protocol/mokly-export.md`, at lines 37-40.
-  - `docs/protocol/mokly-package.md:91-92`, and
-    `docs/protocol/mokly-terminal-help.md:84` and `:120`.
-  - `examples/basic/specs/design/library/README.md:353-354`.
-  - `docs/protocol/cloud/mockup-links-and-flows.md:18-19`: "Every build,
-    validation and publish that this repository runs uses `--strict`, so
-    both errors and warnings must be fixed in source." A `base-dependencies`
-    warning never fails a strict run, as
-    `docs/protocol/cloud/preview-capture.md:18` says for the captures of this
-    repository.
-  - The CLI help in `grammar.rs`. The `publish` help at line 137 says "Fail
-    on every build warning before uploading.".
-  - On 2026-12-02, the second fix round of the review of the branch
+  - On 2026-12-09, at the head of the branch
+    `calummoore/smaller-json-final-review-fixes-3eob`, the short summaries
+    that say that every warning fails are at:
+    - `README.md:166` and `:173`, and `docs/guides/start/build.md:52`.
+    - `docs/guides/cli/check.md:16`, `docs/guides/cli/build.md:26`, and
+      `docs/guides/cli/publish.md:33` and `:105-106`.
+    - `docs/guides/cli/serve.md:71`,
+      `docs/guides/authoring/screens.md:236-237`, and
+      `docs/guides/cli/options-and-exit-status.md:35` and `:52-53`.
+    - `docs/protocol/mokly-upload.md:82-83`, and the
+      [Command](../../docs/protocol/mokly-export.md#command) section of
+      `docs/protocol/mokly-export.md`, at lines 37-40.
+    - `docs/protocol/mokly-package.md:91-92`, and
+      `docs/protocol/mokly-terminal-help.md:86` and `:122`.
+    - `examples/basic/specs/design/library/README.md:353-354`.
+    - `docs/protocol/cloud/mockup-links-and-flows.md:18-19`: "Every build,
+      validation and publish that this repository runs uses `--strict`, so
+      both errors and warnings must be fixed in source." A
+      `base-dependencies` warning never fails a strict run, as
+      `docs/protocol/cloud/preview-capture.md:18` says for the captures of
+      this repository.
+    - The CLI help in `grammar.rs`. The `publish` help at line 142 says
+      "Fail on every build warning before uploading.".
+  - On 2026-12-02, the fixes of a review of the branch
     `calummoore/smaller-json-milestone-7-family-files-jxf1` corrected three
     summaries that this list held. `docs/protocol/README.md:19` and the
     Publish section of `docs/protocol/mokly-export.md`, at lines 202-203, now
@@ -72,8 +74,10 @@
     lines 132-135, also says "a counted warning" and links the Strict Mode
     rule. So this list drops it too.
   - On 2026-12-02 this list also gained
-    `docs/guides/cli/options-and-exit-status.md:34`, whose table says that
+    `docs/guides/cli/options-and-exit-status.md:35`, whose table says that
     `--strict` requires a warning-free build.
+- **Problem:** Short summaries elsewhere still say that every warning
+  fails. The **Background** lists them, as they are on 2026-12-09.
 - **Impact if no action:** A user can expect a failed exit when only a
   `base-dependencies` warning exists.
 - **Root question:** How should each summary of strict mode stay true to
@@ -102,8 +106,7 @@
   Only two distinct approaches exist: correct each summary, or remove it.
 - **Wider fix:** None. The `documentation` skill already requires one home
   for a rule and summaries that agree with it.
-- **Previous examples:** On 2026-12-02, the second fix round of the review of
-  the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`
+- **Previous examples:** On 2026-12-02, the fixes of a review of the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`
   corrected three summaries of this class: `docs/protocol/README.md:19`,
   `docs/protocol/mokly-export.md:202-203`, and
   `docs/protocol/mokly-runtime.md:113-115`.
@@ -137,6 +140,15 @@
     protocol line pointers of this item into section links with the opening
     words of each rule, so an edit above a rule no longer moves them. That
     item waits for the user. This item does not wait for it.
+  - [storybook-guide-says-argtypes-skip-validation.md](./storybook-guide-says-argtypes-skip-validation.md):
+    a weak link, the same page. Its option A relies on the rule of
+    `docs/guides/cli/options-and-exit-status.md:52-53` that `--strict` fails
+    on warnings. Neither item waits for the other.
+  - [serve-warning-guide-timing.md](./serve-warning-guide-timing.md): the
+    same paragraph. Its option A rewrites the warning sentences at
+    `docs/guides/cli/serve.md:68-70`, directly above the `--strict` sentence
+    at line 71 that the **Location** here names. One pass can make both
+    edits. Neither item waits for the other.
   - `plans/follow-ups/package-page-counts-two-cli-verbs.md`: the same
     paragraph of `docs/protocol/mokly-package.md`, and the same kind of
     problem, a short summary that disagrees with the rule that it sums up.
@@ -150,6 +162,7 @@
   - `plans/follow-ups/connect-members-guide.md`: a weak link. Its option C
     and its task change the options table of
     `docs/guides/cli/options-and-exit-status.md`, whose rows this item edits.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same class. On 2026-12-09 slots of this item on the branch `calummoore/smaller-json-final-review-fixes-3eob` passed the limits of the template, and the same branch cut them by moves only on that day. Option B there puts each limit in the prompt of the item check. Neither item waits for the other.
 - **Recommendation:** A. It keeps the useful summaries and makes each one
   true.
 - **Action:** fix after merge, apply A, because the user decision of 2026-10-23

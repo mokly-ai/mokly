@@ -3,11 +3,12 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
+import { entryDetailRequest } from "../packages/viewer/src/catalogue/detail_fences.js";
 import { readCatalogueIndex } from "../packages/viewer/src/catalogue/index_reader.js";
 import { controlEntries } from "../packages/viewer/src/shell/control_values.js";
 
-import { detailJson } from "./helpers/detail_files.js";
 import { consumer } from "./helpers/mokly_serve.js";
+import { builtDetail } from "./helpers/static_changes.js";
 import { command } from "./helpers/static_publication.js";
 
 test(
@@ -49,6 +50,9 @@ variants: [{slug: other, title: Other, props: {alpha: 2}}]
     const index = readCatalogueIndex(
       JSON.parse(await fs.readFile(path.join(output, "index.json"), "utf8")),
     );
+    // Story Other derives its controls from its own args, so its labels differ
+    // from those of the parent story First, and it holds its own controls.
+    const ownControls = new Set(["story/Other"]);
     for (const [name, expected] of [
       ["html", ["zulu", "alpha"]],
       ["html/other", ["zulu", "alpha"]],
@@ -64,18 +68,17 @@ variants: [{slug: other, title: Other, props: {alpha: 2}}]
       );
       assert.ok(entry, name);
       assert.equal(Object.hasOwn(entry, "controls"), false, name);
-      const family = "variantOf" in entry ? entry.variantOf : entry.path;
-      const file = `entries/${family}.json`;
-      const detail = await detailJson(output, file, name);
+      const family = entryDetailRequest(entry, true).path;
+      const detail = await builtDetail(root, name, family);
       assert.ok(detail.props, name);
       const parent =
         entry.kind === "component" && "variantOf" in entry
           ? entry.variantOf
           : undefined;
-      const owner = parent ? await detailJson(output, file, parent) : detail;
+      const owner = parent ? await builtDetail(root, parent, family) : detail;
       assert.equal(
         Object.hasOwn(detail, "controls"),
-        parent === undefined,
+        parent === undefined || ownControls.has(name),
         name,
       );
       assert.equal(
@@ -92,7 +95,7 @@ variants: [{slug: other, title: Other, props: {alpha: 2}}]
       assert.deepEqual(owner.controlOrder, expected, name);
       assert.deepEqual(
         controlEntries({
-          controls: owner.controls,
+          controls: detail.controls ?? owner.controls,
           controlOrder: owner.controlOrder,
         }).map(([key]) => key),
         expected,

@@ -33,7 +33,7 @@
   - `plans/follow-ups/branchless-project-search-gives-false-hint.md` changes the same no-row branch, `switcher.tsx:202-223`. Its option A decides the no-branches state from the project, so B must keep a fact about the project, that it has no reference, which does not depend on the query.
   - `plans/follow-ups/paged-lists-repeat-moved-rows.md`: the same two reads. A row that moves across the cursor repeats in the joined list, and its D keeps one row for each key in `followPages`. A search through the API still pages, so that rule still applies after B.
 - **Recommendation:** B. A server search reaches every reference.
-- **Action:** ask the user, because B adds a search term to `listBranches` and `listPullRequests`, new behaviour at the API boundary that no requirement covers, and it adds the matching rule to `docs/protocol/cloud/viewer-read-model.md`.
+- **Action:** decide after merge, because B adds a search term to `listBranches` and `listPullRequests`, new behaviour at the API boundary that no requirement covers.
 
 `packages/app/src/viewer/panels/switcher.tsx:31` names "Milestone 13J" in a comment. That name pointed into the deleted plan, so this item replaces it. Remove the comment when the work on this item lands.
 

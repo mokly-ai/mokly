@@ -7,6 +7,7 @@ use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::controls::{self, ComponentControl, ControlInput};
 use mokly_model::data::{DataValue, Props};
 use mokly_model::diagnostic::{AuthoringKind, Context};
+use mokly_model::member_controls::MemberControls;
 use mokly_model::prop_schema::{JsonType, PropSchema, Types};
 use mokly_model::public_detail::EntryDetail;
 use mokly_model::public_index::CatalogueReadModel;
@@ -130,11 +131,19 @@ fn validate_with(
     let detail = details
         .get(&request.entry_path)
         .ok_or(Rejection::UnknownEntry)?;
-    let owner = details
-        .get(parent.unwrap_or(&request.entry_path))
-        .ok_or(Rejection::UnknownEntry)?;
-    let schema = owner.prop_schema.as_ref().ok_or(Rejection::InvalidInput)?;
-    let controls = owner.controls.as_ref().ok_or(Rejection::InvalidInput)?;
+    let family_parent = parent
+        .map(|path| {
+            details
+                .get(path)
+                .map(Arc::as_ref)
+                .ok_or(Rejection::UnknownEntry)
+        })
+        .transpose()?;
+    let MemberControls {
+        prop_schema: schema,
+        controls,
+        ..
+    } = MemberControls::of_detail(detail, family_parent).ok_or(Rejection::InvalidInput)?;
     let saved = detail.props.as_ref().ok_or(Rejection::InvalidInput)?;
     let mut props = match wire_decode::decode(saved) {
         Ok(props) => props,

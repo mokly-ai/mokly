@@ -22,7 +22,7 @@ use crate::cancellation::Cancellation;
 use crate::grammar::Build;
 use crate::pre_installation;
 use crate::redaction::{Message, SafeText};
-use crate::static_build_stage::{ProtectedStage, StaticCancellation};
+use crate::static_build_stage::{ProtectedStage, StaticCancellation, static_result};
 
 /// One-shot phase reporting shared by build and publish.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -247,13 +247,6 @@ impl Builder {
         let artifact = static_result(artifact)?;
         static_result(self.inputs.verify())?;
         Ok((artifact, rendered.summary))
-    }
-}
-
-fn static_result<T>(result: error::Result<T>) -> Result<T, BuildError> {
-    match result {
-        Ok(value) => Ok(value),
-        Err(source) => Err(BuildError::Static { source }),
     }
 }
 

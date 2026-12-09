@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from Milestone 13G of the deleted `plans/mokly-cloud-follow-ups.md`, on the branch `calummoore/plans-skill-update`.
 - **Location:** `packages/app/src/navigation/address.ts:3-21`, `packages/app/src/navigation/address.ts:54-75`, `packages/app/src/navigation/address.ts:141-150`, `packages/app/src/_tests_/settings/gestures.spec.ts`, `packages/app/src/_tests_/settings-mobile.spec.ts` and `docs/protocol/cloud/web-product-shell.md:68-84`.
-- **Reason:** The work starts with an evaluation whose outcome is a choice between two designs.
+- **Reason:** No branch has run the router evaluation yet, and no user-visible defect is known.
 - **Checked:** 2026-10-31, at commit `f568853e`. The choice is still open. The app still writes query-only changes with `pushState` and `replaceState`, and `address.ts` documents why. No user-visible defect is known.
 - **Category:** Code structure.
 
@@ -21,7 +21,7 @@
 - **Wider fix:** B, if the router can carry the contract. One writer removes the class.
 - **Previous examples:** None found.
 - **Recommendation:** B, if the evaluation shows that the depth assertions pass unchanged. Otherwise A.
-- **Action:** ask the user, because condition 4 holds: the evaluation decides between two designs with real trade-offs.
+- **Action:** decide after merge, because the recommendation picks between options that an earlier branch left to the user, so the user makes that choice.
 
 The same milestone asked to settle why `screen` is a key the app drops. `docs/protocol/cloud/viewer-address-state.md:119-121` now states it: React Navigation reserves `screen`. That part is done.
 

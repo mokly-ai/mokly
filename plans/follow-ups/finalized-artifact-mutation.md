@@ -52,7 +52,7 @@
   - A weak link, the same files at other lines: [page-write-window-head-of-line.md](./page-write-window-head-of-line.md) (`crates/mokly-static/src/stage_writer.rs:127-128`), [ordered-stream-jobs-skip-cancel-check.md](./ordered-stream-jobs-skip-cancel-check.md) (`stage_writer.rs:167-169`), [serve-edit-salted-identities.md](./serve-edit-salted-identities.md) (`stage_writer.rs:250-273`), [strict-output-tests-identical-inputs.md](./strict-output-tests-identical-inputs.md) (`crates/mokly-static/tests/transaction_tests.rs`), [failed-stage-spans-report-ok.md](./failed-stage-spans-report-ok.md) (`crates/mokly-publish/src/exchange.rs:99-108`) and [rejected-plan-skips-race-retry.md](./rejected-plan-skips-race-retry.md) (`exchange.rs:98-106`). Under C here, a field read in these files becomes an accessor call. Neither item waits for the other.
   - [shared-link-safe-source-reader.md](./shared-link-safe-source-reader.md): a weak link, the same rule. It cites the "Consistent Publication Snapshot" rule at `docs/protocol/mokly-publication.md:84-93`, which makes `mokly publish` trust the records here. Neither item waits for the other.
 - **Recommendation:** C. It keeps the records consistent through the type, and the `test-support` feature gives the tests a route without a product bypass.
-- **Action:** ask the user, because C removes existing public field access and changes the test route of a safety test.
+- **Action:** decide after merge, because C removes the public fields of `Artifact` and `Prepared`, an API on `origin/main`, and changes the test route of a safety test.
 
 Keep these facts when the user decides:
 

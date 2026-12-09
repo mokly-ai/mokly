@@ -22,7 +22,6 @@ fn preparing(harness: &Harness) -> Arc<Snapshot> {
                 ChangesStatus::Preparing,
                 None,
                 &ChangeToken::default(),
-                None,
             )
             .unwrap()
     );

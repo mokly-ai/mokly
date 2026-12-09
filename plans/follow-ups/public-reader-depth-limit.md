@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 44, its wider fix: option D of its check, with the problem outside the scope that D also fixes.
-- **Location:** `crates/mokly-model/src/public_privacy.rs:62-65`, in the `validate` function, `crates/mokly-model/src/readers.rs:135-157`, in the `payload` function, `crates/mokly-model/src/bounded_json.rs:5`, the `MAX_JSON_DEPTH` constant, `crates/mokly-model/src/public_index.rs:13-47`, the `CatalogueNode` enum, `crates/mokly-model/README.md`, section "What This Crate Does", `crates/mokly-model/src/_tests_/reader_privacy_tests.rs:134` and `:161`, and `plans/follow-ups/receiver-read-model-validation.md`, its **Background**.
+- **Location:** `crates/mokly-model/src/public_privacy.rs:62-65`, in the `validate` function, `crates/mokly-model/src/readers.rs:136-158`, in the `payload` function, `crates/mokly-model/src/bounded_json.rs:5`, the `MAX_JSON_DEPTH` constant, `crates/mokly-model/src/public_index.rs:13-47`, the `CatalogueNode` enum, `crates/mokly-model/README.md`, section "What This Crate Does", `crates/mokly-model/src/_tests_/reader_privacy_tests.rs:134` and `:161`, and `plans/follow-ups/receiver-read-model-validation.md`, its **Background**.
 - **Reason:** The recommended option deletes the 128-level depth check of the privacy walk, which `origin/main` has, and that needs the user's approval.
 
 - **Source:** Review.
@@ -21,7 +21,7 @@
   - On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. That branch merged on 2026-12-03 as `e7631becf` (#664), so that wait is over.
   - Both lenient readers decode the JSON with a 256-level bound,
     `MAX_JSON_DEPTH` at `bounded_json.rs:5`. Then they check the version, and
-    they run the privacy walk, at `readers.rs:153-155`, in the
+    they run the privacy walk, at `readers.rs:154-156`, in the
     `payload` function.
   - The walk uses its own stack, with no recursion. It stops at 5,000,000
     visited values.
@@ -98,14 +98,14 @@
     `bounded_json`, which must keep the 256-level limit that D here makes the
     only depth limit of both reader modes. Neither item waits for the other.
   - [instance-tree-recurses-per-owner-level.md](./instance-tree-recurses-per-owner-level.md): the same class in the viewer. The Components tab of the shell workspace builds its instance tree with one nested call for each owner level. Neither item waits for the other.
-  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same passage. Every option there moves the depth text at `crates/mokly-model/README.md:115`, which D here replaces. Its options A, B and C move it into a sibling page, and its D moves the depth limit of the privacy walk into a doc comment. The branch that lands second edits the moved sentence. Neither item waits for the other.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same passage. Every option there moves the depth text at `crates/mokly-model/README.md:135`, which D here replaces. Its options A, B and C move it into a sibling page, and its D moves the depth limit of the privacy walk into a doc comment. The branch that lands second edits the moved sentence. Neither item waits for the other.
   - [detail-contract-error-helper-copies.md](./detail-contract-error-helper-copies.md): the same file under its option B. That item replaces the private error helper of `crates/mokly-model/src/public_privacy.rs`, in the file whose `validate` function this item edits. The branch that lands second adapts. Neither item waits for the other.
   - [upload-misses-family-files.md](./upload-misses-family-files.md): the same code. That item reads each upload with `readers::index_lenient`, so the 128-level limit of the walk applies to those reads too, as it does for the receiver item above. Neither item waits for the other.
-  - [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. Its option D edits `crates/mokly-model/README.md:93-96`, and D here replaces the depth text at line 115. Neither item waits for the other.
+  - [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. Its option D edits `crates/mokly-model/README.md:113-116`, and D here replaces the depth text at line 135. Neither item waits for the other.
 - **Recommendation:** D. One decoder limit accepts every record that Mokly
   writes, bounds the work, and needs no key names. B keeps a second limit
   whose reason is gone. The walk no longer recurses, its node limit bounds
   the work, and the decoder stops deeper input first.
-- **Action:** ask the user, because D deletes the 128-level depth check of the
-  privacy walk, which `origin/main` has. Only the user can approve that
-  deletion.
+- **Action:** decide after merge, because D deletes the 128-level depth check of
+  the privacy walk, functionality on `origin/main` that only the user can
+  approve deleting.

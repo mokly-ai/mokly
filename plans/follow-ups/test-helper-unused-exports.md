@@ -83,8 +83,7 @@
 - **Recommendation:** B. The 10 unused exports that came back after the
   cleanup show that the class recurs, and B starts with 10 deletions or 10
   baseline entries.
-- **Action:** ask the user, because B extends the internal-export ratchet to the
-  test helper trees, a stricter check that the always-on rules reserve for the
-  user.
+- **Action:** decide after merge, because B extends the internal-export ratchet
+  to the test helper trees, a stricter check that only the user can approve.
 
 The full historical record is in the [Rust rebuild plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L5953).

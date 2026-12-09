@@ -32,7 +32,7 @@
   - [project-read-hides-role-from-grant-readers.md](./project-read-hides-role-from-grant-readers.md): the same cause and the same code. The project read does not name the role of a direct-grant reviewer, so `memberAccess` at `packages/app/src/screens/viewer/viewer-build.ts:26-38` gives that reader no member access, as `docs/protocol/cloud/viewer-builds.md:12-16` says. A fix there changes which readers this item covers. Neither item waits for the other.
   - [switcher-offers-setup-on-private-free.md](./switcher-offers-setup-on-private-free.md): the same code. It compares the Set up publishing card of the stage decision, at `packages/app/src/viewer/stage-view-decision.ts:83-102`, with the switcher. C here changes the fallback of the same function, which decides when the stage shows Set up. The change that lands second adapts. Neither item waits for the other.
 - **Recommendation:** A. It writes down the cards that the app already shows and that its tests assert, so no reader's stage changes. The review of 2026-10-20 also recommended it.
-- **Action:** ask the user, because A changes the requirement of `docs/protocol/cloud/viewer.md:94-101` that the waiting card shows only when the project cannot build, and no recorded user decision covers that change.
+- **Action:** decide after merge, because A changes the requirement of `docs/protocol/cloud/viewer.md:94-101` that the waiting card shows only when the project cannot build.
 
 The review graded the finding Low severity and Small effort. The check of 2026-10-31 named the readers that the rule still leaves out: public readers and direct-grant reviewers without member access.
 

@@ -9,7 +9,7 @@
   consumer with its own result store.
 - **Location:** `crates/mokly-graph/src/comparison_stream.rs:38`,
   `crates/mokly-static/src/assembly_views.rs:55-78`,
-  `crates/mokly-static/src/detail_files.rs:55-183`,
+  `crates/mokly-static/src/detail_files.rs:57-197`,
   `crates/mokly-compare/src/comparison_slots.rs:1`.
 - **Reason:** The helper is a new shared API in `mokly-graph`, outside the
   files of the branch that found it, and no consumer has the defect today:
@@ -18,7 +18,7 @@
   assembly store locks only after a read returns
   (`crates/mokly-static/src/assembly_views.rs:64-67`), and each entry detail
   job locks only its own slot (`slot.lock()` in `Encodings::run` at
-  `crates/mokly-static/src/detail_files.rs:97`, with `Slot::lock` at `:121`).
+  `crates/mokly-static/src/detail_files.rs:101`, with `Slot::lock` at `:126`).
 
 - **Terms:**
   - Ordered stream: `RenderGeneration::schedule_comparison_stream` in
@@ -31,7 +31,7 @@
     consumes each index in order. On 2026-12-09 three consumers run an ordered
     stream: `Writes` of the assembly stream
     (`crates/mokly-static/src/assembly_views.rs:102`), `Writes` of the entry
-    detail stream (`crates/mokly-static/src/detail_files.rs:142`), and
+    detail stream (`crates/mokly-static/src/detail_files.rs:147`), and
     `ViewStream` of the comparison
     (`crates/mokly-compare/src/comparison_pipeline.rs:139`), whose task is
     `Slots` (`crates/mokly-compare/src/comparison_slots.rs:95`).
@@ -61,15 +61,15 @@
   - Since 2026-12-06, every build also runs the entry detail stream. Its
     task keeps one `Mutex<State>` slot for each detail family, which starts
     as `State::Waiting(Family)` (`Slot` at
-    `crates/mokly-static/src/detail_files.rs:115-124`, `State` at
-    `:126-131`). Each job holds only its own slot's lock while it encodes its
-    family with `detail_encoding::family` (`:107`). The consumer, `Writes`,
+    `crates/mokly-static/src/detail_files.rs:120-129`, `State` at
+    `:131-141`). Each job holds only its own slot's lock while it encodes its
+    family with `detail_encoding::family` (`:111`). The consumer, `Writes`,
     takes the bytes out of each slot in path order after that job ends, in
-    `Writes::file` (`:158-182`). It writes the file and records the detail id
-    of the family on the calling thread (`self.ids.insert`, `:180`).
-    `detail_files::write` returns those ids (`:79`), and
+    `Writes::file` (`:172-196`). It writes the file and records the detail id
+    of the family on the calling thread (`self.ids.insert`, `:194`).
+    `detail_files::write` returns those ids (`:81`), and
     `identity::finalize` passes them to `projection::set_detail_ids`
-    (`crates/mokly-static/src/identity.rs:33-34`).
+    (`crates/mokly-static/src/identity.rs:36-37`).
   - Two review findings of 2026-12-01 were about this hand-off: a read that
     a refactor could run while holding the result lock, which would
     serialize every read, and a consumer that could pick a result by
@@ -81,7 +81,7 @@
   stream consumers keeps its own store: `Reads` in
   `crates/mokly-static/src/assembly_views.rs:55-78`, the comparison slots in
   `crates/mokly-compare/src/comparison_slots.rs`, and `Slot` and `State` in
-  `crates/mokly-static/src/detail_files.rs:115-131`. Each new consumer adds
+  `crates/mokly-static/src/detail_files.rs:120-141`. Each new consumer adds
   one more store for option B to move, as the entry detail stream did on
   2026-12-06.
 - **Impact if no action:** A new consumer can serialize its reads or mix up
@@ -142,13 +142,12 @@
     moves that consumer onto the helper. The change that lands second keeps
     the warning of the first. Neither item waits for the other.
   - [scheduler-defaults-hide-missing-forwards.md](./scheduler-defaults-hide-missing-forwards.md):
-    the same code. Its **Location** `crates/mokly-graph/src/types.rs:184-215`
-    names the serial scheduler defaults, with `schedule_comparison_stream`,
-    which B here builds on. On 2026-12-09 the defaults are at lines 186-217.
-    Neither item waits for the other.
+    the same code. Its **Location** `crates/mokly-graph/src/types.rs:186-217`
+    holds the serial scheduler defaults, with `schedule_comparison_stream`,
+    which B here builds on. Neither item waits for the other.
   - [failed-stage-spans-report-ok.md](./failed-stage-spans-report-ok.md): a
     weak link, the same code. It changes the `detail.build` span, which is
-    at `crates/mokly-static/src/detail_files.rs:106`, inside the entry detail
+    at `crates/mokly-static/src/detail_files.rs:110`, inside the entry detail
     job that B here moves. Neither item waits for the other.
   - [terminal-interrupt-names-no-restores.md](./terminal-interrupt-names-no-restores.md):
     a weak link, the same code. Its interrupt rule covers the cancel check of
@@ -159,6 +158,8 @@
     links, the same file. They change other functions of
     `crates/mokly-static/src/assembly_views.rs`, whose `Reads` store B here
     moves. Neither side waits for the other.
+  - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md): the same code. Its option A stores the warning flag of each family beside the encode result in `State::Encoded` of `crates/mokly-static/src/detail_files.rs`, so that `Writes::file` also warns for a family above the ceiling. Under A, B here moves that result store to a shared helper, which must then keep the flag on both outcomes. Its recommended option C instead returns the ceiling error before the warning in the shared encoder, so a build family above the ceiling has no warning, and the helper keeps no flag for it. The change that lands second keeps the warning rule of the first. Neither item waits for the other.
+  - [size-warning-subject-and-message.md](./size-warning-subject-and-message.md): the same code. Its options change the `detail-size` warning of `Writes::file` at `crates/mokly-static/src/detail_files.rs:186-192` and the flag callback of `Encodings::run` at `:111-113`, and B here moves that consumer and that task onto the helper. The change that lands second keeps the warning of the first. Neither item waits for the other.
   - [conductive-cloud-build-time-check.md](./conductive-cloud-build-time-check.md):
     a weak link, the same code. Its line 31 measures the renders of
     `crates/mokly-static/src/assembly_views.rs`, whose `Reads` store B here

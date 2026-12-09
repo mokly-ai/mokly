@@ -25,7 +25,8 @@ file's argTypes enrich the derived controls under the
 derived ones; a declared control must name a declared prop, and optionality
 and types come only from the schema. A prop whose shape has no control is
 shown but not editable. The detail file of each screen or component family
-carries the result as `controls`, once for the family, under the
+carries the result as `controls`, once for the family, and a component variant
+whose result differs carries its own, under the
 [entry details](./mokly-entry-details.md#files).
 
 The [generated control type](../../packages/model/src/generated/catalogue/ComponentControl.ts)
@@ -63,9 +64,9 @@ build with `component-controls`, because it would offer invalid values.
 The read model stores effective number limits for declared controls. Each
 bound uses the control's own value, else the schema's `minimum` or `maximum`.
 Step uses the control's own value, else the schema's `multipleOf`, else 1 for
-an integer, else no step. Parents and saved variants carry the same limits.
-Saved props or story args outside their controls produce `props-control-bounds`
-build warnings. This includes Storybook hints and the
+an integer, else no step. The controls that each entry uses carry these
+effective limits. Saved props or story args outside their controls produce
+`props-control-bounds` build warnings. This includes Storybook hints and the
 [complete props](./mokly-entry-props.md#one-model) of variants.
 Each warning names the entry or the variant, including a Storybook story. Its
 message is `saved prop <JSON-quoted-pointer> is outside its control bounds`,

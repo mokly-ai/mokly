@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-08, from round 1 of the review of pull request #768, branch `calummoore/smaller-json-milestone-8-records-by-qmnl`: a problem that the review listed for a follow-up item.
 - **Location:** `xtask/src/check/rust_commands.rs:93-106`, the function `nextest`, and `:172-174`, the function `mokly_cargo`. `crates/mokly-model/Cargo.toml:27-29`, the `test-support` feature. `crates/mokly-server/Cargo.toml:45`, the dev-dependency that turns it on. `docs/protocol/developer-test-commands.md:12`, the one-crate test command.
-- **Reason:** The fixes add a gate step or change how the gate runs Cargo, and a new gate rule needs the user.
+- **Reason:** No integration test of `mokly-model` needs `test-support` today, so the gate and the one-crate command agree until such a test comes.
 
 - **Source:** Review.
 - **Category:** Test.
@@ -39,4 +39,4 @@
   - [mokly-production-expect-rule.md](./mokly-production-expect-rule.md): a weak link, the same code. Its **Background** names `mokly_cargo` and `design_matrix_clippy` in `xtask/src/check/rust_commands.rs`. Neither item waits for the other.
   - [blob-publication-files-query-unused.md](./blob-publication-files-query-unused.md): a weak link, the same class. Its option B adds a `test-support` feature to `mkc-store-pg`, which B here would also check. Neither item waits for the other.
 - **Recommendation:** B. It makes the gate fail where the one-crate command fails, at the cost of one compile step for each such crate.
-- **Action:** ask the user, because B adds a gate step, and a new gate rule needs the user.
+- **Action:** decide after merge, because B adds a gate step, and a new gate step needs the user's approval.

@@ -55,4 +55,4 @@
   - `plans/follow-ups/index-parse-copies-titles.md`: the same class. Its index parses copy strings beyond the parse estimate of the API, a memory cost that the node bound of the JSON preflight does not see either.
   - `plans/follow-ups/link-admission-ignores-api-memory.md`: a weak link, because a new buffered decode can use up the memory that option G of that item reads.
 - **Recommendation:** C. It stops each new buffered decode at the gate, before a review or a memory test has to find it.
-- **Action:** ask the user, because option C adds a new lint, which the always-on rules leave to the user.
+- **Action:** decide after merge, because option C adds a new lint, which the always-on rules leave to the user.

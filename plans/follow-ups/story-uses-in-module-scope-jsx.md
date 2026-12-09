@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 4, with its repeat, finding 83. Updated on 2026-11-30 from the re-check of finding 4 in review round 2.
 - **Location:** `packages/mokly/src/sidecar/story-use.ts:171-219`, the `element` method, `:260-280`, the `forBody` method, and `:84-85`, the `readInvocation` field, `packages/mokly/src/sidecar/story-use-content.ts:51`, in `storyUseContent`, `packages/mokly/src/sidecar/story-class-renders.ts:39-40`, in `renderWithUsage` of the `attach` method, `packages/mokly/src/sidecar/describe.ts:219`, the `registrationInputs` call in `describe`, `docs/protocol/mokly-story-component-uses.md`, section "Rendering", `docs/guides/authoring/storybook.md`, sections "Keep React element types" and "JSX that records no use", and `tests/fixtures/sidecar/story-component-content.ts:111`, the `installed` case.
-- **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. No option is clearly best, because each option drops covered uses or depends on a mechanism that nobody built.
+- **Reason:** No option is clearly best, because each option drops covered uses or depends on a mechanism that nobody built.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -199,7 +199,6 @@
 - **Recommendation:** E. It gives each early element the late result when
   Mokly knows the story components, fixes all three symptoms, and keeps the
   fallback for installed story components.
-- **Action:** ask the user, because no option is clearly best. B and D drop
-  the module-level uses of installed story components that the `installed`
-  fixture case covers. E depends on an unfrozen element copy, and F needs a
-  static read of each stories file.
+- **Action:** decide after merge, because no option is clearly best: B and D
+  drop covered uses, E depends on an unfrozen element copy, and F needs a static
+  read of each stories file.

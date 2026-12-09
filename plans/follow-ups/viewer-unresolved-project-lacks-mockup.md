@@ -27,7 +27,7 @@
 - **Previous examples:** Other states of the same milestone have their own items. They are `plans/follow-ups/viewer-projects-without-workspaces-lacks-mockup.md` and `plans/follow-ups/share-screen-load-failure-lacks-mockup.md`.
 - **Related:** `packages/app/src/screens/app/project-route.tsx:83-103` writes the same title in an account shell when the project lookup fails. That is a different composition, so a stage drawing does not cover it. Decide whether the account-shell error is in the scope of this drawing.
 - **Recommendation:** B. The state exists in the product, so the catalogue must draw it.
-- **Action:** ask the user, because B decides that the product side of a mockup and product mismatch is right, and no requirement says what the stage shows when its entry fails to resolve.
+- **Action:** decide after merge, because B decides that the product side of a mismatch between the mockups and the product is right, and no requirement says what the stage shows when its entry fails to resolve.
 
 Checks for the work:
 

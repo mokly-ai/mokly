@@ -1,7 +1,7 @@
 # Cloud database tests migrate every scratch schema
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix after merge.
 - **Added:** 2026-11-26, from branch `calummoore/test-audit-app-and-cloud-rust-fl63`, the cloud test audit.
 - **Location:** `crates/mkc-test-pg/src/scratch_schema.rs`, `crates/mkc-db/src/migration.rs:46`, `crates/mkc-store-pg/src/_tests_/build_pg/support.rs:38`.
 - **Reason:** The user chose on 2026-11-26 to change nothing now, because the job that runs these tests is not on the critical path of CI.
@@ -27,4 +27,4 @@
 - **Previous examples:** None found.
 - **Related:** `plans/follow-ups/preview-plan-smoke-start-wait-too-short.md`: the same likely cause and a shared fix. Each API smoke there starts a server process that runs `migrate` and waits for the lock `739217004` behind the migrations here, and its option B builds on option B here.
 - **Recommendation:** A, while the job stays off the critical path. Choose B when this job sets the CI wall time.
-- **Action:** ask the user, because the change is a speed-up of a shared test fixture with no effect on the CI wall time today. The user chose A on 2026-11-26.
+- **Action:** fix after merge, apply A, because the user chose A on 2026-11-26, so a later branch applies that answer and closes the item.

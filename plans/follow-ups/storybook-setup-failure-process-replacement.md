@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 302, its option C, which the fix round split off, with the new problem of its check. Review round 2 of the same milestone added the wider fix of finding 502 as option A and option F, the new problem of the check of finding 551, and the conflict with the re-check of finding 303.
 - **Location:** `packages/mokly/src/sidecar/story-setup.ts:10-25`, the `previewSetupHooks` function, `:36-69`, the `setupStories` function, and `:71-82`, the `drainCleanups` function. `packages/mokly/src/sidecar/story-reader.ts:169-174`, where `readStories` reads the hooks, and `:86-87`, where it composes the project annotations. `packages/mokly/src/sidecar/vite-errors.ts:10-14`, the `FreshViteWorker` error. `crates/mokly-sidecar/src/pool_exchange.rs:102-113`, where the pool replaces a process and retries once. `packages/mokly/src/sidecar/README.md:119-133`, the entry of `story-setup.ts`. `docs/protocol/mokly-storybook-setup.md:40-61`, the setup rule of section "Setup Before Render", and `:63-70`, its decisions. `docs/guides/authoring/storybook.md`, section "Loaders and hooks".
-- **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option E changes the failure rule of the setup page and adds a rule for a hook without a cleanup, and no recorded user decision covers either change.
+- **Reason:** The recommended option E changes the failure rule of the setup page and adds a rule for a hook without a cleanup, and no recorded user decision covers either change.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -235,11 +235,9 @@
   failure cases. The user decides this item together with
   `storybook-setup-before-describe.md`: under C, D, E, or F here, that item
   needs its option E, not its option C.
-- **Action:** ask the user, because C changes the failure rule of the setup
-  page, and E adds a rule for a hook without a cleanup, and no recorded user
-  decision covers either change. The process replacement also conflicts
-  with option C of `storybook-setup-before-describe.md`, and no rule settles
-  which one wins, so the user decides both items together.
+- **Action:** decide after merge, because E changes the failure rule of the
+  setup page, and the process replacement conflicts with option C of
+  `storybook-setup-before-describe.md`, which no rule settles.
 - **Done when:** The setup page states what happens to the changes of a
   failed setup and of a hook without a cleanup, and the code and a test
   agree with it. The status line of `docs/protocol/mokly-storybook-setup.md`

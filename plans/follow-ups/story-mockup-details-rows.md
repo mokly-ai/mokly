@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 402.
 - **Location:** `examples/basic/specs/design/canvas/stories/parts/inspect.tsx:53-76`, the `StoryHead` function, which draws `Schemes` at lines 68-70. `examples/basic/specs/design/canvas/stories/failed.tsx:29-49`, the Failed story artboard. `examples/basic/specs/design/canvas/stories/storybook.tsx:28` and `:54`, the `MenuPage` and `AddedStory` artboards. `packages/viewer/src/shell/inspect_head_rows.tsx:94-135`, the viewer's Details rows. `packages/viewer/src/shell/details_rows.tsx:29-46`, the `ChangedViewsRow` function, and `:147-175`, the `VariantOfChip` function. `packages/viewer/src/shell/view_marks.ts:32-40`, the `changedViewsLabel` function. `docs/protocol/mokly-shell-design.md:156-167`, the Details rows of Inspect.
-- **Reason:** The mockup and the viewer show different Details rows, and the fix decides which side is right, so the item waits for the user. On 2026-11-30 the user chose to decide the open items of the Storybook branch `calummoore/mokly-storybook-integration` after it merged, and it merged as #664 on 2026-12-03.
+- **Reason:** The mockup and the viewer show different Details rows, and the fix decides which side is right, so the item waits for the user.
 
 - **Source:** Review.
 - **Category:** Mockup.
@@ -134,5 +134,5 @@ Desktop · Dark`.
 - **Recommendation:** A. It matches the viewer's existing Details rules on
   the pages that this branch adds. E best protects the other rows against
   drift.
-- **Action:** ask the user, because the mockup and the viewer show different
-  Details rows, and the fix decides which side of that mismatch is right.
+- **Action:** decide after merge, because A decides which side of a mismatch
+  between the mockups and the viewer is right.

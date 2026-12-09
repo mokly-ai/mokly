@@ -127,6 +127,11 @@
     here states the rule of the effort grade on the first line. One pull
     request to the skills repository can carry both changes. Neither item
     waits for the other.
+  - [closed-experiment-record-kind.md](./closed-experiment-record-kind.md):
+    a weak link, the same template. Its option A adds a kind to
+    `skills/plans/templates/follow-up.md`, and B here changes a placeholder
+    of it. One pull request to the skills repository can carry both. Neither
+    item waits for the other.
 - **Recommendation:** B. It fixes the 14 open items and prevents new cases
   with one sentence. C best protects the scores, but it changes a shared
   script.

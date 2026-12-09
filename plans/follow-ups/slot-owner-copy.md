@@ -61,8 +61,8 @@
   noun source per entry kind would serve both.
 - **Recommendation:** B. It gives the user the specific owner, as the
   earlier design did. C best protects the wording class.
-- **Action:** ask the user, because B adds the owner's title to the slot line,
-  and the copy rules treat a fix that adds a fact as a change beyond the
+- **Action:** decide after merge, because B adds the owner's title, a new fact,
+  to user-visible text, which the copy rules treat as a change beyond the
   contract.
 
 The full historical record is in the [Rust rebuild plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L6189).

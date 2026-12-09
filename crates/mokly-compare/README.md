@@ -463,14 +463,12 @@ component's base side, for current and removed details. These records carry
 every public fact of the review result, which no file holds.
 `projection_workspace::apply` joins ready usage rows with indexed affected
 rows and caller-owned input changes. Static output supplies the base usage from
-the pass. Serve reads base usage through `RenderGeneration::comparison_usage`,
-so a kept base view needs no document restore. The reader of a kept base checks
-its own
-cancellation, then forwards this read to the kept capture. When the forwarded
-read fails or returns no usage, the reader falls back to its own checked
-`comparison_document`, with its failure checks and its release of an owned
-failure. An absent workspace stays absent. An absent list stays absent until
-the caller proves usage.
+the pass. Serve reads base usage through `RenderGeneration::comparison_usage`.
+The reader of a kept base checks its own cancellation, then forwards this read
+to the kept capture. When the forwarded read fails or returns no usage, the
+reader falls back to its own checked `comparison_document`, with its failure
+checks and its release of an owned failure. An absent workspace stays absent.
+An absent list stays absent until the caller proves usage.
 A view whose `DocumentComparison::same_document` holds, so that both sides hold
 its route with equal bytes, skips the base usage read, which could compose an
 uncaptured base document again. The instance markers of those bytes carry each

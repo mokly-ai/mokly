@@ -1,6 +1,7 @@
 //! Bounded detail records prove reuse across publication kinds and revisions.
 
 use std::collections::BTreeMap;
+use std::iter;
 use std::sync::Arc;
 
 use mokly_model::public_detail::{EntryDetail, Workspace};
@@ -83,15 +84,37 @@ impl RecentDetails {
         Ok(file)
     }
 
-    /// The family and file of one publication kind, in member order.
-    pub(crate) fn record(
+    /// The family and file of one publication kind that `members` can share, in member order:
+    /// the record has one member for each of `members`, and `same` holds for each record
+    /// member with the family member and the input at its position.
+    pub(crate) fn matching<I>(
         &self,
         path: &str,
         kind: PublicationKind,
+        members: &Family,
+        inputs: impl IntoIterator<Item = I>,
+        same: impl Fn(&Arc<EntryDetail>, &Arc<EntryDetail>, I) -> bool,
     ) -> Option<(&Family, &RevisionFile)> {
         let record = self.records.get(path)?[kind as usize].as_ref()?;
-        Some((&record.members, &record.file))
+        each_member(&record.members, members, inputs, same)
+            .then_some((&record.members, &record.file))
     }
+}
+
+/// Whether `record` has one member for each of `members`, and `same` holds for each record
+/// member with the family member and the input at its position.
+fn each_member<I>(
+    record: &Family,
+    members: &Family,
+    inputs: impl IntoIterator<Item = I>,
+    same: impl Fn(&Arc<EntryDetail>, &Arc<EntryDetail>, I) -> bool,
+) -> bool {
+    record.len() == members.len()
+        && record
+            .iter()
+            .zip(members)
+            .zip(inputs)
+            .all(|((record, member), input)| same(record, member, input))
 }
 
 fn stamp(detail: &mut Arc<EntryDetail>, revision: u64, id: Option<&str>) {
@@ -107,11 +130,9 @@ fn stamp(detail: &mut Arc<EntryDetail>, revision: u64, id: Option<&str>) {
 }
 
 fn same_family(members: &Family, other: &Family) -> bool {
-    members.len() == other.len()
-        && members
-            .iter()
-            .zip(other)
-            .all(|(left, right)| Arc::ptr_eq(left, right) || equivalent(left, right))
+    each_member(other, members, iter::repeat(()), |other, member, ()| {
+        Arc::ptr_eq(member, other) || equivalent(member, other)
+    })
 }
 
 /// Compare every field except identity values, while retaining revision presence.

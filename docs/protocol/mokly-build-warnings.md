@@ -1,5 +1,7 @@
 # Build Warnings
 
+Status: `build` and `publish` give no `detail-size` warning for a family file above the 64 MiB ceiling. The [oversized family item](../../plans/follow-ups/oversized-family-loses-size-warning.md) adds that warning. Serve gives no `detail-size` warning for a family file that an attempt reuses with no new encode. The [reused family item](../../plans/follow-ups/serve-size-warning-for-reused-families.md) adds that warning. One sorted list that reports and counts every warning of a `build` or `publish` attempt, whatever outcome ends it, waits for the [attempt warnings item](../../plans/follow-ups/input-failures-discard-warnings.md).
+
 ## Scope
 
 A build warning is a non-fatal diagnostic raised while a catalogue is

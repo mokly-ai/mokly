@@ -1,4 +1,7 @@
-/** Give each member of a detail file its decoded entry, with the head it owns. */
+/**
+ * Give each member of a detail file its decoded entry, with the head it owns,
+ * or a component variant's own controls.
+ */
 
 import type {
   CatalogueUsage,
@@ -9,6 +12,8 @@ import type {
   EntryDetailV5,
 } from "@mokly/model";
 
+import { memberControls } from "./member_controls.js";
+
 /** Decode the usage of one view. */
 type DecodeUsage = (usage: DetailFileUsage) => CatalogueUsage;
 
@@ -17,13 +22,9 @@ export function decodeMembers(
   file: EntryDetailV5,
   decodeUsage: DecodeUsage,
 ): EntryDetail[] {
-  const { schemaVersion, identity, detailId, kind } = file;
-  const { propSchema, controls, controlOrder, usedBy, affected } = file;
-  const schema = {
-    ...(propSchema === undefined ? {} : { propSchema }),
-    ...(controls === undefined ? {} : { controls }),
-    ...(controlOrder === undefined ? {} : { controlOrder }),
-  };
+  const { schemaVersion, identity, detailId, kind, usedBy, affected } = file;
+  // A member that owns the head holds a copy of the fields that it uses.
+  const schema = memberControls(file);
   const lists = {
     ...(usedBy === undefined ? {} : { usedBy }),
     ...(affected === undefined ? {} : { affected }),
@@ -36,12 +37,19 @@ export function decodeMembers(
       before,
       views,
       props,
+      controls,
       documentKey,
       documentKeys,
       resourceEvidence,
       workspace,
     } = member;
     const ownsHead = kind === "screen" || (kind === "component" && at === 0);
+    // A component variant holds only its own controls. The shell model takes
+    // its schema and control order from its parent with `memberControls`.
+    const own =
+      kind === "component" && at > 0 && controls !== undefined
+        ? { controls }
+        : {};
     return {
       schemaVersion,
       identity,
@@ -57,7 +65,7 @@ export function decodeMembers(
       ...(before === undefined ? {} : { before }),
       views: views.map((view) => decodeView(view, decodeUsage)),
       ...(props === undefined ? {} : { props }),
-      ...(ownsHead ? schema : {}),
+      ...(ownsHead ? schema : own),
       ...(documentKey === undefined ? {} : { documentKey }),
       ...(documentKeys === undefined ? {} : { documentKeys }),
       ...(resourceEvidence === undefined ? {} : { resourceEvidence }),

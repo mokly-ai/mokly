@@ -1,0 +1,66 @@
+# Test index inputs keep moved or removed fields
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the final review of the branch `calummoore/json-optimisation-plan-4bg8` and its fix round on the branch `calummoore/smaller-json-final-review-fixes-3eob`.
+- **Location:** `packages/viewer/tests/catalogue_reader_fixture.ts`, with `rawIndexFixture` at line 50 and `indexFixture` at line 55, `packages/viewer/tests/presentation_v7_helpers.tsx`, with `embeddedMarkup` at line 55 and `heldEmbeddedMarkup` at line 92, and the cloud index corpus `crates/mkc-mokly-contract/fixtures/index-cases.json`, with its test at `crates/mkc-mokly-contract/tests/compatibility/corpus_tests.rs:21`.
+- **Reason:** No test input holds a moved or removed field today, so the work can wait, and its recommended fix is a test for the class, which only the user can approve.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Index 11:** version 11 of the catalogue index format, `CATALOGUE_INDEX` at `crates/mokly-model/src/versions.rs:4`.
+  - **Index view:** one item of `views` on a screen or component record of the catalogue index.
+  - **Index corpus:** the hand-written cases of `crates/mkc-mokly-contract/fixtures/index-cases.json`.
+  - **Strict reader:** `readers::index` of `mokly-model`.
+  - **Test for the class:** a test that catches every case of one defect class, not only one known case.
+- **Background:**
+  - The shared skills of `Firna-AI/skills` call an option blocked when only the user can approve it: a new gate, lint, rejection or stricter validation, or a test for the class.
+  - Index 11 is the current version. Its generated TypeScript types are under `packages/model/src/generated/catalogue/`, such as `CatalogueRecord.ts` and `CatalogueView.ts`.
+  - Since index 11, the type `CatalogueView` of an index view holds only `viewport`, `colorScheme` and `comparison`.
+  - The cases of the index corpus check that the cloud reader and the viewer's `readCatalogueIndex` give the same Changes counts. Its `baseDocument` is the index that each case patches.
+  - The strict reader refuses each field that index 11 does not define, as `strict_readers_report_unknown_fields_after_typed_decoding` at `crates/mokly-model/src/_tests_/reader_lenient_tests.rs:146` shows.
+  - Many viewer tests build their catalogue index with `indexFixture`, `embeddedMarkup` or `heldEmbeddedMarkup`. `indexFixture` takes a callback that edits a copy of the example index. `embeddedMarkup` and `heldEmbeddedMarkup` take an options object whose optional `index` is a raw index that the test built, at `packages/viewer/tests/presentation_v7_helpers.tsx:40-48` and `:79-85`. Without it, they read `rawIndexFixture()`.
+  - The viewer's index reader copies a field that it does not know, and nothing reads it. The typecheck accepts an extra field in an object that a callback returns, and in a spread or a clone.
+  - The cloud reader of the index corpus reads only the fields that it needs. So neither reader that the corpus checks fails on an extra field.
+  - The `plans` skill rule "Replacing an old way" asks each consumer of an old format, tests included, to move to the new format. It is a rule for a person, and no check enforces it on test inputs.
+  - The branch `calummoore/smaller-json-final-review-fixes-3eob` removed each known case. On 2026-12-08, the fence test and the details test of the first case under **Previous examples** moved to the shared `withDarkViews` at `packages/viewer/tests/catalogue_reader_fixture.ts:206`. On 2026-12-09, the corpus base got the records of the example index `docs/protocol/fixtures/catalogue.json`. No test input holds a moved or removed field today.
+  - Other tests still build dark views with their own literals, at `packages/viewer/tests/canvas_compact.test.ts:27`, `canvas_workspace_fixture.ts:19`, `canvas_frame_fixture.tsx:64`, `canvas_use_case_frames.test.ts:22`, `moved_catalogue.test.ts:75`, `comparison_eligible_frames.test.ts:85`, and `appearance_fixture.ts:90` and `:100`, all under `packages/viewer/tests/`, and at `tests/client_browse.test.ts:192`. None of them holds a moved field. `plans/follow-ups/dark-view-helper-copies.md` records these copies.
+- **Problem:** No check fails when a test input of the catalogue index keeps a field that the current index version moved or removed. The class came three times, which the **Previous examples** list.
+- **Impact if no action:** The next format change can leave a moved field in a test input again. The test then checks less than its name says, or a stricter reader that joins the corpus refuses every accepted case, and no check shows it first.
+- **Root question:** How does the gate show that each test input of the catalogue index holds only the fields of the current index types, also after a later format change?
+- **Options:**
+  - **A.** Change nothing more. The rule "Replacing an old way" of the `plans` skill and the review find each case. Cost: the rule missed three cases, and each was found only by a review. Effort: Small.
+  - **B.** Check each object of a test edit against its type with `satisfies`, such as `CatalogueView` for an index view, at each test site that builds one. The typecheck then rejects an extra field in a literal. Cost: it covers only the literals of the sites that someone marks, and not a spread or a clone. Effort: Small.
+  - **C.** Check each test edit of the index at run time. Effort: Medium.
+    - `indexFixture`, `embeddedMarkup` and `heldEmbeddedMarkup` throw when a record or a view of the index holds a field that its index 11 type does not define. `indexFixture` checks the result of its callback, and the other two check the `index` of their options.
+    - The field lists follow the generated index 11 types under `packages/model/src/generated/catalogue/`.
+    - Type each field list with `satisfies readonly (keyof T)[]`, and add a type check that the list names every key of its generated type. A later format change then fails the typecheck until the lists follow it.
+    - Cost: it is a test for the class, so it needs the user's approval. A test that edits `rawIndexFixture()` and reads it on another path stays unchecked. `packages/viewer/tests/reader_unknown_fields.test.ts` keeps its unknown fields, because it calls `readCatalogueIndex` directly.
+  - **D.** C, and its Rust-side form for the cloud corpus. Effort: Medium.
+    - A test of `mkc-mokly-contract` parses `baseDocument` of `crates/mkc-mokly-contract/fixtures/index-cases.json` with the strict reader `readers::index`. The corpus harness is `crates/mkc-mokly-contract/tests/compatibility/corpus/render.rs`, and its test `every_shared_index_case_has_the_documented_counts_or_rejection` is at `crates/mkc-mokly-contract/tests/compatibility/corpus_tests.rs:21`.
+    - It adds `mokly-model` as a development dependency of the cloud crate `mkc-mokly-contract`. `docs/protocol/repository-layout.md:120` allows it: the cloud may depend on Mokly.
+    - The three raw documents of the corpus carry deliberate defects, a BOM and repeated members, so the check reads only the base.
+    - Cost: both parts are tests for the class, so they need the user's approval. The Rust part checks a test input, not product behaviour.
+- **Left out:**
+  - Let the lenient readers refuse unknown fields. It breaks the additive-field rule at `docs/protocol/mokly-catalogue-serialization.md:161-163`, which stays.
+  - A lint against the text of moved field names, such as `documentKey`, in index edits. It must know today's names, so each format change also changes the lint, and it cannot tell an index view from a detail view. C is better on every point.
+  - Build the corpus base from the example index in the fixture generator, option C of `plans/follow-ups/index-corpus-copies-example-index.md`. It removes the copy that drifts for the corpus only, and that item holds it with its own decision. It does not reach the viewer tests.
+- **Wider fix:** D. It is a detection fix for each test input that passes through the three viewer helpers or the corpus base. The structural fixes reach one builder each: the shared `withDarkViews`, which the branch `calummoore/smaller-json-final-review-fixes-3eob` applied to the two tests of the first case and which option B of `plans/follow-ups/dark-view-helper-copies.md` would apply to the copies of a raw index or detail that remain, but not to its two shell-model copies, and option C of `plans/follow-ups/index-corpus-copies-example-index.md` for the corpus base.
+- **Previous examples:**
+  - After index 11 moved each view's `documentKey` into the entry detail, in the format change of 2026-12-01, the fence test `packages/viewer/tests/detail_fence_order.test.ts` and the details test `packages/viewer/tests/details_copy.test.tsx` still wrote `documentKey` on each dark index view. In the fence test, one case then lost the content difference that it existed to check.
+  - After index 11 removed the `detailId` of a current variant, in the change of 2026-12-01 that writes one detail file for each family, the corpus base still gave `detailId` to the current variants `components/action/default` and `product/browse/home/empty`, and to the three raw documents that copy the base.
+  - Earlier, two TypeScript test builders gave a current variant record a `detailId`, as `plans/follow-ups/index-types-allow-mixed-records.md` records.
+- **Related:**
+  - [index-types-allow-mixed-records.md](./index-types-allow-mixed-records.md): the same class, a previous example. Its type markers check TypeScript values, and they cannot reach a JSON fixture such as the corpus base, which D here reads. Neither item waits for the other.
+  - [index-corpus-copies-example-index.md](./index-corpus-copies-example-index.md): the same corpus. Its option C builds the corpus base from the example index, which removes the drifting copy that D here checks. If both apply, the check of D still guards the example records. Its option D removes `baseDocument` from the corpus, so under it the Rust part of D here has no base to parse. Neither item waits for the other.
+  - [index-reject-lists-name-moved-fields.md](./index-reject-lists-name-moved-fields.md): the same moved fields, no conflict. That fix makes the lenient Rust reader ignore such fields in an upload, and the checks here read only test inputs. C here checks them with TypeScript field lists, and only the Rust part of D uses the strict reader. Neither item waits for the other.
+  - [dark-view-helper-copies.md](./dark-view-helper-copies.md): the same kind of test input. Two canvas tests keep their own copies of a dark-view helper that edits the index. Both pass their copy to `indexFixture`, at `packages/viewer/tests/canvas_compact.test.ts:35` and `packages/viewer/tests/canvas_workspace_fixture.ts:30`, so under C the check covers their edits too. Neither item waits for the other.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md): a weak link, code that the receiver task runs. Its step 2 reads each upload with the lenient reader `readers::index_lenient`, and D here checks the base of the cloud index corpus with the strict reader. Neither item waits for the other.
+  - [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same file at other lines. Its option D extends the throw test whose files `detailRecordsFixture` of `packages/viewer/tests/catalogue_reader_fixture.ts` builds, and C here adds a check to `indexFixture` of the same file. Neither item waits for the other.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same class. On 2026-12-09 slots of this item on the branch `calummoore/smaller-json-final-review-fixes-3eob` passed the limits of the template, and the same branch cut them by moves only on that day. Option B there puts each limit in the prompt of the item check. Neither item waits for the other.
+  - [index-carries-unused-order-fields.md](./index-carries-unused-order-fields.md): the same class. Its option C removes `order` and `treeOrder` from the index, and test inputs such as `packages/viewer/tests/tree_fixture.ts:108` set them. C here checks only records and views, so it does not catch a removed tree field. Neither item waits for the other.
+  - [upgrade-steps-name-no-removed-fields.md](./upgrade-steps-name-no-removed-fields.md): a weak link, the same remedy. Its option B is a field check that the generated types drive, as the field lists of C here follow the generated index types. Neither item waits for the other.
+  - [fixture-authored-inputs-untested.md](./fixture-authored-inputs-untested.md): a weak link, the same file. It names the authored `crates/mkc-mokly-contract/fixtures/index-cases.json` among the inputs that no test keeps unchanged, and D here parses its base. Neither item waits for the other.
+- **Recommendation:** D. It catches a moved or removed field in each test input that the three viewer helpers or the corpus base build, also after a later format change, and the Rust part costs one test and one development dependency.
+- **Action:** decide after merge, because D adds a test for the class, which is a blocked option.

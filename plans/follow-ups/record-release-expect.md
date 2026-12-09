@@ -54,5 +54,5 @@
   other answer, B, because a single map entry removes the partial state at
   its source, and the fix rule applies such a fix before A. Until 2026-11-22
   the recommendation was A.
-- **Action:** ask the user, because the fix depends on the answer of the rule
-  item.
+- **Action:** decide after merge, because the fix depends on the answer to
+  `mokly-production-expect-rule.md`, which decides whether the calls stay.

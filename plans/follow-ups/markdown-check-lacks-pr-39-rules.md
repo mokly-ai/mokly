@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from the closed [PR #39](https://github.com/mokly-ai/mokly-cloud/pull/39), whose Markdown checks the re-land did not bring back. Updated on 2026-10-30 with the slugger follow-up of the deleted `plans/documentation-skill-alignment.md`.
 - **Location:** `tests/markdown_links.test.ts:47-72`, the anchor reader, and `:85-133`, the link resolution.
-- **Reason:** Every option that adds a rule adds stricter validation, and the user answers that.
+- **Reason:** A drops checks that the user approved on 2026-10-12, and B, C and D add stricter validation, so each option needs the user.
 - **Checked:** 2026-11-17, in this repository after the cloud moved in. The cloud link stage is gone. The Markdown link test of this repository now checks the cloud docs too. It resolves `<a id>` and `<a name>` anchors, still follows GitHub's slug rules only in part, and does not reject ignored targets. No current scan of all links ran.
 - **Category:** Process.
 
@@ -44,4 +44,4 @@
   - [changed-files-have-no-length-check.md](./changed-files-have-no-length-check.md): the same kind of rule, a length check of Markdown in the gate. The user choice of 2026-10-20 that this item records dropped the 250-line warning for protocol docs. That item asks whether the changed-file length audit also reads READMEs, runbooks and other Markdown outside `docs/protocol/`. Neither item waits for the other.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md): its option D moves item pointers to section links, which this link test checks, so the link rules here apply to them.
 - **Recommendation:** A. The scan of 2026-10-30 found nothing that the missing rules would catch. Two of the rules conflict with a decision or a rule in force.
-- **Action:** ask the user, because condition 3 holds for B, C and D: each adds stricter validation or a dependency.
+- **Action:** decide after merge, because A drops link-check additions that the user approved on 2026-10-12, and no later answer of the user covers that drop.

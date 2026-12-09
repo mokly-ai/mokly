@@ -3,8 +3,8 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: the blocked wider fix E of review finding 4, and the receiver gap outside the scope that the check of finding 4 found. Option B stands for option E of finding 4. Option A has no letter in the finding.
-- **Location:** `docs/protocol/mokly-upload-validation.md:82-87` and `:103-112`, `crates/mokly-model/src/family_validation.rs:16-99`, `crates/mokly-model/README.md:208-248`, and steps 2 to 5 of the task of `plans/follow-ups/receiver-read-model-validation.md`.
-- **Reason:** Both options add an upload rejection that no protocol page states, and only the user can approve a new rejection.
+- **Location:** `docs/protocol/mokly-upload-validation.md:82-87` and `:103-112`, `crates/mokly-model/src/family_validation.rs:16-99`, `crates/mokly-model/README.md:259-299`, and steps 2 to 5 of the task of `plans/follow-ups/receiver-read-model-validation.md`.
+- **Reason:** No receiver checks the detail files of an upload with the core readers yet, because the post-merge task `receiver-read-model-validation.md` that adds the check, which this rule extends, has not started.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -28,8 +28,8 @@
   - `validate_family(&mut self, file)` at lines 50-99 takes one `DetailFileRead`. It requires the file to hold the family of the index in index order. Then it checks the fence once, each member against its index record, each table record once, and each view.
   - `validate_family` takes the parent path from the read file, not from the path of the file in the upload. So it cannot detect a file at another path, or a family without a file.
   - The planned receiver task, steps 3 and 4 of `plans/follow-ups/receiver-read-model-validation.md`, reads each current and each removed detail file that the upload holds. Its step 4 says to add no rule that the readers do not apply.
-  - Step 5 of that task checks every detail that the ownership marker lists, also a Blob that an earlier upload stored. Its lines 156-158 give the reason: the check depends on the index of this upload.
-  - The receiver example at `crates/mokly-model/README.md:208-248` loads the file at the parent path of each index family through a `load` function of the caller. So it fails when that `load` fails. It reads no historical file.
+  - Step 5 of that task checks every detail that the ownership marker lists, also a Blob that an earlier upload stored. Its lines 159-161 give the reason: the check depends on the index of this upload.
+  - The receiver example at `crates/mokly-model/README.md:259-299` loads the file at the parent path of each index family through a `load` function of the caller. So it fails when that `load` fails. It reads no historical file.
 - **Problem:** An upload can lack a family file or a historical file, or put a file at another path. It still passes every rule that a receiver must apply. The viewer then fails that page, and Try again cannot fix it.
 - **Impact if no action:** A damaged or hand-made upload is published. Its readers see failed pages until the next upload.
 - **Root question:** How does a receiver know that an upload holds every detail file that its index needs?
@@ -53,9 +53,13 @@
 - **Related:**
   - [empty-generation-publish-unchecked.md](./empty-generation-publish-unchecked.md): work that protects this one. Its option E publishes the real upload of a build whose comparison generation holds no file in each gate run, so it fails the gate when the check of B rejects such an upload. Neither item waits for the other.
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md): work that waits for the answer. Its receiver task would call the check. Under B, its steps 2 to 5 become one call. Under A, its step 4 changes, because it says to add no rule that the readers do not apply.
-  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same file. That item splits `crates/mokly-model/README.md`, which changes the line numbers of the receiver example that this item cites at lines 208-248. The branch that lands second updates the citation. Neither item waits for the other.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same file. That item splits `crates/mokly-model/README.md`, which changes the line numbers of the receiver example that this item cites at lines 259-299. The branch that lands second updates the citation. Neither item waits for the other.
   - [contract-violation-table-test.md](./contract-violation-table-test.md): the same file. Both items name `crates/mokly-model/src/family_validation.rs`. The new upload rejection of A or B here adds a rule, and under A or D there each rule gets its own rejected document. Neither item waits for the other.
   - [public-reader-depth-limit.md](./public-reader-depth-limit.md): the same code. Option B here reads each upload with `readers::index_lenient` and `readers::detail_lenient`, whose privacy walk keeps the 128-level depth limit that that item changes. Neither item waits for the other.
-  - [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. Its option D edits `crates/mokly-model/README.md:93-96`, and this item cites the receiver example at lines 208-248. Neither item waits for the other.
+  - [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. Its option D edits `crates/mokly-model/README.md:113-116`, and this item cites the receiver example at lines 259-299. Neither item waits for the other.
+  - [historical-file-unchecked-against-index.md](./historical-file-unchecked-against-index.md): the same code and a shared wider fix. That item adds a core check that binds each historical file to its removed index record. Its option C puts that check into the one core check of B here, so it waits for the answer here. Under A here, the receiver task calls both checks in its step 4. The options do not conflict.
+  - [rust-readers-accept-position-cycles.md](./rust-readers-accept-position-cycles.md): a weak link, the same receiver gap. There the receiver's readers can accept a detail file with a cycle of record positions that the viewer refuses, and the page fails as here. Its options change what `readers::detail_lenient` refuses, and B here reads each detail file with that reader. Neither item waits for the other.
+  - [readers-skip-component-variant-props.md](./readers-skip-component-variant-props.md): a weak link, the same code. Its option C moves the check of a component variant's props from the family check of `FamilyValidation` into the readers, and B here runs both on each family file. The change that lands second adapts. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** B. It keeps one copy of the upload rules for all receivers, as the decision of 2026-11-03 does for the rules of each file.
 - **Action:** ask the user, because both options add an upload rejection that no protocol page states.

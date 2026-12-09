@@ -6,17 +6,17 @@
   `calummoore/smaller-json-milestone-7-family-files-jxf1`, with the copy
   paths of the rebuild and of the Changes publication that its check found.
 - **Location:**
-  - `crates/mokly-server/src/detail_publication.rs:63-77` and `:97-107`: the
+  - `crates/mokly-server/src/detail_publication.rs:64-78` and `:120-130`: the
     stamp branches of `RecentDetails::publish`, and `stamp`.
   - `crates/mokly-server/src/detail_encoding.rs:42-46`: the `detailId` writes
     of `EncodedDetails::encode`.
-  - `crates/mokly-server/src/evidence.rs:120-179` and `:182-196`:
+  - `crates/mokly-server/src/evidence.rs:120-176` and `:179-193`:
     `publish_family` and `write_usage` of usage completion.
-  - `crates/mokly-server/src/replacement.rs:80-103`: `encode_details` of the
+  - `crates/mokly-server/src/replacement.rs:71-107`: `encode_details` of the
     rebuild.
   - `crates/mokly-server/src/changes_detail.rs:50-71` and `:187-208`: the
     share check of the Changes publication, and `rebuilt`.
-  - `crates/mokly-model/src/detail_encoding.rs:181-191`: the encoder check of
+  - `crates/mokly-model/src/detail_encoding.rs:184-193`: the encoder check of
     one revision for each family.
 - **Reason:** The fix changes how Serve stores the family identity across its
   publication paths and the tests that read typed details, while every
@@ -33,12 +33,12 @@
   - **Usage completion:** the publication that writes the usage of a view
     whose render finished, in `crates/mokly-server/src/evidence.rs`.
   - **Recent records:** `RecentDetails` at
-    `crates/mokly-server/src/detail_publication.rs:17-19`. It keeps up to four
-    records for each family, one for each publication kind, each with the
-    typed members and the file.
+    `crates/mokly-server/src/detail_publication.rs:18-20`.
   - **`Arc::make_mut`:** the Rust call that changes a shared value. It copies
     the value first when another owner still holds it.
 - **Background:**
+  - The recent records keep up to four records for each family, one for each
+    publication kind, each with the typed members and the file.
   - Usage completion and the Changes publication build the next snapshot from
     a clone of the current one, so both snapshots share each member `Arc`.
     The rebuild projects new entries, and it takes an unchanged family from
@@ -51,24 +51,24 @@
     index already holds the `detailId` of each family, on the record of its
     parent. `Snapshot::detail` at `crates/mokly-server/src/snapshot.rs:69-76`
     already gives each typed detail the revision of the snapshot. Only tests
-    call it, at `crates/mokly-server/tests/http/support.rs:280` and
-    `crates/mokly-server/src/_tests_/reuse_oracle/sharing_tests.rs:161-162`.
+    call it, at `crates/mokly-server/tests/http/support.rs:286` and
+    `crates/mokly-server/src/_tests_/reuse_oracle/sharing_tests.rs:151-152`.
   - Three production lines read a stored `detail_id`:
     - `detail_family::install` copies the parent's id into the index, at
       `crates/mokly-server/src/detail_family.rs:72`.
     - The reuse branch of `RecentDetails::publish` passes `old.detail_id` to
-      `stamp`, at `crates/mokly-server/src/detail_publication.rs:69`.
-    - `stamp` compares it with the id of the member, at line 99.
+      `stamp`, at `crates/mokly-server/src/detail_publication.rs:70`.
+    - `stamp` compares it with the id of the member, at line 122.
   - The reads in `RecentDetails::publish` and `stamp` only carry the id from
     a stored entry to a new one. C below removes them with `stamp`.
-  - The Serve README at `crates/mokly-server/README.md:69-89` says that a
+  - The Serve README at `crates/mokly-server/README.md:73-93` says that a
     shared family keeps the typed `revision` of the publication that built
     it. No response serves that value, because every served file takes the
     current revision from `RevisionFile`. The `detailId` and the bytes do not
     depend on it, because the detail identity preimage sets `revision` to
     `0`.
   - The shared encoder requires the parent's `revision` on every member, at
-    `crates/mokly-model/src/detail_encoding.rs:181-191`. Usage completion and
+    `crates/mokly-model/src/detail_encoding.rs:184-193`. Usage completion and
     the rebuild build and replace each family whole, so their members always
     share one stored revision.
   - Serve keeps one in-memory `EntryDetail` for each member, which its
@@ -84,15 +84,16 @@
     `DetailFileRead` for each file, at
     `crates/mokly-model/src/detail_read.rs`. It keeps the head and the record
     table once, and a caller reads the records of a view through
-    `ViewRead::usage`. Serve does not use it.
+    `ViewRead::usage`, at `crates/mokly-model/src/detail_entry_read.rs:193`.
+    Serve does not use it.
   - The copy paths:
     - Usage completion: `write_usage` changes the usage of one view, at
-      `crates/mokly-server/src/evidence.rs:194`. That copies the changed
+      `crates/mokly-server/src/evidence.rs:191`. That copies the changed
       entry once, as it must. Unless `RecentDetails::publish` takes the
       members of an earlier record whole, it stamps the new revision on every
-      member, at `crates/mokly-server/src/detail_publication.rs:63-77`. The
+      member, at `crates/mokly-server/src/detail_publication.rs:64-78`. The
       previous snapshot still owns the unchanged siblings, so
-      `Arc::make_mut` in `stamp`, at line 102, copies their full payloads.
+      `Arc::make_mut` in `stamp`, at line 125, copies their full payloads.
       The changed entry has two owners then, `next.details` and the member
       list, so the stamp copies it a second time. On a miss, the encoder then
       writes the same new `detailId` into each member, at
@@ -110,6 +111,15 @@
       `rebuilt`, at lines 187-208, copies every member of the family with
       `source.clone()`. Before commit `b513abd6d`, Serve rebuilt only the
       changed entry.
+  - The three share checks compare a family with a recent record in one
+    walk. `RecentDetails::matching`, at
+    `crates/mokly-server/src/detail_publication.rs:90-101`, takes the family
+    members, their inputs and a check for one member. Its walk
+    `each_member`, at lines 106-118, requires the same member count and runs
+    the check on each member in order. The Changes share check, the usage
+    share check at `crates/mokly-server/src/evidence.rs:135-151` and
+    `same_family` at `detail_publication.rs:132-136` use it. So each check
+    shares a whole record or nothing.
   - The Changes path needs one more step under every option below:
     per-member sharing in `changes_detail::apply`. A shared member keeps the
     typed revision of the publication that built it. So the encoder check of
@@ -150,10 +160,12 @@
     - The Changes step: `changes_detail::apply` shares each member whose
       inputs match its record entry, and it calls `rebuilt` only for the
       others. The shared encoder then takes the revision from the parent and
-      stops the comparison of member revisions.
-    - Update the reuse section of `crates/mokly-server/README.md:57-101`. A
+      stops the comparison of member revisions. The rewrite keeps
+      `RecentDetails::matching` and `each_member` for the reuse of a whole
+      file, and it changes only the call in `changes_detail::apply`.
+    - Update the reuse section of `crates/mokly-server/README.md:61-105`. A
       stored entry keeps the empty `detail_id` of its projection, and the
-      README says so, as it says for `revision` at lines 69-89.
+      README says so, as it says for `revision` at lines 73-93.
     - Add two tests. After one view of a variant completes, its parent and its
       other variants are `Arc::ptr_eq` with the previous snapshot. After the
       Changes inputs of one member change, its siblings are `Arc::ptr_eq`
@@ -167,7 +179,10 @@
       The pattern skips the index method `detail_id()`, the `detail_ids` maps
       and one write. One of the 7 files is the helper
       `crates/mokly-server/src/_tests_/publication_support.rs`, at line 87.
-      The 4 test files that mock `DetailEncoder` change too.
+      The search scans only `src/_tests_/`. On 2026-12-09, the same pattern
+      finds one more stored read in the HTTP tests, at
+      `crates/mokly-server/tests/http/shared_detail_tests.rs:52`, which C
+      changes too. The 4 test files that mock `DetailEncoder` change too.
   - **D.** Give `mokly-model` a typed family value with its entries. The
     value holds the file identity and the head once: `detailId`, `revision`,
     identity, path, kind, schema, controls and control order. The family
@@ -241,9 +256,20 @@
     `DetailView.usage` an `Arc<CatalogueUsage>`, which is one case of option A
     here. Neither item waits for the other.
   - [detail-view-match-copies.md](./detail-view-match-copies.md): the same
-    function, `write_usage` at `crates/mokly-server/src/evidence.rs:182-196`,
+    function, `write_usage` at `crates/mokly-server/src/evidence.rs:179-193`,
     a weak link. Its fix of the detail view match is independent of the copy
     here. Neither item waits for the other.
+  - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md):
+    the same function, the encoder `family` of
+    `crates/mokly-model/src/detail_encoding.rs`, a weak link. Its fix changes
+    how a component variant holds the family's control fields, and D here keeps the head, with the schema, the controls and the control
+    order, once on a family value. The change that lands second adapts.
+    Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    it records text problems of this item that a later branch fixes. Its
+    entry of 2026-12-08 also plans fixes of the **Problem** and of option C
+    here. Neither item waits for the other.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same class. On 2026-12-09 slots of this item on the branch `calummoore/smaller-json-final-review-fixes-3eob` passed the limits of the template, and the same branch cut them by moves only on that day. Option B there puts each limit in the prompt of the item check. Neither item waits for the other.
 - **Recommendation:** C. It shares every unchanged entry on the usage,
   rebuild and Changes paths. It changes no stored type, and it adds no second
   home of the family `detailId` beside the index. D best protects the

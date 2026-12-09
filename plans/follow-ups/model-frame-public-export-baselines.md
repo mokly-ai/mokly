@@ -111,5 +111,5 @@
     packages for both checks. Neither item waits for the other.
 - **Recommendation:** C. It covers both packages now and each later package of
   the shared root release, so the gap cannot recur.
-- **Action:** ask the user, because C extends the public-export ratchet to more
-  packages, a stricter gate that the always-on rules reserve for the user.
+- **Action:** decide after merge, because C extends the public-export ratchet to
+  more packages, a stricter gate that the always-on rules leave to the user.

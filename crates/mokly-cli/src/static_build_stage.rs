@@ -55,7 +55,8 @@ impl transaction::Cancellation for StaticCancellation {
     }
 }
 
-fn static_result<T>(result: error::Result<T>) -> Result<T, BuildError> {
+/// Wrap a static output failure in `BuildError::Static`.
+pub(crate) fn static_result<T>(result: error::Result<T>) -> Result<T, BuildError> {
     match result {
         Ok(value) => Ok(value),
         Err(source) => Err(BuildError::Static { source }),

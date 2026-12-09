@@ -3,7 +3,9 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import { detailJson } from "./helpers/detail_files.js";
+import { removedEntryDetailPath } from "../packages/viewer/src/catalogue/delivery_paths.js";
+
+import { currentDetail, detailJson } from "./helpers/detail_files.js";
 import { build, git, screen, write } from "./helpers/static_changes.js";
 import { publicationFixture } from "./helpers/static_publication.js";
 
@@ -107,7 +109,7 @@ test(
         );
       const historical = await detailJson(
         moved.output,
-        `${moved.index.comparisonUrl!}entries/card/compact.json`,
+        removedEntryDetailPath(moved.index.comparisonUrl!, removed.entry.path),
       );
       assert.equal(historical.entry.snapshotId, removed.snapshotId);
       assert.ok(
@@ -155,37 +157,28 @@ test(
         screen('<ui-button mokly-instance="button" label="New" />'),
       );
       const built = await build(root);
-      const button = await detailJson(
-        built.output,
-        "mokly-viewer/entries/button.json",
-      );
+      const button = await currentDetail(built.output, "button");
       assert.ok(
         button.workspace!.usedBy!.some((use) => use.entryPath === "home"),
       );
       assert.ok(
         button.workspace!.affected!.some((use) => use.entryPath === "affected"),
       );
-      const variant = await detailJson(
+      const variant = await currentDetail(
         built.output,
-        "mokly-viewer/entries/button.json",
         "button/disabled",
+        "button",
       );
       assert.equal(variant.workspace!.usedBy, undefined);
       assert.equal(variant.workspace!.affected, undefined);
-      const affected = await detailJson(
-        built.output,
-        "mokly-viewer/entries/affected.json",
-      );
+      const affected = await currentDetail(built.output, "affected");
       assert.ok(
         affected.workspace!.relatedComponents.some(
           (entry) => entry.path === "button",
         ),
       );
       assert.equal(affected.workspace!.comparisonEligible, true);
-      const home = await detailJson(
-        built.output,
-        "mokly-viewer/entries/home.json",
-      );
+      const home = await currentDetail(built.output, "home");
       assert.ok(
         home.workspace!.inputChanges.some(
           (change) => change.instanceId === "button",

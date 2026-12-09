@@ -26,7 +26,7 @@
   - `plans/follow-ups/screens-api-reparses-index.md`, same code: it counts the page walk of `listScreens`, which option B here changes.
   - `plans/follow-ups/paged-lists-repeat-moved-rows.md`: the same helper. Its D makes `followPages` keep one row for each key, so each read that A here moves onto `followPages` names its row key.
 - **Recommendation:** B. Each caller then gets the cursor and must follow it or state its cap, so no new list read can drop the later pages without a notice. The review of the installation work recommended the envelope as the wider fix.
-- **Action:** ask the user, because both options add a notice where a list in settings or a panel stops at its cap, user-visible behaviour that no requirement covers: the cap rule of `docs/protocol/cloud/viewer-address-state.md:43-45` covers only the switcher.
+- **Action:** decide after merge, because both options add a notice where a list in settings or a panel stops at its cap, behaviour at a boundary that no requirement covers.
 
 The review graded the follow-up Large and recorded `048b6efb` as the earlier example.
 

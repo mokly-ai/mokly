@@ -94,7 +94,6 @@
     B here change the text of that section. Neither item waits for the other.
 - **Recommendation:** A. It names the folder as Storybook's sidebar does, and
   it keeps the first-dot rule of other file names, which the guide states.
-- **Action:** ask the user, because A changes the title rule of
-  `docs/protocol/mokly-storybook.md`, and no recorded user decision covers
-  that change. The decision at lines 173-174 supports A, but the title rule
-  names the slug.
+- **Action:** decide after merge, because A changes the title rule of
+  `docs/protocol/mokly-storybook.md`, and no recorded user decision covers that
+  change.

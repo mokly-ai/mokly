@@ -200,6 +200,11 @@ pub struct DetailFileEntry {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub props: Option<ComponentWireProps>,
+    /// A current component variant's own controls, present only when they differ from the
+    /// head's controls. Every other member uses the head's controls.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub controls: Option<BTreeMap<String, ComponentControl>>,
     /// A page's document key.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

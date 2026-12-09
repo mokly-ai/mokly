@@ -103,5 +103,6 @@
     cites, onto a shared stream helper. Neither item waits for the other.
 - **Recommendation:** A. It names the restores that the code already stops,
   and B can follow when the schedulers check every job.
-- **Action:** ask the user, because the change rewords a requirement in a
-  protocol doc.
+- **Action:** decide after merge, because A rewords a requirement of
+  `docs/protocol/mokly-terminal-errors.md:68-69`, and no recorded decision
+  covers it.

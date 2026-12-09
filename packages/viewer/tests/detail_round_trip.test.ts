@@ -5,6 +5,7 @@ import type {
   CatalogueUsage,
   ComponentInstanceRecord,
   DetailView,
+  EntryDetail,
 } from "@mokly/model";
 
 import { decodeEntryDetail, readEntryDetail } from "../src/index.js";
@@ -31,6 +32,54 @@ test("a family round trip computes each key, order and props key of today's reco
   const file = readEntryDetail(detailFile(family[0]!, family.slice(1)));
 
   assert.deepStrictEqual(decodeEntryDetail(file), family);
+});
+
+test("a component variant holds only its own controls, and its parent the family's schema", () => {
+  const schema = {
+    propSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: { label: { type: "string" } },
+    },
+    controls: { label: { kind: "text", label: "Label" } },
+    controlOrder: ["label"],
+  } satisfies Pick<EntryDetail, "propSchema" | "controls" | "controlOrder">;
+  const views = [view("mobile", { status: "pending" })];
+  const file = readEntryDetail(
+    detailFile({ ...parent(views), ...schema }, [
+      member("components/card/story", views),
+      member("components/card/plain", views),
+    ]),
+  );
+  // The story variant's entry holds its own control, as a story's argTypes give one.
+  const own = { label: { kind: "text", label: "Story label" } } as const;
+  file.entries[1]!.controls = own;
+
+  assert.deepStrictEqual(
+    decodeEntryDetail(file).map(
+      ({ entry, propSchema, controls, controlOrder }) => ({
+        path: entry.path,
+        propSchema,
+        controls,
+        controlOrder,
+      }),
+    ),
+    [
+      { path: "components/card", ...schema },
+      {
+        path: "components/card/story",
+        propSchema: undefined,
+        controls: own,
+        controlOrder: undefined,
+      },
+      {
+        path: "components/card/plain",
+        propSchema: undefined,
+        controls: undefined,
+        controlOrder: undefined,
+      },
+    ],
+  );
 });
 
 function ready(view: DetailView | undefined) {

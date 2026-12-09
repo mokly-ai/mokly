@@ -1,18 +1,18 @@
 # Failed encode and capture spans report ok
 
-- **Severity:** Low. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from finding 203 of round 1 of the review of branch
   `calummoore/smaller-json-milestone-7-family-files-jxf1`, with the
   `output.capture` span that its check found outside the scope.
 - **Location:**
-  - `crates/mokly-static/src/identity.rs:43-52`: the static `detail.build`
+  - `crates/mokly-static/src/detail_files.rs:110-115`: the static `detail.build`
     span, and the handling of its result after the span closes.
   - `crates/mokly-server/src/detail_encoding.rs:25`: the Serve
     `detail.build` span, which has no `err` attribute.
-  - `crates/mokly-static/src/transaction.rs:193-196`: the `output.capture`
+  - `crates/mokly-static/src/transaction.rs:203-206`: the `output.capture`
     span.
-  - `crates/mokly-cli/src/serve_trace.rs:81-83` and `:166-171`, and
+  - `crates/mokly-cli/src/serve_trace.rs:106-108` and `:191-196`, and
     `crates/mokly-cli/src/serve_trace_fields.rs:42`: how the timing reporter
     sets `status`.
   - `docs/protocol/mokly-timings.md:20-21` and `:33-34`: the status rule.
@@ -42,18 +42,19 @@
   - The reporter writes `status: "error"` only when the span records
     `status = "error"`, or when it receives an ERROR event while it is open.
     Otherwise it writes `ok`. A later `status` record replaces an earlier one.
-    See `crates/mokly-cli/src/serve_trace.rs:83` and `:166-171`, and
+    See `crates/mokly-cli/src/serve_trace.rs:108` and `:191-196`, and
     `crates/mokly-cli/src/serve_trace_fields.rs:42`.
-  - 23 stage functions under `crates/` take their status from the `err`
-    attribute. One of them, `render.document` at
-    `crates/mokly-graph/src/session_render.rs:46-51`, puts `err` on its own
+  - On 2026-12-09, 24 stage functions under `crates/` take their status from
+    the `err` attribute. One of them, `render.document` at
+    `crates/mokly-graph/src/session_render.rs:51-56`, puts `err` on its own
     line. A closure span, `info_span!(...).in_scope(...)`, has no such
     attribute.
   - The code already uses three patterns that give a closure span its status:
     - The preset pattern. `review.base-commit` uses it at
       `crates/mokly-compare/src/base_selection.rs:55-59`, and `upload.plan` at
-      `crates/mokly-publish/src/exchange.rs:99-108`. 32 stage sites use it:
-      23 spans made with `info_span!` and 9 instrumented functions. Commit
+      `crates/mokly-publish/src/exchange.rs:99-108`. On 2026-12-09, 34 stage
+      sites use it: 24 spans made with `info_span!` and 10 instrumented
+      functions. Commit
       `d935e6a66` (#199) brought it.
     - An ERROR event inside the span. The background `render.document` span
       sends one when its read fails, at
@@ -61,20 +62,25 @@
       `err` attribute does for a function.
     - A span that opens with `status = "ok"` and records `error` on a
       failure. `render.inputs.seed` uses it at
-      `crates/mokly-graph/src/render_inputs.rs:210-221`, and `watch.action`
+      `crates/mokly-graph/src/render_inputs.rs:218-231`, and `watch.action`
       at `crates/mokly-cli/src/serve_rebuild.rs:133-146`. The instrumented
       function `serve.background` at
-      `crates/mokly-server/src/background.rs:90` also opens with `ok`.
+      `crates/mokly-server/src/background.rs:90` also opens with `ok`. So
+      does the `changes.classify` span of a build without Changes, at
+      `crates/mokly-cli/src/build_prepare.rs:135-136`, whose work cannot
+      fail.
   - The last two patterns fail open: a span that misses its ERROR event or its
     `error` record reports `ok` on a failure. The preset pattern fails
     closed: a span that misses its `ok` record shows `error` on every
     successful run.
-  - In `build` and `publish`, `identity::finalize` runs the shared family
+  - In `build` and `publish`, `Encodings::run` runs the shared family
     encoder inside a `detail.build` closure span, at
-    `crates/mokly-static/src/identity.rs:43-51`. It handles the result after
-    the span closes, at line 52. The encoder returns `EncodeError::TooLarge`
+    `crates/mokly-static/src/detail_files.rs:110-114`. It stores the result
+    after the span closes, at line 115. `identity::finalize` reaches this code
+    through `detail_files::write`, at `crates/mokly-static/src/identity.rs:36`.
+    The encoder returns `EncodeError::TooLarge`
     for a family file above 64 MiB, at
-    `crates/mokly-model/src/detail_encoding.rs:107-109`, and it can return
+    `crates/mokly-model/src/detail_encoding.rs:109-111`, and it can return
     internal errors.
   - Before commit `b513abd6d`, which writes one detail file for each family,
     the static code encoded each detail with `json(detail)`. That call could
@@ -87,8 +93,8 @@
     when the revision range is missing.
   - `install` in `crates/mokly-static/src/transaction.rs` moves the installed
     output to the backup inside `info_span!("output.capture").in_scope(...)`,
-    at lines 193-196. It returns the failure after the span closes. The
-    parent span `output.install` has the `err` attribute, at line 179. So a
+    at lines 203-206. It returns the failure after the span closes. The
+    parent span `output.install` has the `err` attribute, at line 189. So a
     failed capture ends the parent with `error` and the child with `ok`.
     `origin/main` has the same lines.
   - 13 stage sites set no status: both `detail.build` spans,
@@ -99,8 +105,10 @@
     error and report no failure. The background `render.document` span sends
     its ERROR event, and the others return no `Result`.
   - A new stage span made with `info_span!` most likely copies the preset
-    pattern, which 23 such spans use. So the fix of these three spans does
+    pattern, which 24 such spans use. So the fix of these three spans does
     not grow while the item waits.
+  - The work of D grows while the item waits. D edits each `err` function and
+    each site that opens with `ok`, and each new one adds a site to change.
 - **Problem:** A failed family encode in `build` or `publish` ends its
   `detail.build` span with `status: "ok"`. A failed capture rename ends its
   `output.capture` span with `ok`, and a failed Serve encode ends its
@@ -120,25 +128,26 @@
     encoder. Effort: Medium.
   - **C.** Add one shared helper that runs a fallible stage inside its span.
     The helper records the status of the span from the `Result` of the
-    stage. It gives closure spans what the `err` attribute gives the 23
+    stage. It gives closure spans what the `err` attribute gives the 24
     instrumented stage functions. Use it for the static `detail.build` span
     and for `output.capture`. Give the Serve `detail.build` function the
     `err` attribute. Cost: a new public helper and a README line in a crate
     that both callers already use, such as `mokly-catalogue`, which already
-    depends on `tracing` at `crates/mokly-catalogue/Cargo.toml:25`. It adds
+    depends on `tracing` at `crates/mokly-catalogue/Cargo.toml:26`. It adds
     one more pattern beside the three of the Background and the `err`
     attribute. A later closure span must still use the helper, and a span
     that skips it reports `ok` on a failure. Effort: Medium.
   - **D.** Make the timing reporter fail closed. A stage span then ends with
     `error` unless it records `status = "ok"`, and every stage site records
     `ok` when it succeeds. Effort: Large.
-    - The 32 sites of the preset pattern already meet this rule and keep
+    - The 34 sites of the preset pattern already meet this rule and keep
       their code.
-    - D changes the reporter, the 23 `err` sites, the 13 sites with no
+    - D changes the reporter, the 24 `err` sites, the 13 sites with no
       status, and their trace tests. Each `err` function must then record
       `ok` itself at each successful return.
-    - D also changes the 3 sites that open with `status = "ok"`:
-      `render.inputs.seed`, `watch.action` and `serve.background`. An `ok`
+    - D also changes the 4 sites that open with `status = "ok"`:
+      `render.inputs.seed`, `watch.action`, `serve.background` and the
+      `changes.classify` span of a build without Changes. An `ok`
       at the start counts as a success under D too, so each site must record
       `ok` only after its work succeeds.
     - A record placed too early still reports a failure as `ok`. A missed
@@ -146,7 +155,7 @@
   - **E.** Apply the preset pattern to the three spans. The static
     `detail.build` and `output.capture` spans open with `status = "error"`
     and record `ok` after their work succeeds. The Serve `detail.build`
-    function gets the `err` attribute, as the 23 instrumented stage functions
+    function gets the `err` attribute, as the 24 instrumented stage functions
     have. Add a trace test for each span: a failed encode or capture ends it
     with `status: "error"`. The test
     `a_failed_extraction_keeps_the_error_status_and_no_action`, at
@@ -205,6 +214,11 @@
     and [revision-slot-found-by-search.md](./revision-slot-found-by-search.md):
     the same function, `EncodedDetails::encode`. Their fixes change what the
     function returns, not its span. The fixes do not conflict.
+  - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md):
+    the same span. Its option A counts the Serve `detail.build` spans at
+    `crates/mokly-server/src/detail_encoding.rs:25`, whose status the options
+    here change. The counts do not depend on the status. The fixes do not
+    conflict.
   - [size-warning-subject-and-message.md](./size-warning-subject-and-message.md):
     the same code, the `family` call of
     `crates/mokly-model/src/detail_encoding.rs` and its two callers. Its
@@ -215,8 +229,34 @@
   - [ordered-results-helper.md](./ordered-results-helper.md): a weak link, the
     same code. Its option B moves the entry detail job of
     `crates/mokly-static/src/detail_files.rs`, which opens the `detail.build`
-    span at line 106, onto a shared stream helper. Neither item waits for the
+    span at line 110, onto a shared stream helper. Neither item waits for the
     other.
+  - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md):
+    the same code. Its option A moves the warning flag that `Encodings::run`
+    sets inside the `detail.build` span, at
+    `crates/mokly-static/src/detail_files.rs:110-114`, beside the result. The
+    change that lands second keeps the other's span or flag. Neither item
+    waits for the other.
+  - [capture-encode-span-omits-packing.md](./capture-encode-span-omits-packing.md):
+    the same cause. Its span `review.capture-encode` records `ok` before the
+    packing of the view, work that can fail. D here does not fix that span,
+    because an `ok` placed too early still hides a failure. Its option C
+    moves the `ok` after the packing. Neither item waits for the other.
+  - [ordered-stream-jobs-skip-cancel-check.md](./ordered-stream-jobs-skip-cancel-check.md):
+    the same function, `Encodings::run` of
+    `crates/mokly-static/src/detail_files.rs`. Its option C removes the
+    cancel check there, and the options here change the `detail.build` span
+    of the same function. The change that lands second adapts. Neither item
+    waits for the other.
+  - [mokly-production-expect-rule.md](./mokly-production-expect-rule.md): the
+    same code, `crates/mokly-server/src/detail_encoding.rs:47-53`, where a
+    missing revision range returns `EncodeError::Slots`. That failure is one
+    that the Serve `detail.build` span reports as `ok`. Neither item waits for
+    the other.
+  - [stage-entries-before-install.md](./stage-entries-before-install.md): the
+    same function, `install` at `crates/mokly-static/src/transaction.rs:189-252`,
+    which opens the `output.capture` span. The change that lands second
+    adapts. Neither item waits for the other.
 - **Recommendation:** D. Its default makes each stage span that does not
   record `ok` end with `error`, so no new span can bring this defect back. C
   is not the applied option, because a new closure span that skips its

@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 255, with the new problem of its check and the subclass case from the check of finding 251. Review round 2 of the same milestone removed the subclass case, which the branch fixed under finding 558, and moved the step for factory-created classes to `factory-binding-original-identity.md`.
 - **Location:** `packages/mokly/src/sidecar/story-class-renders.ts:16-61`, the `attach` method, which swaps the props only while `render` runs, at lines 44-50. `packages/mokly/src/sidecar/story-body-functions.ts:52-61`, the `instrumentClass` function. `packages/mokly/src/authoring/supplied-slots.ts:30-51`, the `suppliedSlot` function, and `:74-102`, the `slotRegion` function. `crates/mokly-compare/src/instance_policy.rs:88-106`, in the `uses_with_unplaced_slots` method. `docs/protocol/mokly-story-component-uses.md`, sections "Class Renders", "Rendering", and "Content". `docs/guides/authoring/storybook.md`, section "Compare supplied content".
-- **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The choice of the fix depends on the answer to the open item `story-content-identity-keys.md`, so no option is clearly best before that answer.
+- **Reason:** The choice of the fix depends on the answer to the open item `story-content-identity-keys.md`, so no option is clearly best before that answer.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -169,9 +169,8 @@
   hook that two other items also need. If the user chooses option C of
   `story-content-identity-keys.md`, apply D, which that option builds. D best
   protects the codebase.
-- **Action:** ask the user, because the fix depends on the answer to the
-  open item `story-content-identity-keys.md`, so no option is clearly best
-  before that answer.
+- **Action:** decide after merge, because the choice of the fix depends on the
+  answer to `story-content-identity-keys.md`.
 - **Done when:** The uses page states how a class phase and a later callback
   get the slots, and the code and tests agree with it. The status line of
   `docs/protocol/mokly-story-component-uses.md` then no longer names this

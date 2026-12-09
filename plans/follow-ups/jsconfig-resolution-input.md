@@ -230,9 +230,8 @@
   moves only its closures' keys. A rare extends target edit moves every key
   of its side. D keeps the watch gap. The record first recommended A, while
   it graded B Large. C best protects the codebase.
-- **Action:** ask the user, because A, B, C, E, and F change the explicit
-  watch-input and render-key requirement of `docs/protocol/mokly-watch.md`.
-  The general reuse and runtime rules do not authorize overriding that
-  exhaustive list without a recorded choice.
+- **Action:** decide after merge, because B changes the explicit watch-input and
+  render-key requirement of `docs/protocol/mokly-watch.md`, and no recorded
+  choice covers that change.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/esbuild-resolve-fast-path.md?plain=1#L421).

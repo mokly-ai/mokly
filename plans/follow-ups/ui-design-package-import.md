@@ -99,8 +99,7 @@
     repository path. The answer here decides the form of those imports.
 - **Recommendation:** D. It removes the deep paths without losing Changes,
   once its prerequisite lands.
-- **Action:** ask the user, because D changes the repository-path import
-  decision of 2026-10-28 in docs/protocol/mokly-design-components.md. The user
-  also reserved its core prerequisite as a separate plan.
+- **Action:** decide after merge, because D changes the repository-path import
+  decision of 2026-10-28 in `docs/protocol/mokly-design-components.md`.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/ui-package.md?plain=1#L501).

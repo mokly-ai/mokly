@@ -13,12 +13,12 @@
   finding 10 of round 2 of the review of branch
   `calummoore/smaller-json-milestone-7-family-files-jxf1`. That check found
   the copy question open again for family files.
-- **Location:** `crates/mokly-server/src/changes.rs:157` (`project`),
+- **Location:** `crates/mokly-server/src/changes.rs:158` (`project`),
   `crates/mokly-server/src/changes_detail.rs:28` (`apply`),
-  `crates/mokly-server/src/detail_publication.rs:40`
+  `crates/mokly-server/src/detail_publication.rs:41`
   (`RecentDetails::publish`), `crates/mokly-server/src/snapshot.rs:255`
-  (`encode_index`), `crates/mokly-server/src/changes_execution.rs:170`
-  (`ChangesPass::publish`) and line 199 (`install_ready`),
+  (`encode_index`), `crates/mokly-server/src/changes_execution.rs:169`
+  (`ChangesPass::publish`) and line 198 (`install_ready`),
   `crates/mokly-server/src/shared_publication.rs:77` (`SharedPublication::changes`),
   `crates/mokly-model/src/projection.rs:74` (`index`),
   `crates/mokly-compare/src/projection_index.rs:26` (`apply`),
@@ -118,14 +118,14 @@
   - `SharedPublication::changes` takes the build lock and calls
     `changes::project` with the current snapshot. This runs on each Changes
     publication, on the path to the Changes result.
-  - `changes::project`, at `crates/mokly-server/src/changes.rs:157-217`, runs
+  - `changes::project`, at `crates/mokly-server/src/changes.rs:158-211`, runs
     these parts in this order:
     - `projection::index` builds the whole index from the catalogue model and
       the view keys.
     - `projection_index::apply` adds the comparison result. The records and
       the detail ids of removed entries follow.
     - Then `project` builds the next snapshot from clones of the parts of the
-      current one, at lines 200-210.
+      current one, at lines 194-204.
     - `changes_detail::apply` computes the inputs of each detail: the source
       detail, the workspace projection of the entry, and its Changes
       evidence. For each family, it compares the inputs of every member with
@@ -171,7 +171,7 @@
     `calummoore/json-optimisation-plan-4bg8`:
     - Serve builds, encodes and reuses one family file for each family.
       `RecentDetails` keeps four records for each family, by the path of its
-      parent, at `crates/mokly-server/src/detail_publication.rs:17-19`. Each
+      parent, at `crates/mokly-server/src/detail_publication.rs:18-20`. Each
       family file is `entries/{parent path}.json`, at
       `crates/mokly-server/src/detail_family.rs:30-32`.
     - The status lines of `docs/protocol/mokly-shell-delivery.md` and
@@ -201,12 +201,12 @@
         `RecentDetails::publish` then copies nothing more, because each
         rebuilt member has one owner and already holds the new revision.
       - Usage completion and the rebuild copy the unchanged members of each
-        family that they encode. `stamp` at
-        `crates/mokly-server/src/detail_publication.rs:97-107` and the
-        `detailId` writes at
-        `crates/mokly-server/src/detail_encoding.rs:42-46` call
-        `Arc::make_mut` on members that the previous snapshot or the rebuild
-        sources still own.
+        family that they encode. Usage completion is `evidence::complete` at
+        `crates/mokly-server/src/evidence.rs:43`. `stamp` at
+        `crates/mokly-server/src/detail_publication.rs:120-130` and the
+        `detailId` writes at `crates/mokly-server/src/detail_encoding.rs:42-46`
+        call `Arc::make_mut` on members that the previous snapshot or the
+        rebuild sources still own.
       - [serve-copies-unchanged-family-members.md](./serve-copies-unchanged-family-members.md)
         holds this work.
   - The `README.md` of `mokly-server` says that each response inserts the
@@ -461,7 +461,7 @@
     - Memory on mokly-cloud, one cold session of 10 edits for each arm with a
       counting allocator in the core. The counting allocator was a temporary
       wrapper of the mimalloc global allocator of the core, at
-      `crates/mokly-cli/src/main.rs:103`, that reports the live bytes. It is
+      `crates/mokly-cli/src/main.rs:109-110`, that reports the live bytes. It is
       not in the repository: the ready records held 8.9 MiB of
       typed details and 9.6 MiB of encoded bytes, 18.5 MiB, from the first
       ready Changes until the first edit. At the first edit the rebuild
@@ -489,7 +489,7 @@
       rebuild, as H did for each entry. It checks that each member equals the
       same member of the usage record of the family with the workspace unset,
       through `equivalent_with` at
-      `crates/mokly-server/src/detail_publication.rs:123`.
+      `crates/mokly-server/src/detail_publication.rs:144`.
     - If every member passes, the slot keeps only the encoded family file, a
       reference to that usage record, a marker for the unset workspace, and
       the `detailId` of the file. The encoder sets one `detailId` for the
@@ -507,11 +507,13 @@
       [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md)
       shows that the typed copies that the first rebuild frees cause the
       retained RSS, I also removes that part.
-    - Cost: at `cf50a84bd`, `RecentDetails` keeps four slots for each family,
-      by the path of its parent, at
-      `crates/mokly-server/src/detail_publication.rs:17-19`. It has
-      `retain_paths`, `publish` and `record`. Commit `b513abd6d` removed
-      `keep`, which `origin/main` still has. I adds a fifth slot for the
+    - Cost: `RecentDetails` keeps four slots for each family, by the path of
+      its parent, at `crates/mokly-server/src/detail_publication.rs:18-20`.
+      It has `retain_paths`, `publish` and `matching`. On 2026-12-09
+      `matching`, which compares a family with one slot member by member,
+      replaced `record`, which returned the slot. The change of 2026-12-01
+      that writes one detail file for each family removed `keep`, which
+      `origin/main` still has. I adds a fifth slot for the
       ready rebuild record, a lookup like the `find` and `holds` of H, which
       `11f8e4ac4` removed, a new record form and its use in `publish`, and
       tests for a share, a failed check, and the id.
@@ -572,7 +574,7 @@
     that family value, not a list of member details.
   - [serve-size-warning-for-reused-families.md](./serve-size-warning-for-reused-families.md):
     the same code, the reuse branch of `RecentDetails::publish` at
-    `crates/mokly-server/src/detail_publication.rs:63-72` and the family
+    `crates/mokly-server/src/detail_publication.rs:64-73` and the family
     share at `crates/mokly-server/src/changes_detail.rs:50-61`. H and I give
     the first edit after a warm start records to reuse, so each family that
     they reuse also skips the encoder that gives the `detail-size` warning.
@@ -580,7 +582,7 @@
     files, so I then needs no change for it.
   - [revision-slot-found-by-search.md](./revision-slot-found-by-search.md):
     the same code. Its option D changes the index encode at
-    `crates/mokly-server/src/changes.rs:212-215`, inside `changes::project`.
+    `crates/mokly-server/src/changes.rs:206-209`, inside `changes::project`.
     The index encoding is one of the two measured parts of `project` here,
     10.162 ms on 2026-11-21, and option E here aims at it. The change that
     lands second adapts.
@@ -605,6 +607,21 @@
     same code. Its option C and option G here both add sub-stages to the
     allow list in `crates/mokly-cli/src/serve_trace_stages.rs`. One change
     can carry both. Neither item waits for the other.
+  - [pass-holds-head-usage-until-closing.md](./pass-holds-head-usage-until-closing.md):
+    a part of the same cost. Its option D makes `DetailView.usage` an
+    `Arc<CatalogueUsage>`, so each detail copy that this item counts no longer
+    deep-copies usage. Neither item waits for the other.
+  - [failed-stage-spans-report-ok.md](./failed-stage-spans-report-ok.md): the
+    same span. Its options change how the Serve `detail.build` span at
+    `crates/mokly-server/src/detail_encoding.rs:25` reports its status, and A
+    here counts that span. The counts of A do not depend on the status.
+  - [serve-scoped-tracing-context.md](./serve-scoped-tracing-context.md): a
+    weak link, the same function. Its options wrap the thread hop inside
+    `install_ready`, at `crates/mokly-server/src/changes_execution.rs:207-209`.
+    Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    it records text problems of this item that a later branch fixes. Neither
+    item waits for the other.
 - **Recommendation:** A. The figures of this item count one detail for each
   entry, and I waits for an allocator change that
   [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md) has not

@@ -62,5 +62,5 @@
     B here would select them. Neither item waits for the other.
 - **Recommendation:** B. One path rule covers every crate page, and the
   pages pass today.
-- **Action:** ask the user, because B adds files to a check, which is
-  stricter validation.
+- **Action:** decide after merge, because B adds files to the link check, a
+  stricter validation that the always-on rules leave to the user.

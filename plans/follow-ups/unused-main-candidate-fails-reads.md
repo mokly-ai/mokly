@@ -227,7 +227,6 @@
 - **Recommendation:** D. Every read then follows the file that Storybook
   loads, at Small effort, under the rule that Mokly finds `main.*` as
   Storybook does. If the user keeps the input rules, C.
-- **Action:** ask the user, because D narrows the input rules of
+- **Action:** decide after merge, because D narrows the input rules of
   `docs/protocol/mokly-storybook-main.md` and `docs/protocol/mokly-watch.md`,
-  and C adds a rule that no requirement covers. No user decision covers either
-  change.
+  and no recorded user decision covers that change.

@@ -45,5 +45,6 @@
   had, while `docs/protocol/mokly-shell-delivery.md` said the opposite. A
   doc change of 2026-12-01 removed the field from the removed previews page.
 - **Recommendation:** A. The code and the serialization rule already agree.
-- **Action:** ask the user, because the fix changes the words of a protocol
-  requirement, and no recorded decision says which page is right.
+- **Action:** decide after merge, because A changes the words of a requirement
+  of `docs/protocol/mokly-catalogue-changes.md`, and no recorded decision says
+  which page is right.

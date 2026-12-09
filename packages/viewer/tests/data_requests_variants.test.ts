@@ -3,10 +3,7 @@ import { test } from "node:test";
 
 import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
 
-import {
-  entryDetailRequest,
-  type DetailRequest,
-} from "../src/catalogue/detail_fences.js";
+import type { DetailRequest } from "../src/catalogue/detail_fences.js";
 import { loadRefresh } from "../src/shell/data_loading.js";
 import { routeDetailRequests } from "../src/shell/data_requests.js";
 import type { ShellDataSource } from "../src/shell/data_source.js";
@@ -20,19 +17,6 @@ import {
 
 const OTHER = "e".repeat(64);
 const signal = new AbortController().signal;
-
-test("a removed variant without a snapshot keeps its own list detail", () => {
-  assert.deepEqual(
-    entryDetailRequest(
-      {
-        path: "components/action/retired",
-        variantOf: "components/action",
-      },
-      false,
-    ),
-    { path: "components/action/retired" },
-  );
-});
 
 function route(path: string) {
   return routeFromUrl(

@@ -22,7 +22,10 @@ pub(crate) fn json(value: &impl Serialize) -> Vec<u8> {
         .into_bytes()
 }
 
-/// Stamp family detail identities, write their worker-encoded files, then write the index.
+/// Stamp deterministic identities before ownership or publication metadata is added.
+/// The generation's workers encode the family detail files, and this thread writes them
+/// in path order before the index. The index records the content id of each family file
+/// and the deployment id.
 pub(crate) fn finalize(
     index: &mut CatalogueReadModel,
     details: &BTreeMap<String, EntryDetail>,

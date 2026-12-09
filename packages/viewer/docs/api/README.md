@@ -83,7 +83,10 @@ the file's table, or when the records name each other in a cycle. A screen, a
 component parent, and a removed screen or component also hold the prop schema and the controls of their file, and their
 usage lists under the
 [usage list rule](../../../../docs/protocol/mokly-entry-details.md#usage-lists).
-A current component variant uses those of its parent.
+A current component variant holds no prop schema, control order or usage
+lists, and uses those of its parent. It holds its own `controls` only when its
+entry in the file holds them, and then uses them in place of the controls of
+its parent.
 
 `@mokly/viewer/data` exports the path functions and the directory names
 `GENERATED_DIRECTORY` and `VIEWER_DIRECTORY` of the

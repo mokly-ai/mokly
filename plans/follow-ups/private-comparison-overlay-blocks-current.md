@@ -46,4 +46,4 @@
   - `plans/follow-ups/private-comparison-after-read-unchecked.md`: its browser step finds the card that covers the stage after a private comparison fails, which the options here change. Neither item waits for the other.
   - `plans/follow-ups/embedded-entry-links-open-missing-page.md`: a weak link, the same `packages/app/src/viewer/published.web.tsx`, where its option B passes a new host option to `MoklyViewer`.
 - **Recommendation:** C. It shows the current frames after **Current** with app code alone, and it uses only documented slot properties. F removes the failure best.
-- **Action:** ask the user, because C changes the overlay rule of `docs/protocol/cloud/viewer.md:49-60`, and no recorded user decision covers that change.
+- **Action:** decide after merge, because C changes the overlay rule of `docs/protocol/cloud/viewer.md:49-60`, and the user deferred the choice on 2026-11-02.

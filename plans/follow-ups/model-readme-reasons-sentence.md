@@ -5,7 +5,7 @@
 - **Added:** 2026-12-02, from the check of finding 7 of round 1 of the review
   of branch `calummoore/smaller-json-milestone-7-family-files-jxf1`, which
   found it outside the scope.
-- **Location:** `crates/mokly-model/README.md:97-102`.
+- **Location:** `crates/mokly-model/README.md:117-122`.
 - **Reason:** The sentence is on `origin/main`, and the README fix of the
   branch that found it changed only another sentence of the same paragraph.
 
@@ -18,32 +18,32 @@
     detail file. It holds the base path, the title, the saved props and, on a
     component, the supplied slots.
 - **Background:**
-  - `crates/mokly-model/README.md:91-106` says what detail validation checks.
-    It is part of the paragraph at lines 56-106. Its sentences that start
-    "Detail validation checks" are at lines 85 and 91.
-    Lines 97-100 describe the optional `reasons` of each entry, and they link
-    the entry details contract. Lines 100-101 then say that a view's `state`
+  - `crates/mokly-model/README.md:106-126` says what detail validation checks.
+    It is part of the paragraph at lines 62-126. Its sentences that start
+    "Detail validation checks" are at lines 94 and 106.
+    Lines 117-120 describe the optional `reasons` of each entry, and they link
+    the entry details contract. Lines 120-121 then say that a view's `state`
     and `ignoredIds` travel with its `resourceEvidence`. They also say that
     `before` names the base side of a ready current screen or component.
-  - Line 102 follows: "Ready included entries carry it even when their usage
+  - Line 122 follows: "Ready included entries carry it even when their usage
     workspace is unavailable." Its "it" refers to `before`, the field of the
     sentence before it.
   - The contract gives that rule for `reasons`.
-    `docs/protocol/mokly-entry-details.md:77-80` says that ready included
+    `docs/protocol/mokly-entry-details.md:83-86` says that ready included
     current and removed entries carry `reasons`. It also says that reasons
     are independent of the workspace and remain available before usage is
     proven.
   - Only a ready current screen or component that has a base side carries
-    `before`, under `docs/protocol/mokly-entry-details.md:67-70`. So an added
+    `before`, under `docs/protocol/mokly-entry-details.md:73-76`. So an added
     entry, a page or a document carries `reasons` and no `before`.
   - The code agrees with the contract.
-    `crates/mokly-model/src/detail_context.rs:122-129` requires `reasons`
-    exactly on ready included entries. Lines 130-135 require `before` exactly
+    `crates/mokly-model/src/detail_context.rs:143-150` requires `reasons`
+    exactly on ready included entries. Lines 151-156 require `before` exactly
     on ready current screens and components whose change is not `added`.
   - On 2026-12-02 commit `af84622d8` changed the `reasons` sentence of the
     same paragraph, so that it links the entry details contract. It left the
-    sentence of line 102 as it was. `origin/main` has the same sentence, at line 79.
-- **Problem:** The sentence at line 102 gives the workspace rule of `reasons`
+    sentence of line 122 as it was. `origin/main` has the same sentence, at line 85.
+- **Problem:** The sentence at line 122 gives the workspace rule of `reasons`
   as a rule of `before`. As written, it says that every ready included entry
   carries `before`, which is false for added entries, pages and documents.
 - **Impact if no action:** A reader of the crate documentation can expect
@@ -75,10 +75,10 @@
 - **Related:**
   - [record-position-text-rule.md](./record-position-text-rule.md): the same
     paragraph. Its option D rewords the position sentence at
-    `crates/mokly-model/README.md:93-96`, in the paragraph at lines 56-106,
-    whose lines 97-102 this item edits. Make both
+    `crates/mokly-model/README.md:113-116`, in the paragraph at lines 62-126,
+    whose lines 117-122 this item edits. Make both
     edits in one pass when both apply. The options do not conflict.
-  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same file. It splits `crates/mokly-model/README.md` and moves the paragraph at lines 91-106 into a sibling page. The branch that lands second moves the edited sentence or updates the citation. Neither item waits for the other.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same file. It splits `crates/mokly-model/README.md` and moves the paragraph at lines 62-126 into a sibling page. The branch that lands second moves the edited sentence or updates the citation. Neither item waits for the other.
 - **Recommendation:** B. It removes the wrong copy, and the linked contract
   keeps the rule in one place. A later contract change then cannot make the
   README wrong again.

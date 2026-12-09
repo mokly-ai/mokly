@@ -25,7 +25,9 @@ pub(crate) fn file_path(path: &str) -> String {
     viewer(&format!("entries/{path}.json"))
 }
 
-/// Encode each family on the render workers, then write files in family order.
+/// Encode each family file with its content id and write it. The generation's ordered
+/// stream encodes a window of families on its workers while this thread writes them in
+/// path order. Return the content id of each family by its parent path.
 pub(crate) fn write(
     generation: &dyn RenderGeneration,
     index: &CatalogueReadModel,
@@ -84,6 +86,8 @@ struct Family<'a> {
     entries: Vec<&'a EntryDetail>,
 }
 
+/// Worker side: each task encodes one family and owns only its slot.
+/// A task that has not started skips after the command is cancelled.
 struct Encodings<'a> {
     slots: Vec<Slot<'a>>,
     cancellation: &'a dyn Cancellation,
@@ -112,6 +116,7 @@ impl ComparisonTask for Encodings<'_> {
     }
 }
 
+/// One family in path order, before and after its encoding.
 struct Slot<'a> {
     path: String,
     state: Mutex<State<'a>>,
@@ -124,12 +129,21 @@ impl<'a> Slot<'a> {
 }
 
 enum State<'a> {
+    /// The family before its task encodes it.
     Waiting(Family<'a>),
+    /// The encoded file and its size warning flag, or the encoding error, until this
+    /// thread writes them.
     Encoded(std::result::Result<(EncodedDetail, bool), EncodeError>),
+    /// The command was cancelled before this family's task started.
     Cancelled,
+    /// The task took the family, or this thread took the encoding.
     Taken,
 }
 
+/// Calling-thread side: write each encoded family, and its `detail-size` warning, in
+/// path order. A failed write stops the stream, so no later family is written. A failed
+/// encoding stops it too: `identity::encoded_detail` reports a family file above the
+/// size limit as `Error::FamilyTooLarge`.
 struct Writes<'e, 'a, 'w> {
     encodings: &'e Encodings<'a>,
     writer: &'w mut StageWriter,

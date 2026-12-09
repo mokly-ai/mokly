@@ -250,6 +250,11 @@
     of `DetailLoader.request` in `packages/viewer/src/shell/data_detail_loader.ts`,
     whose deployment check option A here changes. The options do not
     conflict. The change that lands second adapts.
+  - [route-delivery-mapped-in-each-consumer.md](./route-delivery-mapped-in-each-consumer.md):
+    the same code. Its option C reports a replaced catalogue as `loading` at
+    `packages/viewer/src/shell/data_requests.ts:115`, the deployment wait
+    that the **Location** here names. The change that lands second adapts.
+    Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     that item holds the user question about the conflicting fixes of
     `static-stage-frame-deployment-mix.md` and

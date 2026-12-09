@@ -17,6 +17,7 @@ import type {
 } from "@mokly/model";
 
 import { heldEntryDetail, type HeldDetails } from "./held_details.js";
+import { memberControls } from "./member_controls.js";
 import type {
   DetailField,
   ShellCatalogueDetails,
@@ -142,15 +143,17 @@ function displayDetails(
   return { ...entry.details, ...field(detail?.details) };
 }
 
+/**
+ * An entry's saved props with the fields that its controls use. `owner` holds
+ * the family's head: the entry itself, or a component variant's parent.
+ */
 function propsFrom(
   detail: HeldDetail,
   owner: HeldDetail,
 ): DetailField<VisualProps> {
   const props = detail?.props;
-  const { propSchema, controls, controlOrder } = owner ?? {};
-  return props && propSchema && controls && controlOrder
-    ? field({ props, propSchema, controls, controlOrder })
-    : OMITTED;
+  const member = memberControls(owner, detail?.controls);
+  return props && member ? field({ props, ...member }) : OMITTED;
 }
 
 function projectVisual<T extends VisualRecord>(
