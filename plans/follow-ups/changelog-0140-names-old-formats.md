@@ -23,4 +23,4 @@
 - **Wider fix:** None. The cause was one commit message, and the format inventory already owns the numbers.
 - **Previous examples:** None found.
 - **Recommendation:** A. The formats are gone, and the right numbers stay in the inventory of the release.
-- **Action:** ask the user, because B edits published release notes.
+- **Action:** decide after merge, because option B edits published release notes, content that the user merged, and no answer of the user covers that edit.
