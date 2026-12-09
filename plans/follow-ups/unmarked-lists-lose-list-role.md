@@ -15,9 +15,10 @@
       `packages/ui/src/comparison-evidence/comparison-evidence.css:24`.
     - `packages/ui/src/usage-list/usage-list.tsx:58`, the usage list, and
       `.mbk-usage-list` at `packages/ui/src/usage-list/usage-list.css:3`.
-    - `packages/ui/src/instance-tree/instance-tree.tsx:62`, the instance tree
-      and each nested list that it draws, and `.mbk-instance-tree` at
-      `packages/ui/src/instance-tree/instance-tree.css:10`.
+    - `packages/ui/src/layers-tree/layers-rows.tsx:64`, the rows of a static
+      depiction of the Layers tree, which the mockups draw, and
+      `.mbk-layers-rows` at `packages/ui/src/layers-tree/layers-tree.css:63`.
+      The interactive tree is a `ul` with `role="tree"`, so it needs no fix.
     - `packages/ui/src/inspect-panel/inspect-head.tsx:205`, the Variants
       list, and `.mbk-inspect-variants` at
       `packages/ui/src/inspect-panel/inspect-panel.css:142`.
@@ -28,15 +29,17 @@
     `EvidenceList`, the list component that the branch added for the three
     evidence lists, and its rule `.mbk-evidence-list` at
     `packages/ui/src/comparison-evidence/comparison-evidence.css:40`.
-  - The tests that pin the markup of three of the five lists:
-    `packages/ui/tests/usage-list.test.tsx:48`,
-    `packages/ui/tests/instance-tree.test.tsx:57`, and
-    `packages/ui/tests/compared-rail.test.tsx:26`.
+  - The tests that pin the markup of two of the five lists:
+    `packages/ui/tests/usage-list.test.tsx:48` and
+    `packages/ui/tests/compared-rail.test.tsx:26`. The test "a static tree
+    draws links and pictures, the current page, the selection, and the hover"
+    of `packages/ui/tests/layers-tree.test.tsx:149` reads the rows of the
+    static Layers list.
   - The tests that pin the markup of `EvidenceList`:
     `tests/helpers/evidence_card_markup.ts:65`, `:84`, and `:90`, and
     `packages/ui/tests/comparison-evidence.test.tsx:109`, `:113`, `:117`,
     `:170`, and `:250`.
-  - `packages/ui/README.md:745`, the file entry of `evidence-list.tsx`, which
+  - `packages/ui/README.md:806`, the file entry of `evidence-list.tsx`, which
     gets the rule that each list without markers uses the component.
 - **Reason:** The wider fix reaches five package components outside the diff
   of the branch that found it, and outside the scope of its task.
@@ -57,7 +60,10 @@
     stylesheets that were examined and excluded, and the selectors of an
     outcome.
   - The other five are the Compared frames list of the evidence, the usage
-    list, the instance tree, the Variants list, and the Compared rail.
+    list, the rows of a static Layers tree, the Variants list, and the
+    Compared rail. Milestone 19 of `plans/element-inspection.md` deleted the
+    instance tree, one of the five lists, on 2026-12-09. It added the Layers
+    tree, whose static rows take its place among the five.
   - WebKit, the engine of Safari, exposes a `ul` or `ol` that has no ARIA role
     and shows no markers as a group. A navigation landmark around the list
     keeps it a list. `role="list"` with at least one item keeps it a list too.
@@ -97,19 +103,20 @@
     - The component always renders `role="list"`, and its one rule removes
       the markers and the indent.
     - Grow `EvidenceList` into this component, or replace it.
-    - Move the five lists of **Location** to it, the nested lists of the
-      instance tree included. The Compared rail needs an `ol`.
+    - Move the five lists of **Location** to it. The Compared rail needs an
+      `ol`.
     - Keep each list's own class for its own layout, and delete the marker
       declarations from its rule.
     - Add a rule to `packages/ui/README.md`: each list without markers uses
-      the component. Update the file entry at line 745.
-    - Update the expected markup of the three tests of the five lists in
+      the component. Update the file entry at line 806.
+    - Update the expected markup of the tests of the five lists in
       **Location**. Update the tests of `EvidenceList` too when its class or
       its name changes.
-    - The Canvas mockups import `comparison-evidence.css`,
-      `instance-tree.css`, and `usage-list.css`, through
-      `examples/basic/design-canvas-changes.css` and
-      `examples/basic/design-canvas-sections.css`. So run the mockup check of
+    - The Canvas mockups import `comparison-evidence.css`, `usage-list.css`,
+      and `layers-tree.css`, through
+      `examples/basic/design-canvas-changes.css`,
+      `examples/basic/design-canvas-sections.css`, and
+      `examples/basic/design-library/inspector/layers-tree.css`. So run the mockup check of
       `AGENTS.md`: `npm run build`, then
       `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
       Then smoke-test the changed pages through `npm run dev`.

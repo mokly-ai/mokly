@@ -37,7 +37,7 @@
     `Saved props changed`.
   - `propText` writes the whole props object of an instance on one line, such
     as `{"label": "View details", "tone": "primary"}`.
-  - `docs/protocol/mokly-component-workspace-design.md:154-156` says that a
+  - `docs/protocol/mokly-component-workspace-design.md:152-154` says that a
     prop row names its instance and shows the Before and Current values, as
     `design/canvas/components/affected/direct` draws them.
   - That mockup draws each instance heading at weight 560, and the Before and

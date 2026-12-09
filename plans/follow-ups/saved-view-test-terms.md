@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: outside the scope of the W2 viewer review.
-- **Location:** `tests/browser/react_comparison_evidence.spec.ts:78`,
+- **Location:** `tests/browser/react_comparison_evidence.spec.ts:79`,
   `tests/browser/comparison_outside_evidence.spec.ts:125`, and
   `tests/browser/comparison_stylesheet_details.spec.ts:148`.
 - **Reason:** A viewer review found the old term in test files that its

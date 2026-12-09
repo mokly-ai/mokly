@@ -1686,9 +1686,9 @@ the five questions that the answers left open with design calls on
   `@mokly/ui`. Reason: the element states made the same call on 2026-12-01.
   - Note of 2026-12-09: Milestone 19 added the tree to
     `@mokly/ui/layers-tree`, and the design part renders the package tree.
-    The mockups' split of Inspect stays their own markup, which
-    `plans/follow-ups/mockups-inspect-split-own-markup.md` moves to the
-    package's `InspectSplit` after the merge.
+    The mockups' split of Inspect stays their own markup.
+    `plans/follow-ups/mockups-inspect-split-own-markup.md` asks after the
+    merge whether the mockups render the package's `InspectSplit`.
 - Under decision 15's C, the tree's head holds the label `Layers`, which
   every option of decision 14 needs, the frame's label, and today's
   Components count line, such as "12 instances · 5 components". The head
@@ -4293,6 +4293,14 @@ orchestrator accepted each one.
     row of room. A row that the reader scrolled away from stays where it is.
     Reason: `design/canvas/layers/sheet` draws the marked row in view after
     the sheet lowers. The viewer's implementor made this call.
+  - In the check round of the viewer's implementor: the marked row keeps its
+    24px of room at each step of a region that shrinks, such as during the
+    sheet's height transition. A marked row that stood in view without its
+    full room, such as at the region's edge after the reader scrolled, also
+    gets its room back when the region shrinks. Reason: one rule for each
+    step of a height transition. Rejected: the room only where the row had it
+    before, which loses it at the first step of a transition and left 17px
+    below the row in the browser.
   - The share is a fraction of the split's height, and the host keeps it.
     The package measures the split and bounds the share: at least the head,
     three 24px rows, the region's 8px end, and the 1px hairline, and at most
@@ -4350,7 +4358,7 @@ orchestrator accepted each one.
     tree in the mockups' own wrapper, which their Canvas sheet caps by their
     own share. Reason: the mockups' Inspect body and its sheet were outside
     the scope of the part. `plans/follow-ups/mockups-inspect-split-own-markup.md`
-    makes them render `InspectSplit` after the merge.
+    asks after the merge whether they render `InspectSplit`.
 - The labels and the nested focus:
   - A label's width is its drawn width, read after each commit. Until a label
     first draws, it takes 14px, the narrowest label, so the guess never

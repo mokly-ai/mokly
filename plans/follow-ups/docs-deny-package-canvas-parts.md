@@ -107,6 +107,9 @@
   `examples/basic/design-library/chrome/catalogue-navigation.css`, with
   imports of the package stylesheets.
 - **Related:**
+  - [mockups-inspect-split-own-markup.md](mockups-inspect-split-own-markup.md):
+    the same class of problem for Inspect's split, which `@mokly/ui/layers-tree`
+    provides as `InspectSplit`. An answer here sets the answer there.
   - [ui-design-package-import.md](ui-design-package-import.md): C adds
     repository-path imports of `@mokly/ui`, a view and a sheet for each
     part. The answer there decides the form of those imports.

@@ -75,7 +75,7 @@
     `packages/viewer/src/shell`: `use_canvas_clicks.ts:68`,
     `element_box_model.ts:40` and `:49`, and `use_selected_element.ts:64`.
     These call `checkedElements` with a usage and a state that they read
-    first: `canvas_hover_targets.ts:148`, `canvas_escape_step.ts:98`,
+    first: `canvas_hover_targets.ts:197`, `canvas_escape_step.ts:98`,
     `layers_model.ts:103`, and `elementDetailsLine` at
     `frame_element_details.ts:83`.
   - The decision names six of these readers: the clicks, the hover, Escape,

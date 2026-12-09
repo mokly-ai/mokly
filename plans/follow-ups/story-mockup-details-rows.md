@@ -116,8 +116,10 @@ Desktop · Dark`.
     the same `StoryHead`. E here also closes that item.
   - [workspace-presentation-rule-not-exported.md](./workspace-presentation-rule-not-exported.md):
     the same class in the cloud mockups.
-  - [selection-taller-than-sheet-strip.md](./selection-taller-than-sheet-strip.md):
-    the same artboards. That item sets what the pan shows when a selection
+  - [The item `selection-taller-than-sheet-strip.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/selection-taller-than-sheet-strip.md):
+    the same artboards. Milestone 19 of the element inspection plan built
+    its answer in the product on 2026-12-09 and deleted the item. That item
+    set what the pan shows when a selection
     is taller than the strip above the phone's compact sheet, as in
     `design/canvas/stories/failed` and `design/canvas/stories/failed/inspect`.
     Cal chose A there on 2026-12-05. The shared pan of Milestone 30 of

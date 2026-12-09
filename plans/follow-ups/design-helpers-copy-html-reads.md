@@ -32,7 +32,7 @@
     `elements`, `tests/helpers/design_link_checks.ts:78-81`, `byClass`, and
     `:102-103`, and `tests/helpers/design_appearance_views.ts:47`.
   - The walks that read ancestors through `withAncestors`:
-    `tests/helpers/design_layers.ts:28-40`, `byClass`, and `:121-128`,
+    `tests/helpers/design_layers.ts:28-40`, `byClass`, and `:126-133`,
     `tests/helpers/design_link_checks.ts:32-40`, and
     `tests/helpers/design_reasons.ts:93-95`, `elements`, which only spreads
     `withAncestors` into an array.
@@ -69,9 +69,9 @@
     of `elements` in `html.ts`.
   - `design_layers_marks.ts` also reads three markup names that
     `design_layers.ts` reads: `data-cv-copy` at `design_layers.ts:22`, the
-    Selection label at `:125`, and `data-cv-state` at `:89`.
+    Selection label at `:130`, and `data-layer-marked` at `:94`.
   - `design_layers.ts:19-25` tells only the cleared copy from the rest.
-    `copyName` in `design_layers_marks.ts:118-124` also names the `selection`
+    `copyName` in `design_layers_marks.ts:128-134` also names the `selection`
     copy.
   - `accessibleName` at `tests/helpers/design_accessibility.ts:51` also
     joins white space, but over the spoken text: it reads `aria-label`
@@ -210,7 +210,7 @@
     first, C here moves its copy too. Neither answer depends on the other.
   - `plans/follow-ups/test-helper-comments-cite-plan-calls.md`: the same
     files. Its option C rewords the comments at
-    `tests/helpers/design_layers.ts:134` and `:206` and at
+    `tests/helpers/design_layers.ts:139` and `:211` and at
     `tests/helpers/design_label_places.ts:27`, `:118`, and `:161`, which cite
     design calls of a plan. C here changes the reads of the same files. The
     changes touch other lines and do not conflict. One branch can do both.

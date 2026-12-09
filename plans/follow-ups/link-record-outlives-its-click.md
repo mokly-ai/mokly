@@ -20,7 +20,7 @@
     back only the selection of its own click: after a click that keeps the
     selection, or that a host pick takes, the earlier click's selection
     stays".
-  - `docs/protocol/mokly-viewer-selection-canvas.md:166-167`, the rule that a
+  - `docs/protocol/mokly-viewer-selection-canvas.md:164-165`, the rule that a
     selection made in Inspect stays while the Browse tab or Changes shows.
   - `docs/protocol/mokly-frame-elements.md:95-98`, section "Element Under The
     Pointer": in mode `highlight` or `pick`, a click outside the highlighted
@@ -116,7 +116,7 @@
     `docs/protocol/mokly-frame-elements.md:95-98`, so only Cal, the
     maintainer who answers the decisions of `plans/element-inspection.md`,
     can answer it. It also needs a probe build, a check of the probe's script
-    budget (`docs/protocol/mokly-frame-probe.md:100-105`), and new contract
+    budget (`docs/protocol/mokly-frame-probe.md:99-108`), and new contract
     fixtures. Effort: Medium.
 - **Left out:**
   - A navigation event that names its click. It changes a frame message, as C

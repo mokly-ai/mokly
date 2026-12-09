@@ -13,7 +13,7 @@
   - **Embedded root:** the Browse shell that a React host renders with the `MoklyViewer` component.
   - **Route announcement:** the live-region text that a screen reader reads after a route change.
 - **Background:**
-  - `docs/protocol/mokly-component-design.md:23-25` gives entry announcements such as `Loaded Default · Action · Mokly`.
+  - `docs/protocol/mokly-component-design.md:21-23` gives entry announcements such as `Loaded Default · Action · Mokly`.
   - Both roots now install routes through one function in `packages/viewer/src/shell/store_routes.ts`. It keeps the text of each root behind its delivery argument.
 - **Problem:**
   - For a missing route, the standalone root announces "Loaded Not found · Mokly", and the embedded root announces "Loaded Mokly".

@@ -6,7 +6,7 @@
 - **Location:** `packages/viewer/src/shell/reason_sentences.ts:23`, which
   `packages/viewer/src/shell/workspace_evidence.tsx:17` imports,
   `packages/viewer/src/shell/entry_wording.ts:1`,
-  `docs/protocol/mokly-component-workspace-design.md:246`, and
+  `docs/protocol/mokly-component-workspace-design.md:244`, and
   `examples/basic/specs/design/parts/reason_sentences.tsx:22`.
 - **Reason:** A viewer review found the wording in a file that its change
   did not touch, and a protocol page states the sentence, so the change
@@ -24,7 +24,7 @@
   examples changed." for every entry kind.
   `entry_wording.ts` holds shared Details copy that differs for screens,
   components, and pages.
-  - `docs/protocol/mokly-component-workspace-design.md:246` states this exact
+  - `docs/protocol/mokly-component-workspace-design.md:244` states this exact
     sentence for the `metadata` reason. The design mockup
     `examples/basic/specs/design/parts/reason_sentences.tsx:22` shows it.
     `tests/helpers/reason_sentences.ts:11` and
@@ -32,7 +32,7 @@
   - On 2026-10-21 the user chose to put the nouns of each entry kind in one
     place, in `entry_wording.ts`. That choice kept the visible copy the same.
     The protocol still uses "saved example" for a variant at
-    `docs/protocol/mokly-component-workspace-design.md:163` and `:171`.
+    `docs/protocol/mokly-component-workspace-design.md:161` and `:171`.
 - **Problem:** A screen or a component with changed metadata shows "Page
   details", and the line calls variants "saved examples". The product calls
   them variants.
@@ -43,11 +43,11 @@
 - **Options:**
   - **A.** Change the fixed line to words that fit every kind, such as
     "Details or variants changed.". It changes the sentence of
-    `mokly-component-workspace-design.md:246` and the design mockup.
+    `mokly-component-workspace-design.md:244` and the design mockup.
     Effort: Small.
   - **B.** Add the metadata line to `EntryWording`, so that each entry kind
     gets its own noun. It changes the sentence of
-    `mokly-component-workspace-design.md:246` and the design mockup.
+    `mokly-component-workspace-design.md:244` and the design mockup.
     Effort: Small.
 - **Left out:** Keeping "saved examples" keeps an old product term.
 - **Wider fix:** B. The shared wording for each entry kind removes fixed
@@ -60,7 +60,7 @@
 - **Recommendation:** B. It reuses the existing noun source and
   fixes both words.
 - **Action:** ask the user, because each option changes the reason sentence that
-  `docs/protocol/mokly-component-workspace-design.md:246` states, and no
+  `docs/protocol/mokly-component-workspace-design.md:244` states, and no
   recorded user decision changes it.
 
 The full historical record is in the [Rust rebuild plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L6728).

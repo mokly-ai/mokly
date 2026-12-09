@@ -266,13 +266,14 @@
   review of pull request #727 on 2026-12-04. The panned artboard of
   `browse/variant.tsx:33` sets its `sheet`. The failed story states set
   theirs at `stories/parts/artboard.tsx:51`, and they pan under Cal's
-  answer A to the item `selection-taller-than-sheet-strip.md`. The wider fix in the
-  Background, which passes the open panel sheet into the canvas, changes how
+  answer A to the item `selection-taller-than-sheet-strip.md`. The wider
+  fix in the Background, which passes the open panel sheet into the canvas, changes how
   the mockups draw the pan of C there. Neither answer depends on the other.
   [the item `selection-taller-than-sheet-strip.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/selection-taller-than-sheet-strip.md):
   the same artboard. Milestone 19 of `plans/element-inspection.md` built its
-  answer in the product on 2026-12-09 and deleted the item. That item set which part of a selection taller than
-  the strip above the compact sheet the pan shows: Cal chose A there on
+  answer in the product on 2026-12-09 and deleted the item. That item set
+  which part of a selection taller than the strip above the compact sheet
+  the pan shows: Cal chose A there on
   2026-12-05, and Milestone 30 of `plans/element-inspection.md` drew
   `design/canvas/stories/failed` under it. That artboard sets `sheet` at
   `stories/parts/artboard.tsx:51`. Neither answer depends on the other.
