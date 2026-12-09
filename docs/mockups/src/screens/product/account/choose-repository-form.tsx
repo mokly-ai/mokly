@@ -9,6 +9,7 @@ import {
   onboarding,
   slugRefusals,
 } from "../../../fixtures/product-states";
+import type { Host } from "../host";
 import { Action, AddressPreview, Pending, StateMessage } from "../page-parts";
 import { TextBar } from "../placeholders";
 import { projectCreated } from "../setup-destinations";
@@ -38,7 +39,8 @@ export type RepositoryActivity =
  * label is known, so it draws itself, disabled. While Create project's write
  * runs, the control carries the wait, the fields and the choice hold what was
  * sent, and the form inserts nothing; while the address suggestion loads, the
- * address line names it.
+ * address line names it. `host` is where the step runs, which only the owner's
+ * Upgrade draws differently.
  */
 export function RepositoryForm({
   state,
@@ -48,6 +50,7 @@ export function RepositoryForm({
   activity,
   waiting,
   choice = freeDefault,
+  host = "browser",
 }: {
   state: ScreenState;
   accounts: Accounts;
@@ -56,6 +59,7 @@ export function RepositoryForm({
   activity?: RepositoryActivity;
   waiting?: ReactNode;
   choice?: VisibilitySetting;
+  host?: Host;
 }) {
   if (state === "error")
     return (
@@ -151,6 +155,7 @@ export function RepositoryForm({
         setting={choice}
         form="repository"
         disabled={waits || creating}
+        host={host}
       />
       <div className="fo-account-actions">
         {slugRefused ? (

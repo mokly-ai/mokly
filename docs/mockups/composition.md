@@ -80,8 +80,10 @@ suspension while its link is read or after that read failed, in the
 `product/account/install-app` folder, the repository step's open select, its
 one-account select, its write, its Private choice on the free plan for an
 owner, with the write of the owner's Upgrade, its refusal, a member's choice
-and the choice on Team as its variants, and its CLI form with its wait for the
-workspace and its own Private choice with the same variants, the Checkout
+and the choice on Team as its variants, and Upgrade refused for a deployment
+with no billing and the choice in the desktop app's window as screens beside
+it, and its CLI form with its wait for the workspace and its own Private choice
+with the same variants, the Checkout
 landing over the repository step and over the CLI form, where the Billing pane
 confirms the plan, the Billing pane that a branch's Team card opens over the
 viewer, with

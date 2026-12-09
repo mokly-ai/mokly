@@ -726,8 +726,11 @@ Depends on: none
 - [x] Draw **Upgrade** in place of **Open billing** on the Private-on-Free
       drawings of both setup forms, with its working and refused states, and
       link it to the drawing of the Checkout landing over that form.
-- [ ] Draw the "Billing opens soon." notice after an `operation-unavailable`
-      refusal, and the desktop window drawing of the repository step.
+- [x] Draw the "Billing opens soon." notice after an `operation-unavailable`
+      refusal, and the desktop window drawing of the repository step. Only
+      the repository step draws the notice, because both forms draw it
+      through the same `VisibilityChoice`, and a separate CLI screen broke the
+      catalogue's folder rule.
 - [ ] Draw the wide landing that decision 6 chooses.
 - [ ] Draw the other buttons that decision 5 changes.
 - [ ] Run the mockup check. Update this plan for each problem that the

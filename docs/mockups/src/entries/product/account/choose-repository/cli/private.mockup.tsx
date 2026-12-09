@@ -6,7 +6,7 @@ import {
   CliFormPrivateRefusedScreen,
   CliFormPrivateScreen,
   CliFormTeamScreen,
-} from "../../../../../screens/product/account/cli-form-screen";
+} from "../../../../../screens/product/account/cli-form-private";
 
 /** The named screen component that each state draws. */
 const screens = {

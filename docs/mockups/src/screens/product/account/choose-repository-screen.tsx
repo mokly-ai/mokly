@@ -4,13 +4,13 @@ import type { Viewport } from "@mokly/mokly";
 
 import type { ScreenState } from "../../../fixtures/product-states";
 import { stateScreenPath } from "../../../fixtures/product-states";
+import type { Host } from "../host";
 
 import { AccountShell } from "./account-shell";
 import { RepositoryForm } from "./choose-repository-form";
 import type { RepositoryActivity } from "./choose-repository-form";
 import { PublishWithCli } from "./cli-link";
 import type { Accounts } from "./repository-field";
-import { ownerChosePrivate, planDefault } from "./visibility-choice";
 import type { VisibilitySetting } from "./visibility-choice";
 
 /**
@@ -20,9 +20,10 @@ import type { VisibilitySetting } from "./visibility-choice";
  * While the step reads, where the line to the CLI form leads is not known yet,
  * so the line draws its words as text. Beneath the settings dialog of the
  * Checkout landing that its Upgrade returns to, the step keeps the answers
- * the reader gave.
+ * the reader gave. `choose-repository-private.tsx` draws the step with
+ * Private chosen.
  */
-function ChooseRepositoryPage({
+export function ChooseRepositoryPage({
   state,
   accounts = "several",
   open,
@@ -31,6 +32,7 @@ function ChooseRepositoryPage({
   choice,
   beneath,
   screen,
+  host,
 }: {
   state: ScreenState;
   accounts?: Accounts;
@@ -40,6 +42,8 @@ function ChooseRepositoryPage({
   choice?: VisibilitySetting;
   beneath?: boolean;
   screen?: string;
+  /** Where the step runs: a browser tab or the desktop app's window. */
+  host?: Host;
 }) {
   const frame = {
     id: screen ?? stateScreenPath("product/account/choose-repository", state),
@@ -57,6 +61,7 @@ function ChooseRepositoryPage({
       activity={activity}
       waiting={waiting}
       choice={choice}
+      host={host}
     />
   );
   return state === "loading" ? (
@@ -162,84 +167,5 @@ export function ChooseRepositoryOneAccountScreen(_props: {
       accounts="one"
       screen="product/account/choose-repository/one-account"
     />
-  );
-}
-
-/**
- * An owner chose Private on the free plan: the plan consequence offers
- * Upgrade, and Create project waits disabled until the plan is Team.
- */
-export function ChooseRepositoryPrivateScreen(_props: { viewport: Viewport }) {
-  return (
-    <ChooseRepositoryPage
-      state="default"
-      choice={ownerChosePrivate}
-      screen="product/account/choose-repository/private"
-    />
-  );
-}
-
-/** Upgrade's write: the step as the owner left it, with Upgrade busy. */
-export function ChooseRepositoryPrivateOpeningScreen(_props: {
-  viewport: Viewport;
-}) {
-  return (
-    <ChooseRepositoryPage
-      state="default"
-      choice={{ ...ownerChosePrivate, upgrade: "opening" }}
-      screen="product/account/choose-repository/private/opening"
-    />
-  );
-}
-
-/** Upgrade's write refused while Mokly was busy, with the way back. */
-export function ChooseRepositoryPrivateRefusedScreen(_props: {
-  viewport: Viewport;
-}) {
-  return (
-    <ChooseRepositoryPage
-      state="default"
-      choice={{ ...ownerChosePrivate, upgrade: "refused" }}
-      screen="product/account/choose-repository/private/refused"
-    />
-  );
-}
-
-/**
- * A member chose Private on the free plan: only an owner starts Checkout, so
- * the consequence says to ask one, and Create project waits disabled.
- */
-export function ChooseRepositoryPrivateMemberScreen(_props: {
-  viewport: Viewport;
-}) {
-  return (
-    <ChooseRepositoryPage
-      state="default"
-      choice={{ ...ownerChosePrivate, role: "member" }}
-      screen="product/account/choose-repository/private/member"
-    />
-  );
-}
-
-/** A workspace on Team: the choice starts at Private and needs no plan line. */
-export function ChooseRepositoryTeamScreen(_props: { viewport: Viewport }) {
-  return (
-    <ChooseRepositoryPage
-      state="default"
-      choice={{ visibility: planDefault("team"), plan: "team", role: "owner" }}
-      screen="product/account/choose-repository/private/team"
-    />
-  );
-}
-
-/**
- * The step beneath the settings dialog of the Checkout landing that the
- * owner's Upgrade returns to: the page the reader left, Private chosen and
- * still on the free plan while the pane confirms the plan, which Close
- * returns to.
- */
-export function RepositoryStepBeneath() {
-  return (
-    <ChooseRepositoryPage state="default" choice={ownerChosePrivate} beneath />
   );
 }

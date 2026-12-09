@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { billing } from "../../../fixtures/product-states";
 import { site } from "../../../fixtures/site";
 import type { Host } from "../host";
+import { stripeGlyph } from "../host";
 import {
   Action,
   ExternalLink,
@@ -22,15 +23,6 @@ export type Role = "owner" | "admin";
 /** Whether this reader may leave for Stripe's billing surfaces. */
 export function canManageBilling(role: Role): boolean {
   return role === "owner";
-}
-
-/**
- * The glyph of an action that opens Stripe's own pages: none in a browser tab,
- * which leaves for them, and the external glyph in the desktop app's window,
- * which opens them in the browser.
- */
-function stripeGlyph(host: Host): "external" | undefined {
-  return host === "window" ? "external" : undefined;
 }
 
 const planFact = {

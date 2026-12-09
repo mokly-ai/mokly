@@ -78,6 +78,11 @@ export const sentences: Partial<
     "No projects yet",
     "Ask an owner or admin to create the first project.",
   ],
+  // Upgrade refused for a deployment with no billing: the notice in place of
+  // a refusal's cause is the page's subject, and no label carries it.
+  "product/account/choose-repository/private/opens-soon": [
+    "Billing opens soon.",
+  ],
   "product/account/choose-repository/open": ["Publish with the CLI instead"],
   "product/account/choose-repository/one-account": [
     "Publish with the CLI instead",

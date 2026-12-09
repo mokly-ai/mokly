@@ -1,16 +1,18 @@
 /**
  * The owner's Upgrade on the two setup forms, with Private chosen on the free
  * plan: its write, which leaves for Stripe's Checkout and holds only its
- * control busy, its refusal, which offers the same start again, and the
- * Checkout landing that it leads to, where Billing confirms the plan over the
- * form that offered it, or in the form's place, and whose ways out return to
- * that form.
+ * control busy, its refusal, which offers the same start again, the notice
+ * for a deployment with no billing, the step in the desktop app's window, and
+ * the Checkout landing that it leads to, where Billing confirms the plan over
+ * the form that offered it, or in the form's place, and whose ways out return
+ * to that form.
  */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { parse } from "parse5";
+import type { DefaultTreeAdapterMap } from "parse5";
 
 import {
   billing,
@@ -23,10 +25,12 @@ import type { Viewport } from "./catalogue-paths";
 import {
   attribute,
   byClass,
+  childElements,
   elements,
   label,
 } from "./design-site-test-helpers";
 import {
+  actions,
   busyActions,
   destination,
   drawnPage,
@@ -34,6 +38,7 @@ import {
   only,
   pendingLabels,
 } from "./drawn-page";
+import type { DrawnPage } from "./drawn-page";
 import {
   choice,
   createProject,
@@ -41,7 +46,27 @@ import {
   upgradeLandings,
 } from "./visibility-reads";
 
+type Element = DefaultTreeAdapterMap["element"];
+
 const viewports: readonly Viewport[] = ["desktop", "mobile"];
+
+/** The element right after one element, among its parent's elements. */
+function nextElement(node: Element): Element | undefined {
+  const parent = node.parentNode;
+  if (!parent || !("tagName" in parent)) return undefined;
+  const siblings = childElements(parent);
+  return siblings[siblings.indexOf(node) + 1];
+}
+
+/** Every link on the page, as its text and where it leads. */
+function pageLinks(page: DrawnPage): [string, string][] {
+  return elements(page.main, (element) => element.tagName === "a").map(
+    (link) => [
+      label(link),
+      attribute(link, "data-mokly-link") ?? attribute(link, "href") ?? "",
+    ],
+  );
+}
 
 test("Upgrade's write and its refusal keep the form, the choice and the plan's gate", () => {
   for (const viewport of viewports)
@@ -101,6 +126,78 @@ test("Upgrade's write and its refusal keep the form, the choice and the plan's g
       );
       assert.ok(label(fragment).includes(failureReference), there);
     }
+});
+
+test("Upgrade refused for a deployment with no billing says so in a notice, with no retry", () => {
+  // Both forms draw the choice through one part, so the step draws it once.
+  const id = upgradeLandings[0].form + "/opens-soon";
+  for (const viewport of viewports) {
+    const where = id + " " + viewport;
+    const page = drawnPage(id, viewport);
+    // The step stays as the owner left it, and the plan still keeps Create
+    // project disabled.
+    assert.deepEqual(
+      choice(page, where),
+      {
+        name: "Visibility",
+        options: privateChosen,
+        disabled: false,
+        line: visibilityLines.private,
+      },
+      where,
+    );
+    assert.ok(page.html.includes(billing.copy.privateVisibility), where);
+    assert.deepEqual(
+      createProject(page, where),
+      { disabled: true, links: 0 },
+      where,
+    );
+    // Nothing failed and no retry helps, so the notice stands where a cause
+    // would, directly before Upgrade, which keeps its label and leads nowhere.
+    // Nothing is drawn as a refusal: no fragment, no way back, no reference.
+    const notice = only(page.main, "fo-notice");
+    assert.deepEqual(
+      [attribute(notice, "role"), label(notice)],
+      ["status", billing.copy.opensSoon],
+      where,
+    );
+    const after = nextElement(notice);
+    assert.ok(after, where);
+    assert.deepEqual(
+      [label(after), attribute(after, "data-testid")],
+      ["Upgrade", "firna-button-secondary"],
+      where,
+    );
+    assert.deepEqual(links(page, "Upgrade"), [], where);
+    assert.deepEqual(byClass(page.main, "fo-write-failure"), [], where);
+    assert.deepEqual(links(page, "Try again"), [], where);
+    assert.ok(!page.html.includes(failureReference), where);
+  }
+});
+
+test("in the desktop app's window the step's Upgrade opens Checkout in the browser, so it leads to no drawing", () => {
+  const id = "product/account/choose-repository/private/desktop";
+  for (const viewport of viewports) {
+    const where = id + " " + viewport;
+    const window = drawnPage(id, viewport);
+    const browser = drawnPage(upgradeLandings[0].form, viewport);
+    // The same step as a browser tab draws it, with the plan still waiting.
+    assert.deepEqual(choice(window, where), choice(browser, where), where);
+    assert.ok(window.html.includes(billing.copy.privateVisibility), where);
+    assert.deepEqual(
+      createProject(window, where),
+      { disabled: true, links: 0 },
+      where,
+    );
+    // Upgrade keeps its label and its place. Only its way on changes: the
+    // window opens Checkout in the browser and stays on the step.
+    assert.deepEqual(actions(window), actions(browser), where);
+    assert.deepEqual(
+      pageLinks(window),
+      pageLinks(browser).filter(([name]) => name !== "Upgrade"),
+      where,
+    );
+  }
 });
 
 test("Upgrade lands on Billing confirming the plan over the form that offered it, or in its place, and its ways out return to that form", () => {

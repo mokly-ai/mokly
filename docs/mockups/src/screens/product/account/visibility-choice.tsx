@@ -7,6 +7,8 @@ import {
   failureReference,
   visibilityLines,
 } from "../../../fixtures/product-states";
+import type { Host } from "../host";
+import { stripeGlyph } from "../host";
 import { Action } from "../page-parts";
 import { setupBilling } from "../setup-destinations";
 import type { SetupForm } from "../setup-destinations";
@@ -19,10 +21,11 @@ export type SetupRole = "owner" | "member";
 
 /**
  * What the owner's Upgrade shows after a press: its write while it opens
- * Stripe's Checkout, or the refusal that Mokly answered the write with. An
- * Upgrade that nobody pressed is at rest.
+ * Stripe's Checkout, the refusal that Mokly answered while it was busy, or,
+ * where the deployment has no billing to start Checkout with, the notice that
+ * billing opens soon. An Upgrade that nobody pressed is at rest.
  */
-export type UpgradePress = "opening" | "refused";
+export type UpgradePress = "opening" | "refused" | "opens-soon";
 
 /** The visibilities, in the order the choice offers them. */
 const options = [
@@ -70,13 +73,29 @@ export function planGates(plan: Plan, visibility: Visibility): boolean {
  * the Billing pane's Upgrade to Team does, and the tab leaves for Stripe. The
  * catalogue cannot draw Stripe, so Upgrade leads to what the owner sees next:
  * the Checkout landing over the same form, where Billing confirms the plan.
+ * In the desktop app's window, Upgrade carries the external glyph and leads to
+ * no drawing, because Checkout opens in the browser and the window stays on
+ * the form.
+ *
  * While its write runs, the control keeps its place and reads Opening… with
  * the busy spinner until the page leaves, and screen readers hear Opening
  * checkout. A start that Mokly refused while it was busy says so above the
  * control, which reads the way back and leads where Upgrade leads, because
- * the same request can succeed, and the reference stays beneath it.
+ * the same request can succeed, and the reference stays beneath it. Where the
+ * deployment has no billing, nothing failed and no retry helps: the notice
+ * that billing opens soon stands where the cause would, with no reference,
+ * and Upgrade keeps its label and leads nowhere, because a drawing never
+ * offers what its own copy refuses.
  */
-function Upgrade({ form, press }: { form: SetupForm; press?: UpgradePress }) {
+function Upgrade({
+  form,
+  press,
+  host,
+}: {
+  form: SetupForm;
+  press: UpgradePress | undefined;
+  host: Host;
+}) {
   if (press === "opening")
     return (
       <Action
@@ -86,24 +105,35 @@ function Upgrade({ form, press }: { form: SetupForm; press?: UpgradePress }) {
         busy="Opening checkout"
       />
     );
+  const leads = host === "browser" && press !== "opens-soon";
   const control = (
     <Action
       label={press === "refused" ? "Try again" : "Upgrade"}
       instance="setup-upgrade"
-      to={setupBilling(form)}
+      to={leads ? setupBilling(form) : undefined}
+      icon={stripeGlyph(host)}
       size="sm"
     />
   );
-  return press === "refused" ? (
-    <WriteFailure
-      moklyInstance="setup-upgrade-failure"
-      cause={causes.busy}
-      reference={failureReference}
-      control={control}
-    />
-  ) : (
-    control
-  );
+  if (press === "refused")
+    return (
+      <WriteFailure
+        moklyInstance="setup-upgrade-failure"
+        cause={causes.busy}
+        reference={failureReference}
+        control={control}
+      />
+    );
+  if (press === "opens-soon")
+    return (
+      <>
+        <p className="fo-notice" role="status">
+          {billing.copy.opensSoon}
+        </p>
+        {control}
+      </>
+    );
+  return control;
 }
 
 /**
@@ -122,11 +152,14 @@ export function VisibilityChoice({
   setting,
   form,
   disabled = false,
+  host = "browser",
 }: {
   setting: VisibilitySetting;
   /** The setup form that draws the choice, which Checkout returns to. */
   form: SetupForm;
   disabled?: boolean;
+  /** Where the form runs: a browser tab or the desktop app's window. */
+  host?: Host;
 }) {
   const { visibility, plan, role, upgrade } = setting;
   return (
@@ -144,7 +177,7 @@ export function VisibilityChoice({
         <div className="review-inline">
           <p className="fo-copy">{billing.copy.privateVisibility}</p>
           {role === "owner" ? (
-            <Upgrade form={form} press={upgrade} />
+            <Upgrade form={form} press={upgrade} host={host} />
           ) : (
             <p className="fo-copy">{billing.copy.askOwner}</p>
           )}

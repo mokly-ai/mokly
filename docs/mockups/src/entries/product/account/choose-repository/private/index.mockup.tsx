@@ -6,7 +6,7 @@ import {
   ChooseRepositoryPrivateRefusedScreen,
   ChooseRepositoryPrivateScreen,
   ChooseRepositoryTeamScreen,
-} from "../../../../screens/product/account/choose-repository-screen";
+} from "../../../../../screens/product/account/choose-repository-private";
 
 /** The named screen component that each state draws. */
 const screens = {

@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import type { Viewport } from "@mokly/mokly";
 
 import { billing } from "../../../fixtures/product-states";
-import { RepositoryStepBeneath } from "../account/choose-repository-screen";
-import { CliFormBeneath } from "../account/cli-form-screen";
+import { RepositoryStepBeneath } from "../account/choose-repository-private";
+import { CliFormBeneath } from "../account/cli-form-private";
 import {
   setupBilling,
   setupBillingBack,

@@ -20,13 +20,7 @@ import type { Installation } from "../setup-destinations";
 
 import { AccountShell } from "./account-shell";
 import type { SetupStep } from "./setup-progress";
-import {
-  freeDefault,
-  ownerChosePrivate,
-  planDefault,
-  planGates,
-  VisibilityChoice,
-} from "./visibility-choice";
+import { freeDefault, planGates, VisibilityChoice } from "./visibility-choice";
 import type { VisibilitySetting } from "./visibility-choice";
 
 /**
@@ -55,9 +49,10 @@ import type { VisibilitySetting } from "./visibility-choice";
  * control and the same plan consequence: Private chosen on the free plan keeps
  * Create project disabled until the plan is Team. Beneath the settings dialog
  * of the Checkout landing that its Upgrade returns to, the form keeps the
- * answers the reader gave.
+ * answers the reader gave. `cli-form-private.tsx` draws the form with Private
+ * chosen.
  */
-function CliFormPage({
+export function CliFormPage({
   state,
   installation,
   choice = freeDefault,
@@ -201,90 +196,4 @@ export function CliFormErrorScreen(_props: { viewport: Viewport }) {
  */
 export function CliFormWorkspaceLoadingScreen(_props: { viewport: Viewport }) {
   return <CliFormPage state="workspace-loading" installation="connected" />;
-}
-
-/**
- * An owner chose Private on the free plan: the plan consequence offers
- * Upgrade, and Create project waits disabled until the plan is Team.
- */
-export function CliFormPrivateScreen(_props: { viewport: Viewport }) {
-  return (
-    <CliFormPage
-      state="default"
-      installation="connected"
-      choice={ownerChosePrivate}
-      screen="product/account/choose-repository/cli/private"
-    />
-  );
-}
-
-/** Upgrade's write: the form as the owner left it, with Upgrade busy. */
-export function CliFormPrivateOpeningScreen(_props: { viewport: Viewport }) {
-  return (
-    <CliFormPage
-      state="default"
-      installation="connected"
-      choice={{ ...ownerChosePrivate, upgrade: "opening" }}
-      screen="product/account/choose-repository/cli/private/opening"
-    />
-  );
-}
-
-/** Upgrade's write refused while Mokly was busy, with the way back. */
-export function CliFormPrivateRefusedScreen(_props: { viewport: Viewport }) {
-  return (
-    <CliFormPage
-      state="default"
-      installation="connected"
-      choice={{ ...ownerChosePrivate, upgrade: "refused" }}
-      screen="product/account/choose-repository/cli/private/refused"
-    />
-  );
-}
-
-/**
- * A member chose Private on the free plan: only an owner starts Checkout, so
- * the consequence says to ask one, and Create project waits disabled.
- */
-export function CliFormPrivateMemberScreen(_props: { viewport: Viewport }) {
-  return (
-    <CliFormPage
-      state="default"
-      installation="connected"
-      choice={{ ...ownerChosePrivate, role: "member" }}
-      screen="product/account/choose-repository/cli/private/member"
-    />
-  );
-}
-
-/**
- * A workspace on Team: the choice starts at Private and needs no plan line,
- * and Create project leads to the private project, which cannot build.
- */
-export function CliFormTeamScreen(_props: { viewport: Viewport }) {
-  return (
-    <CliFormPage
-      state="default"
-      installation="connected"
-      choice={{ visibility: planDefault("team"), plan: "team", role: "owner" }}
-      screen="product/account/choose-repository/cli/private/team"
-    />
-  );
-}
-
-/**
- * The form beneath the settings dialog of the Checkout landing that the
- * owner's Upgrade returns to: the page the reader left, Private chosen and
- * still on the free plan while the pane confirms the plan, which Close
- * returns to.
- */
-export function CliFormBeneath() {
-  return (
-    <CliFormPage
-      state="default"
-      installation="connected"
-      choice={ownerChosePrivate}
-      beneath
-    />
-  );
 }

@@ -64,6 +64,12 @@ export const repositoryStepOwners = {
     upgradeOwner("repository"),
   "product/account/choose-repository/private/refused":
     upgradeOwner("repository"),
+  // The notice after a refusal for a deployment with no billing, and the
+  // step in the desktop app's window, where Upgrade opens the browser.
+  "product/account/choose-repository/private/opens-soon":
+    upgradeOwner("repository"),
+  "product/account/choose-repository/private/desktop":
+    upgradeOwner("repository"),
   "product/account/choose-repository/private/member": {
     region: "panelled",
     files: [

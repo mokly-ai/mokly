@@ -44,6 +44,23 @@ const everyView = [
   "mobile light: external",
 ];
 
+/**
+ * The Checkout landings over a setup form, which draw the form, with its
+ * Upgrade, beneath the wide settings dialog only: on a phone, the landing's
+ * route takes the form's place.
+ */
+const formBeneathWideDialog = new Set([
+  "product/settings/billing/repository-step",
+  "product/settings/billing/cli-form",
+]);
+
+/** The views in which one page draws its actions. */
+function viewsOf(page: string): string[] {
+  return formBeneathWideDialog.has(page)
+    ? everyView.filter((view) => view.startsWith("desktop "))
+    : everyView;
+}
+
 /** One string prop of a drawn instance, or nothing when it is absent. */
 function stringProp(
   instance: ComponentInstanceRecord,
@@ -90,6 +107,7 @@ test("in the desktop app's window each GitHub and Stripe action trades its own g
     ["Install on GitHub", "product/account/install-app/desktop", "github"],
     ["Upgrade to Team", "product/settings/billing/desktop", "none"],
     ["Manage billing", "product/settings/billing/desktop/team", "none"],
+    ["Upgrade", "product/account/choose-repository/private/desktop", "none"],
   ] as const) {
     const drawn = drawnGlyphs(label);
     assert.deepEqual(drawn[inWindow], everyView, label);
@@ -98,7 +116,7 @@ test("in the desktop app's window each GitHub and Stripe action trades its own g
     for (const [page, views] of browser)
       assert.deepEqual(
         views,
-        everyView.map((view) => view.replace("external", own)),
+        viewsOf(page).map((view) => view.replace("external", own)),
         label + " on " + page,
       );
   }
