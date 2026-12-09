@@ -4,10 +4,10 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-04, from the finding check of finding 5 in the round 1 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`.
 - **Location:**
-  - `packages/viewer/src/shell/frame_instances.ts` lines 14 to 26, `matchesFrameInstance`.
-  - `packages/viewer/src/shell/stage_frame.tsx` lines 88 to 99, the identity of a frame session, which `packages/viewer/src/shell/canvas_use_case_frame.tsx` lines 51 to 76 fill for a step. Its type is `ShellFrameIdentity` in `packages/viewer/src/shell/frame_registry.tsx` lines 23 to 29.
-  - `packages/viewer/src/host/types.ts` lines 26 to 33, the public `InstanceRef`.
-  - `docs/protocol/mokly-viewer-markers.md` lines 46 to 50, the marker match, and `docs/protocol/mokly-instances.md` lines 39 to 45, the fields of an `InstanceRef`.
+  - `packages/viewer/src/shell/frame_instances.ts` lines 25 to 45, `matchesFrameInstance`.
+  - `packages/viewer/src/shell/stage_frame.tsx` lines 88 to 99, the identity of a frame session, which `packages/viewer/src/shell/canvas_use_case_frame.tsx` lines 56 to 81 fill for a step. Its type is `ShellFrameIdentity` in `packages/viewer/src/shell/frame_registry.tsx` lines 39 to 45.
+  - `packages/viewer/src/host/types.ts` lines 26 to 41, the public `InstanceRef`.
+  - `docs/protocol/mokly-viewer-markers.md` lines 49 to 53, the marker match, and `docs/protocol/mokly-instances.md` lines 39 to 45, the fields of an `InstanceRef`.
 - **Reason:** The code is on `origin/main`, and the form of the fix waits for the answer to `plans/follow-ups/use-case-steps-share-cursor-identity.md`.
 - **Category:** Docs or spec.
 
@@ -17,9 +17,9 @@
   - **Marker:** a host's mark on one instance, which the viewer draws from the `markers` prop. `highlightInstances` takes the same references.
 - **Background:**
   - `docs/protocol/mokly-instances.md` lines 39 to 45 say that keys are unique within a view, not across a catalogue, so an `InstanceRef` stores the owning entry path. For a step, it adds the optional `stepIndex`.
-  - `docs/protocol/mokly-viewer-markers.md` lines 46 to 48 say that each marker matches its complete reference against the mounted view: "entry, flow step when present, viewport, effective scheme and instance key".
-  - For a use-case step, the frame session takes the screen as its entry and the step's index (`stage_frame.tsx` lines 88 to 99, through `canvas_use_case_frame.tsx` lines 51 to 76). `matchesFrameInstance` compares those values with the reference (`frame_instances.ts` lines 15 to 26).
-  - The markers (`packages/viewer/src/shell/frame_markers.ts` lines 89 and 102) and the highlights (`packages/viewer/src/viewer/inspection_layer.tsx` line 183 and `packages/viewer/src/viewer/host_bridge_evidence.ts` line 122) use that match.
+  - `docs/protocol/mokly-viewer-markers.md` lines 49 to 51 say that each marker matches its complete reference against the mounted view: "entry, flow step when present, viewport, effective scheme and instance key".
+  - For a use-case step, the frame session takes the screen as its entry and the step's index (`stage_frame.tsx` lines 88 to 99, through `canvas_use_case_frame.tsx` lines 56 to 81). `matchesFrameInstance` compares those values with the reference (`frame_instances.ts` lines 26 to 45).
+  - The markers (`packages/viewer/src/shell/frame_markers.ts` lines 94 and 116) and the highlights (`packages/viewer/src/viewer/inspection_layer.tsx` line 211 and `packages/viewer/src/viewer/host_bridge_evidence.ts` line 184) use that match.
   - A use case can reuse a screen that another use case also shows.
   - No host in this repository passes markers or highlights yet. The draft comments contract anchors element comments to `InstanceRef.screenPath` and keeps each thread's original anchor (`docs/protocol/cloud/screen-comments.md` lines 24 to 30). Its routes answer 503 today.
 - **Problem:** A marker or a highlight for a step of one use case also matches the same step of another use case that shows the same screen, because the reference names no use case.
@@ -28,7 +28,7 @@
 - **Root question:** How does a host name one step of one use case?
 - **Options:**
   - **A.** Keep the shared match, and state it in the markers contract: a step reference names that step of every use case that shows the screen at that index. Effort: Small.
-  - **B.** Add the owning use case to the `InstanceRef` of a step, beside `stepIndex`, in `packages/viewer/src/host/types.ts` lines 26 to 33. It is the same field that option C of `plans/follow-ups/use-case-steps-share-cursor-identity.md` adds to `FrameRef`. Add it also to the frame identity `ShellFrameIdentity` in `packages/viewer/src/shell/frame_registry.tsx` lines 23 to 29, and let `canvas_use_case_frame.tsx` pass the use case beside the step, so that `stage_frame.tsx` lines 88 to 99 fill it. Match it in `matchesFrameInstance`, set it in the references that the viewer reports (`frameInstanceRef`, `frame_instances.ts` lines 78 to 98), and require it with `stepIndex`. Update `docs/protocol/mokly-viewer-api.md`, `mokly-viewer-markers.md` lines 46 to 48 and `mokly-instances.md` lines 42 to 45. Cost: a change of the public API of the released `@mokly/viewer`. Effort: Medium.
+  - **B.** Add the owning use case to the `InstanceRef` of a step, beside `stepIndex`, in `packages/viewer/src/host/types.ts` lines 26 to 41. It is the same field that option C of `plans/follow-ups/use-case-steps-share-cursor-identity.md` adds to `FrameRef`. Add it also to the frame identity `ShellFrameIdentity` in `packages/viewer/src/shell/frame_registry.tsx` lines 39 to 45, and let `canvas_use_case_frame.tsx` pass the use case beside the step, so that `stage_frame.tsx` lines 88 to 99 fill it. Match it in `matchesFrameInstance`, set it in the references that the viewer reports (`frameInstanceRef`, `frame_instances.ts` lines 97 to 117), and require it with `stepIndex`. Update `docs/protocol/mokly-viewer-api.md`, `mokly-viewer-markers.md` lines 49 to 51 and `mokly-instances.md` lines 42 to 45. Cost: a change of the public API of the released `@mokly/viewer`. Effort: Medium.
   - **C.** Let the `screenPath` of a step reference name the use case, and resolve the screen by the step index. This changes the meaning of a documented field. Effort: Medium.
   - **D.** Keep the API, and state in the markers contract that a step reference names a step of the use case that the canvas shows. A host then passes step markers only while the reader shows that use case. The host learns the open entry from `onSelectionChange`. Cost: each host repeats the rule. Effort: Small.
 - **Left out:**

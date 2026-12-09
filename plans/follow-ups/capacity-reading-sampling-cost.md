@@ -14,7 +14,7 @@
   - **Sample:** one measurement of the resident memory of a sidecar's process tree.
   - **Full discovery:** `SystemTable::discover`, which refreshes the whole host process list to find the descendants of a sidecar.
   - **Headroom:** the memory estimate of "Memory Estimate" in the same page: the host value, and on Linux the cgroup limits.
-  - **Prepared PostCSS child:** the PostCSS child process that a `prepareContext` request starts before the first `processCss` request of its context, under "Prepared Contexts" in `docs/protocol/mokly-sidecar-postcss.md`.
+  - **Prepared PostCSS child:** the PostCSS child process that a `prepareContext` request starts before the first `processCss` request of its context, under "Prepared Contexts" in `docs/protocol/mokly-sidecar-postcss-preparation.md`.
 - **Background:**
 
   - Readers of the capacity:
@@ -83,3 +83,4 @@
 - **Related:**
   - [cold-start-base-overlap-memory.md](./cold-start-base-overlap-memory.md): same code, because its option G gates early base work on the default-pool admission that this item makes cheaper.
   - [eager-base-competes-with-head-usage.md](./eager-base-competes-with-head-usage.md): the same code, because `Pool::eager_claim` runs `Pool::admission` at `crates/mokly-sidecar/src/pool_eager.rs:22`. This item makes that reading cheaper.
+  - [link-admission-ignores-api-memory.md](./link-admission-ignores-api-memory.md): a weak link, only if its option G reuses the memory reader of `mokly-sidecar`.

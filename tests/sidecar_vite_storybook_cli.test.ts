@@ -25,11 +25,10 @@ test("Changes loads each checkout's optional Vite file through its CLI configura
   const config = (setup: string) =>
     JSON.stringify({
       repoRoot: "..",
-      roots: [
-        { dir: `../${path.posix.dirname(story)}`, storybook: `../${folder}` },
-      ],
+      roots: [{ dir: `../${path.posix.dirname(story)}` }],
+      storybook: `../${folder}`,
       review: { base: "fixture-base" },
-      vite: { config: setup },
+      compiler: { name: "vite", config: setup },
     });
   const root = await storyProject(context, {
     [file]: config("../unused/../base.vite.config.ts"),
@@ -92,18 +91,24 @@ for (const [name, setup, message] of [
   [
     "a lexical escape",
     "../outside.ts",
-    /vite\.config: \.\.\/outside\.ts is outside repoRoot/,
+    /compiler\.config: \.\.\/outside\.ts is outside repoRoot/,
   ],
   [
     "a symlink escape",
     "linked.ts",
-    /vite\.config: linked\.ts is outside repoRoot/,
+    /compiler\.config: linked\.ts is outside repoRoot/,
   ],
-  ["a missing file", "missing.ts", /vite\.config: missing\.ts does not exist/],
+  [
+    "a missing file",
+    "missing.ts",
+    /compiler\.config: missing\.ts does not exist/,
+  ],
 ] as const) {
-  test(`the CLI rejects ${name} in vite.config`, async (context) => {
+  test(`the CLI rejects ${name} in compiler.config`, async (context) => {
     const root = await consumer(context, {
-      "repo/mokly.config.json": JSON.stringify({ vite: { config: setup } }),
+      "repo/mokly.config.json": JSON.stringify({
+        compiler: { name: "vite", config: setup },
+      }),
       "repo/specs/home.screen.html": "---\ntitle: Home\n---\n<p>Home</p>",
       "outside.ts": "export default {};",
     });

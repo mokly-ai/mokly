@@ -1,5 +1,7 @@
 # Publication Viewer
 
+Status: The blocked-cookie card of the app still offers **Open catalogue in a new tab**, until [the blocked-cookie message item](../../../plans/follow-ups/blocked-cookie-message-has-no-words.md) gives the card its words.
+
 The viewer is the application: once signed in with a project, the user is
 always inside it, and one viewer serves standalone browsing and pull request
 links. The app hosts the workspace `@mokly/viewer` and fills its slots with
@@ -30,34 +32,33 @@ mapping, the consumed `onError` codes and the version failure.
 
 The app reads the catalogue index and every entry detail itself, with the
 catalogue cookie for a private catalogue, and passes them to the package as
-objects, as [Viewer host](./viewer-host.md#sources) defines.
-The viewer sends its own reads with `credentials: "omit"`, and its root
-React API has no transport for them. These reads are the documents of a pinned
-comparison, which its Side by side, Overlay, Difference and Swipe modes
-present, and documents of a removed entry's previous version. For a private catalogue
-they answer 401 even after the access exchange succeeds.
+objects, as [Viewer host](./viewer-host.md#sources) defines. For a private
+catalogue it also passes the package's host transport, which reads the element
+maps, the documents of a pinned comparison and the documents of a removed
+entry's previous version with the cookie. Private comparisons, previous
+versions and element inspection therefore work in the embedded viewer, as
+public ones do.
 
-Public catalogues, including their comparisons and previous versions, are
-supported, and so is the current content of a private catalogue in the app.
-Private comparisons and previous versions stay unavailable in the embedded
-viewer. The standalone shell sends same-origin cookies, but needs a cookie
-in its own browser store. Embedded comparisons and previous versions wait for
-a published viewer that documents a transport for every package-owned read.
-Cloud must not patch the package, replace global `fetch`, deep-import
-internals or expose private files.
+One limit stays. The package presents comparison and previous-version
+documents in script-disabled `srcdoc` frames at the app origin. Such a
+document loads its web fonts from the catalogue in CORS mode without the
+cookie, so a private catalogue refuses those font reads. The standalone shell
+sends same-origin cookies, but needs a cookie in its own browser store. Cloud
+must not patch the package, replace global `fetch`, deep-import internals or
+expose private files.
 
-On the documented `comparison` error for a private publication, the host
-covers the stage with a `stageOverlay` message that says comparisons of
-private publications are unavailable. The message has no action and stays
-until the selection changes. The package's own controls stay
-usable around it. A previous version that fails to load stays in the package's
-own unavailable state with its Retry, because the package reports no host
-error for that read.
+A detail read or a transport read that still fails shows the package's own
+state for that read, as the
+[comparison panes](../mokly-comparison-panes.md#lifecycle),
+[removed previews](../mokly-removed-previews.md#behavior) and
+[element map](../mokly-element-map.md#reads) contracts define. Decision: no
+app overlay for a failed private read, because the package's own state already
+names the failure and offers its recovery.
 
-Decision: neither this overlay nor the blocked-cookie message of
-[Catalogue isolation](#catalogue-isolation) offers the catalogue in a new tab.
-The standalone shell needs its own catalogue cookie. A browser that refused
-the app's cookie has none for that tab either.
+Decision: the blocked-cookie message of
+[Catalogue isolation](#catalogue-isolation) does not offer the catalogue in a
+new tab. The standalone shell needs its own catalogue cookie. A browser that
+refused the app's cookie has none for that tab either.
 
 ## Slot Inventory
 
@@ -120,8 +121,8 @@ The app's Content Security Policy names the catalogue domain, which is the
 wildcard `*.<catalogue domain>` of
 [Catalogue hosting](./catalogue-hosting.md#origins-and-routes): `frame-src` for
 the screen frames the package mounts and `connect-src` for the grant exchange,
-the confirmation read, the read-model requests and the comparison and
-removed-preview documents the package fetches. The viewer renders those
+the confirmation read, the read-model requests, and the element maps and the
+comparison and removed-preview documents that the package reads. The viewer renders those
 documents in script-disabled `srcdoc` frames at the app origin, where they
 inherit the app's policy, so `img-src`, `font-src` and `style-src` name the
 catalogue domain too, for the images, fonts and stylesheets the documents load

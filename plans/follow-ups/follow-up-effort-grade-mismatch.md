@@ -76,11 +76,20 @@
 - **Wider fix:** C. It removes the duplicate grade from the score.
 - **Previous examples:** The 16 items above. The first round of the review of
   `calummoore/mokly-cheaper-sidecar-describe-dlz0` found the same mismatch in
-  `plans/follow-ups/prepare-only-describe.md`, and that branch fixed it.
+  `plans/follow-ups/prepare-only-describe.md`, and that branch fixed it. On
+  2026-12-09 round 2 of the review of the branch
+  `calummoore/element-inspection-answers-of-2026-12-08-pzhv`, pull request
+  #787, found the same mismatch in
+  `plans/follow-ups/workspace-highlight-cleared-by-late-host-highlight.md`: a
+  fix of an item check changed its recommendation from option A, Small, to
+  option B, Medium, and left Small on its first line, so `scripts/follow-ups.sh`
+  scored it one point high. Its finding 88 set the first line to Medium.
 - **Related:**
+  - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): the same class, an item slot that breaks a rule of the layout. Both wait for the user, who can answer them together.
   - `plans/follow-ups/follow-up-code-lists-go-stale.md`: another rule for the
-    shared `plans` skill from the same review. The two can change the skill
-    in one pull request.
+    shared `plans` skill from the same review. The two can change the skill in
+    one pull request.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same file. Its option B changes the **Reason** and **Action** placeholders of `skills/plans/templates/follow-up.md`, whose grade line option B here changes.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
     the same code, the template `templates/follow-up.md` of the shared `plans`
     skill. B here states the rule of the effort grade on its first line.
@@ -100,6 +109,11 @@
     the same code. Its option B adds a report mode to `follow-ups.sh`, whose
     score C here changes. On 2026-12-05 Cal chose option C of that item,
     which changes no script. Neither item waits for the other.
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
+    the same template. Its option B changes the **Location** slot, and B
+    here states the rule of the effort grade on the first line. One pull
+    request to the skills repository can carry both changes. Neither item
+    waits for the other.
 - **Recommendation:** B. It fixes the 14 open items and prevents new cases
   with one sentence. C best protects the scores, but it changes a shared
   script.

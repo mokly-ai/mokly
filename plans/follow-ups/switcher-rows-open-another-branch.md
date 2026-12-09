@@ -4,8 +4,8 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-04, from the finding check of finding 302 in the round 1 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`.
 - **Location:**
-  - `docs/mockups/src/screens/product/viewer/switcher-screen.tsx` lines 148 to 156, the branch group, with `destination="product/viewer/standalone"` at line 152.
-  - `docs/mockups/src/screens/product/viewer/rows.tsx` lines 118 to 126, in `refRows` (lines 102 to 128), where a ready row that is not current links to `destination`. `RefGroup` (lines 62 to 99) draws the rows of `refRows` at line 93.
+  - `docs/mockups/src/screens/product/viewer/switcher-screen.tsx` lines 157 to 166, the branch group, with `destination="product/viewer/standalone"` at line 161.
+  - `docs/mockups/src/screens/product/viewer/rows.tsx` lines 125 to 133, in `refRows` (lines 107 to 135), where a ready row that is not current links to `destination`. `RefGroup` (lines 67 to 104) draws the rows of `refRows` at line 98.
   - `docs/mockups/src/fixtures/publications.ts` lines 48 to 53, the branch that the standalone drawing shows, and lines 110 to 168, the branch rows.
   - `docs/mockups/src/screens/product/viewer/standalone-page.tsx` line 52, where the drawing names `publication.branch` unless a caller passes `subject`.
   - `docs/protocol/cloud/product-mockups-viewer-builds.md` lines 154 to 156, which name the destination of a row whose newest attempt failed over a ready publication.
@@ -16,8 +16,8 @@
   - **Switcher drawing:** the cloud mockup page `product/viewer/switcher`, which lists the branches and then the pull requests, each with its newest publication or build state.
   - **Catalogue-only links:** the links below an artboard, drawn by `CatalogueLinks` in `docs/mockups/src/components/catalogue-links.tsx`, which lead to related drawings without a control in the screen.
 - **Background:**
-  - `refRows` gives each row of the switcher drawing its link (`rows.tsx` lines 118 to 126), and `RefGroup` draws those rows (line 93). The current branch shows Current and has no link. A ready row opens `destination`. A failed row opens the drawing of its failure. A publishing row opens `building`, and any other row opens `unpublished`.
-  - The branch group passes `destination="product/viewer/standalone"` (`switcher-screen.tsx` line 152).
+  - `refRows` gives each row of the switcher drawing its link (`rows.tsx` lines 125 to 133), and `RefGroup` draws those rows (line 98). The current branch shows Current and has no link. A ready row opens `destination`. A failed row opens the drawing of its failure. A publishing row opens `building`, and any other row opens `unpublished`.
+  - The branch group passes `destination="product/viewer/standalone"` (`switcher-screen.tsx` line 161).
   - The drawing `product/viewer/standalone` shows the branch `calummoore/sydney-v1`. `StandalonePage` names `publication.branch` unless a caller passes `subject` (`standalone-page.tsx` line 52, `publications.ts` line 49).
   - The ready branch rows that are not current are `main` (`publications.ts` lines 98 and 113), `calummoore/firna-controls` (line 130), and `alex/onboarding-copy` (line 155), whose newest attempt failed over an earlier ready publication.
   - The contract says that the row of a branch whose newest attempt failed over an earlier ready publication "opens that ready publication, `product/viewer/standalone`" (`product-mockups-viewer-builds.md` lines 154 to 156).
@@ -40,9 +40,9 @@
   - Keep the links, and state in the contract that `product/viewer/standalone` stands for any ready branch. It fails the goal, because the drawing still names `calummoore/sydney-v1` after a click on `main`.
   - Pass the branch through the link. A catalogue link carries only an entry path and a fragment.
 - **Wider fix:** D. B must know the branch record, so it is a direct fix for this list. D also catches a row that opens a drawing of another record when another list changes shape.
-- **Previous examples:** The live presence branch found the same class in its people rows, where every row opened the menu of Alex. Its fix gave the rows a destination that takes the person record, `personDestinations` in `docs/mockups/src/screens/product/viewer/presence-destinations.ts` lines 64 to 67. `plans/follow-ups/canvas-aggregate-row-targets.md` lines 140 to 142 record a Menu row that opened the wrong drawing after commit `54e0a948e`.
+- **Previous examples:** The live presence branch found the same class in its people rows, where every row opened the menu of Alex. Its fix gave the rows a destination that takes the person record, `personDestinations` in `docs/mockups/src/screens/product/viewer/presence-destinations.ts` lines 64 to 67. `plans/follow-ups/canvas-aggregate-row-targets.md` lines 156 to 158 record a Menu row that opened the wrong drawing after commit `54e0a948e`.
 - **Related:**
-  - `plans/follow-ups/publishing-mockups-link-inside-catalogue.md`: the same file. Its options change the Set up publishing link of the switcher drawing, in `NoReferences` at `switcher-screen.tsx` lines 66 to 85. The fixes do not conflict.
+  - `plans/follow-ups/publishing-mockups-link-inside-catalogue.md`: the same file. Its options change the Set up publishing link of the switcher drawing, in `NoReferences` at `switcher-screen.tsx` lines 68 to 87. The fixes do not conflict.
   - `plans/follow-ups/switcher-truncated-list-lacks-mockup.md`: the same drawing. A drawing of the capped list reuses these rows, so it takes the destinations that this item sets.
 - **Recommendation:** B. It keeps the journey that the contract describes with a drawing of the right branch, adds one page, not three, and follows the destination pattern of the setup controls and the people rows. D best protects the codebase, because it catches the class in every list.
 - **Action:** ask the user, because B removes two row links that exist on `origin/main` and changes the drawing that the mockup contract names at `product-mockups-viewer-builds.md` lines 154 to 156.

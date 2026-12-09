@@ -2,7 +2,12 @@ import type { CanvasSectionFrame } from "../canvas-section/canvas-section.js";
 import type { CanvasCell } from "../canvas-section/section-layout.js";
 
 import type { CanvasCommand } from "./canvas-keys.js";
-import type { CanvasExtent, CanvasRect, CanvasView } from "./canvas-view.js";
+import type {
+  CanvasExtent,
+  CanvasMover,
+  CanvasRect,
+  CanvasView,
+} from "./canvas-view.js";
 
 /** What the host can ask of the canvas, such as from its keys or a dock. */
 export interface CanvasStageHandle<
@@ -19,10 +24,13 @@ export interface CanvasStageHandle<
   /** Refit the stage, as the pill's Fit and Shift+1 do. */
   fit(): void;
   /**
-   * Move the section by a distance in CSS pixels, as a drag does, such as
-   * for a wheel that a frame's document forwards.
+   * Move the section by a distance in CSS pixels, as the reader, such as for
+   * a wheel that a frame's document forwards, or as the host, such as to show
+   * a selection above a sheet. Without a mover, the reader moves. A host move
+   * does not carry to the next section, unless the reader had placed the
+   * view.
    */
-  panBy(dx: number, dy: number): void;
+  panBy(dx: number, dy: number, by?: CanvasMover): void;
   /** Run the command of a key, from `canvasKeyCommand`. */
   run(command: CanvasCommand): void;
   /** Zoom in one step about the stage's centre. */
@@ -31,6 +39,11 @@ export interface CanvasStageHandle<
   zoomOut(): void;
   /** Show a zoom about the stage's centre, such as 1 for 100%. */
   zoomTo(zoom: number): void;
+  /**
+   * Multiply the zoom by a factor about the stage's centre, such as for a
+   * pinch over a host's chrome, which points at no frame.
+   */
+  zoomBy(factor: number): void;
   /**
    * Multiply the zoom by a factor about a point of the page, in CSS pixels
    * from the viewport's top left, so the point stays in its place, as a

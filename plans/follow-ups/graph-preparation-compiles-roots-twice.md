@@ -102,7 +102,7 @@
     adapter, at `stylesheets.rs:54` and `:59-63`. Only a preparation on that
     root can reuse such a record, as the rule that starts "A PostCSS record
     comes from a configuration with a PostCSS module" says, at
-    `crates/mokly-render/README.md:264-268`.
+    `crates/mokly-render/README.md:276-280`.
   - Measurement: a `mokly build --config mokly.config.json --base 9d94cdcc` of
     the catalogue of pull request #709 of `Firna-AI/conductive`, at its head
     `fa86dd8b1`, on 2026-12-03, on a computer with 4 vCPU, with
@@ -162,7 +162,7 @@
     compilations in Serve.
   - A new memory owner needs a bound: `docs/protocol/mokly-imported-styles-assets.md:191-192`
     rejected one without a bound, because every other memory owner of a build
-    has one. `docs/protocol/mokly-sidecar-postcss.md:155-156` lets the graph
+    has one. `docs/protocol/mokly-sidecar-postcss.md:46-47` lets the graph
     keep no stylesheet bundle beyond the 64 MiB stylesheet cache bound.
   - The serial-work branch is not on `main` yet. At its commit `4f920ae60` it
     moves the class maps into a new `crates/mokly-render/src/bundle_class_maps.rs`,
@@ -265,7 +265,10 @@
     validation makes and when a broken stylesheet fails.
   - A disk tier for evicted records. A tier for a later process breaks the
     decision in force that stylesheet processing results stay inside their
-    process, at `docs/protocol/mokly-sidecar-postcss.md:126-133`. A tier inside
+    process, at `docs/protocol/mokly-sidecar-postcss-preparation.md:106-113`
+    ([Prepared Contexts](../../docs/protocol/mokly-sidecar-postcss-preparation.md#prepared-contexts):
+    "No process keeps a stylesheet bundle or ...").
+    A tier inside
     one process writes and reads every evicted record of about 762 KB and needs
     its own byte bound and cleanup, for the reuse that F gives in memory.
 - **Wider fix:** F. Compact records let every reader of a store find its
@@ -277,17 +280,19 @@
     wipe. The kept stylesheet text removed them.
   - Commit `ee7d8ea73` (#242) shared the PostCSS context evidence after copies
     in each record filled the same store, as
-    `docs/protocol/mokly-imported-styles-postcss.md:141-145` records.
+    `docs/protocol/mokly-imported-styles-postcss.md:149-153`
+    ([Dependency Retention](../../docs/protocol/mokly-imported-styles-postcss.md#dependency-retention):
+    "Decision: the private evidence of one PostCSS ...") records.
   - The compact tier of evicted documents in the render cache,
     `docs/protocol/mokly-runtime.md:52-61`.
 - **Related:**
-  - `plans/follow-ups/stylesheet-cache-thrash.md`, which the serial-work branch
-    adds and which is not on `main` yet: the item on the 64 MiB stylesheet
-    store that removes every record when one does not fit. Its option A is
+  - The serial-work branch has an item on the 64 MiB stylesheet store that
+    removes every record when one does not fit. Its option A is
     option A here for the whole build, its option B shares parts of records as
     F here does, and its option C is the disk tier. Its option D investigates
     the capture compilations, which the stylesheet-compilations branch already
     removed. The branch that lands second merges the two items into one.
+    [Stylesheet cache thrash](https://github.com/mokly-ai/mokly/blob/96b3a8b0dd22c14d7777f7e454317d2d02bd4710/plans/follow-ups/stylesheet-cache-thrash.md).
   - `plans/follow-ups/css-bundling-global-pool.md`: the same compilations.
     Step 5 of its task finds which threads run the bundles of `class_maps` and
     of stylesheet resource evaluation. A to F here each remove some

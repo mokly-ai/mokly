@@ -34,12 +34,11 @@ setting, as the `auto-appearance` sample does.
 | controls / external-link      | `storybook`                                                                                                                                   |
 | inspector / metadata-row      | `text`, `code`, `linked`, `tags`                                                                                                              |
 | inspector / prop-field        | `text`, `boolean`, `invalid-number`, `select`, `optional-unset`                                                                               |
+| inspector / layers-tree       | `default`, `element`, `slot`, `hover`, `loading`, `components`, `waiting`, `unavailable`, `deep`, `sheet`                                     |
 | preview / empty-state         | `home`, `missing-route`, `no-changes`                                                                                                         |
 
 The [Canvas viewer parts](./mokly-design-component-library-canvas.md) page
-lists the other thirteen components: the `canvas` and `panels` groups, the
-Frames filter and the box model of the `inspector` group, and the row readers
-of the `chrome` group.
+lists the other components.
 
 Each variant depicts the corresponding screen state with complete explicit
 props, apart from the render-context fallback a dual-scheme sample uses above.
@@ -130,6 +129,28 @@ below use text, boolean, number and primitive enum selections only.
 10. **External link:** label. Control: label. It renders the package link
     that leaves the catalogue in its form without an address, because a design
     link opens a design entry. It opens nothing and adds no keyboard stop.
+11. **Layers tree:** the frame that the tree lists, or each frame of a
+    phone's frame picker, each with an id and a label; the tree's state; a
+    separator flag; and an optional share of the panel's height, from 20 to
+    80 percent. The state is waiting, unavailable, or a list with its status
+    `elements/components/loading`, the instance and component counts, and the
+    rows. A row has a kind `component/element/slot`, a depth from 0 to 64, a
+    name, an optional detail, an optional disclosure `open/closed`, an
+    optional state `selected/hover`, and an optional destination. Control:
+    separator. The head names one frame and shows the lines that the
+    [Head](./mokly-viewer-layers.md#head) and
+    [Frames Without Element Details](./mokly-viewer-layers.md#frames-without-element-details)
+    sections of the Layers page give. A row draws its disclosure, the glyph of
+    its kind, and its name, which the
+    [Rows](./mokly-viewer-layers.md#rows) section of that page gives. The rows
+    indent, scroll, and fill as the
+    [Layers tree layout](./mokly-viewer-layers-layout.md#indent-and-width)
+    says. A row links to the artboard that shows its component or element
+    selected, or is a picture of itself. The separator is a picture of its
+    grip under the tree. With a share, the tree takes up to that share of the
+    panel's height. Its samples render light only, in the Canvas palette of
+    `@mokly/ui`, as the
+    [Canvas viewer parts](./mokly-design-component-library-canvas.md) do.
 
 Screens map their scenario data to these semantic fields. No component takes
 an uncontrolled catch-all object, a per-screen CSS string, or a function prop.

@@ -20,6 +20,7 @@ use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetReques
 use tower_http::set_header::SetResponseHeaderLayer;
 use utoipa::{OpenApi, openapi};
 
+use crate::connect::link::{self, LinkListener};
 use crate::contract::document::ApiDoc;
 use crate::dispatch::{self, Dispatcher, WebhookHeaders};
 use crate::error::{ApiError, ApiErrorResultExt, Result};
@@ -36,6 +37,8 @@ pub(crate) struct RouterFactory {
     pub(crate) dispatcher: Arc<dyn Dispatcher>,
     pub(crate) upload: Arc<dyn UploadHandler>,
     pub(crate) live: Arc<dyn LiveHandler>,
+    /// Listener used by the public connect link upgrade.
+    pub(crate) link: Arc<dyn LinkListener>,
     pub(crate) origins: AdmittedOrigins,
     pub(crate) billing_configured: bool,
 }
@@ -57,6 +60,7 @@ impl RouterFactory {
             let dispatcher = self.dispatcher.clone();
             let upload = self.upload.clone();
             let live = self.live.clone();
+            let link = self.link.clone();
             let proxies = self.trusted_proxies.clone();
             let billing_configured = self.billing_configured;
             router = router.route(
@@ -72,6 +76,7 @@ impl RouterFactory {
                         let dispatcher = dispatcher.clone();
                         let upload = upload.clone();
                         let live = live.clone();
+                        let link = link.clone();
                         let proxies = proxies.clone();
                         async move {
                             let params = match params {
@@ -83,6 +88,9 @@ impl RouterFactory {
                             }
                             if route.operation_id.live() {
                                 return live.handle(params, request).await;
+                            }
+                            if route.operation_id.connect_link() {
+                                return link::open(link.as_ref(), request).await;
                             }
                             let (parts, body) = request.into_parts();
                             let forwarded =

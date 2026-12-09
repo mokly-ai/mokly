@@ -104,16 +104,17 @@ fn sharing_code_keeps_different_unmapped_directory_records() {
                 vite_inputs: None,
                 evaluation: Some(evaluation.into()),
                 entry_files: vec![],
-                renderer: None,
+                parts: vec![],
+                file_parts: Default::default(),
                 stories_files: vec![],
                 instance_name_props: None,
-                storybook_folders: Default::default(),
                 module_resolution: Default::default(),
                 source_root: "/repo".into(),
                 configuration_directory: ".".into(),
                 repository_roots: vec![],
             },
             capture: None,
+            end_service: false,
         }))
         .unwrap();
     }

@@ -3,7 +3,7 @@ import { boundedJson, object, shape } from "../probe/values.js";
 /**
  * The wire versions of the frame probe that earlier Mokly releases embed in
  * their pages. A page built with such a release answers only a handshake of
- * its own version. The adapter runs sessions of versions 5 and 4. It rejects
+ * its own version. The adapter runs sessions of versions 5 and 4 and rejects
  * a page of version 3.
  */
 export type EarlierVersion = 3 | 4 | 5;
@@ -14,10 +14,8 @@ const message = (version: EarlierVersion, nonce: string, type: string) =>
   JSON.stringify({ channel: CHANNEL, version, nonce, type });
 
 /**
- * The handshakes of the earlier probes. A version 5 or 4 probe answers its
- * `hello` with `ready` and runs the session. A version 3 probe answers with
- * `ready` and then stops the work that the handshake started. The mount
- * runs no version 3 session.
+ * The earlier handshakes in descending version order. The version 3
+ * `dispose` stops the work its handshake started as that mount will reject.
  */
 export const earlierHandshake = (nonce: string): readonly string[] => [
   message(5, nonce, "hello"),
@@ -44,5 +42,5 @@ export const earlierReady = (
   )
     return;
   const { version } = value;
-  if (version === 3 || version === 4 || version === 5) return version;
+  return version === 3 || version === 4 || version === 5 ? version : undefined;
 };

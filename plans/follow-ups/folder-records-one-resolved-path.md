@@ -10,8 +10,8 @@
   `:80-81`, where it builds a written absolute path for `folder_path` and
   strips the root again. `crates/mokly-catalogue/src/identity.rs:16`, the
   `folder_path` function. `crates/mokly-catalogue/src/discovery_walk.rs:47-50`
-  and `:75-78`, the copies of the suffix rule in the walk, and `:171-183`,
-  where the walk projects each matched file and records it. `docs/protocol/mokly-root-discovery.md:185-193`,
+  and `:76-79`, the copies of the suffix rule in the walk, and `:186-198`,
+  where the walk projects each matched file and records it. `docs/protocol/mokly-root-discovery.md:196-204` ([Roots From `main.*`](../../docs/protocol/mokly-root-discovery.md#roots-from-main): "A file that two `stories` entries of ..."),
   the folder record rules of the section "Roots From `main.*`".
 - **Reason:** The fix of the alias case works, and option B changes the
   record of each discovered file and another path builder, which the branch
@@ -31,33 +31,36 @@
     never follows a link below a root.
 - **Background:**
   - The walk projects each matched file with `project_file`, at
-    `crates/mokly-catalogue/src/discovery_walk.rs:171-172`, and records its
-    identity in a `SourceFile`, at lines 176-183. The overlap check uses that
+    `crates/mokly-catalogue/src/discovery_walk.rs:186-187`, and records its
+    identity in a `SourceFile`, at lines 191-198. The overlap check uses that
     identity, at line 153.
   - Folder records use resolved locations to apply their exclusions and to
     pick the entry that owns a record, under
-    `docs/protocol/mokly-root-discovery.md:185-193`: "Folder records compare
+    `docs/protocol/mokly-root-discovery.md:196-204`
+    ([Roots From `main.*`](../../docs/protocol/mokly-root-discovery.md#roots-from-main):
+    "A file that two `stories` entries of ..."): "Folder records compare
     directories by resolved location, as the overlap check does." A record
     keeps the written spelling of its chosen entry in its catalogue path.
-  - Commit `37a03cd99`, `fix(catalogue): resolve folder record directories`,
+  - Commit `37a03cd99`, `fix(catalogue): resolve folder record directories (review 351)`,
     added the resolved locations on purpose with the suffix rule. Before it,
     the folder pass used the written path of each file, and `folder_path`
     got the written directory.
   - The walk lists directories by the same suffix rule, at
-    `discovery_walk.rs:47-50` and `:75-78`, and the folder pass keys each
+    `discovery_walk.rs:47-50` and `:76-79`, and the folder pass keys each
     record by its resolved directory, at `discovery_folders.rs:152`.
   - `SourceFile.identity` holds the identity as a repository-relative string.
     Its one production reader is the source inventory, at
-    `crates/mokly-catalogue/src/discovery.rs:202`. Six tests construct it,
-    and B changes each of them:
+    `crates/mokly-catalogue/src/discovery.rs:223`. Six places in the tests
+    construct it, in two tests and three helper functions, and B changes each
+    of them:
     `crates/mokly-catalogue/src/_tests_/reference_tests.rs:33` and `:43`,
     `crates/mokly-catalogue/src/_tests_/declared_controls_tests.rs:34`,
     `crates/mokly-render/tests/integration/plan_support.rs:111`,
     `crates/mokly-render/src/_tests_/definitions_tests.rs:10`, and
     `crates/mokly-render/src/_tests_/bundle_inputs_tests.rs:99`.
-  - The tests at `tests/sidecar_storybook_roots.test.ts:33-80` cover linked
+  - The tests at `tests/sidecar_storybook_roots.test.ts:33-81` cover linked
     and unlinked Storybook entries. The Rust fixture tree has no links, at
-    `crates/mokly-catalogue/tests/support/memory.rs:58-70`.
+    `crates/mokly-catalogue/tests/support/memory.rs:69-82`.
 - **Problem:**
   - The folder pass rebuilds the resolved location of each file from its
     written path and the identity of its root, at
@@ -103,13 +106,38 @@
     with no file system call.
   - Rebuild a native path from the `SourceFile.identity` string: it can lose
     file name information, because `relative` at
-    `crates/mokly-catalogue/src/config.rs:262-267` uses `to_string_lossy` and
-    changes `\` to `/`.
+    `crates/mokly-catalogue/src/config.rs:201-208` uses `to_string_lossy`,
+    which replaces each part of a name that is not valid Unicode.
 - **Wider fix:** B. The folder decisions then share the one resolved path of
   each file with the walk. After B, the walk still lists directories by the
   suffix rule, so B covers the folder decisions, not the whole walk.
 - **Previous examples:** Commit `4614c4a90` applied the same resolve-once
   principle to the configured renderer and PostCSS paths.
+- **Related:**
+  - `plans/follow-ups/windows-base-names-bypass-the-walk.md`: the same code.
+    Since 2026-12-04, a second pass after the walk checks the base files whose
+    Git names Windows cannot hold. It applies the suffix rule again, for its
+    output check at `crates/mokly-catalogue/src/discovery_non_native.rs:75-86`
+    and for the identity of each such file, which its overlap check uses, at
+    lines 48-63. B there removes that pass, and B here carries one resolved
+    path through discovery, so the branch that lands second keeps one
+    derivation. No option of either item depends on the other.
+  - `plans/follow-ups/catalogue-diagnostics-print-location-twice.md`: a weak
+    link, the same function, `Walk::folder`
+    (`crates/mokly-catalogue/src/discovery_folders.rs:111-165`). Option C here
+    changes its record key at lines 112-113, and options A, C, D, and E there
+    change its `invalid-folder` builder at lines 130-141. No option of either
+    item depends on the other.
+  - `plans/follow-ups/base-read-cause-unknown.md`: a weak link, the same
+    function, `Walk::folder`. Option C here changes its record key at
+    `crates/mokly-catalogue/src/discovery_folders.rs:112-113`, and options B
+    and C there change its read error at line 120. No option of either item
+    depends on the other.
+  - `plans/follow-ups/denied-directory-rule-contradicts-walk.md`: a weak
+    link, the same code. Its option C changes the branch of the walk that
+    skips a denied or output directory, where `discovery_walk.rs:47-50`
+    builds the physical path of the output check. No option of either item
+    depends on the other.
 - **Recommendation:** B. It also removes the join and the strip of
   `folder_path`. A keeps that step and needs a branch for a missing lookup,
   and C keeps two derivations.

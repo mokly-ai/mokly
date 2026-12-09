@@ -5,11 +5,12 @@ import { useCurrentPage } from "../../parts/design_navigation.js";
 import type { PanelTabsProps } from "./panel-tabs.js";
 
 /**
- * The right panel's tab strip: text tabs on the panel head's hairline. The
- * selected tab is ink at 600 over a 2px signal rule, and every label keeps
- * the width of its bold form, so selecting a tab moves nothing. A static
- * artboard runs no script, so a tab links to the artboard that shows its
- * panel, and a tab without one is a picture of itself.
+ * The right panel's tab strip: text tabs on the panel head's hairline, which
+ * also set what a click on a frame does. The selected tab is ink at 600 over
+ * a 2px signal rule, and every label keeps the width of its bold form, so
+ * selecting a tab moves nothing. A static artboard runs no script, so a tab
+ * links to the artboard that shows its panel, and a tab without one is a
+ * picture of itself.
  */
 export function PanelTabsView({ selected, tabs }: PanelTabsProps) {
   const current = useCurrentPage();

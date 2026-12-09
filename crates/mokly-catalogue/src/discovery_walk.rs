@@ -59,10 +59,11 @@ impl Walk<'_> {
                     }
                 }
                 Work::Child(path, FileKind::File) => {
-                    if path.file_name().is_none_or(|name| name != "_folder.json")
-                        && (!self.root.from_storybook_main()
-                            || SourceKind::from_path(&path.to_string_lossy())
-                                == SourceKind::Stories)
+                    let name = path
+                        .file_name()
+                        .and_then(|name| name.to_str())
+                        .unwrap_or("");
+                    if self.selects_basename(name)
                         && self
                             .globs
                             .is_match(path.strip_prefix(&self.root.directory).unwrap_or(&path))
@@ -138,12 +139,11 @@ impl Walk<'_> {
         if !node.identity.starts_with(&self.config.repo_root) {
             let owner = match self.root.storybook_entry() {
                 Some((main, entry)) => {
-                    format!(
-                        "roots[{}].storybook ({main} stories[{entry}])",
-                        self.configured
-                    )
+                    let (part, _) = self.config.configured_root(self.configured);
+                    let storybook = self.config.part_setting(part, "storybook");
+                    format!("{storybook} ({main} stories[{entry}])")
                 }
-                None => format!("roots[{}].files", self.configured),
+                None => format!("{}.files", self.config.root_setting(self.configured)),
             };
             return Err(invalid(format!(
                 "file {} resolves outside repoRoot; matched {owner}",
@@ -151,16 +151,11 @@ impl Walk<'_> {
             )));
         }
         if let Some((first, owner)) = self.owners.get(&node.identity) {
-            if *owner == self.configured && self.root.from_storybook_main() {
-                self.inventory
-                    .sources
-                    .push(relative(path, &self.config.repo_root));
-                return Ok(Some((node.identity, false)));
-            }
-            return Err(invalid(format!(
-                "file {first} is matched by roots[{owner}] and roots[{}]",
-                self.configured
-            )));
+            self.check_owner(first, *owner)?;
+            self.inventory
+                .sources
+                .push(relative(path, &self.config.repo_root));
+            return Ok(Some((node.identity, false)));
         }
         self.owners.insert(
             node.identity.clone(),
@@ -168,6 +163,26 @@ impl Walk<'_> {
         );
         Ok(Some((node.identity, true)))
     }
+
+    /// Apply the file-kind rules before the root globs.
+    pub(crate) fn selects_basename(&self, name: &str) -> bool {
+        name != "_folder.json"
+            && (!self.root.from_storybook_main()
+                || SourceKind::from_path(name) == SourceKind::Stories)
+    }
+
+    /// Only effective roots of the same Storybook root may share a path.
+    pub(crate) fn check_owner(&self, first: &str, owner: usize) -> Result<()> {
+        if owner == self.configured && self.root.from_storybook_main() {
+            return Ok(());
+        }
+        Err(invalid(format!(
+            "file {first} is matched by {} and {}",
+            self.config.root_setting(owner),
+            self.config.root_setting(self.configured)
+        )))
+    }
+
     fn file(&mut self, path: &Path) -> Result<()> {
         let Some((identity, true)) = self.project_file(path)? else {
             return Ok(());

@@ -1,7 +1,7 @@
 // Route-owned main-region rendering for the persistent Mokly shell: the
 // home, missing-route, and target views on the canvas, plus the title and
 // active-route helpers the document scaffold and progressive navigation use.
-// A target view's Inspect stands in the right panel, and the compact
+// A target view's tabs stand in the right panel, and the compact
 // layout's entry bar names its entry over the canvas.
 
 import { ChangeStatus } from "@mokly/ui/change-status";
@@ -10,7 +10,6 @@ import {
   MissingRouteState,
   RemovedState,
 } from "@mokly/ui/empty-state";
-import { EntryBar } from "@mokly/ui/entry-bar";
 import { MainRegion } from "@mokly/ui/shell-layout";
 
 import { useCanvasLayout } from "./canvas_layout.js";
@@ -18,6 +17,7 @@ import { usePreviousVersionLabel } from "./canvas_removed_section.js";
 import { useUseCasePick } from "./canvas_use_case_pick.js";
 import type { Catalogue } from "./catalogue.js";
 import type { ShellContext } from "./context.js";
+import { ShellEntryBar } from "./entry_bar.js";
 import { targetHead } from "./head.js";
 import { homeSummary } from "./home_summary.js";
 import { useShellIdentifier } from "./identifier_context.js";
@@ -96,7 +96,7 @@ function TargetView(props: {
   );
   return (
     <>
-      <EntryBar
+      <ShellEntryBar
         picker={useCase?.picker}
         quietLabel={previous.label}
         status={barStatus ? <ChangeStatus status={barStatus} /> : undefined}

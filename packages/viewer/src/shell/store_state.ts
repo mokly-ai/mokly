@@ -12,6 +12,7 @@ import type { ShellRoute } from "./routes.js";
 export interface ShellInitialState {
   colorScheme?: ViewerSelection["colorScheme"];
   disclosures?: Readonly<Record<string, boolean>>;
+  inspectShare?: number;
   navigationMaximum?: number;
   navigationWidth?: number;
 }
@@ -36,6 +37,11 @@ export interface ShellState {
   frames: FramesSchemes;
   /** Advances when an embedded host commits a viewport from the Frames filter. */
   viewportFilterRevision?: number;
+  /**
+   * The share of the panel's body that the reader chose for Inspect's Layers
+   * tree, from 0 to 1. Without it the tree takes its starting share.
+   */
+  inspectShare: number | undefined;
   navigationMaximum: number;
   navScroll: number;
   /**
@@ -45,9 +51,16 @@ export interface ShellState {
   navigationWidth: number | undefined;
   /**
    * The right panel's selected tab, which survives in-shell navigation to an
-   * entry that has it.
+   * entry that has it. A route that names an instance selects Inspect, and
+   * an honoured comparison intent selects Changes.
    */
   panelTab: PanelTab;
+  /**
+   * The tab that the mounted right panel shows, which the dock names: the
+   * selected tab where the entry has it, and Browse otherwise. It is unset
+   * while no right panel shows.
+   */
+  panelShown: PanelTab | undefined;
   query: string;
   /**
    * The folder disclosure a breadcrumb last revealed, with the selection when

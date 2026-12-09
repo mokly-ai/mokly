@@ -25,5 +25,6 @@
 - **Left out:** Changing the label to Try again. The label is not the problem, and its copy has its own contract in `packages/viewer/src/previews/copy.ts`.
 - **Wider fix:** A.
 - **Previous examples:** The routed stage's Try again in `packages/viewer/src/shell/stage_delivery.tsx` and `packages/viewer/src/shell/stages.tsx`.
+- **Related:** [controls-design-names-retry.md](./controls-design-names-retry.md): the same label. That item relies on this recovery keeping the viewer's one Retry, and both options here keep the label.
 - **Recommendation:** A. It gives the last recovery of the stage the same focus as the others.
 - **Action:** fix after merge.

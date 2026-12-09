@@ -1,0 +1,39 @@
+# Canvas mockup texts misdescribe their panels
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: two problems outside the scope that the orchestrator of Milestone 17 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-17-documentation-of-browse-inspect-and-layers) listed after the review of pull request #697. One mockup change fixes both.
+- **Location:** `examples/basic/specs/design/canvas/search/tags.tsx:46` and line 70, with `examples/basic/specs/design/canvas/search/parts/artboard.tsx:40-46`. `examples/basic/specs/design/canvas/stories/parts/navigation.ts:14-15` and `examples/basic/specs/design/canvas/stories/parts/artboard.tsx:14-16`, with `examples/basic/specs/design/canvas/stories/parts/browse.tsx:33-63`.
+- **Reason:** No milestone of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md) changes these texts, and the fix needs the mockup check of a build.
+
+- **Source:** Review.
+- **Category:** Mockup.
+- **Terms:**
+  - **Browse tab:** the first tab of the right panel, which holds the head of the selected entry with its Details rows and its Tags chips.
+  - **Storybook row:** the Details row of a story's page with the link `Open in Storybook`, which opens the same story in the published Storybook.
+- **Background:**
+  - The design catalogue under `examples/basic/specs/design` draws the product screens. Since the mockups of 2026-12-03, the right panel has the tabs Browse, Inspect, and Changes. The head with its Tags chips sits in the Browse tab.
+  - The tag search artboards of `design/canvas/search/tags` draw Welcome on the Browse tab (`search/parts/artboard.tsx:40-46`).
+  - The description of the Forms filter state says: "Welcome with tag:forms and the picker closed: the catalogue keeps Welcome, Details, and the Action, and Inspect's forms chip reads active." (`tags.tsx:46`). The screen's rationale says that "the picker, Inspect's chips, the query, and the catalogue describe one state" (line 70). The design catalogue shows both texts.
+  - The story artboards of `design/canvas/stories` draw the head of the Menu's Browse tab with `StoryHead`. Two comments say that the head of each story state holds the Story and Storybook rows (`stories/parts/navigation.ts:14-15` and `stories/parts/artboard.tsx:14-16`).
+  - `StoryHead` leaves out the Storybook row of a story that the branch adds, because the published Storybook does not hold that story yet (`stories/parts/browse.tsx:33-63`). `docs/protocol/mokly-storybook-links.md`, section "Added And Removed Entries", requires this. `design/canvas/stories/storybook/added` draws that state.
+- **Problem:** The tag search texts name Inspect for the chips of the Browse tab. Two story comments promise a Storybook row that the state of an added story does not draw.
+- **Impact if no action:** A reader of the design catalogue looks for the forms chip in Inspect. An author who trusts the comments can add a Storybook row to the state of an added story, against the Storybook links contract.
+- **Root question:** How do the texts of the Canvas mockups describe what the panel of each state shows?
+- **Options:**
+  - **A.** Reword the four texts. Effort: Small.
+    - The description says "the Browse tab's forms chip reads active".
+    - The rationale says "the picker, the Browse tab's chips, the query, and the catalogue describe one state".
+    - Both comments say that the head holds the Story row, and the Storybook row for a story that the published Storybook holds.
+    - Check the changed description: run `npm run build`, then `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`. Then open `design/canvas/search/tags/forms` through `npm run dev`.
+- **Left out:**
+  - Change nothing, because the description misleads readers of the design catalogue, and the comments mislead authors.
+  - A check of the words of each description, because a test of prose is not a wider fix.
+  - Only one approach is real, because the drawings are right and only the texts are wrong.
+- **Wider fix:** None, because each text describes one state, and no shared code writes the texts.
+- **Previous examples:** Milestone 17 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-17-documentation-of-browse-inspect-and-layers) corrected the statements of protocol pages about the Canvas artboards and their tabs that the mockups of 2026-12-03 made false ([`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md), the TODO of Milestone 17 that corrects the statements about the Canvas artboards).
+- **Related:**
+  - [storybook-row-rule-single-source.md](./storybook-row-rule-single-source.md): the same Storybook row. Its option B moves the row and its rule into one package component, and the comments that A here rewords then describe that component's rule.
+  - [story-mockup-details-rows.md](./story-mockup-details-rows.md): the same `StoryHead` rows. That item asks which Details rows `StoryHead` draws in `examples/basic/specs/design/canvas/stories/parts/browse.tsx:40-63`, and the two comments that A here rewords describe the head of those rows. The comments must name the rows that its answer keeps. Neither answer depends on the other.
+- **Recommendation:** A. It makes the texts say what the drawings show.
+- **Action:** fix after merge, apply A, because the texts are outside the scope of the review that found them.

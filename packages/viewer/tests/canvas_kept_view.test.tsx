@@ -116,7 +116,7 @@ test("another screen of the same frames keeps the view, and the same screen's fr
   );
   const fitted = shownView(view.container);
   act(() => seen.handle?.zoomTo(1));
-  act(() => seen.handle?.panBy(30, -20));
+  act(() => seen.handle?.panBy(30, -20, "reader"));
   const moved = shownView(view.container);
   assert.notDeepEqual(moved, fitted);
 
@@ -138,6 +138,24 @@ test("another screen of the same frames keeps the view, and the same screen's fr
   view.unmount();
 });
 
+test("the next screen fits after a move that the shell made, such as the sheet's pan", (t) => {
+  registerDom(t);
+  layOutStages(t);
+  const seen: { handle?: CanvasStageHandle | undefined } = {};
+  const view = renderInShell(
+    fakeAdapter().adapter,
+    "screens/welcome",
+    <Shell path="screens/welcome" seen={seen} />,
+  );
+  const fitted = shownView(view.container);
+  act(() => seen.handle?.panBy(0, -60, "host"));
+  assert.notDeepEqual(shownView(view.container), fitted);
+  view.rerender(<Shell path={undefined} seen={seen} />);
+  view.rerender(<Shell path="screens/details" seen={seen} />);
+  assert.deepEqual(shownView(view.container), fitted);
+  view.unmount();
+});
+
 test("an entry that opens on the same section takes over the view, so its Frames filter refits", (t) => {
   registerDom(t);
   layOutStages(t);
@@ -149,7 +167,7 @@ test("an entry that opens on the same section takes over the view, so its Frames
     <Shell owner={set} path={set} seen={seen} />,
   );
   const fitted = shownView(view.container);
-  act(() => seen.handle?.panBy(30, -20));
+  act(() => seen.handle?.panBy(30, -20, "reader"));
   const moved = shownView(view.container);
   // Another variant of the set keeps the section, so nothing refits.
   const variant = `${set}/disabled`;

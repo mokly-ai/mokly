@@ -5,7 +5,7 @@
 - **Added:** 2026-12-04, from the branch
   `calummoore/expandable-file-cards-in-comparison-ngb7`, review round 1,
   finding 4. It is the wider fix C that the branch split off. It also holds
-  the gap in the type of the Inspect evidence, which the finding check found
+  the gap in the type of the Browse evidence, which the finding check found
   outside the scope.
 - **Location:**
   - `packages/ui/src/changes-panel/changes-panel.css:52-87`, the type rules of
@@ -20,31 +20,34 @@
     frames the evidence in the right panel, with 16px at the sides.
   - `packages/ui/src/inspect-panel/inspect-panel.css:5`, `.mbk-inspect`, and
     `packages/ui/src/shell-layout/shell-layout.css:10`, the colour and the
-    13px size that the Inspect evidence inherits.
-  - `examples/basic/specs/design/canvas/evidence/parts/inspect.tsx:38`,
-    `InspectEvidence`, the Inspect evidence of the Canvas mockups, and
-    `.cv-sec` at `examples/basic/design-canvas-inspect.css:7`, its 14px inset.
-  - The three mockups that draw the Inspect evidence:
-    - `design/canvas/evidence/unchanged`, through `ExcludedOnlyInspect` at
+    13px size that the Browse evidence inherits.
+  - `examples/basic/specs/design/canvas/evidence/parts/inspect.tsx:26`,
+    `InspectEvidence`, the Browse evidence of the Canvas mockups, and
+    `.cv-sec` at `examples/basic/design-canvas-inspect.css:8`, its 14px inset.
+  - The three mockups that draw the Browse evidence:
+    - `design/canvas/evidence/unchanged`, through `ExcludedOnlyBrowse` at
       `examples/basic/specs/design/canvas/evidence/unchanged.tsx:38`.
     - `design/canvas/evidence/unchanged/action`, through
-      `ActionExcludedInspect` at
-      `examples/basic/specs/design/canvas/evidence/unchanged.tsx:68`.
-    - `design/canvas/evidence/ignored`, through `IgnoredInspect` at
+      `ActionExcludedBrowse` at
+      `examples/basic/specs/design/canvas/evidence/unchanged.tsx:69`.
+    - `design/canvas/evidence/ignored`, through `IgnoredBrowse` at
       `examples/basic/specs/design/canvas/evidence/ignored.tsx:30`.
-  - `tests/browser/comparison_page_evidence.spec.ts:188`, a spec that opens a
-    page's evidence in Inspect.
-  - `packages/ui/README.md:202-212`, the paragraph of `ComparisonEvidence`, and
-    `examples/basic/design-library/README.md:76-80`, the paragraph that says
+  - `tests/browser/comparison_page_evidence.spec.ts:189`, a spec that opens a
+    page's evidence in the Browse tab.
+  - `packages/ui/README.md:206-216`, the paragraph of `ComparisonEvidence`, and
+    `examples/basic/design-library/README.md:107-111`, the paragraph that says
     which sheet sets the type of the evidence.
 - **Reason:** The wider fix changes the type and the inset of the viewer's
-  Inspect evidence, which the file cards did not need.
+  Browse evidence, which the file cards did not need.
 
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
   - **Comparison evidence:** The comparison details of an entry, which
     `ComparisonEvidence` of `@mokly/ui` draws in the right panel.
+  - **Browse evidence:** The comparison evidence of an entry without a Changes
+    tab, which the right panel's Browse tab shows after the entry's head,
+    inside the package `InspectPanel`.
   - **Host sheet:** A stylesheet of the place that holds the evidence, such as
     the Changes tab's `changes-panel.css` or the Canvas mockups'
     `design-canvas-changes.css`.
@@ -53,15 +56,15 @@
     viewer.
 - **Background:**
   - The evidence stands in the Changes tab for an entry that the Changes
-    filter lists. Any other entry keeps it in Inspect, after the head.
+    filter lists. Any other entry keeps it in the Browse tab, after the head.
   - `docs/protocol/mokly-css-evidence-shell.md:21-31` names the approved
     design: the Comparison evidence folder of the Canvas mockups. It draws the
-    comparison details and the Inspect evidence. Three of its mockups show the
-    Inspect evidence, as **Location** lists.
+    comparison details and the Browse evidence. Three of its mockups show the
+    Browse evidence, as **Location** lists.
     `design/canvas/evidence/page/inspect` shows the head of a page alone.
-  - In the Canvas mockups, the evidence has the same type in the Changes tab
-    and in Inspect. The heading is 12px at weight 600, and the sentences and
-    outcome lines are 12px in `--cv-text-secondary`. The Inspect evidence
+  - In the Canvas mockups, the evidence has the same type in Changes and
+    Browse. The heading is 12px at weight 600, and the sentences and
+    outcome lines are 12px in `--cv-text-secondary`. The Browse evidence
     stands in a `.cv-sec` section, inset 14px.
   - In the viewer, only `changes-panel.css` gives the evidence that type, and
     only in the Changes tab.
@@ -69,17 +72,17 @@
     the evidence's spacing. It deleted the host copies of the paragraph and
     list margins and of the layout of the Compared frames list.
 - **Problem:**
-  - By the CSS rules, the viewer's Inspect evidence shows a default `h3` and
+  - By the CSS rules, the viewer's Browse evidence shows a default `h3` and
     13px sentences in `--cv-text`, inset 16px at the sides. The approved
-    Inspect mockups draw 12px `--cv-text-secondary` text, inset 14px. Nobody
+    Browse mockups draw 12px `--cv-text-secondary` text, inset 14px. Nobody
     checked it in a browser.
   - The type rules live in two host sheets, which copy each other. A change of
     the type reaches one placement and leaves the others on the old values.
 - **Screenshot:** None, because no browser ran when the branch recorded this
   item. A picture would box the heading and the sentences of the evidence in
-  the viewer's Inspect, beside the same evidence in the approved Inspect
+  the viewer's Browse tab, beside the same evidence in the approved Browse
   mockup.
-- **Impact if no action:** Every entry that keeps its evidence in Inspect shows
+- **Impact if no action:** Every entry that keeps its evidence in the Browse tab shows
   a type that differs from its approved design. Each new placement or host
   copies the type rules once more.
 - **Root question:** How does the evidence keep the same approved type and
@@ -106,11 +109,11 @@
     - Each host keeps only the rule that frames the section:
       `changes-panel.css:44-50` in the Changes tab, `workspace-layout.css:61`
       in the right panel, and `design-canvas-changes.css:84` in the mockups.
-    - The viewer's Inspect evidence then takes the type of the approved
-      Inspect mockups. Give the frame rule of `workspace-layout.css:61` the
+    - The viewer's Browse evidence then takes the type of the approved
+      Browse mockups. Give the frame rule of `workspace-layout.css:61` the
       14px side inset of the mockups too.
     - Confirm the change in a browser, in light and in dark. Add a check of
-      the type of the Inspect evidence to an existing evidence spec, such as
+      the type of the Browse evidence to an existing evidence spec, such as
       `tests/browser/comparison_page_evidence.spec.ts`.
     - Update the paragraph of `ComparisonEvidence` in `packages/ui/README.md`
       and the evidence paragraph of `examples/basic/design-library/README.md`.
@@ -118,12 +121,12 @@
       `npm run build`, then
       `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
       Then smoke-test the changed pages through `npm run dev`, the three
-      Inspect mockups of **Location** among them.
-    - Cost: a visible change of the viewer's Inspect evidence in Serve, the
+      Browse mockups of **Location** among them.
+    - Cost: a visible change of the viewer's Browse evidence in Serve, the
       static build, and Mokly Cloud. It also edits three host sheets, two
       READMEs, and one browser spec.
-  - **D.** Give the Inspect placement its own copy of the type, beside its
-    frame rule in `workspace-layout.css`. It fixes the gap in Inspect. Cost: a
+  - **D.** Give the Browse placement its own copy of the type, beside its
+    frame rule in `workspace-layout.css`. It fixes the gap in the Browse tab. Cost: a
     third copy of the type rules, which can drift from the other two. Effort:
     Small.
 - **Left out:**
@@ -132,7 +135,7 @@
   - Shared CSS variables for the type. They centralise the numbers, but the
     host rules stay in two or three places.
   - A prop of `ComparisonEvidence` that picks the type for each placement. The
-    approved mockups give the evidence the same type in Changes and in Inspect,
+    approved mockups give the evidence the same type in Changes and Browse,
     so there is nothing to pick.
   - Render the package `ChangesPanel` in the Canvas mockups. C is better on
     every point, because the mockups keep their own `cv-sec` sections.
@@ -168,7 +171,7 @@
     `comparison-evidence.css`. C moves the type into it, and that item deletes
     the clipping rule of the count label from it. They do not conflict.
   - `plans/follow-ups/inspect-long-words-overflow.md`: the same text of the
-    Inspect evidence. Its option D lets that text wrap a long word, and C here
+    Browse evidence. Its option D lets that text wrap a long word, and C here
     gives the text its type. They do not conflict.
   - `plans/follow-ups/evidence-cards-keep-state-across-pages.md`: the same
     evidence hosts. Its option C changes the props of each host, and C here
@@ -181,7 +184,7 @@
     which moves the wide hide rules that that item cites at lines 136-145.
     Update that pointer with C. They do not conflict.
 - **Recommendation:** C. One package sheet then gives every placement the
-  same evidence, and the viewer's Inspect evidence matches its approved
+  same evidence, and the viewer's Browse evidence matches its approved
   design.
 - **Action:** fix after merge, apply C, because C changes the type of the
-  viewer's Inspect evidence, which the file cards did not need.
+  viewer's Browse evidence, which the file cards did not need.

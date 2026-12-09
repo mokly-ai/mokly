@@ -1,5 +1,7 @@
 # Architecture
 
+Status: The branch sandboxes are not built yet. [Milestone 9 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-9-session-sandbox) starts them, [Milestone 10](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-10-sessions-on-the-link) runs their agent sessions, and [Milestone 12](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-12-session-screens) adds the session host that requests their live screens.
+
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud
 publishes each branch's exported catalogue, hosts the viewer, posts a GitHub
@@ -22,6 +24,7 @@ every boundary live in the [protocol docs](../protocol/cloud/README.md).
 | API              | The `mkc-api` Rust binary                                                                                       | Accounts, sessions, workspaces, projects, GitHub integration, publication ingest, viewer reads, billing, and the workers    |
 | Catalogue server | The `mkc-catalogue-server` Rust binary                                                                          | Serves a ready publication on that publication's own host, with exact bytes except the frame probe                          |
 | Build sandbox    | A one-shot E2B sandbox per build attempt, from the environment's released build template                        | Checks out the head commit and runs the consumer's own `mokly publish` with a build-scoped token                            |
+| Branch sandbox   | An E2B sandbox for one branch, running `mokly connect`                                                          | Holds one outbound link to the API, serves the live screens of the branch, and runs its agent sessions                      |
 | Database         | Postgres, one database per environment                                                                          | The platform, publication, GitHub, and billing records, and the durable queues the workers drain                            |
 | Blob storage     | A GCS bucket per stable environment, a prefix of the shared preview bucket per PR preview, or a local directory | The content-addressed publication files, deduplicated within a project                                                      |
 | Providers        | GitHub, Stripe, Postmark, E2B, Cloudflare, GCP                                                                  | Identity and check runs, payment, email delivery, build sandboxes, DNS and edge delivery, and the cluster and cloud storage |
@@ -94,6 +97,13 @@ its own sockets as a heartbeat, and a hub that opens its first socket of a
 project asks the other hubs for theirs. A socket whose heartbeat stops for 30
 seconds leaves, so the people of a replica that stops leave every list. The
 [live presence](../protocol/cloud/live-presence.md) holds the requirements.
+
+### The connect link
+
+A branch sandbox runs `mokly connect` for the checkout of one branch. It holds
+one outbound link to the API, which carries the agent sessions and the screen
+requests of the branch. [Branch sandboxes](./cloud-branch-sandboxes.md)
+describes the link and the flow of data across it.
 
 ### The catalogue server
 

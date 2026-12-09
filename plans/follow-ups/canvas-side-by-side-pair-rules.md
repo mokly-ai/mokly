@@ -7,18 +7,18 @@
   finding 1. It is the wider fix B, which the branch split off its direct
   fix.
 - **Location:**
-  - `examples/basic/specs/design/canvas/parts/stage.tsx:186`, where
-    `CanvasStage` sets `data-cv-chosen`, and `:242-286`, the `StageFrame`
+  - `examples/basic/specs/design/canvas/parts/stage.tsx:213`, where
+    `CanvasStage` sets `data-cv-chosen`, and `:217-227`, the `StageFrame`
     slot of each frame.
   - `examples/basic/design-canvas-components.css:93-100` and
     `examples/basic/design-canvas-changes.css:136-145`, the wide hide rules,
     one for each chosen frame name.
   - `examples/basic/specs/design/library/canvas/canvas-frame.view.tsx:100-113`,
     which writes the frame name to `data-cv-frame`.
-  - The compact picker rules: `examples/basic/design-canvas-compact.css:115-132`
-    and `:160-193`, and `examples/basic/design-canvas-components.css:167-188`
-    and `:269-280`, with the comment of the last range at `:266-268`.
-  - `examples/basic/design-canvas-shell.css:134`, the wide container query.
+  - The compact picker rules: `examples/basic/design-canvas-compact.css:130-139`
+    and `:213-246`, and `examples/basic/design-canvas-components.css:167-188`
+    and `:266-280`.
+  - `examples/basic/design-canvas-shell.css:143`, the wide container query.
   - `tests/browser/component_design_cases.ts`, the regression case of the
     direct fix.
 - **Reason:** B replaces the selection rules of comparisons across the Canvas
@@ -134,35 +134,47 @@
   - Generated per-frame rules: a generated stylesheet needs a drift check,
     which is a new gate, and B removes the list without one.
   - A test or a lint for the class: B is structural and needs no guard.
-- **Wider fix:** B. It is a structural fix: one mark in the shared stage and
-  one generic rule cover every chosen pair, so a new comparison needs no rule
-  of its own and no guard.
+- **Wider fix:** B. It is a structural fix that prevents the class: one mark
+  from the shared stage and one generic rule hide the other frames of every
+  Side by side stage, whatever its frame name, so a new comparison needs no
+  rule of its own and no guard.
 - **Previous examples:** The Canvas redesign, commit `6d4f4f6cf`, added
   separate rules for Default and Compact in the same stylesheet. Commit
   `54e0a948e` added the failed story comparison without a rule for
   `expanded-light`.
 - **Related:**
-  - `plans/follow-ups/evidence-type-in-package-sheet.md`: the same
-    `examples/basic/design-canvas-changes.css`. Its option C deletes the type
-    rules of the evidence at lines 90-125, which moves the wide hide rules that
-    this item cites at lines 136-145. Update these pointers after that change.
-    They do not conflict.
-  - `plans/follow-ups/design-rows-anchor-readers-by-css.md`: the same class.
-    Its drawings key one CSS anchor rule to each catalogue row with readers,
-    because the shared navigation part takes no readers.
-  - `plans/follow-ups/design-canvas-parts-copy-package-parts.md`: the same
-    code. Its options C and D make the design frame render the package
-    `CanvasFrame`, which replaces the markup at `canvas-frame.view.tsx:100-113`.
-    Its option B keeps the design frame. The package frame writes
-    `data-canvas-frame` with the frame's kind only, not the frame name. So C
-    and D must keep the frame name that B here derives, and the branch that
-    lands second moves the derivation.
-  - `plans/follow-ups/canvas-fitted-zooms-ignore-stage-width.md`: the same
-    component. Its option B makes `CanvasStage` derive the fitted zoom from
-    the frames that it holds, at `stage.tsx:224` and `:273`. A Side by side
-    stage holds every pair, so that zoom must count only the chosen pair. B
-    here marks that pair in the same component, so that item can read the
-    mark. They do not conflict.
+  - [phone-frame-pick-keeps-old-panel.md](phone-frame-pick-keeps-old-panel.md):
+    the same per-frame rules of the compact picker. Its option A adds a copy of
+    the panel for each picked frame, shown by those rules, so D here and that
+    option change the same rules and must agree.
+  - [evidence-type-in-package-sheet.md](evidence-type-in-package-sheet.md): the
+    same `examples/basic/design-canvas-changes.css`. Its option C removes the
+    evidence type rules at lines 90-125 and shifts the wide hide rules at
+    lines 136-145. Update those line pointers after that change. The options
+    can land in either order.
+  - [canvas-fitted-zooms-ignore-stage-width.md](canvas-fitted-zooms-ignore-stage-width.md):
+    the same stage. Both items come from the same review, both rewrite
+    `CanvasStage`, and both use the Side by side pairs. Option B there
+    computes the fitted zoom from the frames that the stage shows, at
+    `stage.tsx:252` and `stage_frame.tsx:76`. A Side by side stage holds
+    every pair, so that zoom must fit only the pair that B here marks. They do
+    not conflict.
+  - [evidence-paired-props-unstyled.md](evidence-paired-props-unstyled.md):
+    the same stylesheet. Its option A deletes
+    `examples/basic/design-canvas-components.css:111-140`, which moves the
+    compact picker rules that this item cites at `:167-188` and `:266-280`.
+    Update those line pointers after that change. The options can land in
+    either order.
+  - [design-rows-anchor-readers-by-css.md](design-rows-anchor-readers-by-css.md):
+    the same class. Its drawings key one CSS anchor rule to each catalogue row
+    with readers, because the shared navigation part takes no readers.
+  - [design-canvas-parts-copy-package-parts.md](design-canvas-parts-copy-package-parts.md):
+    the same code. Its options C and D make the design frame render the
+    package `CanvasFrame`, which replaces the markup at
+    `canvas-frame.view.tsx:100-113`. Its option B keeps the design frame. The
+    package frame writes `data-canvas-frame` with the frame's kind only, not
+    the frame name. So C and D must keep the frame name that B here derives,
+    and the branch that lands second moves the derivation.
 - **Recommendation:** B. One mark and one rule cover every Side by side
   stage, so a new comparison needs no change of a stylesheet.
 - **Action:** fix after merge, apply B, because B replaces the selection

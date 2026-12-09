@@ -4,9 +4,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, Weak};
 
 use axum::body::Bytes;
-use axum::http::HeaderValue;
 use mokly_catalogue::diagnostic::Warning;
-use mokly_content_types::delivered_content_type;
 use mokly_graph::cache::Artifact;
 use mokly_graph::types::RenderGeneration;
 use mokly_model::data::Props;
@@ -16,11 +14,11 @@ use crate::asset_streams::{AssetRequest, AssetStreams, Capture};
 use crate::assets::{File, Stylesheet};
 use crate::authored_assets::AuthoredAssets;
 pub use crate::authored_assets::AuthoredRequest;
-use crate::backend_preview::ArtifactBytes;
+use crate::backend_stylesheets::StylesheetSlot;
 use crate::background_read::BackgroundRead;
 use crate::error::{Result, ServerError};
+use crate::host_origin::HostHeaders;
 use crate::public_read::PublicReader;
-use crate::validator::Fingerprint;
 use crate::warnings::RenderWarnings;
 
 /// Encoded preview data before bounded memory admission.
@@ -31,6 +29,8 @@ pub struct PreviewDocument {
     pub document: String,
     /// Rendered usage, always ready.
     pub usage: CatalogueUsage,
+    /// Canonical map bytes of the temporary document, when available.
+    pub elements: Option<Arc<[u8]>>,
 }
 
 /// Graph work; HTTP runs IO outside its event loop.
@@ -42,6 +42,8 @@ pub trait Documents: Send + Sync {
     }
     /// Read a declared generated document.
     fn generated(&self, route: &str) -> Result<Option<File>>;
+    /// Read a generated document's map through the same foreground render.
+    fn element_map(&self, route: &str) -> Result<Option<Bytes>>;
     /// Read a rendered stylesheet and prepare its validator.
     fn stylesheet(&self, route: &str) -> Result<Option<Stylesheet>>;
     /// Reserve shared storage with no IO before foreground worker admission.
@@ -62,6 +64,8 @@ pub trait Documents: Send + Sync {
 
 /// Native graph adapter with one document lock per declared route.
 pub struct GraphDocuments {
+    /// The configured host enables the probe for document delivery.
+    pub(crate) host_origin: Option<HostHeaders>,
     /// Immutable graph generation.
     pub generation: Arc<dyn RenderGeneration>,
     /// Confined working-tree reads, separate from captured source bytes.
@@ -72,15 +76,8 @@ pub struct GraphDocuments {
     pub(crate) locks: BTreeMap<String, Arc<Mutex<Option<CatalogueUsage>>>>,
     /// Only live requests and responses own the capture and its temporary file.
     pub(crate) asset_copies: Mutex<BTreeMap<String, Weak<Capture>>>,
-    stylesheets: Mutex<BTreeMap<String, StylesheetSlot>>,
+    pub(crate) stylesheets: Mutex<BTreeMap<String, StylesheetSlot>>,
     authored_assets: AuthoredAssets,
-}
-
-type StylesheetSlot = Arc<Mutex<Option<StylesheetRecord>>>;
-
-struct StylesheetRecord {
-    fingerprint: Fingerprint,
-    etag: HeaderValue,
 }
 
 impl GraphDocuments {
@@ -97,6 +94,7 @@ impl GraphDocuments {
             .map(|route| (route.clone(), Arc::new(Mutex::new(None))))
             .collect();
         Self {
+            host_origin: None,
             generation,
             public,
             streams,
@@ -106,6 +104,12 @@ impl GraphDocuments {
             stylesheets: Mutex::default(),
             authored_assets: AuthoredAssets::default(),
         }
+    }
+
+    /// Enable the hosted frame probe in current and temporary documents.
+    pub fn with_host_origin(mut self, host_origin: Option<HostHeaders>) -> Self {
+        self.host_origin = host_origin;
+        self
     }
     /// Render a declared route and record its usage. A foreground render reports its
     /// warnings here; a background render leaves them to the usage pass.
@@ -155,10 +159,15 @@ impl Documents for GraphDocuments {
     }
 
     fn generated(&self, route: &str) -> Result<Option<File>> {
-        Ok(self.render(route, true)?.map(|artifact| File {
-            bytes: Bytes::from_owner(ArtifactBytes(artifact.clone())),
-            content_type: artifact.content_type.clone(),
-        }))
+        self.render(route, true)?
+            .map(|artifact| self.document_file(route, artifact))
+            .transpose()
+    }
+    fn element_map(&self, route: &str) -> Result<Option<Bytes>> {
+        Ok(self
+            .render(route, true)?
+            .and_then(|artifact| artifact.elements.clone())
+            .map(Bytes::from_owner))
     }
     fn stylesheet(&self, route: &str) -> Result<Option<Stylesheet>> {
         self.read_stylesheet(route)
@@ -202,58 +211,6 @@ impl Documents for GraphDocuments {
 }
 
 impl GraphDocuments {
-    fn read_stylesheet(&self, route: &str) -> Result<Option<Stylesheet>> {
-        let slot = {
-            let mut files = self
-                .stylesheets
-                .lock()
-                .unwrap_or_else(|error| error.into_inner());
-            if let Some(slot) = files.get(route) {
-                slot.clone()
-            } else if self.has_resource(route) {
-                files.entry(route.to_owned()).or_default().clone()
-            } else {
-                return Ok(None);
-            }
-        };
-        let Some(file) = self.read_resource(route)? else {
-            return Ok(None);
-        };
-        let fingerprint = Fingerprint::of_bytes(&file.bytes);
-        let mut current = slot.lock().unwrap_or_else(|error| error.into_inner());
-        if let Some(record) = current.as_ref()
-            && record.fingerprint == fingerprint
-        {
-            return Ok(Some(Stylesheet {
-                file,
-                etag: record.etag.clone(),
-            }));
-        }
-        let stylesheet = Stylesheet::new(file)?;
-        *current = Some(StylesheetRecord {
-            fingerprint,
-            etag: stylesheet.etag.clone(),
-        });
-        Ok(Some(stylesheet))
-    }
-
-    fn has_resource(&self, route: &str) -> bool {
-        self.generation
-            .resource_routes()
-            .iter()
-            .any(|known| known == route)
-    }
-
-    fn read_resource(&self, route: &str) -> Result<Option<File>> {
-        match self.generation.resource(route) {
-            Ok(bytes) => Ok(bytes.map(|bytes| File {
-                bytes: bytes.into(),
-                content_type: delivered_content_type(route),
-            })),
-            Err(source) => Err(ServerError::Render { source }),
-        }
-    }
-
     fn background_document(&self, route: &str) -> Result<Vec<Warning>> {
         if self.locks.get(route).is_some_and(|state| {
             state

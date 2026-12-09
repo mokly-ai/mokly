@@ -6,8 +6,8 @@ type CanvasPointer = Extract<FrameEvent, { type: "canvas-pointer" }>;
 
 /** Keep the viewport point and report time across usage updates of a document. */
 export interface CanvasPointerState {
-  point?: { x: number; y: number } | null;
-  lastReport?: number;
+  __point?: { x: number; y: number } | null;
+  __last?: number;
 }
 
 export function canvasPointer(
@@ -25,7 +25,7 @@ export function canvasPointer(
     schedule();
   };
   return {
-    move(event: PointerEvent, outside: boolean) {
+    __move(event: PointerEvent, outside: boolean) {
       if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
       // Capturing pointerleave also hears exits from descendants.
       if (
@@ -34,7 +34,7 @@ export function canvasPointer(
         event.target !== doc.documentElement
       )
         return;
-      state.point = outside ? null : { x: event.clientX, y: event.clientY };
+      state.__point = outside ? null : { x: event.clientX, y: event.clientY };
       changed();
     },
     __scroll: changed,
@@ -45,13 +45,13 @@ export function canvasPointer(
     },
     __flush(time: number) {
       if (!pending) return;
-      if (time - (state.lastReport ?? -Infinity) < 1000 / 60) {
+      if (time - (state.__last ?? -Infinity) < 1000 / 60) {
         schedule();
         return;
       }
       pending = false;
       const { scrollX, scrollY } = win;
-      const { point } = state;
+      const point = state.__point;
       const x = point ? point.x + scrollX : null;
       const y = point ? point.y + scrollY : null;
       if (
@@ -60,7 +60,7 @@ export function canvasPointer(
         (point && (!coordinate(x, -1000000) || !coordinate(y, -1000000)))
       )
         return;
-      state.lastReport = time;
+      state.__last = time;
       emit({ type: "canvas-pointer", x, y, scrollX, scrollY });
     },
   };

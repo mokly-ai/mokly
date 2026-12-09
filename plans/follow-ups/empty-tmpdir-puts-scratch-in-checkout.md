@@ -1,6 +1,6 @@
 # Empty `TMPDIR` puts scratch files in the checkout
 
-- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Severity:** High. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from the branch
   `calummoore/conductive-publish-memory-headroom-ec6m`, review round 1: the
@@ -8,7 +8,8 @@
   was its option D and is option B here, and the problem outside the scope
   that the check of that finding found.
 - **Location:**
-  - `crates/mokly-cli/src/entry.rs:83-93`: the command dispatch of `main`,
+  - `crates/mokly-cli/src/entry.rs:97-105` and `:117-141`: the command
+    dispatch of `main`, first for `connect` and then for the other commands,
     where option B installs the default.
   - `crates/mokly-git/src/checkout.rs:145`: `Checkout::new` makes the
     `mokly-git-converted-` directory.
@@ -26,18 +27,18 @@
   setting.
 
 - **Source:** Review.
-- **Category:** Product bug.
+- **Category:** Security.
 - **Terms:**
   - **`TMPDIR`:** the Unix environment variable that names the directory for
     temporary files.
   - **`tempfile` default:** the directory where the `tempfile` crate creates
-    an entry when the caller names no directory. It is `std::env::temp_dir()`,
-    unless the process called `tempfile::env::override_temp_dir` before.
-  - **Base extraction:** the step that writes the converted files of the
-    merge-base commit into the source cache, when the base side needs its
-    sources on disk and the cache has no entry.
-  - **Unnamed temporary file:** a file with no directory entry. The system
-    frees it when its last handle closes.
+    an entry when the caller names none: `std::env::temp_dir()`, unless the
+    process called `tempfile::env::override_temp_dir` before.
+  - **Base extraction:** the step that writes the converted merge-base files
+    into the source cache when the base side needs them on disk and no entry
+    exists.
+  - **Unnamed temporary file:** a file with no directory entry, which the
+    system frees when its last handle closes.
 - **Background:**
   - On Unix, Rust 1.98.1 `std::env::temp_dir()` returns the value of
     `TMPDIR` when the variable is set, also when it is empty. On Linux, a run
@@ -57,11 +58,22 @@
     - `CaptureWriter::new` and `TemporaryAssets::capture` make the unnamed
       temporary files that the asset answers of Serve send. Each authored or
       generated asset answer and each gzip answer sends such a copy.
+  - `mokly connect` also uses the `tempfile` default for its private run
+    folder `mokly-connect-{random}`, in `RunnerInputs::new` at
+    `crates/mokly-cli/src/connect/runner/settings.rs:48-52`, which
+    `crates/mokly-cli/src/entry_connect.rs:214` calls. The folder holds the
+    state of the agent runner and, while a turn runs, the credential file of
+    that turn. Nobody ran `connect` with an empty `TMPDIR`.
+  - `prepare_connect_environment` in `crates/mokly-cli/src/entry.rs` changes
+    only the search variables of the children of `connect`, so an empty
+    `TMPDIR` reaches serve under `connect` unchanged. On 2026-12-07 the
+    orchestrator did not choose a list of named variables for each child of
+    `connect`, because serve and each turn run work-tree code by design.
   - On Linux, `tempfile::tempfile()` first opens the base with `O_TMPFILE`.
     For the empty path that open fails with `ENOENT`. Then `tempfile` creates
     a named `.tmp` file in the working directory and unlinks it at once.
   - The section Child Environment of `docs/protocol/mokly-git.md`, around
-    line 23, says: "Converted output stays in memory or in owned temporary
+    line 25, says: "Converted output stays in memory or in owned temporary
     storage outside the repository."
   - The section No Writes of `docs/protocol/mokly-runtime.md`, around line
     240, says: "No command writes into the repository except `build` into its
@@ -178,8 +190,27 @@
   - `plans/follow-ups/yarn-wrapper-inside-checkout.md`: the same class,
     temporary files in the checkout, for the `yarn--*` directory of a base
     install, and the same section No Writes.
+  - The plan orchestrator's call of 2026-12-08 on the deleted item `connect-start-loads-work-tree-code.md`, option G, a design call that Cal can reverse, under his rule of 2026-12-08 that a question about work not yet on `origin/main` is a fix or a design call, not a question for him: the program that starts `connect` starts it from a folder outside the work tree with an absolute `--config`, passes only absolute `PATH`, `LD_` and `DYLD_` entries, none inside the work tree, and a branch sandbox starts it right after the clone, before the install; the section "Secrets" of `docs/protocol/mokly-connect.md` states these start rules.
+    A weak link, a similar cause, an empty value that resolves in the working
+    folder. The call changes no code, but it changes one fact here: `connect`
+    now starts outside the work tree, so with an empty `TMPDIR` its own run
+    folder from `RunnerInputs::new` lands in that start folder, outside the
+    checkout. Serve still starts in the folder of the configuration, at
+    `crates/mokly-cli/src/connect/serve/launch.rs:97-105`, so its scratch
+    files still land in the checkout.
+  - `plans/follow-ups/connect-secrets-readable-in-proc.md`: a weak link, the
+    same file `crates/mokly-cli/src/entry.rs`. Option B here adds a step
+    before the command dispatch of `main`, near the start step of
+    `connect` that option A there adds.
+  - Cal's answer of 2026-12-08 to the deleted item `program-lookups-search-relative-entries.md`, option G: every start of a program by name in Mokly finds the program through `mokly_platform::programs`, only on the absolute entries of `PATH`, and the render runtime has no fallback to the bare name `node`. A weak link, a similar cause: an empty `PATH` entry
+    resolves in the working folder, as an empty `TMPDIR` does. The program
+    lookups now skip such an entry, and no writer here skips an empty
+    `TMPDIR` yet.
 - **Recommendation:** B. It fixes every writer of every command in one
   place, with the rule that the branch already uses for `publish`.
-- **Action:** fix after merge, apply B, because the fix rule gives
-  `fix after merge` to a Medium product bug with the likelihood Rare, and B
-  changes `build` and `serve` outside the branch that found it.
+- **Action:** fix after merge, apply B, because B changes `build`, `serve`
+  and `connect` outside the branch that found it, and the scope freeze of
+  agents-panel decision 181 C of 2026-12-05 sends a problem outside the
+  changes of a branch to a follow-up item. The severity is High since
+  2026-12-07, because the run folder of `connect` holds the credential file
+  of each running turn, and in the checkout a commit of an agent can take it.

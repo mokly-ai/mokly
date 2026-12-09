@@ -1,12 +1,14 @@
 /**
  * The selection on a canvas frame, which the frame holds over its document:
  * a signal outline with square handles, and a size tag below the middle. A
- * selected instance has eight handles, a tag above its top-left corner that
- * names its component, and, where it has a left padding, a redline that
+ * selected instance or element has eight handles, a tag above its top-left
+ * corner that names it, and, where it has a left padding, a redline that
  * measures that padding from inside the border to the content, with its
- * value in a tag outside the box. A selected frame has a handle at each
- * corner, and its own label names it, so it draws no name tag and no
- * redline.
+ * value in a tag outside the box. An instance's tag names its component
+ * after the component glyph. An element's tag names its tag and its first
+ * class, such as `div.example-toolbar-actions`, after the element glyph. A
+ * selected frame has a handle at each corner, and its own label names it,
+ * so it draws no name tag and no redline.
  *
  * The box is in the CSS pixels of the frame's document, and the frame's
  * scale places it, so the outline follows each pan and zoom without a
@@ -24,7 +26,7 @@
  * handle, size tag or redline. An agent's name ends with the Agent badge.
  */
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, Ref } from "react";
 
 import { CanvasIcon } from "../icons/canvas-icons.js";
 import {
@@ -32,36 +34,50 @@ import {
   type Person,
 } from "../person-avatar/person-avatar.js";
 
-/** A box in the CSS pixels of the frame's document, from its origin. */
-export interface CanvasSelectionBox {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
+import { selectionPlace, type CanvasSelectionBox } from "./selection-box.js";
 
-/** The handles of each kind: an instance's corners and sides, a frame's corners. */
+export { CanvasHoverOutline } from "./canvas-hover-outline.js";
+export type { CanvasSelectionBox } from "./selection-box.js";
+export {
+  canvasSelectionBoxes,
+  canvasSelectionMarkAreas,
+  canvasSelectionNameTag,
+} from "./selection-readers.js";
+
+/**
+ * The handles of each kind: an instance's or an element's corners and sides,
+ * a frame's corners.
+ */
 const HANDLES = {
   instance: ["nw", "n", "ne", "e", "se", "s", "sw", "w"],
+  element: ["nw", "n", "ne", "e", "se", "s", "sw", "w"],
   frame: ["nw", "ne", "se", "sw"],
 } as const;
 
-/** What a selection outlines: a frame, or an instance at its box. */
+/** What a selection outlines: a frame, or an instance or element at its box. */
 interface SelectionPlace {
   /** Where the outline stands. A frame's selection covers the whole frame. */
   box?: CanvasSelectionBox | undefined;
-  kind: "frame" | "instance";
-  /** The instance's component, or the frame's name. */
+  kind: "element" | "frame" | "instance";
+  /**
+   * The instance's component, the element's tag and first class, such as
+   * `a.firna-view`, or the frame's name.
+   */
   name: string;
 }
 
 /** The reader's own selection, with its handles, tags and redline. */
 interface ReaderSelection extends SelectionPlace {
-  /** The instance's left border, from which the redline starts. */
+  /** The left border of the instance or element, where the redline starts. */
   border?: number | undefined;
-  /** The instance's left padding in whole CSS pixels, which the redline measures. */
+  /**
+   * The left padding of the instance or element in whole CSS pixels, which
+   * the redline measures.
+   */
   padding?: number | undefined;
   people?: undefined;
+  /** Receives the selection, whose marks `canvasSelectionBoxes` measures. */
+  ref?: Ref<HTMLDivElement> | undefined;
   /** The size that the size tag reads, in whole CSS pixels. */
   size: { width: number; height: number };
 }
@@ -70,19 +86,6 @@ interface ReaderSelection extends SelectionPlace {
 interface PeopleSelection extends SelectionPlace {
   /** Each person who selected the element, innermost outline first. */
   people: readonly Person[];
-}
-
-/** The inline style that stands a selection at its box, if it has one. */
-function placeStyle(box: CanvasSelectionBox | undefined): CSSProperties {
-  if (box === undefined) return {};
-  const style: CSSProperties &
-    Record<`--mbk-selection-${"height" | "width" | "x" | "y"}`, number> = {
-    "--mbk-selection-x": box.x,
-    "--mbk-selection-y": box.y,
-    "--mbk-selection-width": box.width,
-    "--mbk-selection-height": box.height,
-  };
-  return style;
 }
 
 /** The names of the people, joined as a sentence joins them. */
@@ -99,7 +102,7 @@ function peopleNames(people: readonly Person[]): string {
  */
 function PeopleOutline({ box, kind, name, people }: PeopleSelection) {
   const rings: CSSProperties & Record<"--mbk-selection-rings", number> = {
-    ...placeStyle(box),
+    ...(box === undefined ? {} : selectionPlace(box)),
     "--mbk-selection-rings": people.length,
   };
   return (
@@ -147,9 +150,9 @@ function PeopleOutline({ box, kind, name, people }: PeopleSelection) {
 
 export function CanvasSelection(selection: PeopleSelection | ReaderSelection) {
   if (selection.people !== undefined) return <PeopleOutline {...selection} />;
-  const { border = 0, box, kind, name, padding, size } = selection;
+  const { border = 0, box, kind, name, padding, ref, size } = selection;
   const frame = kind === "frame";
-  const place = placeStyle(box);
+  const place = box === undefined ? undefined : selectionPlace(box);
   const redline =
     frame || padding === undefined || padding <= 0
       ? undefined
@@ -163,6 +166,7 @@ export function CanvasSelection(selection: PeopleSelection | ReaderSelection) {
       className="mbk-canvas-selection mbk-reset"
       data-canvas-selection={kind}
       data-selection-box={box === undefined ? undefined : ""}
+      ref={ref}
       role="img"
       style={place}
     >
@@ -175,7 +179,10 @@ export function CanvasSelection(selection: PeopleSelection | ReaderSelection) {
       ))}
       {frame ? null : (
         <span className="mbk-canvas-selection-name mbk-canvas-tag mbk-reset">
-          <CanvasIcon name="component" size={11} />
+          <CanvasIcon
+            name={kind === "element" ? "element" : "component"}
+            size={11}
+          />
           {name}
         </span>
       )}

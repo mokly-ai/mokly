@@ -3,7 +3,7 @@
 - **Severity:** High. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-25, from the implementation review of the branch `calummoore/live-channel-foundation-implementation-n1hi`, round 2: a problem on `main`, outside the scope, that the finding check of finding 10 found.
-- **Location:** `packages/app/src/viewer/latest.ts:64-79` (`useLatestPublication`), `crates/mkc-api/src/dispatch.rs:179-184` (`ApiDispatcher::authenticated`), `crates/mkc-auth/src/sessions.rs:78-96` (`authenticate`), and the "Sessions" section of `docs/protocol/cloud/auth-sessions.md`.
+- **Location:** `packages/app/src/viewer/latest.ts:68-83` (`useLatestPublication`), `crates/mkc-api/src/dispatch.rs:179-184` (`ApiDispatcher::authenticated`), `crates/mkc-auth/src/sessions.rs:78-96` (`authenticate`), and the "Sessions" section of `docs/protocol/cloud/auth-sessions.md`.
 - **Reason:** The poll and its activity write are on `main`, outside the live channel work, and every fix changes the session rule or the polls of the app.
 
 - **Source:** Review.
@@ -13,12 +13,12 @@
   - **Latest-publication poll:** the read in `packages/app/src/viewer/latest.ts` that asks every 60 seconds whether the branch or pull request of the open publication has published again.
 - **Background:**
   - The "Sessions" section of `docs/protocol/cloud/auth-sessions.md` gives each session a 30-day absolute deadline and a seven-day idle deadline. A successful authentication records activity only when the last recorded activity is older than five minutes. Live channel upgrades and periodic checks record no session activity.
-  - The viewer runs the latest-publication poll while the tab is visible, and once on each `visibilitychange` (`packages/app/src/viewer/latest.ts:64-79`). Each poll reads `listBranches` or `listPullRequests` with the session cookie (`packages/app/src/data/publications.ts:143-161`).
+  - The viewer runs the latest-publication poll while the tab is visible, and once on each `visibilitychange` (`packages/app/src/viewer/latest.ts:68-83`). Each poll reads `listBranches` or `listPullRequests` with the session cookie (`packages/app/src/data/publications.ts:143-161`).
   - The REST dispatcher calls `authenticate` for each request that carries the cookie, also for a read that anonymous readers may make (`crates/mkc-api/src/dispatch.rs:179-184`). `authenticate` records activity when the last activity is older than five minutes (`crates/mkc-auth/src/sessions.rs:78-96`).
   - So a visible publication viewer records activity every five minutes, and its session expires only at the 30-day absolute deadline.
   - The build card poll does the same while a followed build runs. On `main` it reads every 3 seconds (`packages/app/src/viewer/build-watch.ts:72` there). The live channel branch reads every 3 seconds while its socket is down, and every 30 seconds while it is up (`packages/app/src/viewer/build-poll.ts:19`).
   - Both polls pause in a hidden tab, so a hidden viewer makes no read and expires seven days after its last activity.
-  - The live channel keeps its socket upgrade and its 30-second recheck free of activity writes, so that socket traffic does not extend the idle deadline. Cal chose this for the upgrade on 2026-12-03, because each automatic reopen of the socket had extended the session. Both now read the session in `DatabaseSocketAccess::check` (`crates/mkc-api/src/live/access.rs:61-87`).
+  - The live channel keeps its socket upgrade and its 30-second recheck free of activity writes, so that socket traffic does not extend the idle deadline. Cal chose this for the upgrade on 2026-12-03, because each automatic reopen of the socket had extended the session. Both now read the session in `DatabaseSocketAccess::check` (`crates/mkc-api/src/live/access.rs:79-104`).
 - **Problem:** The automatic reads of a visible tab count as reader activity, so they move the idle deadline. A visible tab that nobody uses keeps its session until the 30-day absolute deadline.
 - **Impact if no action:** The idle deadline does not protect a device that is left with the viewer visible, for example an unlocked desk computer. Each new poll, such as one for comments or agents, adds to this.
 - **Root question:** Which reads count as reader activity for the idle deadline, when an open tab reads by itself?

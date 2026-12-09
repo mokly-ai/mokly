@@ -120,5 +120,8 @@ fn base_tree() -> Unimock {
                 name: "card.page.html".into(),
                 kind: FileKind::File,
             }])),
+        SourceTreeMock::non_native_paths
+            .some_call(matching!((path) if *path == Path::new("/repo/specs")))
+            .returns(Ok(Vec::new())),
     ))
 }

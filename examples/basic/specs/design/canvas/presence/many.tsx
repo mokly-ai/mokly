@@ -6,7 +6,6 @@ import { CANVAS_ENTRIES } from "../parts/entries.js";
 import { WelcomeInspect } from "../parts/inspect_welcome.js";
 import { WELCOME_INSTANCES } from "../parts/instance_records.js";
 import { canvasDesignMetadata } from "../parts/metadata.js";
-import { StageSelection } from "../parts/selection.js";
 import { CanvasShell } from "../parts/shell.js";
 import { FITS, WELCOME_VIEW, welcomeFrames } from "../parts/sketches.js";
 import { CanvasStage } from "../parts/stage.js";
@@ -49,6 +48,7 @@ function Many({ viewport }: { viewport: ArtboardViewport }) {
       compactZoom={FITS.phone}
       design={CANVAS_PAGES.presenceMany}
       entry={entry}
+      tab="inspect"
       panel={
         <WelcomeInspect
           design={CANVAS_PAGES.presenceMany}
@@ -76,7 +76,6 @@ function Many({ viewport }: { viewport: ArtboardViewport }) {
           ),
           [toolbar.frame.id]: (
             <>
-              <StageSelection instance={toolbar} />
               <RemoteSelection instance={toolbar} person={maya} />
               <RemoteCursor at={{ x: 190, y: 268 }} flip person={maya} />
             </>
@@ -85,7 +84,7 @@ function Many({ viewport }: { viewport: ArtboardViewport }) {
             <RemoteCursor at={{ x: 330, y: 560 }} flip person={priya} />
           ),
         }}
-        selected={toolbar.frame.id}
+        selection={{ instance: toolbar }}
         view={WELCOME_VIEW}
         zoom={FITS.welcome}
       />

@@ -7,7 +7,7 @@ import {
 } from "../../parts/artboards.js";
 import { CANVAS_PAGES } from "../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
-import { PaymentTermsInspect } from "../parts/inspect_entries.js";
+import { PaymentTermsBrowse } from "../parts/inspect_entries.js";
 import { canvasDesignMetadata } from "../parts/metadata.js";
 import { CanvasShell } from "../parts/shell.js";
 import { FITS, paymentTermsFrames } from "../parts/sketches.js";
@@ -16,13 +16,14 @@ import { CanvasStage } from "../parts/stage.js";
 import {
   LIGHT_ONLY_CATALOGUE,
   LIGHT_ONLY_TERMS,
-  LightOnlyTermsInspect,
+  LightOnlyTermsBrowse,
   lightOnlyTermsFrames,
 } from "./parts/light_only.js";
 
 /**
- * The Payment terms document as one reading frame. It moved under Account
- * on the canonical branch, so its panel also has Changes.
+ * The Payment terms document as one reading frame. A document has no
+ * Inspect, so its panel shows Browse, and it moved under Account on the
+ * canonical branch, so its panel also has Changes.
  */
 function Document({ viewport }: { viewport: ArtboardViewport }) {
   const entry = CANVAS_ENTRIES.paymentTerms;
@@ -32,7 +33,8 @@ function Document({ viewport }: { viewport: ArtboardViewport }) {
       compactZoom={FITS.document}
       design={CANVAS_PAGES.document}
       entry={entry}
-      panel={<PaymentTermsInspect />}
+      panel={<PaymentTermsBrowse />}
+      tab="browse"
       viewport={viewport}
       zoom={FITS.document}
     >
@@ -57,7 +59,8 @@ function LightOnlyDocument({ viewport }: { viewport: ArtboardViewport }) {
       compactZoom={FITS.document}
       design={CANVAS_PAGES.documentLightOnly}
       entry={LIGHT_ONLY_TERMS}
-      panel={<LightOnlyTermsInspect />}
+      panel={<LightOnlyTermsBrowse />}
+      tab="browse"
       viewport={viewport}
       zoom={FITS.document}
     >
@@ -73,7 +76,7 @@ function LightOnlyDocument({ viewport }: { viewport: ArtboardViewport }) {
 export const canvasDocumentScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "A Markdown document opens as one reading frame in the catalogue's own type, instead of four device frames. On a phone, the frame takes the canvas width and the text reflows.",
+    "A Markdown document opens as one reading frame in the catalogue's own type, instead of four device frames, and its right panel shows Browse with no Inspect tab. On a phone, the frame takes the canvas width and the text reflows.",
   ...artboardStates(
     {
       state: "document",

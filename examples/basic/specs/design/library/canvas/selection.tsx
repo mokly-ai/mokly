@@ -7,7 +7,9 @@ import {
 } from "../../canvas/parts/instances.js";
 import { libraryMetadata } from "../metadata.js";
 import {
+  destination,
   enumOptions,
+  flag,
   personColor,
   text,
   type LibraryProps,
@@ -26,7 +28,9 @@ const propSchema = {
     height: length,
     padding: { type: "integer", minimum: 1, maximum: 400 },
     border: { type: "integer", minimum: 0, maximum: 400 },
-    kind: { enum: ["instance", "frame"] },
+    kind: { enum: ["instance", "frame", "element"] },
+    hover: flag,
+    destination,
     person: text,
     color: personColor,
   },
@@ -60,7 +64,7 @@ export const selection = defineComponent({
     "canvas",
     "selection",
     "Selection",
-    "The selected instance on a frame, with its outline and handles, its name and size, and its padding, or the selected frame, with its corners and size. Another person's selection draws their outline and their name in their colour.",
+    "The selected instance or element on a frame, with its outline and handles, its name and size, and its padding, or the selected frame, with its corners and size. Under the pointer, a thin outline and the name show what the next click selects. Another person's selection draws their outline and their name in their colour.",
   ),
   propSchema,
   props: { name: action.name, width: action.width, height: action.height },
@@ -75,6 +79,7 @@ export const selection = defineComponent({
       label: "Selects",
       options: enumOptions(propSchema.properties.kind),
     },
+    hover: { kind: "boolean", label: "Under the pointer" },
     person: { kind: "text", label: "Person" },
     color: {
       kind: "select",

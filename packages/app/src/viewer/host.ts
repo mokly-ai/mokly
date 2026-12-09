@@ -10,6 +10,7 @@ import type {
   StagePointer,
   StageSelection,
   StageViewEvent,
+  ViewerTransport,
 } from "@mokly/viewer";
 
 import type { CatalogueSource } from "./source-store";
@@ -103,6 +104,7 @@ export interface HostedCatalogue {
   index: CatalogueReadModel;
   /** The host's own entry detail reads, one identity per source. */
   detail: DetailSource;
+  transport?: ViewerTransport;
 }
 
 /**

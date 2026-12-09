@@ -27,5 +27,6 @@
 - **Left out:** Change nothing: the rules stay required, and the deletion did not decide to leave them untested. A browser test: it adds no distinct coverage. A test of the private check functions: the `testing` skill asks for the entry point that real callers use.
 - **Wider fix:** None. The ports rule of the `testing` skill already says that a replacement test must cover each requirement of a deleted test.
 - **Previous examples:** Review finding 2 of Milestone 1B in the deleted `plans/preview-seed-data.md` found the earlier identity defect that the deleted project tests guarded. See [the identity TODO](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/preview-seed-data.md?plain=1#L380-L384).
+- **Related:** `plans/follow-ups/preview-sample-project-needs-log-access.md`, same code: its option C makes the sample project public, which changes the public project that option A here uses as its mismatch case.
 - **Recommendation:** A. A service test is the lowest level that fails without each check, and it covers both rules.
 - **Action:** ask the user, because condition 6 of the decision test holds for a missing-test finding.

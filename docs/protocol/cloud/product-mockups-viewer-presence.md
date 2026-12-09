@@ -7,7 +7,7 @@ in the bar, whom the reader follows, a reconnect of the
 paths match the current source and generated catalogue. The parts of presence
 on the canvas, the remote cursors, the remote selections and the readers of
 each catalogue row, are in the
-[Canvas inventory](../mokly-shell-canvas-inventory.md#presence).
+[Canvas presence inventory](../mokly-shell-canvas-inventory-presence.md#presence).
 
 ## Presence
 

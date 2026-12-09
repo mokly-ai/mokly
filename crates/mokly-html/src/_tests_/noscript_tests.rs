@@ -1,4 +1,4 @@
-//! Serialized component text must not close a scripting-enabled HTML noscript.
+//! Fallback text and elements stay within the outer HTML noscript.
 
 use std::sync::Arc;
 
@@ -6,13 +6,15 @@ use html5ever::tendril::TendrilSink;
 use html5ever::tree_builder::TreeBuilderOpts;
 use html5ever::{ParseOpts, parse_document};
 use mokly_catalogue::html_input::DeliveredHtml;
+use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_model::axes::{ColorScheme, Viewport};
+use mokly_model::element_map::{FNV1A_OFFSET_BASIS, extend_tag_checksum, tag_digest};
 use unimock::Unimock;
 
-use crate::composition::{ComposeRequest, Composer, HtmlComposer};
+use crate::composition::{ComposeRequest, Composed, Composer, HtmlComposer};
 use crate::html_arena::Arena;
 use crate::tree::{Node, walk};
-use crate::{normalization, parse, serialize};
+use crate::{element_map, normalization, parse, serialize};
 
 use super::support;
 
@@ -143,8 +145,88 @@ fn foreign_noscript_ancestor_does_not_change_html_plaintext_characters() {
     }
 }
 
-fn assert_inert_and_stable(html: &str) {
-    let browser = parse_document(
+#[test]
+fn nested_noscript_from_composition_keeps_element_numbers_in_both_modes() {
+    for catalogue in [
+        support::prepared_html(
+            "<noscript><ui-note></ui-note><button>fallback</button></noscript><main>tail</main>",
+            "<noscript id='inner'><p>inner</p></noscript>",
+        ),
+        support::prepared_html_with_front_matter(
+            "<ui-note><noscript id='inner'><p>inner</p></noscript></ui-note><main>tail</main>",
+            "<noscript><slot></slot><button>fallback</button></noscript>",
+            "slots: [children]\n",
+        ),
+    ] {
+        let document = compose_document(&catalogue);
+        let published = serialize::html(&document.tree);
+        let browser = with_scripting(&published);
+        let tags = outside_fallback(&browser);
+        assert_eq!(tags, ["noscript", "main"], "{published}");
+        let off = parse::html(DeliveredHtml::document(&published));
+        assert_eq!(outside_fallback(&off), tags, "{published}");
+        let map = element_map::build(&document, 10).unwrap();
+        assert_eq!(map.count, tags.len());
+        assert_eq!(
+            map.rows
+                .iter()
+                .map(|row| map.strings[row.0].as_str())
+                .collect::<Vec<_>>(),
+            tags
+        );
+        assert_eq!(
+            map.tag_checksum,
+            tags.iter()
+                .map(|name| tag_digest(name))
+                .fold(FNV1A_OFFSET_BASIS, extend_tag_checksum)
+        );
+        assert!(walk(&document.tree).any(|node| {
+            let Node::Element(wrapper) = node else {
+                return false;
+            };
+            wrapper.name == "applet"
+                && matches!(
+                    wrapper.children.as_slice(),
+                    [Node::Element(inner)] if inner.name == "noscript" && inner.get("id") == Some("inner")
+                )
+        }));
+        assert!(
+            published.contains("<applet><noscript id=\"inner\"><p>inner</p></applet>"),
+            "{published}"
+        );
+        assert_eq!(published.matches("<applet").count(), 1, "{published}");
+        assert!(!published.contains(normalization::ATTRIBUTE), "{published}");
+        assert!(walk(&document.tree).all(|node| {
+            !matches!(node, Node::Element(element) if element.get(normalization::ATTRIBUTE).is_some())
+        }));
+        assert_eq!(serialize::html(&off), published);
+        assert!(document.warnings.is_empty(), "{:?}", document.warnings);
+    }
+}
+
+pub(super) fn outside_fallback(nodes: &[Node]) -> Vec<&str> {
+    let body = walk(nodes)
+        .find_map(|node| match node {
+            Node::Element(element) if element.is_html() && element.name == "body" => Some(element),
+            _ => None,
+        })
+        .unwrap();
+    let mut pending: Vec<_> = body.children.iter().rev().collect();
+    let mut names = Vec::new();
+    while let Some(node) = pending.pop() {
+        if let Node::Element(element) = node {
+            names.push(element.name.as_str());
+            if element.is_html() && element.name == "noscript" {
+                continue;
+            }
+        }
+        pending.extend(node.children().iter().rev());
+    }
+    names
+}
+
+pub(super) fn with_scripting(html: &str) -> Vec<Node> {
+    parse_document(
         Arena::default(),
         ParseOpts {
             tree_builder: TreeBuilderOpts {
@@ -154,7 +236,11 @@ fn assert_inert_and_stable(html: &str) {
             ..Default::default()
         },
     )
-    .one(html);
+    .one(html)
+}
+
+fn assert_inert_and_stable(html: &str) {
+    let browser = with_scripting(html);
     assert!(
         !walk(&browser).any(|node| matches!(node, Node::Element(element) if element.name == "img")),
         "{html}"
@@ -168,7 +254,11 @@ fn assert_inert_and_stable(html: &str) {
 }
 
 fn compose(body: &str, component: &str) -> Vec<Node> {
-    let catalogue = support::prepared_html(body, component);
+    compose_document(&support::prepared_html(body, component)).tree
+}
+
+/// Compose and normalize the home screen of a prepared test catalogue.
+pub(super) fn compose_document(catalogue: &PreparedCatalogue) -> Composed {
     let entry = catalogue
         .model
         .entries
@@ -179,13 +269,13 @@ fn compose(body: &str, component: &str) -> Vec<Node> {
         fragments: Arc::new(Unimock::new(())),
     }
     .compose(&ComposeRequest {
-        catalogue: &catalogue,
+        catalogue,
         entry,
         viewport: Viewport::Mobile,
         color_scheme: ColorScheme::Light,
         stylesheets: vec![],
     })
     .unwrap();
-    normalization::composed(&mut document, entry, &catalogue).unwrap();
-    document.tree
+    normalization::composed(&mut document, entry, catalogue).unwrap();
+    document
 }

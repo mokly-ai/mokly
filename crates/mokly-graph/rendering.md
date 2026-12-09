@@ -27,8 +27,10 @@ glob matches.
 A JavaScript document key includes the render input keys of the definitions
 that it renders, so an edit moves only the keys whose module closures it
 reaches. Markdown document keys include no render input key.
-Document keys include component paths and element names. Logical links depend
-on their destination routes, including use-case first steps. An unresolved
+Entry source keys include the repository-relative POSIX path and the file
+digest. Document keys include the source keys of the HTML components they
+render, along with component catalogue paths and element names. Logical links
+depend on their destination routes, including use-case first steps. An unresolved
 link substitution inside a component depends on the routing inventory,
 including when a prop reaches it through another component. One immutable
 routing inventory serves each generation. Opaque entries share its complete
@@ -112,7 +114,8 @@ running one.
 
 - [`src/render_inputs.rs`](./src/render_inputs.rs) defines `RenderInputs` and
   `RenderKeys`, the render input key of each entry module over its module
-  closure, resolution files, bindings, and bundle environment.
+  closure, the closure of the renderer of its part, resolution files, bindings,
+  and bundle environment.
   `RenderKeys::build_with_workers` calculates the same keys as
   `RenderKeys::build` on injected `RenderWorkers`.
   `RenderKeys::build_unseeded_with_workers` also adds an empty fact cell for a

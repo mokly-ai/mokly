@@ -1,4 +1,4 @@
-import type { MoklyViewerHandle, StageView } from "@mokly/viewer";
+import type { StageView } from "@mokly/viewer";
 
 import type {
   ClientEvent,
@@ -9,6 +9,7 @@ import type {
   PresenceView,
 } from "../../api/types";
 import type { LiveSubscription } from "../../data/live-client";
+import type { PresenceStage } from "../../presence/follow-session";
 import type { PresenceClock } from "../../presence/outbox";
 import { ProjectPresence } from "../../presence/store";
 import type { PresenceOptions } from "../../presence/store";
@@ -125,14 +126,8 @@ export interface SetView {
  * A viewer handle that keeps each view that presence sets, and each view with
  * whether it asked the stage to take it only where it shows its frame.
  */
-function stageHandle(views: StageView[], set: SetView[]): MoklyViewerHandle {
+function stageHandle(views: StageView[], set: SetView[]): PresenceStage {
   return {
-    select: () => undefined,
-    highlightInstance: async () => undefined,
-    highlightInstances: async () => undefined,
-    scrollToInstance: async () => undefined,
-    startPick: async () => undefined,
-    cancelPick: () => undefined,
     setStageView: (view, options) => {
       views.push(view);
       set.push({ view, exactFrame: options?.exactFrame === true });

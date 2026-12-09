@@ -55,7 +55,7 @@ export async function viteChangesFixture(context: TestContext): Promise<{
   await write(
     "mokly.config.json",
     JSON.stringify({
-      vite: true,
+      compiler: "vite",
       roots: [{ dir: "src" }],
       review: { base: "fixture-base" },
     }),

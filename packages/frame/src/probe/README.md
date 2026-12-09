@@ -9,9 +9,12 @@ built script against the script budget of the
 
 The build uses esbuild, then [`scripts/probe-pool.mjs`](../../scripts/probe-pool.mjs) shares repeated strings
 and native references before Terser minification. The output is ordinary
-JavaScript with no runtime imports, decoder or evaluator. Only explicitly named
-private members are mangled. The pool rejects native-name shadowing and generated
-name collisions; semantic regression tests cover its transformations.
+JavaScript with no runtime imports, decoder or evaluator. Terser mangles each
+private member whose name is `__` and a camelCase word, such as
+`__checkElements`. Every other property name, also a `__` name with a digit or
+an inner underscore, keeps its full length. The pool rejects native-name
+shadowing and generated name collisions; semantic regression tests cover its
+transformations.
 
 ## Validation
 
@@ -19,7 +22,10 @@ Requests and responses have separate validators, so the frame probe bundle
 includes only the host-message decoder. Exact field counts reject unknown
 fields. Outgoing fields are validated ASCII identities, control states, and
 numeric geometry and input values, so their serialized character count also
-bounds their UTF-8 bytes. Incoming messages and metadata receive the full
+bounds their UTF-8 bytes. A list reply that passes the message cap goes out in
+parts, under the
+[list parts rules](../../../../docs/protocol/mokly-frame-probe-wire-v6.md#list-parts).
+Incoming messages and metadata receive the full
 UTF-8 check before parsing. The
 [frame probe handshake and wire protocol](../../../../docs/protocol/mokly-frame-probe-wire.md)
 define the handshake, the messages, and their limits.
@@ -38,23 +44,36 @@ define the map format and the markers.
 The frame probe draws nothing in the preview document. It reports instance
 boundaries and geometry changes so the shell can draw masks, outlines, and
 labels with `@mokly/ui` components above the frame. Highlight requests set the
-keys and mode of the pick listeners. Hover, pick, Escape, and navigation reports
-keep the same wire messages. Text-only ranges scroll their real rectangles
-through inner containers and the document viewport.
+keys and mode of the pick listeners. The press and click listeners are on the
+window, in the capture phase, under the frame's
+[input listeners](../../../../docs/protocol/mokly-frame-canvas-input.md#input-listeners).
+Hover and click carry the number of the element under the pointer only while
+the document matches the last passed element check. An element pick stops a
+click on any numbered element, also when the click carries no number. While
+the Inspect state is on, the runtime stops the default action and the
+propagation of each unmodified primary press and click, under the
+[press and click rules](../../../../docs/protocol/mokly-frame-inspect-state.md#presses-and-clicks).
+The [frame elements contract](../../../../docs/protocol/mokly-frame-elements.md)
+defines element checks, element events, measurements, scrolling, and picks.
+Text-only ranges scroll their real rectangles through inner containers and the
+document viewport.
 
 ## Canvas input
 
 The shared runtime installs its focus listeners when it starts. They do
 nothing until the subscription names `canvas-focus`. Wheel and gesture
-listeners exist only while subscribed. One wheel listener serves both the
-zoom wheel and, while the subscription names `canvas-scroll`, the plain
-wheel. The press listener reports only while the subscription names
+listeners exist only while subscribed. One wheel listener on the window, in
+the capture phase, serves both the zoom wheel and, while the subscription
+names `canvas-scroll`, the plain wheel. The gesture listeners are on the
+document. The press listener reports only while the subscription names
 `canvas-press`. The runtime batches pointer and focus reports on the same
 animation-frame tick as geometry. The pointer report includes the document's
 scroll position, also when there is no pointer over the document. The runtime
 sends canvas key events immediately through the same rule that the shell can
 call. See the
 [canvas input contract](../../../../docs/protocol/mokly-frame-canvas-input.md)
+and its
+[pointer and focus rules](../../../../docs/protocol/mokly-frame-canvas-pointer-focus.md)
 for the events, default actions and rate limits.
 
 ## Development
@@ -67,12 +86,20 @@ commands and the path of the built script.
 - [`index.ts`](./index.ts) is the IIFE entry, which installs only the bounded
   handshake listener and starts the runtime after the first valid `hello`.
   It wraps direct core calls with ordered requests, replies, and wire errors.
+- [`list_reply_parts.ts`](./list_reply_parts.ts) holds `sendListParts`,
+  which `index.ts` calls for a list reply that passes the message cap. It
+  splits the list into parts of whole boundaries and whole ranges.
 - [`runtime.ts`](./runtime.ts) holds `probeRuntime`, which owns the
   observers and input handling of one document. Its direct methods list,
   highlight, scroll, measure instance box models and the document's content
-  box, subscribe, and dispose without wire messages.
+  box, set the Inspect state, subscribe, and dispose without wire messages.
+  The probe and the same-origin adapter pass element inspection to this
+  runtime. Mutation records invalidate element numbers when the document's
+  child list changes.
 - [`canvas_input.ts`](./canvas_input.ts) holds the wheel, scroll and pinch
   input handlers and `canvasKey`, which `@mokly/frame/internal` also exports.
+- [`canvas_focus.ts`](./canvas_focus.ts) reports the document's focus and
+  its visibility while a subscription names `canvas-focus`.
 - [`canvas_pointer.ts`](./canvas_pointer.ts) reports the latest pointer and
   document scroll position while a subscription names `canvas-pointer`.
 - [`runtime_types.ts`](./runtime_types.ts) defines the core's event callback,
@@ -93,6 +120,12 @@ commands and the path of the built script.
   serves one list: it measures each node and hit-tests each cut once for
   all nested ranges, and a grid over the viewport finds the elements that
   can cover a box.
+- [`elements.ts`](./elements.ts) indexes the numbered elements and checks
+  their count and tag checksum with the element limit and the tag digest of
+  `@mokly/model`, which the viewer's map reader also uses. Explicit requests
+  use the index to find the elements to measure or scroll to.
+- [`element_geometry.ts`](./element_geometry.ts) measures the unclipped box
+  model and scrolls a first box into view for instances and elements.
 - [`pieces.ts`](./pieces.ts) cuts a covered box into its visible parts and
   keeps only the outermost boxes of a range.
 - [`content_box.ts`](./content_box.ts) measures the document's content box

@@ -20,6 +20,8 @@ import { CanvasIcon } from "../icons/canvas-icons.js";
 
 import { SheetGrab, SheetGrabPicture } from "./sheet-grab.js";
 
+export { compactSheetTop } from "./sheet-heights.js";
+
 /** The state of the sheet that the panel is below the layout breakpoint. */
 export interface FloatingPanelSheet {
   /** Whether the open sheet takes its expanded height. */

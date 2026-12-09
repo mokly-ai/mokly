@@ -84,14 +84,14 @@ The inventory is the catalogue model's source set and is never written. It
 is the sorted, unique union of repository-relative POSIX paths
 of:
 
-- the configuration file, the PostCSS module with its local imports, and the
-  [inputs](./mokly-storybook-main.md#inputs) of the `main.*` read of each
-  root without `dir`;
+- the configuration file, the PostCSS module of each part with its local
+  imports, and the [inputs](./mokly-storybook-main.md#inputs) of the `main.*`
+  read of each root without `dir`;
 - every entry source and Markdown document, and for JavaScript the
   transitive module graph that the sidecar's `bundle` reports, including
   inputs that tree shaking removes;
-- the renderer module and its transitive imports, including helpers that no
-  root glob matches;
+- the renderer module of each part and its transitive imports, including
+  helpers that no root glob matches;
 - repository-owned workspace package modules resolved through aliases or
   package imports; a bare package specifier alone does not make a file
   external;

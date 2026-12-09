@@ -1,0 +1,33 @@
+# Live presence plan names old wire versions
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`, review round 5, area d: a problem outside the scope of the review.
+- **Location:** `plans/live-presence-cursors.md:60-66`, the bullet "Frames forward the pointer".
+- **Reason:** The plan belongs to the live presence branch `calummoore/live-presence-cursors-implementation-degj`, whose own copy at commit `f8ae3481b` replaces the version clause of the bullet through two dated calls, so the correction reaches `main` when that branch merges.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Frame wire version:** the number in the envelope of each message between the frame probe in a published page and the frame adapter of the viewer.
+  - **`canvas-pointer`:** the frame event of the live presence work that forwards the pointer position over a frame, at most once for each animation frame.
+- **Background:**
+  - `plans/live-presence-cursors.md` is the plan of shared cursors in Mokly Cloud. It is on `main`.
+  - Its bullet "Frames forward the pointer" says that `canvas-pointer` "joins frame wire version 4 when version 4 has not shipped at Milestone 3. Otherwise it starts version 5." It also says that version 4 fills the subscription cap of ten event names in `packages/frame/src/probe/schema.ts`. Version 5 raised that cap to 12 names.
+  - The element inspection branch moved the frame messages to version 6. The release v0.26.0 ships version 5.
+  - On 2026-12-08 Cal decided that the element inspection branch merges before the live presence branch, and that presence then adds its event on top of version 6, or of version 7 when a release ships between the two merges.
+  - The live presence branch, at commit `f8ae3481b`, keeps the bullet as it is, at lines 75-81 of its copy of the plan. Two dated calls of that copy replace its version clause. The call of 2026-12-04 says that `canvas-pointer` starts version 6, and that version 5 raised the cap from ten to 12 names. The call of 2026-12-08, lines 44-52 of that copy, records Cal's order: presence adds its event to the version 6 of the element inspection branch, or to version 7 when a release ships that version 6 first. Its Milestone 9 adds `canvas-pointer` to version 6.
+- **Problem:** On `main`, the plan names versions 4 and 5 for `canvas-pointer`, and a cap of ten event names, with no later call that replaces them. Both versions shipped long ago, so neither choice of the bullet can hold.
+- **Impact if no action:** A reader of `main` takes a wrong wire version for the presence event until the live presence branch merges. A branch that starts from `main` and reads the plan gets the wrong plan.
+- **Root question:** Which wire version does the plan on `main` give the presence event?
+- **Options:**
+  - **A.** Change nothing on `main`. The merge of the live presence branch brings the two calls of `f8ae3481b` that replace the version clause. Effort: Small.
+  - **B.** Copy the two calls of `f8ae3481b` to the plan on `main` in a small docs pull request now. It can conflict with the live presence branch at its merge. Effort: Small.
+  - **C.** Replace the version numbers of the bullet with a pointer to the rule of `docs/protocol/mokly-format-versions.md`, so that the plan names no number. The live presence branch must then resolve a conflict too. Effort: Small.
+- **Left out:** None.
+- **Wider fix:** None, because the cause is a plan that waits on another branch, and the merge of that branch removes it.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/frame-wire-release-rule-conflicts-with-presence-order.md`: the same presence event. That item decides whether presence may join version 6 in the same release window. The answer there sets the number that the corrected plan gives. Neither item waits for the other.
+- **Recommendation:** A. The live presence branch already holds the calls that replace the clause, and a copy on `main` only adds a merge conflict.
+- **Action:** fix after merge, apply A, because the live presence branch carries the correction, and this item ends when that branch merges.

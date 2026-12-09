@@ -52,7 +52,6 @@ export function StandalonePage({
   subject = publication.branch,
   reference,
   unnamed = false,
-  comparisonBlocked,
   macApp,
   presence,
 }: {
@@ -89,8 +88,6 @@ export function StandalonePage({
    * as its placeholder, and the heading names the project alone.
    */
   unnamed?: boolean;
-  /** Recovery the published viewer reports over its own stage. */
-  comparisonBlocked?: boolean;
   /** Whether the page draws the Mac app window around the viewer. */
   macApp?: boolean;
   /** The people who have the project open, which a ready viewer's bar shows. */
@@ -115,7 +112,6 @@ export function StandalonePage({
       <ViewerScreen
         {...shared}
         published
-        comparisonBlocked={comparisonBlocked}
         {...(presence === undefined ? {} : { presence })}
         publishedSubject={{
           label: name,

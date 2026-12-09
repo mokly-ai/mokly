@@ -193,7 +193,7 @@
     - The product commit sets `HEAP_GROWTH_PERCENT` to `"25"`. It also
       changes the doc comment at
       `crates/mokly-sidecar/src/process_environment.rs:7`, the text at
-      `crates/mokly-sidecar/README.md:313-314`, and the three tests that pin
+      `crates/mokly-sidecar/README.md:321-322`, and the three tests that pin
       `"50"`: `crates/mokly-sidecar/src/_tests_/process_environment_tests.rs:113`,
       `crates/mokly-sidecar/tests/process_factory_environment_tests.rs:37`,
       and `crates/mokly-cli/tests/changes_support/command_profile_tests.rs:89`.
@@ -213,22 +213,23 @@
       both modes: with `--debug-timings` and without it.
     - In both modes, record a timestamp for each line that the build writes
       to stdout. Mokly writes each line at once
-      (`crates/mokly-cli/src/terminal.rs:23-27`), so the timestamps mark the
+      (`crates/mokly-cli/src/terminal.rs:28-32`), so the timestamps mark the
       same phase boundaries in both modes, the writing phase included.
     - `--debug-timings` forces plain output
-      (`crates/mokly-cli/src/one_shot/mode.rs:29-31`). An untimed run prints
+      (`crates/mokly-cli/src/one_shot/mode.rs:30-32`). An untimed run prints
       the same plain lines only in plain mode: with `MOKLY_OUTPUT=plain`, in
       `CI`, or without a terminal, and without `MOKLY_OUTPUT=rich` and
-      `MOKLY_PROGRESS=redraw` (`crates/mokly-cli/src/output.rs:19-31`,
-      `crates/mokly-cli/src/one_shot/mode.rs:32-36`).
+      `MOKLY_PROGRESS=redraw` (`select` in `crates/mokly-cli/src/output.rs`,
+      `crates/mokly-cli/src/one_shot/mode.rs:33-38`).
     - Compare the wall times, the intervals between those lines, the garbage
       collection totals, and the sidecar starts in both modes. Plain output
       prints durations only for loading the configuration, for rendering the
       catalogue, and one total for the whole comparison. Its step lines carry
-      no duration (`crates/mokly-cli/src/one_shot/phases.rs:60-75`), and the
+      no duration (`crates/mokly-cli/src/one_shot/phases.rs:65-82`), and the
       last phase, writing, prints no end line
-      (`crates/mokly-cli/src/static_build.rs:196`,
-      `crates/mokly-cli/src/one_shot_summary.rs:14`).
+      (the writing phase starts at `crates/mokly-cli/src/static_build.rs:202`,
+      and the plain completion line follows at
+      `crates/mokly-cli/src/one_shot_summary.rs:22-25`).
     - Compare the phase times and the render times only in the timed runs,
       because Mokly writes no timing records without `--debug-timings`. The
       runs above timed the head capture, the base capture, the view

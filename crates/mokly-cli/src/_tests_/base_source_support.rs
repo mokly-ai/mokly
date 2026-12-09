@@ -68,6 +68,9 @@ pub(super) fn tree(events: Events) -> Unimock {
                     kind: FileKind::File,
                 }])
             }),
+        SourceTreeMock::non_native_paths
+            .each_call(matching!((path) if *path == Path::new("/repo/specs")))
+            .answers(&|_, _| Ok(Vec::new())),
     ))
 }
 
@@ -158,8 +161,8 @@ pub(super) fn prepare(
     };
     let config = ResolvedConfig {
         modules: ResolvedModules {
-            renderer: input.renderer.clone(),
-            postcss: input.postcss.clone(),
+            renderers: vec![input.renderer.clone()],
+            postcss_modules: vec![input.postcss.clone()],
             ..ResolvedModules::default()
         },
         input,

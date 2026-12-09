@@ -93,6 +93,7 @@ pub(super) fn seed(queries: &mut dyn Queries, now: DateTime<Utc>) -> Result<()> 
 
 pub(super) fn settings(database_url: &str, bind: SocketAddr, files: &Path) -> Settings {
     Settings {
+        connect: Default::default(),
         trusted_proxies: Default::default(),
         database_url: database_url.to_owned(),
         bind,

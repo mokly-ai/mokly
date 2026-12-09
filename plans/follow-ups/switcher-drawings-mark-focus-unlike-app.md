@@ -1,0 +1,53 @@
+# Switcher drawings mark focus unlike the app
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), review finding 18 of its fourth review round.
+- **Location:** the drawn search's `focusIndicator` in `SwitcherSearch` at `docs/mockups/src/screens/product/viewer/switcher-screen.tsx:49`; the active reference, its comment and the strip's `keys` in `SwitcherPage` at `:101-106` and `:122`; the active mark at `docs/mockups/src/screens/product/viewer/panel-rows.tsx:140`; the row outline rule at `docs/mockups/styles/product/viewer-canvas-panels.css:184-192`; the registered panel frame's classes at `docs/mockups/src/components/panel.tsx:30-35`; the catalogue's switcher checks `expectPhoneSwitcher` and `expectSwitcherKeyboardCues` at `docs/mockups/src/_tests_/viewer-switcher-checks.ts:112-128`, which `docs/mockups/src/_tests_/viewer-panels.spec.ts:73-78` runs; the `PanelList` sentence of `docs/mockups/README.md:279`; the app's rule that shows the active row only while the search has the focus at `packages/app/src/viewer/panels/switcher.tsx:157` and `:171`; and the focus sentences at `docs/protocol/cloud/viewer-chrome.md:203-208`, `docs/protocol/cloud/design-tokens.md:187-196` and `docs/protocol/cloud/shared-control-rendering.md:39-42`.
+- **Reason:** The owner decides it, because his answer of 2026-12-04 on the search's focus mark asked him to decide any gap that the answer leaves, and this is one; the pull request can merge first, because the gap shows only in static drawings and the app behaves as the requirements say.
+
+- **Terms:**
+  - **Switcher:** the viewer panel that lists a project's branches and pull requests below a search field.
+  - **Current row:** the switcher's row of the reference that the reader is on. It says Current and is no link.
+  - **Active row:** the row that Enter opens while the focus stays in the switcher's search. While the search has the focus, it draws the 2px outline of the row outline rule.
+  - **Row outline rule:** the rule at `viewer-canvas-panels.css:184-192` that outlines the list item of a row marked `fo-canvas-row-active`.
+  - **Key strip:** the strip at the foot of the desktop panel that names "↑ ↓ Move", "↵ Open" and "esc Close".
+  - **Drawing:** a static page of the cloud mockup catalogue under `docs/mockups`. A generated drawing is never hydrated, so only CSS can react to its focus.
+  - **Registered panel frame:** the registered `Panel` of `docs/mockups/src/components/panel.tsx`, which every drawn viewer panel uses. It sets the class `fo-viewer-modal` in a desktop drawing and `fo-viewer-sheet` in a phone drawing (`:30-35`). The app never renders these classes.
+  - **Caret:** the blinking text cursor of a focused text field.
+- **Background:**
+  - In the app, the switcher's search draws no focus ring. While it has the focus and a row is listed, the active row draws the row outline and the key strip names Move, Open and Close; when the focus leaves the search, the outline goes and the strip names only Close (`switcher.tsx:157` and `:171`). While no row is listed, the caret marks the focus.
+  - On desktop the app's search takes the focus once the read lands, so the Current row is active as the panel shows its rows. On the compact bottom sheet it does not take the focus, so no row is active.
+  - The catalogue draws the switcher in that first state: the desktop drawing marks the Current row active and names Move, Open and Close; the phone drawing marks no row and has no strip. The drawn switcher search sets `focusIndicator="none"` in every state.
+  - The app loads the same sheet as the drawings: `packages/app/public/index.html:15` links `viewer.css`, which imports `viewer-canvas-panels.css`.
+- **Problem:**
+  - In the phone drawing, Tab into the drawn search shows only the caret, while the app would draw the active row's outline once its search has the focus with rows listed.
+  - In the desktop drawing, the Current row keeps its outline and the strip keeps Move and Open after Tab moves the focus to Close or to a row link, so the drawing shows two focus marks; the app drops both when its search loses the focus.
+  - A Chromium probe of the generated phone and desktop documents during the review confirmed the outlines at 390 and 1,280px wide; the strip follows from `switcher-screen.tsx:122`, which sets it from the same active reference.
+- **Screenshot:** In the loaded phone drawing with the drawn search focused, a box marks the search, which shows only its caret, while no row draws an outline; in the desktop drawing with Close focused, boxes mark the focus outline of Close and the Current row's outline.
+- **Impact if no action:** A keyboard reader of a drawing sees a focus mark that differs from the app's, and the desktop drawing shows two marks at once.
+- **Root question:** When the focus enters or leaves the drawn search while rows are listed, does the drawing show the active row's outline and the strip's Move and Open as the app does, or only the caret?
+- **Options:**
+  - **A.** Rules of the drawn panels tie the drawn focus marks to the drawn search's focus, in both panel forms. The phone drawing marks the Current row active, and its outline shows only while the drawn search has the focus. The desktop drawing drops the Current row's outline, and its strip's Move and Open, while another element of the panel has the focus; the drawing's strip marks those two hints for the rule. The rules key on the registered panel frame's classes, because the app loads the same sheet and never renders those classes, so the app does not change. Add a step for each form to `expectPhoneSwitcher` and `expectSwitcherKeyboardCues`, then run `npm run mockups:build` and `npm run mockups:test`. Update the comment at `switcher-screen.tsx:101-103` and the sentence of `docs/mockups/README.md:279`. Effort: Small.
+  - **B.** Fix the phone drawing only: mark its Current row active, and draw its outline while the drawn search has the focus. The desktop drawing keeps its two marks. Effort: Small.
+  - **C.** Reword the focus sentences of `viewer-chrome.md`, `design-tokens.md` and `shared-control-rendering.md` so that the caret is the search's focus mark while no row draws the row focus, and keep the drawings as they are. This changes the owner's words of 2026-12-04 and accepts drawings that differ from the app. Effort: Small.
+  - **D.** Change nothing, and accept that a static drawing shows the panel in its first state, not as the focus moves. Effort: Small.
+- **Left out:**
+  - A ring on the drawn search: the owner's answer of 2026-12-04 keeps the search ring-free in every state.
+  - Taking the drawn search out of the tab order: keyboard readers would lose an editable field.
+  - An outline at rest in the phone drawing: the app draws none there, because its compact sheet does not focus the search on open.
+  - Hydrating the drawing: a generated drawing is never hydrated.
+- **Wider fix:** A. Its rules cover every drawing in the registered panel frame whose search moves an active row, because they key on the frame's classes and the active mark, not on the switcher.
+- **Previous examples:** The `design/responsive-menu` drawing (`docs/protocol/cloud/shared-control-registrations.md:23`) marks the keyboard's row as the live popover opens, in a static drawing that cannot follow the focus: the same class, a drawing that shows one focus state of a live control.
+- **Related:**
+  - `plans/follow-ups/switcher-search-opens-touch-keyboard.md`: the same cause. The width test at `switcher-search.tsx:60` decides which drawing marks a row as the panel shows its rows; options A and C of that item change the test, and this item's drawings must then follow it.
+  - `plans/follow-ups/branchless-project-search-gives-false-hint.md`: it copies the owner's focus-mark answer of 2026-12-04, which option C here rewords.
+  - `plans/follow-ups/switcher-truncated-list-lacks-mockup.md`: its option B adds switcher drawings with listed rows through `SwitcherPage`, which take the active reference at `:104-106` and so need the focus marks that this item chooses.
+  - `plans/follow-ups/key-strip-shows-on-wide-touch-screens.md`: weak link. It changes the same drawn strip; its fix does not depend on this item.
+  - `plans/follow-ups/current-row-fill-has-no-test.md`: weak link. The same stylesheet and spec; its fix does not depend on this item.
+  - `plans/follow-ups/switcher-no-match-silent-to-screen-readers.md`: weak link. The same files; its fix does not depend on this item.
+  - `plans/follow-ups/one-modifier-rule-for-links-and-keys.md`: weak link. It cites the same paragraph of `viewer-chrome.md`; its fix does not depend on this item.
+  - `plans/follow-ups/phone-switcher-tests-skip-search-ring.md`: the same function, `expectPhoneSwitcher`. Its B runs the search's ring check for the phone too, after the row checks, so it stays true under every answer here. If this answer lands first, its change can carry that check.
+  - `plans/follow-ups/switcher-options-in-tab-order.md`: the same Tab path, in the app. Every option there except D takes the app's options out of the Tab order, while the drawn rows stay links in the Tab order under the design call of 2026-12-04 that keeps the drawing's registered roles. So the desktop case of Tab to a row link stays here whatever that item chooses, and neither fix depends on the other.
+- **Recommendation:** A. It draws what the app draws when the focus enters or leaves its search, keeps the owner's words, and removes the desktop drawing's second focus mark.
+- **Action:** ask the user, because the owner asked on 2026-12-04 to decide any gap that his answer on the search's focus mark leaves, and this is one.

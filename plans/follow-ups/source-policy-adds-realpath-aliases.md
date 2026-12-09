@@ -39,7 +39,7 @@
     listed source.
   - So each producer must list the realpath alias of each source itself.
     The configured inputs do this: `ProjectedInput::sources` at
-    `crates/mokly-catalogue/src/config_inputs.rs:34` returns the written path
+    `crates/mokly-catalogue/src/config_inputs.rs:35-37` returns the written path
     and the projected identity.
   - On 2026-11-28 a review found a producer that did not. The files that the
     load of a Storybook `main.*` reads entered the inventory under their
@@ -50,7 +50,7 @@
     worker records the resolved name of each read, and the core projects
     each present input as a fallback.
   - The base side needs no alias. `GitTree::project` at
-    `crates/mokly-compare/src/git_tree.rs:83` returns a link entry under its
+    `crates/mokly-compare/src/git_tree.rs:99` returns a link entry under its
     own path, and the Git reader rejects a link.
 - **Problem:** Nothing in the file policy protects the target of a source that
   a producer lists only under its written path. The next producer, or a new

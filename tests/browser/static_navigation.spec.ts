@@ -84,7 +84,7 @@ test("copied static search, folders, tags, details and flows retain the shell", 
   await expect(page.locator("[data-mokly-search]")).toHaveValue("tag:forms");
   await expect(page.locator(tourRow)).toBeHidden();
   await page.locator("[data-mokly-search]").fill("");
-  // Inspect's head shows the Details rows on every entry.
+  // The entry's head shows the Details rows on every entry.
   const details = page.locator('[data-inspect-section="details"]');
   await expect(details).toBeVisible();
   await page.locator(detailsRow).click();

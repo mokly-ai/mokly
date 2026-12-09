@@ -1,0 +1,49 @@
+# Label sizes need a record step
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`, review round 6, finding 1203: option D, the wider fix that the fix round split off, with the shell's overlay that its check found.
+- **Location:**
+  - `packages/viewer/src/shell/use_label_measures.ts:172-203`, `useLabelMeasures`: the map `drawn` of each recorded label id to its text, the read of the drawn boxes at lines 176-189, and `record` at lines 199-201.
+  - The three calls `measures.record(labels)`: `packages/viewer/src/viewer/inspection_element_highlight.tsx:136`, `packages/viewer/src/viewer/inspection_layer.tsx:181`, and `packages/viewer/src/shell/workspace_highlight_overlay.tsx:121`.
+  - `packages/ui/src/highlight-label/highlight-label.tsx:90-105`, `labelLayerBoxes`, and `:81-82`, the field `labelKey` of `LabelBox`.
+  - `packages/ui/tests/highlight-label.test.tsx:157`, `packages/ui/README.md:545-547`, and `packages/viewer/tests/label_measures.test.tsx:88`.
+- **Reason:** The fix round added the missing tests of the two host layers, and the removal of the record step adds a field to a reader of `@mokly/ui` and changes three label layers, whose suites must all run.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Label measures:** the hook `useLabelMeasures` of the viewer. It reads the drawn box of each highlight label after a commit, and it gives each label builder the drawn size of a label by its text, and the name tag of the selection.
+  - **Label guess:** `LABEL_GUESS` in `packages/viewer/src/shell/highlight_label_places.ts`, 14 px wide and 19 px high: the size of a label that has not drawn yet.
+  - **Record step:** the call `measures.record(labels)`, by which a label layer tells the measures the id and the text of each label that it draws.
+  - **Give way:** a highlight label draws no chip where the selection's name tag covers it at the label's own place.
+- **Background:**
+  - Three label layers place their labels at the drawn size: the shell's overlay of Highlight components, and the two host layers of a host's instance highlight and element highlight. Each builds its labels with `measures.size(text)` and the name tag, and then calls `measures.record(labels)`.
+  - After each commit, `useLabelMeasures` reads the drawn label boxes through `labelLayerBoxes`. Each box carries the label's optional `labelKey`. The hook finds the text of the box through the map of the last record, by that key, and keeps the drawn size by text. A label whose layer recorded nothing, or that draws without its `labelKey`, or under another id than the record holds, keeps the guess.
+  - Review round 6 of the element inspection branch found that no test failed when a host label layer dropped its record step: the host test fixture gave each label no box, so each label kept the guess. Its fix of 2026-12-09, commit `760560ead`, draws each label of `packages/viewer/tests/host_highlight_fixture.tsx` 90 by 19 px, and adds two cases to `packages/viewer/tests/viewer_label_places.test.tsx`, "a host's instance label gives way at its drawn width, …" and "a host's element label gives way at its drawn width, …". Each case fails when its layer's record call is removed.
+  - The shell's overlay of Highlight components records its labels with the same call at `workspace_highlight_overlay.tsx:121`. By a read of the code, no Node test checks the overlay's labels at a drawn size. `packages/viewer/tests/element_canvas_fixture.tsx:152-154` gives every element a box, but its tests assert no highlight label. Whether the browser spec `tests/browser/highlight_nested_depth.spec.ts` fails without that line was not run.
+  - Commit `7386e7645` of the same branch dropped another step of a host label layer, its `geometry.refresh`, with no failing test, and commit `6029c5bdb` restored it.
+- **Problem:** Each label layer must call a separate record step, or its labels keep the guessed size, and the shell's overlay has no test that fails when it drops that call. A label then draws its chip over a name tag that covers only its part past the first 14 px.
+- **Impact if no action:** A later change of a label layer can drop the record call, as `7386e7645` dropped the layer's refresh, and the overlay's labels then give way at the wrong size with no failing test.
+- **Root question:** How does every label layer get the drawn size of each of its labels, with no step that a layer can skip?
+- **Options:**
+  - **A.** Add a case for the shell's overlay, as the fix round did for the host layers: lay out each label of the workspace fixture at a fixed drawn size, put a name tag over the label past its first 14 px, and expect no chip. Remove the record call of the overlay once, and see the case fail. It detects the gap of the overlay and keeps the step. Effort: Small.
+  - **B.** Give the label measures one call that builds and records the labels, such as `measures.labels(build)`. It calls `build` with the drawn sizes and the name tag, and it records the result. The three layers use it, so no layer places labels without their record. A label drawn without its optional `labelKey`, or under another id than the build returns, still keeps the guess. It changes the call sites of the three layers, and the suites that pin label places must run. Effort: Medium.
+  - **C.** Remove the record step. Effort: Medium.
+    - `labelLayerBoxes` also returns the text of each drawn label, in a new `text` field of `LabelBox`. Each form of `HighlightLabel` holds only its text.
+    - `useLabelMeasures` keeps each size by that text. `record`, the map `drawn`, and the three `measures.record(labels)` calls go.
+    - No layer can then skip the step. No label loses its size because it draws without its `labelKey` or under another id. Each layer that draws its labels in its measured layer gets their drawn sizes, the shell's overlay included.
+    - See the two host cases of `viewer_label_places.test.tsx` pass after the change, and fail when a layer passes the guess in place of the measured size.
+    - Cost: a field in a reader of `@mokly/ui` that first ships with the element inspection release, its package test at `packages/ui/tests/highlight-label.test.tsx:157`, and the sentence at `packages/ui/README.md:545-547`. `packages/viewer/tests/label_measures.test.tsx:88` drops its record call. The Node suites of both packages and the label browser specs must run.
+    - After C, no code of the viewer reads `LabelBox.labelKey`. The sheet pan reads only `box` (`packages/viewer/src/shell/canvas_sheet_pan.ts:117-119`). The field can stay.
+    - A lighter form keys each size by the label key that `labelLayerBoxes` already returns, and it changes no package. A label drawn without its key then still keeps the guess.
+  - **D.** The report-only mutation run of `plans/follow-ups/viewer-mutation-check.md`. It is a test for the class, so the user decides it in that item. As far as a read of StrykerJS shows, no standard mutator deletes one call, so the run may not report a deleted record call. Effort: Medium.
+- **Left out:** A browser spec for each layer, because the rule needs no real layout, and `packages/viewer/tests/label_measures.test.tsx` already tests the hook itself.
+- **Wider fix:** C. It is structural: no layer keeps a step that it can skip. B guards only the record call. A and D detect the gap.
+- **Previous examples:** Commit `6029c5bdb` restored the element layer's `geometry.refresh`, which the rewrite in `7386e7645` had dropped with no failing test. `plans/follow-ups/viewer-mutation-check.md` lists earlier one-line breaks of a host label layer that pass every test, such as `watch: false` or a deleted `MutationObserver`.
+- **Related:**
+  - `plans/follow-ups/shell-and-host-labels-use-two-builders.md`: the same three label layers. Its one builder rewrites the builders' call sites, which B changes and C leaves alone. Either can land first.
+  - `plans/follow-ups/highlight-label-size-has-no-package-home.md`: the same label size. Its package home gives the guess one source, and C keeps the drawn size by text. Neither answer depends on the other.
+  - `plans/follow-ups/viewer-mutation-check.md`: the class of one-line breaks that pass every test. D here is its run. Neither answer depends on the other.
+- **Recommendation:** C. It removes the step that B only wraps, it covers the shell's overlay with the host layers, and it keeps each builder call as it is.
+- **Action:** fix after merge, apply C, because the host layers have their tests since the fix round, and C changes a reader of `@mokly/ui` and three label layers.

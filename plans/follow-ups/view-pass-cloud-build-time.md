@@ -20,7 +20,7 @@
   - Since `v0.25.1`, `main` also holds other runtime changes that affect build time: #664, the Storybook support, and the performance changes #674, #680, #681, #684, #687, and #698. A comparison of 0.25.1 with the first release that has the view pass measures all of them together.
   - Conductive at `1788673b1` pins `"@mokly/mokly": "0.25.1"` in its `package.json`.
   - `requestBuild` (`POST /v1/projects/{projectId}/builds`, `docs/protocol/cloud/cloud-build-api.md:30`) starts a build of a named pull request. `getBuild` (`GET /v1/projects/{projectId}/builds/{buildId}`, `:28`) returns `startedAt` and `finishedAt` (`:44-45`). `listBuildLog` (`:29`) returns the build log. Mokly Cloud deletes build records 30 days after they finish by default (`docs/protocol/cloud/cloud-builds.md:188`).
-  - A managed build runs `mokly publish` with `CI=1` (`crates/mkc-build-sandbox/src/command.rs:38`). With `CI=1`, the CLI selects its plain output (`crates/mokly-cli/src/output.rs:18-30`), which prints each phase with its duration and the Changes line with its duration.
+  - A managed build runs `mokly publish` with `CI=1` (`crates/mkc-build-sandbox/src/command.rs:38`). With `CI=1`, the CLI selects its plain output (`select` in `crates/mokly-cli/src/output.rs`), which prints each phase with its duration and the Changes line with its duration.
   - `docs/ops/build-template.md` records the measured build times under "Live Evidence".
 - **Task:**
   1. Wait for the first `@mokly/mokly` release that contains the view pass. `packages/mokly/package.json` on `main` and the npm registry give its version. Use as the baseline the newest release without the view pass.
@@ -36,6 +36,7 @@
   - Read access to the Deploy runs of this repository and their artifacts.
 - **Done when:** `docs/ops/build-template.md` records a managed pull request build of Conductive with the first release that contains the view pass, beside a managed build of the same pull request with the baseline release, each with its interval, its release, its Conductive commit, and its template build reference.
 - **Related:**
+  - `plans/follow-ups/consumer-thread-css-analysis.md`: the same Conductive build time on `mokly-build-v11`. That item speeds up builds with many added views.
   - `plans/follow-ups/conductive-cloud-build-time-check.md`: the same pin bump. It measures a managed push build of the default branch, which runs without Changes. A merge of the pin bump into the default branch of Conductive starts that push build, so one pin bump can serve both tasks.
   - `plans/follow-ups/runner-base-install-not-measured.md`: the same build. It needs a comparison build of a real repository in the runner template, and the managed pull request builds of step 3 and step 4 are such builds.
   - `plans/follow-ups/index-room-under-file-ceiling.md`: a risk to step 4. The catalogue index of Conductive is near the file ceiling of a publication, so a newer Conductive commit can fail to publish.

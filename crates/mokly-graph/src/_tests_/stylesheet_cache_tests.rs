@@ -107,6 +107,7 @@ fn stylesheet_session(
                         stylesheets: vec!["a.css".into()],
                         excluded: Default::default(),
                         local_css: true,
+                        postcss: None,
                     },
                     asset: None,
                 },
@@ -144,6 +145,7 @@ fn prepared_stylesheets_keep_their_own_output_when_the_shared_cache_refills() {
             NodeKey(format!("other-{index}")),
             Arc::new(Artifact {
                 bytes: vec![0; 5000],
+                elements: None,
                 document: None,
                 fragment: None,
                 content_type: "application/octet-stream".into(),
@@ -199,6 +201,7 @@ fn prepare_stylesheet(side: &str, css: &'static str, cache: RenderCacheHandle) -
                 stylesheets: vec!["a.css".into()],
                 excluded: Default::default(),
                 local_css: false,
+                postcss: None,
             }],
             ..Default::default()
         },

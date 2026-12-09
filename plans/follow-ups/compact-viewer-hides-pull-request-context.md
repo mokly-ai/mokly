@@ -2,7 +2,7 @@
 
 - **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-11-04, from the new-problem check of review finding 5 on `conductor/follow-ups-hosted-viewer-layout`.
+- **Added:** 2026-11-04, from the new-problem check of review finding 5 on `conductor/follow-ups-hosted-viewer-layout`. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: a new **Related** link names the item that lists the overlay's leftovers.
 - **Location:** `packages/app/src/screens/viewer/slots.tsx`, `PublicationMeta` in `packages/app/src/viewer/chrome.tsx`, and the compact metadata rule in `docs/mockups/styles/product/viewer-bar.css`.
 - **Reason:** The compact composition hides context required by the publication identity contract, and the recorded own-width choice does not settle its placement.
 - **Category:** Product bug.
@@ -20,7 +20,7 @@
 - **Left out:** Widening the bar on narrow screens recreates the overlap that the user chose to fix. A package change cannot choose cloud publication context. Changing nothing leaves the two requirements inconsistent.
 - **Wider fix:** A. Separating context and actions from hideable metadata makes their placement explicit.
 - **Previous examples:** The same metadata rule hid the author and GitHub link below the old 768 px breakpoint. The latest offer also lives in that hidden block.
-- **Related:** `plans/follow-ups/compact-viewer-hides-latest-publication-offer.md` has the same concealment mechanism but a separate notification requirement. The one switch width in `docs/mockups/styles/product/viewer.css` coordinates the protected compact drawing sources, because "Mockup Representation" in `docs/protocol/cloud/viewer-chrome.md` requires the App and the drawings to share it. `viewer-more-menu-targets-below-required-size.md` has More-surface options that affect B. `plans/follow-ups/full-bar-clips-follow-stop.md` chooses the width where the full bar gives way to the compact bar. Its options A and B send more widths to the compact bar, so this item then reaches more readers.
+- **Related:** `plans/follow-ups/compact-viewer-hides-latest-publication-offer.md` has the same concealment mechanism but a separate notification requirement. The one switch width in `docs/mockups/styles/product/viewer.css` coordinates the protected compact drawing sources, because "Mockup Representation" in `docs/protocol/cloud/viewer-chrome.md` requires the App and the drawings to share it. `viewer-more-menu-targets-below-required-size.md` has More-surface options that affect B. `plans/follow-ups/private-comparison-overlay-leftovers.md`, same lines: it lists the stale facts of this item that a later branch updates. `plans/follow-ups/full-bar-clips-follow-stop.md` chooses the width where the full bar gives way to the compact bar. Its options A and B send more widths to the compact bar, so this item then reaches more readers.
 - **Recommendation:** A. It preserves the existing context requirement and keeps the GitHub action available without opening another surface.
 - **Action:** ask the user, because the current compact and publication identity requirements conflict, and each option changes one side.
 

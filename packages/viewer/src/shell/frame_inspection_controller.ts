@@ -4,6 +4,11 @@ import { FrameError } from "@mokly/frame/internal";
 
 import type { InstanceRef } from "../host/types.js";
 
+import {
+  ignoreFrameOperation,
+  ShellHighlightModes,
+} from "./frame_highlight_modes.js";
+import { runInspection } from "./frame_inspection_run.js";
 import type {
   ShellHighlightActivation,
   ShellInspectionClaim,
@@ -14,6 +19,7 @@ import {
   captureFrame,
   currentFrameCapture,
   frameEntryKeys,
+  frameIsShown,
   frameTargetKeys,
   matchFrameInstances,
   validFrameUsage,
@@ -48,6 +54,10 @@ export class ShellInspectionController {
   private pick: PickActivation | undefined;
   private sequence = 0;
   private snapshot: ShellInspectionSnapshot = SERVER_SNAPSHOT;
+  /** The frame mode of the highlight that shows, by the shown tab. */
+  readonly highlightModes = new ShellHighlightModes((claim) =>
+    this.current(claim),
+  );
 
   constructor(private readonly registry: ShellFrameRegistry) {}
 
@@ -70,13 +80,7 @@ export class ShellInspectionController {
   }
 
   visibleSessions(): readonly ShellFrameSession[] {
-    return this.registry
-      .values()
-      .filter(
-        (session) =>
-          session.element.isConnected &&
-          session.element.getClientRects().length > 0,
-      );
+    return this.registry.values().filter(frameIsShown);
   }
 
   claim(kind: ShellInspectionKind): ShellInspectionClaim {
@@ -101,7 +105,7 @@ export class ShellInspectionController {
     const operation = this.operation;
     const current = () => operation === this.operation && this.current(claim);
     const work = new InspectionWork(operation.cancellation.signal, current);
-    return work.run(() => action(work.current));
+    return runInspection(work, action);
   }
 
   release(claim: ShellInspectionClaim): void {
@@ -153,11 +157,13 @@ export class ShellInspectionController {
             ignoreFrameOperation(() => session.mounted?.highlight([], "off"));
         }
         mutating = true;
-        await Promise.all(
-          [...keys].map(([session, sessionKeys]) =>
-            mounted.get(session)!.highlight([...sessionKeys], "highlight"),
-          ),
+        const frames = new Map(
+          [...keys].map(([session, sessionKeys]) => [
+            session,
+            { keys: [...sessionKeys], mounted: mounted.get(session)! },
+          ]),
         );
+        await this.highlightModes.present(claim, frames, "highlight");
       });
     } catch (error) {
       if (this.current(claim)) {
@@ -182,18 +188,24 @@ export class ShellInspectionController {
   ): Promise<void> {
     const target = matchFrameInstances(scope, [instance])[0]!;
     const capture = captureFrame(target.session);
+    await this.registry.elements.inspect(target.session, "instance", () =>
+      this.runCurrent(async (current) => {
+        const mounted = await target.session.ready;
+        if (!current() || !currentFrameCapture(this.registry, capture))
+          throw new FrameError("disposed");
+        await mounted.scrollTo(target.key);
+      }),
+    );
+  }
+
+  /** Fence work to the current inspection operation without claiming it. */
+  runCurrent<T>(action: (current: () => boolean) => Promise<T>): Promise<T> {
     const operation = this.operation;
     const work = new InspectionWork(
       operation.cancellation.signal,
       () => operation === this.operation,
     );
-    await work.run(async () => {
-      const mounted = await target.session.ready;
-      work.check();
-      if (!currentFrameCapture(this.registry, capture))
-        throw new FrameError("disposed");
-      await mounted.scrollTo(target.key);
-    });
+    return runInspection(work, action);
   }
 
   startPick(scope: readonly ShellFrameSession[]): Promise<void> {
@@ -203,6 +215,8 @@ export class ShellInspectionController {
     const captures = scope.map(captureFrame);
     const claim = this.claim("pick");
     const activation = this.run(claim, async (current) => {
+      const stopping = this.registry.elements.waitForPickStop();
+      if (stopping) await stopping;
       const ready = await Promise.all(
         captures.map(({ session }) => session.ready),
       );
@@ -281,15 +295,5 @@ export class ShellInspectionController {
   private publish(snapshot: ShellInspectionSnapshot): void {
     this.snapshot = snapshot;
     for (const listener of this.listeners) listener();
-  }
-}
-
-function ignoreFrameOperation(
-  operation: () => Promise<void> | undefined,
-): void {
-  try {
-    void operation()?.catch(() => undefined);
-  } catch {
-    return;
   }
 }

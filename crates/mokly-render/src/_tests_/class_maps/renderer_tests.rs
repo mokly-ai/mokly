@@ -7,6 +7,7 @@ use std::thread;
 
 use mokly_css::error::{CssError, InternalError};
 use mokly_css::types::StylesheetRoot;
+use mokly_graph::delivery_inputs::RendererCopy;
 use mokly_source_interface::error::SourceError;
 use mokly_source_interface::tree::{SourceTree, SourceTreeMock};
 use mokly_test_support::capture::Trace;
@@ -15,10 +16,12 @@ use unimock::{MockFn, Unimock, matching};
 use crate::bundle_style_roots::{ModuleRoots, prepare_roots};
 use crate::dependency_usage::{DependencyUsage, UsedDependencies};
 use crate::error::{RenderError, Result};
+use crate::postcss_owners::PostcssOwners;
+use crate::renderer_copies::RendererRoots;
 use crate::stylesheet_class_maps::ClassMapCompiler;
 use crate::stylesheet_store::StylesheetCache;
 
-use super::support::{Script, attempt, compiled, inner, maps, watch};
+use super::support::{Script, attempt, compiled, config, inner, maps, watch};
 
 /// A renderer that imports `theme.css`, whose bundle also reads `tokens.css`, and three entries.
 fn modules() -> BTreeMap<String, Vec<String>> {
@@ -64,14 +67,27 @@ fn prepare_modules(
     modules: &BTreeMap<String, Vec<String>>,
 ) -> Result<Vec<StylesheetRoot>> {
     let entries = ["e0.tsx", "e1.tsx", "e2.tsx"].map(String::from);
+    // One part names the renderer, and its entries drop the renderer's closure.
+    let renderers = RendererRoots {
+        modules: BTreeSet::from(["render.tsx".into()]),
+        copies: BTreeSet::from([RendererCopy {
+            module: "render.tsx".into(),
+            folder: None,
+        }]),
+        files: entries
+            .iter()
+            .map(|entry| (entry.clone(), "render.tsx".into()))
+            .collect(),
+        previews: BTreeMap::new(),
+    };
     prepare_roots(
         compiler,
         ModuleRoots {
             graphs: &[],
             modules,
-            renderer: Some("render.tsx"),
+            renderers: &renderers,
+            postcss: &PostcssOwners::new(&config(), &[], &BTreeMap::new()),
             entries: &entries,
-            react_entries: &BTreeSet::new(),
             previews: &BTreeMap::new(),
             loaders: &BTreeMap::new(),
             vite: false,

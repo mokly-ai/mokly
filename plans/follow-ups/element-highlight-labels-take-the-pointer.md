@@ -1,0 +1,46 @@
+# Element highlight labels take the pointer
+
+- **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the branch `calummoore/element-inspection-browse-and-inspect-62jf`, Milestone 18 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell): finding F7 of that milestone's orchestrator, from the implementor of the canvas rules of each tab.
+- **Location:**
+  - `packages/ui/src/highlight-label/highlight-label.css:3-5`: `.mbk-highlight-label` sets `pointer-events: auto` on every label.
+  - `packages/ui/src/highlight-label/highlight-label.tsx:148` (`interactive`), `:164` (`pointerEvents`), and `:188-192`, where a label with `interactive={false}` draws a `span`.
+  - `packages/viewer/src/viewer/inspection_element_highlight.tsx:141-148`: the labels of a host's element highlight, with `interactive={false}` and no `pointerEvents`.
+  - `packages/viewer/src/shell/workspace_inspection_labels.tsx:164`: the workspace's labels that only draw, which pass `pointerEvents: "none"`.
+  - `packages/ui/README.md:541-544`: the sentence on `HighlightLabel`.
+  - `docs/protocol/mokly-viewer-element-host-features.md`, section "Markers, Highlights, And Scroll", lines 135-140: the element highlight rule.
+- **Reason:** The labels of a host's element highlight took the pointer before the branch that found this, and that branch kept the rules of a host's features as they were.
+
+- **Source:** Implementation.
+- **Category:** Product bug.
+- **Terms:**
+  - **Element highlight:** the host feature `highlightElements(elements)` of the React viewer, which draws masks over a frame and a label with each element's name.
+  - **Highlight label:** a small label drawn over a frame above a highlighted instance or element, by `HighlightLabel` of `@mokly/ui/highlight-label`.
+  - **Label layer:** `LabelLayer` of the same package, which holds the labels over the frames and lets the pointer through where no label stands.
+- **Background:**
+  - The section "Markers, Highlights, And Scroll" of `docs/protocol/mokly-viewer-element-host-features.md` says: "An element highlight draws masks and labels only, and it does not change which instance or element hover and click report."
+  - `ViewerElementHighlight` in `inspection_element_highlight.tsx` draws each label with `interactive={false}`, so the label is a `span`, not a button. It passes no `pointerEvents`.
+  - The package CSS gives every `.mbk-highlight-label` the rule `pointer-events: auto`, also a `span` that only draws. Its comment says: "which takes the pointer although its layer lets it through".
+  - So the label takes each press, click, and hover over its own area. The frame under it gets none of them, and reports no hover or click there.
+  - Milestone 18 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) added the value `none` to the `pointerEvents` prop on 2026-12-08, so that a label that only draws lets the pointer through. The workspace's overlay uses it for a label in an entry without an Inspect tab (`workspace_inspection_labels.tsx:164`). The implementor of that milestone did not change the CSS of every label with `interactive={false}`, because that also changes a host's labels, which were outside that milestone's files.
+  - The labels of a host's instance highlight in `packages/viewer/src/viewer/inspection_layer.tsx` are buttons with `pointerEvents="auto"`, because a press on one reports a click to the host. This item does not change them.
+- **Problem:** While a host's element highlight shows, a click or a hover over a label's area does not reach the frame's page, so the frame reports no click or hover there. The element highlight rule says that the highlight does not change what hover and click report.
+- **Impact if no action:** A host that highlights an element, for example to point at a comment, takes the clicks and the hover over each label from the reader, and the reader's click on the element under the label does nothing.
+- **Root question:** How does a highlight label that only draws let the pointer through to the frame under it?
+- **Options:**
+  - **A.** Pass `pointerEvents="none"` to each label in `ViewerElementHighlight`, as the workspace's overlay does. Add a test in a new file, `packages/viewer/tests/inspection_element_highlight.test.tsx`, that a label of an element highlight has the computed style `pointer-events: none`. Effort: Small.
+  - **B.** In the package, give a label with `interactive={false}` and no address `pointer-events: none` by default, for example with a CSS rule for the `span` form, and keep `pointerEvents="auto"` for a caller that needs it. Remove the explicit `none` of the workspace's overlay, update the sentence of `packages/ui/README.md`, and add a test to `packages/ui/tests/highlight-label.test.tsx` that a label with `interactive={false}` lets the pointer through. Effort: Small.
+  - **C.** Draw the labels of an element highlight in a layer below the frame's pointer input, such as inside the mask. It changes how the labels stack over the frame, and the labels can then fall under the frame. Effort: Medium.
+- **Left out:** Removing the labels of an element highlight, because the element highlight rule says that a highlight label gives the element's name.
+- **Wider fix:** B. Every label that only draws then lets the pointer through, also a later caller that forgets the prop.
+- **Previous examples:** Milestone 18 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-18-browse-and-inspect-in-the-shell) fixed the same class for the workspace's labels in an entry without an Inspect tab, with `pointerEvents="none"`.
+- **Related:**
+  - [viewer-label-click-shares-boxes.md](./viewer-label-click-shares-boxes.md): the same package label, for a host's instance highlight in `inspection_layer.tsx`. Those labels take the pointer on purpose, so B here must keep `pointerEvents="auto"` working. Neither answer depends on the other.
+  - The places of these labels: Milestone 19 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-19-the-layers-tree) removed the top clamp of the labels of an element highlight on 2026-12-09, under Cal's answer B of 2026-12-04 to [the item `highlight-label-clamp-has-no-rule.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/highlight-label-clamp-has-no-rule.md), and deleted that item. Neither change depends on the other.
+  - [hover-tag-dims-under-highlight.md](./hover-tag-dims-under-highlight.md): the same highlight layers over the frame. That item asks whether the scrim also leaves the hover outline's tag clear. Neither answer depends on the other.
+  - [use-case-highlight-unavailable.md](./use-case-highlight-unavailable.md): the same labels that only draw. Option B there draws such labels on the step frames of a use case through the workspace's overlay. Neither answer depends on the other.
+  - `plans/follow-ups/shell-and-host-labels-use-two-builders.md`: the same label code. That item gives every label layer one builder, which then carries each label rule. Neither answer depends on the other.
+- **Recommendation:** B. One default in the package keeps every label that only draws out of the reader's way.
+- **Action:** fix after merge, apply B, because the problem predates Milestone 18, and under the process of 2026-12-05 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md) a finding that is not a defect of the milestone's own changes goes to a follow-up item.
+- **Done when:** Hover and click over the label of an element highlight reach the frame's page, and the status line of `docs/protocol/mokly-viewer-element-host-features.md` no longer names the labels that take the pointer.

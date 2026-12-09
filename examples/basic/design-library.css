@@ -90,6 +90,17 @@
 .mbk-library[data-library-component="box-model"] .mbk-library-host {
   min-height: 0;
 }
+/* A Layers tree sample stands in the right panel's surface at the panel's
+   width, with the height of the tree's region in a short panel, so a long
+   tree scrolls down and a deep one sideways. */
+.mbk-library[data-library-component="layers-tree"] .mbk-library-host {
+  background: var(--cv-surface);
+  display: flex;
+  flex-direction: column;
+  height: 360px;
+  max-width: 312px;
+  min-height: 0;
+}
 /* A selection sample stands for a selected element of a document: the host
    draws the element on the canvas, with room around it for the tags. */
 .mbk-library[data-library-component="selection"] .mbk-library-host {
@@ -111,6 +122,16 @@
   background: var(--cv-surface);
   min-height: 0;
   padding: 12px 16px;
+}
+/* A pointer sample stands over a link of a document: the host draws the
+   link's box on the document, and the mark stands at its centre. */
+.mbk-library[data-library-component="pointer"] .mbk-library-host {
+  background: var(--mbk-screen-bg);
+  box-shadow: 0 0 0 1px var(--cv-frame-ring);
+  height: 96px;
+  margin: 40px auto;
+  min-height: 0;
+  width: 240px;
 }
 .cv-float-sample {
   color: var(--cv-text-secondary);

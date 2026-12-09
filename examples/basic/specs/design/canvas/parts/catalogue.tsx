@@ -11,6 +11,8 @@ import { NavTree, type ChangesStatus, type NavNode } from "../../parts/nav.js";
 
 import type { CanvasDestination } from "./destinations.js";
 import { CANVAS_ALL_ROWS, CANVAS_CHANGES_ROWS, retarget } from "./nav_rows.js";
+import type { PanelTab } from "./panel.js";
+import { rowTarget } from "./row_targets.js";
 
 /** The catalogue's filter, and the row of the selected entry. */
 export interface CatalogueView {
@@ -18,9 +20,9 @@ export interface CatalogueView {
   /** The key of the selected entry's row; none with nothing selected. */
   activeKey?: string | undefined;
   /**
-   * The artboards that other rows open where they differ from the rows'
-   * own, by the row's key: on the Changes tab, a changed entry's row keeps
-   * the tab.
+   * The artboards that other rows open where they differ from what the row
+   * rule gives, by the row's key, such as a row of the Changes filter that
+   * keeps the Changes tab on another entry's comparison.
    */
   targets?: Readonly<Record<string, CanvasDestination>> | undefined;
   /**
@@ -82,24 +84,34 @@ function ChangesBase() {
  * Changes filter, in a floating panel, or in the catalogue sheet of the
  * compact form. Its rows open Canvas artboards only. The shipped tree marks
  * the selected row as the current page, so that row opens the artboard that
- * renders the catalogue.
+ * renders the catalogue. Every other row keeps the right panel's tab where
+ * its entry has an artboard on it, unless the view names its artboard.
  */
 export function CanvasCatalogue({
   close,
   design,
   sheet,
+  tab,
   view,
 }: {
   close?: CanvasDestination | undefined;
   /** The artboard that renders the catalogue. */
   design: CanvasDestination;
   sheet: boolean;
+  /** The right panel's tab; none while no entry is selected. */
+  tab: PanelTab | undefined;
   view: CatalogueView;
 }) {
   const changes = view.filter === "changes";
   const rows = view.rows ?? (changes ? CANVAS_CHANGES_ROWS : CANVAS_ALL_ROWS);
   const { activeKey, targets = {} } = view;
-  const target = (key: string) => (key === activeKey ? design : targets[key]);
+  const target = (row: (typeof rows)[number]) =>
+    row.key === activeKey
+      ? design
+      : (targets[row.key] ??
+        (row.to === undefined || tab === undefined
+          ? undefined
+          : rowTarget(row.to, tab)));
   return (
     <floatingPanel.Component
       moklyInstance={useDesignInstance("catalogue-panel")}
@@ -116,7 +128,7 @@ export function CanvasCatalogue({
         changesStatus={view.changesStatus}
         changedCount={view.changedCount}
         nodes={rows.map((row) => {
-          const to = target(row.key);
+          const to = target(row);
           return to === undefined ? row : retarget(row, to);
         })}
       />

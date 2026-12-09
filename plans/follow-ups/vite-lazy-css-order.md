@@ -8,8 +8,10 @@
   and of their finding checks.
 - **Location:** `packages/mokly/src/sidecar/vite-fetch.ts:106`,
   `crates/mokly-render/src/stylesheets.rs:252`,
-  `docs/protocol/mokly-imported-styles.md:76`, and the section "Module Graph"
-  of `docs/protocol/mokly-vite-adapter.md`.
+  `docs/protocol/mokly-imported-styles.md:130-134`
+  ([Roots, Collection And Deduplication](../../docs/protocol/mokly-imported-styles.md#roots-collection-and-deduplication):
+  "The core reads each root's stylesheet imports ..."), and the section "Module
+  Graph" of `docs/protocol/mokly-vite-adapter.md`.
 - **Reason:** Every option except A changes the depth-first stylesheet order
   of the shared imported stylesheet contract, and no user decision covers
   that change.
@@ -28,16 +30,24 @@
 - **Background:**
   - Mokly collects the stylesheets of each root with a depth-first walk of
     the module graph, dynamic imports included, and it delivers every lazy
-    stylesheet eagerly, under `docs/protocol/mokly-imported-styles.md:76` to
-    line 80. The walk is at `crates/mokly-render/src/stylesheets.rs:252`.
+    stylesheet eagerly, under `docs/protocol/mokly-imported-styles.md:131` to
+    line 133
+    ([Roots, Collection And Deduplication](../../docs/protocol/mokly-imported-styles.md#roots-collection-and-deduplication):
+    "The core reads each root's stylesheet imports ..."). The walk is at
+    `crates/mokly-render/src/stylesheets.rs:252`.
   - Under the adapter, each module lists its static imports first, then its
-    dynamic imports, under `docs/protocol/mokly-vite-adapter.md:146`. An
+    dynamic imports, under `docs/protocol/mokly-vite-adapter.md:123-124`
+    ([Module Graph](../../docs/protocol/mokly-vite-adapter.md#module-graph): "It
+    has the digest of its consumed ..."). An
     orchestrator design call of 2026-11-19 chose this order, because a module
     evaluates its static imports first. The sidecar builds each list from
     Vite's `deps` and `dynamicDeps`, at
     `packages/mokly/src/sidecar/vite-fetch.ts:109`.
   - The document links the renderer's bundle, then the preview's bundle,
-    then the entry's bundle, under `docs/protocol/mokly-rendering.md:135`.
+    then the entry's bundle, under
+    `docs/protocol/mokly-renderer-stylesheets.md:24-34`
+    ([Stylesheet List](../../docs/protocol/mokly-renderer-stylesheets.md#stylesheet-list):
+    "The bundled stylesheet of the renderer of ...").
   - Vite's single-file CSS output collects the static closure of each entry,
     then the queued dynamic chunks
     (`node_modules/vite/dist/node/chunks/node.js:30224`). The development
@@ -48,7 +58,7 @@
   - The graph test `tests/sidecar_vite.test.ts:17` checks the order inside one
     module only.
   - Later Storybook support work marks imported assets in the same `Module`
-    record, at `packages/mokly/src/sidecar/vite-graph.ts:75`. If both changes
+    record, at `packages/mokly/src/sidecar/vite-graph.ts:167`. If both changes
     touch the wire type, make one `shared-types` change.
   - The branch that found this item also keeps the load edges of nested
     plugin loads beside the import list. Keep load edges out of
@@ -75,8 +85,8 @@
   - **B.** Keep the edge kind of each import on the Vite graph, and collect
     the static closure of each root before its queued dynamic closures:
     - Carry the kind through the virtual-module flatten and the merge of
-      query variants, at `packages/mokly/src/sidecar/vite-graph.ts:60` and
-      line 78. A file that the importer reaches through a dynamic edge is
+      query variants, at `packages/mokly/src/sidecar/vite-graph.ts:131` and
+      line 166. A file that the importer reaches through a dynamic edge is
       dynamic. A file that any variant imports statically stays static.
     - Keep the kinds beside the existing import map, because the render keys
       read that map, at `crates/mokly-graph/src/render_calculation.rs:39`.
@@ -86,9 +96,15 @@
     - Change the `Module` wire type, so the `shared-types` skill applies.
       Change the `Module.imports` comment at
       `crates/mokly-sidecar/src/results.rs:42` and three protocol
-      statements: `docs/protocol/mokly-imported-styles.md:76`,
-      `docs/protocol/mokly-vite-adapter.md:146`, and
-      `docs/protocol/mokly-vite-adapter-styles.md:32`.
+      statements: `docs/protocol/mokly-imported-styles.md:130-134`
+      ([Roots, Collection And Deduplication](../../docs/protocol/mokly-imported-styles.md#roots-collection-and-deduplication):
+      "The core reads each root's stylesheet imports ..."),
+      `docs/protocol/mokly-vite-adapter.md:123-124`
+      ([Module Graph](../../docs/protocol/mokly-vite-adapter.md#module-graph):
+      "It has the digest of its consumed ..."), and
+      `docs/protocol/mokly-vite-adapter-styles.md:34`
+      ([Stylesheet Transforms](../../docs/protocol/mokly-vite-adapter-styles.md#stylesheet-transforms):
+      "Mokly orders, bundles, delivers, and attributes the ...").
     - Put the walk test in
       `crates/mokly-render/src/_tests_/stylesheet_walk_tests.rs`, with a
       nested dynamic import followed by static CSS. Extend the graph test
@@ -125,7 +141,10 @@
     before every lazy part. This also puts the lazy CSS of the renderer and
     of the preview after the initial CSS of the entry. Cost: a second route
     for each root that reaches lazy CSS, a new link order in
-    `docs/protocol/mokly-rendering.md:128`, and new route-collision and CSS
+    `docs/protocol/mokly-renderer-stylesheets.md:17-34`
+    ([Stylesheet List](../../docs/protocol/mokly-renderer-stylesheets.md#stylesheet-list):
+    "The shared list of the first matching ..."), and new
+    route-collision and CSS
     attribution cases. Effort: Large.
   - **F.** Deliver lazy CSS for each view, and only for the dynamic imports
     that resolved before the view rendered. The sidecar records the modules

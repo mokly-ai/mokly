@@ -60,7 +60,7 @@ export function listenToLayerDocument(
     events.keyed(event as KeyboardEvent);
   };
   // A wheel that the canvas takes, the plain wheel of a frame that is not
-  // active, is cancelled and stops in the document's capture phase, so it
+  // active, is cancelled and stops before the document's listeners, so it
   // never reaches this listener of the bubble phase and claims no scroll.
   const wheeled = (event: Event) => {
     if (!event.defaultPrevented) events.acted();

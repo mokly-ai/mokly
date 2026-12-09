@@ -48,7 +48,7 @@ fn re_export(declarations: &BTreeMap<String, String>, badge: &str) -> RenderKeys
         &RenderInputs {
             generation: &generation,
             bindings: &bindings,
-            renderer: None,
+            renderers: &BTreeMap::new(),
             entries: &BTreeMap::new(),
             storybook_folders: &BTreeMap::new(),
             declarations,
@@ -111,7 +111,7 @@ fn unattributed(badge: &str) -> RenderKeys {
         &RenderInputs {
             generation: &generation,
             bindings: &bindings,
-            renderer: None,
+            renderers: &BTreeMap::new(),
             entries: &BTreeMap::new(),
             storybook_folders: &BTreeMap::new(),
             declarations: &declarations,

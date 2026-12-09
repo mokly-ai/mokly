@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
-import { act } from "@testing-library/react";
+import { act, fireEvent } from "@testing-library/react";
 
 import type { RemoteCursor, StagePointer, ViewerPerson } from "../src/index.js";
 
@@ -147,6 +147,9 @@ test("a reader stands once on the row of their entry, and the reader of a varian
 
 test("other readers' selections of one frame stand together, each person once", async (t) => {
   const { present, viewer } = await stageViewer(t, HOME);
+  // Inspect draws the selections of other readers, and an entry opens on
+  // Browse.
+  fireEvent.click(viewer.getByRole("tab", { name: "Inspect" }));
   present({
     remoteSelections: [
       { id: "maya-tab", person: maya, selection: { frame: DESKTOP } },

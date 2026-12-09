@@ -1,0 +1,42 @@
+# The canvas tab rules lack a class test
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from the review of `calummoore/element-inspection-browse-and-inspect-62jf`, round 1: the wider fix E of finding 6 and the wider fix F of finding 101, which the checks of that round proposed. Updated on 2026-12-09 from the branch `calummoore/json-data-views-mm0d`, review round 5, finding 701: the phone pill as one more rule.
+- **Location:**
+  - `packages/viewer/src/shell/canvas_modes.ts`, the rules of the canvas selection in each tab: `clickSelects`, `drawnSelection`, `canvasClears`, and `frameLabelSelects`, with `workspaceCanvasMode`, which maps a tab to the canvas mode of an entry.
+  - `packages/viewer/tests/workspace_selection_modes.test.tsx:123`, the test "the Browse tab draws and clears only a selected frame, …", with its literal table of cases from line 130.
+  - `packages/viewer/src/shell/workspace.tsx`, where `comparing` holds the compare rule: the canvas shows the chosen compare mode only while Changes shows.
+  - `docs/protocol/mokly-viewer-selection-canvas.md`, section "Clicks By Tab", which states the rules of each tab.
+- **Reason:** The fix adds a test for a whole class of rules, and a test for a class needs the user's approval.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Tab rules:** the five rules of what the canvas does in each tab of the right panel: Browse, Inspect, and Changes.
+  - **Canvas mode:** the type `CanvasMode` of `canvas_modes.ts`, the tab whose rules the canvas follows.
+- **Background:**
+  - The five tab rules say whether a click on a frame selects, which selection the canvas draws, what Escape and a click on the empty canvas clear, whether a frame's label selects, and whether the canvas shows the compare mode.
+  - The section "Clicks By Tab" of `docs/protocol/mokly-viewer-selection-canvas.md` states each tab rule. `canvas_modes.ts` holds each rule as its own function.
+  - `workspace_selection_modes.test.tsx` tests the rules with a literal table of cases. Each case names a tab and a selection, and gives the expected drawn selection, marked frame, clear, and frame label. A review fix of the branch `calummoore/element-inspection-browse-and-inspect-62jf` adds a click case to it.
+  - The review of that branch found two Changes specs whose titles named Inspect but whose steps opened only the Browse tab (`tests/browser/changes_tab_canvas.spec.ts` and `tests/browser/changes_tab_mode_keys.spec.ts`), and variant specs that switched to Inspect to read a mark that the Browse tab also draws. It also found that no test sent a frame click while the Browse tab showed. In each case, a rule had no check for one tab.
+  - The compare rule lives outside `canvas_modes.ts`, so the table does not check it for each tab.
+  - The phone pill is one more tab rule. On a phone, the pill above the dock names a selected instance or element and opens the panel sheet. `docs/protocol/mokly-shell-device-chrome.md`, `docs/protocol/mokly-viewer-selection-presentation.md`, and `docs/protocol/mokly-viewer-selection-canvas.md` say that it shows in Inspect only. `useWorkspaceSelection` in `packages/viewer/src/shell/workspace_selection_view.tsx` holds the rule as the condition `tab === "inspect"`, outside `canvas_modes.ts`. A selection that Inspect made stays while the Browse tab or Changes shows, so a phone can hold a pill's selection in those tabs.
+- **Problem:** No test makes each tab rule hold an expected value for each tab. A new rule or a new tab can leave a cell untested while the suite stays green, as the review of that branch showed.
+- **Impact if no action:** A change that gives one tab the wrong rule passes the gate when no case covers that cell. The reader then meets a click that selects, or a compare mode that shows, in the wrong tab.
+- **Root question:** Do the tests check every tab rule for every tab as one class?
+- **Options:**
+  - **A.** Keep the tests as they are. Each rule keeps its own cases. Effort: Small.
+  - **B.** In `workspace_selection_modes.test.tsx`, write the expected value of each rule for each tab as a literal table keyed by `CanvasMode` and by rule name, typed with `satisfies Record<CanvasMode, Record<RuleName, …>>`, so that a new tab or a new rule fails the typecheck until its cells exist. Drive the hook cases from that table, and add the compare rule and the phone pill as more rules. The pill's cells need a fixture whose selection has a pill: an element selection, or views whose usage holds the selected instance. The table holds literal values and is not built from the product code. Effort: Medium.
+- **Left out:** A browser spec for each cell, because the rules need no layout, so the unit level is the lowest level that fails. One typed table in `canvas_modes.ts` that derives the helpers and drives the tests, because it builds the expected values from the product table, which the `testing` skill forbids.
+- **Wider fix:** B. The typecheck then asks for each cell of each new tab or rule.
+- **Previous examples:** `tests/browser/changes_tab_canvas.spec.ts` and `tests/browser/changes_tab_mode_keys.spec.ts` on the branch `calummoore/element-inspection-browse-and-inspect-62jf`, whose titles named a tab that their steps did not check, and the missing Browse case of a frame click in `workspace_selection_modes.test.tsx`. On 2026-12-09 review round 5 of the branch `calummoore/json-data-views-mm0d` found that no test kept the phone pill out of the Browse tab and Changes: a change that dropped `tab === "inspect"` passed every test. The final call of that finding was to add a case for a kept element selection to `packages/viewer/tests/workspace_element_selection.test.tsx` in that branch.
+- **Related:**
+  - [code-comments-leave-current-out-of-modes.md](./code-comments-leave-current-out-of-modes.md): the same compare condition of `workspace.tsx`, which its option B gives one named predicate. Neither answer depends on the other.
+  - [changes-click-on-gated-set-untested.md](./changes-click-on-gated-set-untested.md): the same rule that a click in Changes selects nothing, on a gated variant set. Neither answer depends on the other.
+  - [escape-under-host-highlight-untested.md](./escape-under-host-highlight-untested.md): a shared wider fix. Its option C adds the claim axis to the class test that this item asks for: one table of each tab and each claim kind, for the click, the hover outline, and Escape. Its option A adds one Escape case and does not wait for this answer.
+  - [hover-target-cache-lists-its-inputs.md](./hover-target-cache-lists-its-inputs.md): a competing fix. Its option C is the class test here with the hover outline as a column, under one resting hover. Its option A makes the hover's target cache keep each input of the rule, which the class test would only detect. Either answer can stand alone.
+  - [viewer-mutation-check.md](./viewer-mutation-check.md): the same class, with a competing detection fix, a mutation run over the changed viewer files. A break of `workspaceCanvasMode` is one of its surviving changes, and the class test here would cover it. Either answer can stand alone.
+  - `plans/follow-ups/presence-rules-lack-browse-tab.md`: the same rule set and the same class. Its option B adds one rule of `canvas_modes.ts`, which tabs draw the selections of other readers, so the table of option B here gains one more rule. Neither answer depends on the other.
+- **Recommendation:** B. The typecheck names each missing cell, and the expected values stay literal.
+- **Action:** ask the user, because B adds a test for a class of rules, which needs the user's approval.

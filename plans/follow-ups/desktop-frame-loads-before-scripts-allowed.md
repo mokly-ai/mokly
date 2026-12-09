@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-05, from the branch `calummoore/live-presence-cursors-implementation-degj`, its complete gate run.
-- **Location:** `packages/frame/src/adapters/post_message_adapter.ts` lines 249 to 276 (the `load` handler, the `sandbox` attribute and `location.replace`), and the desktop smoke `packages/desktop/src/_tests_/viewer.ts` line 37.
+- **Location:** `packages/frame/src/adapters/post_message_adapter.ts` lines 258 to 285 (the `load` handler, the `sandbox` attribute and `location.replace`), and the desktop smoke `packages/desktop/src/_tests_/viewer.ts` line 37.
 - **Reason:** The race is older than the branch that found it: that branch changed no line of the mount, the `load` handler or the `sandbox` attribute.
 
 - **Terms:**

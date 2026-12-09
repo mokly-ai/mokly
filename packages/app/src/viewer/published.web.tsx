@@ -3,12 +3,11 @@ import {
   useContext,
   useMemo,
   useRef,
-  useState,
   useSyncExternalStore,
 } from "react";
 
 import { MoklyViewer, postMessageAdapter } from "@mokly/viewer";
-import type { ViewerError, ViewerSlots as PackageSlots } from "@mokly/viewer";
+import type { ViewerError } from "@mokly/viewer";
 
 import { viewerHostProps } from "../layout/drag-covers";
 
@@ -18,20 +17,6 @@ import type { ViewerHostProps, ViewerPresence } from "./host";
 import { fromPackageSelection, toPackageSelection } from "./package-selection";
 import { PlaceholderViewer } from "./placeholder";
 import { CatalogueSourceContext } from "./source-context";
-import { AccessBlocked } from "./stage";
-
-function comparisonOverlay(
-  catalogueOrigin: string,
-): PackageSlots["stageOverlay"] {
-  return {
-    content: (
-      <div className="fo-viewer-overlay fo-stage-canvas">
-        <AccessBlocked catalogueUrl={catalogueOrigin} />
-      </div>
-    ),
-    pointerEvents: "auto",
-  };
-}
 
 const noChanges = () => () => undefined;
 const nobody: ReturnType<ViewerPresence["canvas"]> = {
@@ -40,22 +25,6 @@ const nobody: ReturnType<ViewerPresence["canvas"]> = {
   readers: [],
 };
 const noOne = () => nobody;
-
-function comparisonKey(
-  catalogueOrigin: string | undefined,
-  selection: ViewerHostProps["selection"],
-): string {
-  return JSON.stringify([
-    catalogueOrigin,
-    selection.screen ?? null,
-    selection.snapshotId ?? null,
-    selection.view,
-    selection.viewport,
-    selection.scheme,
-    selection.search,
-    selection.tags,
-  ]);
-}
 
 /**
  * The published package mounted behind the cloud's controlled host boundary.
@@ -66,10 +35,9 @@ function comparisonKey(
  * only when one of them changes; a selection or theme change keeps it. Every
  * reported error goes to the document's source, which latches a `version`
  * error until a new source or a document reload, and the stage then draws the
- * version card in place of the package. A private `comparison` error adds the
- * stage overlay that offers the catalogue in its own tab. The other readers'
- * pointers and selections and the catalogue's readers come from `presence`,
- * which hears the reader's own through the viewer's stage callbacks.
+ * version card in place of the package. The other readers' pointers and
+ * selections and the catalogue's readers come from `presence`, which hears
+ * the reader's own through the viewer's stage callbacks.
  */
 export function ViewerHost(props: ViewerHostProps) {
   const {
@@ -88,11 +56,6 @@ export function ViewerHost(props: ViewerHostProps) {
     fallback.current = { status, stageMessage: props.stageMessage };
   }
   const source = catalogue?.source;
-  const selectedComparison = useMemo(
-    () => comparisonKey(source?.origin, selection),
-    [source, selection],
-  );
-  const [blockedComparison, setBlockedComparison] = useState<string>();
   const root = useMemo(
     () =>
       source === undefined ? undefined : catalogueArtifactOrigin(source.origin),
@@ -115,7 +78,6 @@ export function ViewerHost(props: ViewerHostProps) {
   );
   const change = useCallback(
     (next: Parameters<typeof fromPackageSelection>[0]) => {
-      setBlockedComparison(undefined);
       onSelectionChange?.(fromPackageSelection(next));
     },
     [onSelectionChange],
@@ -124,11 +86,8 @@ export function ViewerHost(props: ViewerHostProps) {
     (reported: ViewerError) => {
       if (source === undefined) return;
       sources?.report(source, reported);
-      if (source.credentialed && reported.code === "comparison") {
-        setBlockedComparison(selectedComparison);
-      }
     },
-    [source, sources, selectedComparison],
+    [source, sources],
   );
 
   if (
@@ -149,13 +108,6 @@ export function ViewerHost(props: ViewerHostProps) {
     );
   }
 
-  const comparisonBlocked = blockedComparison === selectedComparison;
-  const packageChrome: PackageSlots = comparisonBlocked
-    ? {
-        ...composed,
-        stageOverlay: comparisonOverlay(catalogue.source.origin),
-      }
-    : { ...composed };
   // The wrapper's mark lets the Mac window's drag check find what the package
   // draws, with no package selector.
   return (
@@ -164,12 +116,13 @@ export function ViewerHost(props: ViewerHostProps) {
         index={catalogue.index}
         baseUrl={root}
         detail={catalogue.detail}
+        transport={catalogue.transport}
         frameAdapter={frameAdapter}
         theme={theme}
         selection={packaged}
         onSelectionChange={change}
         onError={error}
-        slots={packageChrome}
+        slots={composed}
         ref={presence?.stage}
         remoteCursors={canvas.cursors}
         remoteSelections={canvas.selections}

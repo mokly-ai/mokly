@@ -3,12 +3,13 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, found while the closed [PR #70](https://github.com/mokly-ai/mokly-cloud/pull/70) edited the file, outside its scope.
-- **Location:** `docs/mockups/README.md:194-268`, the Key Code section, and the doc comments of the code files that it names. Option D also covers `docs/mockups/README.md:124-141` and `:154-171`.
+- **Location:** `docs/mockups/README.md:239-328`, the Key Code section, and the doc comments of the code files that it names. Option D also covers `docs/mockups/README.md:158-172`, the steps under "Add Or Change A Registered Component", and `:185-206`, the test harness paragraphs under Commands.
 - **Reason:** The user's approval of 2026-11-03 applied option A and kept B and C for the user, and the later options D and E each include B.
 - **Checked:** 2026-11-04, after option A and the merge of the overlay changes from `main` at `b2b30715`. The README has 290 lines. Its Key Code section at lines 195-262 still holds long entries of mechanics.
 - **Checked:** 2026-11-06, after the merge of `origin/main` at `967ab6c8` into `calummoore/skeleton-sizing-mismatch`. The README has 295 lines (291 on `main`). Its Key Code section is at lines 195-268 and still holds long entries of mechanics.
 - **Checked:** 2026-11-06, on the branch `calummoore/desktop-browser-authentication` after it merged `origin/main` at `194fdb78`. The README has 296 lines. Its Key Code section is at lines 195-269.
 - **Checked:** 2026-11-17, in this repository after the cloud moved in. The README still has 295 lines, and its Key Code section is still at lines 195-268.
+- **Checked:** 2026-12-08, on the branch `calummoore/element-inspection-browse-and-inspect-62jf` after it merged `calummoore/json-data-views-mm0d` at `5f12bb2dd`. The README has 361 lines. Its Key Code section is at lines 238-326, the registered component steps at lines 156-170, and the test harness paragraphs at lines 184-205.
 - **Category:** Repository rule.
 
 - **Terms:**
@@ -54,7 +55,7 @@
   - **C.** Do A and B. A is already complete, so the remaining work of C is the work of B. C is now the same choice as B. Effort: Medium.
   - **D.** Do B, and move two more passages that have a home elsewhere. Effort: Medium.
     - Move the steps under "Add Or Change A Registered Component" to the authoring page or to a sibling page.
-    - Replace the test harness paragraphs under Commands, README lines 154-171, with the link to `apps/mockups/README.md`. That README already holds most of their facts. Move the other facts there.
+    - Replace the test harness paragraphs under Commands, README lines 184-205, with the link to `apps/mockups/README.md`. That README already holds most of their facts. Move the other facts there.
     - The README then has about 215 lines.
     - Cost: a wider title or a sibling page, and one more README edit.
   - **E.** Do B, but split Key Code by area. Effort: Medium.
@@ -72,6 +73,8 @@
 - **Previous examples:** The combine branch `calummoore/combine-mokly-cloud-into-repo-704s` split every app test file of the same class to 300 lines or fewer, and deleted their follow-up item. Commit [`88668a4b`](https://github.com/mokly-ai/mokly-cloud/commit/88668a4b71a9a1a83d2ce6c4554d1c8c2a553752), from PR #122 merged on 2026-11-04, fixed a case of the same class in `docs/mockups/composition.md` and `apps/mockups/README.md`. It removed repeated mechanics from those guides and kept each fact in its home, mostly a code doc comment.
 - **Related:** The list below gives the links.
   - `plans/follow-ups/changed-files-have-no-length-check.md`, shared wider fix. It names this item as a current case of its class.
+  - `plans/follow-ups/tests-readme-repeats-connect-test-steps.md`, a weak link, the same class. `crates/mokly-cli/tests/README.md` copies the steps of tests, whose home is the tests. Neither item waits for the other.
+  - `plans/follow-ups/protocol-pages-pass-caps-through-long-lines.md`, the same cause. Under Prettier's default `proseWrap: "preserve"`, one-line prose there keeps 15 protocol pages under their cap.
 - **Recommendation:** D. It moves the README toward the approximate 200-line target. It uses moves like A and leaves about 215 lines against about 245 for B. The recommendation was B before the options check of 2026-11-03.
 - **Action:** ask the user, because the user asked to decide these choices: the approval of 2026-11-03 applied A and kept B and C for the user, and D and E each include B.
 

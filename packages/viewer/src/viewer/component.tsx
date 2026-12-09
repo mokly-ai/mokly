@@ -234,6 +234,10 @@ export function MoklyViewer(props: MoklyViewerProps) {
                     selection={selection.current}
                     slotLayout={slotLayout}
                     theme={root.theme}
+                    transport={props.transport}
+                    hostListens={Boolean(
+                      props.onInstanceHover || props.onInstanceClick,
+                    )}
                   />
                 </HostContentProvider>
               </RetryContent>

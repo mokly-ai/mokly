@@ -1,0 +1,64 @@
+# Protocol pages pass their caps through long lines
+
+- **Severity:** Low. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), a problem outside the scope that the finding check of review finding 15 found.
+- **Location:** the longest prose line of each page under `docs/protocol/` that passes 250 lines when wrapped on 2026-12-09: `mokly-html-screens.md:193`, `mokly-sidecar.md:18`, `README.md:58`, `mokly-runtime.md:229`, `developer-test-commands.md:115`, `ci-verification.md:28`, `mokly-package.md:29`, `cloud/github-app.md:246`, `mokly-terminal-output.md:77`, `mokly-upload-exchange.md:162`, `remote-verification-testbox.md:86`, `mokly-shell-delivery.md:50` and `mokly-viewer.md:22`. The long lines of `docs/protocol/cloud/folio-viewer.md:167`, `:174` and `:204`. `xtask/protocol-document-caps.json`, the length audit in `scripts/verification/source-file-length.mjs` with the `lengthFinding` that it runs at `scripts/verification/ratchets/length-policy.mjs:105-109`, and `.prettierrc.json`.
+- **Reason:** The pages belong to many areas outside the switcher keys change, and each page needs its own cut that keeps every requirement.
+
+- **Terms:**
+  - **Length audit:** the Repository suite check, also run as `cargo xtask source-file-length-lint`, that fails a changed page under `docs/protocol/` with more than 250 physical lines.
+  - **Ratchet:** the repository check that `docs/protocol/verification-ratchets.md` defines for the cap table. An existing cap can only fall, and an uncapped page cannot gain one.
+  - **Status line:** the one line below a page's title that names its missing behaviour. The `documentation` skill keeps it to one line.
+- **Background:**
+  - The length audit counts physical lines, so a line of 400 columns counts as one line. `xtask/protocol-document-caps.json` is empty, so every protocol page has the 250-line cap.
+  - The root `.prettierrc.json` sets no `proseWrap`, so Prettier keeps each author's line breaks.
+  - Most protocol prose wraps near 80 columns, but some paragraphs keep whole sentences on one line.
+  - On 2026-12-04 these 15 pages had at most 250 lines. Prettier 3.9.9 wraps their prose at 80 columns to more than 250 lines, with each status line kept whole. Each entry gives the page under `docs/protocol/`, its lines, its wrapped lines and its longest prose line, outside tables and code:
+    - `mokly-html-screens.md`: 248 lines, 270 wrapped, 260 columns at line 191.
+    - `mokly-sidecar.md`: 250 lines, 269 wrapped, 216 columns at line 16.
+    - `README.md`: 250 lines, 265 wrapped, 195 columns at line 58.
+    - `mokly-runtime.md`: 250 lines, 264 wrapped, 346 columns at line 242.
+    - `developer-test-commands.md`: 247 lines, 259 wrapped, 340 columns at line 115.
+    - `mokly-vite-adapter.md`: 250 lines, 259 wrapped, 144 columns at line 61.
+    - `ci-verification.md`: 250 lines, 256 wrapped, 178 columns at line 28.
+    - `mokly-package.md`: 250 lines, 256 wrapped, 226 columns at line 29.
+    - `cloud/github-app.md`: 250 lines, 255 wrapped, 164 columns at line 246.
+    - `mokly-terminal-output.md`: 247 lines, 253 wrapped, 112 columns at line 117.
+    - `mokly-base-preparation.md`: 250 lines, 252 wrapped, 126 columns at line 73.
+    - `mokly-sidecar-postcss.md`: 250 lines, 252 wrapped, 104 columns at line 5.
+    - `mokly-upload-exchange.md`: 248 lines, 252 wrapped, 393 columns at line 162.
+    - `remote-verification-testbox.md`: 250 lines, 252 wrapped, 94 columns at line 86.
+    - `mokly-shell-delivery.md`: 248 lines, 251 wrapped, 149 columns at line 48.
+  - `npx prettier --prose-wrap always --print-width 80 docs/protocol/{page} | wc -l` counts a page. It also wraps a status line, so on 2026-12-08 it prints 266 for `mokly-runtime.md`, 266 for `mokly-vite-adapter.md` and 258 for `mokly-shell-delivery.md`. The counts above come from a copy of each page whose status line is a one-line placeholder.
+  - On 2026-12-08 the pages had moved since 2026-12-04, measured the same way:
+    - 13 of the 15 pages still pass 250 when wrapped. `mokly-sidecar.md` now has 230 lines and wraps to 247, and `mokly-base-preparation.md` wraps to 250. Some longest lines moved. In `mokly-terminal-output.md`, line 75 with 114 columns was then the longest.
+    - `mokly-viewer.md` is a 14th page. It has 250 lines and wraps to 253 with a one-line status line. Its longest prose line has 448 columns, at line 22.
+    - Four more pages pass 250 only when their status line wraps too: `mokly-build-pass.md`, `mokly-shell-device-chrome.md`, `mokly-story-component-uses.md` and `mokly-storybook-failures.md`. Their status lines run from 335 to 2,127 columns.
+    - `mokly-viewer-selection.md` passed 250 only with its status line wrapped until 2026-12-08. Then its section "Shell Tree And State" moved to `mokly-viewer-shell-state.md`, and the page fell to 178 lines.
+  - On 2026-12-09, after the merge of `main` with #789, measured the same way:
+    - 13 pages pass 250 when wrapped, and the **Location** gives their longest lines of that day. `mokly-sidecar.md` passes again, with 241 lines and 258 wrapped. `mokly-vite-adapter.md` now fits, with 239 lines and 241 wrapped, because #789 rewrapped its line 61. `mokly-sidecar-postcss.md` fits with 142 lines, and `mokly-base-preparation.md` still fits with 229 wrapped.
+    - Three pages pass 250 only when their status line wraps too: `mokly-build-pass.md` with 251 lines, `mokly-story-component-uses.md` with 275, and `mokly-storybook-failures.md` with 268. `mokly-shell-device-chrome.md` fits with its status line wrapped, at 248.
+  - `docs/protocol/cloud/folio-viewer.md` is at 250 lines and fits when wrapped, but earlier commits left three long prose lines in it:
+    - At line 167, in the **Publication row** paragraph, 124 columns: "one width, empty on the other rows, so the SHAs line up. A switcher's rows are grouped under the uppercase group label — the".
+    - At line 174, in the same paragraph, 98 columns: "in the switcher and the projects panel, and `Selected` on Share's chosen screen. History's current".
+    - At line 204, in the **Build card** paragraph, 141 columns: "reversed column opens on the newest line and scrolls back from it. Command and result lines are muted, other output takes the ink, long lines".
+  - Its other 28 long lines have 81 to 84 columns, 26 of them in the **Viewer top bar** paragraph.
+  - `docs/protocol/cloud/viewer-chrome.md` fits when wrapped. Its long lines are the slot table in the Slot Inventory section, which no wrap changes, and five prose lines of 81 to 87 columns.
+- **Problem:** On 2026-12-04, these 15 pages stayed within the 250-line cap only because some prose lines passed 80 columns. Wrapped like the rest of the protocol, they had 251 to 270 lines. On 2026-12-08, 14 pages did so: 13 of the 15 and `mokly-viewer.md`, with 252 to 270 wrapped lines. On 2026-12-09, 13 pages do so, with 252 to 271 wrapped lines.
+- **Impact if no action:** The cap stops limiting what a reader or an agent must read on these pages. A change that rewraps a long line in one of them fails the length audit, so the next edit there must also cut the page.
+- **Root question:** How does each protocol page fit its 250-line cap with its prose wrapped at 80 columns?
+- **Options:**
+  - **A.** Make the length audit count wrapped lines in `lengthFinding`. A prose line counts as the 80-column lines that it wraps to. Tables, code and the status line count as they are. The 15 pages then fail at their next change. It is a stricter check, so it needs the user's approval. Effort: Medium.
+  - **B.** Fix each page: wrap its long prose lines at 80 columns and cut restatements, so it stays at or under 250 lines. Split a page by subject into two linked pages when its requirements do not fit. Keep every requirement. Rewrap the three long lines of `folio-viewer.md` with a cut too, because that page is at 250 lines. Each page can go in its own branch. Effort: Large.
+  - **C.** Let the formatter own the prose line breaks with `proseWrap: "always"` in `.prettierrc.json`, as option B of `plans/follow-ups/prettier-does-not-wrap-prose.md` proposes. It needs B first for the 15 pages and an exception for each status line. It changes the format check, so it needs the user's approval. Effort: Large.
+- **Left out:** Raising a page's cap, because the ratchet refuses a cap for a page at or under 250 lines. Changing nothing, because the cap then keeps counting a long line as one line.
+- **Wider fix:** C. The formatter then owns every line break, so no long line can hide the length of a page. It changes the format check, so it waits for the user's answer to `plans/follow-ups/prettier-does-not-wrap-prose.md`.
+- **Previous examples:** Commit `9399dfd20`, of 2026-11-25, kept `docs/protocol/ci-workflow.md` within its cap with a trim that kept its requirements. The switcher keys change first wrote its panel rules into one 380-column line of `folio-viewer.md` at that page's cap.
+- **Related:**
+  - `plans/follow-ups/prettier-does-not-wrap-prose.md`: a shared wider fix, and options that conflict. Its option B wraps every Markdown file at once, status lines too. On 2026-12-08 it took 18 pages past 250 lines: the 13 of the 15 that still passed, `mokly-viewer.md`, and the four status-line pages. On 2026-12-09 it takes 16: the 13 pages of the **Location** and the three status-line pages. Apply B here first.
+  - `plans/follow-ups/docs-copy-ci-shard-totals.md`: the same lines. It edits `docs/protocol/remote-verification-testbox.md:86` and names `docs/protocol/ci-verification.md:100`, two pages of this list under the same cap.
+  - `plans/follow-ups/changed-files-have-no-length-check.md`: the same code. Its option B widens the files that `scripts/verification/source-file-length.mjs` selects, and option A here changes the count of `lengthFinding`. Both change the same length audit.
+  - `plans/follow-ups/mockups-readme-passes-300-lines.md` and `plans/follow-ups/site-readme-passes-300-lines.md`: the same cause in two READMEs. Their one-line prose entries grow long under Prettier's default `proseWrap: "preserve"`.
+- **Recommendation:** B. It brings each page within its cap with no new rule, and C can follow.
+- **Action:** fix after merge, apply B, because the pages lie outside the switcher keys change, and each page needs its own cut.

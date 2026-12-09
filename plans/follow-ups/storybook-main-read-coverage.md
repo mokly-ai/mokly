@@ -8,7 +8,7 @@
 - **Location:** The section "Inputs" of
   `docs/protocol/mokly-storybook-main.md`, which makes each local file that
   the load of `main.*` reads an input of the read.
-  `docs/guides/authoring/config.md:84`, which promises discovery again after
+  `docs/guides/authoring/config.md:113`, which promises discovery again after
   an edit of `main.*` or a local file that it imports.
   `docs/protocol/mokly-watch.md:31`, the `rebuild` action.
   `packages/mokly/src/sidecar/storybook-main-worker.ts`, which records the

@@ -26,6 +26,8 @@ use uuid::Uuid;
 mod build_notices;
 #[path = "postgres/clock.rs"]
 mod clock;
+#[path = "postgres/connect_link_notices.rs"]
+mod connect_link_notices;
 #[path = "postgres/database.rs"]
 mod database;
 #[path = "postgres/departures.rs"]

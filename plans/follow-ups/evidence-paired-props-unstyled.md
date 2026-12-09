@@ -37,7 +37,7 @@
     `Saved props changed`.
   - `propText` writes the whole props object of an instance on one line, such
     as `{"label": "View details", "tone": "primary"}`.
-  - `docs/protocol/mokly-component-workspace-design.md:154-156` says that a
+  - `docs/protocol/mokly-component-workspace-design.md:151-153` says that a
     prop row names its instance and shows the Before and Current values, as
     `design/canvas/components/affected/direct` draws them.
   - That mockup draws each instance heading at weight 560, and the Before and
@@ -45,7 +45,7 @@
     mono on the code fill. Its `pre` blocks set `white-space: pre-wrap` and
     `overflow-wrap: anywhere`, so they wrap in the narrow panel.
   - The rules of the mockup fill each block with `--cv-hover`, which only
-    `examples/basic/design-canvas.css:16` declares, as 5% of `--cv-text` in
+    `examples/basic/design-canvas.css:20` declares, as 5% of `--cv-text` in
     `--cv-surface`. That mix gives `#f3f3f3` in light and `#262629` in dark.
     The package token `--chrome-hover` has the same two values in
     `packages/ui/src/theme/theme.css`.
@@ -99,7 +99,7 @@
       Then smoke-test the changed pages through `npm run dev`.
   - **B.** Copy the rules into the Changes tab's sheet,
     `packages/ui/src/changes-panel/changes-panel.css`. Cost: the mockups keep
-    a second copy, and each other placement of the evidence, such as Inspect,
+    a second copy, and each other placement of the evidence, such as the Browse tab,
     keeps the defaults. Effort: Small.
   - **C.** A package component for one pair, which draws the heading, the
     labels, and the two blocks, with its own stylesheet. The paired prop
@@ -115,10 +115,15 @@
   The package sheet then gives the evidence every part of its type in every
   placement, so no part depends on a host sheet.
 - **Previous examples:** The heading and the sentences of the evidence get
-  their type only from the Changes tab's sheet, so the viewer's Inspect
-  evidence lacks it. `plans/follow-ups/evidence-type-in-package-sheet.md`
+  their type only from the Changes tab's sheet, so the evidence in the
+  viewer's Browse tab lacks it. `plans/follow-ups/evidence-type-in-package-sheet.md`
   records that case.
 - **Related:**
+  - `plans/follow-ups/canvas-side-by-side-pair-rules.md`: the same
+    `design-canvas-components.css`. A here deletes lines 111-140, which moves
+    the compact picker rules that that item cites at lines 167-188 and
+    266-280. The item that lands second updates its line pointers. The two
+    fixes do not conflict.
   - `plans/follow-ups/evidence-type-in-package-sheet.md`: a shared fix. Its
     option C moves the type of the evidence into `comparison-evidence.css`,
     and A here moves the type of the paired props there. Do them in one

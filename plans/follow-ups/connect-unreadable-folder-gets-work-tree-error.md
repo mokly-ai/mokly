@@ -1,0 +1,59 @@
+# An unreadable folder gets the work tree error
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`, review round 2 of the final review of the Mokly connect plan, finding 540, with the new problem of its check in `checkout.rs`.
+- **Location:**
+  - The folder read: the `env::current_dir()` branch at the start of `prepare` in `crates/mokly-cli/src/entry_connect.rs`.
+  - The Git read: `GitCheckout::read` and `CheckoutError::WorkTree` with its `detail` text in `crates/mokly-cli/src/connect/checkout.rs`.
+  - The test: the table `CASES` and the test `connect_start_failures_print_their_error_and_never_reach_the_host` in `crates/mokly-cli/tests/connect/failure_tests.rs`, and its paragraph in `crates/mokly-cli/tests/README.md`.
+- **Reason:** The failure needs a deleted or locked folder, or a broken Git, so it is Rare, and the fix stays Small after the merge.
+
+The letters are those of the finding and its check.
+
+- **Terms:**
+  - **`prepare`:** the private function of `entry_connect.rs` that reads the current folder, loads the configuration and reads the checkout before `connect` contacts the host.
+  - **Case table:** the table `CASES` of `failure_tests.rs`. Each case starts the real `mokly connect` binary into one start failure, and checks its status, its output and that the host gets no request.
+- **Background:**
+  - `mokly connect` reads the current folder with `env::current_dir()` before it looks for the configuration. The loader needs the folder: it joins a relative `--config` to it, and it prints each configuration error path relative to it.
+  - When that read fails, `prepare` prints `[mokly/git-failed] Connect requires a Git checkout. The configuration is outside a Git work tree.` This is the text of `CheckoutError::WorkTree`.
+  - `publish` prints `[mokly/git-failed] The working directory could not be read.` for the same failure, in `crates/mokly-cli/src/entry_publish.rs:86-96`. `build` and `serve` print the system error with `config-invalid`, in `crates/mokly-cli/src/entry_build.rs:38-45` and `crates/mokly-cli/src/entry_serve.rs:57-63`, the `env::current_dir()` match.
+  - No case of the case table reaches the folder failure.
+  - `GitCheckout::read` runs `git rev-parse --show-toplevel` first. It maps each error of that command to `CheckoutError::WorkTree`. The other Git failures of the same function have their own texts, such as "Connect could not read the Git directory." for `GitDirectory`.
+  - In `crates/mokly-git/src/error.rs`, a failure to start Git is `Error::Internal(InternalError::Io { .. })`, made by `git()` of `IoResult`. A Git exit with a status is `Error::CommandFailed { status, .. }`.
+  - `Start` in `failure_tests.rs` describes the start folder of a case with three fields: `config`, `repository` and `commit`. The function `run` of that file sets the folder of the child with `current_dir`.
+  - The reader tests are process tests in `crates/mokly-cli/tests/connect/checkout_tests.rs`. `checkout.rs` has no unit test module.
+  - `crates/mokly-cli/tests/allocator_tests.rs` already sets a `pre_exec` closure on a child command in an `unsafe` block with a SAFETY comment.
+- **Problem:**
+  - The folder text names a wrong cause. The command has not looked for a configuration yet, and no Git command has run. The folder is deleted, or a parent folder denies the search.
+  - The same text comes for each failure of the first Git command, such as a missing `git` program or a repository that Git refuses for its owner. Then too the user reads that the configuration is outside a work tree.
+- **Impact if no action:** A user in either state looks for a wrong cause: a configuration outside Git, when the folder or Git itself is the problem.
+- **Root question:** How does a failed start of `connect` name the real cause when it cannot read the current folder or run its first Git command?
+- **Options:**
+  - **A.** Print the code and the text of `publish` for the folder: `git-failed` with `The working directory could not be read.` Pass the folder result into `prepare`, so that a unit test can give it an error. Cost: the unit test calls the private `prepare`. Effort: Small.
+  - **D.** Print the text of A, and test it through the case table, not through a seam in `prepare`.
+    - Add one case that starts the real binary in an empty folder of a valid checkout. Add a field to `Start`, such as `removed`, and let `run` add a `pre_exec` closure for it, as in `allocator_tests.rs`. The closure enters that folder and removes it before `exec`.
+    - The case expects `[mokly/git-failed] The working directory could not be read.`, status 1, an empty stdout and no request to the host. It is one more case that prints one stderr line.
+    - Run the case on Linux only, where `getcwd` fails with `ENOENT` in a removed folder, unless a macOS run gives the same line.
+    - Add the case to the paragraph of `crates/mokly-cli/tests/README.md`.
+    - Pass the folder text to `Style::error` as a `fixed!` literal, so that it is one fixed part of the `Message` that `Style::error` takes and a short code never changes it.
+    - For the Git read, give a failure to start Git its own `CheckoutError` case with the text `Connect could not run Git.`, as `GitDirectory` and `Branch` have their own texts. Match `Error::Internal(InternalError::Io { .. })` of the first command for it. Keep `WorkTree` for `Error::CommandFailed`. In `checkout_tests.rs`, add a test that builds `GitCheckout` with a `Runner` double whose `run` returns that `Io` error, and expects the new case.
+    - Cost: one `unsafe` block in a test. `failure_tests.rs` grows by about 30 lines, near its cap of 300 lines. `prepare` keeps its signature. A repository that Git refuses for its owner still gets the `WorkTree` text, because Git exits with status 128 for it and for a folder outside a work tree. Effort: Small.
+  - **E.** Do D, and give the folder failure its own `Code` case, as `Code::PublishDirectory` has. The wire code stays `git-failed`. The rich headline says that the working directory could not be read, and the hint says to start the command in a folder that exists. `publish` uses the same case. Cost: it adds a stated headline and changes the rich lines of `publish` on `origin/main`, so it needs the user. `plans/follow-ups/publish-unreadable-folder-names-git.md` holds that question. Effort: Small.
+  - **B.** One shared function reads the current folder for `build`, `serve`, `publish` and `connect`, and the four commands print one text. Cost: it changes the code and the text that `build` and `serve` print for this failure. Effort: Medium.
+- **Left out:**
+  - The `config-invalid` line of `build` and `serve`. It fails the goal, because its headline and hint blame the configuration, and its detail does not name the folder.
+  - `config-missing` with its headline and hint. E is better on every point: it keeps the code of `publish`, and its headline and hint name the folder.
+  - The system error after the text. D is better on every point. On Linux the read fails in practice only for a removed or unreachable folder, so the system text adds no fact.
+  - A debug fault of `MOKLY_TEST_STATIC_FAULTS` for the folder read. D is better on every point: it reaches the real failure with no product branch.
+  - A folder read only when discovery or a relative `--config` needs it. It fails the goal, because those cases still need the folder and a text.
+  - A `CheckoutError` case for the folder. The Git reader never reads the current folder, so it would never return that case.
+  - Change nothing. It fails the goal, because both texts name a wrong cause.
+- **Wider fix:** B. It is structural, because one function serves every call site. It waits for the user, because it changes the error code that `build` and `serve` print.
+- **Previous examples:** The three sibling handlers of `build`, `serve` and `publish` named in the **Background**.
+- **Related:**
+  - `plans/follow-ups/publish-unreadable-folder-names-git.md`: the same failure in `publish`, and option E here. After D, the rich output of `connect` also shows the `git-failed` headline and hint, which name Git. The answer there covers both commands.
+  - The plan orchestrator's call of 2026-12-08 on the deleted item `connect-start-loads-work-tree-code.md`, option G, a design call that Cal can reverse, under his rule of 2026-12-08 that a question about work not yet on `origin/main` is a fix or a design call, not a question for him: the program that starts `connect` starts it from a folder outside the work tree with an absolute `--config`, passes only absolute `PATH`, `LD_` and `DYLD_` entries, none inside the work tree, and a branch sandbox starts it right after the clone, before the install; the section "Secrets" of `docs/protocol/mokly-connect.md` states these start rules. A weak link, the same folder read in `prepare`: these start rules start `connect` from a folder outside the work tree with an absolute `--config`, so the folder read and the new case of D must still hold for that start.
+  - `plans/follow-ups/tests-readme-repeats-connect-test-steps.md`: a weak link. It cuts step prose from `crates/mokly-cli/tests/README.md`, and D adds a case to the paragraph of `failure_tests.rs` there.
+- **Recommendation:** D. It prints the text that already exists for the same code, and it proves the real failure through the command, in the existing table, with no seam in `prepare`. B best protects the codebase, because one function then serves every command that reads the folder, but it waits for the user.
+- **Action:** fix after merge, apply D, because the likelihood is Rare and the severity is Low.

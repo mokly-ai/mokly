@@ -5,6 +5,7 @@ use std::io::Cursor;
 use serde::ser::{Error, SerializeSeq};
 use serde::{Serialize, Serializer};
 
+use crate::render_segment::FORMAT_VERSION;
 use crate::render_segment_buffer::Position;
 
 #[derive(Serialize)]
@@ -70,7 +71,7 @@ pub(crate) fn write(
     serde_json::to_writer(
         &mut writer,
         &Header {
-            format_version: 1,
+            format_version: FORMAT_VERSION,
             mokly_version: version,
             payload_digest: Hex(digest),
             documents: Positions(positions),

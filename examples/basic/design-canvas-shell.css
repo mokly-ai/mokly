@@ -75,6 +75,15 @@
   right: 0;
 }
 
+/* A view that the shell highlights shows its highlight also where the
+   artboard draws no Highlight components switch, as on Inspect, where the
+   highlight that the reader turned on in Browse stays on. */
+.ce-design:not(:has([data-workspace-highlight]))
+  .cv-view[data-cv-highlight="on"]
+  .ce-highlight-layer {
+  display: block;
+}
+
 /* The floating panels, 8px from the work area's edges. */
 .cv-work > .cv-float {
   bottom: 8px;

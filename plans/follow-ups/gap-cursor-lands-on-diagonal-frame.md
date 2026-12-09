@@ -6,7 +6,7 @@
 - **Location:**
   - `packages/viewer/src/shell/remote_cursor_places.ts` lines 49 to 73 (`frameGaps`), lines 79 to 105 (`sectionPoint`), and the module comment at lines 1 to 10.
   - `docs/protocol/mokly-viewer-presence.md` lines 118 to 122, the placement rule beside a frame.
-  - `packages/viewer/src/shell/README.md` lines 591 to 594, which restate the rule.
+  - `packages/viewer/src/shell/README.md` lines 681 to 684, which restate the rule.
   - `packages/viewer/tests/remote_presence.test.tsx` lines 79 to 94, the placement test.
 - **Reason:** The likelihood is Rare, because the defect needs a variant set with an empty cell and two readers whose layouts differ.
 - **Category:** Product bug.
@@ -35,7 +35,7 @@
   - **B.** Calculate the permitted offset from the frame rectangles. Apply the side limits, then clip the combined path at the first other frame, a diagonal frame included. Effort: Medium.
     - Count a tip on the edge of another frame as outside, because the side limits already put the tip there. The test at `remote_presence.test.tsx` lines 79 to 94 expects Sam on the edge of the Mobile · Light frame at 1367px.
     - Skip the anchor frame's own area in the clip. The held point lies inside that area when the two readers scroll the frame differently.
-    - Restate the rule in the three places that give a limit for each side only: `docs/protocol/mokly-viewer-presence.md` lines 118 to 122, `packages/viewer/src/shell/README.md` lines 591 to 594, and the module comment at `remote_cursor_places.ts` lines 6 to 9. The requirement that the cursor never lands on another frame stays as it is.
+    - Restate the rule in the three places that give a limit for each side only: `docs/protocol/mokly-viewer-presence.md` lines 118 to 122, `packages/viewer/src/shell/README.md` lines 681 to 684, and the module comment at `remote_cursor_places.ts` lines 6 to 9. The requirement that the cursor never lands on another frame stays as it is.
     - Cover the compact-to-wide case in the placement test. The fixture `packages/viewer/tests/stage_presence_fixture.tsx` opens only a screen, which has no empty cell. So test the diagonal case with a variant set whose lower row has no Dark frame, or with a direct call of `remoteCursorPlaces` and a built layout. The direct call keeps the test small.
   - **C.** Build the open regions between the frame rectangles when the layout changes. Place each cursor in the allowed region beside its frame. This reuses one layout for all cursors, and it adds more geometry code. Effort: Medium.
   - **D.** Limit each part of the offset to the anchor frame's own track and the one gap track beside it on that side, from the section's extent (`sectionExtent` in `packages/ui/src/canvas-section/section-layout.ts` line 177). Use no limit where no frame track lies past that gap, as at the outer edges of the section. A frame never leaves its cell, so the cursor cannot reach another frame in any direction. Cost: the cursor cannot enter an empty cell or the free part of the cell of a smaller frame. A reader with the same layout then sees the pointer move toward its frame in the layouts of this defect. The rule also depends on the grid. Effort: Small.
@@ -51,5 +51,6 @@
   - `plans/follow-ups/use-case-steps-share-cursor-identity.md`: the same code. Its options change the frame match at `remote_cursor_places.ts` lines 120 to 122, and this item changes `frameGaps` and `sectionPoint`. The fixes do not conflict, and neither waits for the other. A use case has one row of frames, so it has no diagonal frame.
   - `plans/follow-ups/captured-pointer-hides-in-gap.md`: the same feature at the sender. That item makes the sending viewer report a captured drag past a frame's edge as a gap offset, and this item changes where the receiver draws a gap offset. The fixes do not conflict. After that fix, the diagonal-frame defect also applies to a captured drag in a gap.
   - `plans/follow-ups/compare-panes-share-frame-identity.md`: the same code, for its option B only. That option builds one area for the two panes of a Side by side comparison. It builds that area in the view path only, because `frameGaps` here reads the areas of `frameAreas` (`remote_cursor_places.ts` line 117).
+  - `plans/follow-ups/gap-pointer-anchors-past-idle-frames.md`: the same class and a shared wider fix. Its option D limits the offset of a gap cursor by its path at the receiver, with the same path geometry as B here, so one helper and one rule of the section "Remote Cursors" can serve both.
 - **Recommendation:** B. It keeps the side limits, so straight placements keep their results, and it stops the cursor at the first frame on its path in every direction.
 - **Action:** fix after merge, apply B, because the likelihood is Rare: the defect needs a variant set with an empty cell and two readers whose layouts differ.

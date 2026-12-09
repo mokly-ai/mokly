@@ -42,7 +42,7 @@ export const EVIDENCE_NAVIGATION_STATES = {
   [E.evidenceUnchanged]: fitted(E.evidenceUnchanged),
   [E.evidenceUnchangedAction]: fitted(E.evidenceUnchangedAction),
   [E.evidencePage]: fitted(E.evidencePage, {
-    canvas: { inspectTab: E.evidencePageInspect },
+    canvas: { browseTab: E.evidencePageInspect },
   }),
   [E.evidencePageInspect]: fitted(E.evidencePageInspect, {
     canvas: { changesTab: E.evidencePage },

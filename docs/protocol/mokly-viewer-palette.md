@@ -41,9 +41,8 @@ Each scheme has these roles, each an opaque six-digit hex value:
 | `signalFill`    | `#109f5c` | `#109f5c` | The fill of a filled button                |
 | `onSignalFill`  | `#ffffff` | `#ffffff` | The label of a filled button               |
 
-The eight `people` roles colour each person or agent on a shared canvas: a
-`fill` for the cursor, the selection and the name label, and an `ink` for text
-on that fill. A host names a colour by its index in this table, from 0 to 7.
+Eight `people` roles, indexed 0 to 7 in table order, colour people and agents:
+a `fill` for the cursor, selection and name label, and an `ink` for text on it.
 
 | Person    | Light fill and ink   | Dark fill and ink    |
 | --------- | -------------------- | -------------------- |
@@ -183,8 +182,10 @@ Unmodified keeps `--chrome-ink-2` without a fill, and every status badge draws
 
 `--chrome-border`, `--chrome-border-strong` and `--mbk-guide` are decorative
 hairlines separating adjacent surfaces, not control boundaries, so they are not
-held to 3:1. Every control outline, grip, field border and focus ring uses
-`--chrome-control-edge` or `--mbk-accent-deep` instead. A control that marks its
+held to 3:1. Every control outline, grip, field border and focus ring, and
+each scroll thumb that the shell draws in its own colour, uses
+`--chrome-control-edge` or `--mbk-accent-deep` instead. A scroller that keeps
+the browser's own scrollbar is outside this rule. A control that marks its
 hovered, selected or checked state with a boundary draws it in
 `--mbk-accent-deep`.
 
@@ -199,17 +200,16 @@ validation alert are labels rather than controls: each names its own state in
 information and is held to the decorative hairline standard. The badges draw
 `--chrome-border`, and the alert draws `--mbk-danger-edge`.
 
-Seven controls keep a hairline boundary. These draw `--chrome-border`: the
+Six controls keep a hairline boundary. These draw `--chrome-border`: the
 segmented control group of the All/Changes filter; the compare-mode tiles and
 frame chips of the Changes tab; a pressed icon control, such as an embedded
-document's Dark preview toggle; a resting tag chip; and a selected instance of
-the component tree. The resting resize grip on the floating catalogue's edge
-draws `--chrome-border-strong`. The group fills its selected segment, a
-selected tile and a chosen frame chip draw a `--mbk-accent-deep` edge, the chip
-also fills with `signalSoft`, and the grip draws the accent while hovered,
-focused or dragged. A pressed icon control and a selected instance fill with
-the accent tint and draw their glyph or text in the accent, and a selected tag
-chip fills with the accent. Decision: the shipped hairlines, not the
+document's Dark preview toggle; and a resting tag chip. The resting resize grip
+on the floating catalogue's edge draws `--chrome-border-strong`. The group
+fills its selected segment, a selected tile and a chosen frame chip draw a
+`--mbk-accent-deep` edge, the chip also fills with `signalSoft`, and the grip
+draws the accent while hovered, focused or dragged. A pressed icon control
+fills with the accent tint and draws its glyph in the accent, and a selected
+tag chip fills with the accent. Decision: the shipped hairlines, not the
 control edge, because each control already shows its state through a fill or
 the accent, a frame chip's label also names its frame, and the design mockups
 render them. No other boundary may claim these exceptions; a control state that

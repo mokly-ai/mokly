@@ -11,7 +11,11 @@ const CONFIG: &str = "tools/mokly.json";
 
 fn fixture(settings: &str) -> TempDir {
     let directory = TempDir::new().unwrap();
-    let config = format!(r#"{{"repoRoot":"..", "roots":[{{"dir":"../specs"}}], {settings}}}"#);
+    let config = if settings.contains("\"parts\"") {
+        format!(r#"{{"repoRoot":"..", {settings}}}"#)
+    } else {
+        format!(r#"{{"repoRoot":"..", "roots":[{{"dir":"../specs"}}], {settings}}}"#)
+    };
     support::write(directory.path(), CONFIG, &config);
     support::write(directory.path(), "tools/postcss.js", "export default {};");
     support::write(directory.path(), "consumer/package.json", "{}");
@@ -44,7 +48,7 @@ fn replaced_warning(field: &str) -> Warning {
 fn explicit_replaced_settings_warn_once_per_field_with_vite() {
     let warnings = prepare_warnings(
         r#"
-        "vite": true,
+        "compiler": "vite",
         "postcss": "postcss.js",
         "moduleResolution": {
             "aliases": {},
@@ -69,12 +73,12 @@ fn explicit_replaced_settings_warn_once_per_field_with_vite() {
 #[test]
 fn vite_warns_about_postcss_without_resolving_its_file() {
     for path in ["missing.mjs", "postcss.js", "postcss.json", "directory.mjs"] {
-        let directory = fixture(&format!(r#""vite": true, "postcss": "{path}""#));
+        let directory = fixture(&format!(r#""compiler": "vite", "postcss": "{path}""#));
         support::write(directory.path(), "tools/directory.mjs/plugin.js", "");
         let loaded = support::load(directory.path(), Some(CONFIG));
         assert!(loaded.is_ok(), "{path}: {loaded:?}");
         let config = loaded.unwrap();
-        assert_eq!(config.postcss(), None, "{path}");
+        assert_eq!(config.part_postcss(0), None, "{path}");
         assert_eq!(config.authored_inputs.len(), 0, "{path}");
         assert_eq!(
             support::prepare(directory.path(), Some(CONFIG))
@@ -87,10 +91,21 @@ fn vite_warns_about_postcss_without_resolving_its_file() {
 }
 
 #[test]
+fn parts_name_replaced_postcss_settings_in_vite_warnings() {
+    let directory = fixture(
+        r#""compiler":"vite", "parts":[{"roots":[{"dir":"../specs"}],"postcss":"postcss.js"}]"#,
+    );
+    let warnings = support::prepare(directory.path(), Some(CONFIG))
+        .unwrap()
+        .warnings;
+    assert_eq!(warnings, [replaced_warning("parts[0].postcss")]);
+}
+
+#[test]
 fn vite_warns_once_for_only_replaced_loader_keys_in_sorted_order() {
     let warnings = prepare_warnings(
         r#"
-        "vite": {},
+        "compiler": "vite",
         "moduleResolution": {
             "loaders": {".txt": "text", ".css": "empty", ".scss": "empty", ".module.css": "empty", ".bin": "binary"}
         }
@@ -110,7 +125,7 @@ fn vite_warns_once_for_only_replaced_loader_keys_in_sorted_order() {
 fn vite_accepts_empty_loader_maps_and_stylesheet_opt_outs_without_warnings() {
     for loaders in ["{}", r#"{".css": "empty", ".module.css": "empty"}"#] {
         let warnings = prepare_warnings(&format!(
-            r#""vite": true, "moduleResolution": {{"loaders": {loaders}}}"#
+            r#""compiler": "vite", "moduleResolution": {{"loaders": {loaders}}}"#
         ));
         assert!(warnings.is_empty(), "{loaders}: {warnings:?}");
     }
@@ -118,7 +133,10 @@ fn vite_accepts_empty_loader_maps_and_stylesheet_opt_outs_without_warnings() {
 
 #[test]
 fn esbuild_does_not_warn_about_settings_that_vite_replaces() {
-    for (scenario, vite) in [("vite absent", ""), ("vite false", r#""vite": false,"#)] {
+    for (scenario, vite) in [
+        ("vite absent", ""),
+        ("vite false", r#""compiler": "mokly", "#),
+    ] {
         let directory = fixture(&format!(
             r#"
             {vite}
@@ -133,7 +151,7 @@ fn esbuild_does_not_warn_about_settings_that_vite_replaces() {
             "#,
         ));
         let config = support::load(directory.path(), Some(CONFIG)).unwrap();
-        assert_eq!(config.postcss().as_deref(), Some("tools/postcss.js"));
+        assert_eq!(config.part_postcss(0), Some("tools/postcss.js"));
         assert!(
             config
                 .authored_inputs

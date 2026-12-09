@@ -1,0 +1,39 @@
+# Instance calls reject without `missing-instance`
+
+- **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: the new problem of the check of finding 156 of review round 2, outside the scope of that review.
+- **Location:** `packages/viewer/src/viewer/host_bridge_highlight.ts:93-99` (`highlightInstances` rejects with `report(error, "frame")`). `packages/viewer/src/viewer/host_bridge_handle.ts:94-103` (`scrollToInstance` rejects with `report(error, "frame")` at line 101). `packages/viewer/src/shell/host_instance_scrolls.ts:53-66` (`scrollToInstanceForHost`, whose `matchFrameInstances` throws `missing-instance` before the inspection controller runs, as the controller's own match did before). `packages/viewer/src/host/failures.ts:17-52` (`viewerFailures`, which returns a plain `Error` with no `code`). `docs/protocol/mokly-viewer-markers.md:125-129`. `docs/protocol/mokly-element-references.md:29-33`.
+- **Reason:** Both rejections and both page sentences predate the branch that found the problem, outside its scope.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Failure report:** `viewerFailures` in `packages/viewer/src/host/failures.ts`. It turns an error into one product-safe `Error`, with a message and no `code`, and it emits one `onError`.
+  - **`FrameError`:** the error class of `@mokly/frame`, with a `code` such as `missing-instance`.
+- **Background:**
+  - The markers page says that `highlightInstances` rejects any mismatch with the frame adapter's `missing-instance` error and leaves the prior highlight unchanged (`docs/protocol/mokly-viewer-markers.md:125-129`).
+  - The element references page says that a reference whose frame or key does not match makes a highlight or a scroll reject with `missing-instance`, "as for an absent instance key" (`docs/protocol/mokly-element-references.md:29-33`).
+  - The selection page says that obsolete promises reject with `disposed` (`docs/protocol/mokly-viewer-selection.md:167-168`).
+  - `highlightInstances` and `scrollToInstance` pass each error to the failure report, and they reject with its plain `Error`, "This instance is unavailable in the current view." The element methods reject with the `FrameError` and its code.
+- **Problem:** For an absent instance key, both instance methods reject with a plain `Error` with no `code`. A run at review time confirmed it for both methods, and the code before pull request #732 did the same. Two contract pages say `missing-instance`.
+- **Impact if no action:** A host that follows the contract and reads `error.code` cannot tell a stale instance reference, such as a comment on a removed component, from another failure. The two element pages that point at the instance rule then describe a rule that the instance methods do not keep.
+- **Root question:** What does an instance method of the handle reject with when its reference names an absent instance?
+- **Options:**
+  - **A.** Make the code follow the pages. When the instance match `matchFrameInstances` of `packages/viewer/src/shell/frame_instances.ts` rejects with the `FrameError` `missing-instance`, inside the inspection controller for `highlightInstances` and in `scrollToInstanceForHost` before the controller runs for `scrollToInstance`, the instance methods still emit one `onError` through the failure report, and they reject with that `FrameError`. Other failures keep the plain `Error`. Add a test for each method with an absent key. Cost: a host that compares the message of the rejection sees a different message. Effort: Small.
+  - **B.** Make the pages follow the code. Remove `missing-instance` from the instance sentences of both pages, and say that the instance methods reject with a product-safe error with no code. It changes a requirement, so Cal decides, and the element pages lose the instance rule they point at. Effort: Small.
+  - **C.** Give every rejection of an instance method the `FrameError` and its code. It adds a rule for every other code, so Cal decides those codes. Effort: Medium.
+- **Left out:** Change nothing: the code and two contract pages keep disagreeing.
+- **Wider fix:** None. The `documentation` skill already requires the code and the pages to agree, and A applies a rule in force.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/scroll-to-instance-rejection-follows-pick.md`: the same rejection. Its option C makes the failure report return the plain instance `Error` for every instance method. With A here, C there must return the `missing-instance` `FrameError` for an absent key. Build both in one change, or apply A here after C there.
+  - `plans/follow-ups/element-failures-name-an-instance.md`: the same file, `packages/viewer/src/host/failures.ts`. That item changes the `onError` message of element failures, and A here changes what the failure report returns to instance methods. Neither item waits for the other.
+  - [frame-scroll-follows-smooth-scroll-behavior.md](./frame-scroll-follows-smooth-scroll-behavior.md): the same function, `scrollToInstanceForHost`. Options A and B of that open decision make the scroll that it awaits end before the call returns, and its option C keeps the frame's scroll as it is. This item changes how the call rejects. Neither answer depends on the other.
+  - [pick-end-callback-runs-inside-viewer-work.md](./pick-end-callback-runs-inside-viewer-work.md): the same catch. The catch of `useHostBridgeHighlight` at `packages/viewer/src/viewer/host_bridge_highlight.ts:93-99`, which A here changes, also reports a thrown host value of the end of a pick at a host clear as a `frame` error, and option E of that item moves that end out of the viewer's work. Neither answer depends on the other.
+  - [pick-end-at-another-owner-has-three-paths.md](./pick-end-at-another-owner-has-three-paths.md): the same block. Its options C and D delete the end of a pick at a host clear at `packages/viewer/src/viewer/host_bridge_highlight.ts:63-70`, inside the `try` whose catch at lines 93-99 A here changes. Neither answer depends on the other.
+  - [workspace-highlight-cleared-by-late-host-highlight.md](./workspace-highlight-cleared-by-late-host-highlight.md): the same catch. That item changes when the catch at `host_bridge_highlight.ts:93-99` clears the inspection, and A here changes what it reports. Neither answer depends on the other.
+  - [valid-frame-usage-throws.md](./valid-frame-usage-throws.md): the same code. `matchFrameInstances` calls `frameHasInstance`, whose `validFrameUsage` call is at `frame_instances.ts:53`. Since 2026-12-08, `validFrameUsage` returns false for malformed usage, so `frameHasInstance` returns false and the match rejects with `missing-instance`, as A here expects. Option B there keeps that result. Neither answer depends on the other.
+- **Recommendation:** A. The pages state the rule in force, the element methods already keep it, and the fix is small.
+- **Action:** fix after merge, apply A, because the problem is outside the scope of the review that found it, and A applies a requirement in force with no user decision.
+- **Done when:** Both instance methods reject an absent instance key with the `missing-instance` code, and the status lines of `docs/protocol/mokly-viewer-markers.md` and `docs/protocol/mokly-element-references.md` no longer name the instance rejections.

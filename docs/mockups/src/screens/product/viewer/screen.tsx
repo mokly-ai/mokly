@@ -25,12 +25,13 @@ export function isPublishedPath(state: ScreenState, body: ReactNode): boolean {
 
 /**
  * The two forms of a viewer entry. The published form draws the ready viewer,
- * whose own slots name the publication, so it takes the subject, the view, a
- * blocked comparison and the people in the bar of that viewer, and refuses a
- * `publication` and a stage body. The fallback form draws the cloud's bar, which shows the `publication`
- * that it requires, above the stage body, and refuses the ready viewer's props.
- * While the route reads the project, the fallback form takes that read as
- * `waiting` in place of the heading and the stage body.
+ * whose own slots name the publication, so it takes the subject, the view
+ * and the people in the bar of that viewer, and refuses a `publication` and a
+ * stage body. The fallback form draws the
+ * cloud's bar, which shows the `publication` that it requires, above the stage
+ * body, and refuses the ready viewer's props. While the route reads the
+ * project, the fallback form takes that read as `waiting` in place of the
+ * heading and the stage body.
  */
 type ViewerScreenProps = {
   id: string;
@@ -49,10 +50,6 @@ type ViewerScreenProps = {
       published: true;
       heading: string;
       publishedSubject?: PublishedSubject;
-      /**
-       * A package-reported private comparison failure in its supported slot.
-       */
-      comparisonBlocked?: boolean;
       view?: "all" | "changes";
       /** The people who have the project open, which the bar shows. */
       presence?: BarPresence;
@@ -64,7 +61,6 @@ type ViewerScreenProps = {
       published?: false;
       publication: ReactNode;
       publishedSubject?: never;
-      comparisonBlocked?: never;
       view?: never;
       presence?: never;
     } & (
@@ -96,7 +92,6 @@ export function ViewerScreen({
   macApp = false,
   published,
   publishedSubject,
-  comparisonBlocked,
   view,
   presence,
   publication,
@@ -124,7 +119,6 @@ export function ViewerScreen({
           project={project}
           published
           publishedSubject={publishedSubject}
-          comparisonBlocked={comparisonBlocked}
           view={view}
           {...(presence === undefined ? {} : { presence })}
         />
@@ -148,6 +142,44 @@ export function ViewerScreen({
   );
 }
 
+/** What a panel's key strip names: whether a row is active for its keys. */
+interface PanelKeys {
+  rowActive: boolean;
+}
+
+/**
+ * The keys that the strip names, each before what it does, and whether it
+ * acts on the active row.
+ */
+const keyHints = [
+  { keys: ["↑", "↓"], does: "Move", onRow: true },
+  { keys: ["↵"], does: "Open", onRow: true },
+  { keys: ["esc"], does: "Close", onRow: false },
+] as const;
+
+/**
+ * The keys that end a panel, in the app's markup: Move and Open while a row
+ * is active, and Close always, each key in a small cap before what it does.
+ * Like the app's strip, it is hidden from assistive technology.
+ */
+function KeyStrip({ rowActive }: PanelKeys) {
+  const shown = keyHints.filter((hint) => rowActive || !hint.onRow);
+  return (
+    <div className="fo-panel-keys" aria-hidden="true">
+      {shown.map((hint) => (
+        <span key={hint.does} className="fo-panel-key-hint">
+          {hint.keys.map((key) => (
+            <kbd key={key} className="fo-panel-key">
+              {key}
+            </kbd>
+          ))}
+          {hint.does}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /**
  * A viewer entry with one of its slots open: the panel is the subject, so it
  * takes the document's main landmark and heading and the viewer beneath is
@@ -162,6 +194,10 @@ export function ViewerScreen({
  * A panel led by its search draws the field in the bar in place of the
  * visible title, as the switcher does. The title stays the document's
  * heading for assistive technology, visually hidden.
+ *
+ * A panel whose keys move through its rows ends with those keys after its
+ * body, as the app's panel does, in a desktop drawing only: a phone's sheet
+ * names no keys, because a touch reader has none.
  */
 export function ViewerPanelScreen({
   id,
@@ -172,6 +208,7 @@ export function ViewerPanelScreen({
   close,
   screen,
   search,
+  keys,
   presence,
   children,
 }: {
@@ -185,6 +222,8 @@ export function ViewerPanelScreen({
   screen?: string;
   /** The search that leads the panel, in the bar in place of the title. */
   search?: ReactNode;
+  /** The panel's keys, when its keys move through its rows. */
+  keys?: PanelKeys;
   /** The people in the bar of the viewer beneath. */
   presence?: BarPresence;
   children: ReactNode;
@@ -238,6 +277,9 @@ export function ViewerPanelScreen({
               to={close}
             />
           }
+          {...(keys === undefined || viewport === "mobile"
+            ? {}
+            : { footer: <KeyStrip rowActive={keys.rowActive} /> })}
         >
           {children}
         </Panel>

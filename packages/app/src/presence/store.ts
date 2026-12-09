@@ -1,5 +1,4 @@
 import type {
-  MoklyViewerHandle,
   StagePointer,
   StageSelection,
   StageView,
@@ -23,7 +22,7 @@ import {
   startFollow,
 } from "./follow";
 import { FollowSession } from "./follow-session";
-import type { PresenceHost } from "./follow-session";
+import type { PresenceHost, PresenceStage } from "./follow-session";
 import { GoToView } from "./go-to";
 import { Outbox } from "./outbox";
 import type { PresenceClock } from "./outbox";
@@ -169,7 +168,7 @@ export class ProjectPresence {
   }
 
   /** The viewer's handle, which sets the views of Follow and Go to. */
-  readonly stage = (handle: MoklyViewerHandle | null) => {
+  readonly stage = (handle: PresenceStage | null) => {
     this.following.stage(handle);
     this.section = false;
   };

@@ -63,7 +63,7 @@ function entryMarked(
 
 /**
  * The label and changed mark of one entry under the selected filter, for a
- * catalogue row and for a row of Inspect's Variants alike. Changes labels a
+ * catalogue row and for a row of the Variants list alike. Changes labels a
  * moved entry `· Moved` in place of the mark.
  */
 export function entryPresentation(

@@ -32,7 +32,7 @@ test("evaluation-only bundles share compilation and fresh workers restore captur
   await second.call("hello");
   const params = bundleParams({
     sourceRoot: root,
-    renderer: null,
+    parts: [{}],
     entryFiles: ["page.mjs"],
     storiesFiles: [],
     evaluation: "old",

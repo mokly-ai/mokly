@@ -19,7 +19,7 @@
   - **Project read:** the API's answer for one project, `ProjectView`, which `projection::project` builds. It carries capabilities such as `canAdmin` and `canRequestBuilds`, but no role.
   - **Presence:** the live list of the other readers of a project, with their cursors, Go to and Follow. Only a reader with a live socket takes part.
 - **Background:**
-  - Only a signed-in reader with member access gets a live socket (`docs/protocol/cloud/live-channel.md` lines 40 to 44, `docs/protocol/cloud/live-presence.md` lines 7 and 8). The server checks it with `member_role` (`reads.rs` lines 20 to 28), which accepts any role, through `access.rs` line 97.
+  - Only a signed-in reader with member access gets a live socket (`docs/protocol/cloud/live-channel.md` lines 39 to 43, `docs/protocol/cloud/live-presence.md` lines 7 and 8). The server checks it with `member_role` (`reads.rs` lines 20 to 28), which accepts any role, through `access.rs` line 97.
   - The project read does not name the reader's role. So `memberAccess` infers member access from `canRequestBuilds`, `canAdmin`, or the `workspaceIds` of the session (`member-access.ts` lines 10 to 16). `viewer-builds.md` lines 12 to 16 and `live-channel.md` lines 221 to 223 document the inference and its limit.
   - `canAdmin` needs the admin or owner role (`projection.rs` line 86). `canRequestBuilds` needs three things: builds that are available, a plan and a visibility that allow publishing, and the member, admin or owner role (lines 75 and 89 to 92). Builds are available when builds are configured and the project's repository link names an active repository in an active, connected installation of its workspace (`docs/protocol/cloud/cloud-builds.md` lines 26 to 30).
   - Three project pages pass this answer to presence: the viewer (`viewer-screen.tsx` line 92, `presence.tsx` line 146), the project settings on a compact surface, and the setup step. The last two use `PresenceWithoutPlace` (`page.tsx` lines 16 to 30), from `packages/app/src/settings/layer-screen.tsx` and `packages/app/src/screens/app/project-setup-route.tsx`. Without member access, `useProjectPresence` holds no store (`use-presence.ts` lines 24 to 29).
@@ -48,7 +48,7 @@
 - **Left out:**
   - Infer access from the build permissions. It repeats the gap.
   - Add a list of granted project IDs to the session read, beside `workspaceIds`. D is better on every point: it costs the same API change, the server computes it from the role that it already has, the app keeps no copy of the rule, and it is never stale until the next session read.
-  - Open the socket for every signed-in reader, and hide presence after failed opens. The page cannot tell a refusal from an outage (`live-channel.md` lines 61 to 69). So members lose presence in an outage, and readers who are not members retry without end.
+  - Open the socket for every signed-in reader, and hide presence after failed opens. The page cannot tell a refusal from an outage (`live-channel.md` lines 60 to 68). So members lose presence in an outage, and readers who are not members retry without end.
 - **Wider fix:** C. One role from the server serves every project screen that needs the effective role, also beyond member access. D serves every screen that needs member access.
 - **Previous examples:** `plans/follow-ups/project-read-hides-role-from-grant-readers.md` records the same cause for build cards. `plans/follow-ups/projects-panel-offers-reviewer-create-project.md` records another inference of a role in the app.
 - **Related:**

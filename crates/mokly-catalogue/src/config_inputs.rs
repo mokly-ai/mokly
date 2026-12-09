@@ -5,10 +5,11 @@ use std::path::PathBuf;
 use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::config::{invalid_path_text, relative};
+use crate::config_compiler::CompilerConfig;
 use crate::config_links;
 use crate::config_paths::confined_to_repository;
 use crate::config_postcss;
-use crate::config_types::{ResolvedConfig, ResolvedModules, ViteConfig};
+use crate::config_types::{ResolvedConfig, ResolvedModules};
 use crate::config_validation::invalid;
 use crate::error::Result;
 
@@ -24,7 +25,7 @@ pub(crate) struct ValidatedInputs {
 /// One confined lexical input and the source-tree identity it projects to.
 #[derive(Debug)]
 pub(crate) struct ProjectedInput {
-    /// Normalized config-relative input in the source tree.
+    /// Normalized lexical input in the source tree.
     pub(crate) path: PathBuf,
     /// Projected target inside the repository.
     pub(crate) identity: PathBuf,
@@ -43,61 +44,73 @@ pub(crate) fn validate_inputs(
 ) -> Result<ValidatedInputs> {
     let mut sources = Vec::new();
     let mut modules = ResolvedModules::default();
-    if let Some(module) = config_postcss::validate(tree, config)? {
-        modules.postcss = Some(relative(&module.identity, &config.repo_root));
-        sources.extend(module.sources());
+    for (part_index, part) in config.parts().into_iter().enumerate() {
+        let mut postcss = None;
+        if let Some(value) = &part.postcss
+            && let Some(module) = config_postcss::validate_part(tree, config, part_index, value)?
+        {
+            postcss = Some(relative(&module.identity, &config.repo_root));
+            sources.extend(module.sources());
+        }
+        modules.postcss_modules.push(postcss);
+        let mut renderer = None;
+        if let Some(path) = &part.renderer {
+            let module = confined_at(
+                tree,
+                config,
+                &config.part_setting(part_index, "renderer"),
+                &config.part_local_path(part_index, path),
+                path,
+                false,
+                LinkDiagnostic::KeepExisting,
+            )?;
+            renderer = Some(relative(&module.identity, &config.repo_root));
+            sources.extend(module.sources());
+        }
+        modules.renderers.push(renderer);
+        for (rule_index, rule) in part.stylesheets.iter().flatten().enumerate() {
+            for list in [
+                &rule.stylesheets,
+                rule.light_stylesheets.as_ref().unwrap_or(&Vec::new()),
+                rule.dark_stylesheets.as_ref().unwrap_or(&Vec::new()),
+            ] {
+                for path in list {
+                    if !path.starts_with('$')
+                        && !path.starts_with("https://")
+                        && !path.starts_with("http://")
+                    {
+                        let setting =
+                            config.part_setting(part_index, &format!("stylesheets[{rule_index}]"));
+                        sources.extend(
+                            confined_at(
+                                tree,
+                                config,
+                                &setting,
+                                &config.part_local_path(part_index, path),
+                                path,
+                                false,
+                                LinkDiagnostic::KeepExisting,
+                            )?
+                            .sources(),
+                        );
+                    }
+                }
+            }
+        }
     }
-    if let Some(path) = &config.input.renderer {
-        let module = confined(
-            tree,
-            config,
-            "renderer",
-            path,
-            false,
-            LinkDiagnostic::KeepExisting,
-        )?;
-        modules.renderer = Some(relative(&module.identity, &config.repo_root));
-        sources.extend(module.sources());
-    }
-    if let Some(ViteConfig::Options(options)) = &config.input.vite
+    if let Some(CompilerConfig::Options(options)) = &config.input.compiler
         && let Some(path) = &options.config
     {
         let module = confined(
             tree,
             config,
-            "vite.config",
+            "compiler.config",
             path,
             false,
             LinkDiagnostic::KeepExisting,
         )?;
-        modules.vite_config = Some(relative(&module.identity, &config.repo_root));
+        modules.compiler_config = Some(relative(&module.identity, &config.repo_root));
         sources.extend(module.sources());
-    }
-    for (index, rule) in config.input.stylesheets.iter().flatten().enumerate() {
-        for list in [
-            &rule.stylesheets,
-            rule.light_stylesheets.as_ref().unwrap_or(&Vec::new()),
-            rule.dark_stylesheets.as_ref().unwrap_or(&Vec::new()),
-        ] {
-            for path in list {
-                if !path.starts_with('$')
-                    && !path.starts_with("https://")
-                    && !path.starts_with("http://")
-                {
-                    sources.extend(
-                        confined(
-                            tree,
-                            config,
-                            &format!("stylesheets[{index}]"),
-                            path,
-                            false,
-                            LinkDiagnostic::KeepExisting,
-                        )?
-                        .sources(),
-                    );
-                }
-            }
-        }
     }
     for (index, path) in config.authored_package_roots().enumerate() {
         confined(
@@ -170,12 +183,32 @@ fn confined(
     directory: bool,
     link_diagnostic: LinkDiagnostic,
 ) -> Result<ProjectedInput> {
+    confined_at(
+        tree,
+        config,
+        setting,
+        &config.local_path(value),
+        value,
+        directory,
+        link_diagnostic,
+    )
+}
+
+fn confined_at(
+    tree: &dyn SourceTree,
+    config: &ResolvedConfig,
+    setting: &str,
+    path: &std::path::Path,
+    value: &str,
+    directory: bool,
+    link_diagnostic: LinkDiagnostic,
+) -> Result<ProjectedInput> {
     if invalid_path_text(value) || value.contains(':') {
         return Err(invalid(format!(
             "{setting}: path traversal or invalid path {value}"
         )));
     }
-    let path = config.local_path(value);
+    let path = path.to_owned();
     let node = match tree.project(&path) {
         Ok(node) => node,
         Err(error) => return Err(invalid(format!("{setting}: {value}: {}", error.code()))),

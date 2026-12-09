@@ -38,8 +38,8 @@
     ],
     "canvas/zoom-pill": ["fitted", "zoomed", "fit"],
     "panels/floating-panel": ["catalogue", "panel", "sheet"],
-    "panels/panel-tabs": ["changed", "unchanged"],
-    "panels/phone-dock": ["inspect", "home"],
+    "panels/panel-tabs": ["changed", "unchanged", "document"],
+    "panels/phone-dock": ["browse", "inspect", "home"],
     "inspector/frames-filter": [
       "screen",
       "component",
@@ -47,7 +47,20 @@
       "dark-hidden"
     ],
     "canvas/selection": ["action", "toolbar", "small", "frame", "remote"],
+    "canvas/pointer": ["mouse", "touch"],
     "inspector/box-model": ["action", "toolbar"],
+    "inspector/layers-tree": [
+      "default",
+      "element",
+      "slot",
+      "hover",
+      "loading",
+      "components",
+      "waiting",
+      "unavailable",
+      "deep",
+      "sheet"
+    ],
     "canvas/swipe-divider": ["centred", "moved"],
     "panels/change-stepper": ["first", "second"],
     "panels/compare-modes": ["current", "side-by-side", "swipe", "added"],
@@ -67,20 +80,6 @@
     },
     {
       "source": "design/canvas/loading/entry/failed",
-      "name": "Try again",
-      "target": "design/canvas/loading/entry"
-    },
-    {
-      "source": "design/canvas/loading/entry/failed",
-      "viewports": ["desktop"],
-      "within": "[data-props-section=status]",
-      "name": "Try again",
-      "target": "design/canvas/loading/entry"
-    },
-    {
-      "source": "design/canvas/loading/entry/failed",
-      "viewports": ["desktop"],
-      "within": "[data-usage-section=status]",
       "name": "Try again",
       "target": "design/canvas/loading/entry"
     },
@@ -138,7 +137,7 @@
       "source": "design/canvas/flows/tour",
       "within": "cv-frames",
       "name": "Return to welcome",
-      "target": null
+      "target": "design/canvas/overview"
     },
     {
       "source": "design/canvas/flows/tour",
@@ -162,7 +161,7 @@
       "source": "design/canvas/flows/tour",
       "viewports": ["mobile"],
       "within": "cv-dock",
-      "name": "Inspect",
+      "name": "Browse",
       "target": "design/canvas/flows/tour/mobile"
     },
     {
@@ -187,7 +186,7 @@
     {
       "source": "design/canvas/flows/tour/changes",
       "within": "cv-ptabs",
-      "name": "Inspect",
+      "name": "Browse",
       "target": "design/canvas/flows/tour"
     },
     {
@@ -396,7 +395,7 @@
       "source": "design/canvas/overview",
       "viewports": ["desktop"],
       "within": "cv-ptabs",
-      "name": "Inspect",
+      "name": "Browse",
       "target": "design/canvas/overview"
     },
     {
@@ -409,7 +408,7 @@
     {
       "source": "design/canvas/inspect/unchanged",
       "within": "cv-ptabs",
-      "name": "Inspect",
+      "name": "Browse",
       "target": "design/canvas/inspect/unchanged"
     },
     {
@@ -443,39 +442,11 @@
       "source": "design/canvas/inspect/props",
       "viewports": ["mobile"],
       "name": "Close panel",
-      "target": "design/canvas/overview"
-    },
-    {
-      "source": "design/canvas/overview",
-      "viewports": ["desktop"],
-      "within": "mbk-instance-tree",
-      "name": "Action · details",
-      "target": "design/canvas/inspect/selection"
-    },
-    {
-      "source": "design/canvas/overview",
-      "viewports": ["desktop"],
-      "within": "mbk-instance-tree",
-      "name": "Toolbar · toolbar",
-      "target": "design/canvas/inspect/selection/toolbar"
-    },
-    {
-      "source": "design/canvas/overview",
-      "viewports": ["desktop"],
-      "within": "mbk-instance-tree",
-      "name": "Action · primary",
-      "target": "design/canvas/inspect/selection/primary"
-    },
-    {
-      "source": "design/canvas/overview",
-      "viewports": ["desktop"],
-      "within": "mbk-instance-tree",
-      "name": "Action · secondary",
-      "target": "design/canvas/inspect/selection/secondary"
+      "target": "design/canvas/layers/default/closed"
     },
     {
       "source": "design/canvas/inspect/sections",
-      "within": "mbk-instance-tree",
+      "within": "[data-cv-copy=selection]",
       "name": "Action · details",
       "target": "design/canvas/inspect/sections"
     },
@@ -603,7 +574,7 @@
       "source": "design/canvas/changes/current",
       "within": "cv-ptabs",
       "name": "Inspect",
-      "target": "design/canvas/overview"
+      "target": "design/canvas/layers/default"
     },
     {
       "source": "design/canvas/changes/current",
@@ -616,7 +587,7 @@
       "viewports": ["desktop"],
       "within": "cv-ptabs",
       "name": "Inspect",
-      "target": "design/canvas/overview"
+      "target": "design/canvas/layers/default"
     },
     {
       "source": "design/canvas/inspect/selection",
@@ -668,7 +639,7 @@
     {
       "source": "design/canvas/outcomes/added/changes",
       "within": "cv-ptabs",
-      "name": "Inspect",
+      "name": "Browse",
       "target": "design/canvas/outcomes/added"
     },
     {
@@ -768,14 +739,14 @@
       "target": "design/canvas/changes/current"
     },
     {
-      "source": "design/canvas/stage/component-set",
+      "source": "design/canvas/props/editing",
       "viewports": ["desktop"],
       "within": "mbk-usage-list",
       "name": "Welcome",
       "target": "design/canvas/inspect/selection"
     },
     {
-      "source": "design/canvas/stage/component-set",
+      "source": "design/canvas/props/editing",
       "viewports": ["desktop"],
       "within": "mbk-usage-list",
       "name": "Details",
@@ -813,10 +784,10 @@
       "viewports": ["desktop"],
       "within": "cv-variants",
       "name": "Default",
-      "target": "design/canvas/props/editing"
+      "target": "design/canvas/stage/component-set/default"
     },
     {
-      "source": "design/canvas/stage/component-set",
+      "source": "design/canvas/props/editing",
       "viewports": ["desktop"],
       "within": "mbk-usage-list",
       "name": "Toolbar",
@@ -832,7 +803,7 @@
       "source": "design/canvas/stage/component-set/disabled",
       "within": "cv-variants",
       "name": "Default",
-      "target": "design/canvas/props/editing"
+      "target": "design/canvas/stage/component-set/default"
     },
     {
       "source": "design/canvas/stage/component-set/disabled",
@@ -855,32 +826,18 @@
       "target": null
     },
     {
-      "source": "design/canvas/stage/component-set/toolbar",
+      "source": "design/canvas/stage/component-set/toolbar-primary",
       "viewports": ["desktop"],
       "within": "mbk-usage-list",
       "name": "Welcome",
       "target": "design/canvas/inspect/selection/toolbar"
     },
     {
-      "source": "design/canvas/stage/component-set/toolbar",
+      "source": "design/canvas/stage/component-set/toolbar-primary",
       "viewports": ["desktop"],
       "within": "mbk-usage-list",
       "name": "Details",
       "target": "design/canvas/outcomes/added/toolbar"
-    },
-    {
-      "source": "design/canvas/stage/component-set/toolbar",
-      "viewports": ["desktop"],
-      "within": "mbk-instance-tree",
-      "name": "Action · primary",
-      "target": "design/canvas/stage/component-set/toolbar-primary"
-    },
-    {
-      "source": "design/canvas/stage/component-set/toolbar",
-      "viewports": ["desktop"],
-      "within": "mbk-instance-tree",
-      "name": "Action · secondary",
-      "target": "design/canvas/stage/component-set/toolbar-secondary"
     },
     {
       "source": "design/canvas/stage/component-set/toolbar",
@@ -894,7 +851,7 @@
       "viewports": ["desktop"],
       "within": "cv-variants",
       "name": "Default",
-      "target": null
+      "target": "design/canvas/browse/variant"
     },
     {
       "source": "design/canvas/overview",
@@ -912,14 +869,14 @@
     {
       "source": "design/canvas/stage/component-set/toolbar-primary",
       "viewports": ["desktop"],
-      "within": "mbk-instance-tree",
+      "within": "cv-layers",
       "name": "Action · primary",
       "target": "design/canvas/stage/component-set/toolbar-primary"
     },
     {
       "source": "design/canvas/stage/component-set/toolbar-primary",
       "viewports": ["desktop"],
-      "within": "mbk-instance-tree",
+      "within": "cv-layers",
       "name": "Action · secondary",
       "target": "design/canvas/stage/component-set/toolbar-secondary"
     },
@@ -952,37 +909,9 @@
       "target": "design/canvas/stage/component-set/toolbar-secondary"
     },
     {
-      "source": "design/canvas/outcomes/added",
-      "viewports": ["desktop"],
-      "within": "mbk-instance-tree",
-      "name": "Action · welcome",
-      "target": "design/canvas/outcomes/added/welcome"
-    },
-    {
-      "source": "design/canvas/outcomes/added",
-      "viewports": ["desktop"],
-      "within": "mbk-instance-tree",
-      "name": "Toolbar · toolbar",
-      "target": "design/canvas/outcomes/added/toolbar"
-    },
-    {
-      "source": "design/canvas/outcomes/added",
-      "viewports": ["desktop"],
-      "within": "mbk-instance-tree",
-      "name": "Action · primary",
-      "target": "design/canvas/outcomes/added/primary"
-    },
-    {
-      "source": "design/canvas/outcomes/added",
-      "viewports": ["desktop"],
-      "within": "mbk-instance-tree",
-      "name": "Action · secondary",
-      "target": "design/canvas/outcomes/added/secondary"
-    },
-    {
       "source": "design/canvas/outcomes/added/welcome",
       "viewports": ["desktop"],
-      "within": "mbk-instance-tree",
+      "within": "cv-layers",
       "name": "Action · welcome",
       "target": "design/canvas/outcomes/added/welcome"
     },
@@ -1094,12 +1023,6 @@
       "target": null
     },
     {
-      "source": "design/canvas/props/editing",
-      "within": "cv-variants",
-      "name": "Disabled",
-      "target": "design/canvas/stage/component-set/disabled"
-    },
-    {
       "source": "design/canvas/props/states",
       "viewports": ["desktop"],
       "within": "cv-zoom",
@@ -1156,24 +1079,6 @@
       "target": "design/canvas/props/loading"
     },
     {
-      "source": "design/canvas/props/preparing",
-      "within": "cv-variants",
-      "name": "Disabled",
-      "target": null
-    },
-    {
-      "source": "design/canvas/props/read-only",
-      "within": "cv-variants",
-      "name": "Disabled",
-      "target": "design/canvas/props/read-only/disabled"
-    },
-    {
-      "source": "design/canvas/props/read-only/disabled",
-      "within": "cv-variants",
-      "name": "Default",
-      "target": "design/canvas/props/read-only"
-    },
-    {
       "source": "design/canvas/props/read-only/no-props",
       "viewports": ["desktop"],
       "within": "cv-ptabs",
@@ -1184,7 +1089,7 @@
       "source": "design/canvas/props/read-only/no-props",
       "viewports": ["mobile"],
       "name": "Close panel",
-      "target": "design/canvas/outcomes/added"
+      "target": "design/canvas/outcomes/added/inspect"
     },
     {
       "source": "design/canvas/components/usage",
@@ -1385,7 +1290,7 @@
       "viewports": ["desktop"],
       "within": "mbk-nav",
       "namePattern": "^Action",
-      "target": "design/canvas/components/removed"
+      "target": "design/canvas/components/removed/browse"
     },
     {
       "source": "design/canvas/components/removed/consumer",
@@ -1397,7 +1302,7 @@
     {
       "source": "design/canvas/components/removed/consumer-changes",
       "within": "cv-ptabs",
-      "name": "Inspect",
+      "name": "Browse",
       "target": "design/canvas/components/removed/consumer"
     },
     {
@@ -1431,7 +1336,7 @@
       "viewports": ["desktop"],
       "within": "mbk-nav",
       "namePattern": "^Menu(?:\\s*Changed)?$",
-      "target": null
+      "target": "design/canvas/stories/storybook/changes-filter"
     },
     {
       "source": "design/canvas/stories/storybook/changes-filter",
@@ -1444,6 +1349,268 @@
       "within": "cv-variants",
       "namePattern": "^Disabled\\s*Changed$",
       "target": "design/canvas/stories/storybook/added"
+    },
+    {
+      "source": "design/canvas/stories/failed",
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/stories/failed/inspect"
+    },
+    {
+      "source": "design/canvas/stories/failed/inspect",
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/stories/failed"
+    },
+    {
+      "source": "design/canvas/stories/failed/inspect",
+      "within": "cv-ptabs",
+      "name": "Changes",
+      "target": "design/canvas/stories/failed/changes"
+    },
+    {
+      "source": "design/canvas/stories/failed/changes",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/stories/failed"
+    },
+    {
+      "source": "design/canvas/stories/failed/changes",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/stories/failed/inspect"
+    },
+    {
+      "source": "design/canvas/stories/storybook/added",
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": null
+    },
+    {
+      "source": "design/canvas/stories/failed/inspect",
+      "viewports": ["desktop"],
+      "within": "mbk-nav",
+      "namePattern": "^Menu\\s*Changed$",
+      "target": "design/canvas/stories/storybook/changes-filter"
+    },
+    {
+      "source": "design/canvas/stage/zoomed",
+      "within": "ce-highlight-labels",
+      "name": "Action · details",
+      "target": "design/canvas/inspect/selection"
+    },
+    {
+      "source": "design/canvas/stage/zoomed",
+      "within": "ce-highlight-labels",
+      "name": "Toolbar · toolbar",
+      "target": "design/canvas/inspect/selection/toolbar"
+    },
+    {
+      "source": "design/canvas/stage/component-set/toolbar",
+      "within": "ce-highlight-labels",
+      "name": "Action · primary",
+      "target": "design/canvas/stage/component-set/toolbar-primary"
+    },
+    {
+      "source": "design/canvas/stage/component-set/toolbar",
+      "within": "ce-highlight-labels",
+      "name": "Action · secondary",
+      "target": "design/canvas/stage/component-set/toolbar-secondary"
+    },
+    {
+      "source": "design/canvas/stage/component-set/toolbar",
+      "within": "[data-cv-frame=default-light]",
+      "name": "Action · primary",
+      "target": null
+    },
+    {
+      "source": "design/canvas/browse/page",
+      "within": "cv-frames",
+      "name": "Open Welcome",
+      "target": "design/canvas/overview"
+    },
+    {
+      "source": "design/canvas/stage/component-set/toolbar",
+      "within": "cv-frames",
+      "name": "Browse details",
+      "target": "design/canvas/outcomes/added"
+    },
+    {
+      "source": "design/canvas/stage/component-set/toolbar",
+      "within": "cv-frames",
+      "name": "Browse welcome",
+      "target": "design/canvas/overview"
+    },
+    {
+      "source": "design/canvas/evidence/page/inspect",
+      "within": "cv-frames",
+      "name": "Open Welcome",
+      "target": null
+    },
+    {
+      "source": "design/canvas/stage/component-set/toolbar-inspect",
+      "within": "cv-frames",
+      "name": "Browse details",
+      "target": null
+    },
+    {
+      "source": "design/canvas/layers/default",
+      "viewports": ["mobile"],
+      "name": "Close panel",
+      "target": "design/canvas/layers/default/closed"
+    },
+    {
+      "source": "design/canvas/layers/default/closed",
+      "viewports": ["mobile"],
+      "within": "cv-dock",
+      "name": "Inspect",
+      "target": "design/canvas/layers/default"
+    },
+    {
+      "source": "design/canvas/outcomes/added/inspect",
+      "viewports": ["mobile"],
+      "within": "cv-dock",
+      "name": "Inspect",
+      "target": "design/canvas/outcomes/added/inspect-sheet"
+    },
+    {
+      "source": "design/canvas/outcomes/added/inspect-sheet",
+      "viewports": ["mobile"],
+      "name": "Close panel",
+      "target": "design/canvas/outcomes/added/inspect"
+    },
+    {
+      "source": "design/canvas/outcomes/added/inspect-sheet",
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/outcomes/added"
+    },
+    {
+      "source": "design/canvas/outcomes/added/inspect-sheet",
+      "within": "cv-ptabs",
+      "name": "Changes",
+      "target": "design/canvas/outcomes/added/changes"
+    },
+    {
+      "source": "design/canvas/outcomes/added",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/outcomes/added/inspect"
+    },
+    {
+      "source": "design/canvas/outcomes/added/changes",
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/outcomes/added/inspect"
+    },
+    {
+      "source": "design/canvas/outcomes/added/inspect",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/outcomes/added"
+    },
+    {
+      "source": "design/canvas/layers/default",
+      "viewports": ["desktop"],
+      "within": "mbk-nav",
+      "namePattern": "^Action(?:\\s*Changed)?$",
+      "target": "design/canvas/stage/component-set/inspect"
+    },
+    {
+      "source": "design/canvas/layers/default",
+      "viewports": ["desktop"],
+      "within": "mbk-nav",
+      "namePattern": "^Details",
+      "target": "design/canvas/outcomes/added/inspect"
+    },
+    {
+      "source": "design/canvas/browse/highlight",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/layers/default/highlight"
+    },
+    {
+      "source": "design/canvas/layers/default/highlight",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/browse/highlight"
+    },
+    {
+      "source": "design/canvas/layers/default/highlight",
+      "within": "cv-layers",
+      "name": "Action · primary",
+      "target": "design/canvas/layers/default/highlight-nested"
+    },
+    {
+      "source": "design/canvas/layers/default/highlight",
+      "within": "cv-layers",
+      "name": "Action · secondary",
+      "target": "design/canvas/inspect/selection/secondary"
+    },
+    {
+      "source": "design/canvas/layers/default/highlight",
+      "within": "ce-highlight-labels",
+      "name": "Toolbar · toolbar",
+      "target": "design/canvas/inspect/selection/toolbar"
+    },
+    {
+      "source": "design/canvas/layers/default/highlight-nested",
+      "within": "ce-highlight-labels",
+      "name": "Action · secondary",
+      "target": "design/canvas/inspect/selection/secondary"
+    },
+    {
+      "source": "design/canvas/layers/default/highlight-nested",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/browse/highlight"
+    },
+    {
+      "source": "design/canvas/layers/default/highlight-nested",
+      "viewports": ["mobile"],
+      "name": "Close panel",
+      "target": "design/canvas/layers/default/highlight-nested-closed"
+    },
+    {
+      "source": "design/canvas/layers/default/highlight-nested-closed",
+      "viewports": ["mobile"],
+      "within": "cv-dock",
+      "name": "Inspect",
+      "target": "design/canvas/layers/default/highlight-nested"
+    },
+    {
+      "source": "design/canvas/layers/default/highlight-nested-closed",
+      "viewports": ["mobile"],
+      "within": "cv-pill-place",
+      "namePattern": "^Action",
+      "target": "design/canvas/layers/default/highlight-nested"
+    },
+    {
+      "source": "design/canvas/layers/default/loading",
+      "within": "cv-layers",
+      "name": "Action · details",
+      "target": "design/canvas/layers/default/loading-selected"
+    },
+    {
+      "source": "design/canvas/layers/default/loading-selected",
+      "viewports": ["mobile"],
+      "within": "[data-cv-copy=cleared]",
+      "name": "Action · details",
+      "target": "design/canvas/layers/default/loading-selected"
+    },
+    {
+      "source": "design/canvas/inspect/frames",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/layers/default"
     },
     {
       "source": "design/canvas/stage/catalogue",
@@ -1517,7 +1684,7 @@
       "source": "design/canvas/outcomes/removed",
       "viewports": ["desktop"],
       "within": "cv-ptabs",
-      "name": "Inspect",
+      "name": "Browse",
       "target": "design/canvas/outcomes/removed/inspect"
     },
     {
@@ -1623,7 +1790,7 @@
     {
       "source": "design/canvas/outcomes/removed-variant",
       "within": "cv-ptabs",
-      "name": "Inspect",
+      "name": "Browse",
       "target": "design/canvas/outcomes/removed-variant/inspect"
     },
     {
@@ -1680,7 +1847,7 @@
     {
       "source": "design/canvas/evidence/page",
       "within": "cv-ptabs",
-      "name": "Inspect",
+      "name": "Browse",
       "target": "design/canvas/evidence/page/inspect"
     },
     {
@@ -1693,6 +1860,360 @@
       "within": "cv-ptabs",
       "name": "Changes",
       "target": "design/canvas/evidence/page"
+    },
+    {
+      "source": "design/canvas/overview",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/layers/default"
+    },
+    {
+      "source": "design/canvas/inspect/selection",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/browse/selection"
+    },
+    {
+      "source": "design/canvas/changes/current",
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/overview"
+    },
+    {
+      "source": "design/canvas/inspect/unchanged",
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": null
+    },
+    {
+      "source": "design/canvas/inspect/props",
+      "viewports": ["desktop"],
+      "within": "cv-layers",
+      "name": "Action · details",
+      "target": "design/canvas/inspect/selection"
+    },
+    {
+      "source": "design/canvas/inspect/props",
+      "viewports": ["desktop"],
+      "within": "cv-layers",
+      "name": "Toolbar · toolbar",
+      "target": "design/canvas/inspect/selection/toolbar"
+    },
+    {
+      "source": "design/canvas/inspect/selection/primary",
+      "viewports": ["desktop"],
+      "within": "cv-layers",
+      "name": "Action · primary",
+      "target": "design/canvas/inspect/selection/primary"
+    },
+    {
+      "source": "design/canvas/inspect/selection/primary",
+      "viewports": ["desktop"],
+      "within": "cv-layers",
+      "name": "Action · secondary",
+      "target": "design/canvas/inspect/selection/secondary"
+    },
+    {
+      "source": "design/canvas/outcomes/added/welcome",
+      "viewports": ["desktop"],
+      "within": "cv-layers",
+      "name": "Toolbar · toolbar",
+      "target": "design/canvas/outcomes/added/toolbar"
+    },
+    {
+      "source": "design/canvas/outcomes/added/primary",
+      "viewports": ["desktop"],
+      "within": "cv-layers",
+      "name": "Action · primary",
+      "target": "design/canvas/outcomes/added/primary"
+    },
+    {
+      "source": "design/canvas/outcomes/added/primary",
+      "viewports": ["desktop"],
+      "within": "cv-layers",
+      "name": "Action · secondary",
+      "target": "design/canvas/outcomes/added/secondary"
+    },
+    {
+      "source": "design/canvas/elements/selected",
+      "viewports": ["desktop"],
+      "within": "cv-layers",
+      "name": "a.firna-view",
+      "target": "design/canvas/elements/selected"
+    },
+    {
+      "source": "design/canvas/elements/selected",
+      "viewports": ["desktop"],
+      "within": "cv-layers",
+      "name": "section.example-toolbar",
+      "target": "design/canvas/elements/path"
+    },
+    {
+      "source": "design/canvas/elements/selected",
+      "viewports": ["desktop"],
+      "within": "cv-layers",
+      "name": "div.example-toolbar-actions",
+      "target": "design/canvas/elements/path/actions"
+    },
+    {
+      "source": "design/canvas/stage/component-set",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/stage/component-set/inspect"
+    },
+    {
+      "source": "design/canvas/stage/component-set/inspect",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/stage/component-set"
+    },
+    {
+      "source": "design/canvas/stage/component-set/default",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/props/editing"
+    },
+    {
+      "source": "design/canvas/props/editing",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/stage/component-set/default"
+    },
+    {
+      "source": "design/canvas/stage/component-set/disabled",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/stage/component-set/disabled-inspect"
+    },
+    {
+      "source": "design/canvas/stage/component-set/disabled-inspect",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/stage/component-set/disabled"
+    },
+    {
+      "source": "design/canvas/stage/component-set/toolbar",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/stage/component-set/toolbar-inspect"
+    },
+    {
+      "source": "design/canvas/stage/component-set/toolbar-inspect",
+      "viewports": ["desktop"],
+      "within": "cv-layers",
+      "name": "Action · primary",
+      "target": "design/canvas/stage/component-set/toolbar-primary"
+    },
+    {
+      "source": "design/canvas/stage/component-set/toolbar-primary",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/stage/component-set/toolbar-browse"
+    },
+    {
+      "source": "design/canvas/stage/component-set/toolbar-browse",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/stage/component-set/toolbar-primary"
+    },
+    {
+      "source": "design/canvas/components/usage",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/components/usage/browse"
+    },
+    {
+      "source": "design/canvas/components/usage/browse",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/components/usage"
+    },
+    {
+      "source": "design/canvas/components/inspection/unavailable",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/components/inspection/unavailable-browse"
+    },
+    {
+      "source": "design/canvas/components/inspection/unavailable-browse",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/components/inspection/unavailable"
+    },
+    {
+      "source": "design/canvas/components/inspection/browse",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": null
+    },
+    {
+      "source": "design/canvas/components/removed",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/components/removed/browse"
+    },
+    {
+      "source": "design/canvas/components/removed/browse",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/components/removed"
+    },
+    {
+      "source": "design/canvas/browse/link",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/layers/default"
+    },
+    {
+      "source": "design/canvas/browse/selection",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/inspect/selection"
+    },
+    {
+      "source": "design/canvas/browse/variant",
+      "within": "cv-variants",
+      "name": "Default",
+      "target": "design/canvas/browse/variant"
+    },
+    {
+      "source": "design/canvas/browse/page",
+      "viewports": ["desktop"],
+      "within": "mbk-nav",
+      "namePattern": "^Getting started",
+      "target": "design/canvas/browse/page"
+    },
+    {
+      "source": "design/canvas/layers/default",
+      "viewports": ["desktop"],
+      "within": "cv-layers",
+      "name": "Toolbar · toolbar",
+      "target": "design/canvas/inspect/selection/toolbar"
+    },
+    {
+      "source": "design/canvas/layers/element",
+      "viewports": ["mobile"],
+      "within": "cv-pill-place",
+      "namePattern": "^a\\.firna-view in Action",
+      "target": "design/canvas/layers/element/hover"
+    },
+    {
+      "source": "design/canvas/layers/element/hover",
+      "viewports": ["mobile"],
+      "name": "Close panel",
+      "target": "design/canvas/layers/element"
+    },
+    {
+      "source": "design/canvas/layers/sheet",
+      "viewports": ["mobile"],
+      "name": "Close panel",
+      "target": "design/canvas/inspect/selection/secondary"
+    },
+    {
+      "source": "design/canvas/elements/hover",
+      "viewports": ["desktop"],
+      "within": "cv-sel",
+      "name": "a.firna-view",
+      "target": "design/canvas/elements/selected"
+    },
+    {
+      "source": "design/canvas/elements/hover/nested",
+      "viewports": ["desktop"],
+      "within": "cv-sel",
+      "name": "Action",
+      "target": "design/canvas/inspect/selection/primary"
+    },
+    {
+      "source": "design/canvas/browse/link",
+      "within": "cv-frames",
+      "name": "Open the details screen",
+      "target": "design/canvas/outcomes/added"
+    },
+    {
+      "source": "design/canvas/browse/highlight",
+      "within": "cv-frames",
+      "name": "View details",
+      "target": "design/canvas/outcomes/added"
+    },
+    {
+      "source": "design/canvas/layers/default",
+      "within": "cv-frames",
+      "name": "Open the details screen",
+      "target": null
+    },
+    {
+      "source": "design/canvas/props/read-only",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/props/read-only/browse"
+    },
+    {
+      "source": "design/canvas/props/read-only/browse",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/props/read-only"
+    },
+    {
+      "source": "design/canvas/props/read-only/browse",
+      "within": "cv-variants",
+      "name": "Disabled",
+      "target": "design/canvas/props/read-only/disabled-browse"
+    },
+    {
+      "source": "design/canvas/props/read-only/disabled-browse",
+      "within": "cv-variants",
+      "name": "Default",
+      "target": "design/canvas/props/read-only/browse"
+    },
+    {
+      "source": "design/canvas/props/read-only/disabled-browse",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/props/read-only/disabled"
+    },
+    {
+      "source": "design/canvas/props/read-only/disabled",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/props/read-only/disabled-browse"
+    },
+    {
+      "source": "design/canvas/stage/component-set/toolbar-secondary",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Browse",
+      "target": "design/canvas/stage/component-set/toolbar-secondary-browse"
+    },
+    {
+      "source": "design/canvas/stage/component-set/toolbar-secondary-browse",
+      "viewports": ["desktop"],
+      "within": "cv-ptabs",
+      "name": "Inspect",
+      "target": "design/canvas/stage/component-set/toolbar-secondary"
     }
   ],
   "tagStates": [

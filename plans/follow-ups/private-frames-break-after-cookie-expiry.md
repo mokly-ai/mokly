@@ -2,8 +2,8 @@
 
 - **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-11-02, from Decision 10 of the Mokly 0.18.0 upgrade on the branch `calummoore/mokly-cli-upgrade`. The Milestone 1 docs agent raised it on 2026-11-01, and an options check added options D and E.
-- **Location:** `docs/protocol/cloud/viewer-host.md`, section "Sources", `packages/app/src/viewer/access.ts:94`, and `crates/mkc-catalogue-server/src/response.rs:180`.
+- **Added:** 2026-11-02, from Decision 10 of the Mokly 0.18.0 upgrade on the branch `calummoore/mokly-cli-upgrade`. The Milestone 1 docs agent raised it on 2026-11-01, and an options check added options D and E. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: a new **Related** link names the item that lists the overlay's leftovers.
+- **Location:** `docs/protocol/cloud/viewer-host.md`, section "Sources", `packages/app/src/viewer/access.ts:94`, and `crates/mkc-catalogue-server/src/response.rs:183`.
 - **Reason:** On 2026-11-02 the user deferred the choice. `origin/main` had the same limit before the upgrade.
 - **Category:** Product bug.
 
@@ -13,7 +13,9 @@
   - The app renews private access once when a detail read gets 401. `renewCatalogueAccess` in `access.ts` does this without a remount of the viewer.
   - The viewer keeps each entry detail for the life of the page. Each screen frame needs the catalogue cookie.
   - The catalogue server checks project membership on every private request, so removed access ends at once. The 300-second limit matters only after sign-out or for a stolen cookie.
-  - The viewer sends no event to its host when a frame fails to load: `packages/viewer/src/shell/frame_mount_hook.ts` lines 152 to 159 only set the frame's error state. A frame that gets 401 shows "This preview could not be loaded."
+  - The viewer sends no event to its host when a frame fails to load: `packages/viewer/src/shell/frame_mount_hook.ts:164-171`, the `error` branch of `receive`, only sets the frame's error state. A frame that gets 401 shows "This preview could not be loaded."
+  - A frame whose document answers 401 holds no frame probe. `postMessageAdapter` then waits 5,000 ms for the probe's reply and rejects the mount with `timeout`, as `docs/protocol/mokly-frame-adapter.md` requires.
+  - On 2026-12-01 Cal chose a host transport for the files that the viewer reads itself: element maps, comparison documents, and previous versions. The app's transport sends the catalogue cookie, and a read that answers 401 runs the access exchange once more and repeats once, as a detail read does. `docs/protocol/mokly-shell-fences.md`, section "Host Transport", and `docs/protocol/cloud/viewer-host.md`, section "Sources", state it. The viewer and the app have the transport, and since Milestone 7 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) the viewer also passes its element map reads to it, so neither page has a status line for it. Screen frames do not go through the transport, so this item's question stays. On 2026-12-03 Cal chose that a frame names an element only after a runtime check passes. So the viewer reads a map when a frame first shows in Inspect, or in another tab on the frame's first element interaction. Under Cal's answer C of 2026-12-04 to [the item `host-hover-names-no-element-outside-inspect.md` at commit `a7de1e979`](https://github.com/mokly-ai/mokly/blob/a7de1e9793026f55f151848aa407cfa9dd13f9b6/plans/follow-ups/host-hover-names-no-element-outside-inspect.md), which Milestone 7 built, it also reads the map of each frame that shows while a host listens to hover or click. Mokly Cloud's app listens to neither today, as no file under `packages/app/src` sets `onInstanceHover` or `onInstanceClick`, and such a read comes when a frame shows, not before the frame loads. Cal also chose on 2026-12-03 that a full page load opens the Browse tab. So ordinary browsing makes no transport read that renews the cookie before new frames load.
 - **Problem:** A screen that opens again, or a viewport or colour change, loads new frames without a detail read. After 300 seconds those frames get 401, and nothing renews the cookie.
 - **Impact if no action:** A reader who stays more than five minutes on a private publication sees broken screens until they reload the page.
 - **Root question:** How does a reader keep reading a private publication for as long as the page stays open?
@@ -21,10 +23,10 @@
   - **A.** Change nothing now. Effort: Small.
   - **B.** Make the cookie live longer, for example 30 minutes. A cookie then works longer after sign-out or theft. Effort: Small.
   - **C.** Renew on a timer, for example every four minutes, while the publication is open and the tab is visible. After a tab sleeps, frames stay broken until the next renewal. Effort: Medium.
-  - **D.** Renew right before a private read when the last renewal is older than four minutes. The detail loader checks before each read, and a small cloud frame adapter that wraps the public `postMessageAdapter` checks before each frame loads. One renewal serves reads that arrive together. A file that an open frame loads late is not covered. Effort: Medium.
+  - **D.** Renew right before a private read when the last renewal is older than four minutes. The detail loader checks before each read, and a small cloud frame adapter that wraps the public `postMessageAdapter` checks before each frame loads. One renewal serves reads that arrive together. A file that an open frame loads late is not covered. The wrapper replaces the plain `postMessageAdapter` that `docs/protocol/cloud/viewer-host.md`, section "Sources", names as the frame boundary, so that rule changes too. Effort: Medium.
   - **E.** Tie catalogue access to the reader's app session. The catalogue server checks on each request that the session is still active, so it must read the session store. Effort: Large.
 - **Left out:**
-  - Renew and remount after a frame error, because the viewer reports no frame error.
+  - Renew and remount after a frame error, because the viewer reports no event when a frame fails to load. Its `onError` code `frame` covers only a navigation to a missing entry and a failure of a frame under inspection, at `packages/viewer/src/shell/store_host.ts:261-264` and `packages/viewer/src/viewer/host_bridge_events.ts:126-130`.
   - A service worker, because a worker on the app's address never sees the catalogue's frame loads.
   - A frame-failure event of `@mokly/viewer`, because D is better on every point.
   - A token in frame addresses, because tokens never go in URLs.
@@ -32,5 +34,10 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/reloaded-frame-keeps-pointer-session.md`: the same adapter. Its option B makes a later load of a ready frame end with "This preview could not be loaded." and Try again. Under D here, Try again mounts again through the cloud adapter that wraps `postMessageAdapter`. That mount renews the cookie first when the last renewal is older than four minutes.
+  - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, same cookie. Option A there and option B here change the same cookie string at `response.rs:183` and the same "Private Access" rule of `docs/protocol/cloud/catalogue-hosting.md`.
+  - [viewer-hover-keeps-instance-after-error.md](./viewer-hover-keeps-instance-after-error.md): the same code. Its option B sends the frame errors that the viewer drops today to `onError`, which would make the first **Left out** line here false.
+  - `plans/follow-ups/desktop-smoke-frame-error-flaky.md`, same mechanism: its test makes the project private, and a frame page that answers 401 has no probe, so it is one candidate source of that flake.
+  - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same field: it lists the missing **Related** link of this item to `private-reads-renew-twice-after-a-late-401.md`, which a later branch adds.
+  - `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`, the same gap: the viewer reports no frame failure to its host. Its option D puts the code of the cause on the frame element, not in an event, so the frame-failure event that **Left out** here names stays out.
 - **Recommendation:** D. It renews right before each read that needs the cookie, works after a tab sleeps, and keeps the five-minute limit. E protects the code best.
 - **Action:** ask the user, because D adds a renewal rule at the catalogue boundary that no requirement covers.

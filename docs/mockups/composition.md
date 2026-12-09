@@ -34,7 +34,7 @@ its one switch width, the label rule of History and the application's
 probes, `viewer-controls.css`, which `viewer.css` imports too, the
 bar's publication pill, the reader's avatar and the account control,
 `viewer-depiction.css`, which only the drawing's module imports, its sample
-screen and its comparison message, `overlays.css` the registered panel frame and
+screen, `overlays.css` the registered panel frame and
 a row's three-dot menu, `records.css` the panels, rows, facts and people,
 `inventory.css` the sections, forms, notes and states, `builds.css` the build
 card a cloud build draws in the stage, `settings.css` the overlay, `account.css`
@@ -46,7 +46,8 @@ primitives. The Canvas sheets draw the cloud's own parts of the viewer:
 `viewer-canvas-stage.css` the dot-grid stage and its floating cards,
 `viewer-canvas-depth.css` the shade, the radius and the shadows of a floating
 surface, `viewer-canvas-panels.css` the panels that the slots open,
-`viewer-canvas-menu.css` the open account and More menus,
+`viewer-canvas-keys.css`, which the panel sheet imports, the key strip at a
+panel's foot, `viewer-canvas-menu.css` the open account and More menus,
 `viewer-canvas-check.css` the Mokly check in the Changes tab,
 `viewer-canvas-settings.css` the settings dialog and its layer,
 `viewer-canvas-presence.css` the people in the bar, whom the reader follows and

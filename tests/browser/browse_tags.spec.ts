@@ -91,7 +91,7 @@ test("a click outside closes the picker without taking focus", async ({
   await expect(page.locator(search)).toBeFocused();
 });
 
-test("a tag of Inspect's Details rows closes the open picker and restores toggle focus", async ({
+test("a tag of the Details rows closes the open picker and restores toggle focus", async ({
   page,
 }) => {
   await page.goto("/view/example/screens/welcome/");

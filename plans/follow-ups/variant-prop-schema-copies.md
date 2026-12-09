@@ -36,7 +36,7 @@
     Without those variant copies the index was 557,202 bytes, 74,838 bytes
     with gzip.
   - The example's design library sets `destination` to an `enum` of all 130
-    design paths, in `examples/basic/specs/design/library/schemas.ts:26`.
+    design paths, in `examples/basic/specs/design/library/schemas.ts:45`.
     The index holds 144 copies of it, and most sit in variant schemas. The
     enum lets TypeScript check each destination path that an author
     writes, so the example keeps it.

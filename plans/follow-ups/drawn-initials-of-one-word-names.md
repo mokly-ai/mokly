@@ -26,7 +26,7 @@
   - Lines 86 and 101 of `members-sections.tsx` build the instance keys `member-` and `manage-` from the lower-case initials, such as `member-sa`. No other file names such a key.
   - The presence fixture gives Sam `S` and Alex `A`. `person-avatar.test.tsx` line 23 expects `S` for "Sam".
   - The app depends only on `@mokly/viewer`, at `packages/app/package.json` line 23. The import rule of `packages/app/README.md`, in the paragraph before its section "What This Package Does", lets the app import only the `@mokly/viewer` entry, its readers, its stylesheet and its frame adapter.
-  - The `@mokly/viewer` entry already passes on the frame adapters of `@mokly/frame`, at `packages/viewer/src/index.ts` line 30.
+  - The `@mokly/viewer` entry already passes on the frame adapters of `@mokly/frame`, at `packages/viewer/src/index.ts` line 32.
 - **Problem:** The drawings show two letters for a one-word name, and the app and the presence avatars show one. The presence drawings now show `CA` beside `S` and `A`. The app's two rules also differ for an address: `S` and `SE` for `sam@example.com`.
 - **Impact if no action:** The drawings specify initials that the product does not draw, and one drawing shows two rules side by side. A reader without a display name gets two different avatars in the app.
 - **Root question:** How do the drawings, the app and the presence avatars draw the same initials for one person?

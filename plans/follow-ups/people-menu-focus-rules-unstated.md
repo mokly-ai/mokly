@@ -5,7 +5,7 @@
 - **Added:** 2026-12-05, from the round 2 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`: a new problem that the finding check of finding 603 found, which the app's fix round of the same review left open.
 - **Location:**
   - `docs/protocol/cloud/shared-controls.md` lines 65 to 71, the focus rules of the account menu and More.
-  - `docs/protocol/cloud/viewer-chrome.md` lines 61 to 66, the rule that one menu of the bar is open at a time.
+  - `docs/protocol/cloud/viewer-chrome.md` lines 59 to 62, the rule that one menu of the bar is open at a time.
   - `docs/protocol/cloud/viewer-chrome-account.md` lines 93 to 98, where each close of the account menu or More returns focus to the menu's trigger.
   - `packages/app/presence.md` lines 60 to 70, the app's guide, which describes the focus of the people's menus.
   - `packages/app/src/viewer/menu-popover.tsx` lines 38 to 120, `OpenFocus` and `MenuPopover`, the adapter that owns the focus of each menu of the bar.
@@ -19,7 +19,7 @@
 - **Background:**
   - The cloud viewer bar has three kinds of menu: the account menu, More on the compact bar, and the people's menus.
   - `shared-controls.md` lines 65 to 71 state the focus of the account menu and More. The menu takes focus to its first item as it opens, and returns it to the trigger when Escape or a press outside closes it.
-  - `viewer-chrome.md` lines 61 to 66 say that one menu of the bar is open at a time. Opening a menu closes the open one and leaves the focus to the new menu, and an overlay that opens closes the menu.
+  - `viewer-chrome.md` lines 59 to 62 say that one menu of the bar is open at a time. Opening a menu closes the open one and leaves the focus to the new menu, and an overlay that opens closes the menu.
   - On 2026-12-05 the review fixes of the live presence work moved each menu of the bar onto `MenuPopover`, which owns their focus.
   - The people's menus have rules that no other menu has. A row of People here shows a person's menu in the list's place, and that menu's first row takes focus. A person whose page shows no publication has no row, so their menu's body, named by them, takes focus.
   - When the count's control of the full bar goes while it or its list holds focus, the last avatar takes the focus.
@@ -30,7 +30,7 @@
 - **Options:**
   - **A.** Widen the menu paragraph of `shared-controls.md` lines 65 to 71 from Account and More to each menu of the viewer bar. Add the three rules that only the people's menus need. They are the menu that a row shows in place, the named body of a person with no place, and the rule of the count's control. One paragraph then holds the focus of each menu of the bar, as one adapter does in the code. Effort: Small.
   - **B.** State the people's rules on a presence page: the menu paragraph of `docs/protocol/cloud/product-mockups-viewer-presence.md` lines 48 to 60, or `docs/protocol/cloud/live-presence.md`. Cost: the focus rules of the bar's menus then live on two pages, and `live-presence.md` is at the cap of 250 lines for a protocol page. Effort: Small.
-  - **C.** State them in `viewer-chrome.md`, beside the one-menu rule at lines 61 to 66. That page owns the bar's composition and its menus. Cost: the rules of Account and More stay in `shared-controls.md`, so the rules of the bar's menus live on two pages. Effort: Small.
+  - **C.** State them in `viewer-chrome.md`, beside the one-menu rule at lines 59 to 62. That page owns the bar's composition and its menus. Cost: the rules of Account and More stay in `shared-controls.md`, so the rules of the bar's menus live on two pages. Effort: Small.
   - **D.** Change nothing. The app's guide and the tests keep the rules. Cost: the rules are not requirements, so a change that drops one breaks no contract. Effort: Small.
 - **Left out:** A test that reads the protocol page. No test asserts the words of a protocol page in this repository.
 - **Wider fix:** A. One statement for each menu of the bar matches the one adapter, so a new menu of the bar gets the rules by default.

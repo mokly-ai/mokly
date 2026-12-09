@@ -1,0 +1,40 @@
+# Escape closes an overlay during input-method composition
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Large. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), a problem outside the scope of its first review round.
+- **Location:** `handleKeyDown` at `node_modules/@firna/ui/dist/escapeLayer.js:55`, the installed 4.0.0. In the library's source repository `futex-ai/ui`, it is `src/escapeLayer.ts:66` at both 4.0.0 and 5.3.0, and that repository's `tests/unit/escapeLayer.test.ts`. The four `@firna/ui` pins at `package.json:71`, `packages/app/package.json:21`, `apps/mockups/package.json:25` and `packages/tokens/package.json:29`, and the documented version at `docs/protocol/cloud/shared-controls.md:10`.
+- **Reason:** The Escape handler lives in `@firna/ui`, whose source is in another repository, and its next release moves the four pins to a new major version.
+
+- **Terms:**
+  - **Firna:** `@firna/ui`, the shared control library. Four manifests pin it at 4.0.0. The `repository` field of `node_modules/@firna/ui/package.json` names its source, `github.com/futex-ai/ui`.
+  - **`WebModalFrame`:** Firna's web modal frame. It gives the viewer panels and the settings dialog their portal, focus trap, backdrop and Escape.
+  - **Escape layer:** Firna's stack of open overlays in `escapeLayer`. One document `keydown` listener in the capture phase sends each Escape to the newest overlay, then prevents the default and stops the event.
+  - **Input-method composition:** the state in which an input method, such as a Japanese or Chinese one, builds text in a field before it commits it. Escape cancels the composition.
+- **Background:**
+  - `WebModalFrame` registers an Escape layer. Firna's dropdown dismiss hook and its rich-text slash menu register one too.
+  - `handleKeyDown` checks only that the key is Escape, at 4.0.0 and at 5.3.0. It reads neither `isComposing` nor the key code 229, which a key that an input method handles can report.
+  - The listener runs on the document in the capture phase, before any handler of the focused field.
+  - The library already has the right check for Enter, `isEventComposing`. At 4.0.0 it is in `src/primitives/dom/textInputProps.ts:154`, which is `node_modules/@firna/ui/dist/primitives/dom/textInputProps.js:118`. At 5.3.0 it is in `src/primitives/textFieldEnter.ts`, which commit `c1a1fb6` added.
+  - The switcher's own key rule skips every key while an input method composes, through `composing`, which `rowKeyAction` at `packages/app/src/viewer/panels/active-row.ts:124-134` calls.
+  - Nobody has run an input method in a browser against this code. Browsers differ in the key that they report during a composition.
+  - The library's release facts:
+    - `futex-ai/ui` has no 4.x branch. Its release-please branch serves `main` only, which is at 5.3.0. So a fix ships in 5.x, and the four pins move from 4.0.0 to 5.x.
+    - The only breaking change of 5.0.0 is in drag-select, which this repository does not import. 5.0.0 also changed how web dialogs stack, so that only the top dialog is live.
+    - `docs/protocol/cloud/shared-controls.md:10` names the one installed release, `4.0.0`, under the decision of one `@firna/ui` version for the repository. The pin move changes that line.
+- **Problem:** When a reader cancels a composition with Escape in a field of an open overlay, the Escape layer can also close the overlay. In the switcher, the reader then loses the panel and the typed query.
+- **Impact if no action:** A reader who types through an input method loses the switcher, a dropdown or the settings dialog each time they cancel a composition with Escape. A settings form with unsaved edits stays open, because Escape does not close a dirty form.
+- **Root question:** How does Escape cancel a composition without closing the overlay around the field?
+- **Options:**
+  - **A.** In the app, add a `keydown` listener on `window` in the capture phase. It stops an Escape during a composition before Firna's document listener sees it. No release is needed. It is a second Escape rule beside the library's for every overlay of the app, and it goes when the library has the fix. Effort: Small.
+  - **B.** In the library, return early from `handleKeyDown` when `isEventComposing(event)` is true, with a unit test in `tests/unit/escapeLayer.test.ts`. Release it in 5.x, move the four pins from 4.0.0 to that release, and update `shared-controls.md:10`. Check the viewer panels and the settings dialog under the stacking of 5.0.0. Every overlay of every Firna consumer gets the fix. Effort: Large.
+- **Left out:** A check in each overlay's own `onEscape`, because the layer calls it with no event, so the overlay cannot see the composition. A listener in the bubble phase, because the library listens in the capture phase so that only the newest overlay closes. So only two approaches are real.
+- **Wider fix:** B. The library owns Escape for every overlay, so one check there covers all of them.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/settings-dialog-ignores-escape-before-it-takes-keys.md`: the same `@firna/ui` release. Its option C changes `WebModalFrame` in the library, so one release can carry both changes.
+  - `plans/follow-ups/firna-dropdown-keys-ignore-modifiers.md`: the same library and the same kind of missing key check. One release can carry both changes.
+  - `plans/follow-ups/viewer-more-menu-targets-below-required-size.md`, `plans/follow-ups/menu-rows-take-no-link.md`, `plans/follow-ups/modal-backdrop-misses-canvas-scrim.md` and `plans/follow-ups/firna-neutral-hover-uses-muted-surface.md` also wait for a `@firna/ui` release. One move of the four pins can serve all of them.
+  - `plans/follow-ups/switcher-options-in-tab-order.md` and `plans/follow-ups/more-sheet-tab-leaves-dialog.md`: their recommended fix changes the Tab trap of the same `WebModalFrame` in a `@firna/ui` 5.x release, with the same move of the four pins. One release can carry both changes.
+- **Recommendation:** B. It fixes the cause where it lives, for every overlay. A is a stopgap for the app while the release waits.
+- **Action:** ask the user, because B ships only in 5.x, and moving the four pins from 4.0.0 changes a decision in force at `shared-controls.md:10`.

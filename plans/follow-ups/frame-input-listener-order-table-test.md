@@ -1,0 +1,54 @@
+# No table test checks the input listener order
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from the branch `calummoore/element-inspection-frame-inspect-state-jjan`, pull request #724, review round 2 of Milestone 20 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-20-the-frames-inspect-state), the blocked wider fix of finding 8.
+- **Location:** `packages/frame/src/probe/runtime.ts:175-185` (the press, click, and `auxclick` listeners on `window`), lines 140-145 (the stop in `activate`), line 128 (a right-button `auxclick` returns at once), and line 262 (the flag `active` for each highlight mode except `off`). `packages/frame/src/probe/canvas_input.ts:149-159` (the wheel listener on `window`). The tests: `packages/frame/tests/probe_inspect_state.test.ts:13-54` (`inspectFixture`), lines 56-91, and lines 131-180, `packages/frame/tests/canvas_scroll_input.test.ts:6-40`, and `packages/frame/tests/probe_activation.test.ts:43-72`. The `beforeStart` hook of `runtimeFixture` at `packages/frame/tests/probe_runtime_fixture.ts:53` and line 155. The rules: `docs/protocol/mokly-frame-canvas-input.md:136-145` (section "Input Listeners"), `docs/protocol/mokly-navigation.md:155` (a middle-button `auxclick`), `docs/protocol/mokly-frame-adapter.md:154-155` (a right-button `auxclick` is not a click), and `docs/protocol/mokly-viewer-selection-canvas.md:154-158`.
+- **Reason:** The recommended test covers a whole defect class, and the `testing` skill and the blocked options of the `decisions-and-findings` skill leave such a test to the user.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Shared runtime:** `probeRuntime` in `packages/frame/src/probe/runtime.ts`, the event core that both built-in frame adapters run in each frame's document.
+  - **Capture phase:** the part of event delivery in which the listeners on `window` run before the listeners on the document.
+  - **Immediate stop:** `stopImmediatePropagation`, which also skips the later listeners of the same node.
+  - **`auxclick`:** the browser event of a click with a button other than the primary one.
+  - **Test for the class:** a test that catches every case of a defect class, which the `testing` skill and the `decisions-and-findings` skill leave to the user's approval.
+- **Background:**
+  - The section "Input Listeners" says that the frame listens for the press, the click, and the wheel on its `window`, in the capture phase. Each stop of such an input is the immediate stop, so no later listener hears it, also on `window` (lines 125-134).
+  - The shared runtime adds the press, the click, and the `auxclick` listeners to `window` when it starts (`runtime.ts:175-185`). It adds the wheel listener to `window` while the frame's list of reported events names a wheel event (`canvas_input.ts:149-159`).
+  - Three states stop a click:
+    - The Inspect state, which `inspect(true)` turns on, stops each unmodified primary press and click. It stops no middle click.
+    - A highlight stops a click on its instances in each mode except `off`: the mode `highlight`, and the mode `pick` of an instance pick. Both set the flag `active` (`runtime.ts:262`), which the stop reads at line 142.
+    - An element pick, which `pickElements(true)` starts, stops a click on a numbered element.
+  - A middle click is an `auxclick` with `button === 1` (`docs/protocol/mokly-navigation.md:155`). A right-button `auxclick` is not a click (`docs/protocol/mokly-frame-adapter.md:154-155`), and the runtime returns at once for it (`runtime.ts:128`). A highlight or a pick takes a middle click on its targets (`docs/protocol/mokly-viewer-selection-canvas.md:154-158`).
+  - The frame also stops a plain wheel, a wheel without Ctrl or Command, while it forwards that wheel to the canvas.
+  - Separate cases check the order today:
+    - "Inspect stops unmodified primary presses and marked clicks before page capture and still reports them" (`probe_inspect_state.test.ts:56-91`) checks a press and a primary click in the Inspect state, with early document listeners and a later window listener.
+    - "Inspect stops empty unsubscribed input across highlight, pick, and Escape changes" (`probe_inspect_state.test.ts:131-180`) checks a primary click with a highlight in the mode `highlight` and in an element pick, with early document listeners only.
+    - "canvas scroll takes a plain wheel from the page, sums it per mode, and turns Shift horizontal" (`canvas_scroll_input.test.ts:6-40`) checks a forwarded plain wheel, with an early document listener and a later window listener.
+    - The branch's direct case "a pick cancels and reports a middle click before document capture" (`probe_activation.test.ts:43-72`) checks a middle click in an instance pick (`runtime.__highlight([inner], "pick")` at line 54), with an early document listener only.
+  - The early listeners come through the `beforeStart` hook of `runtimeFixture` (`probe_runtime_fixture.ts:53` and line 155). `inspectFixture` (`probe_inspect_state.test.ts:13-54`) adds them for `pointerdown`, `click`, and `auxclick`. `inspectFixture(t, true)` also passes element inspection, which an element pick needs. Lines 158-159 start an element pick with `runtime.__checkElements({ count: 3, tagChecksum: 4257426396 })` and `runtime.__pickElements(true)`.
+  - Gaps stay open: no test sends a middle click with a highlight in the mode `highlight` or in an element pick, and no test checks a later window listener for a middle click.
+- **Problem:** Two in-memory changes broke the rule for a middle click, and the tests in `packages/frame/tests/` still passed. One moved only the `auxclick` listener to the bubble phase on `window`, so a document listener heard the middle click of an instance pick, and one limited the stop of a pick to `click` (`runtime.ts:140-145`). The branch's direct case now catches both for an instance pick only, so the other inputs and states keep uneven cases.
+- **Impact if no action:** A regression can let the preview page act on a middle click, or on another input, that the frame also reports as a selection.
+- **Root question:** How do tests prove that no listener of the page hears an input that the frame stops, for each input and each state of the rule "Input Listeners"?
+- **Options:**
+  - **A.** One table over the clicks only: a primary click and a middle click with a highlight in the mode `highlight`, in an instance pick, and in an element pick, and a primary click in the Inspect state. Each row has an early document capture listener and a later window capture listener. Cost: it misses the press and the wheel. Effort: Small.
+  - **B.** One table-driven shared-runtime test for the whole rule. Its rows are a press and a primary click in the Inspect state, a primary click and a middle click with a highlight in the mode `highlight`, in an instance pick, and in an element pick, and a forwarded plain wheel. Each row has an early document capture listener and a later window capture listener, and the reported events of the highlight and pick rows name `click`. `inspectFixture(t, true)` gives the early listeners of the press and the clicks and the element inspection. Cost: each later input or state must join the table by hand, and the wheel rows need the wheel helpers of `canvasInputFixture` in `packages/frame/tests/canvas_input_fixture.ts`. Effort: Medium.
+- **Left out:**
+  - Change nothing, because both in-memory changes pass every test.
+  - A browser spec, because it is not the lowest level, and the shared runtime fails first.
+  - One shared registration for every input, because the wheel listener comes and goes with the reported events, while the press and click listeners stay from the start.
+  - One helper that adds the `click` and the `auxclick` listener in one place, because the two listeners already share `activate` and the same options (`runtime.ts:184-185`). It is a direct fix for the clicks only, and it changes the probe that every publication loads.
+- **Wider fix:** B. It is a detection fix. No structural fix serves every input, because the inputs have different listener lifetimes.
+- **Previous examples:**
+  - The gaps that review round 2 of pull request #724 found: no test checked the order of a middle click in a pick, and no test checked that a pick stops a middle click at all. The branch's direct case closes both for an instance pick. The highlight in the mode `highlight` and the element pick stay open.
+  - Before Milestone 20, the frame listened on its document, so the page's capture listeners on `window` and its earlier ones on the document heard an input first. A follow-up item from the review of pull request #709 recorded it, and Milestone 20 moved the listeners to `window` and closed that item in commit `29a0a2519`.
+- **Related:**
+  - [frame-wheel-forwarding-state-walk-test.md](./frame-wheel-forwarding-state-walk-test.md): the same process cause, and a test of the same kind. That walk checks the wheel rule after each state call, and this table checks the listener order of each input. Both need the user's approval, so one answer can cover both. Neither answer depends on the other.
+  - [state-channel-reference-model-test.md](./state-channel-reference-model-test.md): the same process cause. In each item, a break of a rule that Milestone 20 added or changed passed the frame tests until a review of pull request #724. Neither answer depends on the other.
+  - [frame-pick-cancels-unreported-clicks.md](./frame-pick-cancels-unreported-clicks.md): the same stop in `activate` (`runtime.ts:140-146`). Its option B lets a pick or a highlight stop a click only while the reported events name `click` (`runtime.ts:133`). The reported events of the highlight and pick rows here must then name `click`. Neither answer depends on the other.
+  - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md): the same file and the same section. Its option A adds a non-passive `touchmove` listener on the document, which the section "Input Listeners" does not name. The table must then cover that input or leave it out. Neither answer depends on the other.
+- **Recommendation:** B. It checks each input and each state of the rule in one table, so a reader sees which rows exist and which are missing. A is the option if the clicks alone are enough.
+- **Action:** ask the user, because the recommended option adds a test for a whole defect class, and such a test needs the user's approval.

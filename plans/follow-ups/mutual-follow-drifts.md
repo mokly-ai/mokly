@@ -5,8 +5,8 @@
 - **Added:** 2026-12-05, from the round 2 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`, finding 609.
 - **Location:**
   - `packages/viewer/src/shell/canvas_stage_view.ts` lines 35 to 65: `update`, `readView` and `setView`.
-  - `packages/viewer/src/shell/canvas_stage_geometry.ts` lines 58 to 64 (`stageCentre` and `drawnOrigin`), lines 130 to 144 (`readStageView`) and lines 146 to 180 (`stageMove`), with the rounding of the new origin at lines 172 to 175.
-  - `packages/ui/src/canvas-stage/canvas-view-command.ts` lines 42 to 48 (`CanvasViewCommit`) and lines 76 to 160, the one command path of reader, layout and host moves.
+  - `packages/viewer/src/shell/canvas_stage_geometry.ts` lines 58 to 64 (`stageCentre` and `drawnOrigin`), lines 130 to 144 (`readStageView`) and lines 146 to 183 (`stageMove`), with the rounding of the new origin at lines 175 to 178.
+  - `packages/ui/src/canvas-stage/canvas-view-command.ts` lines 55 to 61 (`CanvasViewCommit`) and lines 89 to 173, the one command path of reader, layout and host moves.
   - `packages/app/src/presence/store.ts` lines 184 to 199 (`stageViewChange`), which sends each stage view, and `packages/app/src/presence/follow-session.ts` line 87, which sets the person's views.
   - `docs/protocol/mokly-viewer-presence.md` lines 55 to 88, the Stage View section.
 - **Reason:** The likelihood is Rare: the drift needs a ring of Follows between stages whose centres differ by a fraction of a pixel.
@@ -21,9 +21,9 @@
   - A follower sets its stage to the leader's view: `follow-session.ts` line 87 calls `setStageView` for each view of the person.
   - The viewer reports the result with `reader` false, also when a host command made it (`docs/protocol/mokly-viewer-presence.md` lines 61 to 69). The app sends each stage view of the reader as the reader's own view (`store.ts` lines 184 to 199, `docs/protocol/cloud/live-presence.md` lines 169 to 171). A reader who follows a follower moves only through these views.
   - Follow stops only on a move of the reader's own (`live-presence.md` lines 228 to 231). `startFollowing` checks only that the person has a place (`store.ts` lines 223 to 229), and the Follow rules say nothing about rings. So two readers can follow each other.
-  - The canvas draws the section on whole pixels, so that its head and its labels stay sharp (`packages/ui/src/canvas-stage/canvas-view.ts` lines 192 to 199). `stageMove` rounds the origin that it sets (`canvas_stage_geometry.ts` lines 172 to 175). `readStageView` measures the point from the rounded drawn origin (lines 133 and 134).
+  - The canvas draws the section on whole pixels, so that its head and its labels stay sharp (`packages/ui/src/canvas-stage/canvas-view.ts` lines 203 to 210). `stageMove` rounds the origin that it sets (`canvas_stage_geometry.ts` lines 175 to 178). `readStageView` measures the point from the rounded drawn origin (lines 133 and 134).
   - The stage centre is the middle of the stage's room (lines 58 to 60), so an odd stage size puts the centre on a half pixel.
-  - The canvas has one command path for reader, layout and host moves, each with an explicit source (`packages/ui/src/canvas-stage/canvas-view-command.ts` lines 83 to 94). A host move counts in `hostRevision` (lines 102 to 112), but the commit that the viewer reads carries only `readerRevision` (lines 42 to 48). `setView` passes `stageMove` to that path through `applyHostView` (`canvas_stage_view.ts` lines 58 to 65). The host path sets the zoom of the view as given, within the zoom range.
+  - The canvas has one command path for reader, layout and host moves, each with an explicit source (`packages/ui/src/canvas-stage/canvas-view-command.ts` lines 96 to 107). A host move counts in `hostRevision` (lines 115 to 125), but the commit that the viewer reads carries only `readerRevision` (lines 55 to 61). `setView` passes `stageMove` to that path through `applyHostView` (`canvas_stage_view.ts` lines 58 to 65). The host path sets the zoom of the view as given, within the zoom range.
   - `setStageView` takes `exactFrame`: with it, the viewer applies a view only if the stage shows its frame (`mokly-viewer-presence.md` lines 76 to 78). Go to uses it to restore the reader's kept view (`follow-session.ts` lines 115 to 117). Follow keeps the default, a zoom about the centre when the frame is missing.
 - **Problem:** Each follower rounds the view that it receives and then passes on the rounded result, so a ring can move with no input. An example at 100% zoom: two readers measure the same frame with stage centres at 450 and 450.5 pixels. The second reader rounds the first reader's point of 400 to a drawn origin of 51 and reports 399.5. The first reader rounds that view to the origin 51 and reports 399. Each round trip moves both canvases one more pixel.
 - **Screenshot:** None, because nobody ran the case: it needs two live readers who follow each other, with stage widths that differ by one pixel.
@@ -48,7 +48,7 @@
 - **Left out:**
   - Drop each view that the host set. It breaks the rule at `live-presence.md` lines 169 to 171, which a reader who follows a follower needs. The app also cannot single out the reports of Follow. A refit after a resize and an entry that opens also report with `reader` false (`mokly-viewer-presence.md` lines 66 and 67).
   - Let the app pass the leader's view on as it got it. It is B in the wrong place, because the app cannot tell which report its own `setStageView` caused.
-  - Draw the section at sub-pixel positions to remove the rounding. It breaks the reason at `canvas-view.ts` lines 192 to 199, because the section head and its labels blur.
+  - Draw the section at sub-pixel positions to remove the rounding. It breaks the reason at `canvas-view.ts` lines 203 to 210, because the section head and its labels blur.
   - End one Follow when a tab sees its own view come back. A and E are better on every point: the same check keeps both Follows and adds no stop rule.
 - **Wider fix:** B. It prevents the drift whatever the rounding of each layout, and it needs no change to the live message contract. A and E are guards that must know the half-pixel detail. D holds only for stages on one pixel grid. C also drops a view that a follower changed as it applied it.
 - **Previous examples:** None found.

@@ -22,12 +22,12 @@
   - **Stop control:** the control that ends Follow. The full bar draws Stop in the Follow chip beside the publication pill. The compact bar draws one Stop control in place of the people's control.
 - **Background:**
   - The app draws the people's controls and their menus in `packages/app/src/viewer/`. `@mokly/ui` draws the same bar for other hosts in `AvatarStack`, under `packages/ui/src/avatar-stack/`.
-  - An open menu shows the people behind its control now (`packages/ui/README.md` lines 322 and 323, and `presence-control.tsx` lines 71 and 72). So when a person leaves, their row leaves an open list (`presence-menu.tsx` lines 108 to 121 and 154).
+  - An open menu shows the people behind its control now (`packages/ui/README.md` lines 416 and 417, and `presence-control.tsx` lines 71 and 72). So when a person leaves, their row leaves an open list (`presence-menu.tsx` lines 108 to 121 and 154).
   - When a person leaves, their own control goes too, with their open menu. A menu that a row opened for that person closes (`presence-controls.ts` lines 65 to 86).
   - Since 2026-12-05, one adapter, `MenuPopover`, owns the focus of each menu of the bar. The first row takes focus as a menu opens, and as a row shows another menu in its place. A person with no place has no row, so their menu's body, named by them, takes focus.
   - When a menu closes, focus goes back to its own trigger, unless another menu opened in its place (`menu-popover.tsx` lines 97 to 101). The package does the same in `stack-menu.tsx` lines 70 to 72 and 85 to 88.
   - The live presence work gave the count's control one rule on 2026-12-04: when it goes while it or its list holds focus, the last avatar takes the focus. The app checks this as the control unmounts (`presence-control.tsx` lines 105 to 119, `presence-stack.tsx` lines 88 to 95 and 114 to 116).
-  - The package does the same for its overflow control (`stack-menu.tsx` lines 53 to 66, `avatar-stack.tsx` lines 106 to 119, `packages/ui/README.md` lines 323 and 324).
+  - The package does the same for its overflow control (`stack-menu.tsx` lines 53 to 66, `avatar-stack.tsx` lines 106 to 119, `packages/ui/README.md` lines 417 and 418).
   - On the full bar, Follow in a person's menu closes the menu, and focus goes back to the person's avatar. The bar then draws the Follow chip with Stop beside the pill (`slots.tsx` lines 180 to 185).
   - On the compact bar, Follow closes the menu and starts following in one update (`presence.tsx` lines 182 to 185). The bar then draws the compact Stop control in place of the people's control (`presence-stack.tsx` lines 221 to 227).
   - Stop ends Follow, so the chip or the compact Stop control goes (`presence.tsx` line 186). Follow also ends by itself, for example after the followed person stays away for 30 seconds.

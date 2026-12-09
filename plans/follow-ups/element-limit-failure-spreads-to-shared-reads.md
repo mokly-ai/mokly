@@ -1,0 +1,48 @@
+# One over-limit element fails shared measurements
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-05, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: finding 46 of review round 1, with its option B and the two conditions of its check.
+- **Location:** `packages/viewer/src/shell/frame_element_geometry.ts:15-60` (`ShellFrameElementGeometry`, with the merged list at lines 51-58). `packages/viewer/src/shell/frame_marker_elements.ts:75-97` (`elementMarkerMeasurement`). `packages/viewer/src/shell/frame_markers.ts:141-146` (the hold of a pending marker and the report of a failed one). `packages/viewer/src/viewer/inspection_element_highlight.tsx:100-107` (the error path of an element highlight). `packages/viewer/src/viewer/host_bridge.tsx:172-185` (`clearElementHighlight` and `reportFrameError`). `docs/protocol/mokly-frame-elements.md:130-135`, section "Measurement".
+- **Reason:** The fix rule of the `decisions-and-findings` skill (`references/outcomes.md`, section "Fix now or after merge") defers a product bug with the severity Medium and the likelihood Rare, and the fix changes the shared measurement scheduler of element markers and element highlights.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Boundary list:** the boxes that a frame returns for the element numbers of one `listElementBoundaries` request.
+  - **Element marker:** host content that the viewer places over a referenced element of a frame.
+  - **Element highlight:** the masks and labels that `highlightElements` draws over referenced elements.
+- **Background:**
+  - A frame rejects a whole boundary list with `limit` when one element has more than 64 boxes, or when the result has more than 8,192 boxes. A list holds at most 1,024 numbers, and the frame never cuts a list short (`docs/protocol/mokly-frame-elements.md:130-135`). A long inline element that wraps has one box for each line.
+  - `ShellFrameElementGeometry` joins the element numbers of every marker and every highlight of a frame into one request for each refresh (lines 51-58).
+  - The error of that one request reaches every consumer of the frame. A marker whose element was in the list becomes `unavailable`, with one `markers` error for each refresh generation (`frame_marker_elements.ts:94-96` and `frame_markers.ts:142-146`, under `docs/protocol/mokly-viewer-markers.md:62-64` and line 74). An element highlight passes the error to `onError` (`inspection_element_highlight.tsx:103-105`). The bridge's `reportFrameError` then clears the highlight and reports one `frame` error (`host_bridge.tsx:179-185`).
+  - At most 16 requests of a cross-origin frame are pending, and every other request rejects with `limit` while 16 wait (`docs/protocol/mokly-frame-probe-wire.md:49-52`).
+- **Problem:** One element that the frame cannot measure fails the measurement of every other element of the same request. The review reproduced an over-limit marker that removed an element highlight that was already shown and whose own elements measured well.
+- **Screenshot:** None was saved. A picture would show the embedded viewer, with an ordinary element whose highlight disappears when a marker asks for a long wrapped element in the same frame.
+- **Impact if no action:** One element that the frame cannot measure removes a valid element highlight, and it makes the other markers of that frame `unavailable`.
+- **Root question:** How does a measurement limit affect only the elements that reach it?
+- **Shared assumptions:**
+  - The frame rejects the whole list when one element passes its box limit. Source: `docs/protocol/mokly-frame-elements.md:130-135`. Option D drops it.
+  - A failing marker is `unavailable`, with one `markers` error for each refresh generation. Source: `docs/protocol/mokly-viewer-markers.md:62-64` and line 74. It stays.
+- **Options:**
+  - **A.** After a `limit` error of a joined request, measure each element alone, and keep the results that succeed. It can add many requests. Effort: Medium.
+  - **B.** Keep bounded batches, and store the results for each element. Split a batch that meets `limit`, so that the measurements that can succeed still do. Two conditions apply. After a split finds an element over the limit, measure that element alone at the later refreshes of the same usage revision. Send the split requests one at a time, because the cross-origin wire rejects a 17th pending request with `limit` too. Effort: Medium.
+  - **C.** Separate bounded measurement queues for markers and for highlights. Each consumer then owns its errors, but the queues can read the same element twice, and one marker still fails the other markers. Effort: Large.
+  - **D.** `listElementBoundaries` answers an over-limit element with an entry that carries `limit`, and keeps the other entries. It changes the version 6 message `element-boundaries`, both adapters, the probe's size budget, the fixtures, and the frame elements page. A change of a frame message needs Cal. Effort: Large.
+- **Left out:**
+  - A higher limit in the adapter, because an element or a joined request can still pass the new limit.
+  - One list for each consumer after a joined failure, because it keeps the gap of C.
+  - A page rule that accepts a frame-wide failure, because one bad target would still remove valid ones.
+- **Wider fix:** B. It keeps one shared read for ordinary requests, and it limits a failure to the elements that reach the limit.
+- **Previous examples:** Commit `1f84fac39` kept the element pick available when the instance measurement of a frame reached a box limit.
+- **Related:**
+  - [pending-marker-keeps-old-target-placement.md](./pending-marker-keeps-old-target-placement.md): the same code (`frame_marker_elements.ts` and `frame_markers.ts`). The hold of a pending marker at `frame_markers.ts:141` keeps every marker of the viewer at its old placement while one marker is pending. So B must not keep a frame's element read pending through a whole split. Fix that item first, or keep its state rule.
+  - [pick-end-callback-runs-inside-viewer-work.md](./pick-end-callback-runs-inside-viewer-work.md): the same code, `frame_element_geometry.ts:56-58`. During an element pick, a request error of the joined batch ends the pick inside `inspect`, and a throwing `onPickEnd` then becomes the batch error. Neither answer depends on the other.
+  - [element-highlight-clears-at-measurement-error.md](./element-highlight-clears-at-measurement-error.md): the same error path. That item makes an element highlight keep its presentation at a measurement error, as an instance highlight does. B here keeps the error away from a highlight whose own elements measure well.
+  - [element-highlight-measures-twice.md](./element-highlight-measures-twice.md): the same code, `ShellFrameElementGeometry`, and the same cause of a failure after a resolved call. An element highlight checks its targets with a direct boundary list, and then its layer lists them again with the numbers of the frame's markers. The options conflict: B, C, and D there put the highlight's check on the joined list, which an over-limit marker then fails. Do that item with or after B here, as one change of `ShellFrameElementGeometry`.
+  - [marker-coalescing-rule-names-one-list.md](./marker-coalescing-rule-names-one-list.md): the same shared element read. It rewords the shared-read rule of `docs/protocol/mokly-viewer-markers.md` for each boundary kind, which the wider fix here keeps for element consumers. Neither item waits for the other.
+  - `plans/follow-ups/element-failures-name-an-instance.md`: the same report and the same source. The spread error here reaches `reportFrameError` (`packages/viewer/src/viewer/host_bridge.tsx:179-185`), which reports the instance message that option A of that item changes. Both items come from finding 46 of review round 1 of pull request #732. Neither answer depends on the other.
+  - [element-state-readers-take-checked-map.md](./element-state-readers-take-checked-map.md): the same code. `elementMarkerMeasurement` and `ShellFrameElementGeometry` read the raw ready element state there, and that item moves the usage check of the map into the element state. The edits do not conflict. Neither item waits for the other.
+  - [element-request-codes-differ-by-adapter.md](./element-request-codes-differ-by-adapter.md): the same joined list at `frame_element_geometry.ts:51-58`. Above 1,024 numbers, that list rejects with `limit` in `sameOriginAdapter` and with `invalid-message` in `postMessageAdapter`. B here keeps bounded batches, so the viewer then sends at most 1,024 numbers, and that item gives every element argument one code for both adapters, also for a custom host. Neither answer depends on the other.
+- **Recommendation:** B. A failed measurement then no longer decides the result of a valid target, with no change of a frame message.
+- **Action:** fix after merge, apply B with its two conditions, because the failure needs an over-limit measurement and the fix changes the shared scheduler.

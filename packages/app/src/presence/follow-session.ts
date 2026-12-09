@@ -15,6 +15,13 @@ import type { PresenceClock } from "./outbox";
 import type { Person } from "./people";
 import { stageView } from "./place";
 
+/**
+ * The part of the viewer's handle that presence uses: it sets the views of
+ * Follow and Go to. A new method of the handle then changes no presence code
+ * and no test double.
+ */
+export type PresenceStage = Pick<MoklyViewerHandle, "setStageView">;
+
 /** What a page does for presence: open a person's place. */
 export interface PresenceHost {
   navigate: (location: PresenceLocation) => void;
@@ -29,7 +36,7 @@ export class FollowSession {
   private follow: Follow = notFollowing;
   private cancelWait: (() => void) | undefined;
   private host: PresenceHost | undefined;
-  private handle: MoklyViewerHandle | null = null;
+  private handle: PresenceStage | null = null;
 
   constructor(
     private readonly later: PresenceClock["later"],
@@ -103,7 +110,7 @@ export class FollowSession {
   }
 
   /** The viewer's handle, which sets the views of Follow and Go to. */
-  stage(handle: MoklyViewerHandle | null) {
+  stage(handle: PresenceStage | null) {
     this.handle = handle;
   }
 

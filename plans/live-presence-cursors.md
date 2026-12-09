@@ -1,6 +1,6 @@
 # Live presence and cursors
 
-Status: Active. In progress on the branch `calummoore/live-presence-cursors-implementation-degj`. No pull request yet. The pull request waits until the element inspection work merges into `main`, as Cal decided on 2026-12-08. The live channel foundation merged into `main` as #704, so no milestone waits for it. Its contract is [Live channel](../docs/protocol/cloud/live-channel.md). The pull request that completes the work deletes this plan, as the `plans` skill says.
+Status: Active. In progress on the branch `calummoore/live-presence-cursors-implementation-degj`. No pull request yet. The element inspection work merged into `main` as #808 on 2026-12-09, and Milestone 9 adds `canvas-pointer` to its frame wire version 6. The pull request cannot merge until Cal answers the follow-up item [frame-wire-release-rule-conflicts-with-presence-order](./follow-ups/frame-wire-release-rule-conflicts-with-presence-order.md). If Cal chooses its option A, `canvas-pointer` moves to frame wire version 7, after a release ships version 6. The live channel foundation merged into `main` as #704, so no milestone waits for it. Its contract is [Live channel](../docs/protocol/cloud/live-channel.md). The pull request that completes the work deletes this plan, as the `plans` skill says.
 
 The viewer shows nobody else who looks at the same project. The Canvas
 redesign of the site draws avatars in the viewer bar, live cursors with name
@@ -280,7 +280,29 @@ them, and the report is `.context/live-presence-cursors/reports/m2-docs.md`.
   package, or to a check waits for Cal. Refined 2026-12-05.
 - **New pages hold the overflow.** `mokly-viewer-presence.md` and
   `mokly-frame-probe-wire-v6.md` exist because their parent pages are at the
-  250-line cap.
+  250-line cap. The merge of 2026-12-09 adds
+  `mokly-frame-canvas-pointer-focus.md` and
+  `mokly-shell-canvas-inventory-presence.md` for the same reason.
+- **Each frame wire version keeps one full event list, 2026-12-09.** The merge
+  of `main` keeps this branch's lists, chosen by `subscriptionNames`, in place
+  of `main`'s list of the names that version 5 adds. Version 6 has 13 names,
+  version 5 has 12 and version 4 has 10. Reason: one model for the probe's
+  check, both adapters and the tests, with no second additive list.
+- **The stage selection report follows the selection that the shown tab
+  draws, 2026-12-09.** Since the merge, an entry opens on Browse, which draws
+  a selected frame. The report follows `drawnSelection`, and remote
+  selections still draw only in Inspect, as `mokly-viewer-presence.md`
+  says. The follow-up item `presence-rules-lack-browse-tab` asks Cal for the
+  rule of each tab.
+- **A view that Go to or Follow sets is the host's, 2026-12-09.** Since the
+  merge, a `CanvasView` says who placed it. A view that `setStageView` sets
+  is placed by the host, unless the reader placed the view before, as for
+  `main`'s other host moves. So it does not carry to the next entry as the
+  reader's. A `panBy` with `"host"`, such as `main`'s sheet pan, is a layout
+  move and not a reader move.
+- **The Browse tab of the presence drawings opens the overview,
+  2026-12-09.** The three presence pages of the design catalogue take the
+  Browse tab target of `main`'s other Welcome pages in Inspect.
 
 Contract owners:
 
@@ -465,13 +487,31 @@ Depends on: 3, and the merge of the element inspection work into `main`
 The decision of 2026-12-08 merges the element inspection work first. Its
 frame wire version 6 replaces the version 6 of Milestone 3.
 
-- [ ] Merge `main` into this branch with the `git-merge` skill, after the
+The pull request cannot merge until Cal answers the follow-up item
+[frame-wire-release-rule-conflicts-with-presence-order](./follow-ups/frame-wire-release-rule-conflicts-with-presence-order.md).
+The rule of `docs/protocol/mokly-format-versions.md` that it names makes a
+later change of the frame messages in a release window wait for the next
+window. If Cal chooses its option A, `canvas-pointer` moves to frame wire
+version 7, after a release ships version 6.
+
+- [x] Merge `main` into this branch with the `git-merge` skill, after the
       element inspection work merges.
-- [ ] Add `canvas-pointer` and its scroll report to the frame wire version
+      Evidence: merge commit `775386396` of `main` at `f3dadbacb` (#808).
+      The justification of each resolution that is not a plain union is in
+      `.context/live-presence-cursors/m9/merge-decisions-frame.md`,
+      `merge-decisions-ui.md` and `merge-decisions-docs.md`. The merge
+      audit reports are `audit-code-report.md` and `audit-plans-report.md`
+      in the same folder. Copy the justifications into the pull request
+      description when it opens.
+- [x] Add `canvas-pointer` and its scroll report to the frame wire version
       that the element inspection work ships: its version 6, or version 7
       when a release ships that version 6 first. Keep the probe within its
       budget, and keep the sessions of earlier versions.
-- [ ] Restate the frame canvas input page, the wire pages and the format
+      Evidence: no release shipped version 6, so `canvas-pointer` joins it,
+      with 13 event names. The merged probe measured 19,249 bytes, and the
+      budget rule of `docs/protocol/mokly-frame-probe.md` raised the budget
+      from 18,688 to 19,456 bytes.
+- [x] Restate the frame canvas input page, the wire pages and the format
       version rows for that version, and remove the status line of
       `docs/protocol/mokly-frame-probe-wire-v6.md`.
 - [ ] Run the frame, viewer and app checks, the two-browser smoke test and

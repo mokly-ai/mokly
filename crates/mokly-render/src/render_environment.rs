@@ -5,6 +5,7 @@ use std::path::Path;
 
 use mokly_graph::render_inputs::preview_candidates;
 use mokly_model::material::digest;
+use mokly_sidecar::bundle_params::BundlePart;
 use mokly_sidecar::methods::{Bundle, ModuleResolution};
 use mokly_sidecar::results;
 use serde::Serialize;
@@ -36,7 +37,10 @@ pub(crate) struct RenderEnvironment {
 /// Every bundle setting except the source root, the entry lists, and the evaluation.
 #[derive(Serialize)]
 struct Settings {
-    renderer: Option<String>,
+    /// The renderer of each part. The Storybook folder and the base folder of a
+    /// part reach the keys through the folder graph, the setup digest, and the
+    /// selected preview of each entry.
+    parts: Vec<BundlePart>,
     #[serde(skip_serializing_if = "Option::is_none")]
     instance_name_props: Option<Vec<String>>,
     module_resolution: ModuleResolution,
@@ -185,7 +189,15 @@ fn settings(params: &Bundle, result: &results::Bundle, paths: &mut PathMapper<'_
         .map(|(alias, target)| (paths.map(alias), paths.map(target)))
         .collect();
     Settings {
-        renderer: params.renderer.as_deref().map(|path| paths.map(path)),
+        parts: params
+            .parts
+            .iter()
+            .map(|part| BundlePart {
+                renderer: part.renderer.as_deref().map(|path| paths.map(path)),
+                storybook: None,
+                dir: String::new(),
+            })
+            .collect(),
         instance_name_props: params.instance_name_props.clone(),
         module_resolution,
         configuration_directory: paths.map(&params.configuration_directory),

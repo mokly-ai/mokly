@@ -1,7 +1,12 @@
 //! Typed expected CLI failures.
 
+use std::borrow::Cow;
+
 use clap::Error;
 use thiserror::Error;
+
+use crate::fixed;
+use crate::redaction::{Fixed, Message};
 
 /// Invalid command input.
 #[derive(Debug, Error)]
@@ -69,6 +74,26 @@ pub enum Failure {
     /// Invalid bearer credential.
     #[error("[mokly/cli-invalid] publish token must use the bearer-token grammar")]
     TokenInvalid,
+    /// No Connect exchange endpoint was supplied.
+    #[error("[mokly/cli-invalid] connect requires --endpoint or MOKLY_ENDPOINT")]
+    ConnectEndpointRequired,
+    /// The exchange endpoint is not permitted.
+    #[error(
+        "[mokly/cli-invalid] connect endpoint must be an https URL, or an http URL on a loopback host, without user information or a fragment"
+    )]
+    ConnectEndpointInvalid,
+    /// No one-use code was supplied.
+    #[error("[mokly/cli-invalid] connect requires --code or MOKLY_CONNECT_CODE")]
+    ConnectCodeRequired,
+    /// The code breaks the one-use credential grammar.
+    #[error("[mokly/cli-invalid] connect code must have 1 to 256 letters, digits, - or _")]
+    ConnectCodeInvalid,
+    /// The cleaned machine label has no text.
+    #[error("[mokly/cli-invalid] --name must contain a character other than a control character")]
+    ConnectNameInvalid,
+    /// No host name could be read to provide a label.
+    #[error("[mokly/cli-invalid] the host name could not be read; pass --name")]
+    ConnectHostName,
     /// Another clap grammar or value error.
     #[error("[mokly/cli-invalid] {}", syntax_detail(.source))]
     Syntax {
@@ -78,31 +103,119 @@ pub enum Failure {
 }
 
 impl Failure {
-    /// Human detail without the stable protocol prefix.
-    pub fn detail(&self) -> String {
+    /// The detail without the stable protocol prefix, as a message: Mokly's
+    /// fixed copy, and as input the typed command or option, or the clap text
+    /// of a syntax failure, which echoes the raw input.
+    pub fn message(&self) -> Message {
+        let (before, input, after) = self.parts();
+        let message = Message::new().fixed(before);
+        match input {
+            Some(input) => message.input(input),
+            None => message,
+        }
+        .fixed(after)
+    }
+
+    /// Return the fixed copy before the input, the input, and the fixed copy
+    /// after it.
+    fn parts(&self) -> (Fixed, Option<Cow<'_, str>>, Fixed) {
         match self {
-            Self::UnknownCommand { candidate } => format!("unknown command: {candidate}"),
-            Self::UnknownOption { option } => format!("unknown option: {option}"),
-            Self::ShortFlag { option } => format!("short flag cannot have trailing text: {option}"),
-            Self::BooleanAssignment { option } => {
-                format!("boolean option does not take a value: {option}")
+            Self::UnknownCommand { candidate } => (
+                fixed!("unknown command: "),
+                Some(candidate.into()),
+                fixed!(""),
+            ),
+            Self::UnknownOption { option } => {
+                (fixed!("unknown option: "), Some(option.into()), fixed!(""))
             }
-            Self::RepeatedOption { option } => format!("option cannot be repeated: {option}"),
-            Self::SeparateHyphen { option } => {
-                format!("{option} needs a value; use its assigned form for a value starting with -")
-            }
-            Self::StrictOutsideBuild => "--strict belongs to build or publish".into(),
-            Self::SidecarEnvironment => "MOKLY_SIDECARS must be a positive integer".into(),
-            Self::SidecarTimeoutEnvironment => {
-                "Set MOKLY_SIDECAR_TIMEOUT_MS to an integer from 1 to 18446744073709551615".into()
-            }
-            Self::EndpointRequired => "publish requires --endpoint or MOKLY_ENDPOINT".into(),
-            Self::EndpointInvalid => {
-                "publish endpoint must be an HTTP(S) URL without credentials or a fragment".into()
-            }
-            Self::TokenRequired => "publish requires --token or MOKLY_TOKEN".into(),
-            Self::TokenInvalid => "publish token must use the bearer-token grammar".into(),
-            Self::Syntax { source } => syntax_detail(source),
+            Self::ShortFlag { option } => (
+                fixed!("short flag cannot have trailing text: "),
+                Some(option.into()),
+                fixed!(""),
+            ),
+            Self::BooleanAssignment { option } => (
+                fixed!("boolean option does not take a value: "),
+                Some(option.into()),
+                fixed!(""),
+            ),
+            Self::RepeatedOption { option } => (
+                fixed!("option cannot be repeated: "),
+                Some(option.into()),
+                fixed!(""),
+            ),
+            Self::SeparateHyphen { option } => (
+                fixed!(""),
+                Some(option.into()),
+                fixed!(" needs a value; use its assigned form for a value starting with -"),
+            ),
+            Self::Syntax { source } => (fixed!(""), Some(syntax_detail(source).into()), fixed!("")),
+            Self::StrictOutsideBuild => (
+                fixed!("--strict belongs to build or publish"),
+                None,
+                fixed!(""),
+            ),
+            Self::SidecarEnvironment => (
+                fixed!("MOKLY_SIDECARS must be a positive integer"),
+                None,
+                fixed!(""),
+            ),
+            Self::SidecarTimeoutEnvironment => (
+                fixed!("Set MOKLY_SIDECAR_TIMEOUT_MS to an integer from 1 to 18446744073709551615"),
+                None,
+                fixed!(""),
+            ),
+            Self::EndpointRequired => (
+                fixed!("publish requires --endpoint or MOKLY_ENDPOINT"),
+                None,
+                fixed!(""),
+            ),
+            Self::EndpointInvalid => (
+                fixed!("publish endpoint must be an HTTP(S) URL without credentials or a fragment"),
+                None,
+                fixed!(""),
+            ),
+            Self::TokenRequired => (
+                fixed!("publish requires --token or MOKLY_TOKEN"),
+                None,
+                fixed!(""),
+            ),
+            Self::TokenInvalid => (
+                fixed!("publish token must use the bearer-token grammar"),
+                None,
+                fixed!(""),
+            ),
+            Self::ConnectEndpointRequired => (
+                fixed!("connect requires --endpoint or MOKLY_ENDPOINT"),
+                None,
+                fixed!(""),
+            ),
+            Self::ConnectEndpointInvalid => (
+                fixed!(
+                    "connect endpoint must be an https URL, or an http URL on a loopback host, without user information or a fragment"
+                ),
+                None,
+                fixed!(""),
+            ),
+            Self::ConnectCodeRequired => (
+                fixed!("connect requires --code or MOKLY_CONNECT_CODE"),
+                None,
+                fixed!(""),
+            ),
+            Self::ConnectCodeInvalid => (
+                fixed!("connect code must have 1 to 256 letters, digits, - or _"),
+                None,
+                fixed!(""),
+            ),
+            Self::ConnectNameInvalid => (
+                fixed!("--name must contain a character other than a control character"),
+                None,
+                fixed!(""),
+            ),
+            Self::ConnectHostName => (
+                fixed!("the host name could not be read; pass --name"),
+                None,
+                fixed!(""),
+            ),
         }
     }
 }

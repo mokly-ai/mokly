@@ -1,0 +1,63 @@
+# The record lacks the code of a mount rejection
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from the review of pull request #706, branch `calummoore/desktop-smoke-keeps-failure-evidence-jskd`, finding 1.
+- **Location:** `observeFrames` in `packages/desktop/src/_tests_/frame-record.ts:99-188`, the init script that writes the frame record. The catch of the viewer in `packages/viewer/src/shell/frame_mount_hook.ts:235-242`, which keeps only the frame state of a mount rejection. The two other paths to `error`: the error event at `frame_mount_hook.ts:164-171`, and the failed usage update at `packages/viewer/src/shell/frame_session_usage.ts:88-96`. For option D: `ShellFrameStatus` at `frame_session_usage.ts:17-18`, the frame state attribute at `packages/viewer/src/shell/canvas_live_frame.tsx:137`, `canvas_reading.tsx:70`, and `canvas_use_case_frame.tsx:107`, the frame failure rule at `docs/protocol/mokly-viewer.md:104-111`, and the custom adapter rejection cases at `tests/browser/frame_hook_lifecycle.spec.ts:78-129`.
+- **Reason:** On 2026-12-05 Cal chose to keep this item for after the merge of the element inspection plan. The recommended option changes the viewer, outside the test-only scope that Cal chose on 2026-12-04 for the evidence of the desktop smoke flake.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Desktop smoke test:** the Playwright test of the Electron shell in `packages/desktop/src/_tests_/desktop.spec.ts`, which `cargo xtask check --suite cloud-desktop` runs.
+  - **Frame state:** the attribute `data-mokly-frame-state` of each frame of the viewer: `loading`, `ready`, `error`, `outdated`, or `unavailable`.
+  - **Frame record:** a JSON Lines file of the frame events of one Electron launch of the desktop smoke test, which `packages/desktop/src/_tests_/frame-record.ts` writes.
+  - **Mount rejection:** a rejected `mount` call of a frame adapter, such as `postMessageAdapter` of `@mokly/frame`.
+  - **Metro:** the bundler of the Expo app under `packages/app`, which builds the web export of the desktop shell and defines its modules at run time.
+- **Background:**
+  - The desktop smoke test waits until both frames of the start screen have the frame state `ready` (`packages/desktop/src/_tests_/viewer.ts:34-37`).
+  - On 2026-12-03 one frame had `error` instead, and the run kept no evidence. `plans/follow-ups/desktop-smoke-frame-error-flaky.md` records that flake.
+  - On 2026-12-04 Cal chose to keep the evidence of a failed run with test code only. Pull request #706 built it on the same day.
+  - Each launch now writes a frame record beside its Chromium log. A failed run keeps its profile under `.context/m5/profile-*` and prints the last 200 lines of each record.
+  - The record has a line for each frame element that the window adds or removes, each `load` event, each navigation, and each change of the state, the `sandbox`, or the `src` of a frame.
+  - It also has a line for each document of a frame with its response status, and for each message between the window and a frame that arrives.
+  - A handshake timeout shows as `error` 5.0 seconds after `load` with no `ready`. The probe of the page did not answer the `hello` of the adapter within 5 seconds (`packages/frame/src/adapters/post_message_adapter.ts:258-272`).
+  - A disposed mount shows as a second `load` before `error`. The adapter rejects the mount with `disposed` when its frame loads again before `ready` (`post_message_adapter.ts:259-262`).
+  - The mount start is the `sandbox` attribute that the adapter sets before it loads the page (`post_message_adapter.ts:279`).
+  - The viewer sets `error` on three paths: a mount rejection, an error event with a failure code, and a failed usage update of a mounted frame. A rejection with the code `version` gives `outdated` instead.
+  - The viewer catches a mount rejection and keeps only the frame state `error` (`frame_mount_hook.ts:235-242`). The record reads the page and its messages, so it cannot see the rejection.
+- **Problem:** The record holds no error code and no stack of a rejection. So an early `origin` rejection, such as the host check at `post_message_adapter.ts:34-39`, looks like an unexpected exception: an `error` with no mount start. The option that Cal chose on 2026-12-04 for the flake asked to record each mount rejection.
+- **Impact if no action:** A failure on a rare path can need one more failed run to get its code. The flake is rare, because the cloud-desktop suite passed 10 of 10 repeats on each commit of pull request #706.
+- **Root question:** How can the next failed run name why each frame reached the state `error`?
+- **Options:**
+  - **A.** Keep the record as it is. It names a handshake timeout and a disposed mount, and it gives no code for the other paths. Effort: Small.
+  - **B.** Set a test-only DevTools logpoint at the catch of the viewer in the minified bundle. The test finds the catch by its local names, which change with each build. Cost: a new build can move or rename the catch, and the logpoint then records nothing. Effort: Medium.
+  - **C.** The init script of the test wraps the export `postMessageAdapter` of `@mokly/frame` when Metro defines that module.
+    - The app imports the function from `@mokly/viewer` (`packages/app/src/viewer/published.web.tsx:9`), which re-exports it (`packages/viewer/src/index.ts:32`).
+    - The wrapper records each mount rejection and each failed usage update with the frame, the code, and the stack. It writes one line when the hook installs.
+    - Only test code changes. Cost: it couples the smoke test to the module runtime of Metro. Effort: Medium.
+  - **D.** The `error` state of the viewer carries the code of its cause on all three paths, as a `data-mokly-frame-error` attribute.
+    - The status of the session, `ShellFrameStatus`, then carries the code too. A rejection without a code, such as an unexpected exception, needs one fixed value.
+    - State the rule in `docs/protocol/mokly-viewer.md`, and add a case to `tests/browser/frame_hook_lifecycle.spec.ts`.
+    - Cost: it changes `@mokly/viewer`, so it needs its own pull request, and the next push to `main` deploys it.
+    - Cost: that page has 250 lines, the cap of the repository gate for protocol Markdown. So the rule needs shorter text elsewhere on the page, or a split.
+    - Effort: Medium.
+- **Left out:**
+  - A test-only copy of the bundle, because the smoke test then proves a bundle that the shell does not ship.
+  - An `unhandledrejection` listener, because the viewer catches the rejection, so the event never fires.
+  - A DevTools pause on caught exceptions, because it stops the window like a sleep, which the `testing` skill allows only with the user's approval.
+  - A hook on the global `Error`, because it knows no frame, and normal cleanups also create errors.
+  - A test switch in the viewer, because the `testing` skill lets product code check for a test only with the user's approval. D gives every host the code with no switch.
+- **Wider fix:** D. The frame state then names its cause on every path, for every host and every test, with no hook into a bundle.
+- **Previous examples:**
+  - Commit `b267fde0e` of 2026-12-01: every screen frame in the desktop shell showed "This preview could not be loaded.". The adapter refused the host origin `mokly-app://desktop` with an early `origin` rejection, and the frame state named no cause.
+  - Commit `dc1c617cc` of 2026-11-28: pages that an earlier Mokly built timed out five seconds after load, and the viewer showed the same general error. That fix named the cause with the code `version` and the frame state `outdated`.
+  - `plans/follow-ups/viewer-frames-refuse-desktop-host.md`: the post-merge proof of the first fix. It checks the screen frames of an installed desktop shell after a release.
+- **Related:**
+  - `plans/follow-ups/desktop-smoke-frame-error-flaky.md`: the same flake. That item stays open until a failed run names why a frame of the start screen reached `error`. The answer here decides whether that run also gives the code of a mount rejection. Neither item waits for the other.
+  - `plans/follow-ups/highlight-reason-for-outdated-frame.md`: a shared fix. Its option B gives the frame session of the registry one typed lifecycle state that carries the failure reason. D here can write its attribute from that state, so one design can serve both.
+  - `plans/follow-ups/frame-ready-overwrites-error.md`: the same code. Its option B keeps one status reducer for each session. D here can carry the code in that reducer, so one design can serve both.
+  - `plans/follow-ups/private-frames-break-after-cookie-expiry.md`: the same gap. The viewer reports no frame failure to its host. D here puts the code on the frame element, not in an event, so the frame-failure event that its **Left out** names stays out.
+  - `plans/follow-ups/desktop-ci-failure-evidence-not-uploaded.md`: the same evidence. A failed CI run keeps only the printed lines of each frame record, and C here writes its lines into the same record. Neither item waits for the other.
+- **Recommendation:** D, because every path to `error` gets its code with no hook into the bundle. If Cal keeps the test-only scope of his answer of 2026-12-04 for the flake, C.
+- **Action:** ask the user when a branch takes this item after the merge, because D changes the viewer outside the test-only scope that Cal chose on 2026-12-04, and C couples the test to the bundler. Cal chose on 2026-12-05 to handle it after the merge.

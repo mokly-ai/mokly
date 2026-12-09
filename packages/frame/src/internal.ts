@@ -10,7 +10,10 @@ import type {
 import { CANVAS_EVENTS } from "./probe/values.js";
 
 export { FrameError };
-export { cancelFrameMount } from "./adapters/frame_mount.js";
+export {
+  cancelFrameMount,
+  watchSameOriginRemount,
+} from "./adapters/frame_mount.js";
 export {
   registerFrameSession,
   releaseFrameSession,

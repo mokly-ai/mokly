@@ -38,7 +38,8 @@ Change a doc only when a requirement or a decision changes.
   ownership, reproducible output, the moves and index corpus and the CLI
   failure codes.
 - [Deployment smoke checks](./deployment-smoke-checks.md) — health, build revision,
-  migration readiness, app serving and catalogue isolation after every rollout.
+  migration readiness, app serving, catalogue isolation and the connect routes
+  after every rollout, and the main-preview connect probe.
 - [Infrastructure promotion](./infrastructure-promotion.md) — the promotion
   sequence, exact-plan apply, destructive-action approval and single-use
   cleanup and recovery;
@@ -221,6 +222,9 @@ Change a doc only when a requirement or a decision changes.
   [template](./cloud-build-template.md), the
   [build API](./cloud-build-api.md), [viewer cards and output](./viewer-builds.md)
   and [viewer build navigation](./viewer-build-navigation.md).
+- [Connected machines](./connected-machines.md) — the host side of
+  `mokly connect` for branch sandboxes: codes, link tokens, the exchange and
+  the link upgrade, the online state, notices and limits.
 - [Retention](./retention.md) — successful publications kept until parent deletion, attempt and grant cleanup, and fenced content collection.
 
 ## Boundary With The Open-Source Protocol

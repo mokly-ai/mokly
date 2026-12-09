@@ -53,9 +53,9 @@ test("frame probe ignores wrong-origin/source/nonce, unknown fields and oversize
           window.parent,
         ],
         [JSON.stringify({ ...request, extra: true }), host, window.parent],
+        [JSON.stringify({ ...request, version: 5 }), host, window.parent],
         [JSON.stringify({ ...request, version: 3 }), host, window.parent],
         [JSON.stringify({ ...request, version: 4 }), host, window.parent],
-        [JSON.stringify({ ...request, version: 5 }), host, window.parent],
         [
           JSON.stringify({
             ...request,

@@ -32,6 +32,10 @@ export const COMPONENT_PARAMETERS = new Map([
     "a comparison's host paints the canvas colour of each version",
   ],
   [
+    "--mbk-layers-share",
+    "the Layers tree writes its share of Inspect's split at each render: the reader's share or the starting share",
+  ],
+  [
     "--mokly-top-bar-inset-start",
     "a host insets the bar from its window buttons",
   ],

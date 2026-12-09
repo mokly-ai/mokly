@@ -1,0 +1,51 @@
+# Gap pointers anchor past frames that take no part
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the branch `calummoore/live-presence-cursors-implementation-degj`, the two-replica smoke test of its merge of `main`, check (c5).
+- **Location:**
+  - `packages/viewer/src/shell/canvas_stage_pointer.ts` lines 92 to 111, `canvasPointer`, which anchors a pointer in a gap to the nearest frame that takes part, at line 101.
+  - `packages/viewer/src/shell/canvas_stage_pointer.ts` lines 55 to 74, `participatingAreas`, which keeps only the frames whose ready session reported its pointer.
+  - `docs/protocol/mokly-viewer-presence.md` lines 38 to 53, the rules of the section "Stage Pointer" and their decision, and lines 118 to 122, the placement rule of the section "Remote Cursors".
+  - `packages/viewer/src/shell/remote_cursor_places.ts` lines 96 to 103, where the receiver shortens each part of the offset to the gap on that side.
+- **Reason:** The likelihood is Rare and the fix costs the same later, so it can wait, and the recommended A changes a rule of "Stage Pointer" that a later branch must bring to the user.
+
+- **Category:** Product bug.
+- **Terms:**
+  - **Gap pointer:** the reader's pointer on the stage but over no frame. The viewer reports it as the nearest point of a frame plus an offset `dx`, `dy` in screen pixels.
+  - **A frame that takes part:** a frame that shows the current document of its view, whose ready session reported its pointer and its scroll (`participatingAreas`, with `area.current` at line 68). A frame that loads, failed, or lost its mount at a later load takes no part. A compared frame and the previous version of a removed entry take no part either (`mokly-viewer-presence.md` lines 24 and 25).
+- **Background:**
+  - The section "Stage Pointer" says: over a frame that takes no part, the report is null. Elsewhere on the stage, the report names the frame that takes part and whose area is nearest the pointer.
+  - Its decision gives the offset in screen pixels, because the gaps between frames keep their size at every zoom.
+  - `canvasPointer` returns null over a frame that takes no part, at lines 98 to 100. In a gap, it skips such a frame and anchors to the nearest frame that takes part, at line 101.
+- **Problem:**
+  - In the smoke test of 2026-12-09, reader A's pointer rested below the Start desktop frame. The report named that frame, with `dx` 0 and `dy` 197.
+  - A later load then ended that frame's session. With no move of the pointer, the next report named the Mobile frame, with `dx` −588 and `dy` 178.
+  - Reader B drew A's cursor at (860.9, 831.8), between the frames, 544 pixels from A's real point at (316.8, 831.8).
+  - Both readers were at 43 % in the same layout. Before the load, B drew A's cursor at A's own point, (316.8, 831.8).
+  - After the load, the receiver held the point at the bottom-left corner of the Mobile frame, x 904.9, and shortened each part of the offset to the gap on that side (`remote_cursor_places.ts` lines 96 to 103). The gap left of the Mobile frame is the 44-pixel column gap of the wide layout (`packages/ui/src/canvas-section/section-layout.ts` line 73). So `dx` −588 became −44, and 904.9 − 44.0 = 860.9. No zoom difference took part.
+  - So the sender names a frame on the far side of a frame that takes no part, and the receiver's limit for each axis then moves the cursor by most of the offset.
+  - A compared frame in Changes beside a frame that is not compared gives the same case, by a read of the code: compared cells are not current. Nobody ran it.
+- **Screenshot:** The smoke picture of B's canvas after the load showed A's cursor in the gap left of the Mobile frame, 544 pixels right of A's real point below the Desktop frame, with no marked box.
+- **Impact if no action:** While a frame loads, fails, or lost its mount, the other readers can see a reader's cursor far from where the reader points. The likelihood is Rare: the case needs a pointer in a gap whose nearest drawn frame takes no part while another frame of the section takes part, such as during the short load of one frame, after a failure or a lost mount, or in a partial comparison. Equal zoom and layout suffice, as the smoke test showed.
+- **Root question:** How do the other readers see a reader's cursor at the reader's point when the frame nearest that point takes no part?
+- **Options:**
+  - **A.** Report null when the nearest drawn frame takes no part, as the report is null over such a frame. The cursor then hides in the gaps beside a frame that loads or failed. Effort: Small.
+    - Change `canvasPointer` at `canvas_stage_pointer.ts` lines 92 to 111.
+    - Add a test beside the pointer report tests of `packages/viewer/tests/stage_presence.test.tsx`, from line 190.
+    - Add the case to the section "Stage Pointer". The decision of that section, at lines 51 and 52, rejected hidden pointers between frames, so A narrows that decision.
+    - `docs/protocol/cloud/live-presence.md` line 47 says that a null `cursor` means "The pointer is off the stage". The null over a frame that takes no part already contradicts that, and A adds one more case, so correct that line too.
+  - **B.** Anchor only to a frame that takes part and that no other drawn frame separates from the pointer. Otherwise report null. The cursor then stays in more gaps, at the cost of a geometry test for each report. Effort: Medium.
+  - **D.** At the receiver, limit the offset by its path, not by each axis: shorten it only where the straight path from the held point first enters another drawn frame. In the smoke case, the path from the corner of the Mobile frame to A's point stays below the Desktop frame, so B draws A's cursor at A's point. Change `sectionPoint` at `remote_cursor_places.ts` lines 79 to 105, the test of `packages/viewer/tests/remote_presence.test.tsx` from line 79, and the rule of the section "Remote Cursors" at lines 118 to 122. Effort: Medium.
+- **Left out:**
+  - An anchor on the nearest drawn frame that takes no part, because such a frame has no scroll report, and the point in its document is then wrong.
+  - Option C of an earlier version of this item: the pointer's point in the canvas section in the report. It fails the decision of "Stage Pointer" at lines 52 and 53, "A second anchor kind for sections was rejected, because sections differ between readers", and lines 84 to 86 give the same reason against canvas points.
+- **Wider fix:** D. It places every gap cursor by its path, whatever frame the sender names, so a far anchor cannot move the cursor across the canvas. Option B of `gap-cursor-lands-on-diagonal-frame.md` needs the same path geometry, so one helper can serve both.
+- **Previous examples:** `plans/follow-ups/gap-cursor-lands-on-diagonal-frame.md`, another gap pointer that lands in a wrong place when two readers' layouts differ.
+- **Related:**
+  - `plans/follow-ups/gap-cursor-lands-on-diagonal-frame.md`: the same class and a shared wider fix. Its fix limits where a receiver puts a gap cursor, and A here limits which frame the sender names. Its option B clips the path of the offset after the side limits, and D here replaces the side limits with a limit along the path, so the two must agree on one rule of the section "Remote Cursors".
+  - `plans/follow-ups/reloaded-frame-keeps-pointer-session.md`: the same later load. Since the merge of 2026-12-09, a later load ends the frame's session, which makes the frame take no part.
+  - `plans/follow-ups/cross-origin-frames-stay-unmounted-after-back.md`: the same frame state. A cross-origin frame that lost its mount stays without a session, so this case lasts until the reader opens the entry again or swaps the view or the scheme, which mount the frame again.
+  - `plans/follow-ups/captured-pointer-hides-in-gap.md`: the same sender code. `stagePointer`, at `packages/viewer/src/shell/canvas_stage_pointer.ts` lines 113 to 142, calls `canvasPointer` at line 141. That item changes when the sender reports a gap offset, and A here changes which frame a gap offset names. Neither answer depends on the other.
+- **Recommendation:** A. It applies the rule for a frame that takes no part to the gap beside it, with one small change. D best protects the codebase, because it also keeps the cursor at the reader's point.
+- **Action:** decide after merge, because A changes a rule of the section "Stage Pointer" on `origin/main` and narrows its decision against hidden pointers, which only the user can change. It can wait: the likelihood is Rare, and the fix costs the same later.

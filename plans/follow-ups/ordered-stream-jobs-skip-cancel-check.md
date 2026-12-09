@@ -65,8 +65,9 @@
     either side stops the later reads
     (`crates/mokly-graph/src/view_validation.rs:101-103`).
   - A failed stage write of the view pass makes `consume` return `false`
-    (`crates/mokly-compare/src/comparison_pipeline.rs:122-126` and
-    `:153-156`). The reads of the slots that the stream already admitted have
+    (the `sink.view` call at
+    `crates/mokly-compare/src/comparison_pipeline.rs:123-127`, and `consume` at
+    `:154-157`). The reads of the slots that the stream already admitted have
     no skip for it.
   - The view pass does not reach `CancellableWorkers`. `ViewPass::schedule`
     runs `comparison_stream::parallel` on its own `ThreadWorkers`, at
@@ -129,7 +130,7 @@
     `InternalError::IncompleteDetails`, and a cancelled build then reports
     `BuildError::Interrupted` with that error as its cause, because the
     assembly runs inside `pre_installation::settle`
-    (`crates/mokly-cli/src/static_build.rs:140-143`,
+    (`crates/mokly-cli/src/static_build.rs:142-145`,
     `crates/mokly-cli/src/pre_installation.rs:19-25`). So B also needs the
     checkpoint change that C gives `Writes::file`.
     Cost: covers only the stream, does not reach the view pass, and changes
@@ -169,7 +170,7 @@
     `crates/mokly-cli/src/build_changes.rs:74` gives the assembler the head
     `Session` with no view pass, its stream forwards to its workers at
     `crates/mokly-graph/src/session.rs:212`, and
-    `crates/mokly-cli/src/render_runtime.rs:213` wraps those workers in
+    `crates/mokly-cli/src/render_runtime.rs:210` wraps those workers in
     `CancellableWorkers`. In a build without Changes, the head capture
     forwards the stream at `crates/mokly-compare/src/capture_generation.rs:139`.
     A skipped index then leaves its slot `Waiting`, and `Writes::file` would
@@ -219,6 +220,7 @@
   the E2B cloud build sandbox measured that commit. So that branch added the
   task without the stop skip, and the skip waits for this item.
 - **Related:**
+  - `plans/follow-ups/consumer-thread-css-analysis.md`: the same slot jobs. Under the option A of that item, those jobs also run the CSS analysis.
   - `plans/follow-ups/cancelled-capture-advances-render-count.md`: the same class, capture work that goes on after an interrupt, in the same file, `cancelled_work.rs`.
   - `plans/follow-ups/terminal-interrupt-names-no-restores.md`: its broad
     wording becomes true only after C.
@@ -237,7 +239,7 @@
     keeps the stop skip in that function.
   - `plans/follow-ups/capture-totals-use-extra-handoff.md`: the same file,
     `crates/mokly-cli/src/cancelled_work.rs`. Its option A changes the
-    `capture_observer` forward of every wrapper, at `cancelled_work.rs:153`
+    `capture_observer` forward of every wrapper, at `cancelled_work.rs:158`
     here, and C wraps the scheduler methods of the same wrapper. A branch
     that does one should check the other.
   - `plans/follow-ups/comparison-reads-bypass-side-permits.md`: the same
@@ -247,13 +249,12 @@
     adds reads inside them.
   - `plans/follow-ups/pass-writer-repeats-equality-check.md`: a weak link. It
     changes the stage write hand-off of the view pass, at
-    `crates/mokly-compare/src/comparison_pipeline.rs:118-127`, whose failure
+    `crates/mokly-compare/src/comparison_pipeline.rs:119-128`, whose failure
     is the failed stage write that makes `consume` return `false` here.
-  - `plans/follow-ups/stream-forwarders-untested.md`: both change
-    `RenderWorkers::comparison_stream` and `comparison_tasks` and their
-    wrapper forwards.
-  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: its
-    option B removes the default bodies of the same scheduler methods. Until
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: both
+    change `RenderWorkers::comparison_stream` and `comparison_tasks` and
+    their wrapper forwards. Its option B removes the default bodies of the
+    same scheduler methods. Until
     then, a wrapper above `CancellableWorkers` that drops a forward runs the
     jobs serially and skips the check that C adds.
   - `plans/follow-ups/indexed-results-helper.md`: its helper would own the

@@ -32,6 +32,10 @@ import type { CanvasStageProps } from "./canvas-stage-props.js";
 import { drawnPosition, panView, wheelZoom, zoomAbout } from "./canvas-view.js";
 import { UNMEASURED, useCanvasView } from "./use-canvas-view.js";
 
+export {
+  bindGestureScale,
+  type GestureScaleHandlers,
+} from "./canvas-gesture-pinch.js";
 export { canvasKeyCommand, type CanvasCommand } from "./canvas-keys.js";
 export { wheelPixels } from "./canvas-gestures.js";
 export type { CanvasKeyEvent } from "./canvas-keys.js";
@@ -42,6 +46,7 @@ export {
   ZOOM_MAX,
   ZOOM_MIN,
   type CanvasExtent,
+  type CanvasMover,
   type CanvasRect,
   type CanvasView,
   type FitAlign,
@@ -83,6 +88,18 @@ function onControl(target: EventTarget | null): boolean {
     (target as Element).closest(
       "a, button, input, label, select, summary, textarea, [contenteditable]",
     ) !== null
+  );
+}
+
+/**
+ * Whether a press lands on the box of a frame whose page takes no input,
+ * which `CanvasFrame` marks while it is `held`.
+ */
+function onHeldFrame(target: EventTarget | null): boolean {
+  return (
+    target !== null &&
+    "closest" in target &&
+    (target as Element).closest("[data-canvas-held]") !== null
   );
 }
 
@@ -155,10 +172,11 @@ export function CanvasStage<
     const element = canvas.current;
     if (!element || !holds) return;
     return bindCanvasGestures(element, () => ({
+      holds: onHeldFrame,
       ignores: (target) =>
         onControl(target) ||
         (target instanceof Node && pill.current?.contains(target) === true),
-      pan: (dx, dy) => change((current) => panView(current, dx, dy)),
+      pan: (dx, dy) => change((current) => panView(current, dx, dy, "reader")),
       panning: setPanning,
       zoomBy: (factor, point) =>
         change((current, extent) =>

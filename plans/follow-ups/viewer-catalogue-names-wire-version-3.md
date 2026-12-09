@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-02, from the review of the branch `calummoore/mokly-desktop-preview-error-13rm`.
-- **Location:** `docs/protocol/cloud/viewer-catalogue.md:69`.
+- **Location:** `docs/protocol/cloud/viewer-catalogue.md:70-71`.
 - **Reason:** The review found it outside the diff of that branch.
 
 - **Background:** `docs/protocol/mokly-format-versions.md` gives frame probe wire version 6, and the viewer rejects version 3. The cloud viewer catalogue page says "Frame probe navigation uses wire v3 and `screenPath`".

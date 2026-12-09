@@ -34,9 +34,7 @@ chooses the layout: the narrowest bar that keeps every control of the full
 layout whole beside the package's own, also with the Mac window's buttons at one
 side. It does not count the preview scheme switch that the package draws for a
 catalogue with dark previews, so just above it that catalogue's search can cut
-its placeholder; the switch leaves the bar later. As the full bar narrows, it
-drops the pill's short SHA, then History's label, which keeps its glyph,
-accessible name and tooltip, then the pill's state phrase, whose dot stays. When
+its placeholder; the switch leaves the bar later. When
 the bar's own width is too narrow for all five, as on mobile, the publication
 stays in `topBarCenter`, right after the mark, `topBarStart` stays empty, and a
 Firna **More** menu in `topBarEnd` carries the project, history and share, then
@@ -54,15 +52,14 @@ package loader, the ready package shell and a change between the two layouts.
 Restoration is bounded: it ends when the reader focuses another control,
 interacts again, opens another overlay or leaves the route. The package keeps
 its own top bar and catalogue. Cloud also fills the
-Changes tab's [check slot](./viewer-chrome-check.md) and, for a private
-comparison, `stageOverlay`, as the [private artifact
-limit](./viewer.md#private-artifact-limit) defines. It leaves `railStart`,
-`railEnd`, `sidePanel` and `emptyState` empty. Each panel trigger opens one
+Changes tab's [check slot](./viewer-chrome-check.md). It leaves `railStart`,
+`railEnd`, `sidePanel`, `stageOverlay` and `emptyState` empty, and a private
+comparison that fails shows the package's own failure state, as the [private
+artifact limit](./viewer.md#private-artifact-limit) defines. Each panel trigger opens one
 cloud overlay, the account trigger and **More** open a menu, and only one
-overlay is open at a time. With the controls of the people who have the
-project open, which also open menus, only one menu of the bar is open at a
-time: opening a menu closes the open one and leaves the focus to the new
-menu, and an overlay that opens closes the menu.
+overlay is open at a time. The controls of the people who have the project
+open also open menus. One menu of the bar is open at a time: a menu that opens
+closes the open one and takes the focus. An overlay that opens closes the menu.
 
 In the Mac desktop app, the cloud gives the package bar its window insets, so
 the package's mark starts after the window buttons that [Desktop bundle and
@@ -98,8 +95,7 @@ unavailable.
 Every panel trigger says what it opens and whether it is open with
 `aria-haspopup="dialog"` and `aria-expanded`. The account trigger and, on
 compact widths, **More** use `aria-haspopup="menu"` and report the menu itself
-as expanded; More's rows open the same dialogs as the desktop triggers. One
-cloud overlay is open at a time. While an overlay is open the whole chrome
+as expanded. While an overlay is open the whole chrome
 beneath it is `aria-hidden`, which is what makes the overlay the only thing on
 the page: the expanded value is recorded rather than announced, and what the
 reader hears is the dialog's own name. The cloud stage's stable `div` gives up
@@ -182,27 +178,41 @@ member access, switcher rows and history also carry
 Failed, and history reads `listHistory`, which joins the reference's builds to
 its publications.
 
-The package's catalogue is not cloud navigation. The switchers, history, share
-and the account sit in the package's three top-bar slots around its own mark and
-search above its stage, which takes the full remaining width. The switcher,
-history and share overlays open from that bar as the shared modal's centered
-frame on desktop and a bottom sheet on mobile. Back or Close dismisses an
-overlay without changing the publication. The live app makes the screen behind
-an overlay inert, traps focus and returns it to the trigger. Static mockups use
-the registered overlay layout described in [Shared
-controls](./shared-controls.md), because the package modal requires a browser
-portal. The exact geometry is the viewer top bar and panel compositions in
-[Viewer compositions](./folio-viewer.md).
+The package's catalogue is not cloud navigation. Its stage takes the full
+remaining width below the bar. Back or Close dismisses an overlay without
+changing the publication. The live app makes the screen behind an overlay inert,
+traps focus and returns it to the trigger. The exact geometry is the viewer top
+bar and panel compositions in [Viewer compositions](./folio-viewer.md).
+
+The switcher's search is a combobox whose popup is a listbox of the rows, named
+“Branches and pull requests”. Each group of rows in it is a group named by its
+label. Each row is an option, and a row that leads somewhere is its link. While
+the search has the focus, it names the active option as its active descendant,
+and that option alone is selected, so assistive technology announces each move.
+Decision: the rows are options, not links that a live region announces, because
+a listbox is the standard popup of a combobox. On desktop the search takes the
+focus once it can be searched. It keeps the focus while its keys work. A plain
+ArrowDown or ArrowUp moves the active row, which wraps at either end. The active
+row starts on the Current row. Each edit of the search makes the first match
+active. A plain Enter opens the active row, or closes the panel on the Current
+row. In a browser, Command or Control with Enter opens the active row in a new
+tab and keeps the panel open. In the desktop app it acts as a Command-click on
+the row's link, under the [desktop navigation
+rule](./desktop-app.md#navigation). On the Current row it does nothing. Shift or
+Option with Enter does nothing, also with Command or Control, because those
+combinations are reserved. Escape closes the panel. The search draws no focus
+ring. While it has the focus, the active row draws the [row focus
+outline](./design-tokens.md#radius-elevation-and-focus) in its place. While no
+row is listed, the text caret is its focus mark. The key strip names `↑` `↓`
+Move and `↵` Open only while the search has the focus and a row is listed, and
+`esc` Close always.
 
 ## Mockup Representation
 
 The ready canvas is a static depiction composed of the workspace `@mokly/ui`
 parts that the viewer renders its shell from, drawn with `interactive={false}`:
 the cloud controls sit in the embedded layout's host slots, and a sample screen
-fills each frame on the canvas. A desktop drawing shows the current screen's
-frames with the zoom pill and the right panel, and a phone drawing the compact
-layout's one frame with the entry bar and the dock. The package top bar draws
-no theme toggle, and its search field ends with the `⌘K` hint. Non-ready cloud states stay
+fills each frame on the canvas. Non-ready cloud states stay
 cloud-owned. The six entries adopt `product/viewer/standalone`,
 `product/viewer/pull-request`, `product/viewer/projects`,
 `product/viewer/switcher`, `product/viewer/history` and `product/viewer/share`.

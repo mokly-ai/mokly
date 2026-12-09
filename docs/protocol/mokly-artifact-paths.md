@@ -24,15 +24,16 @@ views like a variant. The logical entry route of every kind is
 identifier and not a document.
 
 Resources share the namespace: a root's bundled stylesheet at
-`styles/<module path>.css`, or at `styles/<folder path>/<module path>.css`
-for the renderer stylesheet of a later Vite folder graph, and a stylesheet or
+`styles/<module path>.css`, or at the
+[route of its setup](./mokly-imported-styles-graph-routes.md#routes-of-later-graphs)
+for the renderer stylesheet of a later Vite graph, and a stylesheet or
 JavaScript asset at `assets/<asset path>` under the
 [imported stylesheet contract](./mokly-imported-styles.md) and the
 [JavaScript asset contract](./mokly-imported-assets.md). Each such path is a
 repository-relative or logical path in the
 [route form](./mokly-imported-styles.md#routes-and-ownership) of the imported
-stylesheet contract. The `<folder path>` of a later folder graph follows the
-folder route rule of that contract, which escapes each folder segment that
+stylesheet contract. The route of a later graph names its Storybook folder, or
+the base folder of its app setup, and it escapes each folder segment that
 cannot form a route. A Markdown
 document's resource is a closure file at `static/<repository-relative path>`
 under the [documents contract](./mokly-documents.md); no copy is made under
@@ -165,6 +166,14 @@ and the pathname without its final `.html` for other static artifacts. A
 query, fragment, encoded separator, dot segment, or other prefix returns
 `undefined`; callers preserve an already separated query and hash. `viewHref`
 of a path with no entry opens the missing view.
+
+## Element Map Paths
+
+The [element map](./mokly-element-map-routes.md) of a screen or component
+view is `mokly-viewer/elements/<document key>.json`, relative to the artifact
+origin root. Its name comes from the view's `documentKey` in the catalogue
+index, not from the entry's path, and every reader derives it from that key.
+No map lives under `static/mokly-generated/` or in a comparison generation.
 
 ## Frames And Reverse Mapping
 

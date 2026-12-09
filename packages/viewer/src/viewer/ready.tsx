@@ -63,6 +63,14 @@ interface ReadyProps {
   selection: ViewerSelection | undefined;
   slotLayout: HostSlotLayout;
   theme: ViewerTheme;
+  /** The host's transport for the reads that the viewer makes itself. */
+  transport: MoklyViewerProps["transport"];
+  /**
+   * Whether the host hears instance hovers or clicks. The memoized viewer
+   * renders again when it changes, so the shell reads the host's events
+   * again and loads the element maps that those events name.
+   */
+  hostListens: boolean;
 }
 
 const subscribeBrowser = () => () => undefined;
@@ -118,6 +126,9 @@ function MountedViewer(
   const root = useRef<HTMLDivElement>(null);
   const navigationEnd = useRef<(() => void) | undefined>(undefined);
   const { callbacks } = props;
+  // Each read takes the latest transport, as each event takes the latest callback.
+  const transport = useRef(props.transport);
+  transport.current = props.transport;
   const [report] = useState(() =>
     viewerFailures(
       () => callbacks.current,
@@ -161,6 +172,7 @@ function MountedViewer(
           ? () => report(replacedDeployment, "catalogue")
           : undefined,
         typeof props.index === "string" || props.index instanceof URL,
+        () => transport.current,
       ),
     [props.loaded, props.scrollTogether, report],
   );

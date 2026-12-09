@@ -7,7 +7,7 @@
  * and hides while the frame's ready usage lacks it.
  */
 
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 
 import { CanvasSelection } from "@mokly/ui/canvas-selection";
 import type { Person } from "@mokly/ui/person-avatar";
@@ -16,12 +16,13 @@ import type { RemoteSelection } from "../host/types.js";
 
 import type { CanvasFrameSize } from "./canvas_frame_size.js";
 import type { CanvasFramePlan } from "./canvas_frames.js";
+import type { CanvasSelected } from "./canvas_selection.js";
 import { sameFrameRef, stageFrameRef } from "./canvas_stage_geometry.js";
 import {
   useOptionalShellFrameRegistry,
   type ShellFrameSession,
 } from "./frame_registry.js";
-import { useInstanceBoxModel } from "./instance_box_model.js";
+import { useSelectionBoxModel } from "./selection_box_model.js";
 import { boxOnFrame } from "./selection_overlay.js";
 
 /** The people who selected one element of a frame: an instance, or the frame. */
@@ -59,12 +60,15 @@ function selectedElements(
 
 /** The selection of one instance, at its measured box on the frame. */
 function InstanceSelection({
+  frame,
   instance,
   name,
   people,
   session,
   size,
 }: {
+  /** The key of the instance's frame. */
+  frame: string;
   instance: string;
   /** The instance's component, while the frame's usage holds the instance. */
   name: string | undefined;
@@ -73,7 +77,11 @@ function InstanceSelection({
   size: CanvasFrameSize;
 }) {
   const registry = useOptionalShellFrameRegistry();
-  const reading = useInstanceBoxModel(registry, session, instance);
+  const selected = useMemo<CanvasSelected>(
+    () => ({ kind: "instance", copy: undefined, frame, key: instance }),
+    [frame, instance],
+  );
+  const reading = useSelectionBoxModel(registry, session, selected);
   const box = reading ? boxOnFrame(reading.box, size) : undefined;
   return box && name !== undefined ? (
     <CanvasSelection box={box} kind="instance" name={name} people={people} />
@@ -105,6 +113,7 @@ export function remoteSelectionOverlay({
       />
     ) : (
       <InstanceSelection
+        frame={plan.key}
         instance={key}
         key={key}
         name={nameOf(key)}

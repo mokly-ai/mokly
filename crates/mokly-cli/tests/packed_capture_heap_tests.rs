@@ -22,9 +22,13 @@ use mokly_graph::types::{
 };
 use mokly_html::composition::Composed;
 use mokly_html::links::Reference;
+use mokly_model::element_map::{
+    ElementMapV1, ElementRow, FNV1A_OFFSET_BASIS, extend_tag_checksum, tag_digest,
+};
 use mokly_model::evidence::{EvidenceOwner, ResourceEvidence};
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner, ComponentInstanceRecord};
 use mokly_model::wire_props::{ComponentWireValue, StringTag};
+use mokly_model::{canonical, versions};
 use unimock::{MockFn, Unimock, matching};
 
 thread_local! {
@@ -80,14 +84,21 @@ fn packed_capture_inputs_free_no_more_heap_than_their_charge() {
     );
 
     artifact.document = document;
-    let view = PackedView::pack(EncodedView::encode(&artifact).unwrap()).unwrap();
-    assert_eq!(view.bytes(), payload_len);
-    let charged_view_heap = view.retained_bytes() - mem::size_of_val(&view);
-    let view_heap = freed_bytes(view);
-    assert!(
-        view_heap <= charged_view_heap,
-        "packed view freed {view_heap} heap bytes with a charge of {charged_view_heap}"
-    );
+    let without_map = EncodedView::encode(&artifact).unwrap();
+    assert_eq!(without_map.bytes(), payload_len);
+    artifact.elements = Some(element_map());
+    let with_map = EncodedView::encode(&artifact).unwrap();
+    for encoded in [without_map, with_map] {
+        let encoded_bytes = encoded.bytes();
+        let view = PackedView::pack(encoded).unwrap();
+        assert_eq!(view.bytes(), encoded_bytes);
+        let charged_view_heap = view.retained_bytes() - mem::size_of_val(&view);
+        let view_heap = freed_bytes(view);
+        assert!(
+            view_heap <= charged_view_heap,
+            "packed view freed {view_heap} heap bytes with a charge of {charged_view_heap}"
+        );
+    }
 
     let closure = PackedClosure::pack(closure()).unwrap();
     let charged_closure_heap = closure.retained_bytes() - mem::size_of_val(&closure);
@@ -113,10 +124,12 @@ fn one_view_capture_frees_no_more_heap_than_its_charge() {
                     ..Default::default()
                 };
                 collector.summary(&summary);
+                let mut artifact = artifact();
+                artifact.elements = Some(element_map());
                 let input = EncodedComparisonDocument::encode(
                     route,
                     ComparisonDocument {
-                        artifact: Arc::new(artifact()),
+                        artifact: Arc::new(artifact),
                         closure: closure(),
                     },
                     collector.encoder().as_ref(),
@@ -150,18 +163,46 @@ fn freed_bytes<T>(value: T) -> usize {
     })
 }
 
-fn artifact() -> Artifact {
-    let mut seed = 0x8765_4321_u32;
-    let bytes = (0..132 * 1024)
-        .map(|_| {
-            seed ^= seed << 13;
-            seed ^= seed >> 17;
-            seed ^= seed << 5;
-            seed as u8
-        })
+fn random_bytes(mut seed: u32) -> impl Iterator<Item = u8> {
+    std::iter::repeat_with(move || {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        seed as u8
+    })
+}
+
+fn element_map() -> Arc<[u8]> {
+    let id = random_bytes(0x1234_5678)
+        .take(96 * 1024)
+        .map(|byte| char::from(b'a' + byte % 26))
         .collect();
+    canonical::to_string(&ElementMapV1 {
+        schema_version: versions::ELEMENT_MAP,
+        count: 1,
+        tag_checksum: extend_tag_checksum(FNV1A_OFFSET_BASIS, tag_digest("p")),
+        strings: vec!["p".into(), id],
+        regions: vec![],
+        rows: vec![ElementRow(
+            0,
+            0,
+            None,
+            None,
+            Some(1),
+            None,
+            None,
+            FNV1A_OFFSET_BASIS,
+        )],
+    })
+    .unwrap()
+    .into_bytes()
+    .into()
+}
+
+fn artifact() -> Artifact {
     Artifact {
-        bytes,
+        elements: None,
+        bytes: random_bytes(0x8765_4321).take(132 * 1024).collect(),
         content_type: "text/html; charset=utf-8".into(),
         fragment: None,
         document: Some(Composed {

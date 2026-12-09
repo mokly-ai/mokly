@@ -122,18 +122,23 @@
 - **Previous examples:** The Rust design fixtures and the packed consumer
   smoke test both copy `packages/ui/src`.
 - **Related:**
-  - `plans/follow-ups/storybook-row-rule-single-source.md`: its option B adds
-    design library files that import a new `@mokly/ui` row by repository
-    path. The answer here decides the form of those imports.
+  - `plans/follow-ups/storybook-row-rule-single-source.md`: its option B
+    adds design library files that import a new `@mokly/ui` row by
+    repository path. The answer here decides the form of those imports.
   - `plans/follow-ups/design-canvas-parts-copy-package-parts.md`: its option
     B makes five design parts and the design glyphs render `@mokly/ui`
     parts, and its options C and D make all eleven parts do so. Each moved
     part adds at least one view import and one sheet import by repository
     path. The answer here decides the form of those imports.
+  - [docs-deny-package-canvas-parts.md](docs-deny-package-canvas-parts.md):
+    its option C makes eleven Canvas library parts render package
+    components, which adds a view import and a sheet import for each part.
+    The answer here decides the form of those imports too.
   - `plans/follow-ups/design-rows-anchor-readers-by-css.md`: the steps that
     its options B, C and D share add the readers and avatar stylesheets of
     `@mokly/ui` to the catalogue navigation sheet by repository path. The
     answer here decides their form.
+  - `plans/follow-ups/wrapping-parts-shared-component.md`: the same imports. Its option C adds repository-path imports of a new package sheet to `examples/basic/design-canvas-changes.css` and `examples/basic/design-library/inspector/metadata-row.css`, in the form that this item settles. Neither item waits for the other.
 - **Recommendation:** D. It removes the deep paths without losing Changes,
   once its prerequisite lands.
 - **Action:** ask the user, because D changes the repository-path import

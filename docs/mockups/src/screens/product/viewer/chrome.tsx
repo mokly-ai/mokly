@@ -31,7 +31,6 @@ type ViewerChromeProps = {
   project?: string;
   children?: ReactNode;
   publishedSubject?: PublishedSubject;
-  comparisonBlocked?: boolean;
   view?: "all" | "changes";
 } & (
   | {
@@ -79,7 +78,6 @@ export function ViewerChrome({
   published = false,
   layered = false,
   publishedSubject,
-  comparisonBlocked = false,
   view = "all",
   waiting,
   presence,
@@ -120,7 +118,6 @@ export function ViewerChrome({
           account={account}
           workspace={workspace}
           project={project}
-          comparisonBlocked={comparisonBlocked}
           view={view}
           layered={layered}
           {...(presence === undefined ? {} : { presence })}

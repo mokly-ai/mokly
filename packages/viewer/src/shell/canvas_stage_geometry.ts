@@ -162,10 +162,13 @@ export function stageMove(
     x: centre.x - drawn.x,
     y: centre.y - drawn.y,
   });
+  // A host's move ends the fit, and keeps a view that the reader placed as
+  // the reader's, as the canvas's own host moves do.
+  const placedBy = view.placedBy === "reader" ? "reader" : "host";
   if (!anchor)
     return exactFrame || zoom === view.zoom
       ? view
-      : zoomAbout(view, extent, zoom, centre);
+      : { ...zoomAbout(view, extent, zoom, centre), placedBy };
   // Comparison panes can share a frame reference. Keep the pane nearest the centre.
   const projected = frameAreas(layout, zoom)[shown.indexOf(anchor.area)];
   if (!projected) return view;
@@ -176,5 +179,5 @@ export function stageMove(
   if (!Number.isFinite(origin.x) || !Number.isFinite(origin.y)) return view;
   if (zoom === view.zoom && origin.x === drawn.x && origin.y === drawn.y)
     return view;
-  return { ...origin, zoom, fitted: false };
+  return { ...origin, zoom, placedBy };
 }

@@ -71,6 +71,7 @@ fn prepare_keeps_the_captured_head_for_later_render_reads() {
         RenderGenerationMock::render
             .next_call(matching!("home/index.html"))
             .returns(Ok(Arc::new(Artifact {
+                elements: None,
                 bytes: b"captured head".to_vec(),
                 document: None,
                 fragment: None,

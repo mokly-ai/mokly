@@ -82,7 +82,7 @@
   - These other `is_err()` calls of the crate test a lock or a channel, not a
     typed error, so they stay: `src/_tests_/class_maps/order_tests.rs:32`,
     `src/_tests_/runtime_serialization_tests.rs:24`, and the `recv_timeout`
-    results at `src/_tests_/postcss_lock_tests.rs:38` and `:148`. The call at
+    results at `src/_tests_/postcss_lock_tests.rs:37` and `:148`. The call at
     `src/plan_directory.rs:44` is product code.
   - On 2026-12-03 the branch above fixed the same problem in
     `a_failed_renderer_closure_keeps_its_dependency_usage`, in
@@ -151,6 +151,11 @@
     tables of `crates/mokly-model` that its options A and D rebuild as one
     table test. The branch that lands second keeps the tables of the first.
     Neither item waits for the other.
+  - [catalogue-diagnostics-print-location-twice.md](./catalogue-diagnostics-print-location-twice.md):
+    a weak link. A here asserts the exact `invalid-metadata` issue of
+    `crates/mokly-catalogue/src/relationships.rs:85-96`, whose text options C
+    and E of that item change. The branch that lands second updates the
+    expected text. Neither item waits for the other.
 - **Recommendation:** A. It makes each of the seven tests exact in one small
   change. C best protects the codebase, but it adds a lint, which needs the
   user.

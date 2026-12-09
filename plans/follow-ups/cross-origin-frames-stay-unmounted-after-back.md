@@ -1,0 +1,62 @@
+# Cross-origin frames stay unmounted after Back
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-05, from the branch `calummoore/element-inspection-answers-of-2026-12-05-qgcr`, Milestone 31 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-31-answers-of-2026-12-05): a problem outside the scope of Cal's answer to item 149, older than that change.
+- **Location:**
+  - `packages/frame/src/adapters/post_message_adapter.ts:258-262` (a later `load` ends the mount), line 97 (`dispose` sends an event only for `timeout`), and line 282 (each mount navigates the frame to its assigned URL).
+  - `watchSameOriginRemount` in `packages/frame/src/adapters/frame_mount.ts`, which mounts nothing at a load of a document that the host cannot read. `packages/viewer/src/shell/frame_mount_hook.ts` calls it when a mount resolves.
+  - `packages/app/src/viewer/published.web.tsx:64-71` (Mokly Cloud mounts its published frames with `postMessageAdapter`).
+  - `docs/protocol/mokly-frame-mount-lifecycle.md`, section "Later Loads", and `docs/protocol/mokly-frame-probe-wire.md:24-28` (the `mokly-host` parameter) and lines 40-43 (an inert probe without a handshake).
+- **Reason:** The problem is older than the branch that found it, and each fix that restores inspection changes a frame message or adds a mount behaviour, which needs Cal's answer.
+
+- **Source:** Implementation.
+- **Category:** Product bug.
+- **Terms:**
+  - **Mount:** the connection of a frame adapter to the document of one frame. `postMessageAdapter` mounts a frame on a separate origin, such as a published catalogue of Mokly Cloud.
+  - **Native navigation:** a navigation that the browser runs inside the frame with no message to the host, such as an unmarked link, or Back and Forward.
+  - **Marked link:** a catalogue link whose activation a mounted frame reports to the host, so that the shell opens its destination.
+  - **Frame probe:** the script that the static build injects into each published page. It answers the handshake of `postMessageAdapter`.
+- **Background:**
+  - Each `postMessageAdapter` mount navigates the frame to its assigned URL with a `mokly-host` query parameter that names the host's origin. The probe of a page takes part in a handshake only when its URL carries that parameter. Without a handshake, the probe is inert: it intercepts no link, measures nothing, and sends no message.
+  - `postMessageAdapter` ends a settled mount at each later load, with no event. Its `load` calls `dispose()`, and `dispose` sends an event only for `timeout`. On 2026-12-05 Cal chose the same rule for `sameOriginAdapter` at a load of another document, so both adapters follow it.
+  - When a mount of a built-in adapter resolves, the viewer watches the frame's later loads with `watchSameOriginRemount` of `@mokly/frame/internal`. At each later load, the watch mounts the frame again when no built-in mount owns the frame any more and the frame's readable same-origin document is the assigned resource, such as after Back. It mounts nothing at a load of a document that it cannot read, such as a page on a separate origin. A frame of a custom adapter gets no watch.
+  - The viewer cannot read a document on a separate origin. So at a load, it cannot tell a return to the assigned page from a load of another page.
+  - A fresh mount always navigates the frame to its assigned URL. A fresh mount at each later load would undo the reader's native navigation, so the orchestrator of the Milestone 31 workspace rejected it on 2026-12-05.
+  - Mokly Cloud mounts each published frame with `postMessageAdapter`.
+  - In Inspect, the viewer keeps a frame's page from input while the frame has no ready mount, under the section "Clicks By Tab" of `docs/protocol/mokly-viewer-selection-canvas.md`.
+  - The facts come from reading the code. No run in Mokly Cloud checked them.
+- **Problem:** After a native navigation inside a published frame, the mount ends. When the reader goes back to the assigned page, the frame stays without a mount. It has no hover, click, or element inspection, and its marked links follow inside the frame, because its probe stays inert.
+- **Impact if no action:** In Mokly Cloud, a reader who goes back inside a frame loses inspection and shell navigation for that frame. In Inspect, its page takes no input. Both last until the shell mounts the frame again for another reason, such as a change of the view or the scheme.
+- **Root question:** How does a frame on a separate origin regain its session when the reader returns to its assigned page, without undoing the reader's own navigation?
+- **Shared assumptions:**
+  - A later load ends a settled `postMessageAdapter` mount. Source: Cal's answer of 2026-12-05. Option C replaces it with a resumed session, and the other options keep it.
+  - The host cannot read a document on a separate origin. Source: the browser's same-origin policy. Every option keeps it.
+- **Options:**
+  - **A.** Change nothing. The frame keeps the page without a mount until the shell mounts it again for another reason. Effort: Small.
+  - **B.** Mount a cross-origin frame again at each later load. Effort: Small.
+    - The fresh mount navigates the frame to its assigned URL, so a native link never shows its page, and Back shows the assigned page again at once.
+    - It reverses the call of 2026-12-05 that rejected a fresh mount at each later load.
+  - **C.** At a later load, `postMessageAdapter` sends `hello` again, and it resumes the session when a probe answers `ready` with the mount's nonce. Effort: Medium.
+    - Only a page whose URL carries the `mokly-host` parameter answers. The assigned page has it after Back or a reload. A page of a native link has none, because a relative link drops the query.
+    - It needs no frame message, because the probe of a new document already accepts the first valid `hello`.
+    - The adapter then sends its state again: the subscription, the highlight, the element pick, and the Inspect state.
+    - A `ready` names no document, so the adapter cannot check that the answering page is the assigned resource. A link that carries the parameter could resume the session on another page.
+    - While no page answers, each request fails, and it succeeds again after the return. A host then sees a mount that fails and later serves calls.
+    - It changes Cal's rule of 2026-12-05 for `postMessageAdapter`, so it needs Cal.
+  - **D.** The probe of each page whose URL carries the `mokly-host` parameter sends one message to the host when its page loads, with the path of its page. The adapter or the viewer then checks the assigned resource and starts a new session. Effort: Large.
+    - It is a frame message change: a new wire version, a new message in `docs/protocol/mokly-frame-probe-wire.md`, and a probe size budget check.
+    - Pages of earlier releases send no such message, so they keep the behaviour of A.
+- **Left out:**
+  - A read of the frame's document by the host, because the browser does not allow it for a separate origin.
+  - A stop of native navigation inside the frame, because unmarked links keep their native behaviour under the navigation contract, and Back and Forward also change the page.
+- **Wider fix:** D. The probe then names its document, so the host can tell a return to the assigned page from each other load, with no guess.
+- **Previous examples:**
+  - The deleted item `same-origin-inspect-on-retired-document.md`, from finding 2 of round 1 of the review of pull request #724: the same-origin form of the end at a native load. Cal's answer of 2026-12-05 made the viewer mount a same-origin frame again after Back, and left this cross-origin case.
+- **Related:**
+  - [The item `inspect-protection-during-replacement.md` at commit `5b4b0ed83`](https://github.com/mokly-ai/mokly/blob/5b4b0ed83a84e57bdcaceaec12d5c54e1a8ace89/plans/follow-ups/inspect-protection-during-replacement.md), deleted on 2026-12-08: work that interacts. Cal chose its option B on 2026-12-04, and the viewer now builds the hold, under which such a frame's page takes no input in Inspect, because the frame has no ready mount, until the shell mounts it again. Each option here that gives the frame a session again also ends that hold.
+  - `plans/follow-ups/ended-mounts-send-the-host-no-event.md`: the same end. Its option B tells a host that a load ended a mount. It does not tell the host whether the new document is the assigned page, which this item asks. No option of either item depends on the other.
+  - `plans/follow-ups/gap-pointer-anchors-past-idle-frames.md`: the same frame state. A frame without a session takes no part in pointers, so a gap pointer beside it can name a frame on its far side, until the frame mounts again.
+  - `plans/follow-ups/reloaded-frame-keeps-pointer-session.md`: the same state after a later load. Since the merge, the load watch ends the session of a cross-origin frame at a later load, and this item keeps that frame without a session.
+- **Recommendation:** C, because it restores the session of the assigned page after Back with no frame message and without undoing the reader's navigation. D best protects the codebase, because the probe then names its document.
+- **Action:** ask the user, because C changes Cal's rule of 2026-12-05 for `postMessageAdapter`, D changes a frame message, and no option is clearly best.

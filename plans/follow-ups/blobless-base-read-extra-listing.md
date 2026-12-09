@@ -30,6 +30,8 @@
 - **Wider fix:** None beyond B. The three callers share `initial_tree_listing`, so one change covers each base tree read.
 - **Previous examples:** PR #336 added one plain `git config` read for each repository open, to read the promisor settings once.
 - **Measurement:** The performance orchestrator owns it. Count the Git processes of each Serve edit, and read the `review.base-tree` time, in a blobless clone of a catalogue of the size of Mokly Cloud. Measure before and after PR #382, with Git 2.43 and with a current Git.
-- **Related:** `plans/follow-ups/older-git-compatibility-ci.md` asks whether CI tests Git 2.43. The fallback path of option B needs that coverage, or a local Git 2.43 run.
+- **Related:**
+  - `plans/follow-ups/older-git-compatibility-ci.md` asks whether CI tests Git 2.43. The fallback path of option B needs that coverage, or a local Git 2.43 run.
+  - `plans/follow-ups/git-lookup-batch-hides-directory-record.md`: the same function. B here changes the order of the listings of `lookup_paths` at `crates/mokly-git/src/lookup.rs:18-22`. Option B of that item changes the arguments of each exact lookup that `lookup_metadata` runs, at line 25. The branch that lands second changes the same calls again. No option of either item depends on the other.
 - **Recommendation:** B, when the measurement shows a real cost. Raise the severity when it shows more than 10 ms for each edit.
 - **Action:** fix after merge, apply B after the measurement, because B restores the earlier cost on newer Git and keeps the result of PR #382 on Git 2.43. It adds no gate, rejection, or requirement.

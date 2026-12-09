@@ -1,9 +1,11 @@
 /**
  * The view of one canvas: the stage that its box measures, the section's
  * zoom and position, and the commands of its handle. A section opens fitted,
- * or in the view that the host keeps for it, and refits while it stays
- * fitted, when the stage changes size or the section's lengths change; after
- * the reader pans or zooms, the view stays until the next Fit.
+ * or in the view that the host keeps for it, and refits while Fit placed it,
+ * when the stage changes size or the section's lengths change; after the
+ * reader or the host moves it, the view stays until the next Fit. The view
+ * records who placed it, so a host's move does not carry to the next
+ * section as the reader's.
  */
 
 import {
@@ -56,7 +58,7 @@ export interface CanvasKeptView {
 }
 
 /** The view before the stage is measured; the first measurement fits it. */
-export const UNMEASURED: CanvasView = { fitted: true, x: 0, y: 0, zoom: 1 };
+export const UNMEASURED: CanvasView = { placedBy: "fit", x: 0, y: 0, zoom: 1 };
 
 /**
  * The view that a section opens in: the kept view when the reader moved it
@@ -70,7 +72,9 @@ function openedView(
   align: FitAlign,
 ): CanvasView {
   // A copy is a new view, so the host hears of it with the new section.
-  return kept && !kept.view.fitted && sameExtent(kept.extent, extent)
+  return kept &&
+    kept.view.placedBy === "reader" &&
+    sameExtent(kept.extent, extent)
     ? { ...kept.view }
     : fitView(extent, stage, align);
 }
@@ -102,12 +106,16 @@ function pointZoom(
  * the shown section, less its point zoom.
  */
 function commands(
-  change: (next: CanvasViewChange) => void,
+  change: (next: CanvasViewChange, source?: "layout" | "reader") => void,
   align: () => FitAlign,
 ): Omit<CanvasStageHandle, "zoomAt" | "applyHostView"> {
   const zoomTo = (zoom: number) =>
     change((view, extent, stage) =>
       zoomAbout(view, extent, zoom, stageCentre(stage)),
+    );
+  const zoomBy = (factor: number) =>
+    change((view, extent, stage) =>
+      zoomAbout(view, extent, view.zoom * factor, stageCentre(stage)),
     );
   const fit = () => {
     const alignment = align();
@@ -119,13 +127,20 @@ function commands(
     change((view, extent, stage) => stepZoom(view, extent, stage, "out"));
   return {
     fit,
-    panBy: (dx, dy) => change((view) => panView(view, dx, dy)),
+    // A host's move is no input of the reader, so its report is not the
+    // reader's and it leaves the host's pending moves.
+    panBy: (dx, dy, by = "reader") =>
+      change(
+        (view) => panView(view, dx, dy, by),
+        by === "host" ? "layout" : "reader",
+      ),
     run: (command) => {
       if (command === "fit") fit();
       else if (command === "actual-size") zoomTo(1);
       else if (command === "zoom-in") zoomIn();
       else zoomOut();
     },
+    zoomBy,
     zoomIn,
     zoomOut,
     zoomTo,
@@ -238,15 +253,18 @@ export function useCanvasView<Frame extends CanvasCell>(
       move: (current, extent, stage) =>
         opens
           ? openedView(left, extent, stage, align)
-          : current.fitted
+          : current.placedBy === "fit"
             ? fitView(extent, stage, align)
             : current,
     });
   }, [align, extent, fitFilter, fitKey, stage]);
 
-  const change = useCallback((move: CanvasViewChange) => {
-    dispatch({ source: "reader", move });
-  }, []);
+  const change = useCallback(
+    (move: CanvasViewChange, source: "layout" | "reader" = "reader") => {
+      dispatch({ source, move });
+    },
+    [],
+  );
   const handle = useMemo<CanvasStageHandle<Frame>>(
     () => ({
       ...commands(change, () => alignment.current),

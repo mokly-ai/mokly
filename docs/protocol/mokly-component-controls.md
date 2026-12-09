@@ -78,17 +78,18 @@ the new context. Temporary state is never written to a source, never encoded
 in a URL, local storage, a comparison, or a Changes count, and never enters
 the catalogue model.
 
-Temporary edits operate on the current frames. A comparison shows only while
-the Changes tab shows a compare mode; while a mode stays chosen there, Inspect
-shows the current frames, so Props edits them and Highlight components works.
-Showing a compare mode in Changes discards the edit in progress and restores
-the saved props, and the comparison compares the base render with the current
-render of the saved props. A return to Inspect starts Props again from the
-saved props. Decision: the edit goes when a compare mode shows, not when the
-tab changes alone, because a comparison never shows temporary props, and
-Inspect keeps its current frames whatever mode Changes holds. A render
-response cannot overwrite a comparison, another entry, another viewport or
-scheme, or a different page.
+Temporary edits operate on the current frames. The Changes controls say
+[when a comparison shows](./mokly-changes-controls.md#changes-tab). While a
+mode stays chosen there, the Browse tab and Inspect show the current frames,
+so Props edits them and Highlight components works. When a comparison shows,
+it discards the edit in progress and restores the saved props, and it
+compares the base render with the current render of the saved props. A
+return to Inspect starts Props again from the saved props. Decision: the edit
+goes when a comparison shows, not when the tab changes alone, because a
+comparison never shows temporary props, and the Browse tab and Inspect keep
+their current frames whatever mode Changes holds.
+A render response cannot overwrite a comparison, another entry, another
+viewport or scheme, or a different page.
 The [controls mockups](./mokly-component-controls-design.md) show the states.
 
 ## Rendering Boundary
@@ -132,13 +133,36 @@ overridden, and no second renderer or React resolution exists.
 
 A successful response returns an opaque render id, the revision, a sandboxed
 preview URL beneath `/mokly-viewer/components/renders/<render-id>/`, the
-validated props, and the view's usage from the composed tree; render
-resources resolve beneath that prefix through the same adapter as Browse.
+validated props, and the view's usage from the composed tree. Render resources
+resolve beneath the preview URL prefix through the same adapter as Browse.
 Malformed or expired ids are rejected. The response never enters the
 catalogue model, the index, a detail, or a publication.
 
+A control render keeps the [element map](./mokly-element-map.md) of its
+temporary document as a file of its preview bundle, at the path of a control
+render's map that the [element map routes](./mokly-element-map-routes.md)
+give, and its response carries no map. That path lies outside the paths of the
+bundle's other files, so no other file of the bundle can take it. The bundle
+holds no map file for a view without a map, and none when adding the map would
+exceed the 32 MiB preview budget. A GET of the map's path then answers 404.
+
+Decision of the element inspection orchestrator on 2026-12-02: the map is a
+file of the bundle, not a field of the response, so that the viewer reads the
+map of a preview as it reads every other map. A response then never carries a
+map that the viewer does not read.
+
+Decision by Cal on 2026-12-04: a preview's map has one path under its render
+id, because the map then has one address and one identity, from the render id
+that Serve already issues. These options were rejected: a map URL in the
+render response, which adds a field and a check; a document key for each
+preview, which would then not come only from the catalogue index; the map back
+in the render response, which gives the viewer a second way to read a map; and
+the saved view's map, whose old classes would show after a prop edit, because
+the runtime check does not see a class.
+
 Preview documents stay script-disabled. The shell swaps only the matching
-preview frame and uses the returned usage for inspection and highlighting. No
+preview frame and uses the returned usage and the map file for inspection,
+element selection, and highlighting. No
 client-side prop interpolation or arbitrary HTML execution substitutes for
 the server render. A failed validation or render keeps the last valid
 preview, shows an actionable error, and offers retry and reset.
@@ -161,80 +185,6 @@ the shell builds in the browser from Serve JSON, never catalogue data.
 
 ## Request And Lifecycle Rules
 
-The route exists only in local Serve; the static output has no route and
-makes no background request. Serve accepts JSON POST only, caps request
-bodies at 64 KiB, rejects unknown fields and an invalid entry, view, or
-override combination, and validates `unset` against optional controlled props.
-Structured error codes for invalid input, an unknown entry, a stale revision,
-a render failure, and a temporary capacity limit map to 400, 404, 409, 422,
-and 429; oversized bodies return 413, unsupported methods 405, and an expired
-render id 410. A render failure's typed diagnostic is written to stderr through
-the reporter; the response carries a generic failure message without resource
-paths or other internal detail.
-
-When controls are active, every Serve request requires `Host` to be exactly
-`localhost:<port>` or `127.0.0.1:<port>`, where `<port>` contains only decimal
-digits, has no leading zero, and is between 1 and 65535 inclusive. An explicit
-port is required; other hostnames, IP spellings, IPv6, whitespace, suffixes,
-and userinfo are rejected. A non-loopback `Host` returns 403 for the whole
-catalogue, including ordinary pages and static assets. The `Host` port need
-not equal the listening port, so forwarded local ports work. Serve binds only
-`127.0.0.1`; IPv6 is out of scope. Forwarded headers (`x-forwarded-*`) grant
-nothing and never repair `Host`, `Origin`, or authorization.
-
-On a render POST, `Origin` must equal `http://` plus the accepted `Host`
-exactly, including its explicit port, and `X-Mokly-Render-Token` must equal the
-render token. No case folding, default-port removal, trailing slash, or scheme
-substitution is allowed. Preview GET and HEAD require `Host` validation and the
-authenticated render id, without `Origin` or the token. The token is a random
-value chosen once per server process, delivered only in the render capability of
-the live descriptor v3 as `render: { url: "/mokly-viewer/components/render",
-token }`, and never present in the index, a detail, a document, or consumer
-frames; a new server process means a new token. There is no permissive
-cross-origin access: Serve sends no CORS header on any route, so a foreign page
-cannot read the descriptor or call the route, and missing or invalid
-authorization returns 403. Loading a foreign web page cannot cause consumer
-render code to execute through this route.
-
-Text and number edits are debounced by 150 ms; boolean and select edits
-submit immediately. The shell creates one random 32-hex `pageId` per mounted
-edit owner and viewport and scheme context and keeps it until navigation or
-reload, so repeated edits for one visible context coalesce while
-simultaneous contexts cannot supersede each other; it is a queue key, not
-authority. Each edit owner has one active request and at most one latest
-queued replacement; sequence and revision checks discard stale responses.
-Obsolete requests are cancelled on a newer edit, navigation, reset, entry or
-context change, or disconnect, and cancellation never leaves a loading state.
-
-A control render does not block Serve from answering other requests. Serve
-runs one active job per page and at most eight queued jobs server-wide. It
-coalesces superseded jobs from one page. A job that passes ten seconds
-fails with a render failure; a sidecar render that passes its own deadline
-follows the [sidecar contract](./mokly-sidecar.md#cancellation-and-timeouts),
-so a hanging consumer render cannot hang Browse or shutdown.
-
-Preview document bundles, with usage, props, and resource bytes, live in a
-process-local memory store behind opaque render ids; nothing is spilled to disk,
-not to the cache directory, the OS temporary directory, or any root. Temporary
-documents never enter the saved document cache, saved comparison inputs,
-the watch set, or a publication. Content-addressed fragments may use the bounded
-fragment cache. Reading public assets is allowed; generated asset bytes stay in
-the same memory bundle as their document and are served through its render id.
-At most sixteen bundles and 32 MiB of encoded document, metadata, and resource
-bytes are kept; a result over the budget is rejected, and a bundle expires after
-five minutes. A valid but expired id returns 410 without an unbounded expired-id
-table; a malformed or foreign id returns 404. Eviction never reuses an id, and a
-page may re-render its current validated props after expiry. Every memory
-response uses `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, and
-a fixed validated MIME type.
-
-A publication with a new revision invalidates the old revision's requests: a
-request that carries an older revision returns 409, and queued work of the old
-state is discarded. On a 409 the shell keeps the preview pending, refreshes the
-index once unless a refresh is loading, and retries with the installed revision
-after it adopts the new state, also while the event stream is down; it shows the
-failure only when that retry fails. The shell checks each field and the props as
-a whole before it renders, so a 400 after those checks pass shows `These values
-are not valid together.` Shutdown stops admission, rejects queued work, cancels
-active renders, and releases the memory store. Controls cannot delay a watched
-rebuild, a publication, or a comparison generation.
+The [control requests contract](./mokly-component-control-requests.md#request-and-lifecycle-rules)
+defines the request, security, queue, memory, and revision rules of the render
+route.

@@ -13,9 +13,11 @@ import {
   frameEvents,
   frameUsage,
   knownKey,
-  validateBoundaryUsage,
   wireEvents,
 } from "./frame_usage.js";
+import { elementPickState, messageElements } from "./message_elements.js";
+import { messageInspection } from "./message_inspection.js";
+import { messageStateChannel } from "./message_state_channel.js";
 import { messageTransport } from "./message_transport.js";
 import { probeFrameEvent } from "./probe_events.js";
 
@@ -70,6 +72,7 @@ export function postMessageAdapter(options: {
       });
       const notify = (event: FrameEvent) =>
         notifyFrameListeners(win, listeners, event);
+      const elementPick = elementPickState();
       const dispose = (
         code: "disposed" | "timeout" | "version" = "disposed",
       ) => {
@@ -82,6 +85,7 @@ export function postMessageAdapter(options: {
           }
         }
         disposed = true;
+        elementPick.reset();
         view.signal?.removeEventListener("abort", unload);
         win.clearTimeout(timer);
         win.removeEventListener("message", receive);
@@ -98,21 +102,42 @@ export function postMessageAdapter(options: {
         if (!frame.contentWindow) throw new FrameError("unavailable");
         frame.contentWindow.postMessage(json, frameOrigin);
       };
-      const transport = messageTransport(win, nonce, post, () =>
-        dispose("timeout"),
+      const transport = messageTransport(
+        win,
+        nonce,
+        post,
+        () => dispose("timeout"),
+        {
+          sent: elementPick.sent,
+          replied: elementPick.replied,
+          settled: (): void => channel.flush(),
+          disposed: (code): void => channel.dispose(code),
+        },
       );
+      const channel = messageStateChannel(transport);
+      const subscription = channel.kind();
+      const inspecting = channel.kind();
       allowedEvents = permitted();
+      const inspectionFailure = () => (disposed ? "disposed" : usage.error);
       const check = (keys: readonly string[]) => {
-        if (disposed) throw new FrameError("disposed");
-        if (usage.error) throw new FrameError(usage.error);
+        const error = inspectionFailure();
+        if (error) throw new FrameError(error);
         if (keys.some((key) => !knownKey(usage, key)))
           throw new FrameError("missing-instance");
       };
+      const elements = messageElements(
+        transport,
+        inspectionFailure,
+        elementPick,
+        channel,
+      );
       const subscribeEvents = () =>
-        transport.request({
-          type: "subscribe",
-          events: listeners.size ? allowedEvents : [],
-        });
+        subscription(() => ({
+          body: {
+            type: "subscribe",
+            events: listeners.size ? allowedEvents : [],
+          },
+        }));
       const subscribed = () => {
         void subscribeEvents().catch((error: unknown) => {
           if (!disposed)
@@ -123,56 +148,32 @@ export function postMessageAdapter(options: {
         });
       };
       const mounted: MountedFrame = {
+        ...messageInspection(
+          transport,
+          channel,
+          check,
+          () => usage,
+          () => disposed,
+        ),
         async updateUsage(next) {
           if (disposed) throw new FrameError("disposed");
           usage = frameUsage(next);
           allowedEvents = permitted();
-          await Promise.all([mounted.highlight([], "off"), subscribeEvents()]);
+          await Promise.all(
+            channel.group(() => [
+              elements.stop(),
+              mounted.highlight([], "off"),
+              subscribeEvents(),
+            ]),
+          );
           if (disposed) throw new FrameError("disposed");
-        },
-        async listInstanceBoundaries() {
-          check([]);
-          const response = await transport.request({ type: "list" });
-          check([]);
-          if (
-            response.type !== "boundaries" ||
-            !validateBoundaryUsage(response.boundaries, usage)
-          )
-            throw new FrameError("invalid-message");
-          return response.boundaries;
-        },
-        async highlight(keys, mode) {
-          if (mode !== "off") check(keys);
-          await transport.request({ type: "highlight", keys, mode });
-          if (disposed) throw new FrameError("disposed");
-        },
-        async scrollTo(key) {
-          check([key]);
-          await transport.request({ type: "scroll-to", key });
-          check([key]);
-        },
-        async boxModel(key) {
-          check([key]);
-          const response = await transport.request({ type: "measure", key });
-          check([key]);
-          if (response.type !== "box-model")
-            throw new FrameError("invalid-message");
-          return response.boxModel;
-        },
-        async contentBox() {
-          if (disposed) throw new FrameError("disposed");
-          const response = await transport.request({ type: "measure-content" });
-          if (disposed) throw new FrameError("disposed");
-          if (response.type !== "content-box")
-            throw new FrameError("invalid-message");
-          return response.contentBox;
         },
         async canvasScroll(forward) {
           if (disposed) throw new FrameError("disposed");
           canvasScroll = forward;
           allowedEvents = permitted();
-          if (listeners.size) await subscribeEvents();
-          if (disposed) throw new FrameError("disposed");
+          const response = listeners.size ? await subscribeEvents() : undefined;
+          if (response && disposed) throw new FrameError("disposed");
         },
         subscribe(listener) {
           if (disposed) throw new FrameError("disposed");
@@ -219,11 +220,23 @@ export function postMessageAdapter(options: {
           if (loaded && message.type === "ready") {
             ready = true;
             win.clearTimeout(timer);
+            if (transport.version === 6) {
+              Object.assign(mounted, elements.methods, {
+                async inspect(on: boolean) {
+                  const reply = await inspecting(() => ({
+                    body: { type: "inspect", on },
+                  }));
+                  if (reply && disposed) throw new FrameError("disposed");
+                },
+              });
+            }
             if (listeners.size) subscribed();
             resolveReady(mounted);
           }
           return;
         }
+        if (message.type === "pick-end" || message.type === "error")
+          elementPick.ended();
         if (message.type === "error" && message.requestId === null)
           notify({ type: "error", code: message.code });
         if (
@@ -231,16 +244,12 @@ export function postMessageAdapter(options: {
           !allowedEvents.some((type) => type === message.type)
         )
           return;
-        if (message.type === "hover" || message.type === "click") {
-          if (message.key !== null && !knownKey(usage, message.key)) {
-            notify({ type: "error", code: "invalid-message" });
-            return;
-          }
-          notify(
-            message.type === "click"
-              ? { type: "click", key: message.key, boxes: message.boxes }
-              : { type: "hover", key: message.key, boxes: message.boxes },
-          );
+        if (
+          (message.type === "hover" || message.type === "click") &&
+          message.key !== null &&
+          !knownKey(usage, message.key)
+        ) {
+          notify({ type: "error", code: "invalid-message" });
           return;
         }
         const frameEvent = probeFrameEvent(message);

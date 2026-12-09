@@ -12,11 +12,11 @@ import { removedMetadata, removedState } from "./parts/metadata.js";
 import { PreviousArtboard } from "./parts/removed_artboard.js";
 import { ONLY_STEP, VARIANT_CHANGES } from "./parts/removed_branches.js";
 import { REMOVED_VARIANT_RECORD } from "./parts/removed_entries.js";
-import { RemovedChanges, RemovedScreenInspect } from "./parts/removed_panel.js";
+import { RemovedChanges, RemovedScreenBrowse } from "./parts/removed_panel.js";
 import { saveFailedFrames } from "./parts/removed_sketches.js";
 
 /**
- * Welcome's variants in Inspect: the removed Save failed stays after the
+ * Welcome's variants in Browse: the removed Save failed stays after the
  * current variants, checked. No artboard of this branch shows Welcome or
  * Empty workspace, so their rows are pictures.
  */
@@ -43,16 +43,16 @@ function SaveFailed({
   tab: PanelTab;
   viewport: ArtboardViewport;
 }) {
-  const inspect = tab === "inspect";
+  const browse = tab === "browse";
   return (
     <PreviousArtboard
       catalogue={VARIANT_CHANGES}
       compactZoom={FITS.phone}
-      design={inspect ? O.removedVariantInspect : O.removedVariant}
+      design={browse ? O.removedVariantInspect : O.removedVariant}
       frames={saveFailedFrames()}
       panel={
-        inspect ? (
-          <RemovedScreenInspect
+        browse ? (
+          <RemovedScreenBrowse
             frames={{ count: 4, lightOnly: false }}
             record={REMOVED_VARIANT_RECORD}
             variants={VARIANTS}
@@ -88,9 +88,9 @@ export const canvasRemovedVariantScreen = defineScreen({
     [
       removedState(
         "inspect",
-        "Inspect",
-        "Save failed's Inspect: Welcome's variants list it after the current ones, its Frames filter shows both schemes, and Highlight components is unavailable. On a phone, the panel sheet is open.",
-        (viewport) => <SaveFailed tab="inspect" viewport={viewport} />,
+        "Browse",
+        "Save failed's Browse: Welcome's variants list it after the current ones, its Frames filter shows both schemes, and Highlight components is unavailable. Its panel has no Inspect tab. On a phone, the panel sheet is open.",
+        (viewport) => <SaveFailed tab="browse" viewport={viewport} />,
       ),
     ],
   ),

@@ -1,9 +1,14 @@
 //! Bounded authenticated preview bundles with no expired-id table or disk writes.
 
 use std::collections::{BTreeMap, VecDeque};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
+use axum::body::Bytes;
 use hmac::{Hmac, KeyInit, Mac};
+use mokly_content_types::delivered_content_type;
+use mokly_model::canonical;
+use mokly_model::data::Props;
 use mokly_model::namespace::VIEWER_DIRECTORY;
 use mokly_model::usage::CatalogueUsage;
 use mokly_model::wire_props::{self, ComponentWireProps};
@@ -13,22 +18,30 @@ use sha2::Sha256;
 use crate::assets::File;
 use crate::backend::PreviewDocument;
 use crate::clock::Clock;
+use crate::error::{InternalError, Result, ServerError};
 use crate::render_request::Rejection;
 
-/// Successful temporary render response.
-#[derive(Clone, Debug, Serialize)]
+const ELEMENT_MAP_PATH: &str = "elements.json";
+
+/// Canonical metadata of a successful render.
+#[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct RenderSuccess {
-    /// Opaque authenticated bundle id.
-    pub render_id: String,
-    /// Publication revision from the request.
-    pub revision: u64,
-    /// Confined document URL under the render id.
-    pub preview_url: String,
-    /// Complete validated tagged props.
-    pub props: ComponentWireProps,
-    /// Usage of this temporary document.
-    pub usage: CatalogueUsage,
+struct RenderMetadata<'a> {
+    render_id: &'a str,
+    revision: u64,
+    preview_url: String,
+    props: ComponentWireProps,
+    usage: CatalogueUsage,
+}
+
+/// A temporary bundle with its exact HTTP response and admission size.
+#[derive(Debug)]
+pub struct PreparedPreview {
+    id: String,
+    files: BTreeMap<String, File>,
+    bytes: usize,
+    /// Exact response body charged to the preview budget.
+    pub(crate) response: Bytes,
 }
 
 /// Preview lookup distinguishes authenticated expiry from foreign ids.
@@ -44,13 +57,15 @@ pub enum Lookup {
 /// Stateful preview memory boundary.
 #[cfg_attr(test, unimock::unimock(api = PreviewStoreMock))]
 pub trait PreviewStore: Send + Sync {
-    /// Admit all encoded document, metadata, and resource bytes atomically.
-    fn insert(
+    /// Allocate an id and encode the response without locking retained bundles.
+    fn prepare(
         &self,
         preview: PreviewDocument,
-        props: &mokly_model::data::Props,
+        props: &Props,
         revision: u64,
-    ) -> Result<RenderSuccess, Rejection>;
+    ) -> Result<PreparedPreview>;
+    /// Admit the measured bundle atomically and return the prepared response.
+    fn insert(&self, preview: PreparedPreview) -> std::result::Result<Bytes, Rejection>;
     /// Resolve only a file of this exact authenticated bundle.
     fn get(&self, id: &str, path: &str) -> Lookup;
     /// Release all transient bytes during shutdown.
@@ -65,7 +80,6 @@ struct Bundle {
 }
 #[derive(Default)]
 struct State {
-    next: u64,
     bundles: VecDeque<Bundle>,
     bytes: usize,
 }
@@ -76,17 +90,40 @@ pub struct MemoryPreviews {
     pub clock: Arc<dyn Clock>,
     /// Per-process HMAC key, separate from the render capability token.
     pub secret: String,
+    max_bytes: usize,
+    next: AtomicU64,
     state: Mutex<State>,
 }
 
 impl MemoryPreviews {
     /// Create an empty bounded store.
     pub fn new(clock: Arc<dyn Clock>, secret: String) -> Self {
+        Self::with_byte_limit(clock, secret, MAX_BYTES)
+    }
+
+    /// Create a store with an explicit byte budget.
+    pub(crate) fn with_byte_limit(clock: Arc<dyn Clock>, secret: String, max_bytes: usize) -> Self {
         Self {
             clock,
             secret,
+            max_bytes,
+            next: AtomicU64::new(0),
             state: Mutex::new(State::default()),
         }
+    }
+
+    fn next_id(&self) -> Result<String> {
+        let Ok(previous) = self
+            .next
+            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |next| {
+                next.checked_add(1)
+            })
+        else {
+            return Err(ServerError::PreviewCapacity);
+        };
+        let nonce = format!("{:016x}", previous + 1);
+        let tag = self.tag(&nonce).ok_or(ServerError::PreviewCapacity)?;
+        Ok(format!("{nonce}-{tag}"))
     }
     fn tag(&self, nonce: &str) -> Option<String> {
         let Ok(mut mac) = Hmac::<Sha256>::new_from_slice(self.secret.as_bytes()) else {
@@ -112,44 +149,82 @@ impl MemoryPreviews {
 }
 
 impl PreviewStore for MemoryPreviews {
-    fn insert(
+    fn prepare(
         &self,
-        preview: PreviewDocument,
-        props: &mokly_model::data::Props,
+        mut preview: PreviewDocument,
+        props: &Props,
         revision: u64,
-    ) -> Result<RenderSuccess, Rejection> {
-        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-        state.next = state.next.checked_add(1).ok_or(Rejection::Capacity)?;
-        let nonce = format!("{:016x}", state.next);
-        let id = format!("{nonce}-{}", self.tag(&nonce).ok_or(Rejection::Capacity)?);
-        let response = RenderSuccess {
+    ) -> Result<PreparedPreview> {
+        let id = self.next_id()?;
+        let metadata = RenderMetadata {
             preview_url: format!(
                 "/{VIEWER_DIRECTORY}/components/renders/{id}/{}",
                 preview.document
             ),
-            render_id: id.clone(),
+            render_id: &id,
             revision,
             props: wire_props::encode(props),
             usage: preview.usage,
         };
-        let metadata = serde_json::to_vec(&response)
-            .expect("RenderSuccess contains typed JSON fields and tagged props")
-            .len();
-        let bytes = preview.files.iter().fold(metadata, |sum, (path, file)| {
-            sum.saturating_add(path.len())
-                .saturating_add(file.bytes.len())
-                .saturating_add(file.content_type.len())
-        });
-        if bytes > MAX_BYTES {
+        let response = match canonical::to_string(&metadata) {
+            Ok(metadata) => Bytes::from(metadata),
+            Err(source) => {
+                return Err(InternalError::Provider {
+                    source: Box::new(source),
+                }
+                .into());
+            }
+        };
+        let mut bytes = preview
+            .files
+            .iter()
+            .fold(response.len(), |sum, (path, file)| {
+                sum.saturating_add(file_byte_cost(path, file.bytes.len(), &file.content_type))
+            });
+        if let Some(elements) = preview.elements {
+            let content_type = delivered_content_type(ELEMENT_MAP_PATH);
+            let with_map = bytes.saturating_add(file_byte_cost(
+                ELEMENT_MAP_PATH,
+                elements.len(),
+                &content_type,
+            ));
+            if with_map <= self.max_bytes {
+                preview.files.insert(
+                    ELEMENT_MAP_PATH.into(),
+                    File {
+                        bytes: Bytes::from_owner(elements),
+                        content_type,
+                    },
+                );
+                bytes = with_map;
+            }
+        }
+        Ok(PreparedPreview {
+            id,
+            files: preview.files,
+            bytes,
+            response,
+        })
+    }
+
+    fn insert(&self, preview: PreparedPreview) -> std::result::Result<Bytes, Rejection> {
+        let PreparedPreview {
+            id,
+            files,
+            bytes,
+            response,
+        } = preview;
+        if bytes > self.max_bytes {
             return Err(Rejection::Capacity);
         }
+        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         let now = self.clock.milliseconds();
         while state
             .bundles
             .front()
             .is_some_and(|bundle| now.saturating_sub(bundle.created) >= 300_000)
             || state.bundles.len() >= 16
-            || state.bytes > MAX_BYTES - bytes
+            || state.bytes > self.max_bytes - bytes
         {
             let Some(bundle) = state.bundles.pop_front() else {
                 break;
@@ -161,7 +236,7 @@ impl PreviewStore for MemoryPreviews {
             id,
             created: now,
             bytes,
-            files: preview.files,
+            files,
         });
         Ok(response)
     }
@@ -194,6 +269,12 @@ impl PreviewStore for MemoryPreviews {
         state.bundles.clear();
         state.bytes = 0;
     }
+}
+
+fn file_byte_cost(path: &str, body_len: usize, content_type: &str) -> usize {
+    body_len
+        .saturating_add(path.len())
+        .saturating_add(content_type.len())
 }
 
 #[cfg(test)]

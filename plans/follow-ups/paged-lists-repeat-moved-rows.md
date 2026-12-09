@@ -1,0 +1,48 @@
+# Paged lists repeat a row that moves
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), review finding 21 of its fifth review round.
+- **Location:**
+  - `followPages` at `packages/app/src/data/publications.ts:86-96`, `everyBranch` at `:111-114` and `everyPullRequest` at `:129-134`.
+  - The other callers of `followPages`: `listScreens` at `publications.ts:176-189`, `listInstallations` and `listRepositories` at `packages/app/src/data/installations.ts:18-45`, and `listEveryWorkspace` at `packages/app/src/data/workspaces.ts:30-40`.
+  - The cursors and the orders: `crates/mkc-store-pg/src/viewer/pull_requests.sql:26-29` and `crates/mkc-store-pg/src/viewer/branches.sql:49-51`. The default branch: `branches.sql:5-11`.
+  - The key, the id and the selection of each option: `packages/app/src/viewer/panels/ref-group.tsx:131-137`.
+  - The live-list rule at `docs/protocol/cloud/viewer-read-model.md:41-44`, and the paging rule at `docs/protocol/cloud/viewer.md:82-83`.
+  - The fake-page harness `paged`: `packages/app/src/_tests_/data/publications.test.ts:15-40`.
+- **Reason:** A review found it after the branch had used both of its fix rounds, and the review rule sends a finding that is not critical after the merge.
+
+- **Terms:**
+  - **Switcher:** the viewer panel that lists a project's branches and pull requests below a search field.
+  - **Cursor:** the position that the API returns with a page, so that the app can ask for the next page.
+  - **Live list:** a paged list whose rows can change between two page reads, as `viewer-read-model.md:41-44` allows.
+  - **`followPages`:** the helper at `publications.ts:86-96` that joins the pages of one list, up to 20 pages.
+- **Background:**
+  - `followPages` reads the pages of one list in API order and joins their rows. `everyBranch` and `everyPullRequest` read the switcher's two lists through it. `listScreens`, `listInstallations`, `listRepositories` and `listEveryWorkspace` read their lists through it too.
+  - A row repeats only when a change moves it from a page that the app has read to a place after the cursor.
+  - The pull request list puts open requests first, then sorts by update time and number, and its cursor compares the same three values (`pull_requests.sql:26-29`). A pull request that closes between two page reads moves among the closed requests. It repeats only while the earlier page ended among the open requests, because every closed request then sorts after the cursor (`pull_requests.sql:27`).
+  - The branch list puts the default branch first, then sorts by name, and its cursor compares the same two values (`branches.sql:49-51`). When the repository records no default branch, the default is the branch of the newest ready publication (`branches.sql:5-11`). A branch that stops being the default between two page reads moves among the other branches by its name. It repeats only when its name sorts after the last name of the earlier page (`branches.sql:49-50`).
+  - `viewer-read-model.md:41-44` makes the lists live: a concurrent change to a branch default or to a pull request's state or update time can move a row across the cursor, and a refresh from the first page shows the current order.
+  - The switcher gives each option its row key as the React `key`, takes its HTML id from `rowElementId` and the row key, and selects it while the row key is the active one (`ref-group.tsx:131-137`).
+  - Firna's `nextSelectableId` at `node_modules/@firna/ui/dist/dropdown/dropdownNavigation.js:22-36` finds the first copy of a key, so a step from the second copy goes back to the row after the first copy.
+  - An in-memory probe on 2026-12-04 reproduced the repeat, and its ArrowDown visited the pull requests 9, 8, 7, 9, 8, 7 in a loop.
+  - The tests of `followPages` serve numbered rows a page at a time through the harness `paged` at `publications.test.ts:15-40`.
+- **Problem:** A row that moves from a read page to a place after the cursor between two page reads appears twice in the joined list. In the switcher, its two options share one HTML id and one React key, both are selected when the keys reach that row, and ArrowDown loops before the end of the list.
+- **Screenshot:** None, because the review reproduced it in memory, not in a browser. The picture would show two outlined copies of a pull request that closed between two page reads.
+- **Impact if no action:** Assistive technology gets an active option reference that names two elements, and a keyboard reader cannot reach the rows after the copy with ArrowDown until the list is read again.
+- **Root question:** How does each row of a live paged list appear once when it moves across the cursor during a read?
+- **Options:**
+  - **A.** Remove the repeated rows in the switcher, before it renders the options or handles their keys. Every other paged list keeps the repeat. Effort: Small.
+  - **B.** Merge the pull request pages by number at the data boundary, and keep the later observation when a number repeats. The branch list keeps its repeat. Effort: Small.
+  - **C.** Give the server one consistent snapshot for the whole paged read. It also stops rows from being skipped, and it changes the paging contract of `viewer-read-model.md:41-44`. Effort: Large.
+  - **D.** `followPages` takes each list's row key and keeps one row for each key: the later row, at its later place. `everyBranch` keys on the name, `everyPullRequest` on the number, and each other caller names its own key. Add one test to the harness `paged` that moves a row from page 1 to page 2, and one sentence beside the paging rule at `viewer.md:82-83`. D removes only the repeat: a row that moves from a page that the app has not read to a place before the cursor is still missing until the next read, as `viewer-read-model.md:41-44` allows. Each caller must also name a key that no two of its rows share, or the helper drops a row. Effort: Small.
+  - **E.** Page the pull request list by its number, which no change moves. It changes the order that `listPullRequests` returns, open requests first and newest first, and the contract that gives that order. Effort: Large.
+- **Left out:** Giving the copies different HTML ids: the same row still shows twice.
+- **Wider fix:** D. One rule in the helper that every paged list reads through removes the repeat from each of them.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/app-list-reads-drop-later-pages.md`: its option A moves four more reads onto `followPages`, so each of them names its row key once D lands.
+  - `plans/follow-ups/reference-search-stops-at-the-cap.md`: its option B changes the same two reads with a search term. A search through the API still pages, so D's one row for each key still applies.
+  - `plans/follow-ups/screens-api-reparses-index.md`: a weak link. It names the same `listScreens` at `publications.ts:177-189`, which D gives a row key. It touches the same code, and its fix does not depend on this item.
+- **Recommendation:** D. It removes the repeat once, at the helper that every paged list shares, before any list renders it.
+- **Action:** fix after merge, apply D, because a review found it after the branch had used both of its fix rounds, and a Medium product bug with the likelihood Rare is not critical.

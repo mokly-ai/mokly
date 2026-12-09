@@ -22,8 +22,8 @@
 @import "./external-link/external-link.css";
 @import "./inspect-panel/inspect-panel.css";
 @import "./inspect-selection/inspect-selection.css";
+@import "./layers-tree/layers-tree.css";
 @import "./frames-filter/frames-filter.css";
-@import "./instance-tree/instance-tree.css";
 @import "./props-panel/props-panel.css";
 @import "./usage-list/usage-list.css";
 @import "./text-button/text-button.css";

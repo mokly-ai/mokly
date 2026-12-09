@@ -2,17 +2,20 @@
 // kinds of frame that a frame's label starts with, the zoom pill's controls,
 // the controls of the compact layout: the dock, a sheet's close control,
 // the frame picker's chevron, the catalogue foot's branch, and the grip of
-// Swipe's divider, the parts of Inspect: the Frames filter's toggles and
-// switch, the chip of a selected frame, and the arrow of a link that leaves
-// the catalogue, and the parts of presence: Go to, Follow, and the retry of a
-// reconnect. They stroke at 1.5 units in `currentColor`, as the Canvas
-// design library draws them, and the icons entry exports them.
+// Swipe's divider, the parts of the right panel: the Frames filter's toggles
+// and switch, the chip of a selected frame, and the arrow of a link that
+// leaves the catalogue, the glyphs of what a selection names: an element's
+// tag and the entry's screen, and the slot glyph of a Layers row, and the
+// parts of presence: Go to, Follow, and the retry of a reconnect. They stroke
+// at 1.5 units in `currentColor`, as the Canvas design library draws them,
+// and the icons entry exports them.
 
 import type { ReactNode } from "react";
 
 /** The canvas glyphs: a frame's kind, and the canvas's controls. */
 export type CanvasIconName =
   | "branch"
+  | "browse"
   | "changes"
   | "chevron"
   | "close"
@@ -20,6 +23,7 @@ export type CanvasIconName =
   | "dark"
   | "desktop"
   | "document"
+  | "element"
   | "external"
   | "fit"
   | "follow"
@@ -32,6 +36,8 @@ export type CanvasIconName =
   | "light"
   | "mobile"
   | "retry"
+  | "screen"
+  | "slot"
   | "zoom-in"
   | "zoom-out";
 
@@ -43,6 +49,13 @@ const STROKES: Record<CanvasIconName, () => ReactNode> = {
       <circle cx={4.5} cy={12.4} r={1.6} />
       <circle cx={11.5} cy={5.4} r={1.6} />
       <path d="M4.5 5.2v5.6M11.5 7c0 2.6-2.4 3.3-5.6 4" />
+    </>
+  ),
+  // An open eye: the canvas shows the page as a reader uses it.
+  browse: () => (
+    <>
+      <path d="M1.8 8c1.5-2.9 3.7-4.4 6.2-4.4s4.7 1.5 6.2 4.4c-1.5 2.9-3.7 4.4-6.2 4.4S3.3 10.9 1.8 8z" />
+      <circle cx={8} cy={8} r={2.1} />
     </>
   ),
   changes: () => (
@@ -76,6 +89,10 @@ const STROKES: Record<CanvasIconName, () => ReactNode> = {
       <path d="M4 1.9h5l3.1 3.1v8c0 .6-.5 1.1-1.1 1.1H4c-.6 0-1.1-.5-1.1-1.1V3c0-.6.5-1.1 1.1-1.1z" />
       <path d="M9 1.9V5h3.1" />
     </>
+  ),
+  // Angle brackets with a slash: a page element, named by its tag.
+  element: () => (
+    <path d="M5.2 4.6 1.8 8l3.4 3.4M10.8 4.6 14.2 8l-3.4 3.4M9.2 3 6.8 13" />
   ),
   external: () => (
     <>
@@ -131,6 +148,25 @@ const STROKES: Record<CanvasIconName, () => ReactNode> = {
   ),
   retry: () => (
     <path d="M13.4 8a5.4 5.4 0 1 1-1.6-3.8l1.6 1.5M13.4 2.6v3.1h-3.1" />
+  ),
+  // A window with a title bar: the entry that owns an element outside every
+  // component.
+  screen: () => (
+    <>
+      <rect height={10.8} rx={1.6} width={12.4} x={1.8} y={2.6} />
+      <path d="M1.8 5.8h12.4" />
+    </>
+  ),
+  // A dashed box: content that another region passes into a slot.
+  slot: () => (
+    <rect
+      height={9.2}
+      rx={2}
+      strokeDasharray="2.2 1.9"
+      width={11.2}
+      x={2.4}
+      y={3.4}
+    />
   ),
   "zoom-in": () => <path d="M8 3.5v9M3.5 8h9" />,
   "zoom-out": () => <path d="M3.5 8h9" />,

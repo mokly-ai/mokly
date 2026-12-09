@@ -24,7 +24,7 @@ testViteVersions(
         const params = {
           ...fixture.params,
           entryFiles: ["src/page.mockup.ts"],
-          renderer: null,
+          parts: [{}],
         };
         const original = startSidecar(context, fixture.root);
         await original.call("hello");

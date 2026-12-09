@@ -6,6 +6,7 @@ import {
 } from "../../parts/artboards.js";
 import { CANVAS_PAGES } from "../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
+import { shownFrames } from "../parts/inspect_layers.js";
 import { WelcomeInspect } from "../parts/inspect_welcome.js";
 import { WELCOME_INSTANCES } from "../parts/instance_records.js";
 import { canvasDesignMetadata } from "../parts/metadata.js";
@@ -71,6 +72,9 @@ function Cursors({
           ),
         }
       : { [details.frame.id]: selection, [frame]: cursor };
+  const design =
+    pointer === "over" ? CANVAS_PAGES.presence : CANVAS_PAGES.presenceBetween;
+  const frames = welcomeFrames();
   return (
     <CanvasShell
       catalogue={{
@@ -79,19 +83,21 @@ function Cursors({
         readers: { welcome: readersOf([maya]) },
       }}
       compactZoom={FITS.phone}
-      design={
-        pointer === "over"
-          ? CANVAS_PAGES.presence
-          : CANVAS_PAGES.presenceBetween
-      }
+      design={design}
       entry={entry}
-      panel={<WelcomeInspect />}
+      tab="inspect"
+      panel={
+        <WelcomeInspect
+          design={design}
+          frames={shownFrames(frames, viewport)}
+        />
+      }
       viewport={viewport}
       zoom={100}
     >
       <CanvasStage
         entry={entry}
-        frames={welcomeFrames()}
+        frames={frames}
         overlays={overlays}
         pan="end"
         view={WELCOME_VIEW}

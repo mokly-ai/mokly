@@ -29,6 +29,8 @@
 - **Impact if no action:** The first real catalogue on the user-content domain after the reset is a customer's. A serving or isolation defect would reach them first.
 - **Needs:** A project token on the environment, the published CLI version that `docs/ops/deploy.md` names, and the deployed origins.
 - **Done when:** `docs/ops/deploy.md` records each result with its date and revision.
-- **Related:** [cloud-comparison-check-after-deploy.md](./cloud-comparison-check-after-deploy.md): a weak link. That task also publishes to main-preview. It must not use the `@mokly/mokly@latest` command of the Publish Proof until an npm release writes the new comparison layout, so it publishes with the workspace CLI. Neither item waits for the other.
+- **Related:**
+  - [publish-proof-needs-compatible-release.md](./publish-proof-needs-compatible-release.md): the proof with the newest npm release gets HTTP 426 until a release writes the formats that the deployed receiver reads. That item proposes a rule for when the proof can run.
+  - [cloud-comparison-check-after-deploy.md](./cloud-comparison-check-after-deploy.md): that task also publishes to main-preview. It uses the workspace CLI until an npm release writes the new comparison layout. Neither item waits for the other.
 
 Source: [the initial scope post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/mokly-cloud-initial-scope.md?plain=1#L2824-L2856) and [the delta upload post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/publication-delta-upload.md?plain=1#L514-L524) of the deleted plans.

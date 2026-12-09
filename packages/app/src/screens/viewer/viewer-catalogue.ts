@@ -46,7 +46,12 @@ export function useViewerCatalogue(
     state,
     hosted:
       source !== undefined && read.status === "ready"
-        ? { source, index: read.index, detail: read.detail }
+        ? {
+            source,
+            index: read.index,
+            detail: read.detail,
+            transport: read.transport,
+          }
         : undefined,
   };
 }

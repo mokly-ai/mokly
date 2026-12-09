@@ -6,7 +6,9 @@
   branch `calummoore/storybook-track-d-finish-nkpi`, finding 93.
 - **Location:** `crates/mokly-graph/src/policy.rs:125`,
   `crates/mokly-model/src/routes.rs:42`, and
-  `docs/protocol/mokly-imported-styles-errors.md:108`.
+  `docs/protocol/mokly-imported-styles-errors.md:125`
+  ([Build (`build-invalid`)](../../docs/protocol/mokly-imported-styles-errors.md#build-build-invalid):
+  the row "Document references a plugin-reported dependency").
 - **Reason:** It is a Rare product bug of Medium severity. The file stays
   private, and the author can type the literal path, so the branch that
   found it kept its scope.
@@ -25,7 +27,9 @@
     adapter or under PostCSS. Mokly makes that file a protected input. A
     document that links it as a public asset fails, and the reason gives a
     Tailwind exclusion with a path relative to the stylesheet.
-  - `docs/protocol/mokly-imported-styles-errors.md:108` to line 113 gives
+  - `docs/protocol/mokly-imported-styles-errors.md:125` to line 126
+    ([Build (`build-invalid`)](../../docs/protocol/mokly-imported-styles-errors.md#build-build-invalid):
+    the row "Document references a plugin-reported dependency") gives
     the two protected-target rows for plugin reports.
     `{relative-file}` is the path from the directory of the offending
     stylesheet to the referenced file. It starts with `./` when neither `.`

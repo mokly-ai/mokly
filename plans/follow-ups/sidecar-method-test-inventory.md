@@ -62,6 +62,11 @@
 - **Wider fix:** B. It is a detection fix, and no structural fix exists.
 - **Previous examples:** `restoreGeneration` since #199. The `prepareContext`
   row, added on 2026-11-22 after a review finding.
+- **Related:**
+  - `plans/follow-ups/contract-violation-table-test.md`: the same shape of
+    fix. Its option D builds an exhaustive `match` over `ContractViolation`,
+    as B here does over `Call`, so that each variant needs a test row.
+    Neither item waits for the other.
 - **Recommendation:** B. It keeps a fast check of the encode and the decode of
   each later method. The generated TypeScript types do not replace it: a field
   that the encode skips without a default is optional in TypeScript only when it

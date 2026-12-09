@@ -31,8 +31,8 @@ pub(super) fn settings(entry: &str, evaluation: &str) -> Bundle {
         entry_files: vec![entry.into()],
         stories_files: Vec::new(),
         instance_name_props: None,
-        storybook_folders: Default::default(),
-        renderer: None,
+        parts: vec![],
+        file_parts: Default::default(),
         source_root: "/repo".into(),
         configuration_directory: ".".into(),
         repository_roots: Vec::new(),
@@ -231,6 +231,7 @@ impl Fixture {
                 plan: None,
                 params: settings(entry, id),
                 capture: Some(capture),
+                end_service: false,
             }))
             .unwrap()
         else {

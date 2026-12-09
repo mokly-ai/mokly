@@ -3,15 +3,15 @@ import { defineScreen } from "@mokly/mokly";
 import { artboards, type ArtboardViewport } from "../../parts/artboards.js";
 import { CANVAS_PAGES } from "../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
-import { WelcomeInspect } from "../parts/inspect_welcome.js";
+import { WelcomeBrowse } from "../parts/inspect_welcome.js";
 import { canvasDesignMetadata } from "../parts/metadata.js";
 import { CanvasShell } from "../parts/shell.js";
 import { FITS, WELCOME_VIEW, welcomeFrames } from "../parts/sketches.js";
 import { CanvasStage } from "../parts/stage.js";
 
 /**
- * Welcome zoomed to 100%, with the canvas panned onto Desktop · Light. On a
- * phone, the frame picker shows Desktop · Light.
+ * Welcome zoomed to 100% on Browse, with the canvas panned onto Desktop ·
+ * Light. On a phone, the frame picker shows Desktop · Light.
  */
 function Zoomed({ viewport }: { viewport: ArtboardViewport }) {
   const entry = CANVAS_ENTRIES.welcome;
@@ -21,7 +21,8 @@ function Zoomed({ viewport }: { viewport: ArtboardViewport }) {
       compactZoom={FITS.phoneDesktop}
       design={CANVAS_PAGES.zoomed}
       entry={entry}
-      panel={<WelcomeInspect />}
+      panel={<WelcomeBrowse />}
+      tab="browse"
       viewport={viewport}
       zoom={100}
     >

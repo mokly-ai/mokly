@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-01, from the branch `calummoore/mokly-viewer-responsibilities`: Milestone 5 of the plan for the viewer's leftover layers kept this difference under its design call 1.
-- **Location:** `packages/viewer/src/shell/store_browser_routes.ts:29` (`eligibleShellAnchor`) and `packages/viewer/src/shell/store_host_routes.ts:143` (`ownedCatalogueUrl`).
+- **Location:** `packages/viewer/src/shell/store_browser_routes.ts:29` (`eligibleShellAnchor`) and `packages/viewer/src/shell/store_host_routes.ts:164` (`ownedCatalogueUrl`).
 - **Reason:** No protocol doc states what a shell link with a hash to another catalogue destination does, so the merged code kept each root's behaviour.
 
 - **Source:** Implementation.

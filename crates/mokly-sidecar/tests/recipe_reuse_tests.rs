@@ -41,6 +41,7 @@ fn bundle(pool: &Pool, params: &Bundle) -> results::Bundle {
             plan: None,
             params: params.clone(),
             capture: None,
+            end_service: false,
         }))
         .unwrap()
     else {
@@ -87,8 +88,8 @@ fn settings(root: &Path) -> Bundle {
         entry_files: vec!["entry.ts".into()],
         stories_files: Vec::new(),
         instance_name_props: None,
-        storybook_folders: Default::default(),
-        renderer: None,
+        parts: vec![],
+        file_parts: Default::default(),
         source_root: root.to_string_lossy().into_owned(),
         configuration_directory: ".".into(),
         repository_roots: Vec::new(),

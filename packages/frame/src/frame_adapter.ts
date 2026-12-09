@@ -23,6 +23,14 @@ export interface InstanceBoxModel {
   border: BoxSides;
   padding: BoxSides;
 }
+export interface ElementCheck {
+  count: number;
+  tagChecksum: number;
+}
+export interface ElementBoundary {
+  element: number;
+  boxes: readonly Box[];
+}
 export interface FrameMount {
   /** Cancel a pending mount or its active session. */
   signal?: AbortSignal;
@@ -58,8 +66,18 @@ export type FrameErrorCode =
   | "disposed"
   | "version";
 export type FrameEvent =
-  | { type: "hover"; key: string | null; boxes: readonly Box[] }
-  | { type: "click"; key: string; boxes: readonly Box[] }
+  | {
+      type: "hover";
+      key: string | null;
+      boxes: readonly Box[];
+      element?: number;
+    }
+  | {
+      type: "click";
+      key: string | null;
+      boxes: readonly Box[];
+      element?: number;
+    }
   | { type: "navigation"; navigation: FrameNavigation }
   | { type: "pick-end"; reason: "escape" }
   | { type: "geometry" }
@@ -105,12 +123,25 @@ export interface MountedFrame {
   boxModel?(key: string): Promise<InstanceBoxModel | null>;
   /** Measure the document's content in CSS pixels from its origin. */
   contentBox?(): Promise<Box | null>;
+  checkElements?(check: ElementCheck): Promise<void>;
+  listElementBoundaries?(
+    elements: readonly number[],
+  ): Promise<readonly ElementBoundary[]>;
+  elementBoxModel?(element: number): Promise<InstanceBoxModel | null>;
+  scrollToElement?(element: number): Promise<void>;
+  pickElements?(active: boolean): Promise<void>;
   /**
    * Choose whether a mount with `canvasInput` forwards the plain wheel as
    * `canvas-scroll` in place of the document's own scroll. A session that
    * cannot forward it keeps the document's scroll.
    */
   canvasScroll?(forward: boolean): Promise<void>;
+  /**
+   * Turn the frame's Inspect state on or off. While it is on, the frame stops
+   * the default action and propagation of each unmodified primary press and
+   * click. The frame still reports the click.
+   */
+  inspect?(on: boolean): Promise<void>;
   /**
    * Add a listener until the returned cleanup runs. Passing the mount's own
    * `onEvent` adopts that receiver, matched by function identity, instead of

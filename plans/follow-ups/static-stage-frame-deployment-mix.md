@@ -9,10 +9,10 @@
   status line of the static delivery page links this item. On 2026-12-02
   the user chose option C of static-pane-deployment-mix.md as its own change.
   That option is the same change as option C here.
-- **Location:** `packages/viewer/src/shell/canvas_live_frame.tsx:135`,
-  `packages/viewer/src/shell/canvas_use_case_frame.tsx:99`,
+- **Location:** `packages/viewer/src/shell/canvas_live_frame.tsx:144`,
+  `packages/viewer/src/shell/canvas_use_case_frame.tsx:105`,
   `packages/viewer/src/shell/canvas_reading.tsx:70`,
-  `packages/viewer/src/shell/stage_frame.tsx:111`,
+  `packages/viewer/src/shell/stage_frame.tsx:123`,
   `packages/viewer/src/shell/document_stage_frame.tsx:92`,
   `packages/viewer/src/shell/frame_source_hook.ts:49-63`,
   `packages/viewer/src/shell/data_requests.ts:98-114` and `:128-131`,
@@ -40,13 +40,13 @@
   - Three canvas frames load a current document by URL, as the frame's
     `src`:
     - The live frame of a screen or component view, at
-      `packages/viewer/src/shell/canvas_live_frame.tsx:135`.
+      `packages/viewer/src/shell/canvas_live_frame.tsx:144`.
     - The frame of a use case step, at
-      `packages/viewer/src/shell/canvas_use_case_frame.tsx:99`.
+      `packages/viewer/src/shell/canvas_use_case_frame.tsx:105`.
     - The reading frame of a page or a Markdown document, at
       `packages/viewer/src/shell/canvas_reading.tsx:70`.
   - The first two get their URL from `useViewFrame`, through `useFrameSource`
-    at `packages/viewer/src/shell/stage_frame.tsx:111`. The reading frame
+    at `packages/viewer/src/shell/stage_frame.tsx:123`. The reading frame
     gets it from `useDocumentFrame`, at
     `packages/viewer/src/shell/document_stage_frame.tsx:92`. `useFrameSource`
     in `packages/viewer/src/shell/frame_source_hook.ts:49-63` resolves the
@@ -75,7 +75,7 @@
     [static-pane-deployment-mix.md](./static-pane-deployment-mix.md).
   - Mokly Cloud gives each publication its own host,
     `p-{publication UUID}.{catalogue domain}`, under
-    `docs/protocol/cloud/catalogue-hosting.md:17`, and its stored files never
+    `docs/protocol/cloud/catalogue-hosting.md:15`, and its stored files never
     change. So the gap needs a host that replaces files in place, such as a
     generic static server.
   - `tests/browser/static_deployment.spec.ts:92` tests the reload of a
@@ -111,7 +111,7 @@
       - A new index version. An earlier viewer then rejects the catalogue
         with its version error before it reads a file. Mokly Cloud reads
         only catalogue v9 and answers HTTP 426 to other versions, under
-        `docs/protocol/mokly-format-versions.md:80-85`, so its gate changes
+        `docs/protocol/mokly-format-versions.md:90-95`, so its gate changes
         too.
       - The layout rule of `docs/protocol/mokly-format-versions.md`
         (Comparison Generation Layout), which takes no number. An earlier
@@ -120,6 +120,7 @@
         rejected a new number, because the viewer then rejects stored
         publications, and Mokly Cloud refuses or cannot show uploads from
         released CLIs.
+  - On 2026-12-05, before the merge, the presence branch's probe had 13,263 bytes under the 13,312-byte cap of that day.
 - **Problem:** When a host that replaces files in place replaces them while a
   Current stage frame loads, the frame can show the page of the new
   deployment. The shell keeps the index and the details of the old
@@ -157,17 +158,16 @@
     the standalone shell performs a full page load, and an embedded viewer
     emits one `onError`.
     - The postMessage adapter needs a new wire version. The wire rejects
-      unknown keys, under `docs/protocol/mokly-frame-probe-wire.md:56-57`,
+      unknown keys, under `docs/protocol/mokly-frame-probe-wire.md:59-60`,
       and the probe sends `ready` with no fields, at
-      `packages/frame/src/probe/index.ts:63`. To keep cross-origin inspection
+      `packages/frame/src/probe/index.ts:78`. To keep cross-origin inspection
       for pages from earlier releases, the adapter needs to support their
       wire versions. The [earlier probe rules](../../docs/protocol/mokly-frame-probe-wire.md#earlier-probes)
-      give the example of version 5 supporting version 4.
-    - The probe must send the key, so it needs probe bytes. The probe budget
-      is 13,312 bytes, under `docs/protocol/mokly-frame-probe.md:94`. The
-      active frame change in #642 built a 12,580-byte probe, which left 732
-      bytes under the cap. On 2026-12-05 the built probe was 13,263 bytes,
-      which left 49 bytes. A higher budget changes a protocol rule.
+      give the example of version 6 supporting versions 5 and 4.
+    - The probe needs bytes to send the key. Build and measure it under the
+      [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints).
+      The active frame change in #642 built a 12,580-byte probe. That left
+      732 bytes under the 13,312-byte cap at the time.
     - The bytes of every current document change once. It binds the
       document, not its resources. It also covers the first load. Effort:
       Medium.
@@ -203,10 +203,6 @@
     `same-origin` credentials, and an embedded viewer sends none. That item
     corrects the READMEs that misstate the rule. Neither item waits for the
     other.
-  - [probe-clip-reads-every-ancestor.md](./probe-clip-reads-every-ancestor.md):
-    option B here also needs probe bytes under the same cap. Each fix can
-    proceed on its own. The first fix can reduce the bytes available for
-    the second.
   - [canvas-frame-note-single-prop.md](./canvas-frame-note-single-prop.md):
     the same file, `packages/viewer/src/shell/canvas_live_frame.tsx`. That
     item changes the props of the frame note, not the loads of the frame.
@@ -218,9 +214,16 @@
     Neither item waits for the other.
   - [frame-probe-answers-previous-wire-version.md](./frame-probe-answers-previous-wire-version.md):
     option B here needs a new wire version and probe bytes. Option C there,
-    which the user chose on 2026-12-02, keeps each earlier wire version in the
-    probe and spends the same free bytes. The change that lands second counts
-    the free bytes again.
+    which the user chose on 2026-12-02, keeps the previous wire version in the
+    probe and adds probe bytes too. The change that lands second measures the
+    probe again under the
+    [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints).
+  - [frame-probe-trusts-any-framing-origin.md](./frame-probe-trusts-any-framing-origin.md):
+    the same probe map. Its option C adds a host field to the map, at
+    `crates/mokly-static/src/frame_probe.rs:14-20`, and changes the key count
+    of `readMetadata`, at `packages/frame/src/probe/metadata.ts:46-50`, as
+    option B here does. Both spend the same probe budget, so the
+    first change to land reduces the bytes left for the second.
 - **Recommendation:** C. On 2026-12-02 the user chose option C of
   [static-pane-deployment-mix.md](./static-pane-deployment-mix.md) for the
   comparison panes, as its own change. C here is the same change, so it

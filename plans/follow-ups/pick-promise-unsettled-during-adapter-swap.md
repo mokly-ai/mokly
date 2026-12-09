@@ -3,8 +3,8 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-10-29, from PR #224, the investigation of CI run 40933916619.
-- **Location:** `packages/viewer/src/viewer/picking.ts:33` and
-  `packages/viewer/src/viewer/host_bridge.tsx:213`.
+- **Location:** `packages/viewer/src/viewer/picking.ts:43` and
+  `packages/viewer/src/viewer/host_bridge_handle.ts:116`.
 - **Reason:** The picker code is byte-identical on `main`, and PR #224 changed
   only the timing that exposed the problem.
 
@@ -17,12 +17,13 @@
     the preview frame. React installs a new adapter after the host renders
     it.
 - **Background:**
-  - `startPick` at `packages/viewer/src/viewer/host_bridge.tsx:213` starts a
-    pick through the picking state in
-    `packages/viewer/src/viewer/picking.ts`. At line 33, the promise races
+  - `startPick` at `packages/viewer/src/viewer/host_bridge_handle.ts:116`
+    starts a pick through the picking state in
+    `packages/viewer/src/viewer/picking.ts`. At line 43, the promise races
     the activation against the cancellation signal.
-  - `docs/protocol/mokly-component-explorer.md:223` says that a frame
-    replacement ends host picking.
+  - `docs/protocol/mokly-component-inspection-boundary.md:79`, section
+    "Frame And Delivery Boundary", says that a frame replacement ends host
+    picking.
   - The first CI run of PR #224, 40933916619, failed in
     `tests/browser/viewer_async.spec.ts`. On Node 22.15.0 and Playwright
     Chromium 149.0.7827.55, the branch passed 7 of 20 repetitions and failed 13. `main` at `162e8e2a` passed all 20.
@@ -33,6 +34,9 @@
     `mount` callback instead of one animation frame. Every assertion stayed.
     The test then passed 20 of 20 repetitions, but it no longer covers this
     order.
+  - `0989c26d` and `881a566e` are commits of the branch of PR #224. The pull
+    request merged as the squash commit `f93afceaa`, so this repository does
+    not hold them.
 - **Problem:** A host can call `startPick()` and then `cancelPick()` after it
   renders a new `frameAdapter` and before React installs it. In 11 of 20
   runs of `tests/browser/viewer_async.spec.ts` at `0989c26d`, the
@@ -57,6 +61,25 @@
   once and reject one handle with one safe error" in
   `tests/browser/viewer_async.spec.ts` covers the related case of a frame
   failure.
+- **Related:**
+  - `plans/follow-ups/viewer-pick-rejection-unasserted.md`: the same public
+    promise and the same spec. That item asserts in
+    `tests/browser/viewer_async.spec.ts` that the public `startPick` rejects
+    on a failed mount, and this item makes every `startPick()` promise
+    settle during an adapter swap. Neither answer depends on the other.
+  - `plans/follow-ups/pick-end-callback-runs-inside-viewer-work.md`: the same
+    owner. Both items change `Picking` in
+    `packages/viewer/src/viewer/picking.ts` and the same `startPick` call at
+    `packages/viewer/src/viewer/host_bridge_handle.ts:116`. Option C here and
+    option E of that item each make one owner of the pick lifecycle.
+  - `plans/follow-ups/element-pick-end-at-mount-replacement.md`: the same rule,
+    that a frame replacement ends host picking. There a usage update replaces
+    a frame. Neither answer depends on the other.
+  - `plans/follow-ups/browser-evaluate-promise-collected.md`: the same
+    failure text from another cause. That item records "Promise was
+    collected" for page work of the browser specs that Chromium can drop, and
+    the pick promise here that never settles gives the same text. Neither
+    answer depends on the other.
 - **Recommendation:** C. It follows the rule that a frame
   replacement ends host picking, for every order of events.
 - **Action:** fix after merge, apply C, because an unsettled

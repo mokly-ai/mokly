@@ -1,0 +1,64 @@
+# The panel shows no member machine states
+
+- **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
+- **Location:** The table `connect_links` at `crates/mkc-db/src/schema/connect.rs:57-202`, with the required `sandbox_id` at `:69` and `machine_label` at `:111`. The read `connect_link_state` at `crates/mkc-store-interface/src/connect_link.rs:109` and `crates/mkc-store-pg/src/connect_link.rs:140`, and its `LinkState` at `crates/mkc-store-interface/src/connect_link.rs:79`. `end_sandbox_connect_links` at `crates/mkc-store-pg/src/connect_replica.rs:74-84`. The private folder of a run: `RunnerInputs::new` at `crates/mokly-cli/src/connect/runner/settings.rs:48-59`, its deletion in the section "Ends" of `docs/protocol/mokly-connect.md:159-160`, and `Storage::open` at `crates/runner-agents/src/storage.rs:20-38` of `Firna-AI/agent-runner` at commit `00656b3`. The section "Online State" at `docs/protocol/cloud/connected-machines.md:111-131`, and the read of the current link of a sandbox at `:159-169`. The mockups under `docs/mockups/src/screens/product/viewer`, with `docs/protocol/cloud/product-mockups-viewer.md` and `docs/protocol/cloud/product-copy.md`.
+- **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own E2B sandboxes with Claude, so the panel shows only branch sandboxes.
+
+- **Source:** Design.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Agents panel:** the panel beside the viewer of Mokly Cloud for the agent sessions of a branch, not yet in this repository.
+  - **Link:** the one outbound connection of `mokly connect` to the API, which `docs/protocol/mokly-connect-link.md` defines.
+  - **Branch sandbox:** the E2B sandbox in which Mokly Cloud runs the agent sessions of one branch and starts `mokly connect`.
+  - **Member's own machine:** a computer of a project member, such as a laptop or a server, that runs `mokly connect` itself.
+- **Background:**
+  - Decision 180, Cal, 2026-12-04, sets the direction of v1. In his words: "for v1, lets only support using our own cloud sandboxes (which will use connect - which will function like serve over the remote) later we will enable support for running locally, and running connect yourself", and "we can just support claude for now".
+  - The API keeps one record for each link. It holds the online flag, the replica, the serve state and the branch of the checkout. It also holds the times of the goodbye and of the end.
+  - Each change of these values sends a live notice of kind `connect-link`, as the section "Notices" of `docs/protocol/cloud/connected-machines.md` says.
+  - The record also holds the machine label: the `--name` of `connect`, or else the host name of the computer. In v1 the API passes the sandbox ID as the label.
+  - The read of a link takes a sandbox: `connect_link_state(sandbox_id)`. Its `LinkState` holds no machine label.
+  - The page says: "The state of a link comes from the read of the current link of its sandbox."
+  - In v1 the agents panel shows a branch sandbox as starting, live or reconnecting, from this record. At commit `b653d205a`, the agents panel is not in this repository.
+  - Design call D17 of the Mokly connect plan, 2026-12-02: the panel shows the machine as offline while the link is down. The session ends when `connect` stops. The runner keeps its events across reconnects.
+  - Decision 175 C, 2026-12-04: no session ends. It replaced decision 31 C of 2026-12-03, which ended a session after 30 minutes of inactivity. So the panel draws no end after inactivity.
+  - Decision 151 A, 2026-12-04: a lost sandbox frees its place at once. The next message starts a new sandbox from the branch as pushed.
+  - Design call D16, 2026-12-02: "Members' own machines use no sandbox minutes and do not count toward the limit of two active sessions." In v1 that limit of two counts unpaused branch sandboxes: decision 154 B of 2026-12-04 allows at most two in a workspace.
+  - Before `connect` exits, it deletes the private folder of its run, as the section "Ends" of `docs/protocol/mokly-connect.md:159-160` says. The folder holds the runner journal `runner-state.json`, which `RunnerInputs::new` names.
+  - The folder also holds the agent storage `runner-state.json.agents`, which `Storage::open` of agent-runner creates. agent-runner keeps the conversations of the agents there.
+  - So a new `connect` of the same checkout starts with no runner state and no agent storage of the session. A session goes on from what the host keeps of it, as the session of a new sandbox does under decision 151 A.
+  - Today only the end of a sandbox ends a link record, in `end_sandbox_connect_links`. A goodbye only records its time.
+  - So the API builds no end of the link of a member's machine yet. `plans/follow-ups/connect-member-link.md` builds that end, on the goodbye and on a lost role.
+  - The design of 2026-12-02 names the screens: the machine online with its label and branch, offline, and ended. It adds the list of sessions with the place of each: a Mokly sandbox or a named machine.
+  - No rule says what the panel shows for a session whose machine ended, or what a new message of that session does.
+- **Problem:** The panel can show no state of a member's machine, and no rule says what happens to the sessions of a machine whose link ended, because decision 175 C keeps every session open.
+- **Impact if no action:** A member cannot see whether a machine is online, offline or ended, or which machine runs a session. A session of an ended machine has no defined next step.
+- **Root question:** What does the agents panel show and allow for a session whose member's machine has ended its link?
+- **Options:** Each option includes the rest of the work of this item, which is Large on its own. In A and in B, the session goes on from what the host keeps of it, because no runner or agent state outlives `connect`. So A keeps the files of the machine, with its unpushed work, and not more of the session than B.
+  - **A.** Keep the session on its machine. The panel marks the machine as ended, keeps the history readable, and refuses a new message until the same checkout connects again. A new link of the same checkout takes the session back, from what the host keeps of it. Cost: a session can wait for a machine that never comes back. Effort: Large.
+  - **B.** Move the session to a branch sandbox. The next message starts a branch sandbox from the branch as pushed, as decision 151 A does for a lost sandbox. Cost: it uses sandbox minutes, which design call D16 keeps apart from own machines, and the unpushed work of the machine stays behind. Effort: Large.
+  - **C.** Let the member choose on the session: wait for the machine, or continue in a branch sandbox. Cost: one more control, with its mockups and copy. Effort: Large.
+- **Left out:**
+  - End the sessions of an ended machine: it breaks decision 175 C, which stays in force.
+  - Hide the sessions of an ended machine: it fails the goal, because the member then cannot see that the machine ended.
+- **Wider fix:** None. The question is one rule of one screen, not a class of defects.
+- **Previous examples:** Decision 151 A of 2026-12-04 answers the same question for a lost branch sandbox.
+- **Related:**
+  - `plans/follow-ups/connect-a-machine.md`: draw both sets of screens in one mockup step. Its "connected" screen leads to these states.
+  - `plans/follow-ups/connect-member-link.md`: the states read the member's links that it adds, and the end of those links that it builds. The rule here waits for that end.
+  - `plans/follow-ups/connect-agent-version-rule.md`: draw the warning of an unchecked agent version with these screens.
+  - `plans/follow-ups/connect-account-session-cap.md`: its refusal names the open links that these screens list. Its options C and D add an end that the panel shows.
+  - `plans/follow-ups/connect-page-decisions-name-no-rejected-alternative.md`: a weak link, the same lines. That item rewords seven decisions of `docs/protocol/mokly-connect.md` and `docs/protocol/mokly-connect-output.md`, so it can move the line pointers here. It edits the decisions of the section "Ends" of `docs/protocol/mokly-connect.md` at `:151-152` and `:156-157`, above the lines that this item cites.
+- **Recommendation:** A. It keeps each session on the machine and the files that the member chose, uses no sandbox minutes without an action of the member, and needs no new control. C gives the member both paths at the cost of one control.
+- **Action:** ask the user, because each option adds a behaviour of the panel that users see and that no requirement covers, and A and B trade a waiting session against sandbox minutes with no clear best.
+- **Task:**
+  - Draw the machine states, the session list and the chosen behaviour for the sessions of an ended machine, in desktop and mobile variants.
+  - Register the screens in `docs/protocol/cloud/product-mockups-viewer.md`. Check the copy against `docs/protocol/cloud/product-copy.md`.
+  - Run `npm run mockups:build`, `npm run mockups:check`, `npm run mockups:test`, `npm run mockups:typecheck` and `npm run lint`. Smoke-test the changed pages.
+  - Add a read of the links of a member's machine. Let each read give the place of the link: a branch sandbox, or a member's machine with its label.
+  - Build the states, the places and the chosen behaviour in the agents panel, from the link records and their notices.
+- **Needs:** The member's link of `plans/follow-ups/connect-member-link.md`, with the end of its record, the agents panel in the app, and the answer of the user to this item.
+- **Done when:** The panel shows each state of a member's machine and the place of each session, and a session of an ended machine follows the chosen behaviour. The mockups hold the screens.
+
+Source: [the "Later work" section](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L1990-L2025) and [decision 180](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L96-L101) of the Mokly connect plan at commit `b653d205a`, with [design call D17](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L945-L947) and [decision 175 C](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L87-L90), and [the screens before v1](https://github.com/mokly-ai/mokly/blob/6000e269bf17511734432f3bea96abbb7806cc99/plans/mokly-connect.md?plain=1#L456-L485) at commit `6000e269b`.

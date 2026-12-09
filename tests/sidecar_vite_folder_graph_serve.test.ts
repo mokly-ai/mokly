@@ -24,7 +24,7 @@ import {
 test("Serve selects the first default Storybook setup when its folder is added", async (context) => {
   const source = "specs/home.mockup.tsx";
   const root = await consumer(context, {
-    "mokly.config.json": '{"vite":true,"roots":[{"dir":"specs"}]}',
+    "mokly.config.json": '{"compiler":"vite","roots":[{"dir":"specs"}]}',
     [source]: `import React from 'react'; import { defineScreen } from '@mokly/mokly';
       export default defineScreen({ title: 'Home', description: '', relatedDocs: [],
         render: () => <output>__STORYBOOK_SETUP__</output> });`,

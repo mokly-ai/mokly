@@ -1,0 +1,34 @@
+# Storage checks name literal keys
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`, review round 5, the check of finding 803: three problems outside the scope of that finding.
+- **Location:**
+  - `tests/browser/comparison_regions_hosts.spec.ts:32` and `:129-133`, the embedded check of Scroll together.
+  - `tests/browser/canvas_panels.spec.ts:122-126`, the check of the navigation width after a double click.
+  - `packages/viewer/src/shell/store_actions.ts:32` and `packages/viewer/src/standalone/preferences.ts:13`, two product copies of the width key.
+  - `packages/viewer/src/shell/comparison_scroll_preference.ts:9`, `SCROLL_TOGETHER_STORAGE_KEY`, and `packages/viewer/src/shell/store_inspect_split.ts:17`, `INSPECT_SPLIT_STORAGE_KEY`, the exported homes of two other keys.
+- **Reason:** All three copies are on `main`, and the branch that found them changed none of their lines.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Origin storage:** the `localStorage` of the page's origin. A standalone shell keeps some of the reader's choices there, such as the navigation width, Scroll together, and the share of Inspect's split. An embedded viewer stores nothing for the host's origin.
+- **Background:**
+  - The shell keeps each stored choice under a fixed key, such as `mokly:navigation-width:v1` and `mokly:comparison-scroll-together`. A key can carry a format version, so a later change can move it, for example from `v1` to `v2`.
+  - `packages/viewer/src/shell/comparison_scroll_preference.ts:9` exports `SCROLL_TOGETHER_STORAGE_KEY`, and `packages/viewer/src/shell/store_inspect_split.ts:17` exports `INSPECT_SPLIT_STORAGE_KEY`. The width key has no exported home: `store_actions.ts:32` and `preferences.ts:13` each declare `"mokly:navigation-width:v1"`.
+  - `tests/browser/comparison_regions_hosts.spec.ts` records every storage key that the embedded page writes, but at lines 129-133 it checks only that the list lacks its own literal copy of the Scroll together key, declared at line 32.
+  - `tests/browser/canvas_panels.spec.ts:122-126` reads one literal key, `mokly:navigation-width:v1`, and expects `null` after a double click resets the width.
+  - Review round 5 of the element inspection branch found the same pattern in its own spec of the split, finding 803, and its fix made that check read every key of the host's storage.
+- **Problem:** Two browser checks name a storage key as a literal, so a change of the product's key leaves each check with nothing to check while it still passes. The product keeps two copies of the width key, so the two writers can drift apart.
+- **Impact if no action:** A change of a key, or a write under another key, can pass both checks. A change of one width key copy makes the standalone shell read a width that the store did not write.
+- **Root question:** How do the storage checks and the product name each stored key once?
+- **Options:**
+  - **A.** Export the width key from one module and import it in both product files. Make both specs import the product keys, as other specs import product names such as `elementMapPath`. A write under another key still passes the checks. Effort: Small.
+  - **B.** Do A. Also make the width check compare every key and value of the origin storage before and after the double click, so that it needs no key. The init script of the Scroll together check records each storage call, reads included, so that check keeps the imported key. Effort: Small.
+  - **C.** A shared check of the embedded specs that the host page's storage holds no key at the end of each test. It is a test for the class, which the outcome rules of the `decisions-and-findings` skill leave to the user. Effort: Medium.
+- **Left out:** None.
+- **Wider fix:** C, a detection fix, which waits for the user. B removes the literal keys from these checks.
+- **Previous examples:** Finding 803 of review round 5 of the element inspection branch: `tests/browser/viewer_layers_tree.spec.ts` read only `mokly:inspect-split:v1`. Its fix read every key of the host's storage and expected `[]`.
+- **Recommendation:** B. It gives the width key one home, both checks follow the product's keys, and the width check also holds for a write under another key.
+- **Action:** fix after merge, apply B, because the copies are on `main` and outside the scope of the review that found them.

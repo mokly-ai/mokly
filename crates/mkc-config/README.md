@@ -12,8 +12,8 @@ inventory with each setting's deployment, default and limit.
 
 Validate deployment origins, the listener, the Postgres URL, the optional
 GitHub, billing, cloud build and preview sign-in settings, the desktop client
-flag, the explicit mail delivery selection, the catalogue origin and storage,
-trusted proxies and maintenance retention.
+flag, the connect link listener, the explicit mail delivery selection, the
+catalogue origin and storage, trusted proxies and maintenance retention.
 
 ## What This Crate Does
 
@@ -35,9 +35,14 @@ separate named capabilities, and a future relaxation opts into its own.
 
 `Settings.app_origin` and `Settings.api_origin` are exact origins: HTTPS, or
 loopback HTTP in development, with no path, query, fragment or credentials,
-serialized as bare origins. The API origin starts every upload plan's blob and
-completion URL. A missing, empty or invalid value fails startup with
-`Error::Invalid` naming the key; a configuration error never includes a value.
+serialized as bare origins. The serialized origin must also pass the shared
+host origin rule, `HostOrigin` of `mokly-model`, which Serve and the
+`mokly connect` link check use too. So a host that is `*` or holds `*`, `;` or
+`,`, also in a percent-encoded form, is invalid. The same rules apply to
+`MKC_SITE_ORIGIN`, `MKC_GITHUB_API_ORIGIN` and `MKC_GITHUB_WEB_ORIGIN`. The API
+origin starts every upload plan's blob and completion URL. A missing, empty or
+invalid value fails startup with `Error::Invalid` naming the key; a
+configuration error never includes a value.
 
 Both `Settings` and `CatalogueSettings` read `MKC_DESKTOP_CLIENT` into
 `desktop_client`. An absent setting or exact `false` disables desktop origin
@@ -74,6 +79,13 @@ hyphens. Optional `MKC_BUILDS_PER_PROCESS` accepts 1–16 and defaults to 4.
 Optional `MKC_E2B_DENIED_DESTINATIONS` accepts at most 32 comma-separated IPs
 or CIDRs. Optional settings without the group also fail. Values have no
 Debug or serialization implementation.
+
+`Settings.connect` holds the `ConnectSettings` of the connect link listener.
+Optional `MKC_CONNECT_INTERNAL_ADDRESS` is the IP address and port of the
+internal screen listener, and it defaults to `127.0.0.1:0`, a free loopback
+port. A host name, a missing port and an unspecified IP such as `0.0.0.0` fail
+startup, because other replicas must reach the address. Optional
+`MKC_CONNECT_LINKS_PER_PROCESS` accepts 1–4096 and defaults to 14.
 
 `PublicationSettings` validates the catalogue origin, which must not share a
 registrable domain with the app origin (except `localhost` under the
@@ -133,13 +145,14 @@ check compares the documented and the rendered settings in both directions.
 
 ### Key Code
 
-- [settings.rs](./src/settings.rs) — `Environment` and `ProcessEnvironment`, the environment seam; `EnvironmentConfig` and `ConfigProvider::load`, which return `Settings` with its `Mail` selection; `Error`, whose `Invalid` variant names only the key; and `validate_origin`, the exact-origin rule.
+- [settings.rs](./src/settings.rs) — `Environment` and `ProcessEnvironment`, the environment seam; `EnvironmentConfig` and `ConfigProvider::load`, which return `Settings` with its `Mail` selection; `Error`, whose `Invalid` variant names only the key; and `validate_origin`, the exact-origin rule, which then calls the shared host origin rule of `mokly-model`.
 - [capabilities.rs](./src/capabilities.rs) — the `MKC_ENV` modes and the named capabilities each one grants.
 - [preview.rs](./src/preview.rs) — `PreviewSignInSettings` loads the shared account's email, its optional `mkc-auth` verifier, and its initial workspace plan under the `preview_sign_in` capability.
 - [desktop.rs](./src/desktop.rs) — `DesktopConfig`, the strict `MKC_DESKTOP_CLIENT` flag that both `Settings` and `CatalogueSettings` read.
 - [github.rs](./src/github.rs) — `GitHubSettings`, `GitHubConfigProvider` and `GitHubEnvironmentConfig`, the all-or-none App integration.
 - [billing.rs](./src/billing.rs) — `BillingSettings`, `BillingConfigProvider` and `BillingEnvironmentConfig`, the explicit Stripe selection and origin rule.
 - [builds.rs](./src/builds.rs) — `BuildSettings`, `BuildConfigProvider` and `BuildEnvironmentConfig`, the all-or-none E2B build group, which requires the GitHub settings.
+- [connect.rs](./src/connect.rs) — `ConnectSettings`, the internal screen address and the link cap of one API process, with their defaults.
 - [publications.rs](./src/publications.rs) — `PublicationSettings`, `FileStorage` and `PublicationConfig`, the catalogue origin isolation, signing key, storage and runtime bounds shared by both binaries.
 - [catalogue.rs](./src/catalogue.rs) — `CatalogueSettings` and `CatalogueConfig`, the catalogue binary's loader without mail credentials.
 - [proxy.rs](./src/proxy.rs) — `TrustedProxies`, `TrustedProxies::client_ip` and `ProxyConfig`, the bounded trusted-hop walk.
@@ -148,10 +161,12 @@ check compares the documented and the rendered settings in both directions.
 ### Related Docs
 
 - [Environments](../../docs/ops/environment.md) — the variable inventory, defaults and limits.
+- [Authentication and sessions](../../docs/protocol/cloud/auth-sessions.md#tokens-and-email-delivery) — the origin rule of each environment, and the shared host origin rule that each configured origin passes.
 - [Preview sign-in](../../docs/protocol/cloud/preview-sign-in.md) — the shared account, the verifier and the plan.
 - [Desktop application](../../docs/protocol/cloud/desktop-app.md#api-and-catalogue-admission) — the desktop origin that `MKC_DESKTOP_CLIENT` admits.
 - [GitHub App](../../docs/protocol/cloud/github-app.md)
 - [Billing](../../docs/protocol/cloud/billing.md)
+- [Connected machines](../../docs/protocol/cloud/connected-machines.md#limits) — the link cap of each API process.
 - [Catalogue hosting](../../docs/protocol/cloud/catalogue-hosting.md)
 - [REST trusted proxies](../../docs/protocol/cloud/rest-proxies.md)
 - [Publication storage](../../docs/protocol/cloud/persistence-publication-storage.md#object-prefixes) — object prefixes.

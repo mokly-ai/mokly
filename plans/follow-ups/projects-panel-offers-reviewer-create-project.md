@@ -30,5 +30,6 @@
   - `plans/follow-ups/project-read-hides-role-from-grant-readers.md`: the same cause. The app cannot read the role of a reader who has only a project grant. Its option B would give A a direct source for the role.
   - `plans/follow-ups/projects-panel-unused-workspace-id.md`: the same component. A uses the `workspaceId` value, so do that item first or together.
   - `plans/follow-ups/direct-grantees-get-no-presence.md`: the same cause. The project read names no role, so the app infers member access from `canAdmin`, `canRequestBuilds` and `workspaceIds`, and misses project-only guests, as it infers who may create a project here. Neither item waits for the other.
+  - `plans/follow-ups/connect-a-machine.md`: a weak link, the same class. Its "Connect a machine" action must not show to a reviewer, who cannot connect, and option B here gives one rule of the roles table that it can use.
 - **Recommendation:** B. It fixes both actions with one rule from the roles table, and it best protects the codebase.
 - **Action:** fix after merge, apply B, because the defect predates that branch and needs its own change.

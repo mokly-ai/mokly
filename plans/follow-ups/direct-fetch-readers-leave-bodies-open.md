@@ -1,0 +1,42 @@
+# Direct Fetch readers leave rejected bodies open
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-05, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: a problem outside the scope that the check of finding 3 of review round 1 found.
+- **Location:** `packages/viewer/src/catalogue/sources.ts:71-88` (`fetchJson`, which throws at line 84). `packages/viewer/src/shell/comparison_request.ts:55-62` (`requestComparison`, which throws at line 60). `packages/app/src/viewer/catalogue-source.web.ts:100-113` (`readJson`, which throws at lines 109-110) and lines 200-210 (`viewerTransport`, which repeats a read after a 401 at line 204). `packages/viewer/src/catalogue/catalogue_response.ts` (`readCatalogueResponse`).
+- **Reason:** The code predates the branch that found it, outside the files of that branch, whose fix covered only the readers of `readCatalogueResponse`.
+
+- **Source:** Review.
+- **Category:** Performance.
+- **Terms:**
+  - **Rejected answer:** a response that a reader does not use, such as one with a status that is not OK, another origin, or another content type.
+  - **Host transport:** the optional function that a host gives the viewer to fetch the files that the viewer reads itself.
+- **Background:**
+  - A `Response` holds its body as a stream. Until a reader reads the stream to its end or cancels it, the stream can keep its connection or its producer active.
+  - The branch that found this problem fixes it, in the same pull request, for the readers of `readCatalogueResponse` in `packages/viewer/src/catalogue/catalogue_response.ts`. Under its call of 2026-12-05, that function takes the reader's consumer, and it cancels an unread body when the consumer returns or throws. The element map read, the snapshot read, and the preview metadata read move onto it.
+  - `readCatalogueResponse` sends each read to the host transport by its read kind, when the host gives a transport (`catalogue_response.ts:13-31`, and the kinds of `ViewerRead` at `packages/viewer/src/host/types.ts:212-216`). `fetchJson` also reads the index, the details, and the deployment file (`sources.ts:97`, line 143, and line 158). These reads have no read kind, and they must not go to the transport.
+  - Four readers call Fetch directly and leave the body of a rejected answer open:
+    - `fetchJson` throws `DeliveryFetchError` for a status that is not OK, another origin, or another content type (`sources.ts:79-84`).
+    - `requestComparison` throws for a status that is not OK (`comparison_request.ts:60`). It reads the empty body only for an OK answer (line 62).
+    - The cloud app's `readJson` throws for another origin or a status that is not OK (`catalogue-source.web.ts:109-110`).
+    - The cloud app's `viewerTransport` drops the body of a 401 and repeats the read after the renewal (`catalogue-source.web.ts:204`).
+- **Problem:** A rejected answer of these readers keeps its body stream open.
+- **Impact if no action:** A rejected response can keep its connection or its stream producer active while the viewer or the app starts another read.
+- **Root question:** How does every reader of a catalogue file release a response that it does not use?
+- **Options:**
+  - **A.** Cancel the body at each early exit of the four readers, and add a test with a stream that records its cancellation. A later reader can miss the step again. Effort: Small.
+  - **B.** Split the owner of a response out of `readCatalogueResponse`: one helper owns each response until its consumer finishes, and `readCatalogueResponse` keeps only its choice between Fetch and the host transport. Move `fetchJson` and `requestComparison` onto that owner with Fetch, so that the reads without a read kind stay off the transport. Give the cloud app one helper with the same rule for `readJson` and `viewerTransport`, because the app may not import the viewer's internals. Effort: Medium.
+  - **C.** A lint that rejects a `Response` that a function drops without reading or cancelling its body. A new lint needs Cal, and a lint cannot see each path of a stream. Effort: Medium.
+- **Left out:**
+  - Read each rejected body to its end, because the transfer then continues for data that no reader uses.
+  - Abort the request alone, because a host transport can return a stream that an abort does not close.
+- **Wider fix:** B. Every viewer read then goes through the one owner of a response, and the app follows the same rule.
+- **Previous examples:** Commit `f23c37696` added an early return for rejected historical HTML that left its body open. The branch that found this problem fixed that reader with the same owner.
+- **Related:**
+  - [private-reads-renew-twice-after-a-late-401.md](./private-reads-renew-twice-after-a-late-401.md): the same code, the 401 path of `viewerTransport` in `packages/app/src/viewer/catalogue-source.web.ts:200-210`. Do the two in one change, or in order.
+  - [viewer-credential-rule.md](./viewer-credential-rule.md): the same readers, `fetchJson` and `requestComparison`, whose credentials that item states. Neither answer depends on the other.
+  - [transport-test-per-read-kind.md](./transport-test-per-read-kind.md): the same code. Its tests cover the 401 path of `viewerTransport` that B changes. Run them after B.
+  - [catalogue-read-waits-for-body-cancel.md](./catalogue-read-waits-for-body-cancel.md): the same code, and the order of two changes. `readCatalogueResponse` waits for the body cancel, so a host stream whose cancel never finishes holds a read forever. That item starts the cancel without a wait. B here splits the release into the new owner, so do that item first, or both in one change, and keep the release without a wait.
+  - `plans/follow-ups/transport-metadata-skips-final-url-check.md`: the same helper, `readCatalogueResponse`. That item gives every transport read one final URL check. The later change rebases on the earlier one. Neither answer depends on the other.
+- **Recommendation:** B. It puts every viewer read under the owner that the branch added, so no later reader can skip the cleanup. A is the Small direct fix.
+- **Action:** fix after merge, apply B, because the readers predate the branch that found them and lie outside its files.

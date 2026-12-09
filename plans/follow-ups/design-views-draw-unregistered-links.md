@@ -10,10 +10,10 @@
   - `tests/helpers/design_rules.ts:147`, `adoptionViolations`, the check of
     each design view against its required components. The test "each design
     view records the shared components of its family" at
-    `tests/design_catalogue.test.ts:73` runs it.
+    `tests/design_catalogue.test.ts:74` runs it.
   - `tests/helpers/design_expectations.ts:123`, `requiredComponents`.
   - `tests/fixtures/design/adoption.json`, the adoption table, and its part
-    for `controls/external-link` at lines 599 to 608.
+    for `controls/external-link` at lines 711 to 720.
   - `tests/helpers/design_catalogue_checks.ts:107`, where each shared
     component needs one consumer in each viewport.
   - `tests/helpers/served_design.ts:21`, `ServedView`, whose `document` is the
@@ -143,6 +143,17 @@
     package part where `@mokly/ui` provides one. D here checks that each
     shared component lies in the range of its registered part. Both checks
     need a map from design parts to package parts.
+  - `plans/follow-ups/design-catalogue-test-at-line-cap.md`: room in the same
+    test file. `tests/design_catalogue.test.ts` has 297 of its 300 lines, so
+    a new test for C or D here fails the file-length gate. Under option D of
+    that item, the new check adds a row to a table of design checks and no
+    line to the test file. Neither answer depends on the other.
+  - `plans/follow-ups/design-helpers-copy-html-reads.md`: the same cause.
+    The check of C or D here reads the class `mbk-external-link`, so it
+    needs a class read. After option C of that item, it imports `hasClass`
+    from `tests/helpers/html.ts` and adds no private copy. If C or D here
+    lands first, that item moves its copy too. Neither answer depends on
+    the other.
 - **Recommendation:** C. It closes the gap for the one shared component that
   no view had to record, at Small effort and with no page list. D best
   protects the codebase, because it covers every shared component.

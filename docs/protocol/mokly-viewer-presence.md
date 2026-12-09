@@ -21,7 +21,7 @@ its area, at the frame's nominal size.
 
 A frame takes part in pointers while it shows the current document of its view
 and that document reports its pointer under the
-[canvas input rules](./mokly-frame-canvas-input.md#pointer). A comparison,
+[canvas pointer rules](./mokly-frame-canvas-pointer-focus.md#pointer). A comparison,
 the previous version of a removed entry, and a failed frame take no part.
 Decision: a compared frame takes no part, because it shows two versions, so a
 point in it names no one document.
@@ -145,7 +145,7 @@ outline has the person's colour and no handles, size tag or redline. A tag at
 its top right names the person. Each further person on the same instance or
 frame adds an outline 3 pixels further out, and one tag lists every name. The
 tag hides at a small zoom, under
-[tags at a small zoom](./mokly-viewer-selection-canvas.md#tags-at-a-small-zoom).
+[tags at a small zoom](./mokly-viewer-selection-presentation.md#tags-at-a-small-zoom).
 The outline follows the geometry of the instance, and it hides while the
 instance is not in the ready usage of its frame. Like the reader's own
 selection, it is an image that names its people for assistive technology.

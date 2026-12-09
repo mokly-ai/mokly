@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-25, from the implementation review of the branch `calummoore/live-channel-foundation-implementation-n1hi`: the wider fix of finding 7, which the finding check named option F. That branch applies the direct fix, route tests of the idle deadline.
-- **Location:** `crates/mkc-auth/src/service.rs:120-121` (`Authenticator::authenticate`), `crates/mkc-auth/src/sessions.rs:78-96`, `crates/mkc-api/src/dispatch.rs:181`, `crates/mkc-api/src/billing_dispatch.rs:34`, `crates/mkc-api/src/github_dispatch.rs:71` and `:137`, `crates/mkc-api/src/desktop_grant_dispatch.rs:15`, and `crates/mkc-api/src/live/access.rs:80-103` (`DatabaseSocketAccess::check`).
+- **Location:** `crates/mkc-auth/src/service.rs:120-121` (`Authenticator::authenticate`), `crates/mkc-auth/src/sessions.rs:78-96`, `crates/mkc-api/src/dispatch.rs:188`, `crates/mkc-api/src/billing_dispatch.rs:34`, `crates/mkc-api/src/github_dispatch.rs:71` and `:137`, `crates/mkc-api/src/desktop_grant_dispatch.rs:15`, and `crates/mkc-api/src/live/access.rs:80-103` (`DatabaseSocketAccess::check`).
 - **Reason:** The fix changes the shared `Authenticator` interface of `mkc-auth` and each request dispatcher of `mkc-api`, outside the live channel work.
 
 - **Source:** Review.
@@ -16,7 +16,7 @@
   - The "Sessions" section of `docs/protocol/cloud/auth-sessions.md` says that a successful authentication records activity only when the last recorded activity is older than five minutes. It also says that live channel upgrades and periodic checks record no session activity. A session expires seven days after its last recorded activity, and 30 days after it starts.
   - The doc comment of `Authenticator::authenticate` (`crates/mkc-auth/src/service.rs:120-121`) says "Authenticate, enforce idle/absolute expiry, and update activity." Its implementation (`crates/mkc-auth/src/sessions.rs:78-96`) reads the session in a read-only transaction. When `last_seen_at` is older than five minutes, it then writes the new activity with `touch` in a separate autocommit.
   - Five places call it:
-    - `ApiDispatcher::authenticated` at `crates/mkc-api/src/dispatch.rs:181`, for most REST operations that carry the session cookie.
+    - `ApiDispatcher::authenticated` at `crates/mkc-api/src/dispatch.rs:188`, for most REST operations that carry the session cookie.
     - The billing dispatcher at `crates/mkc-api/src/billing_dispatch.rs:34`.
     - The GitHub dispatcher at `crates/mkc-api/src/github_dispatch.rs:71`, and `optional_github_identity` at `:137`.
     - The desktop grant dispatcher at `crates/mkc-api/src/desktop_grant_dispatch.rs:15`.

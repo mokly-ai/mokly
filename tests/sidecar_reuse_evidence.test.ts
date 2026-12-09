@@ -23,7 +23,7 @@ async function fixture(context: TestContext) {
     sourceRoot: root,
     entryFiles: ["entry.ts"],
     storiesFiles: [],
-    renderer: null,
+    parts: [{}],
     moduleResolution: { ...bundleParams().moduleResolution, packageRoots: [] },
   });
   const sidecar = startSidecar(context);
