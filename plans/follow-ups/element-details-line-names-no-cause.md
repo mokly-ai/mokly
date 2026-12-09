@@ -1,0 +1,32 @@
+# Element details line names no cause or action
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from a question of Cal about a Mokly Cloud publication of `Firna-AI/conductive`, after the merge of pull request #808 as `f3dadbacb`.
+- **Location:** The `unavailable` line of `ELEMENT_DETAILS_LINES` at `packages/ui/src/element-details/element-details.ts:16`. `elementDetailsLine` at `packages/viewer/src/shell/frame_element_details.ts:78-87`. The words at `docs/protocol/mokly-viewer-layers.md:53-54` and `docs/protocol/mokly-component-inspector-design.md:169-170`.
+- **Reason:** Each option except A changes words that two protocol pages state, and no work waits for the answer.
+
+- **Terms:**
+  - **Element map:** the JSON file of one current screen or component view at `mokly-viewer/elements/{documentKey}.json`. It gives each element of the page its number and its details. Only a CLI that has the merge of #808 writes it.
+  - **Unavailable line:** the line `Element details aren’t available for this frame.` The head of the Layers tree and the Selection section of Inspect show it for a frame without element details.
+- **Background:**
+  - `docs/protocol/mokly-viewer-layers.md:205-218` lists the frames without element details: a mount whose adapter has no element methods, a frame whose map read fails or whose map is invalid, and a frame whose last runtime check failed. Each of them shows the unavailable line.
+  - The viewer knows the reason. `FrameElementState` at `packages/viewer/src/shell/frame_element_session.ts:24-29` has `unsupported` for an adapter without element methods, and `unavailable` with the reason `usage`, `map`, or `check`.
+  - `fetchElementMap` returns `missing` for a map answer with the status 404 or 410, at `packages/viewer/src/catalogue/element_map_fetch.ts:16` and `:42-43`. The session then publishes the reason `map` for each result that is not a map, and for a map that does not match the frame's usage, at `packages/viewer/src/shell/frame_element_session.ts:176-177`. So the state keeps no difference between a missing map, an invalid map, and a failed read.
+  - `elementDetailsLine` at `packages/viewer/src/shell/frame_element_details.ts:84-86` gives the same line for every `unavailable` and every `unsupported` state.
+  - A current build leaves out a map only for a view with more than 1,000,000 elements or a map over 64 MiB, as `docs/protocol/mokly-element-map.md:61-64` says. So a missing map nearly always means that a CLI from before element maps built the catalogue. No release up to 0.27.0 writes element maps.
+  - On 2026-12-09, after the deploy of `f3dadbacb`, Cal saw the unavailable line on a Mokly Cloud publication of `Firna-AI/conductive`. That repository pins `@mokly/mokly` 0.26.0. Cal asked why the line shows, because it names no cause and no action.
+- **Problem:** The line gives one text for each reason that the viewer knows, and it names no recovery action. The `product-ui` skill asks an error to name what failed and to give one recovery action when one exists. For a catalogue of an older CLI, that action exists: publish again with a CLI that writes element maps. `docs/protocol/cloud/product-copy.md:25-28` also asks text in the web app to pair a limit with what the reader can do instead.
+- **Impact if no action:** After the first release with element maps, each catalogue that an older CLI published shows the line on every frame until its owner publishes again. Readers do not learn that a new publication adds element details, and they can take the line for a fault of Mokly.
+- **Root question:** How does a reader learn why a frame has no element details, and what to do?
+- **Options:**
+  - **A.** Change nothing. Owners learn from the release notes and from the upgrade guide that a new publication adds element details. Readers who do not publish still get no reason. Effort: Small.
+  - **B.** Give a missing map its own line with the action, such as `Publish this catalogue again with the latest Mokly to inspect elements.` Keep the current line for the other reasons. The session must keep the `missing` result as its own reason. For a view over a map limit, the action does not help, but such views are rare. Effort: Small.
+  - **C.** Give each reason its own line: a missing map, an invalid map, a failed read, a failed runtime check, and an adapter without element methods. Name an action only where it always helps, so the line of a missing map names no action. Effort: Medium.
+  - **D.** Make the build write a small marker for each view whose map it leaves out. A missing map then always means a CLI from before element maps, and the line of each case can be exact. It changes the element map format. Before the first release that writes element maps, the change keeps version 1. After that release, it needs version 2. Effort: Medium.
+- **Left out:** A line that names the Mokly version that built the catalogue, because no served file names that version. `mokly-viewer/deployment.json` holds only `deploymentId` and `schemaVersion`, and the index and the entry details name no version either.
+- **Wider fix:** C. A line for each known reason keeps a later reason from hiding behind a shared line.
+- **Previous examples:** The usage line `Component inspection is unavailable for this view.` at `docs/protocol/mokly-viewer-layers.md:39-43` gives one text for a frame whose usage is unavailable and for a frame that holds no page.
+- **Related:** `plans/follow-ups/element-selection-released-cli-smoke.md`: the same state. Its step 4 checks that a publication of the released CLI shows no unavailable line, and its **Background** says that a publication of an older CLI has no element details.
+- **Recommendation:** B. The viewer already finds a missing map, which is the common reason, and one line with the action tells most readers what to do.
+- **Action:** decide after merge, because B changes the words that `docs/protocol/mokly-viewer-layers.md` and `docs/protocol/mokly-component-inspector-design.md` state, which content on `origin/main` chose.
