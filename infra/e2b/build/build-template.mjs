@@ -8,8 +8,10 @@ import { E2B_API_URL, failure, loadSdk, teamKey } from "../team-key.mjs";
 const READY = "test -e /run/mokly-template-ready";
 
 const usage =
-  "usage: node build-template.mjs SDK_DIRECTORY TEMPLATE_DIRECTORY NAME CPU_COUNT MEMORY_MB";
-const [sdkDirectory, templateDirectory, name, cpuCount, memoryMb] =
+  "usage: node build-template.mjs SDK_DIRECTORY TEMPLATE_DIRECTORY NAME CPU_COUNT MEMORY_MB [ROOT_FOLDERS]";
+/** A folder that the start command gives back to root: absolute, with no shell syntax and no `..`. */
+const ROOT_FOLDER = /^\/(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9._/-]+$/;
+const [sdkDirectory, templateDirectory, name, cpuCount, memoryMb, rootList] =
   process.argv.slice(2);
 let apiKey = "";
 let stage = "check the arguments";
@@ -22,8 +24,11 @@ function swapSize(memory) {
   return swap % 1024 === 0 ? `${swap / 1024}GiB` : `${swap}MiB`;
 }
 
-/** Turn on swap, then remove the three sudo grants of E2B's build from user. */
-function startCommand(memory) {
+/**
+ * Turn on swap, then remove the three sudo grants of E2B's build from user. E2B's build makes
+ * some folders writable by every user, so each root folder goes back to root first.
+ */
+function startCommand(memory, rootFolders) {
   return `sudo -n sh -c "${[
     "set -eu",
     `fallocate -l ${swapSize(memory)} /swapfile`,
@@ -33,6 +38,10 @@ function startCommand(memory) {
     "sed -i '/^user ALL=(ALL:ALL) NOPASSWD: ALL$/d' /etc/sudoers",
     "gpasswd -d user sudo",
     "passwd -l user",
+    ...rootFolders.flatMap((folder) => [
+      `chown -R root:root ${folder}`,
+      `chmod -R go-w ${folder}`,
+    ]),
     "mount -o remount,nosuid /",
     "touch /run/mokly-template-ready",
   ].join("; ")}"`;
@@ -55,6 +64,14 @@ async function release() {
   }
   if (!Number.isInteger(memory) || memory <= 0) {
     process.stderr.write(`MEMORY_MB must be a positive integer\n${usage}\n`);
+    process.exitCode = 2;
+    return;
+  }
+  const rootFolders = rootList === undefined ? [] : rootList.split(",");
+  if (!rootFolders.every((folder) => ROOT_FOLDER.test(folder))) {
+    process.stderr.write(
+      `ROOT_FOLDERS must list absolute folders below /, separated by commas\n${usage}\n`,
+    );
     process.exitCode = 2;
     return;
   }
@@ -81,7 +98,7 @@ async function release() {
   const info = await Template.build(
     Template()
       .fromDockerfile(dockerfile)
-      .setStartCmd(startCommand(memory), READY),
+      .setStartCmd(startCommand(memory, rootFolders), READY),
     name,
     {
       apiKey,

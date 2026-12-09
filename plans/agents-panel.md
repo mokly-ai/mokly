@@ -4503,8 +4503,8 @@ template, under rule 185. Cal can reverse each one.
     2.106.1; the newest advisory is fixed in 2.97.0 (review 2201 A).
   - **Brings:** one static Go binary, no other package.
   - **Artifact needs:** none. **Licence:** MIT. **Consumers inherit:** none.
-  - **Brings of the one global npm install:** 39 packages with the
-    `@mokly/mokly` 0.26.0 build, counted again when 0.27.0 is pinned. npm
+  - **Brings of the one global npm install:** 39 packages with
+    `@mokly/mokly` 0.27.0, as with 0.26.0, counted on 2026-12-09. npm
     installs them with install scripts off, and one rebuild then runs only
     the script of `@anthropic-ai/claude-code` (review 2200 E). The script of
     `esbuild` stays off, because Mokly uses only esbuild's JavaScript API,
@@ -4618,6 +4618,20 @@ rule 185. Cal can reverse each one.
     under the SIL Open Font Licence and the Bitstream Vera licence. No
     notice is owed, because Mokly runs the image and does not distribute it.
   - **Consumers inherit:** none.
+
+My calls of 2026-12-09 from the release pin of `@mokly/mokly` 0.27.0, under
+rule 185. Cal can reverse each one.
+
+- The release script gives named folders back to root in the start command,
+  and the branch template names `/usr/local`. Reason: the live check of the
+  first build of `mokly-branch-v1` failed, because E2B's template build made
+  `/usr/local` and every file in it writable by every user, so the workload
+  user could replace `node`, `gh`, `claude` and `mokly`. The build template
+  names no folder, because root inside a build sandbox is no boundary
+  (decided 2026-11-30).
+- The first release `mokly-branch-v1` is built and checked, and
+  `docs/ops/branch-template-evidence.md` records it. No environment uses it
+  yet; the deploy steps of the runbook enable it.
 
 **Replaced design calls**
 
@@ -4914,7 +4928,7 @@ One sandbox for each agent branch (decision 180).
       `gh` and Node versions, and the sandbox's interactive lifetime, pause
       and resume.
       Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
-- [ ] Clone the start branch at its newest commit with a Contents-read
+- [x] Clone the start branch at its newest commit with a Contents-read
       token, make the agent branch, and start `mokly connect` with a one-use
       connect code in `MOKLY_CONNECT_CODE`. The template pins the npm release
       of `@mokly/mokly` that contains `connect`. The template installs only
@@ -4925,14 +4939,17 @@ One sandbox for each agent branch (decision 180).
       tree, with an absolute `--config`, and with only absolute entries
       outside the work tree in `PATH` and in each `LD_` and `DYLD_` path
       variable.
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn` and
+      `calummoore/agents-panel-m9-connect-release-pin-gjcn`.
   - [x] Clone, make the agent branch, and start `connect` right after the
         clone, as item 470 G says, with the template's pin of `0.27.0`.
         Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
-  - [ ] Pin the exact npm release of `@mokly/mokly` that contains `connect`
+  - [x] Pin the exact npm release of `@mokly/mokly` that contains `connect`
         in the template, once Release Please publishes it, and check that
         `npx @mokly/mokly@{version} connect --help` prints the help of
         `connect`. Release 0.27.0 waits for a dependency audit decision of
         Cal's.
+        Branch: `calummoore/agents-panel-m9-connect-release-pin-gjcn`.
 - [x] Read the sandbox record during the exchange of the connect code, so
       that the link binds to the branch sandbox that asked for the code (a
       gap that the `mokly-connect` orchestrator found on 2026-12-08).

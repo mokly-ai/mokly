@@ -60,9 +60,13 @@ npm resolves the dependency ranges of Mokly at build time, as apt does for the
 Debian packages, so a later release of the same Dockerfile can hold newer
 dependencies. npm installs Claude Code and Mokly globally as root. The Node
 and `gh` archives are unpacked with `--no-same-owner`, because their files
-belong to UID 1001 in the archive. So root owns `node`, `npm`, `npx`, `mokly`,
-`claude`, `gh` and `chrome-headless-shell` in `/usr/local/bin`, the browser's
-folder and `git` in `/usr/bin`, and the workload user cannot replace them. The
+belong to UID 1001 in the archive. E2B's template build then makes
+`/usr/local` and every file in it writable by every user, so the release
+command gives `/usr/local` back to root in the start command, as
+[Build And Publish A Candidate](#build-and-publish-a-candidate) shows. So root
+owns `node`, `npm`, `npx`, `mokly`, `claude`, `gh` and `chrome-headless-shell`
+in `/usr/local/bin`, the browser's folder and `git` in `/usr/bin`, and the
+workload user cannot replace them. The
 Dockerfile fails the build when `claude`, `mokly`, `gh` or
 `chrome-headless-shell` reports another version. Claude Code is the only agent
 program.
@@ -103,6 +107,11 @@ The release script sets the same start command as for the build template: it
 turns on a swap file of half the memory, 2 GiB here, removes the three `sudo`
 grants of `user` and remounts `/` with `nosuid`. See the
 [template contract](../protocol/cloud/cloud-build-template.md#workload-user-and-environment).
+For the branch template, the release command also names `/usr/local` as
+`ROOT_FOLDERS`, the sixth argument. The start command then runs
+`chown -R root:root /usr/local` and `chmod -R go-w /usr/local` before the
+remount. The build template passes no such folder, because root inside a
+build sandbox is no boundary.
 
 The template sets no lifetime. The API creates each sandbox with a lifetime
 that pauses it when idle, pauses and resumes it, and renews its provider
@@ -130,7 +139,8 @@ export E2B_API_KEY="$(cat /secure/e2b-api-key)"
 node infra/e2b/build/build-template.mjs "$TEMPLATE_DIRECTORY/sdk" \
   "$TEMPLATE_DIRECTORY" "$TEMPLATE_RELEASE" \
   "$(sed -n 's/^cpu_count = //p' infra/e2b/branch/e2b.toml)" \
-  "$(sed -n 's/^memory_mb = //p' infra/e2b/branch/e2b.toml)"
+  "$(sed -n 's/^memory_mb = //p' infra/e2b/branch/e2b.toml)" \
+  /usr/local
 unset E2B_API_KEY
 ```
 
@@ -140,7 +150,8 @@ reference. The generated `$TEMPLATE_DIRECTORY/e2b.toml` is the receipt. Read
 build reference, E2B team, source commit, base digest, the Node, `gh`, Claude
 Code, Mokly and Chromium versions with the three checksums, the advisories of
 the pinned tools, the Git version that the [check](#check-a-candidate)
-reports, CPU, memory and UTC time under [Live Evidence](#live-evidence).
+reports, CPU, memory and UTC time in the
+[live evidence](./branch-template-evidence.md).
 
 ## Check A Candidate
 
@@ -179,7 +190,8 @@ Dockerfile does not pin Git.
 
 For a recheck, take the environment's `branchSandboxes.template`. For a
 production promotion, take the reference that passed in main-preview. For a
-rollback, take a reference from [Live Evidence](#live-evidence) that still
+rollback, take a reference from the
+[live evidence](./branch-template-evidence.md) that still
 meets the current contract. The local regressions use a stub SDK and fake
 tools. They do not prove that a candidate starts in E2B.
 
@@ -238,26 +250,5 @@ provider pauses each one when its timeout ends.
 
 ## Live Evidence
 
-### Template Releases
-
-No release exists yet. `mokly-branch-v1` waits for the npm release of
-`@mokly/mokly` 0.27.0, the first release with `mokly connect`.
-
-### Checks Before The First Release
-
-- User namespaces, 2026-12-09: in a fresh sandbox of `mokly-build-v11`, with
-  kernel 6.1.189+, the `nosuid` root and `user` without `sudo`,
-  `/proc/sys/user/max_user_namespaces` was 31804, and
-  `unshare --user --map-root-user --pid --net --mount --fork` ran as `user`.
-- Chromium's sandbox, 2026-12-09: the proof candidate
-  `mokly-branch-chromium-proof`, reference
-  `qo56aygfs9r5hcjh9j1r:ee42a852-bfd6-46a3-a777-39c5617f823a`, E2B team
-  `firna`, was built in 1 min 41 s with `e2b@2.64.0` through
-  `infra/e2b/build/build-template.mjs`, 2 vCPU and 4096 MiB, from this
-  Dockerfile with Chrome for Testing 159.0.8154.59 and `@mokly/mokly` 0.26.0,
-  before the install with scripts off. In a fresh sandbox of it, with kernel
-  6.1.190+, `chrome-headless-shell` loaded a page and took a picture as
-  `user` with its sandbox. Its renderer ran with `Seccomp: 2` in its own user,
-  PID and network namespaces, and `fc-match` gave DejaVu Sans for
-  `sans-serif` and Noto Color Emoji for emoji. The proof candidate was
-  deleted the same day. It is not a release.
+The [live evidence](./branch-template-evidence.md) records each release, each
+candidate that failed its check, and the checks before the first release.

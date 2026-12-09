@@ -1,18 +1,18 @@
-# Session template does not pin the connect release
+# Connect release unchecked in a production sandbox
 
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Post-merge task.
 - **Added:** 2026-12-08, from the first unchecked task under "Post-merge follow-up (non-blocking)" of the Mokly connect plan `plans/mokly-connect.md`, on the branch `calummoore/agents-panel-mokly-connect-plan-o4ll`, whose pull request deletes the plan.
 - **Location:**
-  - The version of the CLI: `packages/mokly/package.json` and `.release-please-manifest.json`. Both say 0.26.0 at commit `74df4b87a`, a release without `connect`.
+  - The version of the CLI: `@mokly/mokly` 0.27.0, the first release with `connect`, published from the release commit `3613af63f` on `main` with the tag `v0.27.0`.
   - The release rules: the section "Release Management" of `docs/protocol/npm-release-management.md`, and the glibc floor of the Linux packages in `docs/protocol/npm-release.md:79` and `scripts/release/native_build.mjs:4`.
   - The pin of agent-runner: `Cargo.toml:36-43`.
   - The command: `docs/protocol/mokly-connect.md`, with its output lines in the section "Output" at `:129-141`, and the paragraph on the hidden `connect` command in `crates/mokly-cli/README.md:383-395`.
   - The `agent` line: `crates/mokly-cli/src/connect/runner/channel.rs:91-104`. The runner handler of the API: the trait `RunnerHandler` at `crates/mkc-api/src/connect/link/mod.rs:81`.
   - The code of a sandbox start: `create_code` at `crates/mkc-api/src/connect/service.rs:43` and `:61`.
   - The screens: the sections "Replicas" and "Deployment" of `docs/protocol/cloud/connected-machines.md`.
-  - The session template is `infra/e2b/branch`, which the session sandbox work added on 2026-12-09. Its `e2b.Dockerfile` pins `MOKLY_VERSION=0.27.0` and `CLAUDE_CODE_VERSION=2.1.318`. Its runbook is `docs/ops/branch-template.md`.
-- **Reason:** The npm release that holds `connect` exists only after the merge, when the Release Please pull request of the npm packages merges, and the session template and the session host are open work of the agents panel.
+  - The session template is `infra/e2b/branch`, which the session sandbox work added on 2026-12-09. Its `e2b.Dockerfile` pins `MOKLY_VERSION=0.27.0` and `CLAUDE_CODE_VERSION=2.1.318`. Its runbook is `docs/ops/branch-template.md`, and `docs/ops/branch-template-evidence.md` records its first release, `mokly-branch-v1`.
+- **Reason:** The production check needs the session host of the agents panel and a deployed template release, which are open work of the agents panel.
 
 - **Terms:**
   - **`mokly connect`:** the hidden command of the MIT `mokly` CLI that links a checkout to a host over one outbound WebSocket, starts `mokly serve` for the checkout, and runs the agent runner inside the `mokly` binary.
@@ -35,16 +35,15 @@
   - `connect` takes the exchange URL from `MOKLY_ENDPOINT` or `--endpoint` and the code from `MOKLY_CONNECT_CODE` or `--code`. In v1 the API passes the sandbox ID as the machine label. The exchange answer gives `connect` the origin of the app, which `connect` passes to serve as `--host-origin`.
   - In v1 no route creates a code. `create_code` of `ConnectService` stores the code of a sandbox start, which works once and expires after 10 minutes. At commit `74df4b87a`, no production code calls it. The agents panel work adds the caller.
   - The API serves the live screens with no runner handler. Agent turns need the runner handler of the agents panel, which is not part of this task.
+  - On 2026-12-09, on the branch `calummoore/agents-panel-m9-connect-release-pin-gjcn`, `npx @mokly/mokly@0.27.0 connect --help` printed the help of `connect`. The template pins that release and Claude Code 2.1.318. The release embeds agent-runner `c853e2f`, and both `c853e2f` and the repository's pin `ee58a2d` set the Claude pin to 2.1.318. The first template release `mokly-branch-v1` passed its live check that day, `connect --help` included, and no environment uses it yet.
 - **Task:**
-  - After the merge, check that the Release Please pull request of the npm packages merged and published a `@mokly/mokly` release that holds `connect`. Check that `npx @mokly/mokly@{version} connect --help` prints the help of `connect`.
-  - Pin that exact version in the session template, not a range and not `latest`. Install Claude Code there at the value of `runner_agents::CLAUDE_VERSION` at the agent-runner commit that `Cargo.toml` pins.
   - When the session template, the start of `connect` and the session host run in production, start a branch sandbox in production. Open its branch in the app.
   - Check that `connect` prints its `serve` and `linked` lines, that the row of the link in `connect_links` has `serve_state` `ready`, and that the viewer shows the live screens of the branch.
   - When the runner handler of the agents panel runs in production, also check that `connect` prints `Mokly connect agent claude {version}: offered`.
   - Edit a screen file in the sandbox, and check that the viewer shows the change without a publish.
-- **Impact if no action:** A template with an older CLI has no `connect`, and a template with a later CLI can send a link version that the API refuses with 426 `connect-unsupported-version`. The live screens of v1 then never show, and nobody sees it until a member opens a branch.
-- **Needs:** The npm release that holds `connect`. The session template, the start of `connect` in it, and the session host of the agents panel work, deployed to production. A production account with a project that has a branch.
-- **Done when:** The session template pins the exact version of a `@mokly/mokly` release that holds `connect`. A branch sandbox in production shows the live screens of its branch in the viewer, and an edit in the sandbox shows on the stage without a publish.
+- **Impact if no action:** A failure of the live screens in production, such as a link version that the API refuses with 426 `connect-unsupported-version`, shows only when a member opens a branch.
+- **Needs:** The session template release in the production settings, the start of `connect` in it, and the session host of the agents panel work, deployed to production. A production account with a project that has a branch.
+- **Done when:** A branch sandbox in production shows the live screens of its branch in the viewer, and an edit in the sandbox shows on the stage without a publish.
 - **Related:**
   - `plans/follow-ups/connect-start-loads-work-tree-code.md`: the session template is the host of `connect` in v1. That item asks how the template starts `connect`, such as from a folder outside the work tree with only absolute `PATH` entries. Decide it before the template ships.
   - `plans/follow-ups/connect-agent-version-rule.md`: in v1 the template installs Claude Code at the exact pin, so the exact check of the runner holds.
