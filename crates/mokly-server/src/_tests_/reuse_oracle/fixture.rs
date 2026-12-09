@@ -19,6 +19,10 @@ use mokly_model::usage::{CatalogueUsage, ComponentInputOwner, ComponentInstanceR
 use mokly_model::wire_props::{ComponentWireValue, StringTag};
 use serde_json::json;
 
+/// The key of the badge instance in each screen, a content hash as every rendered key is, so
+/// each usage row of a served file meets the detail reader.
+const INSTANCE: &str = "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef";
+
 #[derive(Clone)]
 pub(super) struct Fixture {
     pub(super) entries: Vec<ModelEntry>,
@@ -73,7 +77,7 @@ impl Fixture {
             vec![]
         } else {
             vec![ComponentInstanceRecord {
-                key: "instance".into(),
+                key: INSTANCE.into(),
                 id: "badge".into(),
                 component_id: self.badge.clone(),
                 owner: ComponentInputOwner::Entry,
@@ -140,7 +144,7 @@ impl Fixture {
                     id: "r1".into(),
                     kind: RegionKind::Instance {
                         path: self.badge.clone(),
-                        key: "instance".into(),
+                        key: INSTANCE.into(),
                         local_id: "badge".into(),
                         props_key: self.label.clone(),
                     },
@@ -205,7 +209,7 @@ impl Fixture {
                 owner: EvidenceOwner::Component {
                     path: self.badge.clone(),
                 },
-                instance_key: Some("instance".into()),
+                instance_key: Some(INSTANCE.into()),
                 source: "static/child.html".into(),
                 url: "/static/icon.png".into(),
             }],

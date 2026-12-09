@@ -8,12 +8,18 @@ use mokly_graph::types::{DocumentPlan, RenderGeneration, RenderGenerationMock};
 use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::catalogue::{EntryContent, VisualEntry};
 use mokly_model::prop_schema::{JsonType, PropSchema, Types};
+use mokly_model::public_metadata::ChangesStatus;
 use mokly_model::routes;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::changes::Accepted;
+use crate::changes::{Accepted, ChangeToken};
+use crate::changes_install::MetadataInstallation;
+use crate::comparison_metadata;
+use crate::comparison_store::ComparisonsMock;
 use crate::comparison_support;
-use crate::snapshot::{Projector, SnapshotInput};
+use crate::error::Result;
+use crate::publication::{Publications, SharedPublication};
+use crate::snapshot::{Projector, Snapshot, SnapshotInput};
 
 pub(super) fn generation(count: usize, edit: usize) -> Arc<dyn RenderGeneration> {
     generation_in_scheme(count, edit, ColorScheme::Light)
@@ -188,4 +194,30 @@ pub(super) fn accepted(count: usize, edit: usize, settled: bool) -> Arc<Accepted
         .map(|entry| entry.path.clone())
         .collect();
     accepted
+}
+
+/// Publish the ready Changes of `accepted` through `shared`, with the product's installation of
+/// the metadata that `comparison_metadata::prepare` encodes, into a store that takes it once.
+pub(super) fn ready_changes(
+    shared: &SharedPublication,
+    current: &Snapshot,
+    accepted: &Arc<Accepted>,
+) -> Result<bool> {
+    let metadata = comparison_metadata::prepare(accepted, current)?;
+    let store = Unimock::new(
+        ComparisonsMock::install
+            .some_call(matching!(_, _))
+            .returns(Ok(())),
+    );
+    let ready = MetadataInstallation {
+        store: &store,
+        accepted,
+        metadata: &metadata,
+    };
+    shared.changes(
+        current,
+        ChangesStatus::Ready,
+        Some(&ready),
+        &ChangeToken::default(),
+    )
 }

@@ -132,26 +132,23 @@ fn publish_family(
         .iter()
         .map(|path| workspaces.remove(path))
         .collect::<Vec<_>>();
-    let shared =
-        next.recent_details
-            .record(path, PublicationKind::Usage)
-            .filter(|(record, _)| {
-                record.len() == members.len()
-                    && members
-                        .iter()
-                        .zip(&previous)
-                        .all(|(member, old)| Arc::ptr_eq(member, old))
-                    && record.iter().zip(&members).zip(&inputs).all(
-                        |((record, member), workspace)| {
-                            equivalent_with(
-                                member,
-                                workspace.as_ref().or(member.workspace.as_ref()),
-                                record,
-                            )
-                        },
+    let shared = next
+        .recent_details
+        .matching(
+            path,
+            PublicationKind::Usage,
+            &members,
+            previous.iter().zip(&inputs),
+            |record, member, (old, workspace)| {
+                Arc::ptr_eq(member, old)
+                    && equivalent_with(
+                        member,
+                        workspace.as_ref().or(member.workspace.as_ref()),
+                        record,
                     )
-            })
-            .map(|(record, file)| (record.clone(), file.clone()));
+            },
+        )
+        .map(|(record, file)| (record.clone(), file.clone()));
     let file = if let Some((record, file)) = shared {
         members = record;
         file

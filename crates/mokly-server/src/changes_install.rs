@@ -8,15 +8,16 @@ use crate::comparison_metadata::Metadata;
 use crate::comparison_store::Comparisons;
 use crate::error::Result;
 
-/// A short metadata installation that precedes the atomic ready-state swap.
+/// The ready value of a Changes publication: a classification and the metadata prepared for
+/// it. Its short installation precedes the atomic ready-state swap.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = ChangeInstallationMock))]
 pub trait ChangeInstallation: Send + Sync {
+    /// The classification that the next index will advertise.
+    fn accepted(&self) -> &Arc<Accepted>;
+    /// Content ids of the exact historical files prepared for installation.
+    fn detail_ids(&self) -> &BTreeMap<String, String>;
     /// Install immutable metadata or leave the public state unpublished on failure.
     fn install(&self) -> Result<()>;
-    /// Content ids of the exact historical files prepared for installation.
-    fn detail_ids(&self) -> Option<&BTreeMap<String, String>> {
-        None
-    }
 }
 
 /// Bytes prepared by the background classifier, with their retained source owner.
@@ -30,8 +31,12 @@ pub(crate) struct MetadataInstallation<'a> {
 }
 
 impl ChangeInstallation for MetadataInstallation<'_> {
-    fn detail_ids(&self) -> Option<&BTreeMap<String, String>> {
-        Some(&self.metadata.detail_ids)
+    fn accepted(&self) -> &Arc<Accepted> {
+        self.accepted
+    }
+
+    fn detail_ids(&self) -> &BTreeMap<String, String> {
+        &self.metadata.detail_ids
     }
 
     fn install(&self) -> Result<()> {

@@ -93,7 +93,6 @@ impl ChangesPass {
                         ChangesStatus::Unavailable,
                         None,
                         cancel.as_ref(),
-                        None,
                     ) {
                         Ok(true) => {
                             tracing::Span::current().record("status", "ok");
@@ -211,13 +210,12 @@ impl ChangesPass {
                 owner.publications.changes(
                     &origin,
                     ChangesStatus::Ready,
-                    Some(accepted.clone()),
-                    accepted.cancel.as_ref(),
                     Some(&MetadataInstallation {
                         store: owner.comparisons.as_ref(),
                         accepted: &accepted,
                         metadata: &metadata,
                     }),
+                    accepted.cancel.as_ref(),
                 )
             })
         })
@@ -253,7 +251,7 @@ impl ChangeProgress for Progress {
             return Ok(false);
         }
         self.publications
-            .changes(&self.origin, status, None, self.cancel.as_ref(), None)
+            .changes(&self.origin, status, None, self.cancel.as_ref())
     }
 }
 
