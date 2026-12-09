@@ -3,6 +3,8 @@
 
 use std::cmp::Ordering;
 
+use crate::fixed;
+
 use super::MessageText;
 
 #[test]
@@ -12,27 +14,27 @@ fn texts_compare_and_sort_by_their_joined_text_only() {
             "a stored text of one input part and the parts of its producer",
             MessageText::new().input("prop \"hero\" is not read by the body"),
             MessageText::new()
-                .fixed("prop ")
+                .fixed(fixed!("prop "))
                 .input("\"hero\"")
-                .fixed(" is not read by the body"),
+                .fixed(fixed!(" is not read by the body")),
             Ordering::Equal,
         ),
         (
             "an input part and a shorter fixed part with a greater text",
             MessageText::new().input("ab"),
-            MessageText::new().fixed("b"),
+            MessageText::new().fixed(fixed!("b")),
             Ordering::Less,
         ),
         (
             "a text that continues past the edge of a part",
-            MessageText::new().fixed("a").input("c"),
-            MessageText::new().fixed("ab"),
+            MessageText::new().fixed(fixed!("a")).input("c"),
+            MessageText::new().fixed(fixed!("ab")),
             Ordering::Greater,
         ),
         (
             "a text and a longer text that starts with it",
-            MessageText::new().fixed("ab"),
-            MessageText::new().fixed("a").input("bc"),
+            MessageText::new().fixed(fixed!("ab")),
+            MessageText::new().fixed(fixed!("a")).input("bc"),
             Ordering::Less,
         ),
     ];
@@ -46,9 +48,9 @@ fn texts_compare_and_sort_by_their_joined_text_only() {
 #[test]
 fn text_equals_the_str_of_its_joined_text() {
     let text = MessageText::new()
-        .fixed("prop ")
+        .fixed(fixed!("prop "))
         .input("\"hero\"")
-        .fixed(" is not read by the body");
+        .fixed(fixed!(" is not read by the body"));
     assert_eq!(text, "prop \"hero\" is not read by the body");
     assert_ne!(text, "prop \"hero\"");
     assert_eq!(text.joined(), "prop \"hero\" is not read by the body");

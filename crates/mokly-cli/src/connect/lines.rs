@@ -13,11 +13,11 @@ use std::time::Duration;
 use mokly_link::wire::CliVersion;
 use mokly_link::wire::exchange::LinkToken;
 use mokly_link::wire::status::ServeSource;
+use mokly_model::fixed;
 use runner_agents::CLAUDE_VERSION;
 use runner_core::OutputFilter;
 use runner_core::protocol::sensitive::SensitiveString;
 
-use crate::fixed;
 use crate::output::{Style, warning_line};
 use crate::redaction::{Computed, Message, Redactor, SafeText};
 

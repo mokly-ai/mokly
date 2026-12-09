@@ -4,11 +4,11 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use mokly_cli::codes::Code;
-use mokly_cli::fixed;
 use mokly_cli::grammar::Common;
 use mokly_cli::output::Style;
 use mokly_cli::redaction::Redactor;
 use mokly_graph::cache::RenderCache;
+use mokly_model::fixed;
 use mokly_server::entropy::Entropy;
 use tracing::span::EnteredSpan;
 

@@ -3,9 +3,9 @@
 use std::path::PathBuf;
 
 use mokly_catalogue::config_types::ResolvedConfig;
+use mokly_model::fixed;
 
 use crate::build::BuildError;
-use crate::fixed;
 
 /// Settings which cannot change while a process pool remains active.
 pub struct ServeSettings {

@@ -4,10 +4,10 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
-use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Message, Redactor};
 use mokly_git::command::CancellationMock;
+use mokly_model::fixed;
 use mokly_model::output::artifact::Artifact;
 use mokly_model::output::ownership::{Entry, Ownership};
 use mokly_model::output::repository::Repository;

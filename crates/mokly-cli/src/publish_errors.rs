@@ -3,12 +3,13 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use mokly_model::fixed;
+
 use crate::publication::error;
 use crate::publication::failure::Category;
 use mokly_publish::error::Error;
 
 use crate::codes::Code;
-use crate::fixed;
 use crate::output::{Mode, Style};
 use crate::redaction::{Message, Redactor, SafeText};
 

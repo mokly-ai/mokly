@@ -11,10 +11,10 @@ use std::pin::pin;
 use std::sync::Arc;
 use std::time::Duration;
 
+use mokly_model::fixed;
 use tokio::runtime::Builder;
 
 use crate::codes::Code;
-use crate::fixed;
 use crate::output::Style;
 use crate::redaction::Redactor;
 

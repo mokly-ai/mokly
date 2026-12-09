@@ -14,11 +14,11 @@ use mokly_html::diagnostic_code::Code;
 use mokly_html::error::HtmlError;
 use mokly_model::catalogue::SourceLocation;
 use mokly_model::error::ModelError;
+use mokly_model::fixed;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 
 use crate::codes;
 use crate::computed_labels::{CatalogueCode, HtmlCode, ModelCode};
-use crate::fixed;
 use crate::redaction::{LineFeeds, Message};
 
 /// One render diagnostic: its terminal category and its message.

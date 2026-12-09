@@ -16,14 +16,14 @@ use mokly_compare::error::Error;
 use mokly_graph::error::{GraphError, InternalError};
 use mokly_graph::types::{GraphFactory, RenderGeneration};
 use mokly_model::axes::EntryKind;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use thiserror::Error;
 
 use crate::cancellation::Cancellation;
 use crate::changes_output::ChangeDiagnostic;
-use crate::fixed;
 use crate::grammar::Build;
 use crate::pre_installation;
-use crate::redaction::Fixed;
 
 /// The detail of a cancelled build. Each diagnostic of a cancelled build
 /// prints it.

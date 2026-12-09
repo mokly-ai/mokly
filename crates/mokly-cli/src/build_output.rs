@@ -6,12 +6,12 @@ use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_catalogue::error::CatalogueError;
 use mokly_graph::error::GraphError;
 use mokly_model::axes::EntryKind;
+use mokly_model::fixed;
 
 use crate::build::{BUILD_CANCELLED, BuildError, BuildSummary, strict_count};
 use crate::changes_diagnostics;
 use crate::codes::Code;
 use crate::computed_labels::SubjectKind;
-use crate::fixed;
 use crate::output::{Mode, Style};
 use crate::pre_installation;
 use crate::publication::failure::{BuildFailure, Category};

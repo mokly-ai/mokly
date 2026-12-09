@@ -3,13 +3,14 @@
 use std::time::Duration;
 
 use mokly_compare::comparison_types::ComparisonCounts;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use unicode_width::UnicodeWidthStr;
 
 use crate::build::BuildSummary;
 use crate::computed_values::{ServeDuration, ServeUrl};
-use crate::fixed;
 use crate::output::{Mode, Style, warning_line};
-use crate::redaction::{Fixed, Message, Redactor, SafeText};
+use crate::redaction::{Message, Redactor, SafeText};
 use crate::version::MoklyVersion;
 use crate::{build_output, changes_output};
 

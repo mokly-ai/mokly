@@ -2,13 +2,14 @@
 
 use std::path::Path;
 
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use mokly_static::error::{Error, InternalError};
 use mokly_static::frame_probe_error::FrameProbeFailure;
 
 use crate::build::BUILD_CANCELLED;
 use crate::codes::Code;
-use crate::fixed;
-use crate::redaction::{Fixed, LineFeeds, Message};
+use crate::redaction::{LineFeeds, Message};
 
 /// Static ownership and recovery failures retain export-invalid; author metadata is build-invalid.
 pub fn code(error: &Error) -> Code {

@@ -38,6 +38,13 @@ Design calls, each made by the orchestrator of this branch on 2026-12-09:
   follow-up item of the remaining texts keeps that option.
 - The name is `MessageText`, not `Text`, because `Text` already names HTML
   node variants in `mokly-compare` and `mokly-catalogue`.
+- `Fixed` and `fixed!` move from `mokly-cli` to `mokly_model::fixed`, and a
+  fixed part of a `MessageText` is a `Fixed`. Reason: Cal chose item 582
+  option B on 2026-12-09, so only a string literal becomes a fixed part of a
+  terminal message, and item 580 option A names this move. The CLI
+  re-exports both, so its call sites stay. Rejected: a computed newtype in
+  the CLI for each library word, because a `&'static str` can hold leaked
+  runtime text, which is the case that 582 B removes.
 - A number inside a producer sentence is an input value, as Cal's two kinds
   of part say. Its bytes and its redaction stay as on `origin/main`. The
   CLI's own numbers stay computed.
@@ -49,10 +56,9 @@ Design calls, each made by the orchestrator of this branch on 2026-12-09:
   Serve `seen` set), and one text can come from two producers or from the
   render store with other parts. Rejected: equality by parts, which would
   change the order of warnings and print a warning twice.
-- `From<&'static str>` gives one fixed part, because a `&'static str` is
-  compiled into the binary. A helper that takes a message takes
-  `impl Into<MessageText>`, so a literal stays a literal, and a `String`
-  does not compile.
+- `From<Fixed>` gives one fixed part. A helper that takes a message takes
+  `impl Into<MessageText>`, so `fixed!("…")` fits, and a `String` or a
+  `&str` does not compile.
 - The CLI maps a fixed part to fixed copy and splits it at each line feed
   with `Message::line_feed`, and maps an input part with the layout that the
   whole text had on `origin/main`. So each line without a secret keeps its
@@ -75,9 +81,10 @@ Design calls, each made by the orchestrator of this branch on 2026-12-09:
   restored warning holds its message as one input part, as on `origin/main`.
   Reason: this needs no change of a stored format on `origin/main`, which
   Rule 185 gives to Cal. Whether the store keeps the parts is question 590.
-- The tracing warnings of `connect` stay one input part. Reason: `connect` is
-  not on `origin/main`, its warning layer reads tracing events, and the item
-  `plans/follow-ups/connect-accept-warning-not-in-list.md` owns it.
+- The library warnings that `connect` reads from tracing stay one input
+  part, through `Reporter::library_warning`. Reason: a tracing event carries
+  formatted text, not parts, and item 584 option C (2026-12-09) gave the
+  warnings that `connect` writes itself their fixed words.
 
 ## Open decisions
 
@@ -257,9 +264,21 @@ Depends on: none
       each layout.
 - [x] Update the `mokly-model` README.
 
+## Milestone 2b: Shared fixed type
+
+Depends on: 2, and the merge of the 544 F branch head `a44f6c7ac` (item 582
+option B).
+
+- [x] Move `Fixed` and `fixed!` from `crates/mokly-cli/src/redaction/fixed.rs`
+      to `mokly_model::fixed`, with its `compile_fail` doc test, and re-export
+      both from the CLI so that its call sites stay.
+- [x] Make the fixed part of `MessageText` a `Fixed`, replace
+      `From<&'static str>` with `From<Fixed>`, and move the CLI mapping and
+      the tests of Milestone 2.
+
 ## Milestone 3: Warnings
 
-Depends on: 2
+Depends on: 2b
 
 - [ ] Make `Warning.message` a `MessageText`, and build each warning of each
       producer from fixed words and input values.
@@ -340,8 +359,6 @@ Depends on: 9
       and update each item that links it or that this change makes wrong:
       `list-diagnostic-authored-line-feeds.md`,
       `serve-diagnostic-location-lines.md`, `css-root-route-diagnostic.md`,
-      `connect-accept-warning-not-in-list.md`,
-      `fixed-parts-accept-any-static-str.md`,
       `build-failure-detail-doc-claims-second-redaction.md`,
       `viewer-hint-has-three-copies.md`,
       `connect-bundled-serve-line-redacts-own-version.md` and

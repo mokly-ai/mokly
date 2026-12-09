@@ -1,19 +1,23 @@
 //! The text of a diagnostic or an error that a Mokly crate writes, as fixed
 //! words of Mokly's source code and input values from outside it.
 //!
-//! A reader that hides secrets, such as the redactor of the CLI, hides them
-//! only in the input values, so a short secret never changes Mokly's own
-//! words.
+//! Each fixed word is a [`Fixed`]: a string literal that only the
+//! [`fixed!`](crate::fixed!) macro builds. A reader that hides secrets, such
+//! as the redactor of the CLI, hides them only in the input values, so a
+//! short secret never changes Mokly's own words.
 
 use std::cmp::Ordering;
 use std::fmt::Display;
 
+use crate::fixed::Fixed;
+
 /// One part of a [`MessageText`].
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum MessagePart {
-    /// A `&'static str` literal or constant of Mokly's source code, such as
-    /// the words of a sentence or a crate tag.
-    Fixed(&'static str),
+    /// A string literal of Mokly's source code, which only the
+    /// [`fixed!`](crate::fixed!) macro builds, such as the words of a
+    /// sentence or a crate tag.
+    Fixed(Fixed),
     /// A value from outside Mokly's source code, such as an authored name, a
     /// path, or the text of a parser or of the system.
     Input(String),
@@ -34,7 +38,7 @@ impl MessagePart {
     /// Return the text of the part.
     pub fn text(&self) -> &str {
         match self {
-            Self::Fixed(text) => text,
+            Self::Fixed(text) => text.as_str(),
             Self::Input(text) => text,
         }
     }
@@ -47,7 +51,7 @@ impl MessageText {
     }
 
     /// Add words of Mokly's source code, as [`MessageText::push_fixed`] does.
-    pub fn fixed(mut self, text: &'static str) -> Self {
+    pub fn fixed(mut self, text: Fixed) -> Self {
         self.push_fixed(text);
         self
     }
@@ -65,10 +69,10 @@ impl MessageText {
         self
     }
 
-    /// Add a `&'static str` literal or constant of Mokly's source code. Never
-    /// pass text from outside Mokly. Its only control character can be the
-    /// line feed, which a reader may print as a line break.
-    pub fn push_fixed(&mut self, text: &'static str) {
+    /// Add a string literal of Mokly's source code, which only the
+    /// [`fixed!`](crate::fixed!) macro builds. Its only control character can
+    /// be the line feed, which a reader may print as a line break.
+    pub fn push_fixed(&mut self, text: Fixed) {
         self.parts.push(MessagePart::Fixed(text));
     }
 
@@ -120,8 +124,8 @@ impl MessageText {
 }
 
 /// A text of one fixed part.
-impl From<&'static str> for MessageText {
-    fn from(text: &'static str) -> Self {
+impl From<Fixed> for MessageText {
+    fn from(text: Fixed) -> Self {
         Self::new().fixed(text)
     }
 }

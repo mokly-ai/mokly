@@ -5,11 +5,11 @@ use mokly_compare::error::Error;
 use mokly_css::error::CssError;
 use mokly_graph::error::GraphError;
 use mokly_html::error::HtmlError;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use mokly_model::runtime_diagnostic::RuntimeCode;
 
 use crate::codes::Code;
-use crate::fixed;
-use crate::redaction::Fixed;
 
 const VALIDATION: Fixed = fixed!("base validation failed");
 

@@ -5,14 +5,15 @@ use mokly_catalogue::error::CatalogueError;
 use mokly_compare::error::Error;
 use mokly_git::error;
 use mokly_graph::error::GraphError;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 
 use crate::build::{BUILD_CANCELLED, BuildChanges};
 use crate::changes_output::ChangeDiagnostic;
 use crate::changes_policy;
 use crate::codes::Code;
-use crate::fixed;
 use crate::output::{Mode, Style};
-use crate::redaction::{Fixed, LineFeeds, Message, Redactor, SafeText};
+use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
 use crate::render_errors::{self, issue_text};
 
 const SCRIPTS_HINT: Fixed = fixed!(

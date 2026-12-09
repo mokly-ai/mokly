@@ -4,10 +4,10 @@ use mokly_catalogue::diagnostic::{Code, Issue};
 use mokly_catalogue::error::CatalogueError;
 use mokly_compare::comparison_types::ComparisonCounts;
 use mokly_compare::error::Error;
+use mokly_model::fixed;
 
 use crate::changes_diagnostics;
 use crate::changes_output::ready;
-use crate::fixed;
 use crate::output::{Mode, Style};
 use crate::redaction::{Message, Redactor};
 use crate::{build::BuildChanges, changes_output, serve_output};

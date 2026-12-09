@@ -660,7 +660,7 @@ changed.
   build, Serve, and cache warning writers share. Each terminal line is
   a `Message` of fixed, computed, and input parts. A fixed part is a
   `Fixed`: a string literal compiled into the binary, which only the
-  `fixed!` macro of `src/redaction/fixed.rs` builds, so no runtime text can
+  `fixed!` macro of `mokly-model` builds, so no runtime text can
   become fixed. A computed part is a value whose type implements
   `Computed`, such as an integer, a `SocketAddr`, or a newtype whose doc
   comment proves that its text holds no input, such as `MoklyVersion` for

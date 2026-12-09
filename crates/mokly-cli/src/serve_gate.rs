@@ -2,10 +2,10 @@
 
 use std::sync::{Arc, Condvar, Mutex};
 
-use mokly_cli::fixed;
 use mokly_cli::redaction::Message;
 use mokly_graph::render_class::RenderClass;
 use mokly_graph::write_activity::{WriteActivity, WriteLease};
+use mokly_model::fixed;
 use mokly_server::changes::ChangeCancellation;
 use mokly_server::changes_signal::ChangeSignal;
 use mokly_server::foreground::ForegroundLease;

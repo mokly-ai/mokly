@@ -2,11 +2,11 @@
 
 use mokly_catalogue::diagnostic::Issue;
 use mokly_catalogue::error::CatalogueError;
+use mokly_model::fixed;
 
 use crate::build::BuildError;
 use crate::build_output;
 use crate::computed_labels::CatalogueCode;
-use crate::fixed;
 use crate::output::Style;
 use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
 use crate::render_errors;

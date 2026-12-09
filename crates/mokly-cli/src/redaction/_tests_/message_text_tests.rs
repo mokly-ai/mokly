@@ -2,6 +2,7 @@
 //! its fixed words when a short secret is redacted, and its line feeds follow
 //! the layout of the line.
 
+use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
 
 use crate::redaction::{LineFeeds, Message, Redactor};
@@ -9,9 +10,9 @@ use crate::redaction::{LineFeeds, Message, Redactor};
 #[test]
 fn short_secret_redacts_only_the_input_of_a_library_text() {
     let text = MessageText::new()
-        .fixed("prop ")
+        .fixed(fixed!("prop "))
         .input("\"hero\"")
-        .fixed(" is not read by the body");
+        .fixed(fixed!(" is not read by the body"));
     let redactor = Redactor::default().with_secret(Some("e"));
     assert_eq!(
         redactor.redact(&Message::new().text(&text)),
@@ -22,7 +23,7 @@ fn short_secret_redacts_only_the_input_of_a_library_text() {
 #[test]
 fn library_text_line_feeds_follow_the_layout() {
     let text = MessageText::new()
-        .fixed("Build failed:\n")
+        .fixed(fixed!("Build failed:\n"))
         .input("one\ntwo");
     let cases = [
         (

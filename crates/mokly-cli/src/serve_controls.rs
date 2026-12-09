@@ -10,10 +10,10 @@ use std::time::Duration;
 use crossterm::event::{self, Event};
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use crossterm::terminal;
-use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_cli::serve_output;
+use mokly_model::fixed;
 #[cfg(target_os = "linux")]
 use mokly_platform::huge_pages;
 use tokio::sync::{mpsc, oneshot, watch};

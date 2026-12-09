@@ -1,6 +1,7 @@
 //! The text of a diagnostic or an error that another Mokly crate writes,
 //! added to a message as fixed copy and input.
 
+use mokly_model::fixed::Fixed;
 use mokly_model::message_text::{MessagePart, MessageText};
 
 use super::message::{LineFeeds, Message};
@@ -20,19 +21,23 @@ impl Message {
     /// [`Message::input_with`] adds it.
     pub fn text_with(self, text: &MessageText, feeds: LineFeeds) -> Self {
         text.parts().iter().fold(self, |message, part| match part {
-            MessagePart::Fixed(words) => message.fixed_with(words, feeds),
+            MessagePart::Fixed(words) => message.fixed_with(*words, feeds),
             MessagePart::Input(value) => message.input_with(value, feeds),
         })
     }
 
-    /// Add copy from Mokly's source code with the line feeds of the layout:
-    /// [`Message::line_feed`] in place of each of its line feeds.
-    fn fixed_with(mut self, mut words: &'static str, feeds: LineFeeds) -> Self {
-        while let Some((line, rest)) = words.split_once('\n') {
-            self = self.fixed(line).line_feed(feeds);
-            words = rest;
-        }
-        self.fixed(words)
+    /// Add fixed copy with the line feeds of the layout: each piece of the
+    /// literal between its line feeds as fixed copy, and
+    /// [`Message::line_feed`] between the pieces.
+    fn fixed_with(self, words: Fixed, feeds: LineFeeds) -> Self {
+        let mut pieces = words.split_line_feeds();
+        let message = match pieces.next() {
+            Some(first) => self.fixed(first),
+            None => self,
+        };
+        pieces.fold(message, |message, piece| {
+            message.line_feed(feeds).fixed(piece)
+        })
     }
 }
 

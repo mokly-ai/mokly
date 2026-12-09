@@ -4,7 +4,6 @@ use std::path::Path;
 use std::sync::{Arc, Weak};
 
 use mokly_cli::cancellation::Cancellation;
-use mokly_cli::fixed;
 use mokly_cli::output::Mode;
 use mokly_cli::redaction::Message;
 use mokly_cli::version::VERSION;
@@ -24,6 +23,7 @@ use mokly_git::control::{self, SystemClock};
 use mokly_graph::cache::RenderCache;
 use mokly_graph::document_store::{ReadOutcome, StoreKey, StoreStats};
 use mokly_graph::write_activity::WriteReadiness;
+use mokly_model::fixed;
 use mokly_model::public_metadata::ChangesStatus;
 use mokly_platform::flush::SystemFlush;
 use mokly_platform::locks::SystemLocks;

@@ -4,9 +4,9 @@
 //!
 //! Each label is a string literal of its own crate, so it is compiled into
 //! the binary. It is not a literal at the call site, so it cannot be fixed
-//! text, which only the [`fixed!`](crate::fixed) macro builds. Each newtype
-//! holds the enum that picks the label, or the label that the enum picked,
-//! and its doc comment proves that its text holds no input.
+//! text, which only the [`fixed!`](mokly_model::fixed!) macro builds. Each
+//! newtype holds the enum that picks the label, or the label that the enum
+//! picked, and its doc comment proves that its text holds no input.
 
 use std::fmt;
 
