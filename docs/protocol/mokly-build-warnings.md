@@ -1,6 +1,6 @@
 # Build Warnings
 
-Status: `build` and `publish` give no `detail-size` warning for a family file above the 64 MiB ceiling. The [oversized family item](../../plans/follow-ups/oversized-family-loses-size-warning.md) adds that warning. Serve gives no `detail-size` warning for a family file that an attempt reuses with no new encode. The [reused family item](../../plans/follow-ups/serve-size-warning-for-reused-families.md) adds that warning. One sorted list that reports and counts every warning of a `build` or `publish` attempt, whatever outcome ends it, waits for the [attempt warnings item](../../plans/follow-ups/input-failures-discard-warnings.md).
+Status: `build` and `publish` give no `detail-size` warning for a family file above the 64 MiB ceiling. The [oversized family item](../../plans/follow-ups/oversized-family-loses-size-warning.md) adds that warning. Serve gives no `detail-size` warning for a family file that an attempt reuses with no new encode. The [reused family item](../../plans/follow-ups/serve-size-warning-for-reused-families.md) adds that warning. One sorted list that reports and counts every warning of a `build` or `publish` attempt, whatever outcome ends it, waits for the [attempt warnings item](../../plans/follow-ups/input-failures-discard-warnings.md). `props-not-data` and `storybook-parameter-ignored` name a component entry with the `entry` subject, not the `component` subject that the record gives. The [warning subject item](../../plans/follow-ups/warning-subject-type-picked-by-hand.md) changes them.
 
 ## Scope
 
@@ -31,6 +31,9 @@ A warning has a `code`, a `message`, and exactly one of a `route` or a
   configuration file path relative to the repository root, or its basename
   when that root does not contain the file. Paths use POSIX separators. A
   subject never contains an absolute or traversing path.
+- A warning about an entry names a component entry with the `component`
+  subject, and every other entry type with the `entry` subject. A variant has
+  the entry type of its parent.
 - `message` is one line of plain text without the route or subject prefix.
   It does not repeat the subject.
 - The printed subject is `<kind> <JSON-quoted-path>`, for example
