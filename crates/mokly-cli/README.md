@@ -3,7 +3,8 @@
 `mokly-cli` provides the `mokly` binary and is the composition root of the
 Mokly Rust core. It owns argument parsing and terminal presentation, and it
 wires the other core crates into the `serve`, `build`, and `publish` commands.
-It also holds the hidden `connect` command, which links a checkout to a host.
+It also holds the hidden `connect` command, which links a checkout to a host,
+and the hidden `mcp` command, which serves the Mokly MCP tools.
 The npm shim in `@mokly/mokly` starts this binary with inherited streams. No
 other crate depends on it.
 
@@ -29,6 +30,8 @@ other crate depends on it.
   per command, and the render store in Serve.
 - Link a checkout to a host with the hidden `connect` command, supervise its
   serve process, and run the embedded agent runner over the link.
+- Serve the Mokly MCP tools of a running serve on standard input and output
+  with the hidden `mcp` command.
 
 ## What This Crate Does
 
@@ -433,9 +436,9 @@ The runner starts helper processes of the same binary with the hidden arguments
 The binary checks for these arguments before any other parsing. When the
 command starts, it opens one fixed loopback origin, which forwards each
 request to the current serve. It registers the Mokly MCP server as
-`mokly mcp`, with that origin in `MOKLY_SERVE_ORIGIN`. The binary has no `mcp`
-command yet. A `tracing` layer writes each warning and error with a message of
-the runner crates and the Mokly crates as a redacted warning line. It skips an
+`mokly mcp`, with that origin in `MOKLY_SERVE_ORIGIN`. A `tracing` layer
+writes each warning and error with a message of the runner crates and the
+Mokly crates as a redacted warning line. It skips an
 event with no message, such as the error event of
 `#[tracing::instrument(err)]`. Such an event repeats an error that its function
 returns, and the command prints that error itself. Before any thread
@@ -451,6 +454,18 @@ variable, such as `NODE_OPTIONS`. Every child process inherits the result:
 serve, the CLI probes, Git, the agent processes, and the runner helpers. So no
 child finds a program, a library, or a module in the work tree through a
 relative or empty entry of these variables.
+
+The hidden `mcp` command serves the Mokly MCP tools of the `mokly-mcp` crate on
+standard input and output. The top-level help and the CLI guides do not list
+it. `mokly mcp --help` prints its own help, and a snapshot test checks it. The
+command takes no options of its own. Like `connect`, it builds only on Unix,
+and on another platform `mokly mcp` fails with `cli-invalid` as an unknown
+command. The binary starts it before `options::validate`. It reads
+`MOKLY_SERVE_ORIGIN`, `MOKLY_BROWSER`, and `PATH`, composes the server with the
+system services, and exits 0 when standard input ends. It exits 1 with one
+error line when its runtime or its HTTP client cannot start, or when standard
+output fails. The [MCP server contract](../../docs/protocol/mokly-mcp.md) gives
+its requirements.
 
 ## Quick Start
 
@@ -794,6 +809,12 @@ changed.
   backquote, because Bash expands the value before it reads the file. It returns
   `None` when nothing is left, and `prepare_connect_environment` then removes
   the variable.
+- [`src/entry_mcp.rs`](./src/entry_mcp.rs) runs the hidden `mcp` command. It
+  builds a runtime with two worker threads, reads the three variables, composes
+  `McpTools` with `HttpServe`, `ChromiumCapture`, and `SystemProcessGroups`, and
+  serves standard input and output with `StdioServer`. After the serve, it gives
+  blocking work up to two seconds, so that a read of standard input that never
+  ends cannot hold the exit.
 - [`src/connect/lifecycle.rs`](./src/connect/lifecycle.rs) defines `Lifecycle`
   and `CommandLifecycle`. `CommandLifecycle::run` opens the stop signals before
   it builds the runtime with 2 worker threads, and it runs the command in that
@@ -953,6 +974,7 @@ changed.
 - [Static build](../../docs/protocol/mokly-export.md) and
   [upload](../../docs/protocol/mokly-upload.md).
 - [Mokly Connect](../../docs/protocol/mokly-connect.md), the
-  [connect link](../../docs/protocol/mokly-connect-link.md), and the
-  [connect agents](../../docs/protocol/mokly-connect-agents.md).
+  [connect link](../../docs/protocol/mokly-connect-link.md), the
+  [connect agents](../../docs/protocol/mokly-connect-agents.md), and the
+  [Mokly MCP server](../../docs/protocol/mokly-mcp.md).
 - [Rust core architecture](../../docs/architecture/rust-core.md).

@@ -1,0 +1,146 @@
+//! Calls that run at the same time: the order of their answers, a
+//! cancellation, a busy ID, and the end of the input.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+use std::future::pending;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+
+use serde_json::{Value, json};
+use tokio::sync::Notify;
+use tokio::time::timeout;
+use unimock::{MockFn, Unimock, matching};
+
+use crate::tools::{ToolName, ToolOutput, ToolsMock};
+
+use super::client::Client;
+
+/// Tells a test that a call future was dropped.
+#[derive(Default)]
+struct Probe {
+    stopped: AtomicBool,
+    notify: Notify,
+}
+
+/// Marks the probe when the future that holds it drops.
+struct Dropped(Arc<Probe>);
+
+impl Drop for Dropped {
+    fn drop(&mut self) {
+        self.0.stopped.store(true, Ordering::SeqCst);
+        self.0.notify.notify_one();
+    }
+}
+
+/// Tools whose call with the query "held" waits until `release` is notified,
+/// and whose call with the query "stuck" never ends and marks `probe` when
+/// it stops. Every other call answers at once with its query.
+fn tools(release: Arc<Notify>, probe: Arc<Probe>) -> Unimock {
+    Unimock::new(
+        ToolsMock::call
+            .each_call(matching!(ToolName::ListEntries, _))
+            .answers_arc(Arc::new(move |_, _, arguments: Value| {
+                let query = arguments["query"].as_str().unwrap_or_default().to_owned();
+                let release = release.clone();
+                let dropped = Dropped(probe.clone());
+                Box::pin(async move {
+                    match query.as_str() {
+                        "held" => release.notified().await,
+                        "stuck" => {
+                            let _dropped = dropped;
+                            pending::<()>().await;
+                        }
+                        _ => {}
+                    }
+                    ToolOutput::text(query)
+                })
+            })),
+    )
+}
+
+fn call(id: u32, query: &str) -> String {
+    format!(
+        r#"{{"jsonrpc":"2.0","id":{id},"method":"tools/call","params":{{"name":"list_entries","arguments":{{"query":"{query}"}}}}}}"#
+    )
+}
+
+fn listed(id: u32, query: &str) -> Value {
+    json!({"jsonrpc": "2.0", "id": id, "result": {"content": [{"type": "text", "text": query}], "isError": false}})
+}
+
+fn pong(id: u32) -> Value {
+    json!({"jsonrpc": "2.0", "id": id, "result": {}})
+}
+
+#[tokio::test]
+async fn answers_come_in_the_order_in_which_the_calls_end() {
+    let release = Arc::new(Notify::new());
+    let mut client = Client::initialized(tools(release.clone(), Arc::default())).await;
+    client.send(&call(1, "held")).await;
+    client.send(&call(2, "quick")).await;
+    assert_eq!(client.answer().await, listed(2, "quick"));
+    release.notify_one();
+    assert_eq!(client.answer().await, listed(1, "held"));
+    let (rest, _) = client.finish().await;
+    assert_eq!(rest, Vec::<Value>::new());
+}
+
+#[tokio::test]
+async fn a_cancelled_call_stops_gets_no_answer_and_frees_its_id() {
+    let probe = Arc::new(Probe::default());
+    let mut client = Client::initialized(tools(Arc::default(), probe.clone())).await;
+    client.send(&call(1, "stuck")).await;
+    client
+        .send(r#"{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":1,"reason":"user"}}"#)
+        .await;
+    assert!(
+        timeout(Duration::from_secs(10), probe.notify.notified())
+            .await
+            .is_ok(),
+        "the cancelled call still runs"
+    );
+    client
+        .send(r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#)
+        .await;
+    assert_eq!(client.answer().await, pong(1));
+    let (rest, _) = client.finish().await;
+    assert_eq!(rest, Vec::<Value>::new());
+}
+
+#[tokio::test]
+async fn the_id_of_a_running_call_is_refused_until_the_call_ends() {
+    let release = Arc::new(Notify::new());
+    let mut client = Client::initialized(tools(release.clone(), Arc::default())).await;
+    client.send(&call(7, "held")).await;
+    client.send(&call(7, "quick")).await;
+    assert_eq!(
+        client.answer().await,
+        json!({"jsonrpc": "2.0", "id": 7, "error": {"code": -32600, "message": "Request ID is already in use."}})
+    );
+    release.notify_one();
+    assert_eq!(client.answer().await, listed(7, "held"));
+    client.send(&call(7, "quick")).await;
+    assert_eq!(client.answer().await, listed(7, "quick"));
+    let (rest, _) = client.finish().await;
+    assert_eq!(rest, Vec::<Value>::new());
+}
+
+#[tokio::test]
+async fn the_end_of_the_input_stops_each_running_call_before_the_server_returns() {
+    let probe = Arc::new(Probe::default());
+    let mut client = Client::initialized(tools(Arc::default(), probe.clone())).await;
+    client.send(&call(1, "stuck")).await;
+    client
+        .send(r#"{"jsonrpc":"2.0","id":2,"method":"ping"}"#)
+        .await;
+    assert_eq!(client.answer().await, pong(2));
+    let (rest, served) = client.finish().await;
+    assert_eq!(rest, Vec::<Value>::new());
+    assert!(matches!(served, Ok(())), "{served:?}");
+    assert!(
+        probe.stopped.load(Ordering::SeqCst),
+        "the running call did not stop before the server returned"
+    );
+}

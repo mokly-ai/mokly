@@ -1,6 +1,6 @@
 # Mokly Connect Agents
 
-Status: The Mokly MCP server, the `mokly mcp` command, is not built yet. [Milestone 33 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-33-the-mokly-mcp-server) builds it.
+Status: The build errors tool of the Mokly MCP server is not built yet. [Milestone 33 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-33-the-mokly-mcp-server) builds it.
 
 [`mokly connect`](./mokly-connect.md) links a checkout to a host, so that the
 host can run agent sessions in the checkout. This page gives the requirements
@@ -68,6 +68,8 @@ registration fails, the runner starts without the server. Decision: the
 command registers the server, because it reads the entries, the pictures and
 the build errors from serve, and only the command knows the port. A host then
 names no MCP server in its turns.
+
+[Mokly MCP Server](./mokly-mcp.md) gives the rules of the server itself.
 
 ## Local Serve Origin
 

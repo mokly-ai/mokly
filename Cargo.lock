@@ -3487,6 +3487,7 @@ dependencies = [
  "mokly-graph",
  "mokly-html",
  "mokly-link",
+ "mokly-mcp",
  "mokly-model",
  "mokly-platform",
  "mokly-publish",
@@ -3676,6 +3677,24 @@ dependencies = [
  "unimock",
  "url",
  "webpki-root-certs",
+]
+
+[[package]]
+name = "mokly-mcp"
+version = "0.14.0"
+dependencies = [
+ "async-trait",
+ "mokly-model",
+ "mokly-platform",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "unimock",
+ "url",
 ]
 
 [[package]]

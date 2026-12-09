@@ -1,0 +1,244 @@
+{
+  "schemaVersion": 10,
+  "identity": { "id": "catalogue", "title": "Mokly" },
+  "deploymentId": "deployment",
+  "revision": 7,
+  "changesStatus": "ready",
+  "comparisonUrl": null,
+  "futureField": { "added": "by a later Mokly" },
+  "tree": [],
+  "screens": [
+    {
+      "kind": "screen",
+      "path": "shop/cart/empty",
+      "detailId": "d2",
+      "title": "Empty cart",
+      "tags": [],
+      "details": {
+        "description": "",
+        "relatedDocs": [],
+        "sourcePath": "specs/cart.tsx"
+      },
+      "changes": { "status": "ready", "kind": "added", "included": true },
+      "colorSchemes": ["light"],
+      "propSchema": {},
+      "props": {},
+      "controls": {},
+      "views": [
+        {
+          "viewport": "desktop",
+          "colorScheme": "light",
+          "comparison": { "status": "pending" },
+          "documentKey": "k3"
+        }
+      ],
+      "variantOf": "shop/cart",
+      "useCasePaths": ["flow/buy"]
+    },
+    {
+      "kind": "screen",
+      "path": "shop/cart",
+      "detailId": "d1",
+      "title": "Cart",
+      "tags": [],
+      "details": {
+        "description": "",
+        "relatedDocs": [],
+        "sourcePath": "specs/cart.tsx"
+      },
+      "changes": { "status": "ready", "kind": "changed", "included": true },
+      "movedFrom": "shop/basket",
+      "colorSchemes": ["light", "dark"],
+      "propSchema": {},
+      "props": {},
+      "controls": {},
+      "views": [
+        {
+          "viewport": "mobile",
+          "colorScheme": "light",
+          "comparison": { "status": "pending" },
+          "documentKey": "k1"
+        },
+        {
+          "viewport": "mobile",
+          "colorScheme": "dark",
+          "comparison": { "status": "pending" },
+          "documentKey": "k2"
+        },
+        {
+          "viewport": "desktop",
+          "colorScheme": "light",
+          "comparison": { "status": "pending" },
+          "documentKey": "k4"
+        },
+        {
+          "viewport": "desktop",
+          "colorScheme": "dark",
+          "comparison": { "status": "pending" },
+          "documentKey": "k5"
+        }
+      ],
+      "useCasePaths": ["flow/buy"]
+    }
+  ],
+  "components": [
+    {
+      "kind": "component",
+      "path": "kit/button/primary",
+      "detailId": "d4",
+      "title": "Primary",
+      "tags": [],
+      "details": {
+        "description": "",
+        "relatedDocs": [],
+        "sourcePath": "src/button.tsx"
+      },
+      "changes": { "status": "ready", "kind": "removed", "included": true },
+      "colorSchemes": ["light"],
+      "propSchema": {},
+      "props": {},
+      "controls": {},
+      "views": [
+        {
+          "viewport": "desktop",
+          "colorScheme": "light",
+          "comparison": { "status": "pending" },
+          "documentKey": "k6"
+        }
+      ],
+      "variantOf": "kit/button",
+      "slots": [],
+      "suppliedSlots": [],
+      "comparison": { "status": "pending" }
+    },
+    {
+      "kind": "component",
+      "path": "kit/button",
+      "detailId": "d3",
+      "title": "Button",
+      "tags": [],
+      "details": {
+        "description": "",
+        "relatedDocs": [],
+        "sourcePath": "src/button.tsx"
+      },
+      "changes": { "status": "pending" },
+      "colorSchemes": ["light", "dark"],
+      "propSchema": {},
+      "props": {},
+      "controls": {},
+      "views": [
+        {
+          "viewport": "desktop",
+          "colorScheme": "dark",
+          "comparison": { "status": "pending" },
+          "documentKey": "k7"
+        },
+        {
+          "viewport": "mobile",
+          "colorScheme": "light",
+          "comparison": { "status": "pending" },
+          "documentKey": "k8"
+        },
+        {
+          "viewport": "desktop",
+          "colorScheme": "light",
+          "comparison": { "status": "pending" },
+          "documentKey": "k9"
+        }
+      ],
+      "slots": [],
+      "suppliedSlots": [],
+      "comparison": { "status": "pending" }
+    }
+  ],
+  "pages": [
+    {
+      "kind": "page",
+      "path": "guide/start",
+      "detailId": "d5",
+      "title": "Start here",
+      "tags": [],
+      "details": {
+        "description": "",
+        "relatedDocs": [],
+        "sourcePath": "specs/start.page.html"
+      },
+      "changes": { "status": "ready", "kind": "unmodified", "included": false },
+      "documentKey": "k10"
+    }
+  ],
+  "documents": [
+    {
+      "kind": "document",
+      "path": "guide/notes",
+      "detailId": "d6",
+      "title": "Notes",
+      "tags": [],
+      "details": {
+        "description": "",
+        "relatedDocs": [],
+        "sourcePath": "specs/notes.md"
+      },
+      "changes": { "status": "pending" },
+      "colorSchemes": ["dark", "light"],
+      "documentKeys": [
+        { "colorScheme": "dark", "documentKey": "k11" },
+        { "colorScheme": "light", "documentKey": "k12" }
+      ]
+    },
+    {
+      "kind": "document",
+      "path": "guide/plain",
+      "detailId": "d7",
+      "title": "Plain",
+      "tags": [],
+      "details": {
+        "description": "",
+        "relatedDocs": [],
+        "sourcePath": "specs/plain.md"
+      },
+      "changes": { "status": "pending" },
+      "colorSchemes": ["light"],
+      "documentKeys": [{ "colorScheme": "light", "documentKey": "k13" }]
+    }
+  ],
+  "useCases": [
+    {
+      "kind": "use-case",
+      "path": "flow/buy",
+      "detailId": "d8",
+      "title": "Buy",
+      "tags": [],
+      "details": {
+        "description": "",
+        "relatedDocs": [],
+        "sourcePath": "specs/buy.use-case.yaml"
+      },
+      "changes": { "status": "pending" },
+      "steps": [
+        { "screenPath": "shop/cart" },
+        { "screenPath": "shop/cart/empty" }
+      ]
+    }
+  ],
+  "removedEntries": [
+    {
+      "entry": {
+        "kind": "page",
+        "path": "shop/old",
+        "detailId": "d9",
+        "title": "Old",
+        "tags": [],
+        "details": {
+          "description": "",
+          "relatedDocs": [],
+          "sourcePath": "specs/old.page.html"
+        },
+        "changes": { "status": "ready", "kind": "removed", "included": true },
+        "documentKey": "k14"
+      },
+      "folderTitles": []
+    }
+  ]
+}

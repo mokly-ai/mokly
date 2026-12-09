@@ -20,6 +20,7 @@ mokly-git = { path = "crates/mokly-git" }
 mokly-compare = { path = "crates/mokly-compare" }
 mokly-publish = { path = "crates/mokly-publish" }
 mokly-link = { path = "crates/mokly-link" }
+mokly-mcp = { path = "crates/mokly-mcp" }
 mokly-source-interface = { path = "crates/mokly-source-interface" }
 mokly-catalogue = { path = "crates/mokly-catalogue" }
 mokly-html = { path = "crates/mokly-html" }
