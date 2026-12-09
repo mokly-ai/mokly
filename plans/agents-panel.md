@@ -2540,8 +2540,9 @@ Cal can reverse each one.
 - On a spent pool, the bar's + still opens the New branch dialog. The dialog
   keeps its top row, and the spent notice stands in place of its field and its
   foot, because the clip, the model menu and **Create** act only on a message.
-  Reason: `agent-usage.md` puts the notice in the dialog, and a hidden + would
-  not say why no branch starts. `viewer-chrome-agent.md` states it.
+  Reason: `agent-usage-notices.md` puts the notice in the dialog, and a
+  hidden + would not say why no branch starts. `viewer-chrome-agent.md` states
+  it.
 - A draft tab on a spent pool keeps its body, "Claude works on {branch}, in
   the same sandbox as the other sessions of this branch.", over the notice.
   Reason: the body says where the session runs, and the notice says when.
@@ -4196,6 +4197,9 @@ My calls of 2026-12-09 from the build of the routes and the worker, under rule 1
 - The lost sandbox and the log lines move to the new page
   `agent-sessions-sandbox-ends.md`, because the merge of Milestone 48 took
   `agent-sessions-sandbox.md` past the cap of 250 lines.
+- The notices that readers see of the pools move from `agent-usage.md` to the
+  new page `agent-usage-notices.md`, because the merge of Milestone 49 took
+  `agent-usage.md` past the cap of 250 lines.
 
 **Replaced design calls**
 
@@ -4703,7 +4707,7 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48
       `docs/mockups/styles/product/viewer-host-tab.css`.
 - [ ] Show the line of a turn that skipped a refused login, from the
       drawings and the design calls of Milestone 38 (decision 403 C).
-- [ ] Settle as design calls, and state in `agent-usage.md` and
+- [ ] Settle as design calls, and state in `agent-usage-notices.md` and
       `viewer-chrome-agent.md`, what the pages leave open about the lines
       and notices over the composer: that only the starter reads the credit
       line, whether the credit line stays under a finished turn, and whether
@@ -5324,8 +5328,8 @@ The check logs, the report of the drawings and the screenshots are in
 Depends on: 38
 
 The protocol pages hold the words of the panel and the panes, as
-`agent-usage.md` holds the credit lines. The drawings of Milestone 38 add
-words that no page states yet.
+`agent-usage-notices.md` holds the credit lines. The drawings of Milestone 38
+add words that no page states yet.
 
 - [x] State in `settings-dialog.md`, "Agents Panes", that a refused row says
       "Stopped working" with Replace, and that Replace opens the Connect
@@ -5404,7 +5408,7 @@ Depends on: none
 
 Decisions 500 E and 501 E give Team a spent notice of its own, and let each
 reader who can start see a spent notice before a send. No drawing shows
-either yet. `agent-usage.md` ("Where Readers See It") gives the copy.
+either yet. `agent-usage-notices.md` ("The Spent Notice") gives the copy.
 
 - [x] Draw the Team spent notice in the Agent tab for an owner, with
       **Open billing**, and for a member who is not an owner, with "Ask an

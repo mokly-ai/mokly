@@ -1,13 +1,14 @@
 # Agent Usage
 
-Status: No turn runs on Mokly credits yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) stops a turn at a spent pool and puts the minutes refusal before the no-login refusal, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's credit and spent notices.
+Status: No turn runs on Mokly credits yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) stops a turn at a spent pool and puts the minutes refusal before the no-login refusal.
 
 Mokly pays for the sandbox time of agent branches and for the model use of
 turns on Mokly credits. A monthly pool on each plan bounds that work. This
 page owns the pools, the meter, the overage and its limit.
 [Billing](./billing.md#agent-pools) owns the amount of each pool and the
-overage price, and [Agent logins](./agent-logins.md#login-order) owns which
-login pays for a turn.
+overage price, [Agent logins](./agent-logins.md#login-order) owns which login
+pays for a turn, and [Agent usage: notices](./agent-usage-notices.md) owns
+what readers see of the pools.
 
 ## Terms
 
@@ -148,7 +149,8 @@ login pays for a turn.
   fact can lag a charge that runs at the same time. The refusal stays the
   guard.
 - Decision: a reason of its own, as the limit of two has, and a spent fact on
-  the project read, so that each starter sees the notice before a send.
+  the project read, so that each starter sees the
+  [spent notice](./agent-usage-notices.md#the-spent-notice) before a send.
   `plan-required` with a new feature, a 429 with `Retry-After`, a branch that
   starts with no sandbox, a project read of every pool fact, and one code for
   every pool refusal were not chosen.
@@ -213,49 +215,3 @@ login pays for a turn.
   no pool and no Mokly credits. Mokly pays for it with a title key of its own.
 - Each month, an operator compares the usage records with the providers'
   reports, because a partial record can count less than the provider bills.
-
-## Where Readers See It
-
-- Owners and admins see the pool and the overage in the Billing pane, as
-  [Billing](./billing.md#copy) gives their copy. Mokly sends no usage email.
-- While a turn runs on Mokly credits, one line over the panel's composer says
-  what is left of the period: "On Mokly credits · {amount} left until
-  {date}". Low credits read "Mokly credits are low · {amount} left until
-  {date}", and overage reads "On overage · {spent} of your {limit} limit".
-  Both take the warning ink.
-- On Team, each line that names the period of the pool, Billing's Overage
-  fact included, names it by the day on which the billing period renews, as
-  {date} does above, and never by a calendar month. Reason: a Team pool
-  follows its billing period, which can span two calendar months.
-- The line turns low when a tenth or less of the pool's Mokly credits is
-  left. Decision: a tenth of the pool, rather than a fixed 5 US dollars or the
-  cost of three typical turns, so that the warning grows with the pool, which
-  grows with each Editor seat.
-- On Free, the line names the member's own trial credit:
-  "On your trial credit · {amount} left".
-- A turn on a personal or a workspace login draws no credit line.
-- When a Free workspace's minutes are spent, a notice takes the composer's
-  place until the pool resets: "Sessions resume on {date}" and "This workspace
-  used its {minutes} session minutes for {month}.". An owner gets
-  **Upgrade to Team**. A starter who is not an owner reads "Ask an owner to
-  upgrade to Team." in its place.
-- When a Team workspace gets no new sandbox time, its notice takes the
-  composer's place until sandbox time comes back: "Sessions resume on
-  {date}", with the day on which the billing period renews, and "This
-  workspace used its {minutes} session minutes.". An owner gets
-  **Open billing**, which opens Billing at the agent pool, where the owner can
-  raise the overage limit. A starter who is not an owner reads "Ask an owner
-  to raise the overage limit." in its place.
-- Decision: Team gets a spent notice of its own, rather than the no-login
-  notice with **Connect Claude**, because a login brings back no sandbox
-  time, and only an owner can raise the limit.
-- A reader who can start sees the spent notice before a send, from the spent
-  fact of the project read: in the Agent tab, in a draft tab of the tab row's
-  +, and in the New branch dialog. A refused start or message shows the same
-  notice from the refusal's data.
-- The spent notice comes before the no-login notice of
-  [Agent logins](./agent-logins.md#login-order), as the minutes refusal comes
-  first.
-- When a Team workspace's Mokly credits and overage limit are both spent, a
-  turn that no login of the member's own or of the workspace's can run gets
-  the notice of [Agent logins](./agent-logins.md#login-order).

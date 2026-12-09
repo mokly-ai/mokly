@@ -11,7 +11,7 @@ import { fact, pane, team } from "./billing-render";
  * The agent pool of the Billing pane, as `billing.md` gives its copy: the
  * pool's facts under the plan, the overage, and the limit that an owner sets
  * and an admin reads. A Team line names the period by the day the billing
- * period renews, as `agent-usage.md` asks.
+ * period renews, as `agent-usage-notices.md` asks.
  *
  * The time zone is west of UTC, so a day drawn from a UTC midnight in the
  * reader's own zone would name the day before.
