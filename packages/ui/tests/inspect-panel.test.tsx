@@ -7,7 +7,6 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import {
   InspectHead,
-  InspectRationale,
   InspectVariants,
 } from "../src/inspect-panel/inspect-head.js";
 import {
@@ -39,18 +38,13 @@ test("the head names the entry, its kind and its status, then its description an
   );
 });
 
-test("a section names itself with its count, and the rationale names the entry's kind", () => {
+test("a section names itself with its count", () => {
   render(
     <InspectPanel>
-      <InspectRationale noun="screen" text="It anchors the catalogue." />
       <InspectSection count={4} label="Frames">
         <p>Filter</p>
       </InspectSection>
     </InspectPanel>,
-  );
-  assert.equal(
-    screen.getByRole("region", { name: "Why this screen" }).textContent,
-    "Why this screenIt anchors the catalogue.",
   );
   assert.equal(screen.getByRole("heading", { name: "Frames 4" }).tagName, "H3");
 });

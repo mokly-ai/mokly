@@ -13,7 +13,6 @@ import { CanvasIcon } from "../icons/canvas-icons.js";
 
 export {
   InspectHead,
-  InspectRationale,
   InspectVariants,
   type InspectVariant,
 } from "./inspect-head.js";

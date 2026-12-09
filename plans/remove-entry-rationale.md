@@ -92,9 +92,9 @@ Tags: ui
 
 Depends on: 1
 
-- [ ] Remove `InspectRationale`, its style, and its tests from
+- [x] Remove `InspectRationale`, its style, and its tests from
       `@mokly/ui`, and update the `packages/ui` README.
-- [ ] Stop the viewer's Browse head from rendering the rationale.
+- [x] Stop the viewer's Browse head from rendering the rationale.
 
 ## Milestone 4: Authoring, model, and Changes
 

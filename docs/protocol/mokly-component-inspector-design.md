@@ -1,6 +1,6 @@
 # Component Inspector Design
 
-Status: A new selection can miss its scroll of the details to Selection: on a phone while the panel sheet is closed, which [the follow-up item for a hidden scroller](../../plans/follow-ups/hidden-scroller-loses-reveal.md) fixes, and after a restored selection, which [the follow-up item for a skipped reveal](../../plans/follow-ups/inspect-reveal-skipped-after-restore.md) fixes. The Browse tab still shows a section named for the entry's kind with the value of the [removed field](./mokly-authoring.md#removed-fields), until [Milestone 3 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-3-browse-tab) removes it.
+Status: A new selection can miss its scroll of the details to Selection: on a phone while the panel sheet is closed, which [the follow-up item for a hidden scroller](../../plans/follow-ups/hidden-scroller-loses-reveal.md) fixes, and after a restored selection, which [the follow-up item for a skipped reveal](../../plans/follow-ups/inspect-reveal-skipped-after-restore.md) fixes.
 
 ## Right Panel
 

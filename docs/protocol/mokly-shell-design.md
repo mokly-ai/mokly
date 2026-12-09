@@ -1,7 +1,5 @@
 # Mokly Shell Design Contract
 
-Status: The Browse tab still shows a section named for the entry's kind with the value of the [removed field](./mokly-authoring.md#removed-fields). [Milestone 3 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-3-browse-tab) removes the section.
-
 ## Scope
 
 This document records the design of the package-owned Browse shell and its

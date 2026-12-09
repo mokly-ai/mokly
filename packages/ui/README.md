@@ -221,11 +221,10 @@ sections and fields keep their state. `InspectPanel` holds the sections of the B
 or of Inspect in their order. `InspectSection` draws one section with its head and an optional
 count, and `InspectFold` a folded section, a native disclosure, with its
 count. `InspectHead` draws an entry's title, its `Component` tag, its status,
-and its description above the rows that the host gives, `InspectRationale`
-the rationale, and `InspectVariants` the list of an entry's variants, whose
-rows are links, or buttons where the host handles the choice. `MetadataPath`
-draws a path in a code chip whose folder segments are breadcrumbs: a link to
-a folder's own page, or a button that reveals the folder. `FramesFilter` draws
+and its description above the rows that the host gives, and `InspectVariants`
+the list of an entry's variants, whose rows are links, or buttons where the
+host handles the choice. `MetadataPath` draws a path in a code chip whose
+folder segments are breadcrumbs: a link to a folder's own page, or a button that reveals the folder. `FramesFilter` draws
 the Frames filter: the Mobile, Desktop, Light, and Dark toggles, or with
 `single` the radio pairs of one viewport and one scheme, the note of a
 disabled toggle, such as `Light only`, and the change mark of a toggle that
@@ -751,8 +750,8 @@ override the desktop layout rules.
   — `InspectPanel`, `InspectSection`, and `InspectFold`: the sections of the
   Browse tab and Inspect, and the folded sections with their counts
 - [`src/inspect-panel/inspect-head.tsx`](./src/inspect-panel/inspect-head.tsx)
-  — `InspectHead`, `InspectRationale`, and `InspectVariants`: the head with
-  the title, the tag, and the status, the rationale, and the variants
+  — `InspectHead` and `InspectVariants`: the head with the title, the tag,
+  the status, and the description, and the variants
 - [`src/frames-filter/frames-filter.tsx`](./src/frames-filter/frames-filter.tsx)
   — `FramesFilter`: the toggles or the radio pairs of the frames, their
   change marks, and the Highlight components switch

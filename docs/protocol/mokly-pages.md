@@ -1,6 +1,6 @@
 # Pages In The Catalogue
 
-Status: A page still accepts the [removed field](./mokly-authoring.md#removed-fields) without a warning, which [Milestone 4 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-4-authoring-model-and-changes) ignores with the `removed-field` warning. The inspector still shows its value, until [Milestone 3 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-3-browse-tab) removes it.
+Status: A page still accepts the [removed field](./mokly-authoring.md#removed-fields) without a warning, which [Milestone 4 of the entry rationale removal plan](../../plans/remove-entry-rationale.md#milestone-4-authoring-model-and-changes) ignores with the `removed-field` warning.
 
 ## Purpose And Boundary
 

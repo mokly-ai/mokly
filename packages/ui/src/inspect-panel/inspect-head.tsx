@@ -1,8 +1,8 @@
 /**
- * The entry's head and the section of the entry's rationale. The head
- * names the entry: its title, the `Component` kind tag of a component, and
- * its change status, then its description and its Details rows, which the
- * host draws with `@mokly/ui/metadata-row`.
+ * The entry's head and its Variants section. The head names the entry: its
+ * title, the `Component` kind tag of a component, and its change status,
+ * then its description and its Details rows, which the host draws with
+ * `@mokly/ui/metadata-row`.
  */
 
 import type { ReactNode, Ref } from "react";
@@ -46,31 +46,6 @@ export function InspectHead({
         <p className="mbk-inspect-description mbk-reset">{description}</p>
       ) : null}
       <div className="mbk-inspect-rows mbk-reset">{children}</div>
-    </section>
-  );
-}
-
-/**
- * Why the entry exists, in a quiet section named for the entry's kind, such
- * as `Why this screen`.
- */
-export function InspectRationale({
-  noun,
-  text,
-}: {
-  /** The entry's kind in lower case, such as `screen`. */
-  noun: string;
-  text: string;
-}) {
-  const label = `Why this ${noun}`;
-  return (
-    <section
-      aria-label={label}
-      className="mbk-inspect-section mbk-reset"
-      data-inspect-section="rationale"
-    >
-      <h3 className="mbk-inspect-section-head mbk-reset">{label}</h3>
-      <p className="mbk-inspect-rationale mbk-reset">{text}</p>
     </section>
   );
 }

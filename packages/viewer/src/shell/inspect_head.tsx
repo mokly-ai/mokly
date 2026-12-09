@@ -4,14 +4,13 @@
  * of the shell design: Path, whose folder segments are breadcrumbs, Source,
  * Story and Storybook of a stories entry, the address that a screen
  * declares, Moved from, Schemes, Changed views, Location, Variant of, Tags,
- * Related docs and Used by. The rationale follows in its own section. This
- * container reads the catalogue, and `@mokly/ui/inspect-panel` and
- * `@mokly/ui/metadata-row` draw the parts.
+ * Related docs and Used by. This container reads the catalogue, and
+ * `@mokly/ui/inspect-panel` and `@mokly/ui/metadata-row` draw the parts.
  */
 
 import type { ReactNode } from "react";
 
-import { InspectHead, InspectRationale } from "@mokly/ui/inspect-panel";
+import { InspectHead } from "@mokly/ui/inspect-panel";
 import {
   MetadataCode,
   MetadataPath,
@@ -131,9 +130,9 @@ function DetailRows({
 }
 
 /**
- * The Browse tab's head of the routed entry, with its rationale after it.
- * `aside` holds what the head adds at its end, such as an embedded root's
- * Dark preview control of a document.
+ * The Browse tab's head of the routed entry. `aside` holds what the head
+ * adds at its end, such as an embedded root's Dark preview control of a
+ * document.
  */
 export function EntryInspectHead({
   aside,
@@ -151,33 +150,22 @@ export function EntryInspectHead({
 }) {
   const store = useShellStore();
   const head = targetHead(catalogue, { kind: "entry", entry });
-  const rationale = entry.details.rationale;
   return (
-    <>
-      <InspectHead
-        component={entry.kind === "component"}
-        description={entry.details.description}
-        status={status}
-        title={head.title}
-      >
-        <MetadataRow label="Path" mark="data-inspect-path">
-          <MetadataPath
-            segments={pathSegments(entry.path, head.crumbs, store)}
-          />
-        </MetadataRow>
-        <DetailRows
-          catalogue={catalogue}
-          changedViews={changedViews}
-          entry={entry}
-        />
-        {aside}
-      </InspectHead>
-      {rationale ? (
-        <InspectRationale
-          noun={entry.kind === "use-case" ? "flow" : entry.kind}
-          text={rationale}
-        />
-      ) : null}
-    </>
+    <InspectHead
+      component={entry.kind === "component"}
+      description={entry.details.description}
+      status={status}
+      title={head.title}
+    >
+      <MetadataRow label="Path" mark="data-inspect-path">
+        <MetadataPath segments={pathSegments(entry.path, head.crumbs, store)} />
+      </MetadataRow>
+      <DetailRows
+        catalogue={catalogue}
+        changedViews={changedViews}
+        entry={entry}
+      />
+      {aside}
+    </InspectHead>
   );
 }
