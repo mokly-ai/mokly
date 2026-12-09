@@ -186,6 +186,7 @@ fn bundle(pool: &Pool) -> results::Bundle {
             plan: None,
             params: params(),
             capture: None,
+            end_service: false,
         }))
         .unwrap()
     else {

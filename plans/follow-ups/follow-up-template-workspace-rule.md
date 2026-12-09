@@ -84,6 +84,11 @@
     E change the **Options** placeholder of the template, and B here changes
     the body and **Reason** placeholders. One pull request to the skills
     repository can carry both. Neither item waits for the other.
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
+    the same template. Its option B changes the **Location** slot, and B
+    here changes the body and **Reason** placeholders. One pull request to
+    the skills repository can carry both changes. Neither item waits for the
+    other.
 - **Recommendation:** B. One phrase makes the template match the rule.
 - **Action:** ask the user, because B changes the shared skills of every
   repository that uses them.

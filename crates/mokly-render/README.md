@@ -409,15 +409,20 @@ view after the edit and counts real process starts and hello calls.
   physical input reader, sidecar pool, workers, and render cache. Its
   `bundle_capture` field holds the `BundleCapture` of each core `bundle`
   request: `Full` by default, and `ServeEdit` when Serve prepares its head
-  after the first published state. `Runtime::with_serve_edit_plans` gives
-  the head runtime of Serve its plan record owner and the shared weak
+  after the first published state. Its `end_service` field marks each core
+  `bundle` request, which then asks the sidecar to end its idle esbuild
+  service, as the
+  [idle service end rules](../../docs/protocol/mokly-sidecar-kept-context.md#idle-service-end)
+  say. Build and publish set it, and Serve leaves it off.
+  `Runtime::with_serve_edit_plans` gives the head runtime of Serve its plan record owner and the shared weak
   reference to its latest render input keys. A base runtime never gets
   either. `Runtime::with_stylesheet_watching` turns on physical stylesheet watch
   mapping for a runtime without a `BaseSide`. Serve calls it for its working
   side. `Runtime::with_document_store` gives Serve its render store.
 - [`src/runtime_base.rs`](./src/runtime_base.rs) defines `Runtime::for_base`,
   which builds the runtime of one base preparation. It shares the services
-  and the style memo of the head runtime. It starts its own stores and keeps
+  and the style memo of the head runtime, and it keeps the `end_service` mark
+  of the head runtime. It starts its own stores and keeps
   watch mapping off. Its `from_serve_head` field records
   whether a Serve head made it. The `head_styles` field marks the
   origin. It is `None` in an original head. In a base, it holds a weak
@@ -581,7 +586,8 @@ view after the edit and counts real process starts and hello calls.
   stylesheet inputs and the class map digests of each folder.
   `react_entries` lists the modules that export a screen or a component.
 - [`src/bundle_attempt.rs`](./src/bundle_attempt.rs) sends each core `bundle`
-  request with the `capture` mode of the runtime and its optional
+  request with the `capture` mode and the `end_service` mark of the runtime
+  and its optional
   `PostcssPreparation` in its `catalogue.bundle` span, gives each result's
   lifetime epoch to a `BundleEpoch`, and sends the served-generation notice
   after a core reuse, only in the `Full` mode.

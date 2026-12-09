@@ -25,8 +25,16 @@
     `crates/mokly-graph/src/types.rs`. Its default runs
     `comparison_stream::sequential` (`types.rs:216`), and `ThreadWorkers`
     runs `comparison_stream::parallel` (`crates/mokly-graph/src/workers.rs:209`).
-    Workers run a `ComparisonTask` for a window of indices, and a
-    `ComparisonConsumer` on the calling thread consumes each index in order.
+    Workers run a `ComparisonTask` (`crates/mokly-graph/src/workers.rs:26`)
+    for a window of indices, and a `ComparisonConsumer`
+    (`crates/mokly-graph/src/comparison_stream.rs:12`) on the calling thread
+    consumes each index in order. On 2026-12-09 three consumers run an ordered
+    stream: `Writes` of the assembly stream
+    (`crates/mokly-static/src/assembly_views.rs:102`), `Writes` of the entry
+    detail stream (`crates/mokly-static/src/detail_files.rs:142`), and
+    `ViewStream` of the comparison
+    (`crates/mokly-compare/src/comparison_pipeline.rs:139`), whose task is
+    `Slots` (`crates/mokly-compare/src/comparison_slots.rs:95`).
   - Result store: the map or slots where a task keeps each finished result
     until the consumer takes it.
   - View pass: the per-view pass of `mokly build` and `mokly publish` with
@@ -91,7 +99,7 @@
     `crates/mokly-graph/src/_tests_/stream_workers_tests.rs`. Move static
     assembly and the entry detail stream onto it, and move or replace
     `two_workers_read_two_views_at_the_same_time`
-    (`crates/mokly-static/src/_tests_/assembly_view_usage_tests.rs:213`),
+    (`crates/mokly-static/src/_tests_/assembly_view_usage_tests.rs:247`),
     which proves the overlap of the assembly store today. The entry detail
     closure returns the encoded family with its id, and `Writes` keeps
     recording each id on the calling thread, as it does today. Cost: a new public API, with
@@ -135,8 +143,9 @@
     the warning of the first. Neither item waits for the other.
   - [scheduler-defaults-hide-missing-forwards.md](./scheduler-defaults-hide-missing-forwards.md):
     the same code. Its **Location** `crates/mokly-graph/src/types.rs:184-215`
-    holds the serial scheduler defaults, with `schedule_comparison_stream`,
-    which B here builds on. Neither item waits for the other.
+    names the serial scheduler defaults, with `schedule_comparison_stream`,
+    which B here builds on. On 2026-12-09 the defaults are at lines 186-217.
+    Neither item waits for the other.
   - [failed-stage-spans-report-ok.md](./failed-stage-spans-report-ok.md): a
     weak link, the same code. It changes the `detail.build` span, which is
     at `crates/mokly-static/src/detail_files.rs:106`, inside the entry detail
@@ -145,16 +154,20 @@
     a weak link, the same code. Its interrupt rule covers the cancel check of
     `Reads::run` at `crates/mokly-static/src/assembly_views.rs:80-90`, which
     B here moves. Neither item waits for the other.
-  - [test-only-detail-expansion.md](./test-only-detail-expansion.md): a weak
-    link, the same file. It names
-    `crates/mokly-static/src/_tests_/assembly_view_usage_tests.rs:175`, the
-    file of the overlap test that B here moves or replaces. Neither item
-    waits for the other.
   - [pass-holds-head-usage-until-closing.md](./pass-holds-head-usage-until-closing.md)
     and [detail-view-match-copies.md](./detail-view-match-copies.md): weak
     links, the same file. They change other functions of
     `crates/mokly-static/src/assembly_views.rs`, whose `Reads` store B here
     moves. Neither side waits for the other.
+  - [conductive-cloud-build-time-check.md](./conductive-cloud-build-time-check.md):
+    a weak link, the same code. Its line 31 measures the renders of
+    `crates/mokly-static/src/assembly_views.rs`, whose `Reads` store B here
+    moves. Neither item waits for the other.
+  - [indexed-overlap-test-hangs-serially.md](./indexed-overlap-test-hangs-serially.md)
+    and [threaded-test-waits-without-exit.md](./threaded-test-waits-without-exit.md):
+    weak links, the same kind of test. B here adds an overlap test of
+    worker threads, which can hang as those items describe. Neither item
+    waits for the other.
 - **Recommendation:** B. The hand-off then lives and is tested once.
 - **Action:** fix after merge, apply B, because it adds a shared API outside
   the branch that found it.

@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-26, from round 2 of the review of the branch `calummoore/builds-keep-the-template-s-compiler-and-csnm`: its list of problems outside the scope, and the wider fix of its finding 7, which the finding check found in five more items.
 - **Location:** `plans/follow-ups/template-release-proves-no-comparison.md`, its **Background** line on rotations and its **Wider fix**; line 3 of `plans/follow-ups/browser-integrity-check-unmanaged.md`, `plans/follow-ups/desktop-release-misses-site-route-changes.md`, `plans/follow-ups/rollout-skips-secret-shape-checks.md`, `plans/follow-ups/marked-hidden-basename-reuse.md`, and `plans/follow-ups/variant-set-compare-capture-deadline.md`; `scripts/follow-ups.sh` and `references/follow-up-items.md` of the `plans` skill in the shared skills repository.
-- **Reason:** The text predates the branch that found it, and the script lives in another repository.
+- **Reason:** The text predates the branch that found it and no branch waits for it, and B changes a script that lives in another repository, so the user decides.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -35,5 +35,6 @@
   - [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md): a weak link, the same script. Its option B adds a report to `follow-ups.sh`, and B here changes its score. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): the same class, and that item adds reverse links to the **Related** slot here.
   - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md): the same class, a grade that its scale does not support. Its options B, C and D let the item check test each first-line grade against the scales, and its option D adds marks to `follow-ups.sh`, whose score B here changes. Neither item waits for the other.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a weak link, the same script. Its options I and J change `scripts/follow-ups.sh`, which option B here changes too. One pull request to the skills repository can carry both. Neither item waits for the other.
 - **Recommendation:** B. Six items broke the likelihood rule, so the written rule alone does not hold.
-- **Action:** ask the user, because B changes a tool of the shared skills repository. A can go ahead in a separate branch.
+- **Action:** decide after merge, because B changes a tool of the shared skills repository. A can go ahead in a separate branch.

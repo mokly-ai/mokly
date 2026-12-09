@@ -24,7 +24,7 @@
 - **Wider fix:** None. One fix of the names closes the class, and `AGENTS.md` already states the name.
 - **Previous examples:** The three items of the **Location** line.
 - **Related:**
-  - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md): the same fix. Its option B adds `doc-splits-have-no-removal-audit.md:29` to the list here. The catalogue JSON branch corrected the other name that the review found, in `follow-up-list-hides-item-choices.md:6`, on 2026-12-02 in `8110387d7`. Option B also fixes the `AGENTS.md` lines of `follow-up-list-approval-state.md:31`, whose repository name this item fixes. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md): the same fix. Its option B adds `doc-splits-have-no-removal-audit.md:29` to the list here. The catalogue JSON branch corrected the other name that the review found, in `follow-up-list-hides-item-choices.md:6`, on 2026-12-02 in `8110387d7`. Option B also fixes the `AGENTS.md` lines of `follow-up-list-approval-state.md:30`, whose repository name this item fixes. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): a weak link, because that item also edits `follow-up-list-approval-state.md`.
 - **Recommendation:** B. The documents of both repositories then agree.
 - **Action:** fix after merge, apply B, because the items belong to other branches, and the skills repository is outside this repository.

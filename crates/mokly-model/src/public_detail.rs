@@ -1,4 +1,4 @@
-//! Decoded entry details and the live descriptor v3 contract.
+//! In-memory entry details, their public parts, and the live descriptor v3 contract.
 
 use std::collections::BTreeMap;
 
@@ -16,7 +16,7 @@ use crate::usage::CatalogueUsage;
 use crate::wire_props::ComponentWireProps;
 
 /// Entry identity repeated by its detail.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct DetailEntry {
     /// Complete entry path.
@@ -54,7 +54,7 @@ pub struct DocumentKey {
 }
 
 /// One view's usage and public comparison evidence.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct DetailView {
     /// Viewport axis.
@@ -144,7 +144,7 @@ pub struct InputChange {
 }
 
 /// Comparison and component workspace lists.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Workspace {
     /// Whether this entry has an eligible comparison.
@@ -173,8 +173,9 @@ pub struct RelatedComponent {
     pub title: String,
 }
 
-/// One decoded entry detail, current or historical.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
+/// The in-memory detail of one entry, current or historical, that the producers build and the
+/// encoder writes.
+#[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct EntryDetail {
     /// Must equal 5. Readers gate it first.

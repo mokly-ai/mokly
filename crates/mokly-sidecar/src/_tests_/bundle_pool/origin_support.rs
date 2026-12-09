@@ -251,6 +251,7 @@ pub(super) fn exercise(finish: Finish, kind: Seed) -> Observation {
             capture,
             preparation: None,
             plan: None,
+            end_service: false,
         }))
     });
     started.recv().unwrap();

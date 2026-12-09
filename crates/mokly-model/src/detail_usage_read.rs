@@ -4,9 +4,7 @@ use std::collections::HashMap;
 
 use crate::detail_records::{RecordTable, TableInstance};
 use crate::public_detail_file::DetailFileUsage;
-use crate::usage::{
-    ComponentInputOwner, ComponentInstanceRecord, ComponentRangeRecord, ComponentSlotRecord,
-};
+use crate::usage::{ComponentInputOwner, ComponentRangeRecord, ComponentSlotRecord};
 
 /// The usage of one view. A ready usage holds references into the record table, never a copy.
 #[derive(Clone, Debug, PartialEq)]
@@ -33,23 +31,6 @@ pub struct ViewInstance<'a> {
     pub record: &'a TableInstance,
     /// Zero-based place among the instances of its owner and slot scope in the view's list.
     pub order: u64,
-}
-
-impl ViewInstance<'_> {
-    /// Copy the record and its order into one owned in-memory record, without `source`.
-    pub fn to_record(&self) -> ComponentInstanceRecord {
-        ComponentInstanceRecord {
-            key: self.record.key.clone(),
-            id: self.record.id.clone(),
-            component_id: self.record.component_id.clone(),
-            owner: self.record.owner.clone(),
-            slot_key: self.record.slot_key.clone(),
-            order: self.order,
-            props: self.record.props.clone(),
-            props_key: self.record.props_key.clone(),
-            source: None,
-        }
-    }
 }
 
 /// The records of a ready view in the order of its encoded lists.

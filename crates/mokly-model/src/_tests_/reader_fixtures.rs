@@ -1,15 +1,19 @@
 //! Owned index and detail examples with every public nested record kind.
+//!
+//! A test here also ties the member literals of `fixture_entry_details` to the published detail
+//! fixture: the product encoder must turn them into each current family of that fixture.
 
 use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
-use crate::detail_expansion::expand;
+use crate::detail_encoding::{self, FamilyOutput};
+use crate::detail_records::TableInstance;
 use crate::detail_usage_read::{UsageRead, ViewInstance};
+use crate::fixture_entry_details;
 use crate::public_detail::EntryDetail;
 use crate::read_contract::ContractViolation;
 use crate::readers::{self, ReadError};
-use crate::usage::CatalogueUsage;
 
 const RECORDS_FAMILY: &str =
     include_str!("../../../../docs/protocol/fixtures/detail-records/family.json");
@@ -36,12 +40,10 @@ fn published_details() -> Value {
     .unwrap()
 }
 
+/// The current members of the published fixture, by path.
 pub(crate) fn current_details() -> BTreeMap<String, EntryDetail> {
-    published_details()["current"]
-        .as_object()
-        .unwrap()
-        .values()
-        .flat_map(|value| expand(&readers::detail(&value.to_string()).unwrap()))
+    fixture_entry_details::current()
+        .into_iter()
         .map(|detail| (detail.entry.path.clone(), detail))
         .collect()
 }
@@ -131,22 +133,39 @@ pub(super) fn extend(value: &mut Value) {
     }
 }
 
-/// The in-memory records of a read view, as JSON.
+/// A read view's usage as JSON, in the decoded shape of the shared fixture.
 fn decoded_usage(usage: UsageRead<'_>) -> Value {
-    let usage = match usage {
-        UsageRead::Pending => CatalogueUsage::Pending,
-        UsageRead::Unavailable => CatalogueUsage::Unavailable,
+    match usage {
+        UsageRead::Pending => json!({"status": "pending"}),
+        UsageRead::Unavailable => json!({"status": "unavailable"}),
         UsageRead::Ready {
             instances,
             slots,
             ranges,
-        } => CatalogueUsage::Ready {
-            instances: instances.iter().map(ViewInstance::to_record).collect(),
-            slots: slots.into_iter().cloned().collect(),
-            ranges: ranges.into_iter().cloned().collect(),
-        },
-    };
-    serde_json::to_value(usage).unwrap()
+        } => {
+            let instances: Vec<_> = instances.iter().map(decoded_instance).collect();
+            json!({"status": "ready", "instances": instances, "slots": slots, "ranges": ranges})
+        }
+    }
+}
+
+/// One instance of a read view: every field of its table record, and the order of the view.
+fn decoded_instance(instance: &ViewInstance<'_>) -> Value {
+    let TableInstance {
+        key,
+        id,
+        component_id,
+        owner,
+        slot_key,
+        props,
+        props_key,
+    } = instance.record;
+    let mut value = json!({"key": key, "id": id, "componentId": component_id, "owner": owner,
+        "order": instance.order, "props": props, "propsKey": props_key});
+    if let Some(slot_key) = slot_key {
+        value["slotKey"] = json!(slot_key);
+    }
+    value
 }
 
 #[test]
@@ -194,5 +213,44 @@ fn positional_records_stop_on_a_cycle_and_on_a_position_outside_the_table() {
             matches!(&result, Err(ReadError::Contract { message, .. }) if *message == violation),
             "{violation:?}: {result:?}"
         );
+    }
+}
+
+#[test]
+fn fixture_literals_are_the_current_members_and_encode_to_their_published_families() {
+    let published = published_details();
+    let families: Vec<_> = published["current"]
+        .as_object()
+        .unwrap()
+        .values()
+        .map(|family| (family, readers::detail(&family.to_string()).unwrap()))
+        .collect();
+    let mut member_paths: Vec<_> = families
+        .iter()
+        .flat_map(|(_, file)| file.entries().map(|entry| entry.path().to_owned()))
+        .collect();
+    let mut literal_paths: Vec<_> = fixture_entry_details::current()
+        .into_iter()
+        .map(|literal| literal.entry.path)
+        .collect();
+    member_paths.sort_unstable();
+    literal_paths.sort_unstable();
+    assert_eq!(member_paths, literal_paths, "member paths");
+    let literals = current_details();
+    for (family, file) in &families {
+        let members: Vec<_> = file
+            .entries()
+            .map(|entry| &literals[entry.path()])
+            .collect();
+        let encoded = detail_encoding::family(&members, FamilyOutput::Build, &|_| {}).unwrap();
+        let wire: Value = serde_json::from_slice(&encoded.bytes).unwrap();
+        assert_eq!(&wire, *family, "{}: family", file.path());
+        for member in members {
+            assert_eq!(
+                member.detail_id, encoded.detail_id,
+                "{}: detail id",
+                member.entry.path
+            );
+        }
     }
 }

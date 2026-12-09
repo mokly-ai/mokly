@@ -10,14 +10,20 @@
   C, for the status lines that link an item. Widened on 2026-12-08 from
   round 2 of the review of the branch
   `calummoore/smaller-json-milestone-9-no-comparison-ib0a`, pull request
-  #703: the wider fix E of finding 210.
-- **Location:** `skills/plans/references/follow-up-items.md`, the section
-  "Keeping an item current", and
-  `skills/documentation/SKILL.md`, the section "Status lines", in the
-  `Firna-AI/skills` repository.
-- **Reason:** The fix is a new rule in the shared `plans` skill, the shared
-  `documentation` skill, or both, which changes the instructions of every
-  repository that uses the skills, so the user decides.
+  #703: the wider fix E of finding 210. Widened on 2026-12-09 from the review
+  of pull request #798, branch
+  `calummoore/smaller-json-milestone-13-delete-the-hmpr`: the options for
+  links with no reverse side and for a wait that an added fact records.
+- **Location:** In the `Firna-AI/skills` repository at commit `dcd1662`:
+  - `skills/plans/references/follow-up-items.md`: the section "Keeping an
+    item current" at lines 160-175, the two-sided rule of "Writing an item"
+    at lines 63-65, the fix step of "Checking new items" at line 92, and the
+    section "Working on an item" at lines 176-199.
+  - `skills/documentation/SKILL.md`, the section "Status lines".
+  - `skills/plans/templates/follow-up.md`, `skills/plans/scripts/follow-ups.sh`
+    and `skills/decisions-and-findings/references/outcomes.md`, for the
+    options that change them.
+- **Reason:** No branch waits for these rules, and each option except A changes the shared `plans` skill, the shared `documentation` skill, or both, which every repository that uses the skills follows, so the user decides.
 
 - **Source:** Review.
 - **Category:** Process.
@@ -27,6 +33,8 @@
   - **Status line:** one line directly below the title of a protocol page.
     It names the behaviour of the page that is not built yet, and it links
     the follow-up item that owns each missing behaviour.
+  - **Reverse link:** a **Related** entry in item Y that names item X, when
+    item X already names item Y.
 - **Background:**
   - The `plans` skill updates an item when a change replaces a decision or
     edits a protocol section ("Keeping an item current"). It asks for a
@@ -141,6 +149,35 @@
     asked for work that the code had already done. The fix round of the same
     review deleted the step. Option B here holds this case: a writer who adds
     a fact re-checks every field of the item against it.
+  - A later case, from the review of pull request #798, branch
+    `calummoore/smaller-json-milestone-13-delete-the-hmpr`, on 2026-12-09:
+    - The branch added a **Related** entry to
+      `plans/follow-ups/config-keys-hash-written-values.md`. The entry said
+      that option D of that item waits for the answer of the new item
+      `plans/follow-ups/rust-full-field-pattern-rule.md`, which has
+      `decide after merge`. The configuration item kept the kind Fix after
+      merge and `fix after merge, apply D`, so a later branch could apply D
+      without the user. The fix round set the item to Needs decision and
+      `decide after merge`.
+    - The branch added 60 **Related** links into 51 other items, and none of
+      the 51 had a reverse link. The rule at
+      `skills/plans/references/follow-up-items.md:63-65` says: "When two
+      linked items stay apart, give each a **Related** line." For example,
+      `plans/follow-ups/vite-replaced-settings-act-as-inputs.md` did not name
+      the rule item, which lists option F of the Vite item as work that
+      waits for its answer. The fix rounds added seven reverse links: the two
+      that could change the work of a later branch, and five that the fresh
+      item check found. The reverse-link group of
+      `plans/follow-ups/follow-up-text-errors-2026-12-08.md` records the other 53.
+    - The branch corrected the term "Document key" of the configuration item.
+      `plans/follow-ups/upgrade-steps-name-no-removed-fields.md` still said
+      that the term put `documentKey` in the index, until the fix round
+      corrected it.
+    - The fresh item check found none of these cases. Its fourth question
+      asks for items that share a cause, a file, or a fix with the checked
+      item and have no **Related** link. Its fix step, at
+      `skills/plans/references/follow-up-items.md:92`, fixes each problem
+      "in the item", so a report about the other side of a link has no fix.
 - **Problem:** A change that adds facts to an item can leave its other fields,
   its causes, and its links out of date, and no rule asks the writer to check
   them. A status line can also drift from the cases of the item that it
@@ -152,9 +189,14 @@
 - **Root question:** How does a change that adds facts to a follow-up item
   keep every field, cause, and link of that item true, and each status line
   that links the item?
-- **Options:**
+- **Options:** The options F to K came from the review of pull request #798
+  on 2026-12-09. F, G, H, I and K answer the links with no reverse side. J
+  answers the wait that an added fact records. I conflicts with the part of
+  B that gives both linked items a **Related** line.
   - **A.** Change nothing. Each review finds the gaps when it reads the item.
-    Effort: Small.
+    Cost: the gaps come back in each change, as the review of pull request
+    #798 found a wait with no change of outcome and 60 links with no reverse
+    side. Effort: Small.
   - **B.** Add a rule to "Keeping an item current": a change that adds a fact
     to an item re-checks every field of the item against it, searches for the
     item that owns the same problem and gives both items a **Related** line,
@@ -163,8 +205,13 @@
     until a test, a run, or a read of the code shows it. The fresh check of
     "Checking new items" already finds part of this in a rewrite. B adds the
     change that adds one fact, the items that name or wait for the changed
-    item, and the suspected causes. Cost: it covers the item only, not the
-    status lines that link it. Effort: Small.
+    item, and the suspected causes. In the case of pull request #798, B makes
+    the writer who adds a wait set the outcome of the item again, add the
+    reverse entry of each link that it adds, and correct the statements of
+    other items about the text that it changes. Cost: it covers the item
+    only, not the status lines that link it. It relies on each writer, so a
+    link that a writer adds without the re-check still has no reverse side.
+    Effort: Small.
   - **C.** Add a rule to the section "Status lines" of the shared
     `documentation` skill: write the line from the **Problem** of each linked
     item, name each case that the item still owns, and check the line again
@@ -177,12 +224,80 @@
     page rule that it breaks, and it leaves the exact cases to the item.
     Cost: a reader must open the item to learn the cases. An edit of the
     cases then leaves the line true. Effort: Small.
-- **Left out:** A check over item text or over status lines, because the
+  - **F.** Add one question to the prompt of "Checking new items": each
+    linked item that does not link back, and each statement in other items
+    about the checked item. It detects the case, and the user decides it.
+    Cost: it detects and does not prevent. It also needs G, because while
+    the fix step says "in the item", a report about another item has no fix.
+    Effort: Small.
+  - **G.** Change the fix step of "Checking new items", at
+    `skills/plans/references/follow-up-items.md:92`. A fix that adds a
+    **Related** entry in the checked item also adds the reverse entry in the
+    other item, with what the link means, in the same commit. This holds
+    also when the other item is outside the diff. Cost: a fix round then
+    edits items outside the diff. Effort: Small.
+  - **H.** Add one step to "Working on an item", at
+    `skills/plans/references/follow-up-items.md:176-199`. Before the work,
+    the branch searches the items for the file name of its item, for
+    example with `rg -n '{name}' plans/follow-ups`, and reads each entry that
+    names it. The search finds each link and each statement about the item:
+    a Markdown link, a code-span path, a statement under **Previous
+    examples**, and an entry of an inventory item. Cost: the two-sided rule
+    stays, so a missing reverse link stays a defect that reviews report. A
+    stale fact in the item itself still needs the re-check of B. Effort:
+    Small.
+  - **I.** Keep each link in one item only, and let
+    `skills/plans/scripts/follow-ups.sh` print the items that link to each
+    item. A missing reverse link then cannot occur. Effort: Medium.
+    - The script must find the file name of each item anywhere in the other
+      items, not only Markdown links in **Related** slots. The **Related**
+      slot of `vite-replaced-settings-act-as-inputs.md` names items in code
+      spans, and `upgrade-steps-name-no-removed-fields.md` names
+      `config-keys-hash-written-values.md` under **Previous examples**.
+    - I needs the step of H: the branch that takes an item reads the list
+      for that item.
+    - Cost: it replaces the two-sided rule at
+      `skills/plans/references/follow-up-items.md:63-65`, and it changes the
+      script and its test. It does not correct a stale fact in another item,
+      which B still needs.
+  - **J.** Add a **Waits for** slot to the first lines of
+    `skills/plans/templates/follow-up.md`. Effort: Medium.
+    - The slot names each item whose answer the work needs.
+      `scripts/follow-ups.sh` prints each named item that still exists beside
+      the kind.
+    - "Working on an item" then says that a branch gets each such answer
+      first. The outcome rules of
+      `skills/decisions-and-findings/references/outcomes.md` let the slot
+      carry the wait, so the item keeps the **Kind** and the **Action** of its
+      own question.
+    - An added wait then changes no outcome field. The wait ends when the
+      branch that answers the named item deletes its file.
+    - The parent items move the decision items that their **Reason** names
+      today into the slot.
+    - Cost: it changes the template, the script and its test, a reference of
+      the `plans` skill and the outcome rules. A wait that a writer puts only
+      in **Related** still escapes the listing.
+  - **K.** Add a script to the shared `plans` skill that writes the reverse
+    **Related** entry of each link between two items, with the meaning
+    copied from the source entry. Add a drift check to the repository gate
+    that fails when an item lacks an entry that the script writes. The
+    reverse side then cannot go missing, and each item still shows its
+    links. Cost: a new gate, which needs the user. Generated lines in
+    hand-written items conflict when parallel branches link the same item.
+    The script needs a parser for each link shape, such as the code spans in
+    the **Related** slot of the Vite item, and its first run edits each item
+    with a one-sided link. Effort: Large.
+- **Left out:** A test of item text or of status lines, because the
   `testing` skill says plans never get a test apart from the link check, and
-  no test asserts the words of a protocol page.
+  no test asserts the words of a protocol page. K stays an option, because
+  its drift check compares the items with the output of a script, as the
+  check of other generated output does.
 - **Wider fix:** D. B gives every writer who adds a fact one rule to keep
   the item current, so reviews need not find the same gaps again. C keeps
-  each status line that links the item true.
+  each status line that links the item true. For a link with no reverse
+  side, I is the structural fix, because each link then lives in one item
+  only. For a wait that an added fact records, J keeps the outcome fields
+  true, because the wait no longer lives in them.
 - **Previous examples:** On 2026-11-22,
   `plans/follow-ups/serve-edit-background-pass-split.md` missed the cuts of
   its own branch, and
@@ -252,14 +367,17 @@
     `mokly-production-expect-rule.md`, which this item cites.
   - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md):
     a weak link, the same page `skills/plans/references/follow-up-items.md`
-    at another section. Its option B adds four points to "Checking new
-    items", and B here adds a rule to "Keeping an item current". One pull
-    request to the skills repository can carry both. Neither item waits for
-    the other.
-- **Recommendation:** D. One change to the skills keeps both the fields of an
-  item and the status lines that link it true. B covers every case from the
-  reviews of the 2026-11-22 change. E keeps the lines short, but each reader
-  of the page then needs the item.
-- **Action:** ask the user, because D changes the shared skills of every
-  repository that uses them, and no recorded user decision covers that
-  change.
+    and the same script. Its option B adds four points to "Checking new
+    items", where F and G here change the prompt and the fix step. Its
+    option D adds two warnings to `scripts/follow-ups.sh`, which I and J here
+    change, and its option C changes the template that J here changes. One
+    pull request to the skills repository can carry both. Neither item waits
+    for the other.
+  - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md) and [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md): a weak link, the same script. Option B of each prints the outcome of each **Action** beside the kind in `scripts/follow-ups.sh`, and J here prints each item that an item waits for beside the kind. One pull request to the skills repository can carry them. Neither item waits for the other.
+  - [closed-experiment-record-kind.md](./closed-experiment-record-kind.md): a weak link, the same template and script. Its option A adds a kind to `templates/follow-up.md` and `scripts/follow-ups.sh`, and J here adds a **Waits for** slot to both. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [items-quote-moved-crate-versions.md](./items-quote-moved-crate-versions.md): the same page, "Keeping an item current". Its option D adds a rule for lock updates there, and B here adds a rule for added facts. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - A weak link, the same script `scripts/follow-ups.sh`, which I and J here change: option C of [follow-up-recommendations-without-reason.md](./follow-up-recommendations-without-reason.md), option B of [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md) and option C of [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md). One pull request to the skills repository can carry them. Neither item waits for the other.
+- **Recommendation:** D. One change to the skills keeps the fields of an item and the status lines that link it true, and B covers each case of the reviews, also those of 2026-12-09. E needs the item for each reader of the page, and F to K each cover only the reverse links or the wait. I best protects the codebase against links with no reverse side, but it drops the two-sided rule that B uses.
+- **Action:** decide after merge, because D changes the shared skills of
+  every repository that uses them, content that the user merged, and no
+  recorded user decision covers that change.

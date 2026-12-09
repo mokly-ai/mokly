@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from the review of the branch `calummoore/reland-follow-ups`, finding 1, as its wider fix. Findings 7 and 8 of round 2 added cases.
 - **Location:** None in this repository. The change is in the shared `plans` skill of `Firna-AI/skills`: `scripts/follow-ups.sh` and `references/follow-up-items.md`.
-- **Reason:** The fix changes rules that every repository shares, in another repository, so the user decides.
+- **Reason:** No branch waits for the fix, and it changes rules that every repository shares, in another repository, so the user decides after the merge.
 - **Checked:** 2026-10-31, at commit `f568853e`. The decision is still open. The shared `follow-ups.sh` still prints only the first-line grades and the kind, and it does not read the effort of the recommended option. Record cleanups in this repository do not complete this proposal.
 - **Category:** Process.
 
@@ -41,5 +41,6 @@
   - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md): the same code. Its option B changes the likelihood points of the score of `follow-ups.sh`, and option D here changes its effort points. Neither item waits for the other.
   - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): a weak link, the same page `references/follow-up-items.md` at other sections. Its option B adds four upkeep rules there. One pull request to the skills repository can carry both. Neither item waits for the other.
   - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md): the same script. Its option D marks an item whose **Action** applies another letter than its **Wider fix**, and an item whose option efforts fall. B and D here also read the **Action** and the option grades. One change of the script can carry both. Neither item waits for the other.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a weak link, the same script. Its option J prints each item that an item waits for beside the kind in `scripts/follow-ups.sh`, where B here prints the outcome of the **Action**. One pull request to the skills repository can carry both. Neither item waits for the other.
 - **Recommendation:** D. It fixes the rules and the score where every repository reads them.
-- **Action:** ask the user, because condition 6 holds: the item is about process, and the change lives in the shared skills repository.
+- **Action:** decide after merge, because D changes the shared skills repository, which every repository follows.

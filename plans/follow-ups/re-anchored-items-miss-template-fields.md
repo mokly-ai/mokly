@@ -12,7 +12,7 @@
   - `rollout-skips-secret-shape-checks.md:31`.
   - `foundation-approval-reason-rule-differs-from-policy.md:30`.
   - `foundation-reset-test-omits-instance.md:24` and `:31`.
-  - `follow-up-protocol-pointers-by-section.md:154-156`, `:333` and `:340`.
+  - `follow-up-protocol-pointers-by-section.md:160-162`, `:368` and `:375`.
 - **Reason:** The gaps predate the branch that found them, which only re-anchored the line pointers of these items into docs.
 - **Category:** Docs or spec.
 
@@ -31,7 +31,7 @@
     - `rollout-skips-secret-shape-checks.md`: the **Action**, at `:31`, cites "condition 3". The item has no **Related** slot, and no link to `unusable-preview-verifier-stops-the-api.md`, another secret value that stops the API at its start. A weak link is `foundation-reset-test-omits-instance.md`, which covers another check of `infra/scripts/rollout.sh` in `infra/tests/test_rollout.py`.
     - `foundation-approval-reason-rule-differs-from-policy.md`: the **Action**, at `:30`, cites "condition 1".
     - `foundation-reset-test-omits-instance.md`: the **Action**, at `:31`, cites "condition 6", and the decision test has no sixth condition. Option A, at `:24`, has no cost or risk.
-    - `follow-up-protocol-pointers-by-section.md`: option E, at `:154-156`, has no cost or risk. The **Related** slot lists `follow-up-copies-of-changed-protocol-sections.md` twice, at `:333` and `:340`.
+    - `follow-up-protocol-pointers-by-section.md`: option E, at `:160-162`, has no cost or risk. The **Related** slot lists `follow-up-copies-of-changed-protocol-sections.md` twice, at `:368` and `:375`.
 - **Problem:** Nine open items lack slots or reasons that the item layout asks for. Eight **Action** lines cite a condition of the decision test by a number, one of them a number that does not exist, and two give the size of an option as the condition.
 - **Impact if no action:** A reader of these items cannot tell which condition holds without the skill, and cannot weigh options that give no cost. Items with a missing link can be fixed apart, so that one fix undoes or repeats the other.
 - **Root question:** How do these nine items meet the item layout?

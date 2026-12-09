@@ -331,7 +331,8 @@ A snapshot test of canonical JSON shows the bytes through
 `canonical_view::pretty`. It returns an indented view only when the bytes are
 canonical, so the view still pins every byte. Tests of other crates enable it
 with the `test-support` feature in their dev-dependencies. The same feature
-compiles `detail_expansion::expand` for tests.
+exposes `fixture_entry_details::current`, the current members of the published
+detail fixture as `EntryDetail` values, to tests.
 
 ### Key Code
 
@@ -388,8 +389,9 @@ compiles `detail_expansion::expand` for tests.
 - [`src/family_validation.rs`](./src/family_validation.rs) defines
   `FamilyValidation`, the contextual check of the family files of one
   publication.
-- [`src/detail_expansion.rs`](./src/detail_expansion.rs) provides `expand`,
-  which copies a read file into `EntryDetail` values for tests.
+- [`src/_tests_/fixture_entry_details.rs`](./src/_tests_/fixture_entry_details.rs)
+  provides `current`, the current members of the published detail fixture as
+  `EntryDetail` values, under `test-support`.
 - [`src/nullable.rs`](./src/nullable.rs) defines `Nullable`, a required public
   field whose value can be null, such as `comparisonUrl`. Every decoder
   rejects its absence, and TypeScript declares it as `T | null`.

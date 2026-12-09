@@ -15,8 +15,6 @@ pub mod detail_context;
 mod detail_decode;
 pub mod detail_encoding;
 pub mod detail_entry_read;
-#[cfg(any(test, feature = "test-support"))]
-pub mod detail_expansion;
 mod detail_fields;
 mod detail_index;
 mod detail_keys;
@@ -33,6 +31,9 @@ pub mod diagnostic;
 pub mod error;
 pub mod evidence;
 pub mod family_validation;
+#[cfg(any(test, feature = "test-support"))]
+#[path = "_tests_/fixture_entry_details.rs"]
+pub mod fixture_entry_details;
 pub mod host_origin;
 pub mod inference;
 pub mod limits;

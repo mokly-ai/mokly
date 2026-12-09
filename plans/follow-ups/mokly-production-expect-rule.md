@@ -15,9 +15,7 @@
   Clippy stage of the Mokly crates, and `:152-165`, the Clippy run of the
   design matrix target. The shared `rust` skill in the `Firna-AI/skills`
   repository, which forbids `expect` in production code.
-- **Reason:** The rule that applies is the shared `rust` skill, which the user
-  said on 2026-11-03 that the user changes, and a new lint is the user's
-  choice.
+- **Reason:** No branch waits for the rule, and the user said on 2026-11-03 that the user changes the shared `rust` skill, and a new lint is the user's choice.
 
 - **Source:** Review.
 - **Category:** Repository rule.
@@ -42,7 +40,7 @@
     `encode` expects only Mokly JSON shapes with string map keys. #284
     replaced its `Result` with `InternalError::Model` by this call.
     `encode` also writes the HTTP body of a preview render, at
-    `crates/mokly-server/src/preview_route.rs:105`, not only a publication.
+    `crates/mokly-server/src/preview_route.rs:111`, not only a publication.
   - `RevisionFile::new` searches the encoded index for its `revision`. The
     three index sites call it, at `crates/mokly-server/src/snapshot.rs:180`,
     `crates/mokly-server/src/evidence.rs:98` and
@@ -157,7 +155,8 @@
   lint, so one answer can settle both. B denies only the three Clippy lints,
   so it does not turn on `missing_docs`.
   - [rust-test-only-items.md](./rust-test-only-items.md): the same code. Its option A moves the test-only items out of the product files, among them `synchronize_releases` in `crates/mokly-sidecar/src/pool_releases.rs` and the test-only `impl Wake` in `crates/mokly-cli/src/serve_return.rs`, which hold the `unwrap` calls counted here. Its option B is a lint over product files, as option D here is. Neither item waits for the other.
+  - [rust-full-field-pattern-rule.md](./rust-full-field-pattern-rule.md): a weak link, the same shared `rust` skill. Its option B adds a rule for full-field patterns to the section "Architecture" of `rust/SKILL.md`, with an example under "Typing" of `rust/references/architecture.md`, and option A here changes the same skill. One skills pull request can carry both. Neither item waits for the other.
 - **Recommendation:** A. It follows the decision of 2026-11-03 and changes
   only the skill. B best protects the codebase.
-- **Action:** ask the user, because the user said on 2026-11-03 that the user
+- **Action:** decide after merge, because the user said on 2026-11-03 that the user
   changes the shared `rust` skill, and a new lint is the user's choice.

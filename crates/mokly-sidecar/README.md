@@ -654,8 +654,13 @@ spawn the built sidecar and render a component, screen, story, and page. The
   inventory. `BundleRequest` flattens
   the persisted `Bundle` settings and adds the optional request-only
   `BundleCapture`, `Full` by default or `ServeEdit`, the optional
-  request-only `plan` of a Serve edit, and the optional request-only
-  `preparation`. [`src/postcss_preparation.rs`](./src/postcss_preparation.rs)
+  request-only `plan` of a Serve edit, the optional request-only
+  `preparation`, and the request-only `end_service` flag. A request with
+  `end_service` asks the sidecar to end its idle esbuild service, as the
+  [idle service end rules](../../docs/protocol/mokly-sidecar-kept-context.md#idle-service-end)
+  say. The wire omits the flag when it is false, so a
+  request without it keeps its bytes.
+  [`src/postcss_preparation.rs`](./src/postcss_preparation.rs)
   defines that `PostcssPreparation`, which names one context and each distinct
   PostCSS module of the parts. It also defines `PrepareContext`, the params of
   `Call::PrepareContext`, which the pool builds for each module of a prepared
