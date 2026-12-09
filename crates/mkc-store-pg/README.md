@@ -58,6 +58,18 @@ the turn ID and the token digest, and needs no revocation and no end. A
 revocation sets its time once and only for a matching digest. An end sets its
 time once.
 
+The scoped token queries read a running turn by its unique token digest with
+its login ID, its project and its kept token in one statement. The keep write locks the
+turn's row with `FOR UPDATE`. Of two writes that replace the same kept
+token, the first wins, and the other token goes in retired, as a token of a
+turn that no longer runs does. The
+revoke claim takes the oldest tokens that are retired or whose turn has a
+revocation, an end or a passed expiry, or whose turn row is gone. It skips
+rows that another transaction locks, and moves their next attempt to the end
+of the claim. A token row has no foreign key to its turn, so a deletion of the
+turn's project or workspace leaves the row for the claim. The delete of a
+settled token removes its row by ID.
+
 The GitHub grant queries keep one sealed grant for each member. A new grant
 deletes the member's older grant and inserts its row in the caller's
 transaction, and the identity's foreign key deletes the grant with the GitHub
@@ -284,11 +296,13 @@ and provider calls stay in the service.
 - [Agent session queries](./src/agent_sessions/mod.rs) store and read agent branches, page their sessions, read the start plan, and write the event log. [Branch queries](./src/agent_sessions/branches.rs) also check whether a branch name is taken, read a branch with its GitHub facts through [branch_read.sql](./src/agent_sessions/branch_read.sql), read the first session, [tab queries](./src/agent_sessions/tabs.rs) hide, show and read the tabs that each reader hid, and [title queries](./src/agent_sessions/titles.rs) claim the oldest session with no title, read its first message and fill its empty title.
 - [Agent login queries](./src/agent_logins.rs) read login metadata, replace credentials under new IDs in a transaction, record the first refusal for an ID, and read one sealed login by ID for the model gateway.
 - [Agent turn queries](./src/agent_turns.rs) insert turn rows, check the permit of a turn token, read the payer of a turn with `agent_turn_payer`, and record a revocation or an end.
+- [Agent credit hold queries](./src/agent_credit_holds.rs) insert, read and delete the holds of Mokly credits, sum the live pool holds of a workspace and the live trial holds of a payer, and prune the holds that expired before a cutoff.
+- [Scoped token queries](./src/scoped_tokens/queries.rs) implement `ScopedTokens`: the running turn read of [running_turn.sql](./src/scoped_tokens/running_turn.sql) with the turn's login ID, the keep write under the turn's row lock in [keep.rs](./src/scoped_tokens/keep.rs), the revoke claim of [claim.sql](./src/scoped_tokens/claim.sql), and `delete_scoped_token`, the delete of a settled token's row; [rows.rs](./src/scoped_tokens/rows.rs) holds the row mapping. The [scoped token tests](./tests/scoped_tokens_tests.rs) check them against Postgres.
 - [GitHub grant queries](./src/github_token.rs) replace a member's sealed grant, read and lock it, take and release its rotation lease, write rotated tokens, mark a refusal, and list the grants to renew; [github_rows/token.rs](./src/github_rows/token.rs) holds the row mapping.
 - [start_branch.rs](./src/start_branch.rs) and [start_branch.sql](./src/start_branch.sql) — the `listStartBranches` rows: the default branch first, then the observed branches that GitHub did not delete, newest `committed_at` first with null dates last, then bytewise name, with the optional name search.
 - [Agent turn tests](./tests/agent_turns_tests.rs) check permits, payers, revocations and ends against Postgres, and the [sealed read tests](./tests/agent_logins/sealed_read_tests.rs) check the sealed login read.
 - [Runner store](./src/runner/mod.rs) implements `RunnerStore` and persists checkpoints and receipts for bound runners.
-- [Store errors](./src/store_error.rs) — `log_and_convert`, which logs the safe chain of a store failure once and returns the opaque error of an agent-runner store adapter. The runner store and both model gateway stores use it.
+- [Store errors](./src/store_error.rs) — `log_and_convert`, which logs the safe chain of a store failure once and returns the opaque error of an agent-runner store adapter. The runner store, both model gateway stores, the gateway's usage sink and its request hooks use it.
 
 - [connection.rs](./src/connection.rs) — `PgStoreFactory` and the pool of up to eight connections with a five-second acquisition wait; it implements the transaction, read and autocommit modes of `Store`.
 - [transaction.rs](./src/transaction.rs) — one attempt: serializable for writes, READ COMMITTED read-only for reads; a `Decision::Rollback` is not an error, and a query error rolls back with its source kept.
@@ -337,6 +351,7 @@ and provider calls stay in the service.
 - [Authentication](../../docs/protocol/cloud/auth-sessions.md)
 - [Connected machines](../../docs/protocol/cloud/connected-machines.md) and the [Mokly connect link](../../docs/protocol/mokly-connect-link.md)
 - [GitHub App](../../docs/protocol/cloud/github-app.md)
+- [GitHub App requests](../../docs/protocol/cloud/github-app-requests.md#the-github-token-of-a-turn)
 - [Changes check](../../docs/protocol/cloud/changes-check.md)
 - [Retention](../../docs/protocol/cloud/retention.md)
 - [Viewer read model](../../docs/protocol/cloud/viewer-read-model.md)

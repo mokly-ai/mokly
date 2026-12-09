@@ -74,6 +74,7 @@ fn composed(value: Option<&str>) -> (bool, Trace) {
             runtime,
             API_ORIGIN,
             None,
+            None,
             credits,
         )
         .unwrap()

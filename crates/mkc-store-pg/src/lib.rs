@@ -2,6 +2,7 @@
 
 #![warn(unreachable_pub)]
 
+mod agent_credit_holds;
 mod agent_logins;
 mod agent_overage_delivery;
 mod agent_sessions;
@@ -59,6 +60,7 @@ mod rate_limit;
 mod retry;
 pub mod runner;
 pub mod runtime;
+mod scoped_tokens;
 mod session;
 mod start_branch;
 pub mod store_error;

@@ -1,9 +1,12 @@
 //! The usage sink that charges each answer of a turn on Mokly credits.
 //!
 //! The sink meters Mokly's own key only, so the gateway reads a cut answer to
-//! its end only for a turn on Mokly credits. Each record charges the turn's
-//! workspace and its session starter once, at the answer's list price. Mokly
-//! counts no use of a personal or a workspace login.
+//! its end only for a turn on Mokly credits. Each record charges once, at the
+//! answer's list price, the payer that the hold of its request names, and
+//! ends that hold in the same transaction. So an answer that ends after its
+//! project was deleted is still charged. A record with no hold charges the
+//! turn's workspace and its session starter. Mokly counts no use of a
+//! personal or a workspace login.
 
 use std::sync::Arc;
 
@@ -11,6 +14,7 @@ use async_trait::async_trait;
 use mkc_auth::runtime::Runtime;
 use mkc_billing::agent_usage::{self, ModelAgent};
 use mkc_billing::entitlements::Entitlements;
+use mkc_store_interface::agent_turns::AgentTurnPayer;
 use mkc_store_interface::error::ErrorResultExt;
 use mkc_store_interface::store::Store;
 use mkc_store_pg::store_error::log_and_convert;
@@ -51,7 +55,7 @@ impl MoklyUsageSink {
 enum Uncharged {
     /// The record names a turn that is not a UUID, or another agent than Claude.
     InvalidRecord,
-    /// No turn row, session or project holds the payer of the turn.
+    /// No hold, turn row, session or project names the payer of the answer.
     UnknownTurn,
     /// The store or the charge failed; the store error is logged on its own.
     ChargeFailed,
@@ -83,6 +87,7 @@ impl UsageSink for MoklyUsageSink {
         let Ok(turn) = usage.turn_id.as_str().parse::<Uuid>() else {
             return Err(Uncharged::InvalidRecord.fail());
         };
+        let request = Uuid::from_u128(usage.request_id.as_u128());
         let Some(usage) = billed(usage) else {
             return Err(Uncharged::InvalidRecord.fail());
         };
@@ -90,7 +95,14 @@ impl UsageSink for MoklyUsageSink {
         let at = self.runtime.now();
         let entitlements = self.entitlements.clone();
         let charged = blocking::transaction(self.store.clone(), CHARGE_USAGE, move |queries| {
-            let Some(payer) = queries.agent_turn_payer(turn)? else {
+            let payer = match queries.agent_credit_hold(request)? {
+                Some(hold) => Some(AgentTurnPayer {
+                    workspace: hold.organization,
+                    starter: hold.payer,
+                }),
+                None => queries.agent_turn_payer(turn)?,
+            };
+            let Some(payer) = payer else {
                 return Ok(false);
             };
             entitlements
@@ -103,6 +115,7 @@ impl UsageSink for MoklyUsageSink {
                     at,
                 )
                 .context(CHARGE_USAGE)?;
+            queries.delete_agent_credit_hold(request)?;
             Ok(true)
         })
         .await;

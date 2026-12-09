@@ -107,6 +107,7 @@ fn turn(id: Uuid, digest: &str) -> NewAgentTurn {
         token_digest: digest.into(),
         started_at: time(1),
         expires_at: time(2),
+        github_grant_id: None,
     }
 }
 

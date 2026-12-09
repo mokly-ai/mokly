@@ -13,7 +13,7 @@
   - **Pending save:** the new tokens that a gateway keeps in memory after a failed save. It retries the save until the save works or is superseded.
   - **Idle grant:** a grant that no request uses. The renewal list names each unmarked grant whose newest tokens are older than 30 days, as `RENEWAL_AGE` at `crates/mkc-api/src/model_gateway/github_logins.rs:30` says.
 - **Background:**
-  - The gateway is the `runner-sidecar` crate of `Firna-AI/agent-runner`, which `Cargo.toml:41-43` pins at commit `30e0f6be998e4d3e049f0318bc14d904916dfee2`.
+  - The gateway is the `runner-sidecar` crate of `Firna-AI/agent-runner`, which `Cargo.toml:41-43` pins at `ee58a2d042b150a5a563afc177205a4cb9d68d62`. This item cites its code at commit `30e0f6be998e4d3e049f0318bc14d904916dfee2`. The quoted sentence, `retry.rs:13` and `renewal.rs:15` are the same at `ee58a2d`.
   - The page `docs/sidecar-stores.md` of that repository says that a gateway keeps its rotation right after a failed save. It adds: "While it holds the right, no gateway refreshes again from the old refresh token."
   - The gateway retries a pending save with a delay of at most 30 seconds between tries, as `MAX_DELAY` in `crates/runner-sidecar/src/oauth/retry.rs:13` of that repository says. It sets no end to the retries.
   - The renewal loop of each gateway runs every 30 seconds, as `crates/runner-sidecar/src/oauth/renewal.rs:15` of that repository says.
@@ -52,4 +52,6 @@
 - **Related:**
   - `plans/follow-ups/github-lease-has-no-model-test.md`: a model test of the same lease. Option C changes the take that the model checks, so its model must follow C.
   - `plans/follow-ups/unopenable-github-grant-reads-as-usable.md`: the same file, `github_token.rs`. Its option A writes the refusal mark that the take condition reads.
+  - `plans/follow-ups/claims-shorter-than-outside-work.md`: a shared wider fix. It asks Cal for a rule in the shared `databases` skill: a hold on a row lasts longer than the outside work under it, or its holder stops first, and each write after that work checks the hold. This lease is a case of that class. Neither item waits for the other.
+  - `plans/follow-ups/scoped-token-revoke-claim-ends-mid-pass.md`: the same class, the claim of the revoke loop of the scoped GitHub tokens, which can end during its pass. Its fix is separate. Neither item waits for the other.
 - **Action:** fix after merge, apply C, because the likelihood is Rare and no deployment runs agent logins yet.

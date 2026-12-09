@@ -1,4 +1,5 @@
-//! Run the synchronous store calls of the gateway's stores on the blocking pool.
+//! Run the synchronous store calls and the CPU-bound reads of the gateway's
+//! stores and hooks on the blocking pool.
 
 use std::sync::Arc;
 
@@ -31,6 +32,18 @@ where
     .await
     .context(operation)
     .and_then(|result| result)
+}
+
+/// Run CPU-bound work, such as the read of a large request body, on Tokio's
+/// blocking pool and return its value.
+///
+/// `operation` names the work in the error of a failed join.
+pub(super) async fn compute<T, F>(operation: &'static str, work: F) -> Result<T>
+where
+    T: Send + 'static,
+    F: FnOnce() -> T + Send + 'static,
+{
+    tokio::task::spawn_blocking(work).await.context(operation)
 }
 
 /// Run one transaction on Tokio's blocking pool and return its value.

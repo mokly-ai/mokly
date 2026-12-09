@@ -15,7 +15,7 @@ use unimock::{MockFn, Unimock, matching};
 use crate::client::GitHub;
 use crate::transport::RetryingHttp;
 
-use super::fixtures::{api, client, now, response};
+use super::fixtures::{api, bearer, client, now, response};
 
 /// The method, the endpoint, the token and the JSON body of one request.
 type Sent = (Method, Endpoint, Option<String>, Option<Value>);
@@ -33,10 +33,7 @@ fn recording(answers: Vec<Response>) -> (GitHub, Arc<Mutex<Vec<Sent>>>) {
             record.lock().unwrap().push((
                 request.method,
                 request.endpoint.clone(),
-                request
-                    .bearer
-                    .as_ref()
-                    .map(|token| token.expose().to_owned()),
+                bearer(request).map(str::to_owned),
                 request
                     .body
                     .as_deref()

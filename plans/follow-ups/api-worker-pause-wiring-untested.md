@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-26, from the review of the pull request "test(cloud): speed up slow cloud tests and prove the #528 App removals in the browser" (#549).
-- **Location:** `crates/mkc-api/src/application_server.rs:81` and `:87`, `crates/mkc-api/src/worker_intervals.rs`, and `crates/mkc-api/tests/github/harness.rs:136-137`.
+- **Location:** `crates/mkc-api/src/application_server.rs:134` and `:140`, `crates/mkc-api/src/worker_intervals.rs`, and `crates/mkc-api/tests/github/harness.rs:160-161`.
 - **Reason:** The only test that would catch the break needs a new way to observe the running loops, and the break costs CI time only.
 
 - **Source:** Review.
@@ -12,8 +12,8 @@
   - **Worker loop:** A loop of the API process that polls for work and pauses between passes, such as check delivery and build claims.
   - **`WorkerIntervals`:** The struct in `crates/mkc-api/src/worker_intervals.rs` that holds the pause of each worker loop. Its default is the production pause: 1 s for each webhook delivery loop, 5 s between check-delivery passes, and 2 s after a build claim that finds no build.
 - **Background:**
-  - The GitHub test harness in `crates/mkc-api/tests/github/harness.rs:136-137` sets `check_delivery` and `build_claim` to a 20 ms pause.
-  - The API server copies these values into `CheckWorkerLoop` and `BuildWorkerLoop`, in `crates/mkc-api/src/application_server.rs:81` and `:87`.
+  - The GitHub test harness in `crates/mkc-api/tests/github/harness.rs:160-161` sets `check_delivery` and `build_claim` to a 20 ms pause.
+  - The API server copies these values into `CheckWorkerLoop` and `BuildWorkerLoop`, in `crates/mkc-api/src/application_server.rs:134` and `:140`.
   - Two tests are fast only because of that copy: `github::build_smoke_tests::configured_api_schedules_current_push_and_pull_heads_and_delivers_checks` (about 26 s to about 2 s in CI) and `github::check_delivery_tests::upload_creates_a_live_check_and_both_rerun_events_update_the_same_run` (about 25 s to about 2 s).
 - **Problem:** If the server passes the production defaults instead of the configured values, both tests still pass, but each takes about 25 s again. No test fails on that break.
 - **Impact if no action:** Such a regression shows only as slower CI, in the CI timing report. The product does not change.
@@ -30,5 +30,7 @@
   - `plans/follow-ups/superseding-build-request-can-answer-500.md`: the same code. Its flaky test runs on the test server of `crates/mkc-api/tests/github/harness.rs`, whose workers pause 20 ms. A change of those pauses changes how often its suspected race can happen in the test.
   - `plans/follow-ups/serving-seat-worker-overage-untested.md`: the same class. Its option A adds a seat pause to `WorkerIntervals`, and the options of this item would then cover that pause too.
   - `plans/follow-ups/api-worker-loops-have-no-stop-step.md`: the same loop wiring in `serve_router`; its one list of loops can give this test a way to observe the running loops.
+  - `plans/follow-ups/api-worker-loops-keep-their-own-cycle.md`: a close class. It moves the simple loops onto the shared polling loop, `PollingLoop` in `crates/mkc-api/src/polling_loop.rs`, whose tests check each loop's own pass and pause. Those tests take the pause as given, so they do not catch a server that passes the defaults. Neither item waits for the other.
+  - `plans/follow-ups/composed-workers-tested-through-copies.md`: a close class. It asks Cal for a rule in the shared `testing` skill: at least one test runs the worker or the service that the composition root builds, not a hand-built copy. Neither item waits for the other.
 - **Recommendation:** A. The break costs only CI time, the CI timing report shows it, and B would not catch it.
 - **Action:** ask the user, because A accepts a known test gap.

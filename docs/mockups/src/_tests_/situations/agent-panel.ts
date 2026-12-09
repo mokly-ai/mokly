@@ -38,17 +38,29 @@ function variantOf<const Screen extends string, const Name extends string>(
 }
 
 /**
+ * One screen in the folder of a screen of the agents panel, beside that
+ * screen's variants, with its path as a literal.
+ */
+function screenIn<const Screen extends string, const Name extends string>(
+  screen: Screen,
+  name: Name,
+) {
+  return { ...variantOf(screen, name), sibling: true } as const;
+}
+
+/**
  * The agents panel, open on the Agent tab of the right panel of a ready
  * publication. Cal's agent branch after a finished turn is the folder's
  * canonical drawing, with the draft on a branch that Mokly did not make, the
  * start of the branch's sandbox and a failed turn as its states and a
  * running turn as its fourth variant. Every other situation is a screen
  * beside it: a changed file's open diff, a draft tab with its clip's popover
- * and on a spent pool, the session history, the opened pull request, the phone's closed sheet, a
- * paused sandbox with the refusal at the workspace's limit, a lost sandbox,
- * stopped turns, another member's session, a reviewer's tab, no login, a
- * GitHub sign-in that Mokly cannot use and a turn that skipped a refused
- * login. `agent-limits.ts` holds the plan's refusal and the credit notices.
+ * and on a spent pool, the session history, the opened pull request with
+ * each refusal of Open pull request around the branch line, the phone's
+ * closed sheet, a paused sandbox with the refusal at the workspace's limit,
+ * a lost sandbox, stopped turns, another member's session, a reviewer's
+ * tab, no login, a GitHub sign-in that Mokly cannot use and a turn that
+ * skipped a refused login. `agent-limits.ts` holds the plan's refusal and the credit notices.
  */
 const agentSessionSituations = [
   {
@@ -75,7 +87,16 @@ const agentSessionSituations = [
   variantOf("draft", "attach"),
   variantOf("draft", "spent"),
   besideAgent("history"),
+  // The branch line links the pull request that Open pull request opened
+  // or found. Its variants draw each refusal after which Open pull request
+  // keeps its label, and the screen beside them in its folder the refusal
+  // after which it reads Try again.
   besideAgent("pull-request"),
+  variantOf("pull-request", "sign-in"),
+  variantOf("pull-request", "no-commits"),
+  variantOf("pull-request", "start-branch-missing"),
+  variantOf("pull-request", "no-access"),
+  screenIn("pull-request", "failed"),
   // On a phone, the canonical branch with the tab's sheet closed, where the
   // dock names the Agent tab.
   besideAgent("closed"),

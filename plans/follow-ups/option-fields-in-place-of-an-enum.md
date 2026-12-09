@@ -1,0 +1,33 @@
+# Option fields stand in for one enum
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m45-github-token-for-each-4bq8`, review round 1 of Milestone 45, the blocked wider fix D of finding 1706.
+- **Location:** `skills/rust/references/architecture.md`, its section "Typing", and the bullet "Prefer enums and structs over raw strings and `serde_json::Value`" in its section "Architecture" of `skills/rust/SKILL.md`, in the shared skills repository `Firna-AI/skills`. At commit `31c74da` of that repository, "Typing" starts at line 67 of the reference, and the bullet is at line 48 of the skill.
+- **Reason:** The fix is a new rule in the shared `rust` skill, and Cal's standing rule of 2026-12-08 says that each change of the shared skills needs his answer.
+
+- **Terms:**
+  - **Cal:** the maintainer of Mokly, who answers the decisions of the project.
+  - **Run-time guard:** code that refuses a value at run time because the value is in a state that no caller may use, such as a request with two credentials.
+- **Background:**
+  - The typing rules of the shared `rust` skill say: "Prefer enums and structs over raw strings when the set of states or variants is known." They say nothing about a set of `Option` fields of which at most one may hold a value.
+  - The shared `typescript` skill already says: "Model a known set of states as a discriminated union or an `as const` object."
+  - The Rust code of Mokly already uses one enum for "exactly one of two" in places, such as `TemplateModel` in `crates/mkc-email-postmark/src/model.rs`.
+- **Problem:** The GitHub `Request` type in `crates/mkc-github-interface/src/http.rs` got a second credential field, `basic: Option<BasicAuth>`, beside `bearer: Option<Secret>`. The type then allowed a request with both. The reqwest transport refused that request at run time with `Error::InvalidRequest`, and a test checked the refusal. Every product call sets one credential or none. A request with both must not reach GitHub, because reqwest 0.13.5 adds a second `Authorization` header and keeps the first. The review of the branch that added this item found it on 2026-12-08. The same branch replaced the two fields with one field, `credential: Option<Credential>`, where the enum `Credential` has the variants `Bearer(Secret)` and `Basic(BasicAuth)`. The guard and its test went away. No rule of the `rust` skill asked for that enum.
+- **Impact if no action:** A later type can again hold one `Option` field for each of several exclusive things. A new caller then learns only at run time that its value is wrong, and the guard and its test need upkeep.
+- **Root question:** How does the Rust code keep a value that holds at most one of several things from holding two?
+- **Options:**
+  - **A.** Add a rule to the typing rules of the shared `rust` skill: a value that holds at most one of several things is one enum, not one `Option` field for each thing with a run-time check. Cost: one bullet that every repository of the skills reads. Effort: Small.
+  - **B.** Change nothing. The existing rule on enums and the reviews cover the case, as the review of the branch that added this item did. Effort: Small.
+  - **C.** Add a wider rule to the typing rules of the shared `rust` skill: a type rules out each state that no caller may use, so that no run-time guard refuses it. It also covers flag pairs and other parallel fields. Cost: a broad rule is harder to apply and to review than the named pattern of A. Effort: Small.
+- **Left out:**
+  - A Clippy lint or a custom lint that finds sibling `Option` fields. It is a new gate, which only the user can add, and no lint can tell exclusive fields from independent optional fields.
+  - A rule in the repository `AGENTS.md` in place of the shared skill. The class is not specific to this repository, and the `agents-md` skill sends a general rule to the shared skills, so it waits for Cal like A.
+- **Wider fix:** A. It names the pattern, so it stops the next sibling `Option` field on any type, in each repository that uses the skills.
+- **Previous examples:** The two credential fields of the GitHub `Request`, replaced on 2026-12-08 in the branch that added this item. A search of `crates/` and `xtask/` found no second run-time guard of this kind.
+- **Related:** Three items also add rules to `skills/rust/references/architecture.md` or `skills/rust/SKILL.md`, so one skills branch can carry all the rules. Neither item waits for another.
+  - `plans/follow-ups/log-text-states-unsettled-outcome.md`: the same files.
+  - `plans/follow-ups/unimock-default-delegation-rule.md`: the same files.
+  - `plans/follow-ups/fake-store-rule-only-in-review.md`: the same files.
+- **Recommendation:** A. It matches the rule that the `typescript` skill already has, and it names the pattern that the review found.
+- **Action:** ask the user, because A changes the shared skills, and Cal's standing rule of 2026-12-08 gives each change of the shared skills to him.

@@ -1,6 +1,6 @@
 # Agent Sessions
 
-Status: The API stores agent branches, their sessions and the sessions' events, and it serves their routes, but no branch has a sandbox and no session runs Claude yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) adds the [branch sandboxes](./agent-sessions-sandbox.md), the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the turns, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel and its sign-in notice.
+Status: The API stores agent branches, their sessions and the sessions' events, and it serves their routes, but no branch has a sandbox and no session runs Claude yet. The [session sandbox milestone](../../../plans/agents-panel.md#milestone-9-session-sandbox) adds the [branch sandboxes](./agent-sessions-sandbox.md), the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the turns, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel and its sign-in notice, and the follow-up item [Claude's web tools stay on in turns](../../../plans/follow-ups/claude-web-tools-stay-on-in-turns.md) starts Claude with no web tools.
 
 An agent branch lets a member change a project's mockups from the viewer. The
 member writes a message in the New branch dialog. That message makes a new
@@ -85,10 +85,16 @@ of any role. Public visibility alone never grants it.
   composer's place.
 - Decision: any member adds a session to another member's branch, because
   the branch is shared work. Only the starter sends, so that each turn's
-  login and GitHub token are its starter's.
-- A start needs a connected GitHub account, because Claude pushes with the
-  GitHub token of each turn's starter. A reader without one sees no + and no
-  Agent tab. A start from such a reader gets `permission-denied`, as a
+  login is its starter's, and each turn's GitHub token comes from its
+  starter's user token.
+- The sessions of all members of a branch share its sandbox. So while a turn
+  runs, code of another session can use that turn's tokens, as
+  [Branch sandboxes](./agent-sessions-sandbox.md#what-the-sandbox-runs) says.
+- A start needs a connected GitHub account, because Claude pushes with a
+  GitHub token that Mokly makes from the user token of each turn's starter,
+  as [GitHub App requests](./github-app-requests.md#the-github-token-of-a-turn)
+  says. A reader without a connected GitHub account sees no + and no Agent
+  tab. A start from such a reader gets `permission-denied`, as a
   reviewer's start does, because the panel never offers that start.
 - An owner, admin or member with a connected GitHub account sees the + and
   the Agent tab also when Mokly does not hold the account's token, or can no
@@ -154,8 +160,8 @@ A turn is one message of a session's starter and Claude's work on it.
   name left a commit on the branch. Only the pushes to the project's linked
   repository count. A push that deletes the branch ends this state.
 - Once the agent branch is on GitHub, the branch line of the Agent tab offers
-  **Open pull request**. Each member who can add a session to the branch can
-  press it.
+  **Open pull request**, while the API can use the reader's GitHub token.
+  Each member who can add a session to the branch can press it.
 - Open pull request opens the agent branch's pull request into its base, as
   [GitHub App requests](./github-app-requests.md#open-pull-request) says.
 - The start branch is the base, because the New branch dialog offers no other

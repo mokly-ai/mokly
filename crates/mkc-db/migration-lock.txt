@@ -85,3 +85,7 @@ fnv1a64:0577dda986381116 crates/mkc-db/migrations/202612081900_agent_session_tit
 fnv1a64:e4f0f26cb649ba7d crates/mkc-db/migrations/202612081900_agent_session_titles/up.sql
 fnv1a64:ede19a6f9c3e603d crates/mkc-db/migrations/202612082130_github_branch_commit_time/down.sql
 fnv1a64:4b27b34191fbc90f crates/mkc-db/migrations/202612082130_github_branch_commit_time/up.sql
+fnv1a64:50c643642a18cecb crates/mkc-db/migrations/202612082140_agent_credit_holds/down.sql
+fnv1a64:de08c89dc86398d3 crates/mkc-db/migrations/202612082140_agent_credit_holds/up.sql
+fnv1a64:d0b11f1b1be1a515 crates/mkc-db/migrations/202612082200_agent_turn_github_tokens/down.sql
+fnv1a64:a2d36382e4d5bd1b crates/mkc-db/migrations/202612082200_agent_turn_github_tokens/up.sql

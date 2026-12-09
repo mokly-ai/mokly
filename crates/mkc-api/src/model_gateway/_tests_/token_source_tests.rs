@@ -20,7 +20,7 @@ async fn the_gateway_token_source_refreshes_an_expiring_grant_and_fails_for_an_u
         return;
     };
     let github = TokenEndpoint::start(refreshed());
-    let gateway = github_replica(&fixture, &github.origin);
+    let gateway = github_replica(&fixture, &github.origin, None);
     let expiring = tokens(
         "ghu_expiring",
         "ghr_expiring",

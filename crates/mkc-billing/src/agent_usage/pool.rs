@@ -147,8 +147,21 @@ impl PoolSnapshot {
         i64::try_from(room.max(0)).unwrap_or(i64::MAX)
     }
 
-    pub(crate) fn credits_available(&self) -> bool {
-        self.credits_left() > 0 || self.overage_room() > 0
+    /// The Mokly credits that are left for a payer: the payer's trial credit
+    /// on Free, whose spend `trial_spent` reads only then, and the pool's
+    /// credits and overage room on Team.
+    pub(crate) fn mokly_credits_left(
+        &self,
+        trial_spent: impl FnOnce() -> Result<i64>,
+    ) -> Result<i64> {
+        Ok(match self.plan {
+            Plan::Free => trial_left(trial_spent()?),
+            Plan::Team => self.team_credits_left(),
+        })
+    }
+
+    fn team_credits_left(&self) -> i64 {
+        self.credits_left().saturating_add(self.overage_room())
     }
 
     pub(crate) fn sandbox_available(&self) -> bool {
@@ -178,7 +191,7 @@ impl PoolSnapshot {
                 .then_some(i64::from(CATALOGUE.agent_pools.overage_minute_millicents)),
             minutes_spent: !self.sandbox_available(),
             credits_low: team && self.credits_left() <= self.period.included_nanocents / 10,
-            credits_spent: team && !self.credits_available(),
+            credits_spent: team && self.team_credits_left() == 0,
         }
     }
 }
