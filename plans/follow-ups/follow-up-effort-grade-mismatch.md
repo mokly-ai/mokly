@@ -108,6 +108,9 @@
     same template at other placeholders. Its option B gives the **Terms** slot
     the cap of five. One pull request to the skills repository can carry both.
     Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    the same class as the effort fix of `viewer-credential-rule.md` there, and
+    that item adds two reverse links here.
 - **Recommendation:** B. It fixes the 14 open items and prevents new cases
   with one sentence. C best protects the scores, but it changes a shared
   script.

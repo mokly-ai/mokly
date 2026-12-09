@@ -70,6 +70,9 @@
     a weak link, the same file. Its option B corrects line 10 of
     `prepare-only-describe.md`, and option A here corrects line 57 of that item.
     Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    the same class and the same files, `changes-detail-revision-copies.md` and
+    `closed-experiment-record-kind.md`, and neither item waits for the other.
 - **Recommendation:** A.
 - **Action:** fix after merge, apply A, because the texts lie outside the
   diff of the branch that found them.

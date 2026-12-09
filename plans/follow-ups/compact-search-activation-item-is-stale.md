@@ -17,6 +17,8 @@
 - **Left out:** Deleting the item drops a product bug that may still exist. Only one real approach exists: correct the item.
 - **Wider fix:** None. The `plans` skill's rule for keeping an item current already applies when a change edits a cited file.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/compact-search-tab-reaches-covered-controls.md`, the same open search layout.
+- **Related:**
+  - `plans/follow-ups/compact-search-tab-reaches-covered-controls.md`, the same open search layout.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): the same file, because that item adds a reverse link to `compact-search-activation.md`, which this item rewrites.
 - **Recommendation:** A. It keeps the item usable.
 - **Action:** fix after merge, apply A, because the branch that found it does not touch the compact search's activation.

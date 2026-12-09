@@ -33,5 +33,6 @@
   - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): a weak link, the same script. Its option B changes the list of `follow-ups.sh`, and B here changes its score. Neither item waits for the other.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): a weak link, the same script. Its option B adds a report mode to `follow-ups.sh`, and B here changes its score. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md): a weak link, the same script. Its option B adds a report to `follow-ups.sh`, and B here changes its score. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): the same class, and that item adds reverse links to the **Related** slot here.
 - **Recommendation:** B. Six items broke the likelihood rule, so the written rule alone does not hold.
 - **Action:** ask the user, because B changes a tool of the shared skills repository. A can go ahead in a separate branch.

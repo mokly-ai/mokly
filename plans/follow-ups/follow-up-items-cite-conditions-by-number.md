@@ -43,5 +43,6 @@
   - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md): the same files. It changes line 3 of `browser-integrity-check-unmanaged.md` and of `rollout-skips-secret-shape-checks.md`, two of the items here, so one branch can fix both.
   - [follow-up-template-workspace-rule.md](./follow-up-template-workspace-rule.md): the same kind of fix, an item rule that the follow-up template does not show. Its fix changes the shared `plans` skill, so it waits for the user.
   - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same rule. Its later case of pull request #768 records item bodies that name review finding numbers and plan labels, which only another document explains. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): the same class, and that item adds a reverse link here and edits items whose **Action** this item rewrites.
 - **Recommendation:** A. It removes every case and corrects the items whose only reason was their effort.
 - **Action:** fix after merge, apply A, because the items come from many earlier branches, outside the plan of the branch that found them.

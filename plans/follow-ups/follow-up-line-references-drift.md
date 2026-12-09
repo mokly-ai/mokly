@@ -35,5 +35,6 @@
   - `plans/follow-ups/base-sidecar-index-items-stale-facts.md`, `plans/follow-ups/follow-up-text-errors-2026-12-03.md`, and `plans/follow-ups/closure-read-items-stale-facts.md`: the same class and fix, stale facts in other items. Neither side waits for the other.
   - `plans/follow-ups/follow-up-upkeep-rules.md`: the same class. Its option C names each target in place of a line, which B here does beside the line. Neither item waits for the other.
   - `plans/follow-ups/moved-code-pointers-have-no-report.md`: the same class. Its option C lists the code pointers that a change moves at that change, so that no later item such as this one is needed. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): the same class, and that item removes the done entry of `cloud-comparison-check-after-deploy.md` here and adds the `main` commits of the cited commits.
 - **Recommendation:** B. It fixes every pointer above at the cost of A and keeps each easy to find after the next move.
 - **Action:** fix after merge, apply B, because the review found it after both fix rounds of that branch.

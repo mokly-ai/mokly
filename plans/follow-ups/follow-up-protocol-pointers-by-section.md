@@ -243,6 +243,9 @@
     - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md):
       its option B changes the Likelihood row of "The priority score" in the
       reference.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    the same class, because that item adds line pointers into protocol pages,
+    and it adds links to this item in five other items.
 - **Recommendation:** E. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. F converts every item at once, but it costs more

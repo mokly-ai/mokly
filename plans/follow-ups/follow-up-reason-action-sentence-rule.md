@@ -52,5 +52,6 @@
   - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same template. Its option B gives the **Terms** slot the cap of five, as B here limits the **Reason** slot. One pull request to the skills repository can carry both.
   - [plan-template-lacks-status-line-slot.md](./plan-template-lacks-status-line-slot.md): the same shared `plans` skill in `Firna-AI/skills`. That item adds a status-line slot to `skills/plans/templates/plan.md`, and B here changes `templates/follow-up.md` and `references/follow-up-items.md` of the same skill. One skills pull request can carry both.
   - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): the same page, `skills/plans/references/follow-up-items.md`. Its option B adds a rule to "Keeping an item current" of that page. One pull request to the skills repository can change the page for both items. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): the same class as the **Reason** breaches that that item lists, and that item adds a reverse link here.
 - **Recommendation:** B. One sentence limit in both layouts, with a place for the extra evidence, ends the conflict.
 - **Action:** ask the user, because B changes the shared skills of every repository that uses them.

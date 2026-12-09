@@ -46,5 +46,6 @@
   - [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md): a shared fix. Its option D lets `follow-ups.sh` mark an item whose first-line effort differs from its recommended option, the same kind of mark as C here. One pull request to the skills repository can carry both.
   - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md): a shared fix. Its option B lets `follow-ups.sh` mark with `?` an item that has a likelihood and a category other than Product bug, as C here marks a bare letter. One pull request to the skills repository can carry both.
   - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md): a weak link, the same script. Its option C adds a report mode to `follow-ups.sh`, which C here also changes. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): the same class as the **Recommendation** fixes there, and that item adds links to this item in four other items.
 - **Recommendation:** A. It gives each of the 14 items its missing reason in one small change, with no change to the shared skills.
 - **Action:** fix after merge, apply A, because the items came from earlier branches and the fix needs no user decision.
