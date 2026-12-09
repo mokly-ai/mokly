@@ -42,7 +42,7 @@ fn messages(error: &GraphError) -> Vec<(String, String)> {
     match error {
         GraphError::Attempt { failures, .. } => failures.iter().flat_map(messages).collect(),
         GraphError::Document { source, .. } => messages(source),
-        GraphError::Invalid { route, message, .. } => vec![(route.clone(), message.clone())],
+        GraphError::Invalid { route, message, .. } => vec![(route.clone(), message.joined())],
         _ => vec![("unexpected graph error".into(), error.to_string())],
     }
 }

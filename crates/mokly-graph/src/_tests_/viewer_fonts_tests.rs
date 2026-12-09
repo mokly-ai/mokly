@@ -152,7 +152,7 @@ fn every_other_target_outside_static_still_escapes() {
             matches!(
                 &result,
                 Err(GraphError::Invalid { code: Code::BuildInvalid, route: failed, message })
-                    if failed == route && *message == expected
+                    if failed == route && message.joined() == expected
             ),
             "{css}: {result:?}"
         );

@@ -6,11 +6,14 @@ use mokly_catalogue::config::relative;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_model::catalogue::EntryContent;
+use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::routes;
 use mokly_source_interface::tree::{FileKind, SourceTree};
 use pulldown_cmark::{Event, Parser, Tag};
 
-use crate::error::{Result, invalid};
+use crate::error::{GraphError, Result, invalid};
 use crate::urls::decode_path;
 
 pub(crate) struct MarkdownAssets {
@@ -59,12 +62,10 @@ pub(crate) fn collect(
             let root = &config.roots[entry.metadata.root_index];
             let absolute = config.repo_root.join(&path);
             let Some(suffix) = absolute.strip_prefix(&root.directory).ok() else {
-                return Err(invalid(
+                return Err(rejected(
                     &entry.metadata.source.path,
-                    format!(
-                        "{}: resource {dest_url} is outside the root",
-                        entry.metadata.source.path
-                    ),
+                    &dest_url,
+                    fixed!(" is outside the root"),
                 ));
             };
             let mut cursor = root.directory.clone();
@@ -78,12 +79,10 @@ pub(crate) fn collect(
                 if current.lexical_kind == FileKind::Symlink
                     || !current.identity.starts_with(&root.identity)
                 {
-                    return Err(invalid(
+                    return Err(rejected(
                         &entry.metadata.source.path,
-                        format!(
-                            "{}: resource {dest_url} must be a regular file without symlink aliases",
-                            entry.metadata.source.path
-                        ),
+                        &dest_url,
+                        fixed!(" must be a regular file without symlink aliases"),
                     ));
                 }
                 node = Some(current);
@@ -102,4 +101,17 @@ pub(crate) fn collect(
         }
     }
     Ok(assets)
+}
+
+/// A Markdown asset that the document may not reserve: the source path and
+/// the destination are input, and the reason is one of Mokly's sentences.
+fn rejected(source: &str, destination: &str, reason: Fixed) -> GraphError {
+    invalid(
+        source,
+        MessageText::new()
+            .input(source)
+            .fixed(fixed!(": resource "))
+            .input(destination)
+            .fixed(reason),
+    )
 }

@@ -34,13 +34,6 @@ pub(crate) fn kept(text: &str) -> Vec<Range<usize>> {
 /// What the rule keeps of an input part is input. The rule can also cut a
 /// fixed part. Then the piece that it keeps is input, because only a whole
 /// literal is fixed text.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the error texts that the CLI passes through the string rule move to this function"
-    )
-)]
 pub(crate) fn without_prefixes(text: &MessageText) -> MessageText {
     let joined = text.joined();
     let kept = kept(&joined);

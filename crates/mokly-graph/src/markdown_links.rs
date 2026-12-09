@@ -162,9 +162,7 @@ impl LinkResolver for Resolver<'_> {
             }
             let public_path = relative(&node.identity, &self.config.repo_root);
             if let Err(reason) = self.policy.check(&public_path) {
-                return Err(
-                    self.resource_error(destination, MessageText::new().input(reason.reason()))
-                );
+                return Err(self.resource_error(destination, reason.reason()));
             }
             let href = routes::relative(
                 &namespace::generated(self.route),

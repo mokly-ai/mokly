@@ -62,7 +62,7 @@ pub(super) fn run(
         Ok(interrupts) => interrupts,
         Err(error) => {
             timing.exit();
-            let message = Message::new().input(error);
+            let message = Message::new().text(&error.text());
             terminal.stderr(&style.error(Code::UploadFailed, message, &redactor));
             return ExitCode::FAILURE;
         }

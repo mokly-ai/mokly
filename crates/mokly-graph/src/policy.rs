@@ -63,7 +63,7 @@ impl FilePolicy {
     ) -> Result<Self> {
         let policy = match SourcePolicy::new(config, sources) {
             Ok(policy) => policy,
-            Err(source) => return Err(invalid("configuration", source.to_string())),
+            Err(source) => return Err(invalid("configuration", source.text())),
         };
         let mut private = Vec::<PathBuf>::new();
         if let Some(output) = output {

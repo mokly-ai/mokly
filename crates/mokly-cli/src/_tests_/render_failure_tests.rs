@@ -1,18 +1,20 @@
-//! A runtime, schema, or props diagnostic, a stylesheet error, or an HTML
-//! error that a Mokly crate writes keeps Mokly's words when a short secret
-//! also occurs in them, and the secret in each value stays hidden. Each value
-//! keeps its bytes.
+//! A runtime, schema, or props diagnostic, a stylesheet error, an HTML error,
+//! or a graph error that a Mokly crate writes keeps Mokly's words when a short
+//! secret also occurs in them, and the secret in each value stays hidden. Each
+//! value keeps its bytes.
 
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_css::error::CssError;
 use mokly_css::modules;
 use mokly_graph::error::GraphError;
+use mokly_graph::route_inventory::RouteInventory;
 use mokly_html::error::HtmlError;
 use mokly_html::{parse, url_safety};
 use mokly_model::catalogue::SourceLocation;
 use mokly_model::diagnostic::{AuthoringKind, Context};
 use mokly_model::validation::PropValidator;
 use mokly_sidecar::postcss_failure::PostcssFailure;
+use mokly_static::error::Error;
 use serde_json::json;
 
 use crate::build::BuildError;
@@ -27,16 +29,28 @@ const PLAIN: Style = Style {
     columns: 80,
 };
 
+/// The plain failure lines of a build failure, with the secret `e`.
+fn failure_lines(failure: BuildError) -> SafeText {
+    failure_diagnostics(&PLAIN, &failure, &Redactor::collect(&[], Some("e")))
+}
+
 /// The plain failure lines of a render failure, with the secret `e`.
 fn lines(source: GraphError) -> SafeText {
-    failure_diagnostics(
-        &PLAIN,
-        &BuildError::Rendering {
-            source: Box::new(source),
-            warnings: Vec::new(),
-        },
-        &Redactor::collect(&[], Some("e")),
-    )
+    failure_lines(BuildError::Rendering {
+        source: Box::new(source),
+        warnings: Vec::new(),
+    })
+}
+
+/// The stylesheet route collision that the route inventory of the graph
+/// writes.
+fn route_collision() -> GraphError {
+    let mut routes = RouteInventory::default();
+    routes.insert("styles/Theme.css", false).unwrap();
+    let Err(source) = routes.insert("styles/theme.css", false) else {
+        panic!("two stylesheet routes that differ only in case must collide");
+    };
+    source
 }
 
 #[test]
@@ -104,6 +118,21 @@ fn short_secret_leaves_the_words_of_a_produced_html_error_unchanged() {
     assert_eq!(
         lines(GraphError::Html { source }),
         "[mokly/build-invalid] sp[redacted]cs/hom[redacted].scr[redacted][redacted]n.html:4:1: unsafe rendered document: src on <img> is not an allowed URL: \"data:imag[redacted]/png;bas[redacted]64,AA\"; remove the dataurl loader from moduleResolution.loaders so that Mokly delivers the imported file\n"
+    );
+}
+
+#[test]
+fn short_secret_leaves_the_words_of_a_produced_graph_error_unchanged() {
+    assert_eq!(
+        lines(route_collision()),
+        "[mokly/build-invalid] stylesheet route collision: styl[redacted]s/th[redacted]m[redacted].css; rename one of the files whose stylesheets share this route\n"
+    );
+    let source = Error::Render {
+        source: Box::new(route_collision()),
+    };
+    assert_eq!(
+        failure_lines(BuildError::Static { source }),
+        "[mokly/export-invalid] stylesheet route collision: styl[redacted]s/th[redacted]m[redacted].css; rename one of the files whose stylesheets share this route\n"
     );
 }
 

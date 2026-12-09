@@ -31,8 +31,9 @@ pub fn code(error: &Error) -> Code {
 /// Render each cause once without Rust crate prefixes or Debug-quoted display paths.
 ///
 /// Mokly's words are fixed. Paths, entry names, and the text of other crates
-/// are input. `feeds` gives the layout: a block keeps the line feeds between
-/// causes and in the text of other crates, and one line escapes them.
+/// are input. The text of a render failure keeps its fixed and input parts
+/// without its tags. `feeds` gives the layout: a block keeps the line feeds
+/// between causes and in the text of other crates, and one line escapes them.
 pub fn detail(error: &Error, feeds: LineFeeds) -> Message {
     let outside = |text: String| Message::new().input_with(text, feeds);
     match error {
@@ -88,6 +89,9 @@ pub fn detail(error: &Error, feeds: LineFeeds) -> Message {
         Error::FrameProbe { route, reason } => outside(route.clone())
             .fixed(fixed!(": "))
             .append(outside(without_prefixes(&reason.to_string()))),
+        Error::Render { source } => {
+            Message::new().text_with(&tag_prefixes::without_prefixes(&source.text()), feeds)
+        }
         Error::Cancelled => Message::from(BUILD_CANCELLED),
         Error::Empty => Message::from(fixed!("The catalogue is empty.")),
         Error::Internal(InternalError::Rename { source }) => {

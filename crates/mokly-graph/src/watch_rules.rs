@@ -6,6 +6,7 @@ use std::path::Path;
 use globset::GlobBuilder;
 use mokly_catalogue::config_types::{ResolvedConfig, WatchAction};
 use mokly_catalogue::protection::{ProtectedBy, SourcePolicy};
+use mokly_model::fixed;
 use mokly_model::material::digest;
 use mokly_source_interface::tree::{FileKind, SourceTree};
 
@@ -114,7 +115,12 @@ fn matches(
         let children = match tree.children(&directory) {
             Ok(children) => children,
             Err(source) if source.is_vanished() => continue,
-            Err(_) => return Err(invalid("watch.rules", "watch inputs could not be read")),
+            Err(_) => {
+                return Err(invalid(
+                    "watch.rules",
+                    fixed!("watch inputs could not be read"),
+                ));
+            }
         };
         for child in children {
             let path = directory.join(&child.name);

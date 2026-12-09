@@ -98,7 +98,7 @@ fn failed_base_install_diagnostic_names_the_scripts_opt_in() {
         source: Box::new(Error::Graph {
             source: mokly_graph::error::GraphError::Invalid {
                 route: "base/index.html".into(),
-                message: "render failed".into(),
+                message: fixed!("render failed").into(),
                 code: mokly_html::diagnostic_code::Code::BuildInvalid,
             },
         }),
@@ -118,7 +118,7 @@ fn capture_failure_with_scripts_off_base_keeps_the_hint_in_each_detail_path() {
         source: Box::new(Error::Graph {
             source: mokly_graph::error::GraphError::Invalid {
                 route: "base/index.html".into(),
-                message: "render failed.".into(),
+                message: fixed!("render failed.").into(),
                 code: mokly_html::diagnostic_code::Code::BuildInvalid,
             },
         }),
@@ -183,7 +183,7 @@ fn scripts_off_base_validation_adds_a_separate_opt_in_diagnostic() {
         let source = Error::Graph {
             source: mokly_graph::error::GraphError::Invalid {
                 route: "base/index.html".into(),
-                message: "render failed".into(),
+                message: fixed!("render failed").into(),
                 code: mokly_html::diagnostic_code::Code::BuildInvalid,
             },
         };

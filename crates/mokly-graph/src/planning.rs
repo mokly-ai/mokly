@@ -8,6 +8,8 @@ use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_catalogue::template_types::SavedSlot;
 use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::catalogue::EntryContent;
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_model::routes;
 
 use crate::error::{Result, invalid};
@@ -44,7 +46,12 @@ pub(crate) fn documents(
         }
         let digest = match tree.digest(&config.repo_root.join(path)) {
             Ok(digest) => digest,
-            Err(_) => return Err(invalid(path, format!("could not read entry source {path}"))),
+            Err(_) => {
+                return Err(invalid(
+                    path,
+                    MessageText::from(fixed!("could not read entry source ")).input(path),
+                ));
+            }
         };
         sources.insert(
             path.clone(),
@@ -73,7 +80,7 @@ pub(crate) fn documents(
         {
             return Err(invalid(
                 &entry.metadata.path,
-                "styles and assets are reserved document namespaces",
+                fixed!("styles and assets are reserved document namespaces"),
             ));
         }
         let views: Vec<_> = match &entry.content {

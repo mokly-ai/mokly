@@ -4,11 +4,12 @@
 //! Each diagnostic is a [`Message`]: Mokly's own words are fixed, line and
 //! column numbers and the diagnostic codes of other Mokly crates are
 //! computed, the message of a catalogue issue, a runtime diagnostic, a schema
-//! or props diagnostic, a stylesheet error, or an HTML authoring failure
-//! keeps its fixed and input parts, and the other text of other crates is
-//! input. An import, route, or PostCSS failure of a stylesheet and an
-//! unavailable JavaScript render print the producer's text without its crate
-//! tag.
+//! or props diagnostic, a stylesheet error, an HTML authoring failure, a graph
+//! policy failure, or an unavailable resource, and the text of an internal
+//! failure keep their fixed and input parts, and the other text of other
+//! crates is input. An import, route, or PostCSS failure of a stylesheet and
+//! an unavailable JavaScript render print the producer's text without its
+//! crate tag.
 
 use std::collections::BTreeSet;
 
@@ -116,6 +117,9 @@ pub(crate) fn diagnostics(error: &GraphError) -> Vec<Diagnostic> {
     output
 }
 
+/// Add the diagnostic of each failure once for each subject. The key of a
+/// policy failure is its joined text without its leading route. No line
+/// prints the key.
 fn collect(
     error: &GraphError,
     entry: &str,
@@ -131,12 +135,15 @@ fn collect(
         GraphError::Document { entry, source } => collect(source, entry, seen, output),
         _ => {
             let (subject, detail) = match error {
-                GraphError::Invalid { route, message, .. } => (
-                    route
-                        .rsplit_once("/index.")
-                        .map_or(route.as_str(), |(entry, _)| entry),
-                    Message::new().input(message.strip_prefix(route).unwrap_or(message)),
-                ),
+                GraphError::Invalid { route, message, .. } => {
+                    let message = message.joined();
+                    (
+                        route
+                            .rsplit_once("/index.")
+                            .map_or(route.as_str(), |(entry, _)| entry),
+                        Message::new().input(message.strip_prefix(route).unwrap_or(&message)),
+                    )
+                }
                 _ => (entry, presentation(error)),
             };
             if seen.insert((subject.into(), detail)) {
@@ -164,7 +171,7 @@ fn presentation(error: &GraphError) -> Message {
     match error {
         GraphError::Attempt { .. } | GraphError::Document { .. } => Message::new(),
         GraphError::Invalid { message, .. } | GraphError::ResourceUnavailable { message, .. } => {
-            Message::new().input(message)
+            Message::new().text(message)
         }
         GraphError::Runtime { source } => Message::new().text(&source.message),
         GraphError::Html { source } => html(source),
@@ -172,7 +179,7 @@ fn presentation(error: &GraphError) -> Message {
         GraphError::InputsChanged { path } => Message::new()
             .fixed(fixed!("Source changed during delivery: "))
             .input(path.display()),
-        GraphError::Internal(source) => Message::new().input(source),
+        GraphError::Internal(source) => Message::new().text(&source.text()),
     }
 }
 

@@ -8,7 +8,7 @@ use crate::cache::Artifact;
 use crate::cache_handle::{RenderOrigin, RenderRead};
 use crate::document_composition;
 use crate::document_store::{ReadOutcome, StoreKey};
-use crate::error::{GraphError, Result, invalid};
+use crate::error::{GraphError, Result, absent_route};
 use crate::session::Session;
 use crate::session_render::record_axes;
 
@@ -27,7 +27,7 @@ impl Session {
             .state
             .plans
             .get(route)
-            .ok_or_else(|| invalid(route, "document route is absent from this generation"))?;
+            .ok_or_else(|| absent_route(route))?;
         record_axes(plan);
         if let Some(read) = self.state.cache.read(&plan.key, held_head) {
             if !matches!(read.origin, RenderOrigin::HeadSlot) {
@@ -68,7 +68,7 @@ impl Session {
             .state
             .plans
             .get(route)
-            .ok_or_else(|| invalid(route, "document route is absent from this generation"))?;
+            .ok_or_else(|| absent_route(route))?;
         let entry = &self.state.catalogue.model.entries[plan.entry];
         match document_composition::document(self, plan, entry, prepared) {
             Ok(artifact) => {

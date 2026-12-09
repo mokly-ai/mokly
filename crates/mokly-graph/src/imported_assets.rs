@@ -6,6 +6,8 @@ use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_content_types::imported_content_type;
 use mokly_css::paths;
 use mokly_css::types::{OpaqueAsset, StylesheetRoot};
+use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 
 use crate::delivery_inputs::ImportedAsset;
 use crate::dependency_inputs;
@@ -30,10 +32,13 @@ pub(crate) fn register_imports(
         if !paths::portable(&route, true) {
             return Err(invalid(
                 &asset.path,
-                format!(
-                    "asset route is not portable: {}, imported by {}; rename every path segment to be URL-safe (letters, digits, dot, underscore, tilde or hyphen; @scope only after node_modules; no spaces or device names)",
-                    asset.path, import.module,
-                ),
+                MessageText::from(fixed!("asset route is not portable: "))
+                    .input(&asset.path)
+                    .fixed(fixed!(", imported by "))
+                    .input(&import.module)
+                    .fixed(fixed!(
+                        "; rename every path segment to be URL-safe (letters, digits, dot, underscore, tilde or hyphen; @scope only after node_modules; no spaces or device names)"
+                    )),
             ));
         }
         let repository_alias = asset.aliases.iter().any(|path| !dependency(path));
@@ -89,9 +94,9 @@ pub(crate) fn register(
     {
         return Err(invalid(
             &route,
-            format!(
-                "CSS asset bytes disagree at {route}; keep shared asset inputs stable during the build"
-            ),
+            MessageText::from(fixed!("CSS asset bytes disagree at "))
+                .input(&route)
+                .fixed(fixed!("; keep shared asset inputs stable during the build")),
         ));
     }
     resources

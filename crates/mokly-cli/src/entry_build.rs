@@ -48,7 +48,7 @@ pub(super) fn run(
         Ok(value) => value,
         Err(error) => {
             timing.exit();
-            let message = Message::new().input(error);
+            let message = Message::new().text(&error.text());
             terminal.stderr(&style.error(Code::BuildInvalid, message, &redactor));
             return ExitCode::FAILURE;
         }

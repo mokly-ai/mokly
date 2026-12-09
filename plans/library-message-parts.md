@@ -322,10 +322,10 @@ Depends on: 5
 
 Depends on: 6
 
-- [ ] Add `GraphError::text`, and make its message fields a `MessageText`.
+- [x] Add `GraphError::text`, and make its message fields a `MessageText`.
       Move each producer.
-- [ ] Move `presentation` and `collect` of `render_errors.rs`.
-- [ ] Add the short-secret test of a graph error.
+- [x] Move `presentation` and `collect` of `render_errors.rs`.
+- [x] Add the short-secret test of a graph error.
 
 ## Milestone 8: Static output and comparison errors
 

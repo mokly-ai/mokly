@@ -2,8 +2,8 @@
 //!
 //! Each catalogued sentence gives Mokly's words as fixed parts and each value,
 //! such as a plugin, a path, or a key, as input parts. The message of a
-//! stylesheet error keeps its own parts, and the compile diagnostic of a
-//! renderer is input.
+//! stylesheet error and the cause of a public-file denial keep their own
+//! parts, and the compile diagnostic of a renderer is input.
 
 use mokly_css::error::CssError;
 use mokly_model::fixed;
@@ -77,7 +77,7 @@ impl RenderError {
                 .fixed(fixed!(" stylesheet "))
                 .input(path)
                 .fixed(fixed!(": "))
-                .input(source.reason()),
+                .append(source.reason()),
             _ => return None,
         };
         Some(RuntimeDiagnostic {
