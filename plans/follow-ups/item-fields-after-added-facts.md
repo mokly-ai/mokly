@@ -179,7 +179,7 @@
     the same page, `skills/plans/references/follow-up-items.md`. One pull
     request can change that page for both items.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): another change to "Keeping an item current" in the shared `plans` skill.
-  - [replaced-choices-stay-in-live-plan-text.md](./replaced-choices-stay-in-live-plan-text.md): another change to "Keeping an item current" in the shared `plans` skill, which extends the section to the live content of the plan. One pull request to the skills repository can carry both.
+  - [replaced-choices-stay-in-live-plan-text.md](./replaced-choices-stay-in-live-plan-text.md): a rule for the same search. Its option A extends "Keeping an item current" in the shared `plans` skill to the live content of the plan, and its recommended option C puts the search by subject and old choice in "Removals and renames" of the shared `git-commit` skill instead. One pull request to the skills repository can carry both.
 - **Recommendation:** D. One change to the skills keeps both the fields of an
   item and the status lines that link it true. B covers every case from the
   reviews of the 2026-11-22 change. E keeps the lines short, but each reader

@@ -38,6 +38,7 @@
   - `plans/follow-ups/route-tests-replace-the-production-token-source.md`: a case of this class. Its option C removes the test seam, which follows the rule of A. Neither item waits for the other.
   - `plans/follow-ups/serving-seat-worker-overage-untested.md`: a case of this class. Its option A adds a test that runs the serving seat worker, which follows the rule of A. Neither item waits for the other.
   - `plans/follow-ups/api-worker-pause-wiring-untested.md`: a close class. A configured worker pause reaches the running loops through a wiring that no test breaks.
+  - `plans/follow-ups/api-worker-loops-keep-their-own-cycle.md`: a close class. It moves the simple API worker loops onto one shared polling loop whose tests hold each loop's own cycle, which tests no composed instance. Neither item waits for the other.
   - `plans/follow-ups/break-checks-miss-constant-pass-through.md`: the same file. It also edits `skills/testing/SKILL.md`, so one skills branch can carry both rules.
   - `plans/follow-ups/fake-store-rule-only-in-review.md`: the same file. It also edits `skills/testing/SKILL.md`, so one skills branch can carry both rules.
   - `plans/follow-ups/test-dispatchers-list-every-service.md`: the same cause. Seven unit tests build `ApiDispatcher` by hand, in place of the dispatcher that the composition builds. Its option B builds them through `ConfiguredApplicationFactory`, which follows the rule of A. Neither item waits for the other.

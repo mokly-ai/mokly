@@ -62,8 +62,10 @@ the cloud.
 - The first message of an agent branch starts its sandbox. The sandbox clones
   the start branch at its newest commit, and it makes the agent branch there.
 - The clone uses a Contents read token of that one repository, as a build
-  does. Reason: an installation token, because no turn runs yet, and a
-  member's GitHub token serves turns only.
+  does. Reason: an installation token, because no turn runs yet, and the Git
+  credential route answers only while a turn runs, as
+  [The GitHub Token Of A Turn](./github-app-requests.md#the-github-token-of-a-turn)
+  says.
 - The start takes the installation of its clone from the
   [repository access rule](./github-app.md#repository-access). When the rule
   fails, the start fails, and the log names the cause. The new sandbox of a

@@ -3,7 +3,7 @@
 - **Severity:** High. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m8-usage-sink-and-mokly-vhm4`, a new problem that the finding check of review item 1600 found in round 1.
-- **Location:** `crates/mkc-api/src/model_gateway/composition.rs:51-56` (`ModelGateway::router`, which serves the gateway routes with no limit of their own); `crates/mkc-api/src/application_server.rs:68-71` (the API merges that router into the REST router); agent-runner `crates/runner-sidecar/src/upload.rs:13` (`MAX_BODY`, 100,000,000 bytes) and `:37` (`to_bytes(body, MAX_BODY)`), at the pin `30e0f6b`; `infra/helm/mokly-cloud/values.yaml:83` (`limits: { memory: 1536Mi }` of the `api` workload).
+- **Location:** `crates/mkc-api/src/model_gateway/composition.rs:68-75` (`ModelGateway::router`, which serves the gateway routes with no limit of their own); `crates/mkc-api/src/application_server.rs:68-71` (the API merges that router into the REST router); agent-runner `crates/runner-sidecar/src/upload.rs:13` (`MAX_BODY`, 100,000,000 bytes) and `:37` (`to_bytes(body, MAX_BODY)`), at the pin `30e0f6b`; `infra/helm/mokly-cloud/values.yaml:83` (`limits: { memory: 1536Mi }` of the `api` workload).
 - **Reason:** No production path starts a turn yet, so no turn token exists outside the tests, and nobody can send a model request to the gateway today.
 
 - **Terms:**

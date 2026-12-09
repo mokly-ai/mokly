@@ -181,7 +181,7 @@
     to the protocol section on `main` and does not copy its rule. That answer
     bears on the open decision here and on the rule of D. Neither item waits
     for the other.
-  - [replaced-choices-stay-in-live-plan-text.md](./replaced-choices-stay-in-live-plan-text.md): another rule for the section "Keeping an item current", which extends it to the live content of the plan. One pull request can carry both.
+  - [replaced-choices-stay-in-live-plan-text.md](./replaced-choices-stay-in-live-plan-text.md): a rule for the same search. Its option A extends "Keeping an item current" to the live content of the plan, and its recommended option C puts the search by subject and old choice in "Removals and renames" of the shared `git-commit` skill instead. One pull request can carry both.
 - **Recommendation:** E. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. F converts every item at once, but it costs more

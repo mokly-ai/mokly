@@ -138,9 +138,13 @@ turns.
   the account of a member or a workspace pays for no answer that nobody
   reads.
 - When the Mokly credits of a turn are spent, the gateway refuses each further
-  request of the turn, its Git credential requests included, and the API stops
-  the turn. [Agent usage](./agent-usage.md#spent-pools) defines when the
-  credits are spent.
+  request of the turn, and the API stops the turn.
+  [Agent usage](./agent-usage.md#spent-pools) defines when the credits are
+  spent.
+- The API's Git credential route refuses each Git request of such a turn by
+  the same rule, as
+  [GitHub App requests](./github-app-requests.md#the-github-token-of-a-turn)
+  says.
 - The gateway forwards a model request of a turn on Mokly credits only after
   Mokly holds the largest cost of the request, as
   [Agent usage](./agent-usage.md#spent-pools) says.

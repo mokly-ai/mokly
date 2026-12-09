@@ -458,12 +458,15 @@ old pods must know the new key before a new pod uses it:
 
 Keep every key that still opens a stored value.
 
-A turn's GitHub token stays open until the API revokes it. Keep a key in the
-list while an open turn GitHub token that it sealed can still need its revoke.
-That time ends at GitHub's expiry of the token, or 8 hours after the API made
-the token when GitHub gave no expiry. When the key of an open token is gone,
-the API cannot revoke the token. It closes the token as abandoned and logs an
-error. The token then works until GitHub expires it.
+The API needs the key that sealed a turn's GitHub token to revoke that token.
+Keep the key in the list while such a token can still need its revoke. That
+time ends at GitHub's expiry of the token, or 8 hours after the API made the
+token when GitHub gave no expiry.
+
+An API replica that lacks the key leaves the token for a replica that has the
+key. When no replica has the key, the API
+cannot revoke the token, and it logs an error. The token then works until
+GitHub expires it.
 
 ## Session Title Key
 

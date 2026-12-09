@@ -75,14 +75,26 @@ with `git` and `gh` in its branch sandbox.
   [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#github-credentials)
   say for the helper. The route is Mokly's own, not the Git route of the
   [model gateway](./model-gateway.md#github-logins).
-- The route answers only while the turn runs. It refuses an ended or an
-  unknown turn. It also refuses a turn whose Mokly credits are spent, as
-  [Model gateway: Metering](./model-gateway.md#metering) says.
+- The route answers only while the turn runs. It takes the request and gives
+  the answer bodies in the forms of the agent-runner
+  [GitHub credentials](https://github.com/Firna-AI/agent-runner/blob/30e0f6be998e4d3e049f0318bc14d904916dfee2/docs/credential-sidecar.md#github-credentials).
+  Mokly's rules give the conditions of its answers:
+  - 200 with the token and `Cache-Control: no-store`.
+  - 204 when the turn's starter has no user token that Mokly can use. A new
+    sign-in or connection that replaced the kept user token also gives 204.
+  - 401 `turn_token_invalid` for an unknown, revoked, ended or expired turn.
+  - 401 `turn_token_invalid` also for a turn on Mokly credits whose credits
+    are spent, by the rule of
+    [Model gateway: Metering](./model-gateway.md#metering).
+  - 403 `login_unavailable` when Mokly makes no token or answers no token.
 - Mokly makes the token at the turn's first Git request, and it answers the
   same token to the later requests of the turn.
 - A later request gets a new token when the kept token can stop working:
   after a refresh of the starter's user token, or shortly before the kept
   token's expiry. Mokly revokes the token that the new token replaces.
+- When Mokly can no longer open the turn's kept token, a later Git request
+  gets a new token. The old token then works until an API replica that holds
+  its key revokes it, or until its own expiry at GitHub.
 - Mokly makes each token of a turn from the user token that it kept for the
   starter when the turn started, or from a refresh of that user token.
 - When a new sign-in or connection of the starter replaces the kept user
