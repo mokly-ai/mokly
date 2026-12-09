@@ -18,8 +18,9 @@ depends on it. It has no internal crate dependency and performs no file IO.
 - Own the review result, change snapshot, in-memory comparison records, and
   removed-preview shape.
 - Generate the TypeScript declarations of the `@mokly/model` package.
-- Own the host origin rule that Serve's `--host-origin` option and the
-  `hostOrigin` of the link's exchange answer share.
+- Own the host origin rule that Serve's `--host-origin` option, the
+  `hostOrigin` of the link's exchange answer, and the origin check of the
+  `mkc-config` cloud configuration share.
 
 ## What This Crate Does
 
@@ -159,7 +160,9 @@ as the same value.
 [the option](../../docs/protocol/mokly-serve-host.md#the-option) of Serve.
 Its `FromStr` parser is its only constructor. Serve's `--host-origin` option
 and the link check of the exchange answer both parse with it, so they admit
-the same values. The parser refuses a value with one of three `HostOriginError`
+the same values. The cloud crate `mkc-config` also parses the serialized form
+of each of five configured origins with it: the app, API, site, GitHub API and
+GitHub web origins. The parser refuses a value with one of three `HostOriginError`
 variants:
 
 - `Invalid`: the value is not `{scheme}://{host}[:{port}]` with a host, or it

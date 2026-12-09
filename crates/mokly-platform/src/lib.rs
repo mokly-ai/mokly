@@ -7,6 +7,7 @@ pub mod flush;
 pub mod huge_pages;
 pub mod locks;
 pub mod processes;
+pub mod programs;
 pub mod rename;
 #[cfg(unix)]
 mod unix;

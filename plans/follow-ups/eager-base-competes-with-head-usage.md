@@ -198,7 +198,7 @@
      - At a count of 2, Serve starts no eager base preparation, at
        `crates/mokly-cli/src/serve_eager.rs:75` (`EagerAttempts::configure`).
        An exact count also starts the pool without memory admission, at
-       `crates/mokly-cli/src/render_runtime.rs:134` (`Services::with_profile`).
+       `crates/mokly-cli/src/render_runtime.rs:131` (`Services::with_profile`).
      - With the new value, the harness passes neither `--sidecars` nor
        `MOKLY_SIDECARS` to Serve.
      - Keep 2 as the harness default, so that each existing command keeps
@@ -359,7 +359,7 @@
   two or three, it also holds the call until the last view starts
   (`docs/protocol/mokly-eager-base-preparation.md:173-184`). A base call of
   the classification waits while a foreground lease is held
-  (`crates/mokly-cli/src/serve_gate.rs:141`).
+  (`crates/mokly-cli/src/serve_gate.rs:143`).
   `plans/follow-ups/background-base-render-pool.md` records base jobs that
   held the shared render workers while foreground renders waited.
 - **Related:**

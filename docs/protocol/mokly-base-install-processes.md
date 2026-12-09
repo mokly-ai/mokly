@@ -39,12 +39,12 @@ because every publish needs a token and would lose the opt-in.
 
 ## Manager Executables
 
-Resolve managers in the parent through absolute PATH entries only. The child
-also receives only absolute PATH entries, so a script interpreter cannot
-select historical code. On Windows a native launcher runs directly. Standard
-npm-installed and Corepack `.cmd` layouts use their Node CLI. A source
-directory or relative PATH entry never supplies the manager. Unsupported
-launchers fall back.
+Mokly finds each manager in the parent by the
+[program lookup rule](./mokly-program-lookup.md). The child also receives only
+absolute PATH entries, so a script interpreter cannot select historical code.
+On Windows a native launcher runs directly. Standard npm-installed and
+Corepack `.cmd` layouts use their Node CLI. A source directory never supplies
+the manager. Unsupported launchers fall back.
 
 ## Bounds And Stops
 

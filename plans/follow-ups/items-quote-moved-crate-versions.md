@@ -12,7 +12,7 @@
   - `plans/follow-ups/stored-index-blocking-adapter.md:33`: its option B says "It adds a dependency, because `Cargo.lock` has neither crate".
   - `plans/follow-ups/build-shutdown-loses-stop-work-at-exit.md:14`: "Tokio 1.53.3 first marks the blocking pool as shut down".
   - `plans/follow-ups/integration-tests-need-gnu-timeout.md:23`: its option B adds "`rustix` 1.1.4 with its `process` feature" and says "`Cargo.lock` already holds that version."
-  - The workspace lock at the branch head: `futures-executor` 0.3.34 at `Cargo.lock:1596-1597`, `rustix` 1.1.6 at `:5446-5447`, `serde_derive` 1.0.229 at `:5764-5765`, `serde_json` 1.0.157 at `:5775-5776`, and `tokio` 1.54.1 at `:6361-6362`.
+  - The workspace lock at the branch head: `futures-executor` 0.3.34 at `Cargo.lock:1596-1597`, `rustix` 1.1.6 at `:5447-5448`, `serde_derive` 1.0.229 at `:5765-5766`, `serde_json` 1.0.157 at `:5776-5777`, and `tokio` 1.54.1 at `:6362-6363`.
   - Option D only: the section "Keeping an item current" of `skills/plans/references/follow-up-items.md` in the shared skills repository `Firna-AI/skills`, at `:160-174` of its commit `435da4b`.
   - Option E only: `skills/plans/scripts/follow-ups.sh` and its test `tests/follow_ups_test.sh` in the same repository.
 - **Reason:** The branch that found the problem changes each item of **Location** only to add a **Related** line that links this item, and a problem outside the scope of a branch goes to a separate change.
