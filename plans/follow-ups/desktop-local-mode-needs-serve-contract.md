@@ -10,7 +10,7 @@
   - **Local mode:** the desktop feature that lists the checkouts of a repository folder on the reader's computer, starts Serve in the selected one, and shows its unpublished screens in the cloud viewer.
   - **Serve host contract:** `mokly serve --host-origin {origin}` with the JSON reporter, as `docs/protocol/mokly-serve-host.md` states it. A host program starts Serve, reads its state, and stops it with a signal.
   - **Local mode plan:** `plans/desktop-local-mode.md`, 383 lines, added in commit `a165f4a4c` of 2026-11-26 on the branch `calummoore/local-mode-desktop-support-3cij`. Its status is Active, and its workspace is stopped.
-  - **`live` prop:** a planned optional prop of `MoklyViewer` in `@mokly/viewer`, which a planned `serveLiveSource({ origin })` builds, so that the viewer follows a Serve on another origin. `MoklyViewerProps` in `packages/viewer/src/host/types.ts` has no such prop yet.
+  - **`live` prop:** an optional prop of `MoklyViewer` in `@mokly/viewer`, which `serveLiveSource({ origin })` builds, so that the viewer follows a Serve on another origin. `MoklyViewerProps` in `packages/viewer/src/host/types.ts` has it, beside the `credentials` option, as `docs/protocol/mokly-viewer-live.md` says.
 - **Background:**
   - `docs/product-direction.md:31-39`, the phase "Native", names local mode as the reason for the desktop shell. PR #42 built the parts of the shell that need no Serve.
   - On 2026-11-24 the owner chose full desktop releases. Each release becomes the latest release only after the asset check of both platforms.
@@ -21,7 +21,7 @@
   - On 2026-12-01 the user chose option A of PR #633, commit `b267fde0e`. The frame adapter and the frame probe accept a host origin of any scheme with an authority, so screen frames mount in the desktop origin `mokly-app://desktop`. That is the code of the plan's milestone "Frame probe accepts a non-HTTP host". `plans/follow-ups/viewer-frames-refuse-desktop-host.md` keeps its proof after the release.
   - On 2026-12-04 Cal answered decision 200 of the Mokly connect plan with option F. The goal was "get the sandbox serve to show up in cloud browser and desktop".
     - The connect change builds the plan's milestone "Serve admits a host origin", as written there. That is `--host-origin` with its CORS, `frame-ancestors` and render authorization, the frame probe in served documents, the JSON reporter of the listening, ready, failed and stopped states, its HTTP tests, the CLI README and `docs/guides/cli/serve.md`.
-    - The agents panel plan builds the plan's milestone "Hosted live source in the viewer": the `live` prop and `serveLiveSource`. That plan is `plans/agents-panel.md` on the branch `calummoore/adding-agents-panel-plan-brrd`, in its milestone "Session screens". No branch has built it yet.
+    - The agents panel plan builds the plan's milestone "Hosted live source in the viewer": the `live` prop and `serveLiveSource`. That plan is `plans/agents-panel.md` on the branch `calummoore/adding-agents-panel-plan-brrd`, in its milestone "Session screens". That milestone built it on 2026-12-10: an embedded viewer with `live` follows the Serve, edits props through its render route and mounts the edited previews on the Serve's origin.
     - The local mode plan is not told now. Its orchestrator notes the change when its work resumes. This item carries that notice.
   - The Serve host contract is a command-line contract of the `mokly` binary that `@mokly/mokly` ships, not a JavaScript export of `packages/mokly/src/index.ts`. The section "Hosts" of `docs/protocol/mokly-serve-host.md` says that it is host-neutral: it names no host and gives no origin a special case.
   - The connect change made three calls that differ from the plan or add to it. The plan says `frame-ancestors {origin}`, and documents now carry `frame-ancestors 'self' {origin}`, so that the own Browse shell of Serve keeps framing them. The plan accepts render calls from the host origin, and such a call still needs the render token. The plan names no selector of the JSON reporter, and `MOKLY_OUTPUT=json` selects it.
@@ -30,7 +30,7 @@
 - **Task:** Do the steps below in order.
   - Ask the owner whether to resume local mode.
   - When it resumes, update the local mode plan first. Mark its milestone "Serve admits a host origin" as built by the Mokly connect change, and remove its TODOs. Compare its design call "Host serve contract" with `docs/protocol/mokly-serve-host.md` and adopt the calls above.
-  - In the same update, make its milestone "Hosted live source in the viewer" wait for the milestone "Session screens" of the agents panel plan, or take it back when that plan drops it. Remove the frame probe TODOs that PR #633 built. Mark the TODO that adds `docs/protocol/mokly-serve-host.md` as done: the page exists, and `docs/protocol/mokly-on-demand.md` and `docs/protocol/README.md` link it, as that TODO asks.
+  - In the same update, mark its milestone "Hosted live source in the viewer" as built by the milestone "Session screens" of the agents panel plan, compare its design with `docs/protocol/mokly-viewer-live.md`, and remove its TODOs. Remove the frame probe TODOs that PR #633 built. Mark the TODO that adds `docs/protocol/mokly-serve-host.md` as done: the page exists, and `docs/protocol/mokly-on-demand.md` and `docs/protocol/README.md` link it, as that TODO asks.
   - Then build the remaining work of the plan:
     - the mockups of the local viewer, the Local group of the switcher, the first run, the serve states, and the signed-out and offline states
     - the protocol and product pages, among them `docs/protocol/cloud/desktop-app.md`, `docs/protocol/cloud/desktop-bundle.md`, `docs/protocol/cloud/viewer-host.md`, `docs/protocol/cloud/viewer-address-state.md` and `docs/product-direction.md`
@@ -44,7 +44,7 @@
   - Ask the owner the open decision of the plan: which programs outside the app can select a checkout, and so start its Serve. The plan recommends no such entry point in this change.
   - If the owner drops local mode, delete this item.
 - **Impact if no action:** The desktop shell stays without its main feature. An agent that resumes the stopped plan as written builds the Serve work again, or a second contract.
-- **Needs:** The owner's choice to resume local mode. A `@mokly/mokly` release with `--host-origin` before the supervisor can run the CLI of a checkout. The `live` prop from the agents panel plan, or a new owner for it.
+- **Needs:** The owner's choice to resume local mode. A `@mokly/mokly` release with `--host-origin` before the supervisor can run the CLI of a checkout. The `live` prop, which the agents panel plan built.
 - **Related:**
   - `plans/follow-ups/serve-outlives-a-killed-connect.md`: a rule that local mode would follow. Its option C adds a Serve host rule that ends Serve when its host ends.
   - `plans/follow-ups/viewer-frames-refuse-desktop-host.md`: the proof after the release that screen frames mount in the desktop shell. Local mode frames its screens through the same frame probe rule.

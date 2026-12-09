@@ -25,7 +25,7 @@
   - The store already uses the socket claim to stop a replaced socket from writing status or releasing the new socket, through `claimed_link` at `crates/mkc-store-pg/src/connect_socket.rs:37`.
   - A Postgres trigger sends a `connect-link` notice for each change of a link, a change of its replica included. Each replica receives the notices through `subscribe` of its live relay, at `crates/mkc-live-interface/src/relay.rs:85`, with a gap event after a reconnect.
   - The API starts its live relay at serve time, in `LiveComposition::start` at `crates/mkc-api/src/live/handler.rs:49-57`, which `application_server.rs:46` calls. The link listener is built earlier, at `crates/mkc-api/src/application_composition.rs:173`, so it has no relay today.
-  - No production code calls `screen` yet. The session host of the agents panel will be its first caller.
+  - No production code calls `screen` yet. The session host in `crates/mkc-catalogue-server/src/session_http.rs` does not call it either: it reads the route of the branch's link from Postgres and sends each request over the replica hop with `HyperReplicaScreenClient`.
 - **Problem:**
   - Both screen entry points take a socket from the registry without a check of its claim. After a move, the previous replica keeps the earlier socket until its next check. A screen request there waits on that dead socket and then fails, while the current socket could answer.
   - The same cause: after the link's own check closes a socket, for example with 4403, the task keeps the registry entry until the socket ends, at `check.rs:69`. So `screen` on that replica can send to a half-open socket for up to the 60-second pong timeout.

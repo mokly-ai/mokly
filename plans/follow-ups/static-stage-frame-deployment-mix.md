@@ -196,12 +196,6 @@
   - [static-pane-deployment-mix.md](./static-pane-deployment-mix.md): the same
     race for the comparison panes. C here is option C there, so one change
     closes both gaps. Neither item waits for the other.
-  - [viewer-credential-rule.md](./viewer-credential-rule.md): option A here
-    adds a deployment read, which follows the recorded shell fetch rule of
-    `docs/protocol/mokly-shell-fences.md:52-57`: the standalone shell sends
-    `same-origin` credentials, and an embedded viewer sends none. That item
-    corrects the READMEs that misstate the rule. Neither item waits for the
-    other.
   - [probe-clip-reads-every-ancestor.md](./probe-clip-reads-every-ancestor.md):
     option B here also needs probe bytes under the same cap. Each fix can
     proceed on its own. The first fix can reduce the bytes available for

@@ -3,12 +3,12 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from branch `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`, item 304.
-- **Location:** `crates/mkc-api/src/connect/link/screen_request.rs:87-92`, `crates/mkc-api/src/connect/link/_tests_/screen_request_tests.rs`, `crates/mokly-cli/src/connect/forward.rs:98-121` and `crates/mokly-server/src/validator.rs:69`.
+- **Location:** `crates/mkc-session-host/src/screen_request.rs:91-95`, `crates/mkc-session-host/src/_tests_/screen_request_tests.rs`, `crates/mokly-cli/src/connect/forward.rs:98-121` and `crates/mokly-server/src/validator.rs:69`.
 - **Reason:** A Rare product bug of Low severity waits until after the merge, and no production caller of `screen` exists yet.
 - **Category:** Product bug.
 
 - **Terms:**
-  - **Screen request:** `ScreenRequest` in `crates/mkc-api/src/connect/link/screen_request.rs`, which holds only the method, the path and query, the allowed request fields and the body data.
+  - **Screen request:** `ScreenRequest` in `crates/mkc-session-host/src/screen_request.rs`, which holds only the method, the path and query, the allowed request fields and the body data.
   - **Allow list:** the six request fields that a screen request copies: `Accept-Encoding`, `Content-Length`, `Content-Type`, `If-None-Match`, `Origin` and `X-Mokly-Render-Token`.
   - **Connection-specific field:** a field that the `Connection` field names, which RFC 9110 section 7.6.1 limits to the current connection and which a forwarder removes.
   - **Serve:** the `mokly serve` server in the branch sandbox, which answers the screen requests that the link brings.
@@ -19,15 +19,15 @@
   - Serve answers 304 with no body when `If-None-Match` matches the entity tag, at `crates/mokly-server/src/validator.rs:69`.
   - RFC 9110 forbids a sender to name an end-to-end field in `Connection`. So only a peer that breaks RFC 9110 meets the gap, and the 304 of Serve then answers the `If-None-Match` that the same peer sent.
   - The API sees the `Connection` field of its direct peer only.
-  - A screen request takes up to two HTTP/1.1 hops after the API. The hop between replicas goes from `crates/mkc-api/src/connect/link/replica_client.rs` to the internal screen route in `crates/mkc-api/src/connect/link/internal.rs`, only when another replica holds the link. When the receiving replica holds the socket, it sends the request on the link at once, at `crates/mkc-api/src/connect/link/screen.rs:17-18`. The hop of the machine goes from `crates/mokly-cli/src/connect/forward.rs` to Serve.
+  - A screen request takes up to two HTTP/1.1 hops after the API. The hop between replicas goes from `crates/mkc-session-host/src/replica_client.rs` to the internal screen route in `crates/mkc-api/src/connect/link/internal.rs`, only when another replica holds the link. When the receiving replica holds the socket, it sends the request on the link at once, at `crates/mkc-api/src/connect/link/screen.rs:19-20`. The hop of the machine goes from `crates/mokly-cli/src/connect/forward.rs` to Serve.
   - `send` in `forward.rs` already removes the fields that `Connection` names, but only for the requests of the local loopback origin of `mokly connect`, with `Source::Local`. It does so in `strip_hop_headers` at `crates/mokly-cli/src/connect/forward.rs:98-121`, which it calls at `:64`. Commit `f1036e3d3` added it. A request from the link carries no `Connection` field, because that field is not on the allow list.
   - `mokly-link` is an unpublished MIT crate, and `mkc-api` and `mokly-cli` both depend on it.
-  - No production code calls `screen` or `upgrade` yet. The session host of the agents panel will be the first caller of `screen`.
+  - No production code calls `screen` yet. The session host in `crates/mkc-catalogue-server/src/session_http.rs` builds a `ScreenRequest` for each reader request and sends it over the replica hop with `HyperReplicaScreenClient`.
 - **Problem:** `ScreenRequest::new` copies an allowed field also when `Connection` names it. For example, Serve can receive a connection-specific `If-None-Match` and answer 304.
 - **Impact if no action:** A screen request from such a peer can get an empty 304 answer because of a field that belonged to the previous hop only.
 - **Root question:** How can Serve receive only fields that apply to the whole request?
 - **Options:**
-  - **A.** Leave out the names that `Connection` lists when `ScreenRequest::new` copies the allowed fields. Add a test case that names an allowed field to `crates/mkc-api/src/connect/link/_tests_/screen_request_tests.rs`. Effort: Small.
+  - **A.** Leave out the names that `Connection` lists when `ScreenRequest::new` copies the allowed fields. Add a test case that names an allowed field to `crates/mkc-session-host/src/_tests_/screen_request_tests.rs`. Effort: Small.
   - **B.** Put the removal of connection-specific fields in one shared HTTP forwarding helper in `mokly-link`. Call it in `ScreenRequest::new` for the request of the reader, and at both HTTP/1.1 hops: in `replica_client.rs` and in `forward.rs`. In `forward.rs`, the helper replaces `strip_hop_headers` or reuses its rule. This adds a shared interface. Effort: Medium.
   - **C.** Move `ScreenRequest` with the rule of A into a crate that every screen sender can use. It pays off only when the session host is outside `mkc-api`, for example in `mkc-catalogue-server`. Effort: Medium.
   - **D.** Keep the behaviour, and record in `crates/mkc-api/README.md` why. Effort: Small.

@@ -1,0 +1,38 @@
+# Desktop live screens refuse prop edits
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m12-session-screens-nx6b`, the session screens milestone of the agents panel plan.
+- **Location:** `crates/mkc-api/src/connect/exchange.rs:87` (the exchange gives the app origin as `hostOrigin`), `docs/protocol/mokly-serve-host.md` (sections "The Option" and "Render Calls"), `docs/protocol/mokly-connect.md` (section "Serve"), `docs/protocol/cloud/catalogue-session-host.md`, `docs/protocol/cloud/desktop-app.md` (section "API And Catalogue Admission"), `crates/mkc-catalogue-server/src/session_http.rs`.
+- **Reason:** The fix changes how many host origins `mokly serve` admits, which is shipped output of `origin/main`, so the owner chooses it, and the cloud browser path works without it.
+
+- **Terms:**
+  - **Live screens:** the screens of an agent branch that the `mokly serve` in the branch's sandbox serves while Claude edits them. The app shows them on the stage through the session host.
+  - **Session host:** the catalogue server on `s-{agent branch ID}.{catalogue domain}`. It forwards a member's requests to that serve through the replica of the API that holds the sandbox's link.
+  - **Host origin:** the one origin that `mokly serve --host-origin {origin}` admits. Serve answers CORS for it, lets it frame the documents, and accepts render calls whose `Origin` is that value.
+  - **Desktop shell:** the Electron app that serves the app's web export from `mokly-app://desktop`. The API and the catalogue server admit that origin when `MKC_DESKTOP_CLIENT` is `true`.
+  - **Render call:** `POST /mokly-viewer/components/render` of serve, which renders an entry with edited props for the Props panel.
+- **Background:**
+  - Each branch sandbox runs `mokly connect`. The connect exchange answers `hostOrigin`, and the API sets it to the app origin, at `crates/mkc-api/src/connect/exchange.rs:87`. `mokly connect` passes it to serve as `--host-origin`.
+  - Serve admits exactly one host origin, and a second `--host-origin` fails with `cli-invalid` (`docs/protocol/mokly-serve-host.md`, "The Option"). A render call needs `Origin` equal to the host origin, or to Serve's own loopback origin, and the render token ("Render Calls").
+  - The session host replaces serve's CORS and CSP fields with its own: credentialed CORS and `frame-ancestors` for every admitted origin, the desktop origin included. So in the desktop shell, the index, the details, the event stream and the screen frames can pass. The frame probe takes its host from the `mokly-host` query parameter, so the frames' handshake also accepts the desktop origin.
+  - A render call from the desktop shell carries `Origin: mokly-app://desktop`. Serve then answers 403, so Props cannot edit a live screen in the desktop shell.
+  - The session host's partitioned cookie `__Host-mkc_screens` has been checked in Chromium for the app origin only. Nobody has checked that the Electron shell keeps a partitioned cookie for a top-level page on the `mokly-app` scheme.
+  - Decision 200 F of the agents panel plan, 2026-12-04, gave the goal "get the sandbox serve to show up in cloud browser and desktop".
+- **Problem:** In the desktop shell, a prop edit on the live screens fails, because serve refuses render calls from any origin but the app origin. The live screens themselves are unproven there, because nobody checked the partitioned cookie in the shell.
+- **Impact if no action:** Desktop readers of an agent branch see Props fail on the live screens, and maybe no live screens at all, while browser readers have both.
+- **Root question:** How do readers of the desktop shell edit props on the live screens of an agent branch, as browser readers do?
+- **Options:**
+  - **A.** Let Serve take `--host-origin` more than once, up to a small fixed count, and let the API answer every admitted origin in the exchange, in a new field, so that `mokly connect` passes each one. It changes the Serve option rule and the link exchange, and the frame-ancestors and CORS rules of Serve name a list. Effort: Medium.
+  - **B.** Let the session host rewrite the `Origin` of a render call from the desktop origin to the app origin before it forwards the call. Serve stays as it is. The session host then vouches for an origin that the browser did not send, and the rule of `docs/protocol/cloud/connected-machines.md` that a screen request carries the reader's own fields changes. Effort: Small.
+  - **C.** Give the desktop shell a host origin of its own for live screens: the API answers the desktop origin to a sandbox started from the shell. A sandbox serves every reader of its branch, so a browser reader of the same branch loses Props. Effort: Medium.
+- **Left out:**
+  - Leave Props read-only in the desktop shell: it fails the goal of decision 200 F.
+  - A second serve process for the desktop origin in each sandbox: it doubles the memory and the rebuilds of every sandbox for one feature.
+- **Wider fix:** A, because Serve would then admit each host that a deployment names, for every later host.
+- **Previous examples:** Item 218 B of the Mokly connect plan, 2026-12-08, chose no list of host origins until a host needs one. The desktop shell is that host.
+- **Related:**
+  - `plans/follow-ups/desktop-local-mode-needs-serve-contract.md`: local mode starts its own serve with the desktop origin as its host origin, so it does not meet this problem. Neither item waits for the other.
+  - `plans/follow-ups/viewer-frames-refuse-desktop-host.md`: the proof of screen frames in the shell after a release. A check of the live screens in the shell belongs beside it.
+- **Recommendation:** A. It keeps the reader's own `Origin`, keeps one sandbox for every reader, and serves each later host too.
+- **Action:** decide after merge, because the recommended option changes the one-origin rule of `mokly serve` that `origin/main` ships, and the cloud browser path works without it.

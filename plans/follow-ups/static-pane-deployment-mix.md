@@ -214,14 +214,6 @@
   - [static-stage-frame-deployment-mix.md](./static-stage-frame-deployment-mix.md):
     the same race for the Current stage frames. C here is option C there, so
     one change closes both gaps. Neither item waits for the other.
-  - [viewer-credential-rule.md](./viewer-credential-rule.md): the same
-    request file, `packages/viewer/src/shell/comparison_request.ts`, whose
-    Serve selection and renewal ask for `same-origin` at `:58` and `:101`. The
-    reads that options A, D, F, and G here add follow the recorded shell fetch
-    rule of `docs/protocol/mokly-shell-fences.md:52-57`: the standalone shell
-    sends `same-origin` credentials, and an embedded viewer sends none. That
-    item corrects the READMEs that misstate the rule. Neither item waits for
-    the other.
   - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): the
     same loader, `packages/viewer/src/shell/comparison_documents.ts:129-133`,
     where one missing pane document fails the whole row. That item decides
