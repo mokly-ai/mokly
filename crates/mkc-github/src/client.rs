@@ -5,6 +5,7 @@ use std::sync::Arc;
 use mkc_github_interface::credentials::{AppJwt, Secret, Tokens};
 use mkc_github_interface::error::{Error, ErrorResultExt, Result};
 use mkc_github_interface::http::{Endpoint, Http, Method, Request, Response};
+use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use serde::Serialize;
 
 use crate::response;
@@ -106,6 +107,33 @@ pub(crate) fn valid_name(value: &str) -> bool {
         && value
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || b"-_.".contains(&byte))
+}
+
+/// `branch` escaped for one path segment or one query value of a GitHub URL.
+/// Every byte other than an ASCII letter or digit becomes `%XX`, because a
+/// branch name can hold `/`, `+`, `#`, `&` and `%`. An empty name is refused.
+pub(crate) fn branch_name(branch: &str) -> Result<String> {
+    if branch.is_empty() {
+        return Err(Error::InvalidRequest);
+    }
+    Ok(escaped(branch))
+}
+
+/// `branch` escaped as a whole path segment, as [`branch_name`] gives it.
+/// URL resolution reads `.` and `..` as dot segments, also when they are
+/// escaped, so the request would read another path. No Git branch has these
+/// names, so both are absent before any request.
+pub(crate) fn branch_segment(branch: &str) -> Result<String> {
+    if branch == "." || branch == ".." {
+        return Err(Error::NotFound);
+    }
+    branch_name(branch)
+}
+
+/// `value` with every byte other than an ASCII letter or digit escaped, for
+/// one path segment or one query value.
+pub(crate) fn escaped(value: &str) -> String {
+    utf8_percent_encode(value, NON_ALPHANUMERIC).to_string()
 }
 
 pub(crate) fn json<T: Serialize>(value: &T) -> Result<Option<String>> {
