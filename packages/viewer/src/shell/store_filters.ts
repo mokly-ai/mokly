@@ -26,7 +26,8 @@ export function withFilterSelection(
 /**
  * Install a standalone shell's route, revealing only the destination path
  * and hidden constraints. Its address names the viewport, so a route without
- * one shows Both.
+ * one shows Both. A route that names a scheme sets the preview scheme, and
+ * one without keeps it. A route never sets the interface appearance.
  */
 export function withRoute(
   state: ShellState,
@@ -38,6 +39,10 @@ export function withRoute(
   if (route.snapshot) selection.snapshotId = route.snapshot;
   else delete selection.snapshotId;
   selection.viewport = route.viewport ?? "both";
+  if (route.colorScheme)
+    selection.colorScheme = catalogue.hasDarkFragments
+      ? route.colorScheme
+      : "light";
   selection = revealSelection(
     catalogue.publicModel,
     folderTitleLookup(catalogue.hierarchy),

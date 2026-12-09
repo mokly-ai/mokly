@@ -6,7 +6,6 @@ import {
   effectiveScheme,
   readStoredAppearance,
   resolveAppearance,
-  schemePin,
   storeAppearance,
   type AppearanceStorage,
 } from "../src/standalone/preference.js";
@@ -37,19 +36,6 @@ function fakeStorage(options: {
   };
   return state;
 }
-
-test("the URL pin accepts only an explicit scheme", () => {
-  for (const [search, expected] of [
-    ["?scheme=dark", "dark"],
-    ["?scheme=light", "light"],
-    ["?scheme=auto", undefined],
-    ["?scheme=DARK", undefined],
-    ["?scheme=", undefined],
-    ["?other=dark", undefined],
-    ["", undefined],
-  ] as const)
-    assert.equal(schemePin(search), expected, search || "(no query)");
-});
 
 test("only an explicit stored value is accepted", () => {
   for (const [stored, expected] of [
@@ -95,25 +81,13 @@ test("a storage that refuses to be written leaves navigation working", () => {
   }
 });
 
-test("a full load resolves the pin, then storage, then the initial theme", () => {
-  assert.equal(
-    resolveAppearance({ pin: "dark", stored: "light", initial: "light" }),
-    "dark",
-  );
+test("a full load resolves storage, then the initial theme, then Auto", () => {
   assert.equal(
     resolveAppearance({ stored: "light", initial: "dark" }),
     "light",
   );
   assert.equal(resolveAppearance({ initial: "dark" }), "dark");
   assert.equal(resolveAppearance({}), "auto");
-});
-
-test("a selection wins for the document, even with no storage", () => {
-  assert.equal(
-    resolveAppearance({ chosen: "light", pin: "dark", stored: "dark" }),
-    "light",
-  );
-  assert.equal(resolveAppearance({ chosen: "auto", pin: "dark" }), "auto");
 });
 
 test("Auto reads the system; an explicit choice ignores it", () => {

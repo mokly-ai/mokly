@@ -6,7 +6,7 @@ import { fireEvent, act } from "@testing-library/react";
 import { environment } from "./appearance_fixture.js";
 
 test("startup assigns each preview's browser context before its first source", async (t) => {
-  const world = await environment(t, { search: "?scheme=dark", narrow: true });
+  const world = await environment(t, { stored: "dark", narrow: true });
   await world.start();
   const frames = world.frames();
   assert.ok(frames.length > 0);
@@ -32,7 +32,7 @@ test("startup assigns each preview's browser context before its first source", a
 
 test("the effective appearance is applied to the document root", async (t) => {
   for (const [options, expected] of [
-    [{ search: "?scheme=dark" }, "dark"],
+    [{ stored: "dark" }, "dark"],
     [{ stored: "light", systemDark: true }, "light"],
     [{ initial: "dark" }, "dark"],
     [{}, "auto"],
@@ -44,18 +44,8 @@ test("the effective appearance is applied to the document root", async (t) => {
   }
 });
 
-test("a pin outranks storage and is never saved", async (t) => {
-  const world = await environment(t, {
-    search: "?scheme=light",
-    stored: "dark",
-  });
-  await world.start();
-  assert.equal(world.theme(), "light");
-  assert.equal(world.stored(), "dark", "the pin did not overwrite the choice");
-});
-
 test("a dark start mounts the dark sources once and repeated mounting is inert", async (t) => {
-  const world = await environment(t, { search: "?scheme=dark", narrow: true });
+  const world = await environment(t, { stored: "dark", narrow: true });
   await world.start();
   const frames = world.frames();
   const sources = frames.map((frame) => frame.src);
@@ -70,7 +60,7 @@ test("a dark start mounts the dark sources once and repeated mounting is inert",
 });
 
 test("restoration keeps frames whose sources already match", async (t) => {
-  const world = await environment(t, { search: "?scheme=dark" });
+  const world = await environment(t, { stored: "dark" });
   await world.start();
   const frames = world.frames();
   const sources = frames.map((frame) => frame.getAttribute("src"));
@@ -83,7 +73,7 @@ test("restoration keeps frames whose sources already match", async (t) => {
 });
 
 test("a light start mounts light sources directly", async (t) => {
-  const world = await environment(t, { search: "?scheme=light", narrow: true });
+  const world = await environment(t, { stored: "light", narrow: true });
   await world.start();
   assert.equal(world.scheme(), "light");
   assert.ok(world.frames().length > 0);
@@ -156,7 +146,7 @@ test("final disposal removes change handling before a later mount", async (t) =>
 });
 
 test("a document without a standalone mount is left untouched", async (t) => {
-  const world = await environment(t, { search: "?scheme=dark", opted: false });
+  const world = await environment(t, { stored: "dark", opted: false });
   await world.start();
   assert.equal(world.theme(), null);
   assert.equal(world.listeners.size, 0);
@@ -201,7 +191,7 @@ test("a storage failure never loses the choice the reader made", async (t) => {
 
 test("the root is set before frames exist, and the first rendered frames follow", async (t) => {
   const world = await environment(t, {
-    search: "?scheme=dark",
+    stored: "dark",
     pending: true,
     narrow: true,
   });
@@ -227,7 +217,7 @@ test("choosing through the control applies and stores the appearance", async (t)
 
 test("a light-only page keeps its Light context under Dark", async (t) => {
   const world = await environment(t, {
-    search: "?scheme=dark",
+    stored: "dark",
     path: "/view/guide/",
   });
   await world.start();
@@ -258,7 +248,7 @@ test("the control names the appearance it set", async (t) => {
 });
 
 test("on the canvas each frame mounts its own scheme's document once, whatever the appearance", async (t) => {
-  const world = await environment(t, { search: "?scheme=dark" });
+  const world = await environment(t, { stored: "dark" });
   await world.start();
   const frames = world.frames();
   // Home shows Desktop beside Mobile, its Light row above its Dark row.

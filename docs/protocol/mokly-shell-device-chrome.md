@@ -69,9 +69,9 @@ The interface appearance colours the chrome: the canvas, the panels, the
 section, and each frame's label, size tag and ring. A canvas frame's document
 shows the view of the frame's own scheme, whatever the interface appearance, so
 a screen shows its light and dark views at once. In a standalone catalogue, a
-document's reading frame shows the scheme of the interface appearance, and a
-page's reading frame shows its one document. An embedded root keeps the
-preview scheme apart from its interface appearance, as
+document's reading frame shows the preview scheme, and a page's reading frame
+shows its one document. An embedded root keeps the preview scheme apart from
+its interface appearance, as
 [mokly-viewer-appearance.md](./mokly-viewer-appearance.md) describes.
 
 - **Control** — a standalone catalogue carries one Appearance selector in the
@@ -132,8 +132,9 @@ frame at a time:
   sets them. A screen opens on its frame of the selection's viewport, Mobile
   for Both, in the
   [preview scheme](./mokly-viewer-appearance.md#interface-appearance-and-frame-schemes),
-  which standalone Browse takes from the effective appearance: with Both,
-  Mobile · Light in a Light appearance and Mobile · Dark in a Dark appearance.
+  which standalone Browse takes from the address's `scheme`, else from the
+  effective appearance: with Both, Mobile · Light in a Light appearance and
+  Mobile · Dark in a Dark appearance.
   While the Frames filter hides that scheme, the screen opens on that
   viewport's other frame, and while the screen has no frame of that viewport,
   on its first shown frame. A use case opens on its first step. A variant

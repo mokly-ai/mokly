@@ -34,7 +34,7 @@ const defaults = createInitialShellState(
 assert.ok(activePath.length > 0);
 const unrelated = unrelatedDisclosure();
 
-test("route pins cannot overwrite the appearance controller's preview selection", () => {
+test("a route's scheme sets the preview selection, and a route without one keeps it", () => {
   for (const colorScheme of ["light", "dark"] as const) {
     const state = createInitialShellState(catalogue, context, route, undefined);
     state.selection.colorScheme = colorScheme;
@@ -49,8 +49,15 @@ test("route pins cannot overwrite the appearance controller's preview selection"
       { ...catalogue, hasDarkFragments: true },
       sections,
     );
-    assert.equal(next.selection.colorScheme, colorScheme);
+    assert.equal(next.selection.colorScheme, pinned.colorScheme);
     assert.equal(next.route.colorScheme, pinned.colorScheme);
+    const kept = withRoute(
+      state,
+      route,
+      { ...catalogue, hasDarkFragments: true },
+      sections,
+    );
+    assert.equal(kept.selection.colorScheme, colorScheme);
   }
 });
 

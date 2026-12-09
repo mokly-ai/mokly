@@ -27,8 +27,6 @@ import type { ShellState } from "./store_state.js";
 import { viewTitle } from "./view_title.js";
 
 interface BrowserStoreInput {
-  onAppearanceRoute?:
-    ((scheme: "dark" | "light" | undefined) => void) | undefined;
   catalogue: Catalogue;
   context: ShellContext;
   interactive: boolean;
@@ -69,7 +67,6 @@ export function useShellBrowser(input: BrowserStoreInput): ShellBrowserActions {
       }
       installedDocumentKey.current = routeDocumentKey(url);
       if (focusMain) pendingFocus.current = true;
-      latest.current.onAppearanceRoute?.(route.colorScheme);
       setState((state) => withRoute(state, route, catalogue, sections));
     },
     [],

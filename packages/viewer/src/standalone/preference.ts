@@ -24,15 +24,6 @@ function explicit(value: unknown): ExplicitAppearance | undefined {
   return value === "dark" || value === "light" ? value : undefined;
 }
 
-/**
- * The `scheme` query parameter, which pins one document without saving. Only an
- * exact `light` or `dark` counts, so a stale or hand-edited link falls through
- * to the reader's own preference rather than pinning something unintended.
- */
-export function schemePin(search: string): ExplicitAppearance | undefined {
-  return explicit(new URLSearchParams(search).get("scheme"));
-}
-
 /** The stored override, or nothing when it is absent, invalid or unreadable. */
 export function readStoredAppearance(
   storage: AppearanceStorage,
@@ -62,23 +53,22 @@ export function storeAppearance(
   }
 }
 
-/** The inputs a full page load resolves the effective appearance from. */
+/**
+ * The inputs a full page load resolves the effective appearance from. The
+ * address is not one of them: a `scheme` query selects preview frames and
+ * never the appearance.
+ */
 export interface AppearanceInputs {
-  /** A choice made in this document, which outranks everything else. */
-  chosen?: ViewerTheme | undefined;
-  pin?: ExplicitAppearance | undefined;
   stored?: ExplicitAppearance | undefined;
   initial?: ViewerTheme | undefined;
 }
 
 /**
- * The documented order: a choice made here, then the URL pin, then the stored
- * override, then the server-supplied initial theme, then Auto.
+ * The documented order: the reader's stored choice, then the theme that the
+ * document root already states, then Auto.
  */
 export function resolveAppearance(inputs: AppearanceInputs): ViewerTheme {
-  return (
-    inputs.chosen ?? inputs.pin ?? inputs.stored ?? inputs.initial ?? "auto"
-  );
+  return inputs.stored ?? inputs.initial ?? "auto";
 }
 
 /** The preview scheme an appearance selects, resolving Auto through the system. */

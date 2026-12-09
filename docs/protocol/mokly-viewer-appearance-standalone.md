@@ -21,27 +21,29 @@ and preserves catalogue search.
 
 Choosing a value applies the interface appearance and the effective preview
 scheme together: the shell root's appearance mark and the reading frame of a
-Markdown document. The frames on the canvas keep their own schemes.
+Markdown document. A system change under Auto does the same. The frames on the
+canvas keep their own schemes.
 
-In-shell navigation, Back and Forward keep the current reader choice, even
-when the destination URL contains an older or conflicting `scheme` pin. Before
-any reader choice, a scheme-bearing in-shell destination applies its pin to
-the whole appearance without saving it; an unpinned destination keeps the
-current document appearance. Only the appearance interprets these pins, and a
-route change never overwrites the preview colour scheme on its own. A
-standalone appearance change swaps only document sources and keeps the
-navigation, the Frames filter, the canvas's pan and zoom, the right panel,
-scroll and search state.
+Only the reader's choice and, under Auto, the system set the interface
+appearance. No address, navigation, Back, Forward or Changes landing changes
+it. A `scheme` of `light` or `dark` in an address, and the first changed view
+that a Changes landing opens, set the preview scheme alone; a destination
+without one keeps the current preview scheme. Decision: an address names the
+preview scheme, not the whole appearance (rejected: a `scheme` pin that also
+switched the interface), because the interface must depend only on the
+reader's choice, as the cloud Theme does. A standalone appearance change swaps
+only document sources and keeps the navigation, the Frames filter, the
+canvas's pan and zoom, the right panel, scroll and search state.
 
 ## Load Order And Storage
 
-On a full page load the effective appearance is resolved in this order: a
-`scheme` URL parameter of `light` or `dark` pins the appearance for that
-document without saving it; otherwise a valid stored override applies;
-otherwise Auto. A user selection wins for the lifetime of the current
-document, replacing a URL pin, even if storage is unavailable. A link without
-`scheme` follows each reader's own appearance, so two readers can see
-different views; a link with `scheme` shows the same views to everyone.
+On a full page load the effective appearance is a valid stored override, or
+otherwise Auto. A user selection applies for the lifetime of the current
+document even if storage is unavailable. The preview scheme starts as the
+`scheme` of the address, or otherwise as the effective appearance. A link
+without `scheme` follows each reader's own appearance, so two readers can see
+different views; a link with `scheme` shows the same preview scheme to
+everyone, each in their own interface appearance.
 
 Standalone preferences use the origin-local key `mokly:theme`. Store only
 explicit `light` or `dark`; selecting Auto removes the override. Invalid
@@ -63,8 +65,7 @@ never add iframe history entries or consume catalogue Back/Forward actions. A
 second installation of the appearance behaviour duplicates no callback or
 storage write. A page that the browser's back-forward cache restores refreshes
 its appearance. In-shell navigation, detail updates and Serve publications
-carry the current effective appearance forward rather than a separate preview
-state.
+carry the current appearance and the current preview scheme forward.
 
 Before the bundle runs, and without JavaScript, the stub shows only its
 `<noscript>` sentence. The shell stylesheet gives the stub's `mbk-document` class

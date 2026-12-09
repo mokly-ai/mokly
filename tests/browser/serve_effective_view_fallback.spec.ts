@@ -7,6 +7,7 @@
 
 import { expect } from "@playwright/test";
 
+import { store } from "./appearance_assertions.js";
 import { expectNoComparison } from "./comparison_absence.js";
 import { awaitRoutedDetail, expectNoCompareModes } from "./comparison_ui.js";
 import { test } from "./serve_comparison_test.js";
@@ -19,6 +20,7 @@ test("a light-only screen deep link keeps effective Light evidence through a bac
 }) => {
   const stable = changes.paths.unchanged;
   const requests = selectedRequests(page);
+  await store(page, "dark");
   await page.goto(`/view/${stable}/?scheme=dark&comparison=side`);
   const head = page.locator('[data-inspect-section="details"]');
   await expect(head.locator("h2")).toHaveText("Stable screen");
