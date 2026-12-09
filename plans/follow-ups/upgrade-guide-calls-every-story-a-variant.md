@@ -29,7 +29,7 @@
   - `docs/guides/start/upgrade.md`, "Upgrade to the Rust core", tells authors
     what to change when they upgrade. The guides under `docs/guides` ship
     with the npm package and describe the released product.
-  - Lines 71 and 72 say: "A Storybook file is one component. Its stories are
+  - Lines 86 and 87 say: "A Storybook file is one component. Its stories are
     variants, and their args are props. `argTypes` gives control hints only."
   - Section "The Entry And Its Variants" of `docs/protocol/mokly-storybook.md`
     makes the first included story in source order the parent page. Each
@@ -74,7 +74,7 @@
   breaks the choice that the user made on 2026-11-06, a decision in force.
 - **Wider fix:** None. The `documentation` skill already requires a guide and
   its protocol page to describe the same behaviour.
-- **Previous examples:** Lines 94 and 95 of the same guide say that each
+- **Previous examples:** Lines 109 and 110 of the same guide say that each
   component render sets up its own providers, which is also wrong.
 - **Related:**
   - `plans/follow-ups/upgrade-guide-overstates-component-providers.md`,

@@ -7,7 +7,7 @@
   - `crates/mokly-cli/src/static_build_stage.rs:58-64`: `static_result`, the one helper.
   - `crates/mokly-cli/src/build_changes.rs:63` and `crates/mokly-cli/src/static_runtime.rs:234`: the two `map_err` calls that make `BuildError::Static`.
   - `crates/mokly-cli/src/build_changes.rs:128`, `crates/mokly-cli/src/build_prepare.rs:75`, `crates/mokly-cli/src/static_admission.rs:63` and `crates/mokly-cli/src/static_setup.rs:50`: the plain arms that make `BuildError::Static`.
-  - `crates/mokly-cli/src/build.rs:85-90` and `:125-130`: the variant `BuildError::Static` and `strict_count`.
+  - `crates/mokly-cli/src/build.rs:95-100` and `:135-140`: the variant `BuildError::Static` and `strict_count`.
 - **Reason:** `origin/main` has the two `map_err` calls and the four plain arms, and the branch that found them did not change their lines.
 
 - **Source:** Review.
@@ -22,7 +22,7 @@
     - Do not use `map_err(...)` in production code for error conversion or context. Use `?`, typed branching, or a `#[track_caller]` helper method.
     - Use `#[from]` only on the canonical `Internal(#[from] InternalError)` variant. Do not use it for public wrapper variants or for error translation across crates.
   - So a plain arm, such as `if let Err(source) = ... { return Err(BuildError::Static { source }); }`, is typed branching, which the rules allow. Only the `map_err` calls break the rules.
-  - `static_result` has one definition, at `crates/mokly-cli/src/static_build_stage.rs:58-64`. `crates/mokly-cli/src/static_build.rs:24` imports it. It wraps six calls: `static_build.rs:160`, `:182`, `:245` and `:246`, and `static_build_stage.rs:30` and `:34`.
+  - `static_result` has one definition, at `crates/mokly-cli/src/static_build_stage.rs:58-64`. `crates/mokly-cli/src/static_build.rs:25` imports it. It wraps six calls: `static_build.rs:162`, `:184`, `:247` and `:248`, and `static_build_stage.rs:30` and `:34`.
   - Two `map_err` calls make `BuildError::Static`:
     - `crates/mokly-cli/src/build_changes.rs:63`, after `ViewOutput::new`.
     - `crates/mokly-cli/src/static_runtime.rs:234`, after `transaction.protect_roots`.
@@ -41,10 +41,10 @@
   - `lib.rs:5` exports the module of `build.rs` as `pub mod build`.
   - A binary module of `mokly-cli` sees only the public items of the library, through `mokly_cli::`.
   - The call sites live in two targets:
-    - In the library: `build_changes.rs`, `build_prepare.rs` and `static_admission.rs`, and `static_build_stage.rs`, which `lib.rs:38` declares as a private module.
-    - In the binary: `static_runtime.rs` and `static_setup.rs`, at `main.rs:102-103`. They import `BuildError` as `mokly_cli::build::BuildError`, so they cannot see the `pub(crate)` `static_result`.
+    - In the library: `build_changes.rs`, `build_prepare.rs` and `static_admission.rs`, and `static_build_stage.rs`, which `lib.rs:40` declares as a private module.
+    - In the binary: `static_runtime.rs` and `static_setup.rs`, at `main.rs:104-105`. They import `BuildError` as `mokly_cli::build::BuildError`, so they cannot see the `pub(crate)` `static_result`.
   - `mokly-cli` has `publish = false` in its `Cargo.toml`, and no other crate of the workspace depends on it.
-  - On `origin/main`, `static_result` is a private function of `static_build.rs`, at line 271. On the branch, a merge of `main` copied it into the new `static_build_stage.rs` and kept the copy in `static_build.rs`. The fix round deleted the copy in `static_build.rs`.
+  - On `origin/main`, `static_result` is a private function of `static_build.rs`, at line 273. On the branch, a merge of `main` copied it into the new `static_build_stage.rs` and kept the copy in `static_build.rs`. The fix round deleted the copy in `static_build.rs`.
   - The error rules of the `rust` skill also say that error-contract modules "with an internal fallback normally derive `internal_error::ErrorContract`", and that "result adapters are a fallback only when the shared derive cannot be used cleanly". `static_result` is such a result adapter. The derive does not apply here: `BuildError` has no `Internal(#[from] InternalError)` fallback variant, and no `mokly-*` crate depends on the external `internal-error` crate, which only the `mkc-*` crates of Mokly Cloud use.
 - **Problem:** Two production calls make `BuildError::Static` with `map_err`, which the `rust` skill forbids. Four more arms write the same conversion by hand. The one helper `static_result` lives in a static build stage module, not beside `BuildError`, so a new caller in another module does not find it.
 - **Impact if no action:** Each later change of the static error mapping must find seven places that make the same conversion. A new module copies a `map_err` call or a plain arm again.

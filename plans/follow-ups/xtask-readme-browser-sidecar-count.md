@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix.
 - **Added:** 2026-11-26, from [PR #547](https://github.com/mokly-ai/mokly/pull/547), review round 1, outside the scope.
-- **Location:** `xtask/README.md:171` and `tests/browser/example_servers.ts:16`.
+- **Location:** `xtask/README.md:174` and `tests/browser/example_servers.ts:16`.
 - **Category:** Docs or spec.
 
 - **Background:** The browser suite serves the example catalogue with a fixed number of render sidecars.

@@ -32,7 +32,7 @@
 - **Options:**
   - **A.** Add one core function to `crates/mokly-model/src/detail_context.rs` that checks a read historical file against the index. Effort: Small.
     - It finds the removed record in `removed_entries` by the file's path and snapshot id. It requires the index identity, no revision, and the record's kind and detail id, as the viewer's fence does. It refuses with `ContractViolation::DetailFence`.
-    - Step 4 of the receiver task calls it. The paragraph of `crates/mokly-model/README.md` that starts at line 134 with `detail_context::read` names it beside the check of a current family file.
+    - Step 4 of the receiver task calls it. The paragraph of `crates/mokly-model/README.md` that starts at line 140 with `detail_context::read` names it beside the check of a current family file.
     - Add one rejecting test for each field.
     - Cost: a receiver that calls it refuses uploads that it accepts today, a new rejection. A valid build writes no such file, because the historical encoder writes the fields of the removed record.
   - **B.** Do A. Also check the historical member against its removed record, as `validate_member_record` at `detail_context.rs:121` does for a current member: the reasons, `before`, the exact views, the view evidence and the schema owner. Leave out each check that needs the component schemas of the base catalogue, because an upload carries none. Cost: the viewer applies only the fence, so B refuses more than the viewer refuses. Effort: Medium.

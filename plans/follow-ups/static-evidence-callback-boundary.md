@@ -7,8 +7,8 @@
   options check of that decision. The branch applied the check at the
   early-render start. The options check named a check at the callback
   boundary as the wider fix.
-- **Location:** `crates/mokly-cli/src/base_render_admission.rs:15` to line
-  39, `crates/mokly-cli/src/changes_static.rs:18-32`,
+- **Location:** `crates/mokly-cli/src/base_render_admission.rs:16` to line
+  40, `crates/mokly-cli/src/changes_static.rs:18-32`,
   `crates/mokly-cli/src/changes_base.rs:54-59` and `:217-226`,
   `crates/mokly-cli/src/changes_base_sources.rs:25-47`,
   `crates/mokly-graph/src/types.rs:127`,

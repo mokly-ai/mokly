@@ -6,13 +6,13 @@
   `calummoore/smaller-json-milestone-7-family-files-jxf1`, with the
   `output.capture` span that its check found outside the scope.
 - **Location:**
-  - `crates/mokly-static/src/identity.rs:43-52`: the static `detail.build`
+  - `crates/mokly-static/src/detail_files.rs:110-115`: the static `detail.build`
     span, and the handling of its result after the span closes.
   - `crates/mokly-server/src/detail_encoding.rs:25`: the Serve
     `detail.build` span, which has no `err` attribute.
-  - `crates/mokly-static/src/transaction.rs:193-196`: the `output.capture`
+  - `crates/mokly-static/src/transaction.rs:203-206`: the `output.capture`
     span.
-  - `crates/mokly-cli/src/serve_trace.rs:81-83` and `:166-171`, and
+  - `crates/mokly-cli/src/serve_trace.rs:106-108` and `:191-196`, and
     `crates/mokly-cli/src/serve_trace_fields.rs:42`: how the timing reporter
     sets `status`.
   - `docs/protocol/mokly-timings.md:20-21` and `:33-34`: the status rule.
@@ -42,11 +42,11 @@
   - The reporter writes `status: "error"` only when the span records
     `status = "error"`, or when it receives an ERROR event while it is open.
     Otherwise it writes `ok`. A later `status` record replaces an earlier one.
-    See `crates/mokly-cli/src/serve_trace.rs:83` and `:166-171`, and
+    See `crates/mokly-cli/src/serve_trace.rs:108` and `:191-196`, and
     `crates/mokly-cli/src/serve_trace_fields.rs:42`.
   - 23 stage functions under `crates/` take their status from the `err`
     attribute. One of them, `render.document` at
-    `crates/mokly-graph/src/session_render.rs:46-51`, puts `err` on its own
+    `crates/mokly-graph/src/session_render.rs:51-56`, puts `err` on its own
     line. A closure span, `info_span!(...).in_scope(...)`, has no such
     attribute.
   - The code already uses three patterns that give a closure span its status:
@@ -61,7 +61,7 @@
       `err` attribute does for a function.
     - A span that opens with `status = "ok"` and records `error` on a
       failure. `render.inputs.seed` uses it at
-      `crates/mokly-graph/src/render_inputs.rs:211-222`, and `watch.action`
+      `crates/mokly-graph/src/render_inputs.rs:218-231`, and `watch.action`
       at `crates/mokly-cli/src/serve_rebuild.rs:133-146`. The instrumented
       function `serve.background` at
       `crates/mokly-server/src/background.rs:90` also opens with `ok`.
@@ -71,10 +71,10 @@
     successful run.
   - In `build` and `publish`, `identity::finalize` runs the shared family
     encoder inside a `detail.build` closure span, at
-    `crates/mokly-static/src/identity.rs:43-51`. It handles the result after
-    the span closes, at line 52. The encoder returns `EncodeError::TooLarge`
+    `crates/mokly-static/src/detail_files.rs:110-114`. It handles the result after
+    the span closes, at line 115. The encoder returns `EncodeError::TooLarge`
     for a family file above 64 MiB, at
-    `crates/mokly-model/src/detail_encoding.rs:107-109`, and it can return
+    `crates/mokly-model/src/detail_encoding.rs:109-111`, and it can return
     internal errors.
   - Before commit `b513abd6d`, which writes one detail file for each family,
     the static code encoded each detail with `json(detail)`. That call could
@@ -87,8 +87,8 @@
     when the revision range is missing.
   - `install` in `crates/mokly-static/src/transaction.rs` moves the installed
     output to the backup inside `info_span!("output.capture").in_scope(...)`,
-    at lines 193-196. It returns the failure after the span closes. The
-    parent span `output.install` has the `err` attribute, at line 179. So a
+    at lines 203-206. It returns the failure after the span closes. The
+    parent span `output.install` has the `err` attribute, at line 189. So a
     failed capture ends the parent with `error` and the child with `ok`.
     `origin/main` has the same lines.
   - 13 stage sites set no status: both `detail.build` spans,
@@ -215,7 +215,7 @@
   - [ordered-results-helper.md](./ordered-results-helper.md): a weak link, the
     same code. Its option B moves the entry detail job of
     `crates/mokly-static/src/detail_files.rs`, which opens the `detail.build`
-    span at line 106, onto a shared stream helper. Neither item waits for the
+    span at line 110, onto a shared stream helper. Neither item waits for the
     other.
   - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md):
     the same code. Its option A moves the warning flag that `Encodings::run`

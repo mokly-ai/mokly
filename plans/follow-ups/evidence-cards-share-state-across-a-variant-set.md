@@ -24,9 +24,9 @@
     its resource evidence from the loaded detail only, and
     `packages/viewer/src/shell/data_store.ts:105-108`, the effect that
     requests the details after the route changes.
-  - `packages/viewer/src/shell/data_requests.ts:73`, where the route of a
+  - `packages/viewer/src/shell/data_requests.ts:46-47`, where the route of a
     current page of the set requests the detail of each current variant. At
-    lines 64-66 it also requests its own detail and the component's.
+    lines 46-47 it also requests its own detail and the component's.
   - `packages/ui/src/comparison-evidence/evidence-files.tsx:57-58`, the open
     rule, and `:64`, where `FileList` keys the item of each file by the
     file's path.
@@ -95,7 +95,7 @@
     reads both pages.
     - Open one card on the component's own page, `components/card`.
     - Wait until the variant's detail has loaded. The component's route
-      requests it, at `packages/viewer/src/shell/data_requests.ts:73`.
+      requests it, at `packages/viewer/src/shell/data_requests.ts:46-47`.
     - Open the variant in the shell, through Inspect's Variants list or the
       change stepper.
     - The same file's card on the variant's page stays open. The open rule

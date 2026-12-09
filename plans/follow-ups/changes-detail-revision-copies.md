@@ -461,7 +461,7 @@
     - Memory on mokly-cloud, one cold session of 10 edits for each arm with a
       counting allocator in the core. The counting allocator was a temporary
       wrapper of the mimalloc global allocator of the core, at
-      `crates/mokly-cli/src/main.rs:107-108`, that reports the live bytes. It is
+      `crates/mokly-cli/src/main.rs:109-110`, that reports the live bytes. It is
       not in the repository: the ready records held 8.9 MiB of
       typed details and 9.6 MiB of encoded bytes, 18.5 MiB, from the first
       ready Changes until the first edit. At the first edit the rebuild

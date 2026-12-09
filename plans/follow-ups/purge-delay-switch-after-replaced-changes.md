@@ -7,7 +7,7 @@
 - **Location:** The call in `Source::finished` in
   `crates/mokly-cli/src/serve_changes.rs:179` (`return_freed_memory_sooner`),
   the completion after the publication in
-  `crates/mokly-server/src/changes_execution.rs:63-72`, the sentence of the
+  `crates/mokly-server/src/changes_execution.rs:62-74`, the sentence of the
   section "What This Crate Does" at `crates/mokly-cli/README.md:50-51` that
   names the trigger, the Key Code entry of
   `src/allocator.rs` in `crates/mokly-cli/README.md:511-518`, the module and

@@ -7,7 +7,7 @@
   the problem outside the scope of its first review.
 - **Location:** `changes_output::diagnostics` in
   `crates/mokly-cli/src/changes_output.rs`,
-  `crates/mokly-cli/src/one_shot/phases.rs:108` to line 121,
+  `crates/mokly-cli/src/one_shot/phases.rs:105` to line 119,
   `docs/protocol/mokly-terminal-output.md:56` to line 62,
   `docs/protocol/mokly-terminal-errors.md:161` to line 174, and
   `crates/mokly-cli/tests/changes_build_tests.rs:157` to line 192.
@@ -58,7 +58,7 @@
     `crates/mokly-cli/src/redaction/safe_text.rs`. One is the
     `! Changes unavailable · {reason}` line on stdout. Each terminal writer
     accepts only `SafeText`: the text that the redactor returns, or fixed and
-    computed text, as `safe_text.rs:10-12` says.
+    computed text, as `safe_text.rs:11-14` says.
   - Rich Serve shows the same base diagnostics in an error block and in a
     reason line. It cuts the detail line of the block and the reason line.
     The reason line leaves the scripts hint out.
@@ -107,9 +107,9 @@
     sees the full failure text. About ten `SafeText::bounded` calls in eight
     files under `crates/mokly-cli/src` change. Examples are three calls in
     `Style::rich` and `warning_line` of `output.rs`, the warning lines of
-    `build_output.rs`, `one_shot/phases.rs:101`, the pairing diagnostics of
-    `changes_output::summary_with_duration`, `publish_errors.rs:203`, and
-    `serve_diagnostics.rs:33`. Three protocol rules change:
+    `build_output.rs`, `one_shot/phases.rs:106`, the pairing diagnostics of
+    `changes_output::summary_with_duration`, `publish_errors.rs:214`, and
+    `serve_diagnostics.rs:34`. Three protocol rules change:
     `docs/protocol/mokly-terminal-output.md:56` to line 62,
     `docs/protocol/mokly-terminal-errors.md:56` to line 58, and
     `docs/protocol/mokly-build-warnings.md:127` to line 132. F also keeps the

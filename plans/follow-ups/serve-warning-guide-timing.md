@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-10-29, from PR #225 and its completed plan, which put the
   problem outside the scope of its review.
-- **Location:** `docs/guides/cli/serve.md:67` and line 80.
+- **Location:** `docs/guides/cli/serve.md:68` and line 96.
 - **Reason:** The guide text is older than PR #225, and the review found the
   mismatch outside the diff of that change.
 
@@ -22,13 +22,13 @@
     after readiness prints its warnings once when they appear.
   - Since PR #225, merged on 2026-10-28, the background pass reports each
     view's warnings in catalogue order, under
-    `docs/protocol/mokly-on-demand.md:73`.
+    `docs/protocol/mokly-on-demand-background.md:168-170`.
   - The guides under `docs/guides` ship with the npm package and describe
     the released product.
-- **Problem:** `docs/guides/cli/serve.md:67` says that Serve prints a
+- **Problem:** `docs/guides/cli/serve.md:68` says that Serve prints a
   generation's build warnings once when the complete generated output
   finishes, and that previews opened afterwards are not reported again. Line
-  80 says that each warning is reported before `Catalogue ready`. Views
+  96 says that each warning is reported before `Catalogue ready`. Views
   rendered after readiness print their warnings when they are reported.
 - **Impact if no action:** A user expects every warning before
   `Catalogue ready`, and can miss a warning that appears later.

@@ -16,7 +16,7 @@
   `scripts_off` at `crates/mokly-cli/src/changes_base.rs:57`, `:95-98`,
   `:147-149`, and `:224`, `BasePreparationError::new` at
   `crates/mokly-cli/src/changes_base.rs:65` and `:69`,
-  `crates/mokly-cli/src/base_render_admission.rs:15` to line 38, and
+  `crates/mokly-cli/src/base_render_admission.rs:16` to line 39, and
   `crates/mokly-cli/src/serve_changes_base.rs:163` and `:170`.
 - **Reason:** On 2026-10-29 the user kept this wider fix out of the pull
   request that added the flag, and applied the direct fix there.

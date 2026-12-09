@@ -18,7 +18,7 @@
   - `crates/mokly-server/src/work.rs:237-248`.
   - `crates/mokly-server/src/work_background.rs:104-117` and `:167-168`.
   - `crates/mokly-server/src/work_delivery.rs:28-31`, `:64-72` and `:96-104`.
-  - `crates/mokly-cli/src/entry_serve.rs:266-268`,
+  - `crates/mokly-cli/src/entry_serve.rs:269-271`,
     `crates/mokly-cli/src/serve_preparation.rs:48-50` and
     `crates/mokly-cli/src/serve_rebuild.rs:130-147`.
   - `crates/mokly-graph/src/worker_context.rs`, the helper of the render pool.
@@ -38,10 +38,10 @@
   - **Thread hop:** a call that moves work to another thread: `tokio::spawn`,
     `tokio::task::spawn_blocking`, or a new `std` thread.
 - **Background:**
-  - Production installs one global subscriber. `crates/mokly-cli/src/serve_timing.rs:32-33`
+  - Production installs one global subscriber. `crates/mokly-cli/src/serve_timing.rs:33-34`
     calls `serve_trace::install` when `--debug-timings` is set. That function
     calls `tracing::subscriber::set_global_default` at
-    `crates/mokly-cli/src/serve_trace.rs:46`. A global default is the default
+    `crates/mokly-cli/src/serve_trace.rs:48`. A global default is the default
     dispatch of every thread.
   - Tests can use scoped subscribers instead. For example,
     `crates/mokly-cli/src/_tests_/serve_trace_tests.rs:111` captures records
@@ -86,7 +86,7 @@
   - Seven more hops carry no tracing context. Six are in `mokly-server`:
     `application_evidence.rs:43` and `:103`, `asset_response.rs:65`,
     `background.rs:179`, `changes_execution.rs:51`, and `clients.rs:73`. The
-    seventh is `crates/mokly-cli/src/entry_serve.rs:266-268`.
+    seventh is `crates/mokly-cli/src/entry_serve.rs:269-271`.
   - That hop of `entry_serve.rs` starts the Serve background with
     `tokio::spawn`, with no span and no dispatch. The task runs
     `UsagePass::run` at `crates/mokly-server/src/background.rs:44-86`. It
@@ -124,7 +124,7 @@
       from an earlier classification, and it compares the views.
     - `execute` itself runs inside the `tokio::spawn` hop at
       `changes_background.rs:99-107`.
-    - That hop runs inside the Serve background task that `entry_serve.rs:266`
+    - That hop runs inside the Serve background task that `entry_serve.rs:269`
       starts with no context. So on a runtime with more than one thread, a
       scoped subscriber loses the classification at that first hop, before
       any of the 18 hops.
@@ -159,7 +159,7 @@
     spawned future in
     `tracing::instrument::WithSubscriber::with_current_subscriber`. Also wrap
     the two task starts in which some of these hops run,
-    `application_evidence.rs:43` and `entry_serve.rs:266`, so that those hops
+    `application_evidence.rs:43` and `entry_serve.rs:269`, so that those hops
     capture the caller's dispatch. Cost: 20 local edits and a test with a
     scoped subscriber that first shows the loss. A leaves out the hop of
     `serve_rebuild.rs:130-147` and the five other hops with no context. A new
@@ -179,7 +179,7 @@
   - **D.** Export the tracing part of `WorkerContext` from `mokly-graph`,
     which `mokly-server` and `mokly-cli` already depend on. Use it at every
     Serve hop: the 18 hops, the hop of `serve_rebuild.rs`, and the seven hops
-    with no tracing context, `entry_serve.rs:266` and
+    with no tracing context, `entry_serve.rs:269` and
     `application_evidence.rs:43` included. Cost: one more public item in
     `mokly-graph`, and the same scoped test as B. The export must split the
     span and the dispatch from the render scheduling class, or each Serve hop

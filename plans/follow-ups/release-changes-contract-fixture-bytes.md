@@ -9,8 +9,8 @@
   and `:11-72`, `crates/mokly-cli/build.rs:40-60`,
   `crates/mokly-graph/src/config_key.rs:10-53`,
   `docs/protocol/ci-verification.md:131-133`, and
-  `docs/protocol/cloud/mokly-fixture-regeneration.md:92-95`, `:107-108`, and
-  `:135-136`.
+  `docs/protocol/cloud/mokly-fixture-regeneration.md:100-103`, `:115-116`, and
+  `:143-144`.
 - **Reason:** The drift fails only release pull requests, and a manual
   regeneration commit passes it, so the fix costs the same after a later
   merge as now.
@@ -134,7 +134,7 @@
     Its option D removes that token, so the push job must then create its own
     app token, or the checks of the fixture commit wait for approval.
   - `plans/follow-ups/pr-39-doc-fixes-still-apply.md`: its fix of
-    `docs/protocol/cloud/mokly-fixture-regeneration.md:137-140` is in the
+    `docs/protocol/cloud/mokly-fixture-regeneration.md:145-148` is in the
     paragraph whose rule option A here changes.
   - `plans/follow-ups/xtask-fixture-runtime-host-cache.md`: option C here
     changes the same fixture runtime file.

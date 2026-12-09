@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-09, from the review of the branch `calummoore/smaller-json-final-review-fixes-3eob`.
 - **Location:** in the shared skills repository `Firna-AI/skills`, at commit `dcd1662`:
-  - `skills/finish-work/SKILL.md:125-130`, the merge rule for items that wait for the user.
+  - `skills/finish-work/SKILL.md:119-124`, the merge rule for items that wait for the user.
   - `skills/decisions-and-findings/references/outcomes.md:28-58`, the section "Now or after merge".
   - `skills/plans/templates/follow-up.md:37`, the **Action** placeholder.
   - `skills/plans/references/follow-up-items.md:112-115`, in the section "Work with more than one open question".

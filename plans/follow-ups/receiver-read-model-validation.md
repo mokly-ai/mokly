@@ -114,10 +114,10 @@
     options. Those stay producer rules of the core.
   - `crates/mokly-model/README.md` gives these context rules:
     - A structural detail read alone cannot validate the relationships that
-      need the index, at lines 166-167.
+      need the index, at lines 167-168.
     - `detail_context::read` reads a current family file and validates it
       against its installed index, and `FamilyValidation` validates the read
-      family files of one publication, at lines 139-155. They reject a file
+      family files of one publication, at lines 140-156. They reject a file
       whose identity or revision differs from the index, or that has a
       snapshot id.
     - So a check against the current index accepts current family files
@@ -125,10 +125,10 @@
       `validate_fence` at `crates/mokly-model/src/detail_context.rs:103-117`
       rejects it.
     - Historical callers supply the component schemas of the base catalogue,
-      at lines 165-166. An upload carries no base catalogue.
+      at lines 166-167. An upload carries no base catalogue.
     - `UsageSchemas` compiles each used component schema once per
       publication. `FamilyValidation::new` builds one `UsageSchemas` for
-      every family file of the publication, at lines 169-173.
+      every family file of the publication, at lines 170-174.
   - In release `v0.24.0`, current details live under `mokly-viewer/entries/`, one for
     each entry. Removed details live under
     `mokly-viewer/diffs/generations/{generation}/entries/` in the comparison
@@ -238,7 +238,7 @@
      index. Build the validation with `FamilyValidation::new` from the index
      and the read component family files, each a `DetailFileRead`. The head
      of each of those files supplies the component schema, so read those
-     files first. The receiver example at `crates/mokly-model/README.md:256-296`
+     files first. The receiver example at `crates/mokly-model/README.md:259-299`
      shows this read order.
   4. Read each removed detail file, a historical file under entry detail
      version 5, with `readers::detail_lenient`. Add no rule that the readers
@@ -413,7 +413,7 @@
     branch that lands second keeps the change of the other. Neither item
     waits for the other.
   - [usage-slot-name-check-scans-declared-slots.md](./usage-slot-name-check-scans-declared-slots.md): code that this work runs. The receiver check of an upload would run `usage_references::validate`, whose slot name check scans the declared slots of each component. Neither item waits for the other.
-  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same file. That item splits `crates/mokly-model/README.md` and moves the context rules that this item cites at lines 139-155, 165-167 and 169-173. The branch that lands second updates the citations. Neither item waits for the other.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same file. That item splits `crates/mokly-model/README.md` and moves the context rules that this item cites at lines 140-156, 166-168 and 170-174. The branch that lands second updates the citations. Neither item waits for the other.
   - [select-option-builder.md](./select-option-builder.md): the same status line. `docs/protocol/mokly-component-props.md:3` names both items, and step 9 here removes only the receiver clause. Its option F adds a receiver check of each select in the Rust read-model reader, which this task would then run on each upload. This task treats select options as a producer rule. Neither item waits for the other.
   - [readers-build-checked-positions.md](./readers-build-checked-positions.md): code that this task runs. In `readers::detail` and `readers::detail_lenient`, each position site checks its own positions. That item makes each reader build checked positions, with the same refusals. Neither item waits for the other.
   - [contract-violation-table-test.md](./contract-violation-table-test.md): the same rules. It tests the checks of `detail_context.rs` and `family_validation.rs` that this task runs on each upload. A check with no rejecting test can let a receiver accept a payload that the contract rejects. Neither item waits for the other.

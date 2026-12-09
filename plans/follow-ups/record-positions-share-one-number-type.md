@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-08, from round 1 of the review of pull request #768, branch `calummoore/smaller-json-milestone-8-records-by-qmnl`: the blocked wider fix D of review finding 101.
-- **Location:** `crates/mokly-model/src/public_detail_file.rs:101-179` and `:262-280`, the generated `DetailInstanceRecord.ts`, `DetailSlotRecord.ts`, `DetailInputOwner.ts`, `DetailRangeTarget.ts` and `DetailFileUsage.ts` under `packages/model/src/generated/catalogue/`, `packages/viewer/src/catalogue/detail_reader.ts:67-99`, `:121-153`, `:155-173` and `:196-237`, `packages/viewer/tests/detail_table_fixture.ts`, and `packages/viewer/tests/detail_reader.test.ts:190-228` and `:230-277`.
+- **Location:** `crates/mokly-model/src/public_detail_file.rs:101-179` and `:267-285`, the generated `DetailInstanceRecord.ts`, `DetailSlotRecord.ts`, `DetailInputOwner.ts`, `DetailRangeTarget.ts` and `DetailFileUsage.ts` under `packages/model/src/generated/catalogue/`, `packages/viewer/src/catalogue/detail_reader.ts:67-99`, `:121-153`, `:155-173` and `:196-237`, `packages/viewer/tests/detail_table_fixture.ts`, and `packages/viewer/tests/detail_reader.test.ts:190-228` and `:230-277`.
 - **Reason:** The recommended option makes valid code that writes a plain number into a position fail to compile, and a new build error needs the user.
 
 - **Source:** Review.
@@ -20,7 +20,7 @@
     - `instance` of `DetailSlotRecord`, line 125, in the instance table, and its `source_slot`, printed `sourceSlot`, line 133, in the slot table.
     - `instance` of the `Instance` variant of `DetailInputOwner`, line 159, in the instance table. `DetailInstanceRecord` and `DetailSlotRecord` both hold this owner.
     - `instance` and `slot` of `DetailRangeTarget`, lines 170 and 175.
-    - The lists `instances`, `slots` and `ranges` of the `Ready` variant of `DetailFileUsage`, lines 274-278, one list for each table.
+    - The lists `instances`, `slots` and `ranges` of the `Ready` variant of `DetailFileUsage`, lines 279-283, one list for each table.
   - The viewer decoder `decodeEntryDetail` in `packages/viewer/src/catalogue/detail_reader.ts` resolves each position with one generic function, `recordAt<T>(table, position: unknown)` at lines 67-86. It checks the value at run time. It cannot check that the caller passed the right table.
   - Since the fix of 2026-12-08, `ownerAt` at lines 88-99 resolves the owner of every instance and slot record. Its parameter takes only the instance nodes, so `ownerAt(slots, owner)` fails to compile with `TS2345`.
   - Eight other calls still pass a table and a position that only the code text pairs: the range targets at lines 146 and 148, the view lists at lines 160, 170 and 171, and the slot's instance, the instance's slot and the source slot at lines 213, 221 and 227. Each compiles with any table.
@@ -30,7 +30,7 @@
 - **Impact if no action:** A later edit of the decoder or of a Rust reader can resolve a source slot or a range target in the wrong table. The tests then pass when the two tables have a record at that position, and the shell shows the wrong owner or the wrong region.
 - **Root question:** How does a position read against the wrong table fail before the code runs, in every position field?
 - **Options:**
-  - **A.** Change nothing. `ownerAt` covers the owners, and the round-trip test at `packages/viewer/tests/detail_round_trip.test.ts:28-34` checks a slot that an instance supplies, which the family fixture `packages/viewer/tests/detail_family_fixture.ts:117-122` holds. The other eight calls stay unchecked by the compiler. Effort: Small.
+  - **A.** Change nothing. `ownerAt` covers the owners, and the round-trip test at `packages/viewer/tests/detail_round_trip.test.ts:29-35` checks a slot that an instance supplies, which the family fixture `packages/viewer/tests/detail_family_fixture.ts:117-122` holds. The other eight calls stay unchecked by the compiler. Effort: Small.
   - **B.** In the decoder only, give each table its own lookup that takes the record that holds the position, such as `sourceSlotOf(slots, record)`, next to `ownerAt`. Cost: no change to published types, but each new position field needs its own helper, and a plain `recordAt` call still compiles. Effort: Small.
   - **C.** Generate one branded type for each table from the Rust wire types, such as `InstancePosition`, `SlotPosition` and `RangePosition`, with a ts-rs `type` attribute or a Rust newtype for each table. The decoder then gets one lookup for each table that takes only its brand. So a position read against the wrong table fails the typecheck in every field, also the source slot and the range targets. Effort: Medium.
     - It changes the published types of `@mokly/model`. Code that writes a plain number into a position then fails to compile.

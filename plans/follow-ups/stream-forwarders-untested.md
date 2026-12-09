@@ -52,17 +52,17 @@
       has two paths. A session of the view pass goes through
       `ViewPass::schedule`, at `crates/mokly-graph/src/view_pass.rs:52-67`.
       When that session has slot reads, as the base pass session of every
-      build with Changes has (`crates/mokly-compare/src/build_comparison.rs:131-133`),
+      build with Changes has (`crates/mokly-compare/src/build_comparison.rs:132-134`),
       it runs the stream on its own `ThreadWorkers` pool
       (`view_pass.rs:41-43` and `:58-63`), so it never reaches the workers
       or their CLI wrappers. A pass session without slot reads forwards to
       its workers at `view_pass.rs:65`, and no build stream uses such a
       session. Another session forwards at `session.rs:212`.
-    - `CancellableWorkers` (`crates/mokly-cli/src/cancelled_work.rs:174-179`),
+    - `CancellableWorkers` (`crates/mokly-cli/src/cancelled_work.rs:175-180`),
       `CountedWorkers` (`capture_workers.rs:127-132`), and the capture workers
       wrapper `CaptureWorkers` (`capture_workers.rs:68-73`) forward to their
       inner workers. `build` and `publish` always add `CountedWorkers`,
-      because they report progress: `crates/mokly-cli/src/one_shot_runtime.rs:41`
+      because they report progress: `crates/mokly-cli/src/one_shot_runtime.rs:42`
       always gives them phases, and `capture_reporting` at
       `crates/mokly-cli/src/render_runtime.rs:152-166` adds the wrapper when
       phases are set.
@@ -70,7 +70,7 @@
     writes read their views through the stream. Since 2026-12-03, a build
     with Changes captures no side. Its view pass reads both sides through the
     stream of the base `Session`, at
-    `crates/mokly-compare/src/comparison_views.rs:221`. The page writes of a
+    `crates/mokly-compare/src/comparison_views.rs:226`. The page writes of a
     build without Changes read through the stream of the head capture.
   - Since 2026-12-02, the static workspace projection runs one task for each
     entry detail through the indexed tasks. It is `comparison_details::project`
@@ -81,8 +81,8 @@
     `CapturedGeneration`.
   - Since 2026-12-06, every build streams the entry detail files, one JSON
     file for each catalogue entry, through the head generation, just before
-    it writes the index (`crates/mokly-static/src/identity.rs:37` and
-    `crates/mokly-static/src/detail_files.rs:48`). In a build with Changes
+    it writes the index (`crates/mokly-static/src/identity.rs:36` and
+    `crates/mokly-static/src/detail_files.rs:76`). In a build with Changes
     that generation is the head `Session` without a view pass
     (`crates/mokly-cli/src/build_changes.rs:74`), which forwards at
     `session.rs:212`. In a build without Changes
@@ -110,7 +110,7 @@
     `crates/mokly-cli/src/_tests_/capture_workers_tests.rs:22`, tests only the
     `prefetch_tasks` forward of `CountedWorkers`.
   - The render-key jobs of `RenderKeys::build_with_workers`
-    (`crates/mokly-graph/src/render_inputs.rs:81-87`) also run through
+    (`crates/mokly-graph/src/render_inputs.rs:82-88`) also run through
     `comparison_tasks` and the `CancellableWorkers`, `CountedWorkers`, and
     capture workers forwards, also in builds without Changes.
 - **Problem:** No test checks the `Session`, `CountedWorkers`, or capture
@@ -130,7 +130,7 @@
     - `Session`, both methods: use `collection_support::probe` in
       `crates/mokly-graph/src/_tests_/collection_support.rs` and a
       `RenderWorkersMock::comparison_tasks` or `comparison_stream` clause on its
-      workers, as `crates/mokly-graph/src/_tests_/render_parallel_tests.rs:133`
+      workers, as `crates/mokly-graph/src/_tests_/render_parallel_tests.rs:139`
       sets a `comparison_tasks` clause. `probe` builds its workers with fixed
       clauses (`collection_support.rs:116-140`), so extend it, or replace
       `state.workers` as

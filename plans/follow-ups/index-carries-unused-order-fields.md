@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from finding 19 of the review of the branch `calummoore/disallow-screen-children-sdkp`.
-- **Location:** `crates/mokly-model/src/public_index.rs` (`CatalogueNode::Folder::order`, `CatalogueReadModel::tree_order`), `crates/mokly-model/src/tree_validation.rs:35`, `crates/mokly-model/src/projection.rs:97-101`, `packages/viewer/src/shell/catalogue.ts:35`, `packages/viewer/src/shell/nav_reuse.ts:19`, `packages/viewer/src/shell/data_reuse.ts:86-88`, and `docs/protocol/mokly-catalogue-tree.md` (Order).
+- **Location:** `crates/mokly-model/src/public_index.rs` (`CatalogueNode::Folder::order`, `CatalogueReadModel::tree_order`), `crates/mokly-model/src/tree_validation.rs:30`, `crates/mokly-model/src/projection.rs:95-99`, `packages/viewer/src/shell/catalogue.ts:35`, `packages/viewer/src/shell/nav_reuse.ts:19`, `packages/viewer/src/shell/data_reuse.ts:87-89`, and `docs/protocol/mokly-catalogue-tree.md` (Order).
 - **Reason:** Removing the fields changes a requirement of `docs/protocol/mokly-catalogue-tree.md`, so the user decides. It is harder later, because after the first index 11 release a removal needs a new index version.
 
 - **Terms:**
@@ -20,7 +20,7 @@
 - **Options:**
   - **A.** Keep both fields as the public record of the authored order, and record that reason in `mokly-catalogue-tree.md` (Order). Effort: Small.
   - **B.** Remove `order` from folder nodes and `treeOrder` from the read model before the first index 11 release, and make the decoder reject the removed fields. The rejection is a stricter validation. Effort: Medium.
-  - **C.** Remove the fields as in B, without a new rejection, so the decoder ignores them as it ignores any unknown field. Change `public_index.rs`, `catalogue_tree.rs` (`shallow` and `Debug`), `projection.rs:97-101`, `tree_validation.rs`, the generated TypeScript types, the three viewer reuse checks, the tests `section_order.test.ts:80-82`, `refresh_reuse.test.ts:141`, `tree_fixture.ts:80`, `page_evidence.test.tsx:95`, and `public_reader_tests.rs:92`, the docs `mokly-catalogue-tree.md`, `mokly-folders.md` (Order), and `mokly-catalogue.md:62`, and regenerate the fixtures with `cargo xtask mokly-fixtures`. Effort: Medium.
+  - **C.** Remove the fields as in B, without a new rejection, so the decoder ignores them as it ignores any unknown field. Change `public_index.rs`, `catalogue_tree.rs` (`shallow` and `Debug`), `projection.rs:95-99`, `tree_validation.rs`, the generated TypeScript types, the three viewer reuse checks, the tests `section_order.test.ts:80-82`, `refresh_reuse.test.ts:149`, `tree_fixture.ts:108`, `page_evidence.test.tsx:96`, and `public_reader_tests.rs:115`, the docs `mokly-catalogue-tree.md`, `mokly-folders.md` (Order), and `mokly-catalogue.md:79`, and regenerate the fixtures with `cargo xtask mokly-fixtures`. Effort: Medium.
   - **D.** Keep the fields as in A, and remove the three `treeOrder` identity checks from the viewer. Effort: Small.
 - **Left out:** Keeping the fields without a recorded reason, because D is better on every point. Sorting each section again from these fields, because every row now has one kind in both sections, so that sort repeats the projection's.
 - **Wider fix:** None. The `plans` skill rule for a replaced way, which deletes the old way, already applies.

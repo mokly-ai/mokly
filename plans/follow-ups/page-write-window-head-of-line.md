@@ -6,12 +6,12 @@
   `calummoore/conductive-page-writes-at-full-cpu-998a`, option D of its second
   design call.
 - **Location:** `crates/mokly-static/src/assembly_views.rs:45`,
-  `crates/mokly-static/src/detail_files.rs:48`,
+  `crates/mokly-static/src/detail_files.rs:76`,
   `crates/mokly-graph/src/comparison_stream.rs:38-43` and `:54-66`,
   `crates/mokly-graph/src/workers.rs:207-210`,
   `docs/protocol/mokly-export.md:139-140`,
   the section "Window" of `docs/protocol/mokly-build-pass.md`, and
-  `docs/protocol/mokly-build-pass.md:84-91`.
+  `docs/protocol/mokly-build-pass.md:113-121`.
 - **Reason:** Every option that removes the block changes a window rule of a
   protocol doc, and the measured gain is small.
 
@@ -60,7 +60,7 @@
     (`crates/mokly-graph/src/view_pass.rs:27-31` and `:39-45`).
   - A base failure during the view pass keeps the head pages that the view
     pass wrote, so that build runs no page-write stream
-    (`crates/mokly-cli/src/static_build.rs:223-225`).
+    (`crates/mokly-cli/src/static_build.rs:226-228`).
   - In the view pass, each read holds a permit of its side, under the slot
     read limits of `docs/protocol/mokly-build-pass.md#slot-read-limits`
     (`crates/mokly-compare/src/pass_read_state.rs`). With four sidecars on 4
@@ -82,7 +82,7 @@
     `mokly publish` also streams the entry detail files, one JSON file for
     each catalogue entry, through `comparison_stream::parallel` with the
     window of twice the worker count
-    (`crates/mokly-static/src/detail_files.rs:48`), and writes them in path
+    (`crates/mokly-static/src/detail_files.rs:76`), and writes them in path
     order. For Conductive pull request #709 at `fa86dd8b1` (1,746 detail
     files, 415 MB, the largest 12.2 MB), that stream took 2.53 s on a 4 vCPU
     machine. A replay of the detail sizes in path order spreads an estimated
@@ -121,7 +121,7 @@
     capture window, and write each view as soon as its render ends. The
     ownership marker and the deployment identity sort the files
     (`crates/mokly-static/src/stage_writer.rs:127-128`,
-    `crates/mokly-static/src/identity.rs:47`), so the bytes do not change. On
+    `crates/mokly-static/src/identity.rs:46`), so the bytes do not change. On
     a failure, admission stops and the lowest failed index returns. No
     finished view waits, so assembly holds fewer views than today. Its window
     is the smaller of the worker count and the sidecar capacity, which the
@@ -138,7 +138,7 @@
     view comparison and the entry detail stream gain too. In a build with
     Changes, the view comparison is the view pass.
     D changes the window rules of C and the window rule of
-    `docs/protocol/mokly-build-pass.md:84-91`. It also changes the view
+    `docs/protocol/mokly-build-pass.md:113-121`. It also changes the view
     comparison and its memory, which nobody measured. The slot read limits
     still cap the reads of each side in the view pass. Effort: Large.
 - **Left out:** A larger count window, because its memory grows with document
@@ -148,7 +148,7 @@
   longer applies it, an open branch deletes it, and the head-of-line block
   stays without it.
 - **Wider fix:** D, because it removes the block for every ordered stream.
-- **Previous examples:** `docs/protocol/mokly-comparison-capture.md:44-49`
+- **Previous examples:** `docs/protocol/mokly-comparison-capture.md:40-45`
   rejected a bound of twice the window on started views for the capture,
   "because one slow view then stops new starts". Commit `77021d88c` (#452)
   added the sliding capture window for that reason.
@@ -168,8 +168,8 @@
     head-only builds into the view pass, which replaces the page-write window
     at `assembly_views.rs:45` for those builds. It describes the same second
     renders at `assembly_views.rs:88`, and its work removes them. Only the two
-    `assemble` calls at `crates/mokly-cli/src/static_build.rs:228` and `:231`
-    reach that window, through `crates/mokly-static/src/assembly.rs:172`, and
+    `assemble` calls at `crates/mokly-cli/src/static_build.rs:231` and `:235`
+    reach that window, through `crates/mokly-static/src/assembly.rs:175`, and
     a build with Changes already skips it. So after that work no `build` or
     `publish` reaches the page-write window, and the page-write loss ends.
     The entry detail stream keeps its own loss. Cal, the maintainer of Mokly,

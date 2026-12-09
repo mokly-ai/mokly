@@ -32,7 +32,7 @@
   - One-way **Related** links:
     `plans/follow-ups/site-defect-classes-lack-site-wide-checks.md` links
     `plans/follow-ups/test-helper-unused-exports.md`, whose **Related** line
-    at lines 43 to 46 does not link back.
+    at lines 71 to 82 does not link back.
     `plans/follow-ups/basic-stylesheet-chain.md` links
     `plans/follow-ups/postcss-request-order-varies.md`, which does not link
     back.

@@ -7,7 +7,7 @@
   finding 7 (a stop after a failed write). Updated 2026-12-06 from branch
   `calummoore/build-parallel-entry-details-qhxs`, review finding 1: the new
   entry detail task skips after a cancel but not after a failed write.
-- **Location:** `crates/mokly-cli/src/cancelled_work.rs:155-179`,
+- **Location:** `crates/mokly-cli/src/cancelled_work.rs:156-180`,
   `crates/mokly-graph/src/workers.rs:26-28`,
   `crates/mokly-graph/src/workers.rs:133-144`,
   `crates/mokly-graph/src/types.rs:202-203`,
@@ -38,8 +38,8 @@
     `crates/mokly-cli/src/cancelled_work.rs`. It checks the command signal
     before a background, closure, document, stylesheet, or validation job.
     Its `capture_window`, `prefetch_tasks`, `comparison_tasks`, and
-    `comparison_stream` methods pass the task on with no check (lines 155 to
-    179). The same wrapper runs in Serve
+    `comparison_stream` methods pass the task on with no check (lines 156 to
+    180). The same wrapper runs in Serve
     (`crates/mokly-cli/src/serve_eager_native.rs:166`,
     `crates/mokly-cli/src/serve_changes_native.rs:159`), where the signal is
     a base lifetime, not Ctrl+C.
@@ -65,7 +65,7 @@
     either side stops the later reads
     (`crates/mokly-graph/src/view_validation.rs:101-103`).
   - A failed stage write of the view pass makes `consume` return `false`
-    (`crates/mokly-compare/src/comparison_pipeline.rs:122-126` and
+    (`crates/mokly-compare/src/comparison_pipeline.rs:123-127` and
     `:154-157`). The reads of the slots that the stream already admitted have
     no skip for it.
   - The view pass does not reach `CancellableWorkers`. `ViewPass::schedule`
@@ -130,7 +130,7 @@
     `InternalError::IncompleteDetails`, and a cancelled build then reports
     `BuildError::Interrupted` with that error as its cause, because the
     assembly runs inside `pre_installation::settle`
-    (`crates/mokly-cli/src/static_build.rs:142-145`,
+    (`crates/mokly-cli/src/static_build.rs:143-146`,
     `crates/mokly-cli/src/pre_installation.rs:19-25`). So B also needs the
     checkpoint change that C gives `Writes::file`.
     Cost: covers only the stream, does not reach the view pass, and changes
@@ -242,7 +242,7 @@
     keeps the stop skip in that function.
   - `plans/follow-ups/capture-totals-use-extra-handoff.md`: the same file,
     `crates/mokly-cli/src/cancelled_work.rs`. Its option A changes the
-    `capture_observer` forward of every wrapper, at `cancelled_work.rs:153`
+    `capture_observer` forward of every wrapper, at `cancelled_work.rs:154`
     here, and C wraps the scheduler methods of the same wrapper. A branch
     that does one should check the other.
   - `plans/follow-ups/comparison-reads-bypass-side-permits.md`: the same
@@ -252,7 +252,7 @@
     adds reads inside them.
   - `plans/follow-ups/pass-writer-repeats-equality-check.md`: a weak link. It
     changes the stage write hand-off of the view pass, at
-    `crates/mokly-compare/src/comparison_pipeline.rs:118-127`, whose failure
+    `crates/mokly-compare/src/comparison_pipeline.rs:119-128`, whose failure
     is the failed stage write that makes `consume` return `false` here.
   - `plans/follow-ups/stream-forwarders-untested.md`: both change
     `RenderWorkers::comparison_stream` and `comparison_tasks` and their

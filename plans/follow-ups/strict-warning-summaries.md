@@ -14,7 +14,7 @@
     `:105-106`, `docs/guides/cli/serve.md:71`,
     `docs/guides/authoring/screens.md:236-237`, and
     `docs/guides/cli/options-and-exit-status.md:35` and `:52-53`.
-  - The protocol pages: `docs/protocol/mokly-upload.md:84-85`,
+  - The protocol pages: `docs/protocol/mokly-upload.md:82-83`,
     `docs/protocol/mokly-export.md:37-40`,
     `docs/protocol/mokly-package.md:91-92`, and
     `docs/protocol/cloud/mockup-links-and-flows.md:18-19`.

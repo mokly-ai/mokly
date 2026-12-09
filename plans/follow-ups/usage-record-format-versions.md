@@ -77,7 +77,7 @@
     [receiver-read-model-validation.md](./receiver-read-model-validation.md)
     plans a receiver check with `readers::detail_lenient`,
     `FamilyValidation::new` and `validate_family`, in its step 3, at
-    `receiver-read-model-validation.md:227-237`.
+    `receiver-read-model-validation.md:232-242`.
   - The cloud receiver gates the upload envelope version, at
     `crates/mkc-mokly-contract/src/manifest.rs:14` and `:69`, the ownership
     marker version, at `crates/mkc-mokly-contract/src/inventory.rs:16` and
