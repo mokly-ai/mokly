@@ -12,9 +12,9 @@
   - **Contract fixtures:** the golden archives and JSON files under `crates/mkc-mokly-contract/fixtures/`. `cargo xtask mokly-fixtures` regenerates them, and the cloud contract tests read them.
   - **Frozen viewer client:** `crates/mkc-mokly-contract/fixtures/viewer-client.tar.gz`, a copy of the browser build of `@mokly/viewer` that the export captures use. `node xtask/scripts/mokly-fixtures.mjs --refresh-viewer` replaces it.
   - **Drift check:** `cargo xtask mokly-fixtures --check`, which regenerates in temporary storage and fails when one fixture byte or file name differs. The `cloud-fixtures` suite of the gate runs it.
-  - **Index corpus:** `index-cases.json` in the fixture directory, the authored cases of the catalogue index reader. The moves checksum record holds its SHA-256.
+  - **Index corpus:** `index-cases.json` in the fixture directory, the authored cases of the catalogue index reader.
 - **Background:**
-  - A run reads its inputs at different times. It unpacks the frozen viewer client before the first capture (`xtask/scripts/mokly-fixtures.mjs:181-184`). It copies each frozen source tree when its generation starts (`:51-59`). It reads the published cases under `docs/protocol/fixtures/` after the original capture (`:114-123`), and the index corpus after the moves capture (`:133-135`).
+  - A run reads its inputs at different times. It unpacks the frozen viewer client before the first capture (`xtask/scripts/mokly-fixtures.mjs:181-184`). It copies each frozen source tree when its generation starts (`:51-59`). It reads the published cases under `docs/protocol/fixtures/` after the original capture (`:114-123`), and the index corpus after the moves capture (`:133-135`). The moves checksum record holds the SHA-256 of the index corpus.
   - A run also uses the workspace CLI build: it reads `packages/mokly/package.json` (`:46`), checks the shim version (`:164-169`), and runs the native binary for each capture (`:182`).
   - A refresh packs a new client, regenerates with it, and replaces the archive after it wrote the fixtures. One generation takes about 2 seconds.
   - No file under `xtask/scripts/mokly-fixture*.mjs` takes a lock, and no run reads its inputs again before it writes.
@@ -42,7 +42,7 @@
 - **Related:**
   - `plans/follow-ups/fixture-outputs-written-one-by-one.md`: the same write step. Its option C rebuilds that step, and the comparison of E fits just before it.
   - `plans/follow-ups/fixture-authored-inputs-untested.md`: the same authored inputs. With E, a run that writes into its own inputs generates again instead of failing, so E can hide the defect that the test of that item wants to catch. Land that test first, or make E report each changed input.
-  - `plans/follow-ups/stale-detail-fixture-id.md`: the same inputs. Its option C lets the generator write the corpus base from the example index and the authored cases, so option E here must compare both inputs. Neither item waits for the other.
+  - `plans/follow-ups/index-corpus-copies-example-index.md`: the same inputs. Its option C lets the generator write the corpus base from the example index and the authored cases, so option E here must compare both inputs. Neither item waits for the other.
   - `plans/follow-ups/follow-up-text-errors-2026-12-08.md`: it records text problems of this item that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** E. It covers every compared input, whatever changed it, and it adds no lock that a stopped run can leave behind.
 - **Action:** fix after merge, apply E, because the fix rule gives a rare Medium product bug fix after merge, and E is Medium effort.

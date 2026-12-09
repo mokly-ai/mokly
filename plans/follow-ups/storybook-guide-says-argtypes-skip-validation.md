@@ -12,15 +12,17 @@
 - **Source:** Review.
 - **Category:** Docs or spec.
 - **Terms:**
-  - **Control hints:** the select options, the number bounds and step, the label and the help text that a story's `argTypes` give to the derived Props controls of its entry.
+  - **Control hints:** the select options, the number bounds and step, the label and the help text that a story's `argTypes` give.
   - **`props-control-bounds`:** the build warning for a saved prop or story arg outside its control bounds, under `docs/protocol/mokly-build-warnings.md:67`.
 - **Background:**
   - The guides under `docs/guides` ship with the npm package and describe the released product.
+  - A story's `argTypes` give the control hints to the derived Props controls of its entry.
   - `docs/protocol/mokly-storybook.md:171-180` says that story `argTypes` give control hints and never change the prop schema. It also says: "The bounds apply to the complete merged props during live validation. A saved arg outside the bounds gives a `props-control-bounds` warning".
   - `docs/protocol/mokly-component-controls.md:68-70` says that saved props or story args outside their controls produce `props-control-bounds` build warnings, Storybook hints included.
+  - `docs/guides/authoring/components.md:108-111` says only that "The schema remains the validator."
   - `docs/guides/cli/options-and-exit-status.md:52-53` says that `build --strict` and `publish --strict` fail on warnings.
   - The code agrees with the protocol pages. `with_bounds` narrows a copy of the schema with each control's options, bounds, step and text length. Serve refuses a live edit outside a control at `render_request.rs:153-158`, and checks the merged props against the narrowed schema at `:220-226`. The temporary render checks it too, at `temporary.rs:108-123`. A build warns `props-control-bounds` for a saved prop outside the narrowed schema, at `control_warnings.rs:23-41`.
-- **Problem:** The guide says at lines 319-320: "`argTypes` supplies control hints such as options, number bounds and step, a label, and help text. It does not supply a schema or change validation." But the options and the bounds limit the values that a live edit in Serve accepts, and a saved arg outside them gives a warning that fails `mokly build --strict` and `mokly publish --strict`. No guide states this effect. `docs/guides/authoring/components.md:108-111` says only that "The schema remains the validator."
+- **Problem:** The guide says at lines 319-320: "`argTypes` supplies control hints such as options, number bounds and step, a label, and help text. It does not supply a schema or change validation." But the options and the bounds limit the values that a live edit in Serve accepts, and a saved arg outside them gives a warning that fails `mokly build --strict` and `mokly publish --strict`. No guide states this effect.
 - **Impact if no action:** An author trusts the guide, adds number bounds or options that exclude a saved arg, and then meets a refused live edit or a failed `mokly build --strict` that the guide said cannot happen.
 - **Root question:** What does the Storybook guide tell an author about the effect of `argTypes` hints on live edits and builds?
 - **Options:**
@@ -36,6 +38,6 @@
   - [upgrade-guide-calls-every-story-a-variant.md](./upgrade-guide-calls-every-story-a-variant.md): the same rule in another guide. `docs/guides/start/upgrade.md:87` says "`argTypes` gives control hints only", and option A of that item keeps a sentence that leaves out the effect on validation. One pass can give both guides the same words. Neither item waits for the other.
   - [select-option-builder.md](./select-option-builder.md): a weak link, the same rule. Its option E edits the section Controls of `docs/protocol/mokly-storybook.md`, which A here cites, and the select options of `argTypes` that A here names. The branch that lands second checks the guide text against the builder. Neither item waits for the other.
   - [strict-warning-summaries.md](./strict-warning-summaries.md): a weak link, the same page. That item cites `docs/guides/cli/options-and-exit-status.md:52-53`, the rule that `--strict` fails on warnings, which A here relies on. Neither item waits for the other.
-  - [story-variants-lose-control-hints.md](./story-variants-lose-control-hints.md): the same rule and the same code. That item asks how the catalogue model holds the hints of each story variant, and every option there keeps the rule that A here states: each story variant takes its own hints, and the bounds limit live edits in Serve's `crates/mokly-server/src/render_request.rs`. Neither item waits for the other.
+  - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md): the same rule and the same code. That item asks how the catalogue model holds the hints of each story variant, and every option there keeps the rule that A here states: each story variant takes its own hints, and the bounds limit live edits in Serve's `crates/mokly-server/src/render_request.rs`. Neither item waits for the other.
 - **Recommendation:** A. It corrects the only wrong statement at Small effort, with the words of the protocol pages.
 - **Action:** fix after merge, apply A, because the sentence is older than the branch that found it, and that branch did not change `docs/guides/authoring/storybook.md`.

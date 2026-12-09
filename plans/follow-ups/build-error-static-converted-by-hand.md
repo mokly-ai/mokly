@@ -14,9 +14,9 @@
 - **Category:** Code structure.
 - **Terms:**
   - **Static error:** `mokly_static::error::Error`, the error of static output and its recovery, from the crate `mokly-static`.
-  - **`BuildError::Static`:** the variant of the public `BuildError` of `crates/mokly-cli/src/build.rs` that wraps a static error as `source`. `lib.rs:5` exports the module as `pub mod build`.
+  - **`BuildError::Static`:** the variant of the public `BuildError` of `crates/mokly-cli/src/build.rs` that wraps a static error as `source`.
   - **`static_result`:** a `pub(crate)` function that turns `mokly_static::error::Result<T>` into `Result<T, BuildError>`, with `BuildError::Static { source }` for an error.
-  - **Library and binary targets:** `mokly-cli` builds a library from `src/lib.rs` and the `mokly` binary from `src/main.rs`. A binary module sees only the public items of the library, through `mokly_cli::`.
+  - **Library and binary targets:** `mokly-cli` builds a library from `src/lib.rs` and the `mokly` binary from `src/main.rs`.
 - **Background:**
   - The error rules of the `rust` skill, in its `references/errors.md`, say:
     - Do not use `map_err(...)` in production code for error conversion or context. Use `?`, typed branching, or a `#[track_caller]` helper method.
@@ -38,6 +38,8 @@
     - `crates/mokly-cli/src/changes_static.rs:25` makes `mokly_compare::base_render::BasePreparationError`.
     - `crates/mokly-cli/src/changes_base.rs:186` makes `mokly_compare::error::Error::Catalogue`.
   - The production code of `mokly-cli` has no `#[from]` and no `#[track_caller]` helper today.
+  - `lib.rs:5` exports the module of `build.rs` as `pub mod build`.
+  - A binary module of `mokly-cli` sees only the public items of the library, through `mokly_cli::`.
   - The call sites live in two targets:
     - In the library: `build_changes.rs`, `build_prepare.rs` and `static_admission.rs`, and `static_build_stage.rs`, which `lib.rs:38` declares as a private module.
     - In the binary: `static_runtime.rs` and `static_setup.rs`, at `main.rs:102-103`. They import `BuildError` as `mokly_cli::build::BuildError`, so they cannot see the `pub(crate)` `static_result`.

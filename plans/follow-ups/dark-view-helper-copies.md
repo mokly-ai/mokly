@@ -8,29 +8,33 @@
   - The shared helper: `packages/viewer/tests/catalogue_reader_fixture.ts:201-219`, `withDarkViews(views)`.
   - More copies of the same rule for a raw index or a raw detail: `packages/viewer/tests/canvas_frame_fixture.tsx:59-67`, `canvas_use_case_frames.test.ts:15-24`, and `appearance_fixture.ts:86-92` and `:94-101`.
   - Copies of the rule for a shell model: `packages/viewer/tests/moved_catalogue.test.ts:72-76` and `tests/client_browse.test.ts:189-192`.
-- **Reason:** `main` has both copies since commit `6d4f4f6cf` of 2026-11-24 (#488). The branch that found them changed only one import line in each of the two files, `canvas_compact.test.ts:19` and `canvas_workspace_fixture.ts:11`, from `catalogue_v10_fixture.js` to `catalogue_reader_fixture.js`, and not the copies.
+- **Reason:** `main` has both copies since commit `6d4f4f6cf` of 2026-11-24 (#488).
 
 - **Source:** Review.
 - **Category:** Test.
 - **Terms:**
   - **Dark twin:** a copy of a light view with `colorScheme: "dark"`, placed directly after it, which is the axis order of the index and the detail files.
   - **Index 11:** version 11 of the catalogue index format, the current version, `CATALOGUE_INDEX` at `crates/mokly-model/src/versions.rs:4`.
-  - **Index view:** one item of `views` on a screen or component record of the catalogue index. Since index 11, its type `CatalogueView` holds only `viewport`, `colorScheme` and `comparison`.
-  - **Document key:** the `documentKey` of a detail view, the key that names the rendered document of that view. Index 11 moved it from the index view into the entry detail.
-  - **Shell model:** the viewer's joined model of the index and the held details, `ShellCatalogueReadModel`. Each of its views is a `ShellCatalogueView` at `packages/viewer/src/catalogue/scoped_types.ts:45-52`, whose `documentKey` is a `DetailField<string>` object, not a string.
+  - **Index view:** one item of `views` on a screen or component record of the catalogue index.
+  - **Document key:** the `documentKey` of a detail view, the key that names the rendered document of that view.
+  - **Shell model:** the viewer's joined model of the index and the held details, `ShellCatalogueReadModel`.
 - **Background:**
+  - Since index 11, the type `CatalogueView` of an index view holds only `viewport`, `colorScheme` and `comparison`.
+  - Index 11 moved the document key from the index view into the entry detail.
+  - Each view of the shell model is a `ShellCatalogueView` at `packages/viewer/src/catalogue/scoped_types.ts:45-52`, whose `documentKey` is a `DetailField<string>` object, not a string.
   - The viewer tests build a fixture index with `indexFixture(edit)` of `catalogue_reader_fixture.ts`, which applies `edit` to a raw copy of the fixture JSON before it reads it.
   - The fix round moved the shared `withDarkViews` into `catalogue_reader_fixture.ts` on 2026-12-08. It takes a list of index or detail views, whose `documentKey` is an optional string, and returns each view followed by its dark twin. It deep-copies each twin with `structuredClone`. It gives a dark detail view its own document key, at line 216, and an index view has none. Five test files use it.
   - Before that commit, a local copy in `detail_fence_order.test.ts` and a literal in `details_copy.test.tsx` still wrote `documentKey` on dark index views, after index 11 moved that field into the entry detail.
-- **Problem:**
-  - `canvas_compact.test.ts:22-30` and `canvas_workspace_fixture.ts:14-22` hold the same function. It takes a whole index, gives each screen and component the schemes `["light", "dark"]`, and adds a dark twin after each view with a shallow spread. Its name is `withDarkViews`, the name of the shared helper, with another signature.
+  - The branch that found the two copies changed only one import line in each of the two files, `canvas_compact.test.ts:19` and `canvas_workspace_fixture.ts:11`, from `catalogue_v10_fixture.js` to `catalogue_reader_fixture.js`, and not the copies.
+  - The function of the two copies takes a whole index, gives each screen and component the schemes `["light", "dark"]`, and adds a dark twin after each view with a shallow spread.
   - The view part of each copy gives the same values as the shared helper, because an index view holds no document key. So both copies can call the shared `withDarkViews(entry.views)`. They still need their own loop and the `colorSchemes` line, because the shared helper takes only views.
   - `frames` at `canvas_compact.test.ts:33-42` also repeats the body of `workspace` at `canvas_workspace_fixture.ts:28-36`. So `canvas_compact.test.ts` can call `workspace(path, dark)` and drop its copy and its model build.
-  - A search finds more copies of the twin rule:
+  - These copies of the twin rule are in other places:
     - `canvas_frame_fixture.tsx:59-67` has a third copy of the same loop, inline, for every screen and component.
     - `canvas_use_case_frames.test.ts:15-24` builds twins of index views for the one screen `product/browse/details`, and `appearance_fixture.ts:86-92` for all screens.
     - `appearance_fixture.ts:94-101` builds twins of raw detail views that keep the light view's document key.
     - `moved_catalogue.test.ts:72-76` builds twins of the `ShellCatalogueView` values of one component of `catalogueFixture().publicModel`, for `createCatalogue`. `tests/client_browse.test.ts:189-192`, in `darkCatalogue` at `:180-198`, builds twins for one screen of a shell model. The shared helper cannot take these views, because it spreads a string `documentKey`, at `catalogue_reader_fixture.ts:207` and `:216`.
+- **Problem:** `canvas_compact.test.ts:22-30` and `canvas_workspace_fixture.ts:14-22` hold the same function. Its name is `withDarkViews`, the name of the shared helper, with another signature. A search finds more copies of the twin rule, which the **Background** lists.
 - **Impact if no action:** A change of the view shape must edit each copy. A missed copy can keep a moved field, as two copies did after index 11, and the typecheck does not stop it.
 - **Root question:** How do the viewer tests build the dark twin of each view, in an index and in a detail, from one helper?
 - **Options:**

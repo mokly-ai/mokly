@@ -33,22 +33,24 @@
 - **Source:** Review.
 - **Category:** Test.
 - **Terms:**
-  - **Index corpus:** the hand-written cases of `index-cases.json`. They
-    check that the cloud reader and the viewer's `readCatalogueIndex` give
-    the same Changes counts. `cargo xtask mokly-fixtures --check` runs them.
+  - **Index corpus:** the hand-written cases of `index-cases.json`.
   - **Example index:** `docs/protocol/fixtures/catalogue.json`, the index 11
-    example of the protocol. The generator copies it byte for byte to
-    `crates/mkc-mokly-contract/fixtures/catalogue.json`.
+    example of the protocol.
   - **Raw document:** a case that holds its whole input as exact text in
-    `rawDocument`, for a BOM or a repeated member. Each raw document is a
-    separate full copy of the base text.
-  - **Check mode:** `cargo xtask mokly-fixtures --check`. It regenerates the
-    contract fixtures in temporary storage and fails when one byte or file
-    name differs. The complete gate runs it.
+    `rawDocument`, for a BOM or a repeated member.
+  - **Check mode:** `cargo xtask mokly-fixtures --check`.
   - **`detailId`:** the SHA-256 of the canonical preimage of a detail file.
-    Each index record of a family owner or a removed entry carries the
-    `detailId` of its file.
 - **Background:**
+  - The cases of the index corpus check that the cloud reader and the
+    viewer's `readCatalogueIndex` give the same Changes counts.
+    `cargo xtask mokly-fixtures --check` runs them.
+  - Check mode regenerates the contract fixtures in temporary storage and
+    fails when one byte or file name differs. The complete gate runs it.
+  - The generator copies the example index byte for byte to
+    `crates/mkc-mokly-contract/fixtures/catalogue.json`.
+  - Each raw document is a separate full copy of the base text.
+  - Each index record of a family owner or a removed entry carries the
+    `detailId` of its file.
   - The corpus is schema 1. It holds one `baseDocument` and 74 cases: 71
     patch cases and three raw documents. 14 cases record expected counts.
     The patches and the count sets address records of the base.
@@ -155,7 +157,9 @@
     - Cost: it changes the authored-corpus rule of two cloud protocol pages,
       so it waits for the user. Each later edit of the example fails every
       case digest until someone records the digests again. The raw
-      operations need code in both harnesses.
+      operations need code in both harnesses. D removes more than C, but it
+      must raise the corpus schema and add raw text operations to both
+      harnesses.
 - **Left out:**
   - C with the captured producer index `index.json` as its input. It is C
     with another input, not another approach. The example index is the
@@ -250,8 +254,7 @@
     (the fixture runtime of `cargo xtask mokly-fixtures`). Neither item waits
     for the other.
 - **Recommendation:** C. It removes the copy at its source, keeps the corpus
-  schema, and keeps the exact raw documents. D removes more, but it must
-  raise the corpus schema and add raw text operations to both harnesses.
+  schema, and keeps the exact raw documents.
 - **Action:** decide after merge, because C and D each change the authored-corpus
   rule of `docs/protocol/cloud/mokly-fixture-regeneration.md` and
   `docs/protocol/cloud/publication-review.md`, which no user decision

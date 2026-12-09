@@ -9,12 +9,15 @@
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
-  - **Position:** a number in a view or in a record of a detail file. It names one record of the file's record table by its zero-based place in the list.
+  - **Position:** a number in a view or in a record of a detail file.
   - **Key inputs:** the positions that a key reads: an instance's owner instance and receiving slot, and a slot's receiving instance.
-  - **Structural read:** `readers::detail` and `readers::detail_lenient` in `mokly-model`. They decode one detail file and check it without the index.
+  - **Structural read:** `readers::detail` and `readers::detail_lenient` in `mokly-model`.
   - **Historical file:** the detail file of one removed entry, inside the comparison generation.
-  - **`decodeEntryDetail`:** the viewer's decoder of a detail file, in `packages/viewer/src/catalogue/detail_reader.ts`. It throws `DetailPositionError` for a file that it cannot decode.
+  - **`decodeEntryDetail`:** the viewer's decoder of a detail file, in `packages/viewer/src/catalogue/detail_reader.ts`.
 - **Background:**
+  - A position names one record of the file's record table by its zero-based place in the list.
+  - The structural readers decode one detail file and check it without the index.
+  - `decodeEntryDetail` throws `DetailPositionError` for a file that it cannot decode.
   - A slot record also names its owner instance and its source slot by position. No key reads these two positions.
   - The usage records contract says that "a cycle of positions" is invalid data, at `docs/protocol/mokly-component-usage-records.md:81-82`. The Fail-Closed row at `docs/protocol/mokly-shell-fences.md:82` gives a detail file with such a cycle the unavailable state in the viewer.
   - The Rust walk `detail_keys::compute` follows only the key inputs, at `crates/mokly-model/src/detail_keys.rs:59-75`. Its module comment at lines 1-5 says that "a cycle of key inputs stops the read". The cycle sentence of `crates/mokly-model/README.md:113-114` says the same.
@@ -23,10 +26,11 @@
   - The viewer test at `packages/viewer/tests/detail_reader.test.ts:190-228` requires a throw for a slot that is its own source slot, and for a slot whose owner sits in that slot.
   - The family check `FamilyValidation` follows these two positions too, at `crates/mokly-model/src/usage_references.rs:103-118`, but only for records that a view names. `check_table` at `crates/mokly-model/src/detail_view_check.rs:17-27` checks instance records only.
   - The receiver task in `plans/follow-ups/receiver-read-model-validation.md` checks each historical file only with `readers::detail_lenient`.
-  - The decision at `docs/protocol/mokly-upload-validation.md:110-112` says that the receiver runs the core's readers, because two copies of the rules drift, and a viewer then cannot read a catalogue that the receiver accepted.
+  - The decision at `docs/protocol/mokly-upload-validation.md:110-112` says that the receiver runs the core's readers, because two copies of the rules drift, and a viewer then cannot read a catalogue that the receiver accepted. That decision names exactly the harm of the **Impact**. It requires only one direction: the viewer can read every detail file that the receiver's readers accept.
+  - A root question in the words "accept the same files" would leave out a receiver that refuses more than the viewer, which is option G.
 - **Problem:** Both structural readers accept the two files of the viewer test, and `decodeEntryDetail` refuses them with `DetailPositionError`. The family check refuses them only when a view names the slot. Nothing refuses them in a historical file.
-- **Impact if no action:** A receiver that runs the Rust readers can accept a file that the viewer cannot decode. Each page of that family, or the removed entry, then shows its failed state, and Try again cannot fix it. The decision at `docs/protocol/mokly-upload-validation.md:110-112` names exactly this harm.
-- **Root question:** Which cycles of record positions must each reader refuse, so that the viewer can read every detail file that the receiver's readers accept? The decision at `docs/protocol/mokly-upload-validation.md:110-112` requires only this direction. The words "accept the same files" would leave out a receiver that refuses more than the viewer, which is option G.
+- **Impact if no action:** A receiver that runs the Rust readers can accept a file that the viewer cannot decode. Each page of that family, or the removed entry, then shows its failed state, and Try again cannot fix it.
+- **Root question:** Which cycles of record positions must each reader refuse, so that the viewer can read every detail file that the receiver's readers accept?
 - **Options:**
   - **A.** Let `detail_keys::compute` also visit a slot's owner instance and source slot, as the viewer's walk does. Effort: Small.
     - Both structural readers then stop with `UsageCycle` on every cycle of positions, also in a historical file and in a record that no view names.
@@ -77,9 +81,9 @@
   - Change nothing. It fails the goal, because the upload validation decision requires that the viewer reads each catalogue that the receiver accepts.
   - A context check of a historical file against its removed index record, with the per-view checks of `detail_view_check::check_view`. E is better on every point for this goal: it refuses every cycle in every file without the index, and a per-view check reaches only the records that a view names. `plans/follow-ups/historical-file-unchecked-against-index.md` holds that missing check as its own problem.
   - D stays as a recorded letter, but it breaks the user decision of 2026-11-03, which stays in force. The options keep the letters that the review gave them, because other items cite them, so they do not follow the order of effort.
-- **Wider fix:** E. D would prevent every disagreement of the two decoders, but it breaks the user decision of 2026-11-03, so it is not available while that decision stands. E prevents the mechanism of this item in both readers, also for a later position field. For other decode rules, such as the position written as text of `plans/follow-ups/record-position-text-rule.md`, no structural fix exists while two decoders stay. H is their detection fix, and it is blocked as a test for the class.
+- **Wider fix:** E. D would prevent every disagreement of the two decoders, but it breaks the user decision of 2026-11-03, so it is not available while that decision stands. E prevents the mechanism of this item in both readers, also for a later position field. For other decode rules, such as the position written as text of `plans/follow-ups/record-position-text-rule.md`, no structural fix exists while two decoders stay. H is their detection fix, and it is blocked as a test for the class. A structural wider fix ranks before the direct fix.
 - **Previous examples:**
-  - The review of the records-by-position change on 2026-12-08 found the same class in the other reader. The viewer walk followed only some positions. Its fix made the viewer walk follow every position. It left the Rust structural read out "by design", because "`FamilyValidation` rejects the other cycles at upload". That reason fails for a historical file and for a table record that no view names, and that is this item.
+  - The review of the records-by-position change on 2026-12-08 found the same class in the other reader. The viewer walk followed only some positions. Its fix made the viewer walk follow every position. It left the Rust structural read out "by design", because "`FamilyValidation` rejects the other cycles at upload". That reason fails for a historical file and for a table record that no view names, and that is this item. The class came twice on that branch, first in the viewer walk and now in the Rust walk.
   - `plans/follow-ups/record-position-text-rule.md`: the viewer accepts a position written as text, and the Rust readers refuse it.
   - `plans/follow-ups/two-decoders-for-tagged-props.md`: one type has two decoders that are kept in step by hand.
 - **Related:**
@@ -94,5 +98,5 @@
   - [contract-violation-table-test.md](./contract-violation-table-test.md): the same file and a shared fix. Its Background analyses `positions()`, the key walk and the view checks, which E here changes. Its option A, one refused document for each contract violation, overlaps H here, which reads every refused file of `docs/protocol/fixtures/detail-records/`. Apply the two in one pass when both apply.
   - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same file. Its options move the type, reader and validation text of `crates/mokly-model/README.md`, which holds the cycle sentence at lines 113-114 that A, B and E change. The branch that lands second edits the sentence where it then is. Neither item waits for the other.
   - [upload-misses-family-files.md](./upload-misses-family-files.md): a weak link, the same receiver gap. Its option B reads each detail file of an upload with `readers::detail_lenient`, whose refusals the options here change. In both items a receiver can accept an upload whose page the viewer cannot open. Neither item waits for the other.
-- **Recommendation:** E. E is B with one place in each reader that gives the positions of a record to the bounds check, the walk and the key resolution, at the same Small effort, so a later position cannot fall out of a walk. The class came twice on that branch, first in the viewer walk and now in the Rust walk, and a structural wider fix ranks before the direct fix.
+- **Recommendation:** E. E is B with one place in each reader that gives the positions of a record to the bounds check, the walk and the key resolution, at the same Small effort, so a later position cannot fall out of a walk.
 - **Action:** decide after merge, because E makes both Rust readers refuse files that they accept today, and a new rejection needs the user.

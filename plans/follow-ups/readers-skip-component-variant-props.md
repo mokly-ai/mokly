@@ -9,11 +9,13 @@
 - **Source:** Review.
 - **Category:** Code structure. No product path meets the gap today, so it is not a product bug.
 - **Terms:**
-  - **Structural read:** `readers::detail` and `readers::detail_lenient` in `mokly-model`. They decode one detail file and check it without the index.
-  - **Family check:** `FamilyValidation` and `detail_context::validate_member_record` in `mokly-model`. They check a detail file against its index record.
+  - **Structural read:** `readers::detail` and `readers::detail_lenient` in `mokly-model`.
+  - **Family check:** `FamilyValidation` and `detail_context::validate_member_record` in `mokly-model`.
   - **Head schema:** the `propSchema` that the head of a screen or component family file holds once for the family.
   - **Owner of the head fields:** a member that `owns_head_fields` at `crates/mokly-model/src/detail_placement.rs:14-16` accepts: each screen member, and the parent of a component family.
 - **Background:**
+  - The structural readers decode one detail file and check it without the index.
+  - The family check checks a detail file against its index record.
   - On `main`, each index record carried its schema, and the index reader checked each variant's props against it, at `crates/mokly-model/src/public_validation.rs:217-236` of `b561a50c6`.
   - The branch `calummoore/json-optimisation-plan-4bg8` moved the props into the family file, and the head holds the family's schema once.
   - The structural readers check the props of each owner of the head fields against the head schema, with `PropsSchema`. They skip a component variant, because only an owner gets the validator, at `crates/mokly-model/src/detail_decode.rs:130`. The README sentence at `crates/mokly-model/README.md:109-112` states this.
@@ -43,7 +45,7 @@
 - **Previous examples:** `plans/follow-ups/contract-violation-table-test.md` names the family check, which had no refusing test until 2026-12-08, and the duplicate-tag check, which has none.
 - **Related:**
   - [contract-violation-table-test.md](./contract-violation-table-test.md): a detection fix that does not cover this gap. Its table holds one refused document for each contract violation, and it still passes when the variant branch at `crates/mokly-model/src/detail_context.rs:161-166` goes. Neither item waits for the other.
-  - [story-variants-lose-control-hints.md](./story-variants-lose-control-hints.md): the same code. Its option C gives each member of a component family the head fields at read, which changes the schema-owner check at `crates/mokly-model/src/detail_context.rs:158`, beside the variant branch here. C here keeps the reader check of member props on the head schema, which holds under every option there. Neither item waits for the other.
+  - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md): the same code. Its option C gives each member of a component family the head fields at read, which changes the schema-owner check at `crates/mokly-model/src/detail_context.rs:158`, beside the variant branch here. C here keeps the reader check of member props on the head schema, which holds under every option there. Neither item waits for the other.
   - [rust-readers-accept-position-cycles.md](./rust-readers-accept-position-cycles.md): the same class. Each item moves a rule that only the family check applies into the structural read. Both recommended options add a reader rejection that the user decides after the merge, and both edit the detail validation paragraph at `crates/mokly-model/README.md:105-125`. One pass can make both edits. Neither item waits for the other.
   - [historical-file-unchecked-against-index.md](./historical-file-unchecked-against-index.md): the same code. Its option B reuses `validate_member_record`, out of which C here moves the variant branch. The branch that lands second adapts. Neither item waits for the other.
   - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same file. Its options move the reader and validation text of `crates/mokly-model/README.md`, which holds the sentences at lines 109-112 and 149-150 that C here changes. The branch that lands second edits them where they then are. Neither item waits for the other.

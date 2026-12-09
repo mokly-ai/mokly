@@ -44,8 +44,7 @@
 - **Terms:**
   - **Key site:** A function that hashes the configuration into a key. Mokly
     reuses earlier work while the key stays equal.
-  - **Document key:** The hash of the inputs of one rendered document. The
-    entry detail files show it as `documentKey`.
+  - **Document key:** The hash of the inputs of one rendered document.
   - **Part:** One product of a catalogue, with its own base folder, roots,
     renderer, PostCSS module, stylesheet rules, and Storybook folder. A flat
     configuration is one part. A configuration with several products lists
@@ -60,6 +59,7 @@
     struct without `..`. A new field then fails to compile until the code
     handles it.
 - **Background:**
+  - The entry detail files show each document key as `documentKey`.
   - Six key sites hash the configuration:
     - `config_key::resolved` makes the configuration key from a `json!`
       object. Each document key takes it at

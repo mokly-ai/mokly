@@ -10,12 +10,12 @@
 - **Terms:**
   - **Determinism check:** `test:determinism`, the first step of `mockups:test`. It builds the catalogue a second time and compares every file of both builds by exact bytes.
   - **Moved checkout:** a copy of the repository at another absolute path below `.context/mockups-determinism/<run>/`: a shared clone of `HEAD` with every tracked and unignored file of the working tree copied in.
-  - **Document key:** the `documentKey` of each view or page, or a value of the `documentKeys` of a document, one for each color scheme, in the entry detail files under `mokly-viewer/entries/`, Mokly's hash of the inputs of one rendered document. Each detail file's `detailId` hashes its content, the keys included, and the index records each `detailId`. The index's `deploymentId` hashes the output files, the keys included.
+  - **Document key:** Mokly's hash of the inputs of one rendered document.
 - **Background:**
   - Path-dependent output means rendered bytes that change with the checkout's absolute path, such as a render that prints `process.cwd()`.
   - Mokly 0.18.0 renders the base side of a comparison from an extraction in its cache, at another path. Path-dependent output therefore shows as false Changes.
   - On 2026-10-12 the user decided that the second build runs in a moved checkout, so the check catches path-dependent output.
-  - `docs/protocol/cloud/mockup-verification.md` requires an exact comparison of every file, the index included, and forbids normalizing JSON or hashes.
+  - `docs/protocol/cloud/mockup-verification.md` requires an exact comparison of every file, the index included, and forbids normalizing JSON or hashes. The document keys are the `documentKey` of each view or page, or a value of the `documentKeys` of a document, one for each color scheme, in the entry detail files under `mokly-viewer/entries/`. Each detail file's `detailId` hashes its content, the keys included, and the index records each `detailId`. The index's `deploymentId` hashes the output files, the keys included.
 - **Problem:**
   - In a moved checkout, Mokly 0.18.0 changes every document key, and so the `deploymentId`, `mokly-viewer/deployment.json` and the ownership marker `.mokly-export-artifact`. This happens also when every document is byte-identical.
   - `docs/protocol/mokly-watch.md:91-93` ([Invalidation Through The Render Graph](../../docs/protocol/mokly-watch.md#invalidation-through-the-render-graph): "the bundle settings, the selected dependency installation ...") says that the key moves with "the selected dependency installation, or the resolved path of a package that the sidecar loads at render time, such as React", and that these "move every key". A moved checkout that links the same installation as one directory also moves every key.

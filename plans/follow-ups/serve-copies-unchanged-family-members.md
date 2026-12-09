@@ -33,12 +33,12 @@
   - **Usage completion:** the publication that writes the usage of a view
     whose render finished, in `crates/mokly-server/src/evidence.rs`.
   - **Recent records:** `RecentDetails` at
-    `crates/mokly-server/src/detail_publication.rs:18-20`. It keeps up to four
-    records for each family, one for each publication kind, each with the
-    typed members and the file.
+    `crates/mokly-server/src/detail_publication.rs:18-20`.
   - **`Arc::make_mut`:** the Rust call that changes a shared value. It copies
     the value first when another owner still holds it.
 - **Background:**
+  - The recent records keep up to four records for each family, one for each
+    publication kind, each with the typed members and the file.
   - Usage completion and the Changes publication build the next snapshot from
     a clone of the current one, so both snapshots share each member `Arc`.
     The rebuild projects new entries, and it takes an unchanged family from
@@ -256,7 +256,7 @@
     function, `write_usage` at `crates/mokly-server/src/evidence.rs:179-193`,
     a weak link. Its fix of the detail view match is independent of the copy
     here. Neither item waits for the other.
-  - [story-variants-lose-control-hints.md](./story-variants-lose-control-hints.md):
+  - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md):
     the same function, the encoder `family` of
     `crates/mokly-model/src/detail_encoding.rs`, a weak link. Its fix changes
     how a component variant holds the family's control fields, and D here keeps the head, with the schema, the controls and the control

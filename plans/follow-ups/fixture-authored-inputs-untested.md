@@ -10,10 +10,10 @@
 - **Category:** Test.
 - **Terms:**
   - **Contract fixtures:** the golden archives and JSON files under `crates/mkc-mokly-contract/fixtures/`. `cargo xtask mokly-fixtures` regenerates them, and the cloud contract tests read them.
-  - **Authored inputs:** the files of that directory that the generator lists as authored and must never write: the frozen source trees `src/` and `moves/src/`, the frozen viewer client `viewer-client.tar.gz`, the index corpus `index-cases.json` with its Node modules `index-corpus.mjs` and `check-index-corpus.mjs`, and the README.
+  - **Authored inputs:** the files of that directory that the generator lists as authored and must never write.
   - **Drift check:** `cargo xtask mokly-fixtures --check`, which regenerates in temporary storage and fails when one fixture byte or file name differs. The complete gate, `cargo xtask check`, runs it.
 - **Background:**
-  - `docs/protocol/cloud/mokly-fixture-regeneration.md:145-148` says that the corpus, its Node check, the README, the frozen source trees and the frozen viewer client are the only authored inputs. Lines 46-48 say that the client is an authored input, not a golden file.
+  - `docs/protocol/cloud/mokly-fixture-regeneration.md:145-148` says that the corpus, its Node check, the README, the frozen source trees and the frozen viewer client are the only authored inputs. Lines 46-48 say that the client is an authored input, not a golden file. The generator lists these authored inputs: the frozen source trees `src/` and `moves/src/`, the frozen viewer client `viewer-client.tar.gz`, the index corpus `index-cases.json` with its Node modules `index-corpus.mjs` and `check-index-corpus.mjs`, and the README.
   - The fixture tests of `xtask` run the real generator in private repositories that `prepare()` builds. Before the first run, the fixture directory of such a repository holds only authored inputs. `prepare()` copies no README into it.
   - Some guards exist. A test requires that no `src/mokly-static` exists after a run (`xtask/tests/cli/fixture_tests.rs:156-161`). The generator refuses any entry beside `moves/src` (`xtask/scripts/mokly-fixtures.mjs:189-193`), and it fails when one of its six source edits finds a changed text (`:89-94`).
   - The test named above requires the same `viewer-client.tar.gz` bytes after an ordinary regeneration and after a failed refresh (`xtask/tests/cli/fixture_tests.rs:198-201` and `:226-229`).
@@ -31,7 +31,7 @@
 - **Related:**
   - `plans/follow-ups/fixture-inputs-change-during-regeneration.md`: the same authored inputs. Its option E makes a run that finds a changed input generate again instead of failing, so it can hide a write that B here wants to catch. Land B first, or make E report each changed input.
   - `plans/follow-ups/fixture-outputs-written-one-by-one.md`: the same test and the same `authored` set. Both items extend the failed-refresh cases.
-  - `plans/follow-ups/stale-detail-fixture-id.md`: the same `authored` set. Its options C and D build the corpus base from the example index, so the generator writes the corpus base or the base leaves the corpus. Then B here must check the cases that stay authored, not the written corpus. The change that lands second keeps the two in step. Neither item waits for the other.
+  - `plans/follow-ups/index-corpus-copies-example-index.md`: the same `authored` set. Its options C and D build the corpus base from the example index, so the generator writes the corpus base or the base leaves the corpus. Then B here must check the cases that stay authored, not the written corpus. The change that lands second keeps the two in step. Neither item waits for the other.
   - `plans/follow-ups/follow-up-text-errors-2026-12-08.md`: it records text problems of this item that a later branch fixes. Neither item waits for the other.
 - **Recommendation:** B. One helper and no extra generation run cover every file that the private fixture directory holds.
 - **Action:** decide after merge, because B is a test for a class, which the outcome rules reserve for the user.

@@ -144,7 +144,7 @@
     symptom. A check of the release pull request fails `Required CI` until
     someone adds a commit, and Release Please drops that commit on the next
     push to `main`.
-  - `plans/follow-ups/stale-detail-fixture-id.md`: the same paragraph. Its
+  - `plans/follow-ups/index-corpus-copies-example-index.md`: the same paragraph. Its
     options C and D rewrite the lines 132-148 of
     `docs/protocol/cloud/mokly-fixture-regeneration.md`, which hold the
     sentence "A release alone changes no fixture." that option A here

@@ -39,27 +39,28 @@
     except `base-dependencies`.
   - The record also named `docs/architecture/build-pipeline.md:114`. That page
     later merged into `docs/architecture/rust-core.md` without this summary.
-- **Problem:** Short summaries elsewhere still say that every warning
-  fails. On 2026-12-02 they are at:
-  - `README.md:166` and `:173`, and `docs/guides/start/build.md:52`.
-  - `docs/guides/cli/check.md:16`, `docs/guides/cli/build.md:26`, and
-    `docs/guides/cli/publish.md:33` and `:105-106`.
-  - `docs/guides/cli/serve.md:71`, `docs/guides/authoring/screens.md:236-237`,
-    and `docs/guides/cli/options-and-exit-status.md:35` and `:52-53`.
-  - `docs/protocol/mokly-upload.md:84-85`, and the
-    [Command](../../docs/protocol/mokly-export.md#command) section of
-    `docs/protocol/mokly-export.md`, at lines 37-40.
-  - `docs/protocol/mokly-package.md:91-92`, and
-    `docs/protocol/mokly-terminal-help.md:86` and `:122`.
-  - `examples/basic/specs/design/library/README.md:353-354`.
-  - `docs/protocol/cloud/mockup-links-and-flows.md:18-19`: "Every build,
-    validation and publish that this repository runs uses `--strict`, so
-    both errors and warnings must be fixed in source." A `base-dependencies`
-    warning never fails a strict run, as
-    `docs/protocol/cloud/preview-capture.md:18` says for the captures of this
-    repository.
-  - The CLI help in `grammar.rs`. The `publish` help at line 142 says "Fail
-    on every build warning before uploading.".
+  - On 2026-12-02 the short summaries that say that every warning fails are
+    at:
+    - `README.md:166` and `:173`, and `docs/guides/start/build.md:52`.
+    - `docs/guides/cli/check.md:16`, `docs/guides/cli/build.md:26`, and
+      `docs/guides/cli/publish.md:33` and `:105-106`.
+    - `docs/guides/cli/serve.md:71`,
+      `docs/guides/authoring/screens.md:236-237`, and
+      `docs/guides/cli/options-and-exit-status.md:35` and `:52-53`.
+    - `docs/protocol/mokly-upload.md:84-85`, and the
+      [Command](../../docs/protocol/mokly-export.md#command) section of
+      `docs/protocol/mokly-export.md`, at lines 37-40.
+    - `docs/protocol/mokly-package.md:91-92`, and
+      `docs/protocol/mokly-terminal-help.md:86` and `:122`.
+    - `examples/basic/specs/design/library/README.md:353-354`.
+    - `docs/protocol/cloud/mockup-links-and-flows.md:18-19`: "Every build,
+      validation and publish that this repository runs uses `--strict`, so
+      both errors and warnings must be fixed in source." A
+      `base-dependencies` warning never fails a strict run, as
+      `docs/protocol/cloud/preview-capture.md:18` says for the captures of
+      this repository.
+    - The CLI help in `grammar.rs`. The `publish` help at line 142 says
+      "Fail on every build warning before uploading.".
   - On 2026-12-02, the second fix round of the review of the branch
     `calummoore/smaller-json-milestone-7-family-files-jxf1` corrected three
     summaries that this list held. `docs/protocol/README.md:19` and the
@@ -74,6 +75,8 @@
   - On 2026-12-02 this list also gained
     `docs/guides/cli/options-and-exit-status.md:35`, whose table says that
     `--strict` requires a warning-free build.
+- **Problem:** Short summaries elsewhere still say that every warning
+  fails. The **Background** lists them, as they were on 2026-12-02.
 - **Impact if no action:** A user can expect a failed exit when only a
   `base-dependencies` warning exists.
 - **Root question:** How should each summary of strict mode stay true to
