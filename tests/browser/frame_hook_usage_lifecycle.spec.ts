@@ -3,6 +3,7 @@ import { expect } from "@playwright/test";
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 
 import { test } from "./browser_test.js";
+import { untilFrameLoads } from "./frame_load.js";
 
 import type {} from "./viewer_harness.js";
 
@@ -196,16 +197,11 @@ test("a native load ends its built-in session and later usage stays ready", asyn
     .toMatchObject({ sessions: 1, status: "ready" });
 
   const frame = page.locator("#native-ended iframe");
-  const loaded = frame.evaluate(
-    (iframe: HTMLIFrameElement) =>
-      new Promise<void>((resolve) =>
-        iframe.addEventListener("load", () => resolve(), { once: true }),
-      ),
+  await untilFrameLoads(frame, () =>
+    frame.evaluate((iframe: HTMLIFrameElement) =>
+      iframe.contentWindow!.location.assign("/static/unowned.html"),
+    ),
   );
-  await frame.evaluate((iframe: HTMLIFrameElement) =>
-    iframe.contentWindow!.location.assign("/static/unowned.html"),
-  );
-  await loaded;
   await expect
     .poll(() =>
       page.evaluate(() => window.frameHookHarness.snapshot("native-ended")),
@@ -226,16 +222,11 @@ test("a native load ends its built-in session and later usage stays ready", asyn
     )
     .toMatchObject({ sessions: 0, status: "ready", usageStatus: undefined });
 
-  const returned = frame.evaluate(
-    (iframe: HTMLIFrameElement) =>
-      new Promise<void>((resolve) =>
-        iframe.addEventListener("load", () => resolve(), { once: true }),
-      ),
+  await untilFrameLoads(frame, () =>
+    frame.evaluate((iframe: HTMLIFrameElement) =>
+      iframe.contentWindow!.history.back(),
+    ),
   );
-  await frame.evaluate((iframe: HTMLIFrameElement) =>
-    iframe.contentWindow!.history.back(),
-  );
-  await returned;
   await expect
     .poll(() =>
       page.evaluate(() => window.frameHookHarness.snapshot("native-ended")),

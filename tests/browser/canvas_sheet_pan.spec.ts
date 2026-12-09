@@ -20,6 +20,7 @@ import {
   openInspectSheet,
   selection,
 } from "./sheet_pan_actions.js";
+import { awaitViewerWork } from "./viewer_work.js";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -114,11 +115,12 @@ test("a tap on the canvas above the open sheet selects in place and does not pan
   expect(tapped.own).toBeGreaterThan((await barBottom(page)) + 100);
   // A pan would run on the next frame; the page then draws the same place
   // twice, once for each frame.
-  await page.evaluate(
-    () =>
-      new Promise((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+  await awaitViewerWork(page, () =>
+    window.holdViewerWork(
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
       ),
+    ),
   );
   expect((await marks(page)).own).toBe(tapped.own);
 });

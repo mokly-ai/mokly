@@ -5,7 +5,9 @@ import type { ElementRef } from "@mokly/viewer";
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 
 import { test } from "./browser_test.js";
+import { untilFrameLoads } from "./frame_load.js";
 import type {} from "./viewer_harness.js";
+import { awaitViewerWork } from "./viewer_work.js";
 
 let fixture: Awaited<ReturnType<typeof viewerFixture>>;
 test.beforeAll(async () => {
@@ -47,29 +49,19 @@ async function openViewer(page: Page): Promise<Locator> {
 }
 
 async function loadUnowned(frame: Locator): Promise<void> {
-  const loaded = frame.evaluate(
-    (iframe: HTMLIFrameElement) =>
-      new Promise<void>((resolve) =>
-        iframe.addEventListener("load", () => resolve(), { once: true }),
-      ),
+  await untilFrameLoads(frame, () =>
+    frame.evaluate((iframe: HTMLIFrameElement) =>
+      iframe.contentWindow!.location.assign("/static/unowned.html"),
+    ),
   );
-  await frame.evaluate((iframe: HTMLIFrameElement) =>
-    iframe.contentWindow!.location.assign("/static/unowned.html"),
-  );
-  await loaded;
 }
 
 async function goBack(frame: Locator): Promise<void> {
-  const loaded = frame.evaluate(
-    (iframe: HTMLIFrameElement) =>
-      new Promise<void>((resolve) =>
-        iframe.addEventListener("load", () => resolve(), { once: true }),
-      ),
+  await untilFrameLoads(frame, () =>
+    frame.evaluate((iframe: HTMLIFrameElement) =>
+      iframe.contentWindow!.history.back(),
+    ),
   );
-  await frame.evaluate((iframe: HTMLIFrameElement) =>
-    iframe.contentWindow!.history.back(),
-  );
-  await loaded;
 }
 
 test("a later load clears an element marker and highlight, then Back remounts the element state", async ({
@@ -90,9 +82,14 @@ test("a later load clears an element marker and highlight, then Back remounts th
       ),
     )
     .toEqual([{ id: "element", status: "visible" }]);
-  await page.evaluate(
+  await awaitViewerWork(
+    page,
     (element) =>
-      window.viewerHarness.get("one").ref.current.highlightElements([element]),
+      window.holdViewerWork(
+        window.viewerHarness
+          .get("one")
+          .ref.current.highlightElements([element]),
+      ),
     element,
   );
   await expect(page.locator(".mbk-highlight-layer")).toHaveCount(1);
@@ -130,8 +127,10 @@ test("a later load ends an active element pick once with navigation", async ({
   page,
 }) => {
   const frame = await openViewer(page);
-  await page.evaluate(() =>
-    window.viewerHarness.get("one").ref.current.startPick("element"),
+  await awaitViewerWork(page, () =>
+    window.holdViewerWork(
+      window.viewerHarness.get("one").ref.current.startPick("element"),
+    ),
   );
   await expect
     .poll(() =>

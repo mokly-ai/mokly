@@ -12,6 +12,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { untilFrameLoads } from "./frame_load.js";
 import { frameDocument, openProps } from "./live_props.js";
 import { closeServe, serveLiveCatalogue } from "./live_shell_fixture.js";
 import { openPanelTab } from "./panel_actions.js";
@@ -92,21 +93,6 @@ async function expectTakesInput(
   await expect(field).toBeFocused();
 }
 
-/** Run `step` in the parent page and wait for the frame's next load. */
-async function untilFrameLoads(
-  frame: Locator,
-  step: (iframe: HTMLIFrameElement) => void,
-): Promise<void> {
-  const loaded = frame.evaluate(
-    (iframe: HTMLIFrameElement) =>
-      new Promise<void>((resolve) =>
-        iframe.addEventListener("load", () => resolve(), { once: true }),
-      ),
-  );
-  await frame.evaluate(step);
-  await loaded;
-}
-
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
 });
@@ -178,10 +164,12 @@ test("in Inspect a frame whose mount a later load ended passes the wheel to the 
     .getByRole("link", { name: "See the Mokly shell design" });
   // Another resource in the frame, Welcome's dark document, ends the mount.
   const frame = page.locator(HELD);
-  await untilFrameLoads(frame, (iframe) => {
-    const here = iframe.contentWindow!.location;
-    here.assign(here.pathname.replace(/\.html$/u, ".dark.html"));
-  });
+  await untilFrameLoads(frame, () =>
+    frame.evaluate((iframe: HTMLIFrameElement) => {
+      const here = iframe.contentWindow!.location;
+      here.assign(here.pathname.replace(/\.html$/u, ".dark.html"));
+    }),
+  );
   // A selection in the Desktop frame stays through a press on the held one.
   await page.frameLocator(BEFORE).getByText("Workspace actions").click();
   await expect(selected(page, "Toolbar")).toBeVisible();
@@ -191,11 +179,13 @@ test("in Inspect a frame whose mount a later load ended passes the wheel to the 
   // place. Welcome's page is as tall as its frame, so a long page takes its
   // place in history first: the frame has no mount, so it stays held, and
   // Back still returns to its own page.
-  await untilFrameLoads(frame, (iframe) =>
-    // The step runs in the page, so it names the example's workspace guide
-    // itself.
-    iframe.contentWindow!.location.replace(
-      "/static/mokly-generated/example/workspace-guide/index.html",
+  await untilFrameLoads(frame, () =>
+    frame.evaluate((iframe: HTMLIFrameElement) =>
+      // The step runs in the page, so it names the example's workspace
+      // guide itself.
+      iframe.contentWindow!.location.replace(
+        "/static/mokly-generated/example/workspace-guide/index.html",
+      ),
     ),
   );
   const scrolled = () =>
@@ -217,8 +207,10 @@ test("in Inspect a frame whose mount a later load ended passes the wheel to the 
   await page.getByRole("tab", { name: "Inspect", exact: true }).focus();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("img", { name: /selected, /u })).toHaveCount(0);
-  await untilFrameLoads(frame, (iframe) =>
-    iframe.contentWindow!.history.back(),
+  await untilFrameLoads(frame, () =>
+    frame.evaluate((iframe: HTMLIFrameElement) =>
+      iframe.contentWindow!.history.back(),
+    ),
   );
   await expectTakesInput(page, ["Workspace actions", "Toolbar"], field, before);
 });

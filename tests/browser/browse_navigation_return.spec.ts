@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
+import { untilFrameLoads } from "./frame_load.js";
 import { expectDestination } from "./navigation_destination.js";
 import { nestedScriptNotice } from "./navigation_error_allowances.js";
 import {
@@ -29,20 +30,9 @@ test("Back restores shell navigation after a frame follows a native link", async
   const frame = element.contentFrame();
   await expect(element).toHaveAttribute("data-mokly-frame-state", "ready");
 
-  const loaded = element.evaluate(
-    (iframe: HTMLIFrameElement) =>
-      new Promise<string>((resolve) => {
-        iframe.addEventListener(
-          "load",
-          () => resolve(iframe.contentDocument!.URL),
-          { once: true },
-        );
-      }),
+  const nativeUrl = await untilFrameLoads(element, () =>
+    frame.getByRole("link", { name: "Unowned details", exact: true }).click(),
   );
-  await frame
-    .getByRole("link", { name: "Unowned details", exact: true })
-    .click();
-  const nativeUrl = await loaded;
   await expect(
     frame.getByRole("heading", { name: "Details destination" }),
   ).toBeVisible();
@@ -54,15 +44,8 @@ test("Back restores shell navigation after a frame follows a native link", async
     ),
   ).toBe(nativeUrl);
 
-  const returned = element.evaluate(
-    (iframe: HTMLIFrameElement) =>
-      new Promise<void>((resolve) => {
-        iframe.addEventListener("load", () => resolve(), { once: true });
-      }),
-  );
   // Back changes the frame's joint history without a top-level load.
-  await page.evaluate(() => history.back());
-  await returned;
+  await untilFrameLoads(element, () => page.evaluate(() => history.back()));
   await expect(
     frame.getByRole("link", { name: "MockLink details", exact: true }),
   ).toBeVisible();

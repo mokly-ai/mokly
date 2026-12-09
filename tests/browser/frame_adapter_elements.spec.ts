@@ -8,6 +8,7 @@ import {
   type FrameTestWindow,
 } from "./frame_adapter_fixture.js";
 import { builtMap, numberFor } from "./same_origin_element_map.js";
+import { awaitViewerWork } from "./viewer_work.js";
 
 let fixture: Awaited<ReturnType<typeof crossOriginFixture>>;
 test.beforeAll(async () => {
@@ -47,33 +48,42 @@ test("a cross-origin mount checks its published map and measures its numbered el
   ).toBe(6);
 
   // This fixture acts as an embedding host and calls the mounted frame API.
-  const results = page.evaluate(
-    async ({ count, tagChecksum, measured, hidden }) => {
-      const { mounted } = window as unknown as FrameTestWindow;
-      const unchecked = await mounted.listElementBoundaries!([measured]).then(
-        () => null,
-        (error: { code: string }) => error.code,
-      );
-      const mismatch = await mounted.checkElements!({
-        count: count + 1,
-        tagChecksum,
-      }).then(
-        () => null,
-        (error: { code: string }) => error.code,
-      );
-      await mounted.checkElements!({ count, tagChecksum });
-      return {
-        unchecked,
-        mismatch,
-        boundaries: await mounted.listElementBoundaries!([hidden, measured]),
-        boxModel: await mounted.elementBoxModel!(measured),
-        hiddenModel: await mounted.elementBoxModel!(hidden),
-      };
-    },
+  const results = await awaitViewerWork(
+    page,
+    ({ count, tagChecksum, measured, hidden }) =>
+      window.holdViewerWork(
+        (async () => {
+          const { mounted } = window as unknown as FrameTestWindow;
+          const unchecked = await mounted.listElementBoundaries!([
+            measured,
+          ]).then(
+            () => null,
+            (error: { code: string }) => error.code,
+          );
+          const mismatch = await mounted.checkElements!({
+            count: count + 1,
+            tagChecksum,
+          }).then(
+            () => null,
+            (error: { code: string }) => error.code,
+          );
+          await mounted.checkElements!({ count, tagChecksum });
+          return {
+            unchecked,
+            mismatch,
+            boundaries: await mounted.listElementBoundaries!([
+              hidden,
+              measured,
+            ]),
+            boxModel: await mounted.elementBoxModel!(measured),
+            hiddenModel: await mounted.elementBoxModel!(hidden),
+          };
+        })(),
+      ),
     { count, tagChecksum, measured, hidden },
   );
   const box = { x: 20, y: 30, width: 120, height: 40 };
-  await expect(results).resolves.toEqual({
+  expect(results).toEqual({
     unchecked: "invalid-boundary",
     mismatch: "invalid-boundary",
     boundaries: [
@@ -102,16 +112,20 @@ test("a cross-origin scroll reveals an element inside the document's scroll cont
     .getByRole("button", { name: "Scroll target" });
   await expect(target).not.toBeInViewport();
   // Scroll by element number through the embedding host's API.
-  await expect(
-    page.evaluate(
-      async ({ check, element }) => {
-        const { mounted } = window as unknown as FrameTestWindow;
-        await mounted.checkElements!(check);
-        await mounted.scrollToElement!(element);
-      },
+  expect(
+    await awaitViewerWork(
+      page,
+      ({ check, element }) =>
+        window.holdViewerWork(
+          (async () => {
+            const { mounted } = window as unknown as FrameTestWindow;
+            await mounted.checkElements!(check);
+            await mounted.scrollToElement!(element);
+          })(),
+        ),
       { check: { count, tagChecksum }, element },
     ),
-  ).resolves.toBeUndefined();
+  ).toBeUndefined();
   await expect(target).toBeInViewport();
 });
 
@@ -126,16 +140,20 @@ test("cross-origin hover and click name elements and an element pick stops a lin
   const key = fixture.usage.instances[0]!.key;
   await mountCrossFrame(page, fixture, undefined, undefined, true);
   // Arm the host's pick before interacting with the separate frame.
-  await expect(
-    page.evaluate(
-      async (check) => {
-        const { mounted } = window as unknown as FrameTestWindow;
-        await mounted.checkElements!(check);
-        await mounted.pickElements!(true);
-      },
+  expect(
+    await awaitViewerWork(
+      page,
+      (check) =>
+        window.holdViewerWork(
+          (async () => {
+            const { mounted } = window as unknown as FrameTestWindow;
+            await mounted.checkElements!(check);
+            await mounted.pickElements!(true);
+          })(),
+        ),
       { count, tagChecksum },
     ),
-  ).resolves.toBeUndefined();
+  ).toBeUndefined();
   const events = () =>
     page.evaluate(() => (window as unknown as FrameTestWindow).frameEvents);
   const frame = page.frameLocator("#frame");
@@ -189,21 +207,25 @@ test("an unavailable usage update ends the cross-origin element pick and restore
   );
 
   // The fixture acts as a host and follows logical navigation from the adapter.
-  await page.evaluate(
-    async ({ check, destination }) => {
-      const { mounted } = window as unknown as FrameTestWindow;
-      mounted.subscribe((event) => {
-        if (
-          event.type === "navigation" &&
-          event.navigation.screenPath === "action"
-        )
-          document.querySelector<HTMLIFrameElement>("#frame")!.src =
-            destination;
-      });
-      await mounted.checkElements!(check);
-      await mounted.pickElements!(true);
-      await mounted.updateUsage!({ status: "unavailable" });
-    },
+  await awaitViewerWork(
+    page,
+    ({ check, destination }) =>
+      window.holdViewerWork(
+        (async () => {
+          const { mounted } = window as unknown as FrameTestWindow;
+          mounted.subscribe((event) => {
+            if (
+              event.type === "navigation" &&
+              event.navigation.screenPath === "action"
+            )
+              document.querySelector<HTMLIFrameElement>("#frame")!.src =
+                destination;
+          });
+          await mounted.checkElements!(check);
+          await mounted.pickElements!(true);
+          await mounted.updateUsage!({ status: "unavailable" });
+        })(),
+      ),
     { check: { count, tagChecksum }, destination },
   );
 

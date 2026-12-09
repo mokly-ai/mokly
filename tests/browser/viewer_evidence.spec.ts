@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import { evidenceFixture, presentation } from "./viewer_evidence_fixture.js";
+import { awaitViewerWork } from "./viewer_work.js";
 const start = evidenceFixture();
 // The viewer adopts the evidence, and the wrapper holds the adapter calls
 // after the real ones, so these cases run on one adapter. The adapters have
@@ -103,7 +104,9 @@ test("same-origin ready evidence starts an active element pick again on its reta
         window.evidence.calls.filter((call) => call === "mobile:pick:true")
           .length,
     );
-  await page.evaluate(() => window.evidence.frames.startPick("element"));
+  await awaitViewerWork(page, () =>
+    window.holdViewerWork(window.evidence.frames.startPick("element")),
+  );
   expect(await picks()).toBe(1);
   await page.evaluate(() => window.evidence.update("mobile"));
   await expect.poll(() => page.evaluate(() => window.evidence.updates)).toBe(1);
