@@ -32,5 +32,6 @@
   - `plans/follow-ups/template-probe-pass-not-tied-to-assertion.md`: the same cause. A bare template ID names no single build, so a probe pass with one proves no single build. Its option B also checks `builds.template` at deploy, where B here checks.
   - `plans/follow-ups/branch-template-pass-not-tied-to-deploy.md`: the same cause for `branchSandboxes.template`, which already has the form rule of B. Its option B ties each deployed branch reference to a pass of the branch template check, and B here is the form rule that its option C extends to builds.
   - `plans/follow-ups/e2b-groups-infer-presence-from-values.md`: the same files and the same builds group (`builds.rs`, the chart schema, `build_values.py`). Its option B changes the builds checks that B here also changes, so one change can do both.
+  - `plans/follow-ups/chart-schema-pairs-min-length-with-pattern.md`: the same chart schema. B here adds a pattern to `builds.template`, which keeps `"minLength": 1`, so B must also remove that keyword, or the schema holds one more pair of keywords for one rule.
 - **Recommendation:** B. It blocks a bare ID wherever it comes from.
 - **Action:** ask the user, because B adds a new configuration rejection.

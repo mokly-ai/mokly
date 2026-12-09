@@ -3,11 +3,11 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-04, from the branch `calummoore/agents-panel-m6-agent-logins-muqf`, review finding 409.
-- **Location:** `crates/mkc-api/src/router.rs:60-61` (the `on(route.filter, …)` call), `:62-171` (its handler closure), and `:159` (`mutating: parts.method != Method::GET`), `crates/mkc-api/src/route_contract.rs:19` (`Route` keeps only `filter: MethodFilter`) and `:95`, `crates/mkc-api/src/_tests_/router_inventory_tests.rs:67`, and `docs/protocol/cloud/rest-api.md:20` and `:96`.
+- **Location:** `crates/mkc-api/src/router.rs:60-61` (the `on(route.filter, …)` call), `:62-171` (its handler closure), and `:159` (`mutating: parts.method != Method::GET`), `crates/mkc-api/src/route_contract.rs:19` (`Route` keeps only `filter: MethodFilter`) and `:95`, `crates/mkc-api/src/_tests_/router_inventory_tests.rs:67`, and `docs/protocol/cloud/rest-api.md:18` and `:96`.
 - **Reason:** Every option changes the answer of `HEAD` on paths that answer it today, and the recommended one adds a rejection, which the always-on rules reserve for the user.
 
 - **Terms:**
-  - **OpenAPI document:** `docs/api/openapi.json`, which Rust generates. `docs/protocol/cloud/rest-api.md:20` says that the running router serves exactly the document's methods, paths and operation IDs.
+  - **OpenAPI document:** `docs/api/openapi.json`, which Rust generates. `docs/protocol/cloud/rest-api.md:18` says that the running router serves exactly the document's methods, paths and operation IDs.
   - **Write flag:** the `mutating` field of each request in `router.rs`. A request with the flag set must pass the CSRF check, which needs the `Origin` header and the `x-csrf-token` header.
 - **Background:**
   - The `method-not-allowed` row of the reason catalogue, `docs/protocol/cloud/rest-api.md:96`, says that an HTTP method that a registered path does not support answers 400 `method-not-allowed`.

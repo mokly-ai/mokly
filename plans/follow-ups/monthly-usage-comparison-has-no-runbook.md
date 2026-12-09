@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m49-credits-under-running-holds-q7tc`, three problems outside the scope that the check of review finding 1926 found.
-- **Location:** `docs/protocol/cloud/agent-usage.md:203-204` (the monthly comparison); `docs/ops/` (no page describes it); `docs/protocol/cloud/persistence-boundaries.md:185-186` (a workspace delete removes its ledger); `crates/mkc-billing/src/agent_usage/held.rs:71-81` (the warning of an absorbed answer); `crates/mkc-api/src/model_gateway/usage_sink.rs:73-77` (the error of a failed charge); `infra/terraform/` (no resource sets a Cloud Logging retention).
+- **Location:** `docs/protocol/cloud/agent-usage.md:216-217` (the monthly comparison); `docs/ops/` (no page describes it); `docs/protocol/cloud/persistence-boundaries.md:185-186` (a workspace delete removes its ledger); `crates/mkc-billing/src/agent_usage/held.rs:71-81` (the warning of an absorbed answer); `crates/mkc-api/src/model_gateway/usage_sink.rs:73-77` (the error of a failed charge); `infra/terraform/` (no resource sets a Cloud Logging retention).
 - **Reason:** The comparison and the log retention are operator work outside the diff of the branch that found them, and Mokly credits are off: `moklyCredits.enabled` is `false` in `infra/helm/mokly-cloud/environments/main-preview.yaml` and `production.yaml`.
 
 - **Terms:**

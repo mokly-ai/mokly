@@ -15,6 +15,11 @@ GitHub token of a turn and the commit author.
   on the agent branch, `git`, `gh`, the Mokly MCP server, `mokly connect` with
   the runner and Mokly serve, and Claude. It also holds Chromium, for the
   pictures of the MCP server.
+- The browser of each picture starts in Chromium's own sandbox: the agent
+  runs as a user that is not root, and the sandbox gives that user its own
+  user namespaces. Reason: a picture can load content from other sites, and
+  Chromium's sandbox keeps it away from the rights of the agent, as the
+  [browser rules](../mokly-mcp-pictures.md#browser) of the MCP server say.
 - Every session of the branch runs in that one sandbox, so the sessions of a
   branch share its files, its serve and its MCP server.
 - The sessions of several members share the sandbox of their branch. While a

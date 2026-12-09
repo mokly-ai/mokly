@@ -28,7 +28,7 @@
   - A fix without a release, because the image changes only with a new release.
   - An owner check in the build template test, because the decision of 2026-11-30 rejected such a check, and a new check is a stricter validation that the user chooses.
 - **Wider fix:** None. The contract makes root no boundary in a build, so the class needs no guard, and the branch template already unpacks with `--no-same-owner`.
-- **Previous examples:** Commit `03a4bd04a` of the session sandbox branch met the same archive owner in the branch template and used the flag (`infra/e2b/branch/e2b.Dockerfile:19` and `:26`).
+- **Previous examples:** Commit `03a4bd04a` of the session sandbox branch met the same archive owner in the branch template and used the flag (`infra/e2b/branch/e2b.Dockerfile:25` and `:32`).
 - **Related:**
   - `plans/follow-ups/template-image-change-keeps-release-name.md`: B changes the Dockerfile, which must then raise `template_name`.
   - `plans/follow-ups/template-probe-proves-no-template-env.md`: its option B needs a new release too, so one release can carry both changes.

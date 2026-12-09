@@ -69,10 +69,9 @@ def check_branch_sandboxes(options, run, golden, environment_name, update):
     api = check_delivery(run(with_group(options, alone, NO_BUILDS)), BRANCH_KEYS)
     assert api["MKC_BRANCH_SANDBOXES_PER_PROCESS"] == {"value": "4"}
     rejections = [
-        (dict(ENABLED, template=""), None, "at '/branchSandboxes/template': minLength"),
         *((dict(ENABLED, template=template), None,
            f"at '/branchSandboxes/template': '{template}' does not match pattern")
-          for template in ("branchtemplate", "branchtemplate:default", " " + REFERENCE)),
+          for template in ("", "branchtemplate", "branchtemplate:default", " " + REFERENCE)),
         (dict(ENABLED, deploymentId="UPPER"), None, "at '/branchSandboxes/deploymentId'"),
         (dict(ENABLED, apiKey="never-a-chart-secret"), None, "additional properties 'apiKey' not allowed"),
         (dict(NO_BUILDS, template="t"), None, "at '/branchSandboxes/template': maxLength"),

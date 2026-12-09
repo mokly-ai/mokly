@@ -24,7 +24,7 @@
 - **Background:**
   - The worker gives a provider failure of a job three attempts, through the next claims, and then ends the record with `start-failed` (`run.rs:149-162`). A gone sandbox ends the start at once.
   - The worker also ends a start at once, with no retry, for an access refusal (`clone.rs:44`), a clone token that GitHub refuses (`clone.rs:50-53`), a missing start branch (`clone.rs:68-69`) and every `Failed` check out (`clone.rs:71-74`).
-  - The plan's design call of 2026-12-09 says the same: a clone token that GitHub refuses, and a check out that fails, end the start with `clone-failed` at once (`plans/agents-panel.md:4084-4092`).
+  - The plan's design call of 2026-12-09 says the same: a clone token that GitHub refuses, and a check out that fails, end the start with `clone-failed` at once (`plans/agents-panel.md:4513-4521`, the call "A create job resumes the provider sandbox at each claim").
   - The check out maps every provider failure to `Failed`: a token write that the provider did not do (`checkout.rs:94-95`), a process that it could not start (`process.rs:80`), a process stream that broke or ended with no outcome (`process.rs:106`), and a failed token delete (`checkout.rs:43-47`). So the worker ends the start with `clone-failed`.
   - The build runner splits the two cases: `crates/mkc-build-sandbox/src/process.rs:77` maps a stream that the provider cannot start to `Failure::Transport`, and `crates/mkc-build-sandbox/src/output.rs:118-119` maps a broken stream, or a stream with no outcome, to the same infrastructure outcome.
   - A clone can take up to 10 minutes. The E2B adapter kills a process whose stream ends before the process ends (`crates/sandbox-e2b/src/process/stream_run.rs:117-119` of the `futex-ai/sandbox` checkout that `Cargo.toml:49-50` pins), and the next claim comes 40 to 60 seconds later, so a retried clone normally meets no earlier Git process. The exception is a provider pause during the clone: the kill then fails, and the earlier clone goes on when the sandbox resumes. Only a live run can show what E2B does with the process at a pause.
@@ -45,7 +45,7 @@
   - **E.** D, and the worker also tries again a check out whose Git process exited with an error.
     - `clone.rs` calls `run.retry(SandboxEndCause::CloneFailed)` for a `Failed` outcome that has an exit code, so the record ends with `clone-failed` only after the third attempt.
     - A Git process past its limit, a signal or an output overflow still ends the start at once.
-    - State the attempts of a failed clone in "Start" of `agent-sessions-sandbox.md` and in `crates/mkc-agent-sandboxes/README.md:32-36`, and correct the design call in `plans/agents-panel.md:4084-4092` while the plan exists.
+    - State the attempts of a failed clone in "Start" of `agent-sessions-sandbox.md` and in `crates/mkc-agent-sandboxes/README.md:32-36`, and correct the design call in `plans/agents-panel.md:4513-4521`, the call "A create job resumes the provider sandbox at each claim" while the plan exists.
     - Change the `sbx-2` case of `a_start_that_fails_after_the_access_rule_ends_with_its_cause` (`crates/mkc-agent-sandboxes/tests/sandboxes/failure_tests.rs:105`).
     - Benefit: a network or GitHub error, which Git also reports as exit 128, no longer ends the start.
     - Cost: a lasting refusal, such as an IP allow list of a GitHub organization, shows its line about two minutes later, and it uses two more clone tokens and check outs.
@@ -59,6 +59,7 @@
 - **Related:**
   - `plans/follow-ups/branch-install-ladder-copies-build-ladder.md`: the same crate. Its option B rewrites the install, which D also touches, so the two changes can conflict.
   - `plans/follow-ups/process-driver-owns-attempt-ending-outcomes.md`: the same kind of problem in the build crate, a process driver that lets a caller turn an attempt-ending failure into its own outcome. Its option B and D here give the two crates the same shape.
+  - `plans/follow-ups/branch-renewal-pass-records-stale-time.md`: the same code, the renewal that the check out records. Its helper must record a renewal only for a call that succeeded, so a check out that D or E turns into an error records none.
 - **Recommendation:** E. D's types send every provider failure of the check out, the token write included, to the three attempts, and the Git retries cover network and GitHub errors, which Git also reports as exit 128.
 - **Action:** fix after merge, apply E, because the bug is rare and the member can send the message again. E reverses the plan's design call of 2026-12-09 that a failed check out ends the start at once. It needs no answer from the user under plan rule 185 (Cal, 2026-12-08), because neither the "Start" section nor the worker is on `origin/main`. That reason ends when the agents panel's primary branch `calummoore/adding-agents-panel-plan-brrd` merges into `main`: after that, ask the user.
 - **Done when:** A provider failure during the check out gets three attempts and then ends the start with `start-failed`, and the status line of `docs/protocol/cloud/agent-sessions-sandbox.md` no longer names this item.

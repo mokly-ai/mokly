@@ -1,0 +1,38 @@
+# Branch template pins get no daily advisory lookup
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m9-session-sandbox-gjcn` (the session sandbox work of the agents panel), the blocked wider fix of review finding 2201 of round 2.
+- **Location:**
+  - `infra/e2b/branch/e2b.Dockerfile:6-10`: the pins `GH_VERSION`, `CLAUDE_CODE_VERSION`, `MOKLY_VERSION` and `CHROME_HEADLESS_SHELL_VERSION`.
+  - `docs/ops/branch-template.md`, "What The Template Holds": the rule that each release looks up the open advisories of each pinned tool and records them.
+  - `.github/workflows/dependency-audit.yml:4-5`: the daily Dependency Audit, which audits the workspace lockfiles and the Rust crates, not the template's pins.
+  - `docs/protocol/dependency-security.md`: the contract of the dependency audits.
+- **Reason:** The lookup adds a check to a shipped daily workflow and changes the contract of `docs/protocol/dependency-security.md`, so the user chooses it, and the release rule of the runbook covers each release until then.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Branch template:** the E2B image of the sandbox of each agent branch, `infra/e2b/branch/e2b.Dockerfile`, which pins Claude Code, `gh`, the Mokly CLI and Chromium at exact versions.
+  - **Open advisory:** a published security report, such as a GitHub security advisory, that affects the pinned release.
+- **Background:**
+  - Each template release looks up the open advisories of its pinned tools in the GitHub advisory database and records the result, as the runbook says. A pin that an advisory affects moves to a fixed release before the release.
+  - The Claude Code pin follows the runner's pin, `runner_agents::CLAUDE_VERSION`, so a release can stay deployed for weeks with the same Claude Code.
+  - An advisory comes out after the releases that it affects. For example, GHSA-5xjx-9qx6-jcrv of 2026-11-09 affects every Claude Code before 2.1.251.
+  - The daily Dependency Audit checks the workspace's npm lockfile and `Cargo.lock`, which do not hold the template's pins.
+- **Problem:** Nothing looks up the advisories of the template's pins after a release, so an advisory that comes out while a release stays deployed reaches no operator until the next release.
+- **Impact if no action:** A deployed template keeps a tool with a known security problem, in a sandbox where Claude runs with the turn's GitHub token, until someone builds the next release.
+- **Root question:** How does the operator learn of a known advisory against a tool that the template pins while a release with that pin stays deployed?
+- **Options:**
+  - **A.** Keep the lookup at each release only. It costs nothing, and it misses each advisory that comes out between two releases. Effort: Small.
+  - **B.** Add the lookup to `infra/e2b/branch/check-template.mjs`: for each pin it asks the GitHub advisory database, prints each advisory with its fixed version, and fails on an advisory that has no fixed version. It runs at each release, recheck, promotion and rollback, but not between them. Effort: Medium.
+  - **C.** Run the lookup of B each day in the Dependency Audit workflow for the pins of the checked-in Dockerfile, and report each advisory that affects a pin. It is the only option that finds an advisory that comes out after the pin. It changes a shipped workflow and `docs/protocol/dependency-security.md`. Effort: Medium.
+  - **D.** Scan each built candidate with a container scanner, such as Trivy. It covers Debian, Node, the npm tree and `gh` at the versions in the image, but it needs a new tool with its own record, a filter for the Debian advisories that Debian does not fix, and a scan of each release. Effort: Large.
+- **Left out:** Fail the template build on an npm audit inside the image, because `npm install` never fails on an advisory and `npm audit` refuses a global tree.
+- **Wider fix:** C. A daily lookup needs no operator step and finds each advisory that comes out after the pin.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/mcp-unsandboxed-browser-loads-other-sites.md`: its option C bounds the age of the Chromium pin of the same template with a timed job, which C here can share.
+  - `plans/follow-ups/branch-template-record-omits-npm-tree.md`: the same template release record. A record of the npm tree lets a later lookup find the releases that an npm advisory affects.
+- **Recommendation:** C. Only a daily lookup finds an advisory while a release stays deployed.
+- **Action:** decide after merge, because C adds a check to the shipped Dependency Audit workflow and changes its contract, which only the user can approve.

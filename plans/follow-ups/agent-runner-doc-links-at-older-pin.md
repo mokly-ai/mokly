@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m8-usage-sink-and-mokly-vhm4`, a problem outside the scope of review round 1.
-- **Location:** `docs/protocol/cloud/agent-sessions.md:141` (the "file reports" link); `docs/protocol/cloud/agent-sessions-sandbox.md:27`, `:29` and `:49` (the "runner protocol", "turns and agents" and "outbox" links), and `:30-32`, the sentence that states the pin rule for "these pages"; `docs/protocol/mokly-connect-agents.md:31` and `crates/mokly-cli/README.md:428` (the "host rule" links).
+- **Location:** `docs/protocol/cloud/agent-sessions.md:151` (the "file reports" link); `docs/protocol/cloud/agent-sessions-sandbox.md:43`, `:45` and `:65` (the "runner protocol", "turns and agents" and "outbox" links), and `:46-48`, the sentence that states the pin rule for "these pages"; `docs/protocol/mokly-connect-agents.md:31` and `crates/mokly-cli/README.md:428` (the "host rule" links).
 - **Reason:** The six links came with earlier changes, four with the agents panel work and two with `mokly connect` from `main`, and the scope freeze of the plan (decision 181 C, Cal, 2026-12-05) sends a problem that a branch did not cause to its own branch.
 
 - **Terms:**

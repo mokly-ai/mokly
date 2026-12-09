@@ -7,7 +7,7 @@
   - `infra/e2b/branch/e2b.Dockerfile:8-9`: the arguments `CLAUDE_CODE_VERSION`, 2.1.318, and `MOKLY_VERSION`, 0.27.0.
   - `xtask/src/policy/branch_pins.rs`: the toolchain check that compares `CLAUDE_CODE_VERSION` with the Claude pin of the agent-runner revision in the root `Cargo.toml`, found with `cargo metadata --locked`.
   - `infra/e2b/branch/check-template.mjs`: it passes the Dockerfile pins to the live assertion of a built template.
-  - `infra/e2b/tests/assert_branch_template.py:125-128`: it compares `claude --version` with the Dockerfile pin only.
+  - `infra/e2b/tests/assert_branch_template.py:133-136`: it compares `claude --version` with the Dockerfile pin only.
   - `crates/mokly-cli/src/connect/runner/channel.rs:8` imports `runner_agents::CLAUDE_VERSION`, and `:93-104` prints it in the `agent` line of `mokly connect`.
   - `Cargo.toml:37-43`: the agent-runner revision `ee58a2d` of every runner crate.
   - `docs/ops/branch-template.md`: the release runbook.

@@ -15,6 +15,8 @@ from support import ROOT
 
 BUILD = ROOT / "infra/e2b/build"
 EXACT = r"[0-9]+\.[0-9]+\.[0-9]+"
+# Chrome for Testing names each release with four numbers.
+CHROME = r"[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+"
 
 
 class BranchTemplateDefinitionTests(unittest.TestCase):
@@ -31,8 +33,10 @@ class BranchTemplateDefinitionTests(unittest.TestCase):
         pins = dockerfile_arguments(BRANCH / "e2b.Dockerfile")
         for name in ("GH_VERSION", "CLAUDE_CODE_VERSION", "MOKLY_VERSION"):
             self.assertRegex(pins[name], f"^{EXACT}$", name)
-        self.assertRegex(pins["GH_SHA256"], "^[0-9a-f]{64}$")
-        self.assertEqual(dockerfile.count("sha256sum --check --strict"), 2)
+        self.assertRegex(pins["CHROME_HEADLESS_SHELL_VERSION"], f"^{CHROME}$")
+        for name in ("GH_SHA256", "CHROME_HEADLESS_SHELL_SHA256"):
+            self.assertRegex(pins[name], "^[0-9a-f]{64}$", name)
+        self.assertEqual(dockerfile.count("sha256sum --check --strict"), 3)
         installs = re.findall(r"npm install --global .*?\\\n\s+(.+?) \\\n", dockerfile)
         self.assertEqual(installs, ['"@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" '
                                     '"@mokly/mokly@${MOKLY_VERSION}"'])
@@ -61,7 +65,7 @@ class BranchTemplateAssertionTests(BranchSandboxFixture, unittest.TestCase):
                 redirect_stdout(io.StringIO()) as stdout:
             ASSERTION.main()
         self.assertEqual(stdout.getvalue(), "PASS branch template: pinned tools, Git 2.43.0, connect help, "
-                                            "user, PATH, credentials and sudo\n")
+                                            "Chromium sandbox, user, PATH, credentials and sudo\n")
 
     def test_path_entries_must_be_absolute_and_loader_variables_absent(self):
         relative = ("^PATH must hold only absolute folders$",)
@@ -95,6 +99,8 @@ class BranchTemplateAssertionTests(BranchSandboxFixture, unittest.TestCase):
                 ("gh", "echo 'gh version 2.106.10 (2026-12-09)'", "^gh release differs from the pin$"),
                 ("claude", "echo '2.1.319 (Claude Code)'", "^Claude Code release differs from the runner pin$"),
                 ("mokly", "echo 0.26.0", "^Mokly release differs from the pin$"),
+                ("chrome-headless-shell", "echo 'Google Chrome for Testing 159.0.8154.60'",
+                 "^Chromium release differs from the pin$"),
                 ("npm", "exit 1", "^npm failed$")):
             with self.subTest(name=name):
                 try:
@@ -112,6 +118,19 @@ class BranchTemplateAssertionTests(BranchSandboxFixture, unittest.TestCase):
                  "^mokly connect --help printed no connect usage$")):
             with self.subTest(body=body):
                 self.tool("mokly", body)
+                self.assert_fails(message)
+
+    def test_the_browser_must_load_its_page_in_chromiums_sandbox(self):
+        version = '[ "$1" = --version ] && { echo "Google Chrome for Testing 159.0.8154.59"; exit 0; }; '
+        refused = ("[1209/104440.5:ERROR:dbus/bus.cc:405] Failed to connect to the bus\n"
+                   "[1209/104440.6:FATAL:content/browser/zygote_host/zygote_host_impl_linux.cc:128] "
+                   "No usable sandbox!")
+        for body, message in (
+                (f"printf '{refused}\\n' >&2; exit 133",
+                 "^the browser did not start in Chromium's sandbox: .*:FATAL:.*No usable sandbox!$"),
+                ("exit 0", "^the browser did not start in Chromium's sandbox: no output$")):
+            with self.subTest(message=message):
+                self.tool("chrome-headless-shell", version + body)
                 self.assert_fails(message)
 
     def test_another_agent_program_fails(self):

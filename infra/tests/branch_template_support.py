@@ -16,13 +16,15 @@ SCRIPT = ROOT / "infra/e2b/tests/assert_branch_template.py"
 SPEC = importlib.util.spec_from_file_location("assert_branch_template", SCRIPT)
 ASSERTION = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ASSERTION)
-PINS = ASSERTION.Pins(node="24.21.0", gh="2.106.1", claude="2.1.318", mokly="0.27.0")
+PINS = ASSERTION.Pins(node="24.21.0", gh="2.106.1", claude="2.1.318", mokly="0.27.0",
+                      chrome="159.0.8154.59")
 USER_ID = 1000
 HOST_STAT = os.stat
 HOST_ACCESS = os.access
 SWAPS = "Filename\tType\tSize\tUsed\tPriority\n/swapfile\tfile\t2097148\t0\t-2\n"
 MOUNTINFO = "29 1 254:0 / / rw,nosuid,relatime - ext4 /dev/vda rw,discard\n"
 # Each fake prints what the pinned release prints; `mokly` answers `connect --help` like 0.27.0.
+# The browser loads its page only without `--no-sandbox`, as a template with a working sandbox does.
 TOOLS = {
     "node": "echo v24.21.0",
     "npm": "echo 11.19.0",
@@ -32,6 +34,10 @@ TOOLS = {
     "claude": "echo '2.1.318 (Claude Code)'",
     "mokly": ('case "$1" in --version) echo 0.27.0 ;; '
               'connect) echo "Usage: mokly connect [OPTIONS]" ;; *) exit 2 ;; esac'),
+    "chrome-headless-shell": (
+        'case "$1" in --version) echo "Google Chrome for Testing 159.0.8154.59" ;; *) '
+        'for argument; do [ "$argument" = --no-sandbox ] && exit 9; done; '
+        'echo "<html><head></head><body><p>Chromium sandbox</p></body></html>" ;; esac'),
     "sudo": "exit 1",
 }
 

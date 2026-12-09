@@ -58,7 +58,7 @@
     with `@mokly/mokly` 0.21.0 on the E2B template `mokly-build-v9`, two
     runs each. Its 8 vCPU are 8 logical CPUs on 4 cores, as the investigation
     of the branch `calummoore/cpu-performance-issue-59gf` reported on
-    2026-11-30. `docs/ops/build-template.md:562-564` records only the 8 vCPU.
+    2026-11-30. `docs/ops/build-template.md:564-566` records only the 8 vCPU.
     With the default limit, the pool started 5 sidecars under memory
     admission. The first render pass then ended at 214 and 216 s. With
     `MOKLY_SIDECARS=4`, it ended at 180 and 200 s. An explicit count also

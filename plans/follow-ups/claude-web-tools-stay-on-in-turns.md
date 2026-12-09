@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m46-mokly-credit-holds-mjjo`, a new problem that the finding check of review item 1902 found.
-- **Location:** `docs/protocol/cloud/agent-sessions.md:69-70` (the rule "Claude has no web tools, no secret runs, no backend tools and no skills"); agent-runner `crates/runner-agents/src/claude/launch.rs:124-168` (`configure_command`) at `ee58a2d042b150a5a563afc177205a4cb9d68d62`, the commit of the seven agent-runner crates that `Cargo.toml:37-43` pins; `crates/mkc-billing/src/agent_usage/request_body_tools.rs:42-63` (`ToolKind`, which reads a `web_search_*` tool as a tool that the provider runs).
+- **Location:** `docs/protocol/cloud/agent-sessions.md:70-71` (the rule "Claude has no web tools, no secret runs, no backend tools and no skills"); agent-runner `crates/runner-agents/src/claude/launch.rs:124-168` (`configure_command`) at `ee58a2d042b150a5a563afc177205a4cb9d68d62`, the commit of the seven agent-runner crates that `Cargo.toml:37-43` pins; `crates/mkc-billing/src/agent_usage/request_body_tools.rs:42-63` (`ToolKind`, which reads a `web_search_*` tool as a tool that the provider runs).
 - **Reason:** No turn runs yet, and the setting of Claude's tools belongs to the start of turns, not to the hold of Mokly credits whose review found it.
 
 - **Terms:**
@@ -12,7 +12,7 @@
   - **Turn command:** the runner protocol message that starts a turn. Its `AgentChoice` already carries the agent's model, effort and fast mode.
   - **Sandbox template:** the E2B template of branch sandboxes under `infra/e2b/branch`, which installs `claude` and the runner of `mokly connect`.
 - **Background:**
-  - `docs/protocol/cloud/agent-sessions.md:69-70` says that Claude has no web tools in a session, because a source edit needs none.
+  - `docs/protocol/cloud/agent-sessions.md:70-71` says that Claude has no web tools in a session, because a source edit needs none.
   - agent-runner starts Claude with `--setting-sources project`, `--permission-mode bypassPermissions` and no option that removes a tool, in `configure_command`. So Claude keeps its default tools, WebSearch and WebFetch included.
   - Claude Code's WebSearch sends a request of its own with the provider's `web_search_20250305` tool. On Mokly credits, the start hook refuses that request with 403 `request_refused`, because the provider's fees have no bound.
   - WebFetch fetches a page in the sandbox, then sends its text to a small model in a normal message request, which the start hook holds and forwards. Nobody has run this, so this fact has medium confidence.

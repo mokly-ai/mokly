@@ -16,6 +16,7 @@ const PINS = {
   gh: "GH_VERSION",
   claude: "CLAUDE_CODE_VERSION",
   mokly: "MOKLY_VERSION",
+  chrome: "CHROME_HEADLESS_SHELL_VERSION",
 };
 const VERSION = /^[0-9A-Za-z.+-]+$/;
 /**

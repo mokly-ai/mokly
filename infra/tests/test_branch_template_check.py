@@ -21,6 +21,9 @@ ROUTING = {
 }
 KEY = "e2b_team_key_SECRET"
 REFERENCE = "stubtemplate:00000000-0000-4000-8000-000000000001"
+# The release record takes the Git version from the assertion's line, which the check forwards.
+ASSERTION_PASS = ("PASS branch template: pinned tools, Git 2.47.3, connect help, Chromium sandbox, "
+                  "user, PATH, credentials and sudo")
 STUB_SDK = """
 import { writeFileSync } from "node:fs";
 const routing = ["E2B_API_URL", "E2B_SANDBOX_URL", "E2B_DOMAIN", "E2B_DEBUG"];
@@ -51,7 +54,7 @@ export const Sandbox = {
         note("run", cmd, opts);
         if (modes.includes("assertion")) throw new CommandExitError(
           { exitCode: 1, stdout: "", stderr: "FAIL branch template: gh release differs from the pin\\n" });
-        return { exitCode: 0, stdout: "PASS branch template: pinned tools\\n", stderr: "" };
+        return { exitCode: 0, stdout: `${process.env.STUB_PASS}\\n`, stderr: "" };
       } },
       async kill() {
         note("kill");
@@ -76,7 +79,7 @@ class BranchTemplateCheckTests(unittest.TestCase):
 
     def check(self, key=KEY, mode="ok", reference=REFERENCE):
         environment = dict(os.environ, **ROUTING, E2B_API_KEY=key, STUB_MODE=mode,
-                           STUB_RECORD=str(self.record))
+                           STUB_RECORD=str(self.record), STUB_PASS=ASSERTION_PASS)
         result = subprocess.run(["node", str(SCRIPT), str(self.root / "sdk"), reference],
                                 env=environment, capture_output=True, text=True, timeout=30)
         for part in key.split("\n"):
@@ -89,13 +92,15 @@ class BranchTemplateCheckTests(unittest.TestCase):
     def test_the_assertion_runs_as_user_with_the_dockerfile_pins_and_the_sandbox_ends(self):
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("PASS live branch template: assertion completed and candidate destroyed", result.stdout)
+        self.assertEqual(result.stdout, f"{ASSERTION_PASS}\n"
+                                        "PASS live branch template: assertion completed and candidate destroyed\n")
         record = self.calls()
         self.assertEqual(record["seen"], {key: None for key in ROUTING})
         pins = dockerfile_arguments(BRANCH / "e2b.Dockerfile")
         command = (f"python3 /workspace/assert_branch_template.py --node-version {pins['NODE_VERSION']} "
                    f"--gh-version {pins['GH_VERSION']} --claude-version {pins['CLAUDE_CODE_VERSION']} "
-                   f"--mokly-version {pins['MOKLY_VERSION']}")
+                   f"--mokly-version {pins['MOKLY_VERSION']} "
+                   f"--chrome-version {pins['CHROME_HEADLESS_SHELL_VERSION']}")
         self.assertEqual(record["calls"], [
             ["create", REFERENCE, {"apiKey": KEY, "apiUrl": "https://api.e2b.dev", "debug": False,
                                    "timeoutMs": 360000}],

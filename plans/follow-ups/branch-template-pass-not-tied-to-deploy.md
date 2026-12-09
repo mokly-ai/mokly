@@ -7,7 +7,7 @@
   - `infra/e2b/branch/check-template.mjs`: the live check of one branch template build. `REFERENCE` at `:25-26` accepts only `TEMPLATE_ID:BUILD_ID` with a lowercase UUID build ID, and `:125` prints the pass line.
   - `infra/e2b/tests/assert_branch_template.py`: the assertion that the check runs in the sandbox.
   - `infra/scripts/build_values.py:34-62` and `:65-69`: `enabled_group` with its `build_reference` flag, and `branch_sandboxes_config`, which checks `branchSandboxes.template`. `infra/scripts/render-values.py:10` calls it, and `.github/workflows/deploy.yml:334` and `:675` run `render-values.py` for main-preview and production.
-  - `infra/helm/mokly-cloud/values.schema.json:226` and `crates/mkc-config/src/branch_sandboxes.rs:60` with `valid_build_reference` in `crates/mkc-config/src/e2b.rs:36-53`: the other two checks of the reference form.
+  - `infra/helm/mokly-cloud/values.schema.json:225` and `crates/mkc-config/src/branch_sandboxes.rs:60` with `valid_build_reference` in `crates/mkc-config/src/e2b.rs:36-53`: the other two checks of the reference form.
   - `docs/ops/branch-template.md`, sections "Build And Publish A Candidate" (the record rule), "Check A Candidate" (the recheck, promotion and rollback rules) and "Live Evidence".
   - `infra/tests/test_branch_template_check.py` and `infra/tests/test_branch_sandbox_values.py`: the local tests of the check and of the renderer.
 - **Reason:** The fix adds a release step, a record that only a live run with the E2B key can write, and a deploy refusal, which is Large work that no milestone of the session sandbox work holds, and no environment can enable branch sandboxes before the first branch template release exists.
@@ -48,5 +48,6 @@
   - `plans/follow-ups/build-template-config-accepts-bare-id.md`: the same cause for `builds.template`. Its option B gives the build group the form rule that the branch group already has, which B here then extends.
   - `plans/follow-ups/branch-template-claude-pin-unchecked-against-release.md`: the same files, `check-template.mjs` and `assert_branch_template.py`. Its options change what the assertion checks, and B here makes each such change need a new pass record.
   - `plans/follow-ups/connect-release-unpinned-in-session-template.md`: a weak link. It changes the pins in `infra/e2b/branch/e2b.Dockerfile`, so its release needs a pass record under B.
+  - `plans/follow-ups/branch-template-record-omits-npm-tree.md`: the same check and assertion. Its option B adds a line of the npm tree to the assertion, which under B here needs a new pass record for each deployed reference.
 - **Recommendation:** B, with the record format of C. It is the only option that does not depend on each operator, and the builds half can join when the user answers the two build items.
 - **Action:** decide after merge, because the fix needs the first branch template release and a live run, so it comes after the agents panel's primary branch `calummoore/adding-agents-panel-plan-brrd` merges into `main`, and from then on B adds a deploy refusal of shipped behaviour, which the user chooses.

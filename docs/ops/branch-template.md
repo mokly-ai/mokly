@@ -43,15 +43,29 @@ them except the Debian packages:
   The runner that checks the Claude Code version is compiled into `mokly`. So
   pin a Mokly release that was built with the agent-runner pin of the
   repository, and move both pins in the same change.
+- Chromium, the `chrome-headless-shell` of Chrome for Testing at
+  `CHROME_HEADLESS_SHELL_VERSION`, with `CHROME_HEADLESS_SHELL_SHA256`, for
+  the pictures of the Mokly MCP server. The Dockerfile unpacks it to
+  `/opt/chrome-headless-shell` and links it into `/usr/local/bin`, where the
+  server finds it on `PATH`. Each release takes the `Stable` version of
+  [last-known-good-versions-with-downloads.json](https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json),
+  because the browser loads content from other sites and each Chrome release
+  fixes security bugs. Download that version's `linux64`
+  `chrome-headless-shell` zip and take its checksum with `sha256sum`, because
+  Chrome for Testing publishes no checksum. The libraries that the browser
+  loads, `fontconfig` and the fonts DejaVu, Liberation and Noto Color Emoji
+  come with the Debian packages.
 
 npm resolves the dependency ranges of Mokly at build time, as apt does for the
 Debian packages, so a later release of the same Dockerfile can hold newer
 dependencies. npm installs Claude Code and Mokly globally as root. The Node
 and `gh` archives are unpacked with `--no-same-owner`, because their files
 belong to UID 1001 in the archive. So root owns `node`, `npm`, `npx`, `mokly`,
-`claude` and `gh` in `/usr/local/bin` and `git` in `/usr/bin`, and the
-workload user cannot replace them. The Dockerfile fails the build when `claude`, `mokly` or
-`gh` reports another version. Claude Code is the only agent program.
+`claude`, `gh` and `chrome-headless-shell` in `/usr/local/bin`, the browser's
+folder and `git` in `/usr/bin`, and the workload user cannot replace them. The
+Dockerfile fails the build when `claude`, `mokly`, `gh` or
+`chrome-headless-shell` reports another version. Claude Code is the only agent
+program.
 
 A pin change keeps each source. Do not install Claude Code with Anthropic's
 native installer: it puts `claude` in one user's home and updates it, so the
@@ -61,9 +75,23 @@ GitHub's apt source and its signing key in the image, and Debian's own package
 takes Debian's release, not `GH_VERSION`. The release archive pins the bytes
 with `GH_SHA256`, as `NODE_SHA256` pins the Node archive.
 
-npm runs install scripts only for the packages that `--allow-scripts` names:
-`@anthropic-ai/claude-code` and `esbuild`. When a pin change brings another
-package that needs its install script, add that package to the list.
+npm installs both packages with install scripts off. One rebuild then runs
+the install script of `@anthropic-ai/claude-code` alone, which puts the native
+`claude` of the pinned release in place. No other install script runs as
+root, also not the script of `esbuild`: Mokly uses only esbuild's JavaScript
+API, which finds its platform package without the script. After the rebuild,
+npm warns about each other package that has an install script. Expect
+`esbuild` there. When the warning names another package, read its script
+before the release, and add the package to the rebuild only when the
+template needs that script.
+
+Before each release, look up the open advisories of each pinned tool in the
+[GitHub advisory database](https://github.com/advisories):
+`@anthropic-ai/claude-code` with `@anthropic-ai/claude-code-linux-x64`, and
+`github.com/cli/cli/v2` for `gh`. Chromium's fixes come with the Stable
+release that the template takes. Record the result with the release. When an
+advisory affects a pin, move the pin to a fixed release first. The Claude
+Code pin follows the runner, so that move needs a runner pin change.
 
 The workload `user` owns `/workspace`, and `HOME` is `/home/user`. The image
 holds no credential file. It sets no `PATH` and no `LD_` or `DYLD_` variable,
@@ -110,9 +138,9 @@ The command must exit zero and report the candidate ready with its build
 reference. The generated `$TEMPLATE_DIRECTORY/e2b.toml` is the receipt. Read
 `build_reference`, `TEMPLATE_ID:BUILD_ID`, from it. Record the release name,
 build reference, E2B team, source commit, base digest, the Node, `gh`, Claude
-Code and Mokly versions with the two checksums, the Git version that the
-[check](#check-a-candidate) reports, CPU, memory and UTC time under
-[Live Evidence](#live-evidence).
+Code, Mokly and Chromium versions with the three checksums, the advisories of
+the pinned tools, the Git version that the [check](#check-a-candidate)
+reports, CPU, memory and UTC time under [Live Evidence](#live-evidence).
 
 ## Check A Candidate
 
@@ -133,8 +161,11 @@ script, it sends the key only to `https://api.e2b.dev`. It starts one sandbox of
 `/workspace`, runs it as `user` through `/bin/sh` and destroys the sandbox. It
 passes the versions of the checked-in Dockerfile. The assertion requires:
 
-- the Node, `gh`, Claude Code and Mokly releases of the pins, Git 2.43 or
-  newer, and a `mokly connect --help` that prints the usage of `connect`
+- the Node, `gh`, Claude Code, Mokly and Chromium releases of the pins, Git
+  2.43 or newer, and a `mokly connect --help` that prints the usage of
+  `connect`
+- one page that `chrome-headless-shell` loads as `user` in Chromium's own
+  sandbox, within 30 seconds
 - each tool in `/usr/local/bin:/usr/bin:/bin`, owned by root up to `/` and not
   writable by `user`, and no `codex` program
 - only absolute folders in `PATH`, and no `LD_` or `DYLD_` variable
@@ -211,3 +242,22 @@ provider pauses each one when its timeout ends.
 
 No release exists yet. `mokly-branch-v1` waits for the npm release of
 `@mokly/mokly` 0.27.0, the first release with `mokly connect`.
+
+### Checks Before The First Release
+
+- User namespaces, 2026-12-09: in a fresh sandbox of `mokly-build-v11`, with
+  kernel 6.1.189+, the `nosuid` root and `user` without `sudo`,
+  `/proc/sys/user/max_user_namespaces` was 31804, and
+  `unshare --user --map-root-user --pid --net --mount --fork` ran as `user`.
+- Chromium's sandbox, 2026-12-09: the proof candidate
+  `mokly-branch-chromium-proof`, reference
+  `qo56aygfs9r5hcjh9j1r:ee42a852-bfd6-46a3-a777-39c5617f823a`, E2B team
+  `firna`, was built in 1 min 41 s with `e2b@2.64.0` through
+  `infra/e2b/build/build-template.mjs`, 2 vCPU and 4096 MiB, from this
+  Dockerfile with Chrome for Testing 159.0.8154.59 and `@mokly/mokly` 0.26.0,
+  before the install with scripts off. In a fresh sandbox of it, with kernel
+  6.1.190+, `chrome-headless-shell` loaded a page and took a picture as
+  `user` with its sandbox. Its renderer ran with `Seccomp: 2` in its own user,
+  PID and network namespaces, and `fc-match` gave DejaVu Sans for
+  `sans-serif` and Noto Color Emoji for emoji. The proof candidate was
+  deleted the same day. It is not a release.

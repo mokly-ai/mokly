@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes, because each new trait of `mkc-api` copies the ungated form of its neighbours, as `TitleWorker` did.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m35-session-tabs-crsp` (Milestone 35 of the agents panel plan), review round 2, outside the scope, from the check of review finding 5 of that branch.
-- **Location:** the `#[unimock::unimock(...)]` attribute of these traits of `crates/mkc-api/src/`: `check_runtime.rs:15` (`CheckDelivery`) and `:44` (`CheckClock`), `platform/project_access.rs:10` (`ProjectAccess`), `github_worker/worker.rs:17` (`DeliveryWorker`), `dispatch.rs:40` (`Dispatcher`), `builds/service.rs:20` (`BuildsApi`), `platform/service.rs:25` (`Platform`), `github_worker/handlers.rs:41` (`EventHandler`), `billing/service.rs:25` (`BillingService`), `viewer/service.rs:21` (`Viewer`), `agent_sessions/service.rs:22` (`AgentSessionsApi`), `github/service.rs:21` (`GitHubIntegration`), `maintenance/github.rs:33` (`GitHubPruner`), and `github_token_source.rs:24` (`GitHubTokenSource`). Also `crates/mkc-api/Cargo.toml:70`.
+- **Location:** the `#[unimock::unimock(...)]` attribute of these traits of `crates/mkc-api/src/`: `check_runtime.rs:15` (`CheckDelivery`) and `:44` (`CheckClock`), `platform/project_access.rs:10` (`ProjectAccess`), `github_worker/worker.rs:17` (`DeliveryWorker`), `dispatch.rs:40` (`Dispatcher`), `builds/service.rs:20` (`BuildsApi`), `platform/service.rs:25` (`Platform`), `github_worker/handlers.rs:41` (`EventHandler`), `billing/service.rs:25` (`BillingService`), `viewer/service.rs:21` (`Viewer`), `agent_sessions/service.rs:22` (`AgentSessionsApi`), `github/service.rs:21` (`GitHubIntegration`), `maintenance/github.rs:33` (`GitHubPruner`), and `github_token_source.rs:24` (`GitHubTokenSource`). Also `crates/mkc-api/Cargo.toml:72`.
 - **Reason:** The traits are older than the branch of the Added line, and the direct fix of its review finding 5 gated only the new `TitleWorker`.
 
 - **Source:** Review.
@@ -20,7 +20,7 @@
     - every mock of six traits: `ProjectAccessMock`, `DeliveryWorkerMock`, `GitHubPrunerMock`, `ViewerMock`, `ExecuteAgentSessionsMock`, and the five of `BillingService` (`ReadBillingMock`, `SetAgentOverageLimitMock`, `CheckoutMock`, `PortalMock`, `AcceptBillingMock`);
     - `ExecuteBuildsMock` and `SetupBuildMock` of `BuildsApi`;
     - seven of the eight mocks of `GitHubIntegration`: `StartFlowMock`, `InstallationCallbackMock`, `DisconnectMock`, `DisconnectInstallationMock`, `ListInstallationsMock`, `ListRepositoriesMock` and `AcceptDeliveryMock`. Its `CallbackMock` is used in `_tests_/cookie_tests.rs:18` and `:116`.
-  - `crates/mkc-api/Cargo.toml:70` lists `unimock` under `[dependencies]`, and `:96` under `[dev-dependencies]`. After every attribute has the gate, no build outside the tests uses the first entry.
+  - `crates/mkc-api/Cargo.toml:72` lists `unimock` under `[dependencies]`, and `:96` under `[dev-dependencies]`. After every attribute has the gate, no build outside the tests uses the first entry.
 - **Problem:** Fourteen traits build their mocks in every build of `mkc-api`, also the production build, although no code outside the crate's tests uses them.
 - **Impact if no action:** Each production build compiles mock code that it never runs, and each new trait of the crate copies the ungated form.
 - **Root question:** How does each mock of `mkc-api` follow the gate rule of the `rust` skill?

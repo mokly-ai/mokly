@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-25, from a finding check of review round 1 of branch `calummoore/e2b-build-enabling-vbbo`.
-- **Location:** `crates/mkc-config/src/builds.rs:88-108`, `infra/scripts/build_values.py:53-63`.
+- **Location:** `crates/mkc-config/src/builds.rs:87-107`, `infra/scripts/build_values.py:77-87`.
 - **Reason:** The behaviour comes before that branch, which did not change these lines.
 
 - **Source:** Review.

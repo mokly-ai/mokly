@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m8-usage-sink-and-mokly-vhm4`, the wider fix that the finding check of review item 1604 split off in round 2.
-- **Location:** `docs/ops/secrets.md:16-31` (the rotation column of the Inventory table), `:444-457` (the rotation of the key list, in "Agent Login Encryption Keys") and `:530-534` (the delete-first revocation of "Session Title Key"); `docs/ops/mokly-keys.md:78-85` (the leak paragraph of "Put A New Key In Place"). Other rotations in `docs/ops/secrets.md`: the Cloudflare API token (`:84-85`), the apply token (`:92-94`), the Pages token (`:113-114`), the Worker token (`:124-125`), the desktop release secrets (`:224-231`), the catalogue signing material (`:386`), the Origin CA (`:550-556`) and the DNS token (`:558-563`).
+- **Location:** `docs/ops/secrets.md:16-31` (the rotation column of the Inventory table), `:448-461` (the rotation of the key list, in "Agent Login Encryption Keys") and `:534-538` (the delete-first revocation of "Session Title Key"); `docs/ops/mokly-keys.md:78-85` (the leak paragraph of "Put A New Key In Place"). Other rotations in `docs/ops/secrets.md`: the Cloudflare API token (`:84-85`), the apply token (`:92-94`), the Pages token (`:113-114`), the Worker token (`:124-125`), the desktop release secrets (`:224-231`), the catalogue signing material (`:386`), the Origin CA (`:550-556`) and the DNS token (`:558-563`).
 - **Reason:** The fix reaches the rotations of secrets that the branch did not change, and several of them are on `origin/main`.
 
 - **Terms:**
@@ -16,7 +16,7 @@
   - Some secrets have consumers other than the API: the deploy workflow reads `stripe-catalogue-key`, the ingress uses the origin TLS secrets, the operator holds `publish-smoke-token`, and the desktop release workflow reads its own secrets.
   - The rotation of the key list takes two restarts and keeps the previous first key valid for at least 2 hours 10 minutes after the second one, because that key still checks the turn tokens that it signed. No code seals a stored value again with a new key, so a leaked key stays in the list for as long as any value that it sealed exists.
   - Two pages already give a fast path: "Session Title Key" deletes a revoked title key at Anthropic first, and `docs/ops/mokly-keys.md` deletes a leaked Mokly key first and warns that turns on Mokly credits fail until the restart ends.
-  - API secrets are read at process start, so a new value needs a restart (`docs/ops/secrets.md:394` and `:526-527`, `docs/protocol/cloud/preview-sign-in.md:101`, `docs/ops/mokly-keys.md:26`).
+  - API secrets are read at process start, so a new value needs a restart (`docs/ops/secrets.md:397` and `:530-531`, `docs/protocol/cloud/preview-sign-in.md:101`, `docs/ops/mokly-keys.md:26`).
 - **Problem:** The other rotations give no fast path. An operator who follows them after a leak keeps the leaked value valid for the length of a rollout, or for at least 2 hours 10 minutes for the key list.
 - **Impact if no action:** A leaked provider token, App key or Stripe key keeps working while its consumer rolls out, and the holder can use it in that time.
 - **Root question:** How does an operator end the use of a leaked secret of `docs/ops/secrets.md` at once, and what does its consumer do until the new value is in place?
@@ -30,7 +30,7 @@
 - **Related:**
   - `plans/follow-ups/unopenable-github-grant-reads-as-usable.md`: a shared cause. A dropped key of the key list leaves GitHub grants that read as usable, so B's line for the key list must name that effect.
   - `plans/follow-ups/secret-key-loss-effects-not-in-runbook.md`: the same section of `docs/ops/secrets.md`. Its option A gives each use of the key list its effect when its key is gone, so B's line for the key list can link that list instead of repeating it. Neither item waits for the other.
-  - `plans/follow-ups/empty-secret-keys-version-starts-silently.md`: its option D edits the same rotation steps of the key list (`docs/ops/secrets.md:444-457`).
+  - `plans/follow-ups/empty-secret-keys-version-starts-silently.md`: its option D edits the same rotation steps of the key list (`docs/ops/secrets.md:448-461`).
   - `plans/follow-ups/desktop-certificate-rotation-revokes-shipped-apps.md`: options that conflict. Its option B adds a step for a leaked `CSC_LINK` certificate, and a revocation of that certificate stops every shipped macOS app, not only until a rollout ends. B here must keep that case apart.
   - `plans/follow-ups/operator-docs-pass-300-lines.md`: it splits `docs/ops/secrets.md`, so B's rule gives that split more anchors to move.
   - `plans/follow-ups/first-key-names-no-blocking-items.md`: a weak link. It edits the steps of "First Key" in `docs/ops/mokly-keys.md`, so the leak paragraph cited here moves when a step is added or removed.

@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-09, from branch `calummoore/agents-panel-m48-agent-tab-drawing-fixes-nmhm`, the check of review finding 2309.
-- **Location:** `docs/protocol/cloud/agent-usage.md`, where readers see the spent notice.
+- **Location:** `docs/protocol/cloud/agent-usage-notices.md`, section "The Spent Notice".
 - **Reason:** This branch did not change where the spent notice stands.
 
 - **Terms:**

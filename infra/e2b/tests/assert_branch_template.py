@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify a fresh branch sandbox candidate: pinned tools, connect, user, PATH and sudo."""
+"""Verify a fresh branch sandbox candidate: pinned tools, connect, browser sandbox, user, PATH and sudo."""
 
 import argparse
 import os
@@ -8,6 +8,7 @@ import pwd
 import re
 import shutil
 import subprocess
+import tempfile
 from typing import NamedTuple
 
 
@@ -15,11 +16,16 @@ TEMPLATE_HOME = "/home/user"
 WORKSPACE = Path("/workspace")
 # The API starts `mokly connect` with exactly this PATH, so each tool must be in it.
 CONNECT_PATH = "/usr/local/bin:/usr/bin:/bin"
-TOOLS = ("node", "npm", "npx", "git", "gh", "claude", "mokly")
+# The Mokly MCP server finds this browser on PATH and makes its pictures with it.
+BROWSER = "chrome-headless-shell"
+TOOLS = ("node", "npm", "npx", "git", "gh", "claude", "mokly", BROWSER)
 # The runner also drives Codex; the branch template installs Claude Code alone.
 OTHER_AGENTS = ("codex",)
 # Mokly reads a comparison base through NUL-terminated `cat-file` batches, which Git 2.42 added.
 GIT_MINIMUM = (2, 43)
+# One page that the browser loads in its own sandbox, and the limit of that start.
+BROWSER_PAGE = "<p>Chromium sandbox</p>"
+BROWSER_LIMIT_SECONDS = 30
 # Half of the template's 4 GiB of memory, less the one 4 KiB page of the swap header.
 SWAPFILE_SIZE_KIB = 2097148
 SWAPS = Path("/proc/swaps")
@@ -40,6 +46,7 @@ class Pins(NamedTuple):
     gh: str
     claude: str
     mokly: str
+    chrome: str
 
 
 class TemplateAssertionError(RuntimeError):
@@ -129,7 +136,37 @@ def verify_tools(pins):
             "Mokly release differs from the pin")
     usage = output([paths["mokly"], "connect", "--help"], "mokly connect --help failed")
     require("Usage: mokly connect" in usage, "mokly connect --help printed no connect usage")
+    require(output([paths[BROWSER], "--version"], "chrome-headless-shell failed")
+            == f"Google Chrome for Testing {pins.chrome}", "Chromium release differs from the pin")
     return git[1]
+
+
+def error_line(stderr):
+    """The last FATAL line of the browser, else its last line that holds text."""
+    lines = [line.strip() for line in stderr.splitlines() if line.strip()]
+    fatal = [line for line in lines if ":FATAL:" in line]
+    return (fatal or lines or ["no output"])[-1]
+
+
+def verify_browser():
+    """Load one page in a browser with Chromium's own sandbox, as a picture of the MCP server does.
+
+    Chromium refuses to start without a usable sandbox unless `--no-sandbox` is given, so a
+    loaded page proves that the sandbox starts for user, whose root mount is nosuid.
+    """
+    browser = shutil.which(BROWSER, path=CONNECT_PATH)
+    with tempfile.TemporaryDirectory() as profile:
+        try:
+            result = subprocess.run(
+                [browser, "--headless", f"--user-data-dir={profile}", "--dump-dom",
+                 f"data:text/html,{BROWSER_PAGE}"],
+                capture_output=True, text=True, timeout=BROWSER_LIMIT_SECONDS,
+                stdin=subprocess.DEVNULL)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise TemplateAssertionError(
+                f"the browser did not load a page in {BROWSER_LIMIT_SECONDS} seconds") from error
+    require(result.returncode == 0 and BROWSER_PAGE in result.stdout,
+            f"the browser did not start in Chromium's sandbox: {error_line(result.stderr)}")
 
 
 def proc_fields(path):
@@ -163,6 +200,7 @@ def verify(pins):
     verify_account()
     verify_credentials()
     git = verify_tools(pins)
+    verify_browser()
     verify_swap_and_sudo()
     return git
 
@@ -176,7 +214,8 @@ def main():
         git = verify(Pins(*(getattr(arguments, f"{name}_version") for name in Pins._fields)))
     except TemplateAssertionError as error:
         parser.exit(1, f"FAIL branch template: {error}\n")
-    print(f"PASS branch template: pinned tools, Git {git}, connect help, user, PATH, credentials and sudo")
+    print(f"PASS branch template: pinned tools, Git {git}, connect help, Chromium sandbox, user, PATH, "
+          "credentials and sudo")
 
 
 if __name__ == "__main__":

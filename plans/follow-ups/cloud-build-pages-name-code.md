@@ -4,7 +4,7 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`: a problem that its documentation milestone found in two pages that the branch changed.
 - **Location:**
-  - `docs/protocol/cloud/cloud-build-runner.md:4` to `:7`, `:16`, `:18`, `:43`, `:49` to `:66`, `:81`, `:133` to `:134`, `:214`, `:222`, and `:227`.
+  - `docs/protocol/cloud/cloud-build-runner.md:4` to `:7`, `:16`, `:18`, `:43`, `:49` to `:66`, `:81`, `:133` to `:134`, `:226`, `:234`, and `:239`.
   - `docs/protocol/cloud/cloud-build-sandbox.md:24` and `:32`.
   - The READMEs that take the names: `crates/mkc-build-interface/README.md`, `crates/mkc-build-sandbox/README.md`, `crates/mkc-publications/README.md`, `crates/mkc-config/README.md`, and `crates/mkc-api/README.md`.
 - **Reason:** The branch defers the same-change move of the documentation skill, because the move reaches crate READMEs outside the branch and does not serve its purpose.
@@ -19,7 +19,7 @@
   - `cloud-build-runner.md` names `mkc-build-interface`, `BuildRunner`, `BuildRequest`, `BuildLogSink`, `BuildStep`, and `BuildOutcome` at lines 4 and 5. It names `mkc-build-sandbox`, `sandbox-interface`, `mkc-api`, and `sandbox-e2b` at lines 6 and 7.
   - The same page names `BuildRequest` at line 16, the comparison values `CurrentOnly` and `Base { base_ref }` at line 18, and `cli_error` at line 43.
   - It names `MoklyCliCode` and the typed CLI code values `UploadFailed`, `GitUncommitted`, `Unrecognized`, and `None` at lines 49 to 66. It names `stream_process` at line 81 and `MIN_MOKLY_VERSION` at lines 133 and 134.
-  - It names `mkc-api` at line 214, the `ipnet` parser at line 222, and `mkc-build-sandbox` at line 227.
+  - It names `mkc-api` at line 226, the `ipnet` parser at line 234, and `mkc-build-sandbox` at line 239.
   - `cloud-build-sandbox.md` names `mkc-build-sandbox::policy::denied_destinations` at line 32.
   - `cloud-build-sandbox.md` also dates a decision. Line 24 says "(decided 2026-11-24)" for the missing `0.0.0.0/8` deny range. `main` moved the swap rules and their dated decision to `docs/protocol/cloud/cloud-build-template.md`, which dates its decisions at `:15` ("decided 2026-11-28", the template size) and at `:42` to `:43` ("decided 2026-11-30", swap in the start command). That page is outside this item.
   - The READMEs already hold most of the names. `crates/mkc-build-interface/README.md` names `BuildRunner`, `BuildLogSink`, `BuildRequest`, `BuildOutcome`, `cli_error`, `MoklyCliCode`, and the typed codes `UploadFailed`, `GitUncommitted`, and `Unrecognized`.

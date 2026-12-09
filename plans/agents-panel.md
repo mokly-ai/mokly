@@ -4462,11 +4462,14 @@ template, under rule 185. Cal can reverse each one.
     because it installs into one user's home and updates itself, which breaks
     the pin rule and the root-owned rule of the template.
   - **Signals:** Anthropic publishes it, with releases most days (2.1.318 on
-    2026-11-03, 2.1.340 on 2026-12-08). The pin follows the runner, not the
-    newest release. No advisory check ran, because the image installs with
-    `--no-audit`.
+    2026-11-03, 2.1.340 on 2026-12-08), and npm counted 13,587,066 downloads
+    in the week from 2026-12-01 to 2026-12-07. The pin follows the runner,
+    not the newest release. On 2026-12-09 the GitHub advisory database and
+    OSV listed no advisory that affects 2.1.318 or its `linux-x64` package;
+    the newest advisory is fixed in 2.1.251 (review 2201 A).
   - **Brings:** no npm dependency, one prebuilt native platform package, and
-    an install script that `--allow-scripts` lets run.
+    an install script, which the named rebuild runs after an install with
+    scripts off.
   - **Artifact needs:** none. The image is run by Mokly and not distributed.
   - **Licence:** Anthropic's own terms, covered by decisions 1 G and 180.
   - **Consumers inherit:** none.
@@ -4479,13 +4482,18 @@ template, under rule 185. Cal can reverse each one.
     out, because it lags GitHub's releases. The archive pins the bytes as the
     Node archive does.
   - **Signals:** GitHub maintains it (about 48,000 stars, pushed 2026-12-08),
-    with regular releases and advisories handled by GitHub.
+    with regular releases; 2.106.1 of 2026-12-04 is the newest. On 2026-12-09
+    the GitHub advisory database and OSV listed no advisory that affects
+    2.106.1; the newest advisory is fixed in 2.97.0 (review 2201 A).
   - **Brings:** one static Go binary, no other package.
   - **Artifact needs:** none. **Licence:** MIT. **Consumers inherit:** none.
   - **Brings of the one global npm install:** 39 packages with the
-    `@mokly/mokly` 0.26.0 build, counted again when 0.27.0 is pinned. Only
-    `@anthropic-ai/claude-code` and `esbuild` run install scripts, and both
-    template builds run the version check of each tool.
+    `@mokly/mokly` 0.26.0 build, counted again when 0.27.0 is pinned. npm
+    installs them with install scripts off, and one rebuild then runs only
+    the script of `@anthropic-ai/claude-code` (review 2200 E). The script of
+    `esbuild` stays off, because Mokly uses only esbuild's JavaScript API,
+    which finds its platform package without it. Both template builds run
+    the version check of each tool.
 
 My calls of 2026-12-09 from the build of the routes and the worker, under rule 185. Cal can reverse each one.
 
@@ -4533,6 +4541,67 @@ My calls of 2026-12-09 from the build of the routes and the worker, under rule 1
 - The notices that readers see of the pools move from `agent-usage.md` to the
   new page `agent-usage-notices.md`, because the merge of Milestone 49 took
   `agent-usage.md` past the cap of 250 lines.
+- After review round 2 of 2026-12-09: npm installs the template's packages
+  with install scripts off, and one named rebuild runs only Claude Code's
+  script, so no script that nobody reviewed runs as root (review 2200 E);
+  each template release looks up the open advisories of each pinned tool and
+  records them (review 2201 B); and the chart schema states the template
+  rule once, in its pattern (review 2205 A).
+
+My calls of 2026-12-09 for the Chromium TODO that Milestone 33 added, under
+rule 185. Cal can reverse each one.
+
+- The template installs the `chrome-headless-shell` of Chrome for Testing at
+  one exact version, from Google's download bucket, with its SHA-256, as it
+  pins `gh`. It unpacks it to `/opt/chrome-headless-shell` and links it into
+  `/usr/local/bin`, so the Mokly MCP server finds it on the fixed `PATH` of
+  `connect` without `MOKLY_BROWSER`. Debian's packages give the libraries
+  that the browser loads.
+- The fonts are Debian's DejaVu, Liberation and Noto Color Emoji, with
+  `fontconfig`, so that the generic families, the common Windows and macOS
+  family names and emoji draw as in a member's frame. CJK fonts are left
+  out, because the Noto CJK package alone is larger than the browser.
+- The start command stays as it is. A live check on 2026-12-09 found that the
+  E2B kernel (6.1.189+ and 6.1.190+) lets `user` make user namespaces on the
+  `nosuid` root, and in a proof candidate of this Dockerfile the browser
+  started with Chromium's own sandbox: its renderer ran with `Seccomp: 2` in
+  its own user, PID and network namespaces. The template therefore needs no
+  setuid helper and no change of a kernel setting.
+- The template assertion loads one page with `--dump-dom` in a browser with
+  the sandbox, as `user`, with a limit of 30 seconds, and it checks the
+  browser's release against the pin. Chromium refuses to start without a
+  usable sandbox unless `--no-sandbox` is given, so a loaded page proves the
+  sandbox.
+- Each template release takes the newest Stable version of Chrome for
+  Testing, because the browser loads content from other sites and each
+  Chrome release fixes security bugs. Its pin does not follow another pin.
+  - **Dependency:** Chromium, the `chrome-headless-shell` of Chrome for
+    Testing 159.0.8154.59 for `linux64`, a tool, from
+    `storage.googleapis.com/chrome-for-testing-public` with its SHA-256.
+  - **Need:** Milestone 33: the Mokly MCP server makes its pictures with a
+    Chromium that it finds on the machine, and Mokly bundles no browser.
+  - **Candidates:** Chrome for Testing, chosen; Debian's
+    `chromium-headless-shell`, left out, because trixie had 156 when Chrome
+    Stable had 159, its security archive keeps only the newest build, so an
+    exact pin breaks at each update, and the server's search list does not
+    name it; Playwright's build, left out, because it needs the
+    `playwright` package and its own download host; the full Chrome or
+    Chromium, left out, because it needs GTK and is larger.
+  - **Signals:** the Chrome team publishes Chrome for Testing with each
+    Chrome release; 159.0.8154.59 was the Stable version of its
+    last-known-good list of 2026-12-08. Chromium's security fixes come with
+    each Chrome release, so no fix of a later release was open against it
+    when it was pinned.
+  - **Brings:** a folder of 282 MB with no install script, and 56 Debian
+    packages of 254 MB: the libraries that `ldd` names, with `libgbm1`
+    bringing `mesa-libgallium` and `libllvm19`, `unzip`, `fontconfig` and
+    the fonts. The local image grew to 2.44 GB.
+  - **Artifact needs:** none. The image is run by Mokly and not distributed.
+  - **Licence:** BSD-3-Clause of the Chromium project, with the licences of
+    its third-party parts in its `LICENSE.headless_shell`; the fonts are
+    under the SIL Open Font Licence and the Bitstream Vera licence. No
+    notice is owed, because Mokly runs the image and does not distribute it.
+  - **Consumers inherit:** none.
 
 **Replaced design calls**
 
@@ -4910,7 +4979,7 @@ One sandbox for each agent branch (decision 180).
 - [x] Add the `sandbox` event kind and the branch read's `sandbox`, with
       their OpenAPI schema and the generated app types.
       Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
-- [ ] Install Chromium, such as `chrome-headless-shell`, in the branch sandbox
+- [x] Install Chromium, such as `chrome-headless-shell`, in the branch sandbox
       template, on `PATH` or in `MOKLY_BROWSER`, and pin its version as the
       template pins its other tools, so that the Mokly MCP server can make
       pictures. Make Chromium's own sandbox start there: run the agent as a
@@ -4921,6 +4990,7 @@ One sandbox for each agent branch (decision 180).
       assertion test of the template starts one browser with the sandbox.
       Milestone 33 found this on 2026-12-09, and its review finding 2250
       added the sandbox.
+      Branch: `calummoore/agents-panel-m9-session-sandbox-gjcn`.
 
 The briefs, the reports, the check logs and the test evidence are in
 `.context/agents-panel/m9/`.
@@ -5031,9 +5101,9 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48
       tab, a draft tab and the New branch dialog, as Milestone 43 draws them
       (decisions 500 E and 501 E).
 - [ ] Open Billing at the agent pool from an owner's **Open billing**, as
-      decision 61 B and `agent-usage.md` say: give the pool section of the
-      Billing pane an address that the settings dialog opens at. Milestone 20
-      found that the pane has no such address yet.
+      decision 61 B and `agent-usage-notices.md` say: give the pool section
+      of the Billing pane an address that the settings dialog opens at.
+      Milestone 20 found that the pane has no such address yet.
 - [ ] Give the agents panel drawings in
       `docs/mockups/src/_tests_/owners/agent-panel.ts` the app's files in
       place of their pending owners.
@@ -5688,8 +5758,8 @@ The check logs, the report of the drawings and the screenshots are in
 Depends on: 38
 
 The protocol pages hold the words of the panel and the panes, as
-`agent-usage-notices.md` holds the credit lines. The drawings of Milestone 38
-add words that no page states yet.
+`agent-usage.md` holds the credit lines. The drawings of Milestone 38 add
+words that no page states yet.
 
 - [x] State in `settings-dialog.md`, "Agents Panes", that a refused row says
       "Stopped working" with Replace, and that Replace opens the Connect
@@ -5768,7 +5838,7 @@ Depends on: none
 
 Decisions 500 E and 501 E give Team a spent notice of its own, and let each
 reader who can start see a spent notice before a send. No drawing shows
-either yet. `agent-usage-notices.md` ("The Spent Notice") gives the copy.
+either yet. `agent-usage.md` ("Where Readers See It") gives the copy.
 
 - [x] Draw the Team spent notice in the Agent tab for an owner, with
       **Open billing**, and for a member who is not an owner, with "Ask an
