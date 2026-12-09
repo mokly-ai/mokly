@@ -7215,7 +7215,8 @@
         "description": "The sandbox of an agent branch.",
         "required": [
           "state",
-          "step"
+          "step",
+          "link"
         ],
         "properties": {
           "state": {
@@ -7243,6 +7244,37 @@
               }
             ],
             "description": "The setup step while the sandbox starts and its setup is not done, else null."
+          },
+          "link": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentBranchSandboxLink",
+                "description": "The current link of the sandbox and whether it is online, or null when the sandbox has\nno link."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentBranchSandboxLink": {
+        "type": "object",
+        "description": "The link that a branch sandbox holds to the API.",
+        "required": [
+          "id",
+          "online"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The link ID, the `id` of the link's `connect-link` notices."
+          },
+          "online": {
+            "type": "boolean",
+            "description": "Whether the link is online."
           }
         },
         "additionalProperties": false

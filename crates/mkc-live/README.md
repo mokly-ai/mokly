@@ -16,7 +16,8 @@ crate to register authorized project sockets and connect them to a relay.
 `ReplicaHub` starts a tick task and subscribes to a `LiveRelay`. The API
 registers each socket for its project and account. It passes client text to
 the connection handle and reads the handle for messages and close codes.
-Dropping the handle removes its registration.
+Dropping the handle removes its registration. The hub ignores a runner command
+notice of the relay, which concerns no socket.
 
 The `test-support` feature provides `MemoryRelay`. Share one relay across
 test hubs to pass client events and inject notices or gaps.

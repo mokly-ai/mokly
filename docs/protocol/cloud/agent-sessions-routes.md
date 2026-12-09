@@ -84,9 +84,10 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
   request it gives.
 - `pullRequest` holds `number`, `state` and `url`. `state` is `open`, `closed`
   or `merged`. `url` links to the pull request on GitHub.
-- The branch read gives the branch's sandbox as `sandbox`, with its `state`
-  and its setup `step`, as [States](./agent-sessions-sandbox.md#states)
-  defines them. `step` is null outside the setup steps of a start.
+- The branch read gives the branch's sandbox as `sandbox`, with its `state`,
+  its setup `step` and its `link`, as [States](./agent-sessions-sandbox.md#states)
+  defines them. `step` is null outside the setup steps of a start. `link`
+  holds `id` and `online`, or is null while the sandbox has no link.
 - `POST /v1/projects/{projectId}/agent-branches/{branchId}/pull-request` opens
   the branch's pull request, as
   [GitHub App requests](./github-app-requests.md#open-pull-request) says. It

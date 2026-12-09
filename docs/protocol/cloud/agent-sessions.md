@@ -235,6 +235,16 @@ to that name sends an `agent-branch` notice but no `agent-session` notice. A
 reader of the session sees the new name on its next read, as the
 [live channel](./live-channel.md#notices) says.
 
+The branch read takes `sandbox.link` from the current link of the branch's
+sandbox. A write of that link sends a `connect-link` notice, as
+[Connected machines](./connected-machines.md#notices) says, and no
+`agent-branch` notice. After a `connect-link` notice, the panel reads again
+the agent branch whose `sandbox.link.id` is the notice's `id`, and each agent
+branch whose `sandbox.link` is null. Decision: the panel follows the
+`connect-link` notice, rather than an `agent-branch` notice from each write of
+a link, because Connected machines leaves the read after a link notice to the
+agents panel.
+
 The panel reads the branch, the session and its events through the
 [routes](./agent-sessions-routes.md) after each notice. A notice that the
 panel missed loses nothing, because the events read in sequence order.

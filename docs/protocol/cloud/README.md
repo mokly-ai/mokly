@@ -234,8 +234,8 @@ Change a doc only when a requirement or a decision changes.
   the overage and its [notices](./agent-usage-notices.md), and
   [agent credit holds](./agent-credit-holds.md) the holds.
 - [Connected machines](./connected-machines.md) — the host side of
-  `mokly connect` for branch sandboxes: codes, link tokens, the exchange and
-  the link upgrade, the online state, notices and limits.
+  `mokly connect`: codes, link tokens, the exchange, the link upgrade, the
+  online state, notices, runner commands and [limits](./connected-machines-limits.md).
 - [Retention](./retention.md) — successful publications kept until parent deletion, attempt and grant cleanup, and fenced content collection.
 
 ## Boundary With The Open-Source Protocol

@@ -5,6 +5,7 @@ pub mod agent_hidden_tabs;
 pub mod agent_logins;
 pub mod agent_overage;
 pub mod agent_runner;
+pub mod agent_runner_commands;
 pub mod agent_sandboxes;
 pub mod agent_sessions;
 pub mod agent_turn_github_tokens;

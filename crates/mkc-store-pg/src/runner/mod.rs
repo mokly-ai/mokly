@@ -1,181 +1,33 @@
-//! Postgres storage for the runner receiver's checkpoints and receipts.
+//! Postgres storage for the runner receiver's checkpoints and receipts, bound to sandbox records.
+//!
+//! Each runner state row names the sandbox record of its runner. A store that `RunnerStores::bind`
+//! returns reads and writes only the rows of its record: another record's row reads as no row,
+//! and each write to a runner ID whose row belongs to another record fails with an internal error
+//! and changes nothing.
+//!
+//! The stores share the pool of the platform store. A write runs in a READ COMMITTED read-write
+//! transaction that locks the runner's state row with `SELECT ... FOR UPDATE` before it reads it.
+//! READ COMMITTED reads the newest row after the lock wait, so two writers of one runner, such as
+//! a command preparation and an event, do not conflict, and no session lock is needed. A commit
+//! that fails with a serialization or uniqueness error is retried with the backoff of the
+//! platform store. A retry reuses the computed transition only while the locked state is the one
+//! from which the transition was computed.
+//!
+//! The transaction that stores the first end of a turn also deletes the waiting runner commands
+//! of that turn of the bound record.
 
-use std::result;
 use std::sync::Arc;
 
-use mkc_store_interface::error::{Error, ErrorResultExt, Result};
-use mkc_store_interface::store::Decision;
-use runner_receiver::protocol::ids::{RunnerId, StreamId};
-use runner_receiver::{
-    CommandPreparation, IncomingEvent, RunnerState, RunnerStore, StoreError, StoreOutcome,
-    StreamPosition, ThreadCommand, async_trait,
-};
+use runner_receiver::RunnerStore;
+use uuid::Uuid;
 
-use crate::retry::{Backoff, Retry};
-use crate::runtime::Runtime;
-use crate::store_error::log_and_convert;
-use crate::transaction::DatabaseAttempt;
-
-use self::connection::RunnerPool;
-use self::state::Receipt;
-
-mod connection;
 mod state;
+pub(crate) mod store;
 
-/// A durable receiver store for runner IDs bound to an agent session.
-pub struct PgRunnerStore {
-    pool: RunnerPool,
-    runtime: Arc<dyn Runtime>,
-}
-
-#[derive(Debug, thiserror::Error)]
-enum TransitionError {
-    #[error("[mkc-store-pg/runner] runner state changed during retry")]
-    Changed,
-    #[error("[mkc-store-pg/runner] missing runner state transition")]
-    Missing,
-}
-
-struct Change<T> {
-    outcome: T,
-    write: Option<Write>,
-}
-
-struct Write {
-    checkpoint: String,
-    receipt: Option<Receipt>,
-}
-
-impl PgRunnerStore {
-    /// Connect to the database after the agent session migrations have run.
-    pub fn connect(database_url: &str, runtime: Arc<dyn Runtime>) -> Result<Self> {
-        Ok(Self {
-            pool: connection::open(database_url)?,
-            runtime,
-        })
-    }
-
-    async fn mutate<T: Send + 'static>(
-        &self,
-        runner: &RunnerId,
-        advance: impl FnOnce(RunnerState) -> Result<Change<T>> + Send + 'static,
-    ) -> result::Result<T, StoreError> {
-        let pool = self.pool.clone();
-        let runtime = self.runtime.clone();
-        let runner = runner.clone();
-        blocking("write runner checkpoint", move || {
-            let mut connection = pool.get().context("acquire runner write connection")?;
-            let key = runner.as_str().as_bytes();
-            connection.with_runner_lock(key, |connection| {
-                let mut advance = Some(advance);
-                let mut applied: Option<(String, Change<T>)> = None;
-                let retry: &dyn Retry = &Backoff {
-                    runtime: runtime.as_ref(),
-                };
-                retry.execute(&mut DatabaseAttempt {
-                    connection,
-                    read_only: false,
-                    work: &mut |connection| {
-                        let before = state::lock(connection, key)?;
-                        let (_, change) = match &applied {
-                            Some((initial, _)) if *initial != before => {
-                                return Err(Error::internal(TransitionError::Changed));
-                            }
-                            Some(applied) => applied,
-                            None => {
-                                let advance = advance
-                                    .take()
-                                    .ok_or_else(|| Error::internal(TransitionError::Missing))?;
-                                let change = advance(state::decode(&before)?)?;
-                                applied.insert((before, change))
-                            }
-                        };
-                        let Some(write) = &change.write else {
-                            return Ok(Decision::Rollback);
-                        };
-                        state::write(connection, key, &write.checkpoint, write.receipt.as_ref())?;
-                        Ok(Decision::Commit)
-                    },
-                })?;
-                applied
-                    .map(|(_, change)| change.outcome)
-                    .ok_or_else(|| Error::internal(TransitionError::Missing))
-            })
-        })
-        .await
-    }
-}
-
-#[async_trait]
-impl RunnerStore for PgRunnerStore {
-    async fn load_stream(
-        &self,
-        runner: &RunnerId,
-        stream: &StreamId,
-    ) -> result::Result<StreamPosition, StoreError> {
-        let pool = self.pool.clone();
-        let runner = runner.clone();
-        let stream = stream.clone();
-        blocking("read runner checkpoint", move || {
-            let mut connection = pool.get().context("acquire runner read connection")?;
-            Ok(state::read(&mut connection.db, runner.as_str().as_bytes())?.position(&stream))
-        })
-        .await
-    }
-
-    async fn prepare_command(
-        &self,
-        runner: &RunnerId,
-        stream: &StreamId,
-        command: &ThreadCommand,
-    ) -> result::Result<CommandPreparation, StoreError> {
-        let stream = stream.clone();
-        let command = command.clone();
-        self.mutate(runner, move |mut state| {
-            let outcome = state.prepare_command(&stream, &command);
-            let write = if command.register_turn.is_some()
-                && !command.check_turn_only
-                && matches!(outcome, CommandPreparation::Ready { .. })
-            {
-                Some(Write {
-                    checkpoint: state::encode(&state)?,
-                    receipt: None,
-                })
-            } else {
-                None
-            };
-            Ok(Change { outcome, write })
-        })
-        .await
-    }
-
-    async fn store_event(
-        &self,
-        runner: &RunnerId,
-        event: IncomingEvent,
-    ) -> result::Result<StoreOutcome, StoreError> {
-        self.mutate(runner, move |mut state| {
-            let outcome = state.apply(event).context("apply runner event")?;
-            let write = match &outcome {
-                StoreOutcome::Stored { receipt, .. } => Some(Write {
-                    checkpoint: state::encode(&state)?,
-                    receipt: Some(Receipt::encode(receipt)?),
-                }),
-                StoreOutcome::Duplicate(_) | StoreOutcome::Gap(_) => None,
-            };
-            Ok(Change { outcome, write })
-        })
-        .await
-    }
-}
-
-async fn blocking<T: Send + 'static>(
-    operation: &'static str,
-    work: impl FnOnce() -> Result<T> + Send + 'static,
-) -> result::Result<T, StoreError> {
-    let outcome = tokio::task::spawn_blocking(work)
-        .await
-        .context("join runner store worker")
-        .and_then(|result| result);
-    log_and_convert(operation, outcome, StoreError)
+/// The runner stores of a process, each bound to one sandbox record.
+#[unimock::unimock(api = RunnerStoresMock)]
+pub trait RunnerStores: Send + Sync {
+    /// The runner store of the runner channel of a link of sandbox record `sandbox`. It reads and
+    /// writes only the runner state rows of that record.
+    fn bind(&self, sandbox: Uuid) -> Arc<dyn RunnerStore>;
 }

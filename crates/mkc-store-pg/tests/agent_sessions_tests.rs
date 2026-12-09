@@ -20,6 +20,9 @@ mod notice_cases;
 #[path = "agent_sessions/branch_read_tests.rs"]
 mod branch_read_tests;
 
+#[path = "agent_sessions/branch_link_tests.rs"]
+mod branch_link_tests;
+
 #[path = "agent_sessions/github_notices.rs"]
 mod github_notices;
 

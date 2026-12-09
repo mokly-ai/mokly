@@ -50,6 +50,18 @@ pub struct AgentBranchRead {
     pub pull_request: Option<BranchPullRequest>,
     /// The state of the branch's current sandbox record.
     pub sandbox: BranchSandboxFact,
+    /// The current link of the branch's current sandbox record, or none when the branch has no
+    /// record that has not ended or the record has no link.
+    pub sandbox_link: Option<BranchSandboxLink>,
+}
+
+/// The current link of a sandbox record: its link that no exchange replaced.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BranchSandboxLink {
+    /// The link ID, the `id` of the link's `connect-link` notices.
+    pub id: Uuid,
+    /// Whether the link is online.
+    pub online: bool,
 }
 
 /// The pull request that an agent branch's read shows.

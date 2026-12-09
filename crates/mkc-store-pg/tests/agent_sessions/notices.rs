@@ -119,12 +119,6 @@ fn committed_agent_writes_send_live_notices_and_rollback_sends_none() {
             &mut cases,
         );
 
-        diesel::update(agent_sessions::table.find(session.id))
-            .set(agent_sessions::runner_id.eq(Some(vec![1_u8, 2, 3])))
-            .execute(&mut connection)
-            .unwrap();
-        record_case(&mut connection, project, "runner_id", vec![], &mut cases);
-
         store
             .transaction(&mut Callback(&mut |queries| {
                 queries.hide_agent_session_tab(reader.id, session.id, time(3))

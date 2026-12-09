@@ -87,7 +87,7 @@ chunks and check outboxes, with the failed publication attempts that name
 them.
 
 After the build cleanup, `mkc-api prune` runs a separate connect step for the
-records of [connected machines](./connected-machines.md#retention). The step
+records of [connected machines](./connected-machines-limits.md#retention). The step
 reads the clock once when it starts. Its cutoff is that time minus
 `MKC_AUTH_LINK_RETENTION_SECONDS`, the window of magic links and desktop
 grants. The step deletes connect codes that expired at or before the cutoff,

@@ -132,7 +132,7 @@ async fn starting_sandboxes_are_busy_and_spent_minutes_refuse_first() {
             ])
         })
         .collect();
-    let starting = json!({"state": "starting", "step": "cloning"});
+    let starting = json!({"state": "starting", "step": "cloning", "link": null});
     assert_eq!(
         rows,
         [

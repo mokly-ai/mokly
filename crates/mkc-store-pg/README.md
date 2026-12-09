@@ -17,7 +17,10 @@ transaction isolation and retry policy of the `Store` modes.
 `PgStoreFactory::connect` opens a bounded connection pool and returns the
 store. The pool opens a connection only when a call needs one, up to eight, and
 closes each connection at most 90 seconds after its last call. `connect` opens
-one connection, so an unreachable database fails at startup. `Store::transaction` runs the callback serializable and retries a
+one connection, so an unreachable database fails at startup.
+`PgStoreFactory::connect_stores` opens one such pool and returns `PgStores`:
+the platform store and the `RunnerStores` of the runner receiver, which share
+its connections. `Store::transaction` runs the callback serializable and retries a
 serialization or uniqueness failure with exponential backoff and jitter;
 `Store::read` runs read-only at READ COMMITTED; `Store::autocommit` runs one
 statement without a transaction envelope. A `Decision::Rollback` commits
@@ -170,8 +173,9 @@ project has an agent branch of a given name. A hide keeps the first hide time
 of a tab, a show of a shown tab changes nothing, and one read returns the
 hidden tabs of a reader among given sessions. The branch read is one statement,
 `branch_read.sql`. It joins the project's linked repository, the stored tip of
-the branch's name, the branch's pull request by head ref, and the branch's
-sandbox record that has not ended. A `sandbox` event writes no actor and its
+the branch's name, the branch's pull request by head ref, the branch's
+sandbox record that has not ended, and that record's current link, the one that
+no exchange replaced. A `sandbox` event writes no actor and its
 `sandbox_cause`; the stop check and the first message read skip it. The first session
 read gives the title and the first message of a branch's oldest session. A title
 claim holds the oldest session with no title and no live claim, and skips a
@@ -183,7 +187,8 @@ branch: an insert into a branch that has one inserts nothing and returns
 `false`. Its conflict target names the predicate of the partial unique index as
 a literal, because Postgres matches a bound parameter of a generic plan to no
 partial index. An insert, a resume, a pause and an end open or close the
-record's interval in the same transaction, and a close never sets an end before
+record's interval in the same transaction, and an end also deletes the record's
+waiting runner commands there. A close never sets an end before
 the interval's start or after its timeout end: the later of its start and the
 record's newest renewal, plus `PROVIDER_TIMEOUT_SECONDS`. The limit's lock and
 the idle pass share `activity.sql`: a record is busy while it starts or while
@@ -202,10 +207,24 @@ interval queries list the open intervals with at least one uncharged second
 before their timeout end and the closed intervals with uncharged time, and
 move a charge mark only forward and never past the interval's end.
 
-`PgRunnerStore::connect` opens the durable `runner-receiver` store for
-runner IDs bound to sessions. Its writes lock one runner's checkpoint and
-commit it with any new receipt. The runner's advisory lock spans transaction
-retries so the store can reuse the result of applying an incoming event.
+`RunnerStores::bind` returns the durable `runner-receiver` store of one
+sandbox record, `PgRunnerStore`, on the pool of the platform store. Each
+runner checkpoint names its record. The bound store reads and writes only the
+checkpoints of its record: another record's checkpoint reads as none, and a
+write to a runner ID whose checkpoint belongs to another record fails and
+changes nothing, which the receiver reports as `StoreError`. A write runs at
+READ COMMITTED: it locks the runner's checkpoint with `SELECT ... FOR UPDATE`,
+reads the newest committed state after the lock wait, and commits the new
+state with any new receipt. So two writers of one runner do not conflict, and
+no session lock is needed. A commit that fails with a serialization or
+uniqueness error is retried, and the retry reuses the computed transition only
+while the locked state is unchanged. The transaction that stores the first end
+of a turn also deletes the waiting runner commands of that turn of the record.
+
+The runner command queue stores sealed commands with an identity ID that gives
+the queue order. An insert whose command ID the record already has inserts
+nothing and returns `false`; its trigger notifies `mkc_runner_command` with the
+record ID after the commit.
 
 Build persistence serializes claims and starts through an organization row
 lock. It counts every running build in a fresh statement and skips locked
@@ -292,6 +311,28 @@ fn connect(database_url: &str) -> Result<Arc<dyn Store>> {
 }
 ```
 
+A process that also runs `runner-receiver` connects both stores on one pool and
+binds a runner store to the sandbox record of each runner channel:
+
+```rust
+use std::sync::Arc;
+
+use mkc_store_interface::error::Result;
+use mkc_store_pg::connection::{PgStoreFactory, PgStores, StoreFactory};
+use mkc_store_pg::runtime::SystemRuntime;
+use runner_receiver::RunnerStore;
+use uuid::Uuid;
+
+/// The platform store and the runner store of one sandbox record, on one pool.
+fn connect_runner(database_url: &str, sandbox: Uuid) -> Result<Arc<dyn RunnerStore>> {
+    let PgStores { store: _, runners } = PgStoreFactory {
+        runtime: Arc::new(SystemRuntime),
+    }
+    .connect_stores(database_url)?;
+    Ok(runners.bind(sandbox))
+}
+```
+
 Migrate before you connect: `mkc-api` and `mkc-catalogue-server` run the
 `DieselMigrations` runner of `mkc-db` first.
 
@@ -323,17 +364,18 @@ and provider calls stay in the service.
 - [Agent login queries](./src/agent_logins.rs) read login metadata, replace credentials under new IDs in a transaction, record the first refusal for an ID, and read one sealed login by ID for the model gateway.
 - [Agent turn queries](./src/agent_turns.rs) insert turn rows, check the permit of a turn token, read the payer of a turn with `agent_turn_payer`, and record a revocation or an end.
 - [Sandbox record queries](./src/agent_sandboxes/mod.rs) — [records.rs](./src/agent_sandboxes/records.rs) implements `AgentSandboxes`, [jobs.rs](./src/agent_sandboxes/jobs.rs) with [passes.rs](./src/agent_sandboxes/passes.rs) implements `AgentSandboxJobs`, [intervals.rs](./src/agent_sandboxes/intervals.rs) implements `AgentSandboxIntervals`, [activity.rs](./src/agent_sandboxes/activity.rs) and [activity.sql](./src/agent_sandboxes/activity.sql) give the busy and idle facts of the limit and the idle pass, and [columns.rs](./src/agent_sandboxes/columns.rs) maps the text columns, the event cause included.
-- [Sandbox record tests](./tests/agent_sandboxes_tests.rs) check the inserts, locks, pauses, resumes, ends, reader reports, limit facts, job claims, fenced job writes, `sandbox` events, pass reads and intervals against Postgres; the [branch read tests](./tests/agent_sessions/branch_read_tests.rs) check the sandbox fact, the [sandbox notice cases](./tests/agent_sessions/sandbox_notice_cases.rs) the record notices, and the [connect record tests](./tests/connect/record_tests.rs) the end of a link whose record ended or is missing.
+- [Sandbox record tests](./tests/agent_sandboxes_tests.rs) check the inserts, locks, pauses, resumes, ends, reader reports, limit facts, job claims, fenced job writes, `sandbox` events, pass reads and intervals against Postgres; the [branch read tests](./tests/agent_sessions/branch_read_tests.rs) check the sandbox fact, the [branch link tests](./tests/agent_sessions/branch_link_tests.rs) the current link of the record, the [sandbox notice cases](./tests/agent_sessions/sandbox_notice_cases.rs) the record notices, and the [connect record tests](./tests/connect/record_tests.rs) the end of a link whose record ended or is missing.
+- [Runner command queries](./src/agent_runner_commands.rs) implement `AgentRunnerCommands`, the queue write that a repeated command ID leaves unchanged and the queue-order read, and give the runner store and the end of a record their deletes. The [queue tests](./tests/agent_sandboxes/commands_tests.rs) check them against Postgres.
 - [Agent credit hold queries](./src/agent_credit_holds.rs) insert, read and delete the holds of Mokly credits with the credits that each one takes, sum the live pool holds of a workspace and the live trial holds of a payer, and prune the holds of a workspace and of a payer that expired before a cutoff.
 - [Scoped token queries](./src/scoped_tokens/queries.rs) implement `ScopedTokens`: the running turn read of [running_turn.sql](./src/scoped_tokens/running_turn.sql) with the turn's login ID, the keep write under the turn's row lock in [keep.rs](./src/scoped_tokens/keep.rs), the revoke claim of [claim.sql](./src/scoped_tokens/claim.sql), and `delete_scoped_token`, the delete of a settled token's row; [rows.rs](./src/scoped_tokens/rows.rs) holds the row mapping. The [scoped token tests](./tests/scoped_tokens_tests.rs) check them against Postgres.
 - [GitHub grant queries](./src/github_token.rs) replace a member's sealed grant, read and lock it, take and release its rotation lease, write rotated tokens, mark a refusal, and list the grants to renew; [github_rows/token.rs](./src/github_rows/token.rs) holds the row mapping.
 - [start_branch.rs](./src/start_branch.rs) and [start_branch.sql](./src/start_branch.sql) — the `listStartBranches` rows: the default branch first, then the observed branches that GitHub did not delete, newest `committed_at` first with null dates last, then bytewise name, with the optional name search.
 - [Agent turn tests](./tests/agent_turns_tests.rs) check permits, payers, revocations and ends against Postgres, and the [sealed read tests](./tests/agent_logins/sealed_read_tests.rs) check the sealed login read.
-- [Runner store](./src/runner/mod.rs) implements `RunnerStore` and persists checkpoints and receipts for bound runners.
+- [Runner store](./src/runner/mod.rs) — `RunnerStores`, whose `bind` returns the `RunnerStore` of one sandbox record; [store.rs](./src/runner/store.rs) holds the bound store and its READ COMMITTED write loop, and [state.rs](./src/runner/state.rs) the checkpoint and receipt SQL that filters on the record. The [runner store tests](./tests/runner_store_tests.rs) check the binding, the pool, the end of a turn and the receipts against Postgres through `runner-receiver`.
 - [Store errors](./src/store_error.rs) — `log_and_convert`, which logs the safe chain of a store failure once and returns the opaque error of an agent-runner store adapter. The runner store, both model gateway stores, the gateway's usage sink and its request hooks use it.
 
-- [connection.rs](./src/connection.rs) — `PgStoreFactory` and the pool of up to eight connections with a five-second acquisition wait; it implements the transaction, read and autocommit modes of `Store`.
-- [transaction.rs](./src/transaction.rs) — one attempt: serializable for writes, READ COMMITTED read-only for reads; a `Decision::Rollback` is not an error, and a query error rolls back with its source kept.
+- [connection.rs](./src/connection.rs) — `PgStoreFactory`, `PgStores` and the pool of up to eight connections with a five-second acquisition wait; it implements the transaction, read and autocommit modes of `Store`.
+- [transaction.rs](./src/transaction.rs) — one attempt: serializable for platform writes, READ COMMITTED for the runner store's writes, READ COMMITTED read-only for reads; a `Decision::Rollback` is not an error, and a query error rolls back with its source kept.
 - [retry.rs](./src/retry.rs) — `Backoff`, eight attempts on serialization and uniqueness failures with base delays 5, 10, 20, 40, 80, 160 and 250 ms plus uniform jitter up to the delay.
 - [runtime.rs](./src/runtime.rs) — `Runtime`, the injected sleep and jitter the retry policy uses, and the native `SystemRuntime`.
 - [queries.rs](./src/queries.rs) — `PgQueries`, the borrowed transaction connection that implements `Queries` and never outlives its transaction.

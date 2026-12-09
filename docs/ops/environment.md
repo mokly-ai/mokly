@@ -336,8 +336,11 @@ through at most one connection regardless of worker count; object I/O remains
 parallel and outside transactions. The health reader keeps its separate
 single-connection pool. The live relay holds up to two more dedicated
 sessions on `MKC_DATABASE_URL`: one for `LISTEN` for the whole life of the API
-pod, and one for `NOTIFY` from the first tick with client events. These are
-all the database sessions of a serving API pod. The budget below counts both
+pod, and one for `NOTIFY` from the first tick with client events. The
+`LISTEN` session also listens on the runner command channel of the agent
+sessions, so the runner commands add no session. The runner store of the
+agent sessions uses the application pool and opens no session of its own.
+These are all the database sessions of a serving API pod. The budget below counts both
 relay sessions.
 
 Each stable Cloud SQL instance allows 178 connections. At six desired

@@ -4,14 +4,16 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use diesel::PgConnection;
-use diesel::r2d2::{Builder, ConnectionManager, ManageConnection, Pool};
+use diesel::r2d2::{Builder, ConnectionManager, Pool};
 use mkc_store_interface::error::{ErrorResultExt, Result};
 use mkc_store_interface::store::{Store, Transaction};
 
 use crate::queries::PgQueries;
 use crate::retry::{Attempt, Backoff, Retry};
+use crate::runner::RunnerStores;
+use crate::runner::store::PgRunnerStores;
 use crate::runtime::Runtime;
-use crate::transaction::DatabaseAttempt;
+use crate::transaction::{DatabaseAttempt, Mode};
 
 const DEFAULT_POOL_SIZE: u32 = 8;
 /// The pool keeps no idle session, so it starts no connection that no call
@@ -29,6 +31,9 @@ pub trait StoreFactory {
     /// Connect with a pool of up to eight sessions that opens each session
     /// when a call needs it, and a five-second acquisition timeout.
     fn connect(&self, database_url: &str) -> Result<Arc<dyn Store>>;
+    /// Connect one pool, as `connect` does, and return the platform store and
+    /// the runner stores, which share its sessions.
+    fn connect_stores(&self, database_url: &str) -> Result<PgStores>;
 }
 
 /// Creates the Postgres adapter without exposing its runtime concrete type.
@@ -37,7 +42,16 @@ pub struct PgStoreFactory {
     pub runtime: Arc<dyn Runtime>,
 }
 
-type PgPool = Pool<ConnectionManager<PgConnection>>;
+/// The stores of one pool.
+pub struct PgStores {
+    /// The platform store.
+    pub store: Arc<dyn Store>,
+    /// The runner stores, one for each sandbox record.
+    pub runners: Arc<dyn RunnerStores>,
+}
+
+/// The pool of every store of a process.
+pub(crate) type PgPool = Pool<ConnectionManager<PgConnection>>;
 
 struct PgStore {
     pool: PgPool,
@@ -51,10 +65,24 @@ impl StoreFactory for PgStoreFactory {
             runtime: self.runtime.clone(),
         }))
     }
+
+    fn connect_stores(&self, database_url: &str) -> Result<PgStores> {
+        let pool = open_pool(pool_builder(), database_url)?;
+        Ok(PgStores {
+            store: Arc::new(PgStore {
+                pool: pool.clone(),
+                runtime: self.runtime.clone(),
+            }),
+            runners: Arc::new(PgRunnerStores {
+                pool,
+                runtime: self.runtime.clone(),
+            }),
+        })
+    }
 }
 
 /// Pool settings of every store.
-pub(crate) fn pool_builder<M: ManageConnection>() -> Builder<M> {
+fn pool_builder() -> Builder<ConnectionManager<PgConnection>> {
     Pool::builder()
         .max_size(DEFAULT_POOL_SIZE)
         .min_idle(Some(IDLE_POOL_SIZE))
@@ -84,7 +112,7 @@ impl Store for PgStore {
         retry.execute(&mut DatabaseAttempt {
             connection: &mut connection,
             work: &mut |connection| work.run(&mut PgQueries { connection }),
-            read_only: false,
+            mode: Mode::Serializable,
         })
     }
 
@@ -93,7 +121,7 @@ impl Store for PgStore {
         let attempt: &mut dyn Attempt = &mut DatabaseAttempt {
             connection: &mut connection,
             work: &mut |connection| work.run(&mut PgQueries { connection }),
-            read_only: true,
+            mode: Mode::ReadCommittedReadOnly,
         };
         attempt.run()
     }

@@ -9,7 +9,8 @@ use runner_receiver::{Error, Received, StoreError};
 use tokio::runtime::Builder;
 use tracing::Level;
 
-use super::support::{Fixture, attach, confirm, send};
+use super::support::Fixture;
+use super::transport::{attach, confirm, send};
 
 #[test]
 fn failed_receipt_rolls_back_checkpoint_and_preserves_the_error_for_diagnostics() {

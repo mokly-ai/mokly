@@ -212,7 +212,10 @@ comes first, then any open one, then any other, each by the highest number.
 `first_agent_session` returns the `FirstSession` of a branch: the title and
 the first message of its oldest session. The read also gives the
 `BranchSandboxFact` of the branch: the state and setup step of its sandbox
-record that has not ended, or `Lost` when it has none.
+record that has not ended, or `Lost` when it has none. Its `sandbox_link` is
+the `BranchSandboxLink` of that record's current link, the one that no
+exchange replaced: the link ID and whether it is online, or none when the
+branch has no such record or the record has no link.
 
 The sandbox traits own the branch sandbox records, one for each sandbox of an
 agent branch, whose ID is also the connect `sandbox_id`. A branch has at most
@@ -227,13 +230,23 @@ session, the pause and the resume with their intervals and jobs, the reader
 report, and the `SandboxBinding` that the connect exchange compares with its
 code. `AgentSandboxJobs` holds the worker's queries: the job claim with a
 lease, the job writes that hold only while the job ID is still the record's,
-the end of a record with its cause and its `destroy` job, one `sandbox` event
+the end of a record with its cause and its `destroy` job, which also deletes
+its waiting runner commands, one `sandbox` event
 for each session of a branch, the reads of the idle, lost and renewal passes
 and of the reconciler, and the renewal write, which starts a new interval
 after the provider timeout ended. `AgentSandboxIntervals` holds the meter's
 due intervals, its interval lock and the move of a charge mark. Each interval
 ends no later than its timeout end, `PROVIDER_TIMEOUT_SECONDS` after the later
 of its start and the record's newest renewal.
+
+`AgentRunnerCommands` holds the runner command queue of each sandbox record.
+`queue_agent_runner_command` stores a `NewRunnerCommand`, sealed, in the
+caller's transaction, and its commit notifies the replicas with the record ID.
+A second command with the command ID of a waiting command of the record
+returns `false` and changes nothing. `waiting_agent_runner_commands` reads the
+`QueuedRunnerCommand` rows of a record in queue order. The queue holds only
+sealed bytes and never the text of a command. A command waits until the first
+end of its turn is stored or its record ends.
 
 The billing traits persist one customer, one current Checkout session and one
 subscription per organization. They retain confirmed seat and metered item
@@ -250,7 +263,7 @@ The store caps them at 1,000 rows and five seconds and applies the timeout
 only inside the current transaction. A statement that reaches the timeout
 returns `Error::Internal`. `ConnectRetention` holds the code, link and replica
 deletes of the connect step of `mkc-api prune`;
-[connected machines](../../docs/protocol/cloud/connected-machines.md#retention)
+[connected machines](../../docs/protocol/cloud/connected-machines-limits.md#retention)
 says which rows a cutoff makes eligible. Publication
 candidates are unfinished attempts past their deadline and failed attempts
 past the age cutoff; ready and expired
@@ -339,12 +352,13 @@ service.
 
 ### Key Code
 
-- [agent_sessions.rs](./src/agent_sessions.rs) defines agent branch and session records, the session sort key, the queries for starts and event writes, the branch name check, the hidden tab writes and read, the branch read with its GitHub and sandbox facts (`AgentBranchRead`, `BranchPullRequest` and `FirstSession`), the `sandbox` event kind, and the title job's claim of the oldest session with no title, its read of the first message, and the write that fills an empty title.
+- [agent_sessions.rs](./src/agent_sessions.rs) defines agent branch and session records, the session sort key, the queries for starts and event writes, the branch name check, the hidden tab writes and read, the branch read with its GitHub and sandbox facts (`AgentBranchRead`, `BranchPullRequest`, `BranchSandboxLink` and `FirstSession`), the `sandbox` event kind, and the title job's claim of the oldest session with no title, its read of the first message, and the write that fills an empty title.
 - [agent_logins.rs](./src/agent_logins.rs) — `AgentLogins`, the login metadata reads, the sealed replacements and the refusal mark, with `StoredAgentLogin`, the sealed login that `agent_login_by_id` returns.
 - [agent_turns.rs](./src/agent_turns.rs) — `AgentTurns`, `NewAgentTurn` and `AgentTurnPayer`, the turn records that the model gateway writes, checks and revokes, and the payer of a turn that its usage sink charges.
 - [agent_sandboxes.rs](./src/agent_sandboxes.rs) — `AgentSandboxes`, the record queries of the API's transactions, with `BranchSandbox`, its state, setup, job and end values, `SandboxEndCause`, `NewBranchSandbox`, `SandboxResume`, `UnpausedSandbox`, `SandboxBinding` and `BranchSandboxFact`.
 - [agent_sandbox_jobs.rs](./src/agent_sandbox_jobs.rs) — `AgentSandboxJobs`, the worker's job claims, job writes, record end, `sandbox` events and pass reads, with `SandboxCandidate` and `SandboxRenewal`.
 - [agent_sandbox_intervals.rs](./src/agent_sandbox_intervals.rs) — `AgentSandboxIntervals` and `SandboxInterval`, the meter's due intervals, interval lock and charge mark.
+- [agent_runner_commands.rs](./src/agent_runner_commands.rs) — `AgentRunnerCommands`, the queue write and the queue-order read of the sealed runner commands of a sandbox record, with `NewRunnerCommand` and `QueuedRunnerCommand`.
 - [scoped_tokens.rs](./src/scoped_tokens.rs) — `ScopedTokens`, the sealed scoped GitHub tokens of the turns: the running turn of a token digest, the keep write, and the retire, claim, `delete_scoped_token` and delay of the revoke loop, with `RunningTurn`, `KeptScopedToken`, `ScopedTokenWrite`, `ScopedTokenKeep` and `ClaimedScopedToken`.
 - [github_token.rs](./src/github_token.rs) — `GitHubTokens`, the members' sealed GitHub grants, their refusal marks and their rotation leases, with `StoredGitHubToken`, `GitHubTokenWrite` and `GitHubTokenRotation`.
 - [start_branch.rs](./src/start_branch.rs) — `StartBranches` and `StartBranch`, the Start from list of a project's linked repository and its ordering key.

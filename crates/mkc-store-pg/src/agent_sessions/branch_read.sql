@@ -5,7 +5,8 @@ SELECT b.id, b.project_id, b.name, b.start_branch, b.creator_id, b.creator_name,
     ) AS on_github,
     pr.number AS pull_number, pr.open AS pull_open, pr.merged AS pull_merged,
     r.full_name AS repository,
-    s.state AS sandbox_state, s.setup AS sandbox_setup
+    s.state AS sandbox_state, s.setup AS sandbox_setup,
+    k.id AS link_id, k.online AS link_online
 FROM agent_branches b
 LEFT JOIN github_project_repositories l ON l.project_id = b.project_id
 LEFT JOIN github_repositories r ON r.id = l.repository_id
@@ -17,4 +18,5 @@ LEFT JOIN LATERAL (
     LIMIT 1
 ) pr ON true
 LEFT JOIN agent_branch_sandboxes s ON s.agent_branch_id = b.id AND s.state <> 'ended'
+LEFT JOIN connect_links k ON k.sandbox_id = s.id AND k.replaced_at IS NULL
 WHERE b.project_id = $1 AND b.id = $2

@@ -1488,6 +1488,17 @@ export interface components {
             state: "starting" | "running" | "paused" | "lost";
             /** @description The setup step while the sandbox starts and its setup is not done, else null. */
             step: ("cloning" | "starting-screens" | "installing") | null;
+            link: components["schemas"]["AgentBranchSandboxLink"] | null;
+        };
+        /** @description The link that a branch sandbox holds to the API. */
+        AgentBranchSandboxLink: {
+            /**
+             * Format: uuid
+             * @description The link ID, the `id` of the link's `connect-link` notices.
+             */
+            id: string;
+            /** @description Whether the link is online. */
+            online: boolean;
         };
         /** @description The agent, credential kind and readiness of a connected login. */
         AgentLogin: {

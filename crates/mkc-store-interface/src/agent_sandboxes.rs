@@ -6,10 +6,10 @@
 //!
 //! # Lock order
 //!
-//! The sandbox transactions lock rows of four kinds: the workspace row, sandbox records, interval
-//! rows and session rows. A transaction that locks existing rows of more than one kind takes them
-//! in that order. It never comes back for a lock of an earlier kind, so two transactions cannot
-//! wait for each other. A write that changes one record in one statement, such as a reader report
+//! The sandbox transactions lock rows of five kinds: the workspace row, sandbox records, interval
+//! rows, waiting runner commands and session rows. A transaction that locks existing rows of more
+//! than one kind takes them in that order. It never comes back for a lock of an earlier kind, so
+//! two transactions cannot wait for each other. A write that changes one record in one statement, such as a reader report
 //! or a job's claim, setup step or finish, takes no workspace lock.
 
 use chrono::{DateTime, Utc};

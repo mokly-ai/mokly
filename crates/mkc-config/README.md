@@ -209,7 +209,7 @@ check compares the documented and the rendered settings in both directions.
 - [Desktop application](../../docs/protocol/cloud/desktop-app.md#api-and-catalogue-admission) — the desktop origin that `MKC_DESKTOP_CLIENT` admits.
 - [GitHub App](../../docs/protocol/cloud/github-app.md)
 - [Billing](../../docs/protocol/cloud/billing.md)
-- [Connected machines](../../docs/protocol/cloud/connected-machines.md#limits) — the link cap of each API process.
+- [Connected machines](../../docs/protocol/cloud/connected-machines-limits.md#limits) — the link cap of each API process.
 - [Catalogue hosting](../../docs/protocol/cloud/catalogue-hosting.md)
 - [REST trusted proxies](../../docs/protocol/cloud/rest-proxies.md)
 - [Publication storage](../../docs/protocol/cloud/persistence-publication-storage.md#object-prefixes) — object prefixes.

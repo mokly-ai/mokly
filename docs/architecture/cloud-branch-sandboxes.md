@@ -1,6 +1,6 @@
 # Architecture: Branch Sandboxes
 
-Status: [Milestone 10](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-10-sessions-on-the-link) carries the agent sessions of the branch sandboxes on the link, and [Milestone 12](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-12-session-screens) adds the session host that sends their screen requests.
+Status: [Milestone 12](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-12-session-screens) adds the session host that sends their screen requests.
 
 This page is part of the [architecture doc](./cloud.md). It describes the
 branch sandbox, the worker that runs its lifecycle, and the flow of data across
@@ -68,6 +68,11 @@ it. Data crosses the boundary in this order:
 5. Another replica sends a screen request to the holding replica through an
    internal route that only pods reach. It finds that replica in the link
    record, and its address in the heartbeat record of that replica.
+6. A runner command of any replica waits in Postgres until the end of its
+   turn or of the sandbox record. A notice on the listening session of the
+   live relay wakes the holding replica, which sends each waiting command on
+   the runner channel. The holding replica stores each event of the runner in
+   Postgres before it confirms the event.
 
 The sandbox needs no open port. The API forwards no reader's cookies or
 credential headers to the sandbox, and the sandbox sends screen requests only

@@ -7,7 +7,9 @@
 //! lookup, and the primary key of `github_branches` serves the tip. The same
 //! statement joins the branch's current sandbox record through the partial
 //! unique index `agent_branch_sandboxes_current`; without one, the sandbox is
-//! lost.
+//! lost. It also joins that record's current link, the one that no exchange
+//! replaced, through the partial unique index
+//! `connect_links_current_sandbox_idx`.
 
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
@@ -16,7 +18,7 @@ use mkc_db::schema::agent_sessions::agent_branches;
 use mkc_domain::ids::ProjectId;
 use mkc_store_interface::agent_sandboxes::{BranchSandboxFact, BranchSandboxState};
 use mkc_store_interface::agent_sessions::{
-    AgentBranch, AgentBranchRead, BranchPullRequest, FirstSession, SessionActor,
+    AgentBranch, AgentBranchRead, BranchPullRequest, BranchSandboxLink, FirstSession, SessionActor,
 };
 use mkc_store_interface::error::{Error, ErrorResultExt, Result};
 use uuid::Uuid;
@@ -73,6 +75,10 @@ struct ReadRow {
     sandbox_state: Option<String>,
     #[diesel(sql_type = Nullable<Text>)]
     sandbox_setup: Option<String>,
+    #[diesel(sql_type = Nullable<sql_types::Uuid>)]
+    link_id: Option<Uuid>,
+    #[diesel(sql_type = Nullable<Bool>)]
+    link_online: Option<bool>,
 }
 
 impl ReadRow {
@@ -104,11 +110,17 @@ impl ReadRow {
             },
             _ => return Err(Error::internal(InvalidRecord)),
         };
+        let sandbox_link = match (self.link_id, self.link_online) {
+            (None, None) => None,
+            (Some(id), Some(online)) => Some(BranchSandboxLink { id, online }),
+            _ => return Err(Error::internal(InvalidRecord)),
+        };
         Ok(AgentBranchRead {
             branch: self.branch.into(),
             on_github: self.on_github,
             pull_request,
             sandbox,
+            sandbox_link,
         })
     }
 }

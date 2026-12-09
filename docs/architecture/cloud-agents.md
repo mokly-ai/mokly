@@ -17,7 +17,10 @@ Each session of the branch is a runner thread in that one sandbox.
 `mokly connect` is the outbound link of the Mokly CLI, which a separate plan
 defines. It carries the runner protocol and the branch's screen requests
 between the sandbox and the API. A command that any API replica takes reaches
-the runner of the branch's sandbox. The sandbox worker of each API replica
+the runner of the branch's sandbox: the command waits in Postgres, and a
+Postgres notice wakes the replica that holds the link, which sends it on the
+link. The API stores each event of a runner before it confirms it, so a
+replica that stops loses no event. The sandbox worker of each API replica
 starts, resumes, pauses and destroys the sandboxes, charges their time to the
 pools, and destroys each sandbox that no agent branch holds, as
 [Branch sandboxes](./cloud-branch-sandboxes.md#the-lifecycle-worker) says.

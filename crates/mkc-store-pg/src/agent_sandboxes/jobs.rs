@@ -1,5 +1,6 @@
 //! The worker's record queries: job claims and job writes, which hold only while the job is still
-//! the record's, the end of a record with its session events, and the passes.
+//! the record's, the end of a record with its session events and the delete of its waiting runner
+//! commands, and the passes.
 
 use chrono::{DateTime, Utc};
 use diesel::dsl::{Eq, Filter, Find, sql};
@@ -13,6 +14,7 @@ use mkc_store_interface::agent_sessions::{AgentSessions, SessionEventKind};
 use mkc_store_interface::error::{ErrorResultExt, Result};
 use uuid::Uuid;
 
+use crate::agent_runner_commands;
 use crate::queries::PgQueries;
 
 use super::columns::{cause_column, setup_column};
@@ -158,6 +160,7 @@ impl AgentSandboxJobs for PgQueries<'_> {
             return Ok(false);
         }
         intervals::close(self, id, at)?;
+        agent_runner_commands::delete_sandbox(self.connection, id)?;
         Ok(true)
     }
 

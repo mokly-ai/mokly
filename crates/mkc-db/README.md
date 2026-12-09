@@ -59,8 +59,10 @@ end of a title worker's claim on a session with no title. The partial index
 and `id`, for the claim of the oldest one. The session notice trigger compares
 no claim column, so a claim sends no notice. Message and stop events retain
 actor IDs and names from the time of each action. The runner tables hold a
-checkpoint for each bound runner and a receipt for each event in its stream.
-Project deletion removes the branches, sessions and runner records.
+checkpoint for each runner, which names the sandbox record of the runner, and
+a receipt for each event in its stream. Deleting a sandbox record deletes its
+checkpoints and their receipts. Project deletion removes the branches,
+sessions, sandbox records and runner records.
 
 The agent login table holds one encrypted credential of each agent for
 each user or organization. Subscriptions belong to users. Deleting a
@@ -83,6 +85,18 @@ keeps one open interval for each record, and a partial index serves the due
 intervals. Session events allow the kind `sandbox`, which has no actor and
 exactly one end cause. The rollback of this migration deletes the `sandbox`
 events before it restores the actor columns.
+
+The runner command table holds the sealed runner commands that wait for the
+runner of a sandbox record, in the order of an identity ID: the record, the
+command ID, which is unique for the record, the turn ID, the ID of the sealing
+key, the sealed bytes and the queue time. None of the three texts is empty. An
+index serves the commands of one turn of a record, and deleting a record
+deletes its commands. An insert trigger sends the record ID on the Postgres
+channel `mkc_runner_command`. Postgres delivers it after the commit, so a
+rolled-back insert sends nothing. The migration deletes every runner
+checkpoint before it binds the checkpoints to sandbox records and drops the
+sessions' `runner_id`, and its rollback deletes them again before it restores
+that column.
 
 The agent turn table holds one row for each turn of a session. A row holds
 the login ID and the digest of the turn token, the start and the expiry.
@@ -182,6 +196,9 @@ DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   --only-tables agent_branch_sandboxes agent_sandbox_intervals \
   | sed '1s@^// @//! @' > crates/mkc-db/src/schema/agent_sandboxes.rs
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
+  diesel print-schema --config-file /dev/null --with-docs --only-tables agent_runner_commands \
+  | sed '1s@^// @//! @' > crates/mkc-db/src/schema/agent_runner_commands.rs
+DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   diesel print-schema --config-file /dev/null --with-docs \
   --only-tables connect_codes connect_links connect_replicas \
   | sed '1s@^// @//! @' > crates/mkc-db/src/schema/connect.rs
@@ -230,7 +247,8 @@ the existing rows are preserved.
 - The [turn GitHub token migration](./migrations/202612082200_agent_turn_github_tokens/) adds `agent_turns.github_grant_id` with its partial index, the unique index on the turn token digest, and the `agent_turn_github_tokens` table, whose turn ID has no foreign key, with its indexes; its rollback drops them. The table's schema is in the [turn GitHub token schema](./src/schema/agent_turn_github_tokens.rs) group, generated with the separate `diesel print-schema` command above.
 - [Hidden tab migration](./migrations/202612081342_agent_hidden_tabs/) and [schema](./src/schema/agent_hidden_tabs.rs) define the tabs that each reader hid, keyed by reader and session, with the session index for deletion.
 - [Branch sandbox migration](./migrations/202612091200_agent_branch_sandboxes/) and [schema](./src/schema/agent_sandboxes.rs) define the sandbox records of agent branches with their checks and indexes, their unpaused intervals, the record notice trigger, and the `sandbox` session event kind with its `sandbox_cause` column; the schema of the event columns is in the [agent session schema](./src/schema/agent_sessions.rs) group. The independent sandbox group is generated with its separate `diesel print-schema` command above.
-- [Runner receipt migration](./migrations/202612041411_agent_runner_receipts/) and [schema](./src/schema/agent_runner.rs) define the runner checkpoints and receipts linked to sessions.
+- [Runner receipt migration](./migrations/202612041411_agent_runner_receipts/) and [schema](./src/schema/agent_runner.rs) define the runner checkpoints and receipts.
+- The [runner command migration](./migrations/202612091300_agent_runner_commands/) binds each runner checkpoint to its sandbox record in place of the session's `runner_id`, and adds the `agent_runner_commands` queue with its turn index and its `mkc_runner_command` insert trigger; its rollback reverses each step. The queue's schema is in the [runner command schema](./src/schema/agent_runner_commands.rs) group, generated with the separate `diesel print-schema` command above.
 - [migrations/202611061200_desktop_grants](./migrations/202611061200_desktop_grants/) — desktop sign-in digests, verifier challenges, destinations, inherited session deadlines and retained consumption times, with expiry and user indexes and a reversing table drop.
 - Creates and drops the shared `mkc_live_notice` function. [Live notice migration](./migrations/202612031200_live_notice/)
 - Adds the build and build-log notice triggers and their rollback. [Build notices migration](./migrations/202612031201_build_live_notices/)

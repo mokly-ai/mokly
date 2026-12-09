@@ -4603,6 +4603,81 @@ rule 185. Cal can reverse each one.
     notice is owed, because Mokly runs the image and does not distribute it.
   - **Consumers inherit:** none.
 
+**Calls from the sessions on the link (Milestone 10)**
+
+My calls of 2026-12-09, under rule 185, because no part of the runner channel
+of a branch sandbox, the runner records, the command route or the branch read
+is on `origin/main`. Cal can reverse each one.
+
+- The API runs `runner-receiver` on each runner channel of a link that its
+  replica holds. It accepts the runner with no capability, no extension and no
+  backend tool, and it denies each `secret.request` with no message. Reason:
+  decision 190 A keeps attachments out, and the shared runner design keeps
+  secret runs, backend tools, skills and the other reports off.
+- Each runner state row names its sandbox record. The runner store of a
+  runner channel reads and writes only the rows of the link's sandbox, so a
+  runner ID that a row of another sandbox holds fails the store calls, and
+  its channel closes. The session's own `runner_id` goes, because a session is
+  a thread of its sandbox's runner (decision 180). Reason: the machine picks
+  its checkout ID, which `mokly connect` gives the runner as its ID. Not
+  chosen: a refusal of a hello whose runner ID differs from the link's
+  checkout ID, because the binding already keeps each sandbox's records apart.
+- The runner store runs on the shared pool of the API, in READ COMMITTED
+  transactions that lock the runner's state row, with no Postgres session
+  lock. Reason: its own pool of 8 sessions for each API pod breaks the
+  connection budget of `docs/ops/environment.md`. The row lock orders the
+  writers of one runner, because READ COMMITTED reads the newest row after
+  the lock wait, where a serializable snapshot fails.
+- The commands of a turn wait in the new table `agent_runner_commands`, from
+  the transaction of their caller until the API stores the end of their turn.
+  Each row holds one `turn`, `message`, `interrupt`, `stop` or `notice`
+  command, sealed with the first key of `MKC_SECRET_KEYS` and bound to its
+  sandbox and command ID. Its insert notifies the Postgres channel
+  `mkc_runner_command` with the sandbox ID. The replica that holds the link
+  sends each waiting command once on a runner channel, in queue order, and
+  again on each new runner channel. A repeated command ID is idempotent, so
+  the insert of a command that waits already changes nothing. Reason: a
+  notice holds less than 8,000 bytes and a turn command can hold more, a
+  command must wait while the link is down, as `connected-machines.md` says
+  of the turn cap, and the runner protocol makes a resent command with the
+  same `commandId` change nothing. Sealed, because a turn command carries the
+  turn token, and the API keeps only the digest of a turn token elsewhere.
+  Not chosen: the command in the notice, because of the size and a link that
+  is down; an HTTP request to the internal port of the holder, because
+  `connected-machines.md` names a Postgres notice.
+- The transaction that stores the first end of a turn deletes the waiting
+  commands of that turn, and the end of a sandbox record deletes the waiting
+  commands of the sandbox. A `turn` or `stop` that the receiver refuses,
+  because the API stored the end of its turn, also leaves the queue. Reason:
+  no command of an ended turn can act, so a new runner channel sends again
+  only the commands of turns that have not ended. A `message`, `interrupt`
+  or `notice` queued after the end of its turn stays until its sandbox
+  ends, because the receiver does not refuse it, so Milestone 11 queues those
+  only for a turn that runs.
+- The relay of the live channel also listens on `mkc_runner_command`, on its
+  one listening session, and gives each notice to the command dispatcher of
+  its replica. When the relay subscribes again or its receiver lags, and when
+  it first subscribes, the dispatcher wakes each runner channel of the
+  replica, which reads its waiting commands again. Reason: a third listening
+  session for each API pod breaks the connection budget, and a missed notice
+  then delays a command only until the next subscription.
+- Only a replica with the key ring of `MKC_SECRET_KEYS` opens runner channels,
+  because it cannot open a waiting command without it. Without the key ring
+  no turn runs, as `agent-sessions.md` says of `agentLogins: false`.
+- The branch read's `sandbox` gains `link`: the ID of the current link of the
+  branch's current sandbox record and whether the link is online, or null
+  when the record has no link. After a `connect-link` notice, the panel reads
+  again the branch whose `sandbox.link.id` is the notice's `id`, and each
+  branch whose `sandbox.link` is null. Reason: `connected-machines.md` leaves
+  the read after a `connect-link` notice to the agents panel, and the link ID
+  lets the panel find the branch of a notice. Not chosen: an `agent-branch`
+  notice from each write of a link, because that page asks the panel to name
+  the read that follows a `connect-link` notice.
+- The test of a replica restart runs two replicas of the link listener on one
+  database, with a runner on the machine's side that keeps the outbox rules of
+  the runner protocol. Reason: the requirement is the API's side of the
+  outbox, and the real runner with Claude would test outside code.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their
@@ -5001,11 +5076,29 @@ Depends on: 4, 9
 
 - [ ] Bind each branch sandbox to its link, and route the commands of its
       sessions to the replica that holds the link through a Postgres notice.
+      Branch: `calummoore/agents-panel-m10-sessions-on-the-link-ld14`.
+  - [ ] Bind each runner state row to its sandbox record, drop the session's
+        `runner_id`, and run the runner store on the shared pool in READ
+        COMMITTED transactions, as the calls from the sessions on the link
+        say.
+  - [ ] Run `runner-receiver` on each runner channel that a replica holds,
+        with no capability, extension or backend tool, and deny each
+        `secret.request`.
+  - [ ] Queue the commands of each turn in `agent_runner_commands`, sealed,
+        with the notice on `mkc_runner_command`. Send them from the replica
+        that holds the link, and delete them at the end of their turn or
+        sandbox.
 - [ ] Read the `connect-link` notices for the agents panel itself, so that
       the panel shows when the link of a branch sandbox drops or comes back.
-      The `mokly-connect` work gives no such read to the panel.
+      The `mokly-connect` work gives no such read to the panel. The branch
+      read's `sandbox.link`, and the read after a `connect-link` notice in
+      `agent-sessions.md`. Branch:
+      `calummoore/agents-panel-m10-sessions-on-the-link-ld14`.
 - [ ] Test a replica restart during a turn: no event is lost, and the turn
-      ends once.
+      ends once. Branch: `calummoore/agents-panel-m10-sessions-on-the-link-ld14`.
+
+The briefs, the reports, the check logs and the test evidence are in
+`.context/agents-panel/m10/`.
 
 The TODO on the sixth connected session of one member moved to "Later work"
 on 2026-12-04 (decision 180), because v1 connects no member's machine.
@@ -5015,6 +5108,12 @@ on 2026-12-04 (decision 180), because v1 connects no member's machine.
 Depends on: 8, 10, 19, 32
 
 - [ ] Send a turn, steer it with a later message, and stop it.
+- [ ] Queue each command through the runner command queue of Milestone 10,
+      in the transaction of its session event, and queue a `message`,
+      `interrupt` or `notice` only for a turn that runs, because the queue
+      keeps such a command of an ended turn until its sandbox ends. Turn the
+      runner's receipts into the session's events from the receipt history,
+      which the API keeps for each sandbox's runner.
 - [ ] Carry the model and the effort of the composer in each turn's choice,
       with the Claude models and efforts of the runner's pin.
 - [ ] Give each session's first turn the base instructions, which say
@@ -5163,6 +5262,11 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48
 - [ ] Propose, as one decision, how the live stage shows that serve's newest
       rebuild failed. The stage then still says Live and shows the last good
       screens. The options check of decision 2200 found this on 2026-12-09.
+- [ ] Read the agent branch again on each `connect-link` notice, as the
+      notices of `agent-sessions.md` say. Propose, as one decision, what the
+      pill and the stage show while the link of a running sandbox is offline,
+      from the branch read's `sandbox.link`. Milestone 10 added the read on
+      2026-12-09, and no drawing shows that state.
 
 ## Milestone 14: Publish to the branch
 

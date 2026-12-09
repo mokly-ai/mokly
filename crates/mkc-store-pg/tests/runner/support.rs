@@ -1,118 +1,93 @@
-//! Bound runner fixtures and in-process receiver connections.
+//! Runner stores bound to seeded sandbox records, and in-process receiver connections.
 
 use std::sync::Arc;
 
-use chrono::DateTime;
+use chrono::{DateTime, Utc};
 use diesel::connection::SimpleConnection;
 use diesel::prelude::*;
-use diesel::sql_types::{BigInt, Bytea, Text};
+use diesel::sql_types::{self, BigInt, Bytea, Text};
 use mkc_db::migration::{DieselMigrations, MigrationRunner};
-use mkc_db::schema::agent_sessions::agent_sessions;
+use mkc_domain::ids::ProjectId;
 use mkc_domain::values::{Plan, SessionAgent, Visibility};
+use mkc_store_interface::agent_runner_commands::{NewRunnerCommand, QueuedRunnerCommand};
+use mkc_store_interface::agent_sandboxes::NewBranchSandbox;
 use mkc_store_interface::agent_sessions::{AgentBranch, SessionActor, SessionStart};
+use mkc_store_interface::error::Result;
 use mkc_store_interface::organization::Organization;
 use mkc_store_interface::project::Project;
-use mkc_store_interface::store::Callback;
+use mkc_store_interface::store::{Callback, Queries, Store};
 use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
-use mkc_store_pg::runner::PgRunnerStore;
+use mkc_store_pg::runner::RunnerStores;
 use mkc_store_pg::runtime::SystemRuntime;
 use mkc_test_pg::scratch_schema::ScratchSchema;
-use runner_receiver::protocol::codec::Message;
-use runner_receiver::protocol::envelope::{EventEnvelope, EventHeader};
-use runner_receiver::protocol::events::{BuiltinEvent, Event};
-use runner_receiver::protocol::handshake::{Hello, PROTOCOL_VERSION, Release};
-use runner_receiver::protocol::ids::{ProcessStartId, RootId, RunnerId, StreamId};
-use runner_receiver::protocol::sensitive::SensitiveString;
-use runner_receiver::protocol::wire::{PositiveCount, Timestamp};
-use runner_receiver::transport::{Transport, stdio};
-use runner_receiver::{
-    Acceptance, Receiver, RunnerStore, StoredReceipt, WelcomeOptions, async_trait,
-};
-use tokio::io::{duplex, split};
+use runner_receiver::protocol::ids::{RunnerId, StreamId};
+use runner_receiver::{RunnerStore, StoredReceipt};
 use uuid::Uuid;
+
+/// The sandbox record of the fixture's runner.
+pub(super) const SANDBOX: Uuid = Uuid::from_u128(40);
+/// The sandbox record of another branch of the project.
+pub(super) const OTHER_SANDBOX: Uuid = Uuid::from_u128(41);
 
 pub(super) struct Fixture {
     pub(super) runner: RunnerId,
+    store: Arc<dyn Store>,
+    runners: Arc<dyn RunnerStores>,
     schema: ScratchSchema,
 }
 
 #[derive(QueryableByName)]
-struct ReceiptRow {
+struct TextRow {
     #[diesel(sql_type = Text)]
     data: String,
+}
+
+#[derive(QueryableByName)]
+struct CountRow {
+    #[diesel(sql_type = BigInt)]
+    count: i64,
+}
+
+#[derive(QueryableByName)]
+struct StateRow {
+    #[diesel(sql_type = sql_types::Uuid)]
+    sandbox_id: Uuid,
+    #[diesel(sql_type = Text)]
+    data: String,
+}
+
+pub(super) fn time(seconds: i64) -> DateTime<Utc> {
+    DateTime::from_timestamp(1_700_000_000 + seconds, 0).unwrap()
 }
 
 impl Fixture {
     pub(super) fn new() -> Option<Self> {
         let schema = ScratchSchema::create("agent_runner_store")?;
         DieselMigrations.migrate(schema.scoped_url()).unwrap();
-        let store = PgStoreFactory {
+        let stores = PgStoreFactory {
             runtime: Arc::new(SystemRuntime),
         }
-        .connect(schema.scoped_url())
+        .connect_stores(schema.scoped_url())
         .unwrap();
-        let now = DateTime::from_timestamp(1_700_000_000, 0).unwrap();
-        let workspace = Uuid::from_u128(1).into();
-        let project = Uuid::from_u128(2).into();
-        let session = Uuid::from_u128(3);
-        store
-            .transaction(&mut Callback(&mut |queries| {
-                queries.insert_organization(&Organization {
-                    id: workspace,
-                    name: "Workspace".into(),
-                    slug: "workspace-one".parse().unwrap(),
-                    version: 1,
-                    created_at: now,
-                    plan: Plan::Free,
-                })?;
-                queries.insert_project(&Project {
-                    id: project,
-                    organization_id: workspace,
-                    slug: "project-one".parse().unwrap(),
-                    repository: "mokly-ai/mokly".into(),
-                    config_path: "mokly.config.json".into(),
-                    name: "Project".into(),
-                    visibility: Visibility::Public,
-                    require_approval: false,
-                    automatic_builds: false,
-                    version: 1,
-                })?;
-                queries.insert_agent_branch(&AgentBranch {
-                    id: Uuid::from_u128(4),
-                    project_id: project,
-                    name: "starter/lisbon-7k2q".into(),
-                    start_branch: "main".into(),
-                    creator: SessionActor {
-                        id: Uuid::from_u128(5).into(),
-                        name: "Starter".into(),
-                    },
-                    created_at: now,
-                })?;
-                queries.insert_agent_session(&SessionStart {
-                    id: session,
-                    project_id: project,
-                    agent_branch_id: Uuid::from_u128(4),
-                    agent: SessionAgent::Claude,
-                    starter: SessionActor {
-                        id: Uuid::from_u128(5).into(),
-                        name: "Starter".into(),
-                    },
-                    created_at: now,
-                })?;
-                Ok(())
-            }))
+        stores
+            .store
+            .transaction(&mut Callback(&mut |queries| seed(queries)))
             .unwrap();
-        let runner = RunnerId::new("test-runner").unwrap();
-        let mut db = PgConnection::establish(schema.scoped_url()).unwrap();
-        diesel::update(agent_sessions::table.find(session))
-            .set(agent_sessions::runner_id.eq(runner.as_str().as_bytes()))
-            .execute(&mut db)
-            .unwrap();
-        Some(Self { runner, schema })
+        Some(Self {
+            runner: RunnerId::new("test-runner").unwrap(),
+            store: stores.store,
+            runners: stores.runners,
+            schema,
+        })
     }
 
+    /// A new runner store bound to the fixture runner's sandbox record.
     pub(super) fn connect(&self) -> Arc<dyn RunnerStore> {
-        Arc::new(PgRunnerStore::connect(self.schema.scoped_url(), Arc::new(SystemRuntime)).unwrap())
+        self.bind(SANDBOX)
+    }
+
+    pub(super) fn bind(&self, sandbox: Uuid) -> Arc<dyn RunnerStore> {
+        self.runners.bind(sandbox)
     }
 
     pub(super) fn connection(&self) -> PgConnection {
@@ -124,22 +99,61 @@ impl Fixture {
         diesel::sql_query("SELECT receipt::text AS data FROM agent_runner_receipts WHERE runner_id = $1 AND stream_id = $2 ORDER BY event_number")
             .bind::<Bytea, _>(self.runner.as_str().as_bytes())
             .bind::<Bytea, _>(stream.as_str().as_bytes())
-            .load::<ReceiptRow>(&mut db).unwrap()
+            .load::<TextRow>(&mut db).unwrap()
             .into_iter().map(|row| serde_json::from_str(&row.data).unwrap()).collect()
     }
 
     pub(super) fn checkpoint_count(&self) -> i64 {
-        #[derive(QueryableByName)]
-        struct CountRow {
-            #[diesel(sql_type = BigInt)]
-            count: i64,
-        }
-
         let mut db = self.connection();
         diesel::sql_query("SELECT count(*) FROM agent_runner_states")
             .get_result::<CountRow>(&mut db)
             .unwrap()
             .count
+    }
+
+    /// The stored row of the fixture's runner: its sandbox record and its checkpoint text.
+    pub(super) fn state_row(&self) -> Option<(Uuid, String)> {
+        let mut db = self.connection();
+        diesel::sql_query(
+            "SELECT sandbox_id, state::text AS data FROM agent_runner_states WHERE runner_id = $1",
+        )
+        .bind::<Bytea, _>(self.runner.as_str().as_bytes())
+        .get_result::<StateRow>(&mut db)
+        .optional()
+        .unwrap()
+        .map(|row| (row.sandbox_id, row.data))
+    }
+
+    /// Queue a command of `turn` for `sandbox` in a committed platform transaction.
+    pub(super) fn queue(&self, sandbox: Uuid, command: &str, turn: &str) {
+        self.store
+            .transaction(&mut Callback(&mut |queries| {
+                assert!(queries.queue_agent_runner_command(&NewRunnerCommand {
+                    sandbox_id: sandbox,
+                    command_id: command.into(),
+                    turn_id: turn.into(),
+                    secret_key_id: "key-1".into(),
+                    sealed: vec![1, 2, 3],
+                    created_at: time(1),
+                })?);
+                Ok(())
+            }))
+            .unwrap();
+    }
+
+    /// The command IDs that wait for `sandbox`, in queue order.
+    pub(super) fn waiting(&self, sandbox: Uuid) -> Vec<String> {
+        let mut commands = Vec::<QueuedRunnerCommand>::new();
+        self.store
+            .read(&mut Callback(&mut |queries| {
+                commands = queries.waiting_agent_runner_commands(sandbox)?;
+                Ok(())
+            }))
+            .unwrap();
+        commands
+            .into_iter()
+            .map(|command| command.command_id)
+            .collect()
     }
 
     pub(super) fn conflict_on_first_receipt_commit(&self) {
@@ -162,96 +176,66 @@ impl Fixture {
     }
 }
 
-struct ExpectedRunner(RunnerId);
-
-#[async_trait]
-impl Acceptance for ExpectedRunner {
-    async fn accept(
-        &self,
-        hello: &Hello,
-        bearer: Option<&SensitiveString>,
-    ) -> Option<WelcomeOptions> {
-        (hello.runner_id == self.0 && bearer.is_none()).then(WelcomeOptions::default)
+/// The workspace, its project, and two agent branches, each with a session and a sandbox record.
+fn seed(queries: &mut dyn Queries) -> Result<()> {
+    let workspace = Uuid::from_u128(1).into();
+    let project = ProjectId(Uuid::from_u128(2));
+    queries.insert_organization(&Organization {
+        id: workspace,
+        name: "Workspace".into(),
+        slug: "workspace-one".parse().unwrap(),
+        version: 1,
+        created_at: time(0),
+        plan: Plan::Free,
+    })?;
+    queries.insert_project(&Project {
+        id: project,
+        organization_id: workspace,
+        slug: "project-one".parse().unwrap(),
+        repository: "mokly-ai/mokly".into(),
+        config_path: "mokly.config.json".into(),
+        name: "Project".into(),
+        visibility: Visibility::Public,
+        require_approval: false,
+        automatic_builds: false,
+        version: 1,
+    })?;
+    let starter = SessionActor {
+        id: Uuid::from_u128(5).into(),
+        name: "Starter".into(),
+    };
+    for (sandbox, number, name) in [
+        (SANDBOX, 10, "starter/lisbon-7k2q"),
+        (OTHER_SANDBOX, 20, "starter/porto-9x8z"),
+    ] {
+        let (branch, session) = (Uuid::from_u128(number), Uuid::from_u128(number + 1));
+        queries.insert_agent_branch(&AgentBranch {
+            id: branch,
+            project_id: project,
+            name: name.into(),
+            start_branch: "main".into(),
+            creator: starter.clone(),
+            created_at: time(0),
+        })?;
+        queries.insert_agent_session(&SessionStart {
+            id: session,
+            project_id: project,
+            agent_branch_id: branch,
+            agent: SessionAgent::Claude,
+            starter: starter.clone(),
+            created_at: time(0),
+        })?;
+        assert!(queries.insert_agent_branch_sandbox(&NewBranchSandbox {
+            id: sandbox,
+            project_id: project,
+            agent_branch_id: branch,
+            restart: false,
+            trigger_session_id: session,
+            operation_id: Uuid::from_u128(number + 2),
+            job_id: Uuid::from_u128(number + 3),
+            interval_id: Uuid::from_u128(number + 4),
+            at: time(0),
+        })?);
     }
-}
-
-pub(super) async fn attach(
-    store: Arc<dyn RunnerStore>,
-    runner: &RunnerId,
-    stream: &StreamId,
-) -> (Receiver, Box<dyn Transport>) {
-    let (backend, client) = duplex(4096);
-    let (backend_input, backend_output) = split(backend);
-    let (client_input, client_output) = split(client);
-    let transport = stdio::attach(client_input, client_output);
-    transport
-        .send(&Message::Hello(Hello {
-            protocol_version: PROTOCOL_VERSION,
-            runner_id: runner.clone(),
-            stream_id: stream.clone(),
-            process_start_id: ProcessStartId::new("fixture-process").unwrap(),
-            release: Release {
-                version: "0.1.0".into(),
-                target: "test".into(),
-                features: Vec::new(),
-            },
-            agents: Vec::new(),
-            roots: vec![RootId::new("repo").unwrap()],
-            capabilities: Vec::new(),
-            extensions: Vec::new(),
-            command_budget: None,
-            notice_budget: None,
-            stop_cancel: None,
-        }))
-        .await
-        .unwrap();
-    let backend = Receiver::accept(
-        stdio::attach(backend_input, backend_output),
-        None,
-        store,
-        &ExpectedRunner(runner.clone()),
-    )
-    .await
-    .unwrap();
-    assert!(matches!(
-        receive(transport.as_ref()).await,
-        Message::Welcome(_)
-    ));
-    (backend, transport)
-}
-
-pub(super) async fn send(
-    transport: &dyn Transport,
-    stream: &StreamId,
-    number: u64,
-    event: BuiltinEvent,
-) {
-    transport
-        .send(&Message::Event(EventEnvelope {
-            header: EventHeader {
-                stream_id: stream.clone(),
-                event_number: PositiveCount::new(number).unwrap(),
-                occurred_at: Timestamp::from_millis(0).unwrap(),
-            },
-            event: Event::Builtin(event),
-        }))
-        .await
-        .unwrap();
-}
-
-pub(super) async fn receive(transport: &dyn Transport) -> Message {
-    transport
-        .receive()
-        .await
-        .unwrap()
-        .unwrap()
-        .decode()
-        .unwrap()
-}
-
-pub(super) async fn confirm(transport: &dyn Transport, number: u64) {
-    let message = receive(transport).await;
-    assert!(
-        matches!(message, Message::Confirm(confirm) if confirm.through_event_number.get() == number)
-    );
+    Ok(())
 }

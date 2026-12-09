@@ -4,7 +4,9 @@ use chrono::{DateTime, Utc};
 use mkc_domain::ids::{ProjectId, UserId};
 use mkc_domain::values::SessionAgent;
 use mkc_store_interface::agent_sandboxes::{BranchSandboxFact, BranchSandboxSetup};
-use mkc_store_interface::agent_sessions::{AgentBranchRead, AgentSession, SessionActor};
+use mkc_store_interface::agent_sessions::{
+    AgentBranchRead, AgentSession, BranchSandboxLink, SessionActor,
+};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -79,6 +81,7 @@ impl From<AgentBranchRead> for AgentBranchView {
             on_github,
             pull_request,
             sandbox,
+            sandbox_link,
         } = read;
         Self {
             id: branch.id,
@@ -96,7 +99,7 @@ impl From<AgentBranchRead> for AgentBranchView {
                     pull.merged,
                 )
             }),
-            sandbox: sandbox.into(),
+            sandbox: AgentBranchSandboxView::new(sandbox, sandbox_link),
         }
     }
 }
@@ -111,6 +114,21 @@ pub(crate) struct AgentBranchSandboxView {
     /// The setup step while the sandbox starts and its setup is not done, else null.
     #[schema(required, inline)]
     step: Option<SandboxStep>,
+    /// The current link of the sandbox and whether it is online, or null when the sandbox has
+    /// no link.
+    #[schema(required)]
+    link: Option<AgentBranchSandboxLinkView>,
+}
+
+/// The link that a branch sandbox holds to the API.
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+#[schema(as = AgentBranchSandboxLink)]
+pub(crate) struct AgentBranchSandboxLinkView {
+    /// The link ID, the `id` of the link's `connect-link` notices.
+    id: Uuid,
+    /// Whether the link is online.
+    online: bool,
 }
 
 /// The state of the branch's current sandbox, or `lost` when the branch has none.
@@ -131,8 +149,9 @@ enum SandboxStep {
     Installing,
 }
 
-impl From<BranchSandboxFact> for AgentBranchSandboxView {
-    fn from(fact: BranchSandboxFact) -> Self {
+impl AgentBranchSandboxView {
+    /// The view of the state of a branch's sandbox and of its current link.
+    fn new(fact: BranchSandboxFact, link: Option<BranchSandboxLink>) -> Self {
         let (state, step) = match fact {
             BranchSandboxFact::Starting(setup) => (
                 SandboxState::Starting,
@@ -147,7 +166,14 @@ impl From<BranchSandboxFact> for AgentBranchSandboxView {
             BranchSandboxFact::Paused => (SandboxState::Paused, None),
             BranchSandboxFact::Lost => (SandboxState::Lost, None),
         };
-        Self { state, step }
+        Self {
+            state,
+            step,
+            link: link.map(|link| AgentBranchSandboxLinkView {
+                id: link.id,
+                online: link.online,
+            }),
+        }
     }
 }
 

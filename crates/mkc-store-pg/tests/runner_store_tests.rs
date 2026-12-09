@@ -1,4 +1,5 @@
-//! Runner cursors, receipts, and command registrations survive overlapping connections.
+//! Runner cursors, receipts, and command registrations of one sandbox record survive overlapping
+//! connections.
 
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
@@ -18,12 +19,21 @@ use runner_receiver::{
 };
 use tokio::sync::Barrier;
 
+#[path = "runner/binding_tests.rs"]
+mod binding_tests;
+#[path = "runner/pool_tests.rs"]
+mod pool_tests;
 #[path = "runner/receipt_rollback_tests.rs"]
 mod receipt_rollback_tests;
 #[path = "runner/support.rs"]
 mod support;
+#[path = "runner/transport.rs"]
+mod transport;
+#[path = "runner/turn_end_tests.rs"]
+mod turn_end_tests;
 
-use self::support::{Fixture, attach, confirm, receive, send};
+use self::support::Fixture;
+use self::transport::{attach, confirm, receive, send};
 
 #[tokio::test]
 async fn runner_receipts_resume_after_duplicate_refusal_and_gap() {

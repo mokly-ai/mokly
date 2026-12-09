@@ -529,8 +529,10 @@ tab for the reader only, and every session view carries the reader's `hidden`
 flag.
 The branch read and the start's answer give `onGitHub`, `pullRequest` and
 `sandbox`. `sandbox` holds the `state` of the branch's sandbox record that has
-not ended, or `lost` when the branch has none, and its setup `step` while it
-starts and its setup is not done, else null. The events read gives each
+not ended, or `lost` when the branch has none, its setup `step` while it
+starts and its setup is not done, else null, and its `link`: the `id` of that
+record's current link and whether it is `online`, or null when the record has
+no link or the branch has no record that has not ended. The events read gives each
 `sandbox` event, with no actor and the `cause` of the sandbox's end.
 A branch start inserts the branch's sandbox record, which starts its sandbox,
 in the start's transaction. A session start or a message resumes the branch's
@@ -666,7 +668,7 @@ expired authentication records in bounded batches and logs the committed
 counts; one more transaction then removes up to 1,000 finished builds after
 `MKC_BUILD_RETENTION_SECONDS` (default thirty days). Last, a connect step
 deletes the records of
-[connected machines](../../docs/protocol/cloud/connected-machines.md#retention):
+[connected machines](../../docs/protocol/cloud/connected-machines-limits.md#retention):
 expired codes, replaced or ended links and the heartbeat rows of replicas that
 no link names. It uses the window of magic links,
 `MKC_AUTH_LINK_RETENTION_SECONDS` (default seven days), commits bounded

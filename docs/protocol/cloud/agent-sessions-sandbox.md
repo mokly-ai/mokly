@@ -1,6 +1,6 @@
 # Agent Sessions: Branch Sandboxes
 
-Status: The [sessions on the link milestone](../../../plans/agents-panel.md#milestone-10-sessions-on-the-link) adds the agent sessions on the sandbox's link, the [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) the base instructions and `git` and `gh` in a turn with the commit author, the [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) the live screens, the [Mokly MCP server milestone](../../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the build errors tool of the MCP server, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel's limit refusal and the app's reader reports, and the [follow-up item on provider failures in the clone](../../../plans/follow-ups/branch-clone-provider-failure-ends-start.md) the three attempts of a provider failure during the clone.
+Status: The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the base instructions and `git` and `gh` in a turn with the commit author, the [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) the live screens, the [Mokly MCP server milestone](../../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the build errors tool of the MCP server, the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the panel's limit refusal and the app's reader reports, and the [follow-up item on provider failures in the clone](../../../plans/follow-ups/branch-clone-provider-failure-ends-start.md) the three attempts of a provider failure during the clone.
 
 This is the sandbox sub-contract of [Agent sessions](./agent-sessions.md): the
 Mokly sandbox of each agent branch, and the runner and the link in it.
@@ -65,7 +65,12 @@ the cloud.
   [outbox](https://github.com/Firna-AI/agent-runner/blob/08d8587ac4fda340f6c029109c3c68b1a4d0d613/docs/protocol.md#the-outbox)
   only after it stores the event.
 - A command that any API replica takes reaches the runner of the branch's
-  sandbox.
+  sandbox. While the link is down, the command waits for the link, as
+  [Connected machines](./connected-machines.md#replicas) says.
+- The API accepts the runner with no capability, no extension and no backend
+  tool of the runner protocol.
+- The runner of one branch sandbox never reads or writes the runner records
+  of another sandbox.
 
 ## States
 
@@ -75,6 +80,10 @@ the cloud.
   and the sandbox's link is online, so that the first turn can wait for
   `running`. While a start clones, starts `connect` or installs, the branch
   read names the step: `cloning`, `starting-screens` or `installing`.
+- The branch read also gives `link`: the
+  [current link](./connected-machines.md#notices) of the branch's sandbox,
+  with its `id` and whether it is `online`, or null while the
+  sandbox has no link. So the panel shows when the link drops or comes back.
 
 ## Start
 
