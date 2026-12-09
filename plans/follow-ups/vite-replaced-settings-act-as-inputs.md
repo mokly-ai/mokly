@@ -14,7 +14,8 @@
   `crates/mokly-catalogue/src/config_postcss.rs:63-66`,
   `crates/mokly-graph/src/config_key.rs:10`,
   `crates/mokly-graph/src/config_key.rs:13`,
-  `crates/mokly-cli/src/changes_base_sources.rs:180`,
+  `configured_sidecar` at `crates/mokly-cli/src/changes_base_sources.rs:181`,
+  with its PostCSS term at `:184`,
   `crates/mokly-render/src/stylesheets.rs:78`,
   `crates/mokly-render/src/side.rs:100`,
   `crates/mokly-render/src/render_environment.rs:150`,
@@ -134,7 +135,8 @@
     - a watched and protected source
     - a part of the configuration key, at `config_key.rs:13`
     - a trigger of base dependency preparation, at
-      `crates/mokly-cli/src/changes_base_sources.rs:180`
+      `crates/mokly-cli/src/changes_base_sources.rs:184`, in
+      `configured_sidecar`
   - Each new replaced setting, and each new consumer of the configuration,
     must repeat the choice by hand.
 - **Screenshot:** Show the terminal output of a non-strict Vite build after
@@ -153,7 +155,10 @@
     promise. Effort: Small.
   - **B.** Keep the shape and path checks. Apply the missing-file error to
     the default compiler only. Under Vite, warn for a well-formed path to a
-    removed file. Update the two contracts together. Effort: Small.
+    removed file. Update the two contracts together: the Vite paragraph
+    below the error table of `docs/protocol/mokly-imported-styles-errors.md`,
+    at lines 32 to 36, and the section "Replaced Settings" of
+    `docs/protocol/mokly-vite-adapter.md`. Effort: Small.
   - **C.** Under Vite, resolve nothing from `postcss`. Keep only the checks
     that need no source access: the shape, the path text, and
     lexical confinement. Record no module, no authored source, and
@@ -293,6 +298,7 @@
     waits for the other.
   - [rust-full-field-pattern-rule.md](./rust-full-field-pattern-rule.md): the same class, and work that waits for the answer. F here destructures `moduleResolution` with no `..`, and that item asks whether such a full-field pattern is a new build error that needs the user's approval. Under its option A, F needs that approval. Under its options B, C and D, F needs no approval of its own. E does not wait.
   - [stylesheet-key-unread-settings.md](./stylesheet-key-unread-settings.md): the same code. Its option B builds a typed key in place of the settings string of `stylesheets::attempt`, at `crates/mokly-render/src/stylesheets.rs:64-72`, and E here removes the replaced fields from the same settings. Give the two changes one design. Neither item waits for the other.
+  - [scripts-mode-remaining-copies.md](./scripts-mode-remaining-copies.md): a weak link, the same code and cause. Both items change what `config_key::resolved` at `crates/mokly-graph/src/config_key.rs:9-18` reads, because that key comes from the whole authored configuration. There a one-run scripts flag changes it. Here a replaced Vite setting changes it. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md), [vite-items-stale-facts.md](./vite-items-stale-facts.md) and [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md): each holds fixes of this item. On 2026-12-09 the branch of pull request #798 corrected the moved code pointers here, so their pointer fixes for this item are done. The **Screenshot** fix in `vite-items-stale-facts.md` stays open. Neither side waits for the other.
 - **Recommendation:** E, with the two conditions of the wider fix, because it keeps every replaced setting out of the compiler inputs at one place and keeps the warning on the authored field. F, the typed form, best protects the codebase.
 - **Action:** fix after merge, apply E, because E reaches every consumer of

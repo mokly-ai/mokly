@@ -74,6 +74,9 @@
   - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
     the same class, moved line pointers in other items. Neither item waits
     for the other.
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
+    a weak link. Its **Previous examples** name this item as a case of moved
+    line pointers. Neither item waits for the other.
 - **Recommendation:** B. The item then follows the page by construction.
 - **Action:** fix after merge, apply B, because the text is in another
   follow-up item, outside the diff that found it.

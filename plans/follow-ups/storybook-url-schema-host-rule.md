@@ -131,6 +131,10 @@
   - [part-fields-read-from-schema.md](./part-fields-read-from-schema.md):
     the same class. The schema and the Rust core keep separate copies of the
     list of part fields. Neither item waits for the other.
+  - [config-keys-hash-written-values.md](./config-keys-hash-written-values.md):
+    a weak link, the same file. Its **Location** names `render_key_settings`
+    at `crates/mokly-catalogue/src/storybook_links.rs:57`, beside `validate`,
+    which this item changes. Neither item waits for the other.
 - **Recommendation:** D, which is option C with readable messages. C gives
   the editor a diagnostic for each value that the review reported, and it
   keeps the inputs that the CLI accepts. Without the message part, a value

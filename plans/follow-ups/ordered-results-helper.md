@@ -31,7 +31,7 @@
     consumes each index in order. On 2026-12-09 three consumers run an ordered
     stream: `Writes` of the assembly stream
     (`crates/mokly-static/src/assembly_views.rs:102`), `Writes` of the entry
-    detail stream (`crates/mokly-static/src/detail_files.rs:142`), and
+    detail stream (`crates/mokly-static/src/detail_files.rs:147`), and
     `ViewStream` of the comparison
     (`crates/mokly-compare/src/comparison_pipeline.rs:139`), whose task is
     `Slots` (`crates/mokly-compare/src/comparison_slots.rs:95`).
@@ -158,7 +158,7 @@
     links, the same file. They change other functions of
     `crates/mokly-static/src/assembly_views.rs`, whose `Reads` store B here
     moves. Neither side waits for the other.
-  - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md): the same code. Its option A stores the warning flag of each family beside the encode result in `State::Encoded` of `crates/mokly-static/src/detail_files.rs`, so that `Writes::file` also warns for a family above the ceiling. B here moves that result store to a shared helper, which must then keep the flag on both outcomes. The change that lands second keeps the warning of the first. Neither item waits for the other.
+  - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md): the same code. Its option A stores the warning flag of each family beside the encode result in `State::Encoded` of `crates/mokly-static/src/detail_files.rs`, so that `Writes::file` also warns for a family above the ceiling. Under A, B here moves that result store to a shared helper, which must then keep the flag on both outcomes. Its recommended option C instead returns the ceiling error before the warning in the shared encoder, so a build family above the ceiling has no warning, and the helper keeps no flag for it. The change that lands second keeps the warning rule of the first. Neither item waits for the other.
   - [size-warning-subject-and-message.md](./size-warning-subject-and-message.md): the same code. Its options change the `detail-size` warning of `Writes::file` at `crates/mokly-static/src/detail_files.rs:186-192` and the flag callback of `Encodings::run` at `:111-113`, and B here moves that consumer and that task onto the helper. The change that lands second keeps the warning of the first. Neither item waits for the other.
   - [conductive-cloud-build-time-check.md](./conductive-cloud-build-time-check.md):
     a weak link, the same code. Its line 31 measures the renders of

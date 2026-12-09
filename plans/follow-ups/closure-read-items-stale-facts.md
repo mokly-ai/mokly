@@ -294,6 +294,10 @@
     a rule for code pointers, which the **Wider fix** here says that no item
     proposes. `follow-up-text-errors-2026-12-03.md` corrects that sentence.
     Neither item waits for the other.
+  - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md):
+    the same class. Its option B asks an item that covers every place of a
+    code pattern to give the pattern and the command that lists the places.
+    The graph item here misses a reader that #664 added. Neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.

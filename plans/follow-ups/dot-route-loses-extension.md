@@ -9,7 +9,7 @@
   `crates/mokly-css/src/compiler_assets.rs:109`, where Mokly accepts a CSS
   asset by the extension of its source path.
   `crates/mokly-server/src/backend_assets.rs:85` and
-  `crates/mkc-publications/src/reservation/reserve.rs:205`, where Serve and
+  `crates/mkc-publications/src/reservation/reserve.rs:213`, where Serve and
   Mokly Cloud choose the content type from the route.
   `crates/mokly-graph/src/resource_edges.rs:11`,
   `crates/mokly-compare/src/resource_memo.rs:101`, and
@@ -56,7 +56,7 @@
     CSS `url(.svg)` passes.
   - Before the `dot-` form, the route rule refused names such as `.svg` and
     `.css`. Under A or C below, no route that worked before the `dot-` form
-    changes, and no fixture or snapshot holds a dot route.
+    changes. Tests hold dot routes, such as the `dot-storybook` routes of `tests/fixtures/storybook_renderer_styles.ts:23-24`, which C changes.
   - On 2026-11-28 the branch that found this item made each stylesheet link
     read the route that registration gave its source. So A or C below changes
     the route in one place.
@@ -142,7 +142,9 @@
     - Change `file_extension` in `crates/mokly-content-types/src/lib.rs:81`,
       and the extension rule of `docs/protocol/mokly-imported-styles-assets.md`.
     - Apply the same rule where Mokly accepts a configured or declared
-      stylesheet, such as `crates/mokly-render/src/declarations.rs:69`.
+      stylesheet, such as the check of a declared stylesheet at
+      `crates/mokly-render/src/declarations.rs:54-68`, with its `.css` test
+      at line 58.
     - `url(.svg)` then fails with the existing unsupported-extension
       diagnostic, as `url(png)` has failed since commit `ec6cea334`. The CSS
       and JavaScript asset rules then agree.
@@ -179,6 +181,18 @@
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     it records the stale lines of the test routes at line 122 here, which a
     later branch fixes. Neither item waits for the other.
+  - [mixed-case-public-html.md](./mixed-case-public-html.md): the same code
+    and the same class. It names the same suffix checks at
+    `crates/mokly-graph/src/resource_edges.rs:11`,
+    `crates/mokly-compare/src/resource_memo.rs:101` and
+    `crates/mokly-compare/src/comparison_resources.rs:186`, and the content
+    type at `crates/mkc-publications/src/reservation/reserve.rs:213`. In both
+    items a name rule decides how Mokly reads or types a file. Neither item
+    waits for the other.
+  - [generated-asset-media-types.md](./generated-asset-media-types.md): a
+    weak link, the same file. It changes the content type of a generated
+    asset in `crates/mokly-server/src/backend_assets.rs`, which the
+    **Location** here names. Neither item waits for the other.
 - **Recommendation:** C. It keeps every extension without a special case,
   costs the same as A, and changes only routes that the `dot-` form added.
   The rule to prefer graceful handling puts C and A above D and E, because

@@ -113,7 +113,7 @@
     `crates/mokly-model/tests/detail_files/round_trip_tests.rs:31` encodes revision 17 and
     reads it back. Cost: `EncodedDetail.bytes` then means a final file in
     `build` and a file without its revision in Serve. The 32 MiB check of
-    Serve, at `crates/mokly-model/src/detail_encoding.rs:104-106`, must add the digits of the revision to stay exact. C removes no
+    Serve, at `crates/mokly-model/src/detail_encoding.rs:106-108`, must add the digits of the revision to stay exact. C removes no
     search. Effort: Small.
   - **D.** Record the slots while writing. Give `canonical` a writer that
     emits the top-level object field by field, in the same UTF-16 key order.
@@ -214,6 +214,23 @@
     file of `docs/protocol/fixtures/entry-details.json`, a third check that
     catches an id drift beside the two that the cost of D here names.
     Neither item waits for the other.
+  - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md):
+    the same code. It cites the 32 MiB warning and the 64 MiB ceiling check
+    of `family` at `crates/mokly-model/src/detail_encoding.rs:106-111`, and
+    its recommended option C reorders them. Option C here must add the
+    digits of the revision to the same 32 MiB check. The change that lands
+    second adapts. Neither item waits for the other.
+  - [static-error-codes-default-by-catch-all.md](./static-error-codes-default-by-catch-all.md):
+    a weak link, the same file at other lines. It cites the
+    `EncodeError::TooLarge` return at
+    `crates/mokly-model/src/detail_encoding.rs:109-111`, and D here changes
+    the family encoder of that file. Neither item waits for the other.
+  - [rust-full-field-pattern-rule.md](./rust-full-field-pattern-rule.md): a
+    weak link, the same file at other lines. It cites the `Workspace`
+    pattern of the detail encoder, at
+    `crates/mokly-model/src/detail_encoding.rs:262-268` on 2026-12-09, and D
+    here changes the family encoder of that file. Neither item waits for the
+    other.
 - **Recommendation:** D. It removes both searches and the slot parse, and
   each later revisioned file gets its slots from the writer. C removes the
   splice at a small cost, and it can join D.

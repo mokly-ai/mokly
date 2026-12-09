@@ -25,7 +25,7 @@
     `crates/mokly-server/src/changes_detail.rs:101-110`: the callers for
     current files.
   - `docs/protocol/mokly-live-evidence.md:87-92` and
-    `docs/protocol/mokly-entry-details.md:106-110`: the rule.
+    `docs/protocol/mokly-entry-details.md:130-134`: the rule.
 - **Reason:** No native comparison gives a view usage that is not ready, so
   only a hand-built comparison result shows the case, and the code is on
   `origin/main`.
@@ -48,7 +48,7 @@
     workspace. Pending or unavailable consumer usage cannot prove a complete
     list. One unavailable view keeps every Used by list unavailable.
     Sources: `docs/protocol/mokly-live-evidence.md:87-92` and
-    `docs/protocol/mokly-entry-details.md:106-110`. `origin/main` states the
+    `docs/protocol/mokly-entry-details.md:130-134`. `origin/main` states the
     same rule for its per-entry details, in the section "Workspace evidence"
     of `docs/protocol/mokly-live-evidence.md`.
   - The affected evidence is the union of the base and head usage, under
@@ -152,7 +152,7 @@
     to omit the lists, not the build to stop.
   - Omission of only the list that lacks its proof: the rule ties both lists
     to the workspace. The encoder rejects a workspace with one list, at
-    `crates/mokly-model/src/detail_encoding.rs:173-178`.
+    `crates/mokly-model/src/detail_encoding.rs:175-180`.
   - A Changes status of `unavailable` when a comparison view has usage that
     is not ready: B is better on every point. It gives the same proof, and
     only the lists wait, while Changes stays usable.
@@ -188,7 +188,11 @@
     lands second adapts. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     it records the stale lines of the encoder at lines 16 to 17 and 97 to 98
-    here, which a later branch fixes. Neither item waits for the other.
+    here, which a later branch fixes. It also records three missing
+    **Related** links between this item and
+    `revision-slot-found-by-search.md`,
+    `serve-copies-unchanged-family-members.md` and
+    `size-warning-subject-and-message.md`. Neither item waits for the other.
 - **Recommendation:** B. It proves every input of the lists of both kinds of
   file, while A leaves each base view that is not ready out of `affected`
   with no sign.

@@ -352,6 +352,10 @@
     measurement rule. That item applies Cal's memory bars of 2026-12-03 to
     the heap growth factor of the sidecars, and the factor 1.75 fails both
     bars. Neither item waits for the other.
+  - `plans/follow-ups/config-keys-hash-written-values.md`: a weak link, the
+    same function. Its option D gives `stylesheets::attempt` a new key from
+    one configuration identity, and the stylesheet record key here holds the
+    settings of the attempt. Neither item waits for the other.
 - **Recommendation:** F. It removes the most compilations, the second
   compilation of every root and the base compilations of unchanged roots,
   inside the existing store bounds and with no new memory owner.

@@ -106,7 +106,7 @@
     pattern and its command.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): the same class. That item records stale facts and lists in follow-up items that a later branch fixes by hand, and B here keeps such lists checkable. Neither item waits for the other.
   - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md):
-    a weak link, the same page at another section. Its option B adds four
+    a weak link, the same page at another section. Its option B adds five
     points to "Checking new items" of `skills/plans/references/follow-up-items.md`,
     and B here adds a rule to "Keeping an item current" of the same page. One
     pull request to the skills repository can carry both. Neither item waits
@@ -121,6 +121,10 @@
     same file, `skills/plans/references/follow-up-items.md`. Its option B
     asks for a symbol beside each code pointer. One pull request to the
     skills repository can carry both rules. Neither item waits for the other.
+  - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md):
+    a later case of the class. Its **Problem** says that the graph item
+    misses a reader of its hand-off that #664 added. B here keeps such lists
+    complete. Neither item waits for the other.
 - **Recommendation:** B. One sentence keeps such lists checkable.
 - **Action:** decide after merge, because B changes a rule of the shared
   skills that the user merged, and no answer of the user covers it.

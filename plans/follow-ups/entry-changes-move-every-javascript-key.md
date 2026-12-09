@@ -14,7 +14,7 @@
 
 - **Terms:**
   - **Document key:** the input hash of one view, computed before any render
-    in `crates/mokly-graph/src/planning.rs:146-202`.
+    from the inputs at `crates/mokly-graph/src/planning.rs:153-208`.
   - **Routing key:** the part of a document key that covers the catalogue
     routes that a view's links can reach, from
     `crates/mokly-graph/src/routing_inputs.rs`.
@@ -61,7 +61,7 @@
     (`crates/mokly-render/src/runtime_base.rs:45-71`), so a fact that a head
     render records does not reach the base keys today. In the view pass, no
     head view renders before the base preparation ends
-    (`docs/protocol/mokly-build-pass.md:34`).
+    (`docs/protocol/mokly-build-pass.md:57`).
 - **Problem:** The view pass shares a composition only between views with
   equal document keys. On a pull request that adds, removes, or renames an
   entry, every opaque view gets a moved key, so the view pass composes it on
@@ -89,16 +89,16 @@
     in the comparison, as it does for an equal-key view today. The published
     head page still comes from a head render. Since 2026-12-04 the view pass
     already makes this hand-over for an equal-key view whose base read misses
-    the render cache, so B widens its condition. B changes the "Renders" rule
-    at `docs/protocol/mokly-build-pass.md:58-63` and `:70-75` and the key
+    the render cache, so B widens its condition. B changes the section "Renders"
+    at `docs/protocol/mokly-build-pass.md:85-110` and the key
     sharing rule at `docs/protocol/mokly-runtime.md:65`. It adds a count of these base reads to
     the `review.compare-views` records of a build at
-    `docs/protocol/mokly-review-timings.md:59-69`. Effort: Medium.
+    `docs/protocol/mokly-review-timings.md:76` and `:97-111`. Effort: Medium.
   - **C.** Key on observed link targets. Each render records the link targets
     that it resolves, from the logical link records of its composition, not
     only from the `MockLink asChild` markers. A key adds a target record only
     when it differs from the other side's record, as
-    `crates/mokly-graph/src/planning.rs:191-201` does for observed files. In
+    `crates/mokly-graph/src/planning.rs:198-208` does for observed files. In
     the view pass, both sides compute their keys before any view renders, so
     a build cannot hand the records of its head renders to its base keys. C
     then needs the records of an earlier render. It changes the key contract
@@ -115,7 +115,7 @@
 - **Wider fix:** C. It keeps one key that covers what the render read, in
   every command.
 - **Previous examples:** The observed-file part of the document key
-  (`crates/mokly-graph/src/planning.rs:191-201`) already keys a view on what
+  (`crates/mokly-graph/src/planning.rs:198-208`) already keys a view on what
   an earlier render of the same recipe read.
   `plans/follow-ups/stylesheet-key-unread-settings.md` records the same class:
   a key that holds inputs its producer does not read.
@@ -137,6 +137,8 @@
   - `plans/follow-ups/comparison-identity-copies-metadata.md`: the same mechanism. Its option D skips both identity hashes of a pair whose sides share one composition, so B here, which lets more pairs share one, widens the reach of that D. Neither item waits for the other.
   - `plans/follow-ups/component-variants-copy-family-controls.md`: a weak link, the same file at other lines. Its option D changes the routing key at `crates/mokly-graph/src/routing_inputs.rs:35-40`, beside lines 30-33 here. Neither item waits for the other.
   - [config-keys-hash-written-values.md](./config-keys-hash-written-values.md): a weak link, the same class and the same code. Its configuration key enters each document key at `crates/mokly-graph/src/planning.rs:154`, beside the routing key here at `:155`. Each written form of a configuration field moves every key there, as an entry change moves every JavaScript key here. Neither item waits for the other.
+  - [stylesheet-key-unread-settings.md](./stylesheet-key-unread-settings.md): the same class, a key that holds inputs that its producer does not read. The **Previous examples** here name it. Neither item waits for the other.
+  - [head-graph-preparation-cost.md](./head-graph-preparation-cost.md): a weak link, the same code. Its **Location** cites `crates/mokly-graph/src/routing_records.rs:50`, the start of the key function at `:50-79` that the **Background** here names. Neither item waits for the other.
 - **Recommendation:** B. It removes the second composition of these pull
   requests at Medium cost and keeps the document key and its contract
   unchanged. C best protects the class.

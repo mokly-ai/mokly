@@ -167,8 +167,10 @@
       the rule item, which lists option F of the Vite item as work that
       waits for its answer. The fix rounds added seven reverse links: the two
       that could change the work of a later branch, and five that the fresh
-      item check found. The reverse-link group of
-      `plans/follow-ups/follow-up-text-errors-2026-12-08.md` records the other 53.
+      item check found. The branch
+      `calummoore/smaller-json-final-review-fixes-3eob` added five more of
+      the other 53 on 2026-12-09. The reverse-link group of
+      `plans/follow-ups/follow-up-text-errors-2026-12-08.md` records the last 48.
     - The branch corrected the term "Document key" of the configuration item.
       `plans/follow-ups/upgrade-steps-name-no-removed-fields.md` still said
       that the term put `documentKey` in the index, until the fix round
@@ -231,7 +233,8 @@
   answers the wait that an added fact records. I conflicts with the part of
   B that gives both linked items a **Related** line. L moved here from
   `follow-up-text-errors-2026-12-02.md` on 2026-12-09, and it answers the
-  links with no reverse side too.
+  links with no reverse side too. I also conflicts with L: under I each link
+  lives in one item only, so the report of L would list every link.
   - **A.** Change nothing. Each review finds the gaps when it reads the item.
     Cost: the gaps come back in each change, as the review of pull request
     #798 found a wait with no change of outcome and 60 links with no reverse
@@ -255,7 +258,10 @@
     `documentation` skill: write the line from the **Problem** of each linked
     item, name each case that the item still owns, and check the line again
     in each change that edits the cases of the item. Cost: it covers the
-    status lines only, not the other fields of the item. Effort: Small.
+    status lines only, not the other fields of the item. Without the re-check
+    of B, it copies a wrong **Problem** into the line, as the case of
+    `docs/protocol/mokly-build-warnings.md` in the **Background** shows.
+    Effort: Small.
   - **D.** Do B and C in one pull request to the skills repository. Cost: two
     shared skills change. Effort: Small.
   - **E.** Add a rule to the section "Status lines" of the shared
@@ -332,8 +338,9 @@
     - A one-way link is an item X whose **Related** slot names item Y, when
       the **Related** slot of Y does not name X.
     - The report reads every item each time it runs, so it finds a one-way
-      link whatever step or reason leaves it. It would have listed the four
-      one-way links of 2026-12-09 that the **Background** gives.
+      link whatever step or reason leaves it. It would have listed the 60
+      one-way links of pull request #798 and the four later one-way links of
+      2026-12-09 that the **Background** gives.
     - Unlike K, it writes no line and adds no gate. The writer adds each
       reverse line by hand, with what the link means.
     - Cost: a report that lists defects is a new check, which needs the
@@ -345,8 +352,10 @@
   its drift check compares the items with the output of a script, as the
   check of other generated output does.
 - **Wider fix:** D. B gives every writer who adds a fact one rule to keep
-  the item current, so reviews need not find the same gaps again. C keeps
-  each status line that links the item true. For a link with no reverse
+  the item current, so reviews need not find the same gaps again. After the
+  re-check of B, C keeps each status line that links the item true. E needs
+  the item for each reader of the page, and F to L each cover only the
+  reverse links or the wait. For a link with no reverse
   side, I is the structural fix, because each link then lives in one item
   only. For a wait that an added fact records, J keeps the outcome fields
   true, because the wait no longer lives in them.
@@ -373,8 +382,9 @@
   status line of `docs/protocol/mokly-build-warnings.md` copied a **Problem**
   of `plans/follow-ups/input-failures-discard-warnings.md` that had dropped
   the condition of its strict fact, as the **Background** says. Also on
-  2026-12-09, four **Related** links went one way, two into each of two
-  items, as the **Background** says.
+  2026-12-09, pull request #798 added 60 **Related** links that went one
+  way, and four later links went one way, two into each of two items, as the
+  **Background** says.
 - **Related:**
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md):
     another rule for "Keeping an item current", for lists of code places. The
@@ -392,7 +402,7 @@
     to the skills repository can carry both.
   - [vite-items-stale-facts.md](./vite-items-stale-facts.md) and
     [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md):
-    a later case of the class. They record 30 missing **Related** links, 15 in each, and
+    a later case of the class. They record 26 missing **Related** links, 15 and 11, and
     stale fields in 16 items and more, which option B here prevents.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
     the same page, `skills/plans/references/follow-up-items.md`. One pull
@@ -427,15 +437,18 @@
     a weak link, the same page `skills/plans/references/follow-up-items.md`
     and the same script. Its option B adds five points to "Checking new
     items", where F and G here change the prompt and the fix step. Its
-    option D adds two warnings to `scripts/follow-ups.sh`, which I and J here
-    change, and its option C changes the template that J here changes. One
+    option D adds two warnings to `scripts/follow-ups.sh`, which I, J and L
+    here change, and its option C changes the template that J here changes. One
     pull request to the skills repository can carry both. Neither item waits
     for the other.
-  - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md) and [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md): a weak link, the same script. Option B of each prints the outcome of each **Action** beside the kind in `scripts/follow-ups.sh`, and J here prints each item that an item waits for beside the kind. One pull request to the skills repository can carry them. Neither item waits for the other.
+  - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md) and [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md): a weak link, the same script. Option B of each prints the outcome of each **Action** beside the kind in `scripts/follow-ups.sh`, and J here prints each item that an item waits for beside the kind. L here adds a report of one-way links to the same script. One pull request to the skills repository can carry them. Neither item waits for the other.
   - [closed-experiment-record-kind.md](./closed-experiment-record-kind.md): a weak link, the same template and script. Its option A adds a kind to `templates/follow-up.md` and `scripts/follow-ups.sh`, and J here adds a **Waits for** slot to both. One pull request to the skills repository can carry both. Neither item waits for the other.
   - [items-quote-moved-crate-versions.md](./items-quote-moved-crate-versions.md): the same page, "Keeping an item current". Its option D adds a rule for lock updates there, and B here adds a rule for added facts. One pull request to the skills repository can carry both. Neither item waits for the other.
-  - A weak link, the same script `scripts/follow-ups.sh`, which I and J here change: option C of [follow-up-recommendations-without-reason.md](./follow-up-recommendations-without-reason.md), option B of [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md) and option C of [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md). One pull request to the skills repository can carry them. Neither item waits for the other.
-- **Recommendation:** D. One change to the skills keeps the fields of an item and the status lines that link it true, and B covers each case of the reviews, also those of 2026-12-09. E needs the item for each reader of the page, and F to L each cover only the reverse links or the wait. I best protects the codebase against links with no reverse side, but it drops the two-sided rule that B uses.
+  - A weak link, the same script `scripts/follow-ups.sh`, which I, J and L here change: option C of [follow-up-recommendations-without-reason.md](./follow-up-recommendations-without-reason.md), option B of [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md) and option C of [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md). One pull request to the skills repository can carry them. Neither item waits for the other.
+  - [merge-trusts-stored-item-outcomes.md](./merge-trusts-stored-item-outcomes.md): a weak link, the same shared rules. Its option B changes the **Action** placeholder of `skills/plans/templates/follow-up.md`, the outcome rules of `skills/decisions-and-findings/references/outcomes.md` and the parent-item rule of "Work with more than one open question". J here changes the same template, the same outcome rules and the same parent-item rule, so that a waiting item keeps its own **Kind** and **Action**. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md): a weak link, the same page `skills/plans/references/follow-up-items.md`. Its option B adds a rule for code pointers to "Writing an item", and B here adds a rule for added facts to "Keeping an item current". One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md): a case of the class. The **Background** here gives it as the item that copied the overstated **Problem** of `input-failures-discard-warnings.md` on 2026-12-09. Neither item waits for the other.
+- **Recommendation:** D. One change to the skills keeps the fields of an item and the status lines that link it true, because the re-check of B corrects a **Problem** before the rule of C copies it into a line. I best protects the codebase against links with no reverse side, but it drops the two-sided rule that B uses.
 - **Action:** decide after merge, because D changes the shared skills of
   every repository that uses them, content that the user merged, and no
   recorded user decision covers that change.

@@ -42,6 +42,13 @@
   did not build: `b9dad262`, `e877ca04`, `a5e7461b`, `62e1e3f7`, and
   `fd3fccba`. On 2026-10-28 the user chose to record that list and
   squash-merge the branch.
+- **Related:**
+  - [workspace-plan-edits-have-no-owner.md](./workspace-plan-edits-have-no-owner.md):
+    a weak link, the same skill. Its options C and D change the plan file
+    bullet of the shared `delegating` skill, and its option C also changes
+    the merge step. C here adds a hand-off rule to the same skill. One pull
+    request to the skills repository can carry both. Neither item waits for
+    the other.
 - **Recommendation:** C. This item already records the broken range, which is
   all that A does, so C is the remaining work, and it stops new broken commits
   in later delegated branches. The record recommended A before 2026-11-01.

@@ -5,7 +5,7 @@
 - **Added:** 2026-12-09, from round 2 of the review of the branch
   `calummoore/build-esbuild-memory-after-config-parts-nfgj`: the wider fix
   of finding 5, option E of its check, which the final call split off.
-- **Location:** In the `Firna-AI/skills` repository:
+- **Location:** In the `Firna-AI/skills` repository, at commit `dcd1662`:
   - The four places that ask an item or a finding for a line. They are the
     **Location** slot of `skills/plans/templates/follow-up.md:6` and the
     **Location** slot of the section "Item layout" of
@@ -71,7 +71,8 @@
     full-path line pointer, in each item that the branch did not change,
     into each file that the branch changed. It compared the cited lines at
     the merge base `3a7df65c5` and at the head `06d2e4a6e`, with whitespace
-    ignored. 79 spans differ: 63 distinct pointers in 52 items, into 15
+    ignored. That branch merged into `main` as the squash commit `38e3755f4`
+    of #802, so a clone does not hold `06d2e4a6e`. 79 spans differ: 63 distinct pointers in 52 items, into 15
     files. 41 are code pointers, and 22 are doc pointers. The largest
     groups are `packages/mokly/src/sidecar/session.ts` (10),
     `crates/mokly-render/src/bundle_attempt.rs` (10),
@@ -82,7 +83,8 @@
   - `follow-up-line-references-drift.md` records those pointers. It also
     records 125 pointers in 70 items that the config parts change, #789,
     moved, by the same comparison at its squash commit `d18f307dc`.
-    `folder-evidence-line-pointers.md` records 70 more in 27 items. Each
+    `folder-evidence-line-pointers.md` records 101 more in 38 items, by its
+    own count of 2026-12-09. Each
     branch that moves lines adds more.
   - `follow-up-protocol-pointers-by-section.md` asks the user for a rule for
     doc pointers only. Its option D says "Code keeps its path and line".
@@ -176,8 +178,10 @@
     commit `2e0dec995` deleted on 2026-11-20. Its option D proposed
     file-and-symbol anchors for code pointers, and a search for a symbol
     that moves to another file.
-  - #410 and the branch `calummoore/mokly-return-warmup` re-anchored
-    pointers with a symbol beside each.
+  - #410 and #351, of the branch `calummoore/mokly-return-warmup`, re-anchored
+    pointers with a symbol beside each. #351 merged as the squash commit
+    `a2f61eb53` on 2026-11-20, for example with `sidecar.ts:26` (`send`) in
+    `plans/follow-ups/` at that commit.
   - `follow-up-line-references-drift.md`, `folder-evidence-line-pointers.md`,
     and `confined-inputs-line-references.md` record moved pointers.
 - **Related:**
@@ -198,8 +202,10 @@
   - `plans/follow-ups/vite-items-stale-facts.md`,
     `plans/follow-ups/base-sidecar-index-items-stale-facts.md`, and
     `plans/follow-ups/closure-read-items-stale-facts.md`: this item makes
-    their texts above false. Their **Left out** and **Wider fix** name no
-    rule for code pointers. Neither item waits for the other.
+    their texts above false. The first two name the `documentation` skill as
+    the rule in force for code lines that move, and the third says that no
+    open item proposes a rule for code pointers. Neither item waits for the
+    other.
   - `plans/follow-ups/follow-up-code-lists-go-stale.md`: the same class,
     item text that a later code change makes stale, and the same file,
     `skills/plans/references/follow-up-items.md`. One pull request to the
@@ -216,11 +222,40 @@
     `skills/plans/templates/follow-up.md`. Each changes other placeholders
     of it, and B here changes its **Location** slot. One pull request can
     carry them all. No item waits for another.
+  - Weak links, the same template `skills/plans/templates/follow-up.md` at
+    other places. One pull request can carry them with B here. No item waits
+    for another:
+    - `plans/follow-ups/merge-trusts-stored-item-outcomes.md`: its option B
+      changes the template.
+    - `plans/follow-ups/option-order-conflicts-with-added-letters.md`: its
+      options B, D and E change the **Options** placeholder.
+    - `plans/follow-ups/item-check-skips-fix-scale-and-order-rules.md`: its
+      option C changes the **Action** placeholder.
+  - `plans/follow-ups/moved-code-pointers-have-no-report.md`: the same root
+    question for code pointers, and options that conflict. Its option C is a
+    report of moved pointers, as C here is. Its **Left out** rejects pointers
+    by function name with no line, which D here proposes. Neither item waits
+    for the other.
+  - `plans/follow-ups/follow-up-upkeep-rules.md`: a shared fix. Its option C
+    names code pointers by function or test name, with a line only in
+    **Location**, the form of B and D here. One pull request to the skills
+    repository can carry both. Neither item waits for the other.
+  - `plans/follow-ups/confined-inputs-line-references.md`: a weak link, an
+    earlier case of moved line pointers, into a protocol page. The
+    **Previous examples** here name it. Neither item waits for the other.
   - `plans/follow-ups/workspace-plan-edits-have-no-owner.md`: the same
-    section of the shared skills. Its options C and D change "Removals and
-    renames" of `skills/git-commit/SKILL.md` for a workspace branch, and B
-    here extends the rename search of the same section. One pull request to
-    the skills repository can carry both. Neither item waits for the other.
+    section of the shared skills. Its option C changes "Removals and renames"
+    of `skills/git-commit/SKILL.md` for a workspace branch, and its option D
+    keeps that section as it is. B here extends the rename search of the same
+    section. One pull request to the skills repository can carry both.
+    Neither item waits for the other.
+  - `plans/follow-ups/item-fields-after-added-facts.md`: a weak link, the
+    same page `skills/plans/references/follow-up-items.md`. Its option B
+    adds a rule for added facts to "Keeping an item current", and B here
+    adds a rule for code pointers to "Writing an item". Its option J also
+    adds a slot to `skills/plans/templates/follow-up.md`, whose **Location**
+    slot B here changes. One pull request to the skills repository can carry
+    both. Neither item waits for the other.
 - **Recommendation:** B. A symbol beside each code pointer makes a moved
   line cost one search, at the cost of one rule, but the lines still drift.
   D removes the drift, but it loses the precision of the line in long

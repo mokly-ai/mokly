@@ -152,6 +152,11 @@
     types in `crates/mokly-compare/src/base_render.rs`, the file of the
     `ChangesService::classify` trait that C here changes. The change that
     lands second adapts. Neither item waits for the other.
+  - [vite-replaced-settings-act-as-inputs.md](./vite-replaced-settings-act-as-inputs.md):
+    a weak link, the same code and cause. Both items change what
+    `config_key::resolved` reads, because that key comes from the whole
+    authored configuration. There a replaced Vite setting changes it. Here a
+    one-run scripts flag changes it. Neither item waits for the other.
 - **Recommendation:** A. It is the smallest option that stops a one-run flag
   from changing head document keys.
 - **Action:** ask the user, because A deletes a live configuration write on

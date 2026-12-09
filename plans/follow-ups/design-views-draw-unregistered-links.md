@@ -130,6 +130,10 @@
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     it records the stale line of `ServedView` in the **Location** here, which
     a later branch fixes. Neither item waits for the other.
+  - [canvas-phone-sheet-explicit.md](./canvas-phone-sheet-explicit.md): a
+    weak link, the same file. Its option D adds a family part to
+    `tests/fixtures/design/adoption.json`, the hand list of pages whose gap
+    the **Background** here records. Neither item waits for the other.
 - **Recommendation:** C. It closes the gap for the one shared component that
   no view had to record, at Small effort and with no page list. D best
   protects the codebase, because it covers every shared component.

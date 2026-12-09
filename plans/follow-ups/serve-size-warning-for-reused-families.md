@@ -118,7 +118,7 @@
     that `build` and Serve keep one rule. Effort: Medium.
     - `RevisionFile` keeps its `before` and `after` slices private and has no
       size method, at `crates/mokly-server/src/revision_file.rs:14-17` and
-      `:20-53`. Add a method that gives the length of the two slices and the
+      `:20-55`. Add a method that gives the length of the two slices and the
       digits of a revision.
     - No shared function holds the 32 MiB rule today. The encoder compares
       with `FILE_LIMIT / 2` inline, at
@@ -208,8 +208,13 @@
     `docs/protocol/mokly-catalogue-serialization.md:115-116` requires. Its
     option C drops the warning in `build` and `publish` only for a family
     above the ceiling, and Serve still warns, so this item keeps its warning
-    under each option there. No code is shared, and neither item waits for
-    the other.
+    under each option there. The two C options change the same code: C here
+    replaces the inline `FILE_LIMIT / 2` check of `family` at
+    `crates/mokly-model/src/detail_encoding.rs:106` with one shared rule
+    function, and C there reorders the warning and the ceiling check at
+    lines 106-111. Under both, the shared rule gives a build family above the
+    ceiling no warning, and Serve still warns. The change that lands second
+    keeps the rule of the first. Neither item waits for the other.
   - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md):
     the same function, a weak link. Its option I adds a ready record form to
     `RecentDetails::publish`, a new path that installs a family file with no
@@ -232,6 +237,13 @@
     the same status line. `docs/protocol/mokly-catalogue-serialization.md:3`
     names this item and that one, and each removes only its own clause.
     Neither item waits for the other.
+  - [rust-test-only-items.md](./rust-test-only-items.md) and
+    [mokly-production-expect-rule.md](./mokly-production-expect-rule.md):
+    weak links, the same code. C here adds a size method to the
+    `impl RevisionFile` block of `crates/mokly-server/src/revision_file.rs`.
+    Option A of the first moves the test-only `bytes_at` out of that block,
+    and the second decides the rule for the `expect` of `RevisionFile::new`
+    at lines 21-22. Neither item waits for the other.
 - **Recommendation:** C. It covers all three reuse places without knowing
   them, while A covers only the rebuild branch and B must replay at each
   place.

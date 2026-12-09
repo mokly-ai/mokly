@@ -86,7 +86,11 @@
 - **Wider fix:** B for the missing **Done when** slots, and option L of
   `item-fields-after-added-facts.md` for the one-way links. Both are
   blocked, because a report that lists defects is a check that only the
-  user can approve.
+  user can approve. Option L waits for the user in its own item. The
+  branch that applies A here deletes this item, and B with it. The `plans`
+  skill gives a blocked wider fix of a fixed finding its own item with the
+  kind Needs decision. So that branch records the report of B in a new
+  item before it deletes this one.
 - **Previous examples:**
   - `plans/follow-ups/follow-up-text-errors-2026-11-26.md`,
     `plans/follow-ups/follow-up-text-errors-2026-11-22.md`, and
@@ -117,7 +121,7 @@
     **Related** links, and the status lines of an item true when a change adds
     facts to it. Its option L is the report of one-way links that was part of
     option B here until 2026-12-09. Neither item waits for the other.
-  - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md) and [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. Option A of the first item adds the name `DetailPositionError` to `docs/protocol/mokly-viewer.md`, and option D of the second replaces the stop sentence at `:50-52` of that page with a link. Each edit here or there can take some of the free lines below the 250-line cap of the page. The branch that lands second checks the cap. Neither item waits for the other.
+  - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md) and [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. The **Location** here names the status line at `docs/protocol/mokly-viewer.md:3`, which links `host-content-cleanup-errors.md`. Option A of the first item adds the name `DetailPositionError` to that page, and option D of the second replaces the stop sentence at `:50-52` of that page with a link. No option here edits the page, so no option here takes its free lines below the 250-line cap. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     the same class, and that item removes three done entries here and corrects
     the counts of the title and the **Problem**.
@@ -126,9 +130,8 @@
     `follow-ups.sh` and its test `tests/follow_ups_test.sh`, and option B here
     adds a report to them. One pull request to the skills repository can carry
     both. Neither item waits for the other.
-- **Recommendation:** A. It fixes each named gap now, and the blocked reports
-  of B and of option L of `item-fields-after-added-facts.md` wait for the
-  user.
+- **Recommendation:** A. It fixes each named gap without the user, and the
+  **Wider fix** gives the item where each blocked report waits for the user.
 - **Action:** fix after merge, apply A, because A edits only older item
   texts outside the diffs of the branches that found the gaps, and changes
   no rule that the user chose.

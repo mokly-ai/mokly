@@ -112,6 +112,13 @@
   suffix rule, so B covers the folder decisions, not the whole walk.
 - **Previous examples:** Commit `4614c4a90` applied the same resolve-once
   principle to the configured renderer and PostCSS paths.
+- **Related:**
+  - [mokly-production-expect-rule.md](./mokly-production-expect-rule.md):
+    a weak link, the same rule. The cost of A here counts a branch for a
+    lookup result that cannot be missing, because the `rust` skill forbids
+    `unwrap` and `expect`. Option A of that item allows `expect` for an
+    impossible state of same-version output, which can remove that branch.
+    Neither item waits for the other.
 - **Recommendation:** B. It also removes the join and the strip of
   `folder_path`. A keeps that step and needs a branch for a missing lookup,
   and C keeps two derivations.

@@ -14,10 +14,11 @@
   workspace lint tables. `xtask/src/check/rust_commands.rs:167-174`, the
   Clippy stage of the Mokly crates, and `:152-165`, the Clippy run of the
   design matrix target. The shared `rust` skill in the `Firna-AI/skills`
-  repository, which forbids `expect` in production code.
+  repository, at `skills/rust/SKILL.md:83` of commit `dcd1662`, which
+  forbids `expect` in production code.
 - **Reason:** Each listed `expect` guards a state that its encoded types
-  cannot reach, so no user meets a panic while the choice of the rule
-  waits. No branch waits for the rule.
+  cannot reach, so no user meets a panic and no branch waits while the
+  choice of the rule waits.
 
 - **Source:** Review.
 - **Category:** Repository rule.
@@ -29,7 +30,9 @@
     `[lints] workspace = true`.
 - **Background:**
   - The shared `rust` skill forbids `panic!`, `unwrap`, and `expect` in
-    production code.
+    production code. At commit `dcd1662` of `Firna-AI/skills`, line 83 of
+    `skills/rust/SKILL.md`, in the section "Errors and panics", says: "Never use `panic!()`, `unwrap()`, or
+    `expect()` in production code."
   - On 2026-11-03 the user decided that Mokly checks data once, where it
     enters from outside. `docs/protocol/mokly-component-review-validation.md`
     keeps that decision. #284, commit `055c95981`, applied it: it removed the
@@ -62,9 +65,13 @@
   - At commit `cf50a84bd`, the Mokly crates other than `mokly-test-support`
     have 103 production `expect` lines in 59 files of 11 crates. The count
     leaves out the `_tests_` files and the `#[cfg(test)]` items.
-  - They have no production `unwrap`. The five `unwrap` calls of their source
-    files, at `crates/mokly-sidecar/src/pool_releases.rs:57-60` and
-    `crates/mokly-cli/src/serve_return.rs:115-116`, are in `#[cfg(test)]`
+  - On 2026-12-09, at the head of the branch
+    `calummoore/smaller-json-final-review-fixes-3eob`, the same count gives
+    99 production `expect` lines in 55 files of 10 crates.
+  - They have no production `unwrap`. On 2026-12-09 the seven `unwrap` calls
+    of their source files, at `crates/mokly-sidecar/src/pool_releases.rs:57-60`,
+    `crates/mokly-cli/src/serve_return.rs:115-116` and
+    `crates/mokly-model/src/bounded_json.rs:66-67`, are in `#[cfg(test)]`
     items. The test-only crate `mokly-test-support` has 1 `expect` line and 13
     `unwrap` lines.
   - When this item was added on 2026-11-22, eight production `expect` lines
@@ -169,6 +176,9 @@
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
   - [failed-stage-spans-report-ok.md](./failed-stage-spans-report-ok.md): the same code. The `EncodeError::Slots` return of `crates/mokly-server/src/detail_encoding.rs:47-53` is one failure that the Serve `detail.build` span reports as `ok`, which that item fixes. Neither item waits for the other.
   - [rust-full-field-pattern-rule.md](./rust-full-field-pattern-rule.md): a weak link, the same shared `rust` skill. Its option B adds a rule for full-field patterns to the section "Architecture" of `rust/SKILL.md`, with an example under "Typing" of `rust/references/architecture.md`, and option A here changes the same skill. One skills pull request can carry both. Neither item waits for the other.
+  - [unused-rust-dependency-check.md](./unused-rust-dependency-check.md): a weak link, the same lint table. Its option C adds `unused_crate_dependencies` to `[workspace.lints.rust]` at `Cargo.toml:81-83`, and it gives the same setting to each crate without `[lints] workspace = true`, among them the Mokly crates. One way of D here opts the Mokly crates into that table, so the change that lands second keeps the lint setting of the first. Neither item waits for the other.
+  - [folder-records-one-resolved-path.md](./folder-records-one-resolved-path.md): a weak link, the same rule. The cost of its option A counts a branch for a lookup result that cannot be missing, because the `rust` skill forbids `unwrap` and `expect`. A here allows `expect` for an impossible state of same-version output, which can remove that branch. Neither item waits for the other.
+  - [serve-size-warning-for-reused-families.md](./serve-size-warning-for-reused-families.md): a weak link, the same code. Its option C adds a size method to the `impl RevisionFile` block of `crates/mokly-server/src/revision_file.rs`, whose `RevisionFile::new` holds the `expect` at lines 21-22 that A here keeps. Neither item waits for the other.
 - **Recommendation:** A. It follows the decision of 2026-11-03 and changes
   only the skill and one `expect` message. B best protects the codebase.
 - **Action:** decide after merge, because A changes the shared `rust` skill, a rule that the user merged, on 2026-11-03 the user said that the user changes that skill, and a new lint is the user's choice.

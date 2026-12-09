@@ -75,6 +75,10 @@
   - `plans/follow-ups/unmarked-lists-lose-list-role.md`: the same
     `compared-rail.css`. Its option D deletes the marker declarations of the
     rail, and A rewords a comment of the same sheet. They do not conflict.
+  - `plans/follow-ups/workspace-plan-edits-have-no-owner.md`: a weak link,
+    the same section of the shared skills. Its option C changes "Removals and
+    renames" of `skills/git-commit/SKILL.md`, the section that the **Wider
+    fix** here names. Neither item waits for the other.
 - **Recommendation:** A. It keeps the weight that host rules still need and
   gives each comment a true example.
 - **Action:** fix after merge, apply A, because the three comments are outside
