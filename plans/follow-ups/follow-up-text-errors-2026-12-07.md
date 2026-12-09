@@ -62,10 +62,11 @@
     read each fact of the changed items at the code. They found the facts
     below. Most are in text that the pass did not correct. Two lines that the
     pass rewrote, lines 6 and 63 of the head-only item, keep stale pointers
-    too. Each fact holds at commit `703e6e87c`, except the facts of
-    `rebuild-rehashes-unchanged-resources.md` and the line of
-    `follow-up-text-errors-2026-12-03.md`, which hold at the merge commit
-    `ecf0499a2` of 2026-12-09.
+    too. Each fact holds at commit `703e6e87c`, except two. The facts of
+    `rebuild-rehashes-unchanged-resources.md` hold at the merge commit
+    `ecf0499a2` of 2026-12-09, and the line of
+    `follow-up-text-errors-2026-12-03.md` holds at commit `c2e2c74f1` of the
+    same day.
   - Build behaviour that a branch from `main` must re-read, and that most
     facts below depend on:
     - A build that has Changes runs the view pass. A build whose base
@@ -212,7 +213,7 @@
     - `validation-identity-holds-input-lock.md:20` and `:71` cite
       `comparison_graph.rs:162`, now line 166. Its line 135 cites `:224-237`,
       now lines 228-241.
-    - The **Background** of `follow-up-text-errors-2026-12-03.md`, at line 202,
+    - The **Background** of `follow-up-text-errors-2026-12-03.md`, at line 228,
       cites `comparison_graph.rs:224-237`, now lines 228-241.
     - `coalesce-document-composition.md:28` cites `graph.rs:130-204`. The loop
       is at lines 123-202.

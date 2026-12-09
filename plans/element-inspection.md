@@ -4838,6 +4838,18 @@ the complete branch.
   notes then name every break that the release brings. Rejected: a footer
   with the breaks of this branch only, because the release notes would then
   miss two breaks that `docs/guides/start/upgrade.md` gives.
+  - Note of 2026-12-09: the call below replaced this call.
+- Design call (2026-12-09), after the release of 0.27.0: the
+  `BREAKING CHANGE:` footer of this pull request names only the breaks of
+  this branch, and not the two breaks of #789. It replaces the call above.
+  Reason: `main` released 0.27.0 on 2026-12-09 at 11:09 UTC with #789
+  inside it, so those breaks belong to 0.27.0, and the footer of this
+  branch reaches the next release, where it would date them wrongly. The
+  release notes of 0.27.0 list #789 as a feature without its breaks; the
+  orchestrator tells Cal, who can edit them on GitHub, and
+  `plans/follow-ups/breaking-changes-recorded-only-at-branch-end.md`
+  records the case. Rejected: the two lines in this footer, because they
+  name breaks of an earlier release as breaks of the next one.
 
 ### Size and cost
 
@@ -8199,6 +8211,10 @@ Depends on: every other milestone
       Checked 2026-12-09: the latest release, v0.26.0, ships frame wire
       version 5, as `main` does. The release pull request #747 for 0.27.0 is
       open.
+      Checked again 2026-12-09 at 13:10 UTC: `main` released 0.27.0 at
+      11:09 UTC with frame wire version 5, and `main` is at version 5. No
+      release has shipped version 6, so the version 6 of this branch goes into
+      the next release.
       Branch: `calummoore/json-data-views-mm0d`.
 - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
 - [ ] Commit with Conventional Commits and push the branch.
@@ -8256,11 +8272,6 @@ Depends on: every other milestone
   - Each element map counts toward the upload limit of 60,000 files, so
     `mokly publish` of a catalogue near the limit can fail with
     `upload-too-large`.
-  - From #789, whose squash has no `!` and no `BREAKING CHANGE:` footer: a
-    root `storybook` field fails with
-    `unknown configuration field: storybook`, and the setting `vite` fails
-    too. `docs/guides/start/upgrade.md` gives both steps: move `storybook` to
-    its part, and replace `vite` with `compiler`.
 
     Cal's answer of 2026-12-09, "merge when ready" and "when no blocking
     decisions remain", lets the orchestrator merge the pull request into
