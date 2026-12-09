@@ -32,7 +32,6 @@
 - **Needs:** A project token on the environment, the first release that writes catalogue index 11, and the deployed origins.
 - **Done when:** `docs/ops/deploy.md` records each result with its date and revision.
 - **Related:**
-- **Related:**
   - [mokly-018-release-cutover.md](./mokly-018-release-cutover.md): its step 7 runs the same publish proof.
   - [publish-proof-needs-compatible-release.md](./publish-proof-needs-compatible-release.md): the proof with the newest npm release gets HTTP 426 until a release writes the formats that the deployed receiver reads. That item proposes a rule for when the proof can run.
   - [hosted-upload-reuse-check.md](./hosted-upload-reuse-check.md): it also publishes with the first release that writes catalogue index 11, and its second publication checks the same upload of changed files only. One pair of publications can serve both items.
@@ -53,5 +52,6 @@
     receiver. Its option B raises the floor before that release, and its
     option C switches the smoke at that release. Neither item waits for the
     other.
+  - [index-11-cutover-after-release.md](./index-11-cutover-after-release.md): the steps of the Index 11 Cutover before its publish proof. It raises the CLI floor, republishes each active branch and records the capture with the first release that writes index 11. Neither item waits for the other.
 
 Source: [the initial scope post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/mokly-cloud-initial-scope.md?plain=1#L2824-L2856) and [the delta upload post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/publication-delta-upload.md?plain=1#L514-L524) of the deleted plans.
