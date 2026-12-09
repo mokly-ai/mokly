@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-05, from the check of a new follow-up item on branch `calummoore/agents-panel-m38-refused-login-mockups-qgre`, which drew the refused-login mockups.
-- **Location:** `docs/mockups/src/screens/product/viewer/agent-branch-panel.tsx:84` (the `expanded` condition of `BranchPanel`) and line 76 (its `footer` prop); `docs/mockups/src/screens/product/viewer/agent-session-panels.tsx:191` and `:219` (the reader's line of the two drawings); `docs/protocol/cloud/viewer-chrome-agent.md:129`, "The Agent Tab"; `docs/protocol/cloud/agent-sessions.md:91`.
+- **Location:** `docs/mockups/src/screens/product/viewer/agent-branch-panel.tsx:92` (the `expanded` condition of `BranchPanel`) and line 85 (its `footer` prop); `docs/mockups/src/screens/product/viewer/agent-session-panels.tsx:210` and `:234` (the reader's line of the two drawings); `docs/protocol/cloud/viewer-chrome-agent.md:188-194`, "The Agent Tab"; `docs/protocol/cloud/agent-sessions.md:83-85`.
 - **Reason:** No requirement says whether the reader's line opens the sheet at its expanded height, so a user decision must come first, and the branch that found the gap did not draw these drawings.
 
 - **Terms:**
