@@ -1489,9 +1489,12 @@ freeze.
 ### 182. Work while Codex refuses: A, replaced on 2026-12-08
 
 Replaced on 2026-12-08: Cal moved every action to Claude, in the shared
-`models` skill (`Firna-AI/skills` `435da4b`). No work runs on Codex, so this
-decision no longer applies. The first-pass review runs on Claude Sonnet, and
-every other action on Claude Opus.
+`models` skill (`Firna-AI/skills` `435da4b`). On 2026-12-09 Cal moved the
+`non-ui implementor` and the `first-pass review agent` actions back to Codex
+`gpt-6.2-sol` at `max`, with Claude Opus as their backup model
+(`Firna-AI/skills` `11bfdef`). The skill now sends a blocked request to the
+backup model, so this decision stays replaced. The `models` skill sets the
+model of each action.
 
 Decided 2026-12-06, Cal: **A**. When Codex refuses a step with a rate limit
 or "The endpoint of this login does not serve gpt-6.2-sol", the step waits.
