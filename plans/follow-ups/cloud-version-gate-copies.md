@@ -32,20 +32,20 @@
     **Background** of `plans/follow-ups/hosted-upload-reuse-check.md`.
   - The comments `docs/mockups/src/_tests_/catalogue-index.ts:5`,
     `packages/app/src/viewer/catalogue-source.web.ts:115`,
-    `packages/app/src/viewer/host.ts:71`,
+    `packages/app/src/viewer/host.ts:75`,
     `packages/app/src/_tests_/viewer/fixtures.ts:8` and
     `packages/app/src/_tests_/viewer/version-failure.spec.ts:22`.
   - The test title `packages/app/src/_tests_/publish.test.ts:24`, and the
     expected messages `packages/app/src/_tests_/viewer/catalogue-source.test.ts:59`
     and `packages/app/src/_tests_/viewer/version-failure.spec.ts:36`.
   - The drawn message `docs/mockups/src/screens/product/viewer/version-screen.tsx:20`
-    and its check `docs/mockups/src/_tests_/viewer-recovery.spec.ts:120`.
+    and its check `docs/mockups/src/_tests_/viewer-recovery.spec.ts:92`.
   - The gate constants `packages/viewer/src/catalogue/index_reader.ts:11` and
     `packages/viewer/src/catalogue/detail_reader.ts:39`, and the protocol
     fixtures `docs/protocol/fixtures/catalogue.json:203` and
     `docs/protocol/fixtures/entry-details.json:182`.
-- **Reason:** Each copy of an accepted version names the version that its
-  gate accepts today, and the three wrong copies, which refuse too few index
+- **Reason:** Each code copy of an accepted version names the version that
+  its gate accepts today, and the three wrong copies, which refuse too few index
   versions, leave out the marker gate, or give index 9, are older than the
   change that found the hand copies.
 
@@ -69,67 +69,86 @@
     repository CLI that the cloud build runner runs.
 - **Background:**
   - The catalogue index is the file `mokly-viewer/index.json`. "Index 10"
-    and "index 11" are its format versions. The receiver accepts envelope 3,
-    marker 3 and index 11 only.
-    `crates/mkc-mokly-contract/src/bundle_validation.rs:24-27` reads the
-    envelope and the marker, `crates/mkc-mokly-contract/src/inventory.rs:59-61`
-    gates the marker at schema 3, and
-    `crates/mkc-mokly-contract/src/index.rs:28-36` gates the index at
-    `INDEX_VERSION`, 11. Each other version gets HTTP 426.
-    `crates/mkc-mokly-contract/src/_tests_/inventory_tests.rs:73` tests the
+    and "index 11" are its format versions.
+  - The receiver accepts envelope 3, marker 3 and index 11 only. Each other
+    version gets HTTP 426.
+  - `crates/mkc-mokly-contract/src/bundle_validation.rs:25-28` reads the
+    envelope and the marker.
+  - `parse` at `crates/mkc-mokly-contract/src/inventory.rs:62-64` gates the
+    marker at `MARKER_VERSION`, 3, which line 16 sets.
+  - `crates/mkc-mokly-contract/src/index.rs:31-39` gates the index at
+    `INDEX_VERSION`, 11.
+  - `crates/mkc-mokly-contract/src/_tests_/inventory_tests.rs:73` tests the
     marker gate.
   - On 2026-12-02 the review of pull request #667, commit `deb0bcc13`, found
     that two pages described the receiver gates of envelope 3, marker 3 and
-    index 10. Two copies left out marker 3: the build runner page and the item
+    index 10.
+  - Two copies left out marker 3 then: the build runner page and the item
     `plans/follow-ups/unsupported-version-message-blames-service.md`.
-  - The index 11 merge is the merge `bb1ff176b` of `main` with pull request #667
-    into the branch `calummoore/json-optimisation-plan-4bg8` on 2026-12-02. It
-    corrected the two copies. Since then, three pages link the section Version
-    Boundary of `mokly-artifact-compatibility.md` for the accepted versions:
+  - The index 11 merge is the merge `bb1ff176b` of `main` with pull request
+    #667 into the branch `calummoore/json-optimisation-plan-4bg8` on
+    2026-12-02. It corrected the two copies.
+  - Since then, three pages link the section Version Boundary of
+    `mokly-artifact-compatibility.md` for the accepted versions:
     `publication-ingest-lifecycle.md:127`,
     `publication-upload-exchange.md:28` and `repository-typescript.md:46`.
-    `cloud-build-runner.md:151` links it for the refusal of index 10.
-    `publication-upload.md:62` links it for the reason that the receiver has
-    no producer version floor.
+  - `cloud-build-runner.md:151` links that section for the refusal of index 10.
+  - `publication-upload.md:62` links that section for the reason that the
+    receiver has no producer version floor.
+  - Three more links point at that section for the accepted versions: the
+    runbook line `docs/ops/mokly-release-cutover.md:107`,
+    `scripts/cloud/README.md:6` and `infra/tests/fixtures/README.md:79`.
+  - `docs/ops/mokly-release-cutover.md:66` also links that section, for the
+    versions that the app and the receiver read.
   - Two pages still each state the gate list and the HTTP 426 outcome:
     `publication-upload.md:53-61` and `mokly-artifact-compatibility.md:116-121`.
-    The compatibility page also owns the rule that an artifact must be a JSON
-    object before its version is read, and the decision that artifact versions
-    are the boundary.
-  - The gate list of `publication-upload.md` is also incomplete. Its lines
-    60-61 say: "Envelopes 1 and 2, markers 1 and 2 and indexes 8 and earlier
-    are all refused with that outcome." So it leaves out indexes 9 and 10.
-    Commit `a52bb078a` of 2026-12-02 raised the index gate from 9 to 10 and
-    changed only line 54 of the list, and the index 11 change also left the
+  - The compatibility page also owns the rule that an artifact must be a
+    JSON object before its version is read, and the decision that artifact
+    versions are the boundary.
+  - The gate list of `publication-upload.md` leaves out indexes 9 and 10. Its
+    lines 60-61 say: "Envelopes 1 and 2, markers 1 and 2 and indexes 8 and
+    earlier are all refused with that outcome."
+  - Commit `a52bb078a` of 2026-12-02 raised the index gate from 9 to 10 and
+    changed only line 54 of the list. The index 11 change also left the
     refused versions as they were.
-  - Two more copies restate the receiver gates. In the section "Rejection
-    Before Interpretation" of `docs/protocol/mokly-format-versions.md`, the
-    sentence "Mokly Cloud reads upload metadata v3 and catalogue v11" leaves
-    out the marker 3 gate. The **Background** of the post-merge task
+  - In the section "Rejection Before Interpretation" of
+    `docs/protocol/mokly-format-versions.md`, the sentence "Mokly Cloud reads
+    upload metadata v3 and catalogue v11" restates the receiver gates and
+    leaves out the marker 3 gate.
+  - The **Background** of the post-merge task
     `plans/follow-ups/hosted-upload-reuse-check.md` says "The cloud receiver
     reads index version 9 only", while the receiver accepts index 11 only.
-  - Release 0.14.0 shipped marker 3 with envelope 2. Each producer that
+  - Release 0.14.0 shipped marker 3 with envelope 2. So each producer that
     writes envelope 3 already writes marker 3.
   - The CLI floor stays at 0.25.0 until a cutover step raises it after the
-    first release that writes index 11. Releases 0.25.0 to 0.27.0 write
-    index 10, so the receiver refuses them, also when they meet the CLI
-    floor. `cloud-build-runner.md:150-151` states this.
-  - The code holds the accepted index version once, in the index gate. The
-    package entry `packages/viewer/src/index.ts` exports `readCatalogueIndex`
-    at line 25 and `MoklyVersionError` at line 30, but not
-    `CATALOGUE_INDEX_VERSION`. Repository specs import the constant by source
-    path, for example `tests/browser/static_cors.spec.ts:6`. The app and the
-    cloud mockups import the package as `@mokly/viewer`.
+    first release that writes index 11.
+  - Releases 0.25.0 to 0.27.0 write index 10, so the receiver refuses them,
+    also when they meet the CLI floor. `cloud-build-runner.md:150-151` states
+    this.
+  - The generated type `CatalogueIndexVersion = 11` at
+    `packages/model/src/generated/model.ts:102`, which
+    `crates/mokly-model/src/versions.rs:4` generates, types the TypeScript
+    gate constant `CATALOGUE_INDEX_VERSION` at
+    `packages/viewer/src/catalogue/index_reader.ts:11`.
+  - The receiver keeps its own constant, `INDEX_VERSION: u64 = 11`, at
+    `crates/mkc-mokly-contract/src/index.rs:15`.
+  - The package entry `packages/viewer/src/index.ts` exports
+    `readCatalogueIndex` at line 27 and `MoklyVersionError` at line 32, but
+    not `CATALOGUE_INDEX_VERSION`.
+  - Repository specs import the constant by source path, for example
+    `tests/browser/static_cors.spec.ts:6`. The app and the cloud mockups
+    import the package as `@mokly/viewer`.
   - The protocol fixture `docs/protocol/fixtures/catalogue.json` is the
-    published example index. Its `schemaVersion` is 11, at line 203, and the
-    contract check reads it through `readCatalogueIndex`. The app test file
-    `catalogue-source.test.ts` already reads it as `indexFile`, through
+    published example index. Its `schemaVersion` is 11, at line 203.
+  - The contract check reads that fixture through `readCatalogueIndex`.
+  - The app test file `catalogue-source.test.ts` already reads that fixture
+    as `indexFile`, through
     `packages/app/src/_tests_/viewer/catalogue-source-fixture.ts:8`.
   - Nine places in the app and the cloud mockups name index version 11 by
     hand:
     - Five comments: "index 11 and detail 5" at
       `docs/mockups/src/_tests_/catalogue-index.ts:5`, "catalogue index v11"
-      at `catalogue-source.web.ts:115`, `host.ts:71` and `fixtures.ts:8`, and
+      at `catalogue-source.web.ts:115`, `host.ts:75` and `fixtures.ts:8`, and
       "validated the index at version 11" at `version-failure.spec.ts:22`.
     - The test title "the test publisher sends envelope v3, marker v3 and
       index v11" at `publish.test.ts:24`. It copies the envelope and marker
@@ -140,7 +159,7 @@
       `catalogue-source.test.ts:59`, in a loop over the versions 10 and 12.
     - The drawn message "Unsupported Mokly catalogue version 10; this viewer
       supports version 11." at `version-screen.tsx:20`, and the same text in
-      its check at `viewer-recovery.spec.ts:120`.
+      its check at `viewer-recovery.spec.ts:92`.
   - Two places in the app and the cloud mockups name entry detail version 5
     by hand:
     - The comment "index 11 and detail 5" at
@@ -151,24 +170,27 @@
       publishes a detail of version 3, and the detail gate refuses it.
   - The protocol fixture `docs/protocol/fixtures/entry-details.json` holds
     entry details of `schemaVersion` 5, for example at line 182.
-    `catalogue-source.test.ts:111` already reads that file.
-  - `packages/app/src/_tests_/viewer/source-store.test.ts:49` writes the same
+  - `catalogue-source.test.ts:111` already reads that file.
+  - `packages/app/src/_tests_/viewer/source-store.test.ts:50` writes the same
     detail message as sample input to the source store. No gate produces or
     checks it, so it is not a copy of the accepted version.
   - `tests/viewer_generated_delivery.test.ts:22` asserts
     `error.supported === 11` after it calls `readCatalogueIndex` with the
-    index versions 1 to 10. It tests the index gate itself, as
+    index versions 1 to 10.
+  - That test tests the index gate itself, as
     `packages/viewer/tests/index_reader.test.ts:75` does. So its literal is
     the expected value of a test of the gate, not a copy behind the gate.
   - The comments, the title and the drawn message go stale with no failing
-    check. The tests at `catalogue-source.test.ts:59` and
+    check.
+  - The tests at `catalogue-source.test.ts:59` and
     `version-failure.spec.ts:36` fail at each raise of their version, so each
     raise edits them by hand, but they find no defect.
   - On 2026-12-09 a review fix deleted six test assertions that compared an
-    index read through the index gate with 11. It made
-    `tests/helpers/static_exchange.ts` read the uploaded index through
-    `readCatalogueIndex`. It replaced the versions in
-    `docs/mockups/README.md` with a link to the version inventory,
+    index read through the index gate with 11.
+  - The same fix made `tests/helpers/static_exchange.ts` read the uploaded
+    index through `readCatalogueIndex`.
+  - The same fix replaced the versions in `docs/mockups/README.md` with a
+    link to the version inventory,
     `docs/protocol/mokly-format-versions.md#version-inventory`.
   - The shared `testing` skill says: "Read ... file formats through the
     product's readers and builders, or through one test helper." It also
@@ -177,14 +199,13 @@
   gates: envelope 3, marker 3, index 11 and HTTP 426, at
   `docs/protocol/cloud/publication-upload.md:53-59` and
   `docs/protocol/cloud/mokly-artifact-compatibility.md:118-120`. Nine places
-  in the app and the cloud mockups also name index version 11 by hand, beside
-  the one constant of the index gate. One app test and one mockup comment
-  name entry detail version 5 by hand, at `version-failure.spec.ts:36` and
-  `catalogue-index.ts:5`. The refused versions of the gate list leave out
+  in the app and the cloud mockups name index version 11 by hand, and an app
+  test and a mockup comment name entry detail version 5 by hand, at
+  `version-failure.spec.ts:36` and `catalogue-index.ts:5`. The refused versions of the gate list leave out
   indexes 9 and 10, the format versions page leaves out the marker 3 gate,
   and `plans/follow-ups/hosted-upload-reuse-check.md` still gives index 9.
 - **Impact if no action:** A later format change must update both page
-  copies and the copies in ten code places. A missed copy states a wrong
+  copies and the copies in ten code places, and a missed copy states a wrong
   version, as the mockups README did on `main`. A reader can treat the marker
   version as free, although an unsupported marker version returns HTTP 426.
 - **Root question:** Where does each accepted format version live, so that a
@@ -211,11 +232,16 @@
       `cloud-build-runner.md:151` at the section of `publication-upload.md`.
       `publication-upload.md:62` keeps its link, because the decision about
       the producer floor stays in the compatibility page.
-    - Cost: five links change, and `cloud-build-runner.md` is at the 250-line
+    - Point the links of `docs/ops/mokly-release-cutover.md:107`,
+      `scripts/cloud/README.md:6` and `infra/tests/fixtures/README.md:79` at
+      the same section, because they name the accepted versions.
+      `docs/ops/mokly-release-cutover.md:66` keeps its link, because it names
+      the versions that the app reads too.
+    - Cost: nine links change, two new and seven repointed, and `cloud-build-runner.md` is at the 250-line
       cap, so its edit must add no line. B does not reach the code copies.
   - **C.** Name the index version and the entry detail version in the app
     and mockup code only through the gates and the protocol fixtures, with no
-    new export. Effort: Small.
+    new package export. Effort: Small.
     - Drop the number from the five comments. They then say "the catalogue
       index" or "the index that the viewer accepts". The comment at
       `catalogue-index.ts:5` also drops "detail 5", and says, for example,
@@ -237,9 +263,12 @@
     - In `version-screen.tsx:20`, build the drawn message from the
       `schemaVersion` of the protocol fixture, imported by path as
       `docs/mockups/src/screens/design/site/parts/version.ts:3` imports
-      `packages/mokly/package.json`. Export the drawn message, and make
-      `viewer-recovery.spec.ts:120` expect it. The spec then checks that the
-      screen shows its own sample data.
+      `packages/mokly/package.json`.
+    - In `viewer-recovery.spec.ts:92`, build the expected message with the
+      spec's own words and the `schemaVersion` of
+      `docs/protocol/fixtures/catalogue.json`, as the app test does. The
+      expected message then comes from a spec file, not from the screen that
+      the spec tests, and the screen exports nothing new.
     - Cost: the mockup bundle imports the protocol fixture for one number,
       and the mockup build must accept a JSON import from `docs/protocol`. No
       behaviour changes.
@@ -277,7 +306,7 @@
     second.
   - Export `CATALOGUE_INDEX_VERSION` from `@mokly/viewer`. It adds a public
     name to the export lists of `docs/protocol/mokly-viewer.md:15-17` and
-    `packages/viewer/docs/api/README.md:52`, which needs the user, and C
+    `packages/viewer/docs/api/README.md:159`, which needs the user, and C
     reaches the same result with no new export.
   - Read the supported version from the `supported` field of a
     `MoklyVersionError` that a gate throws. The app test would then
@@ -301,15 +330,18 @@
     before its deletion on 2026-12-09: `6aae9c8bb` and #646 (`a52bb078a`)
     from 9 to 10, and `c55ee81fd` from 10 to 11.
 - **Related:**
-  - `plans/follow-ups/unsupported-version-message-blames-service.md`: the merge corrected its marker gate. Its own question, the 426 message,
-    does not wait for this item.
+  - `plans/follow-ups/unsupported-version-message-blames-service.md`: the
+    same gate list. Its third Background line copies the gates, and the index
+    11 merge added the marker 3 gate to it. Its own question, the 426
+    message, does not wait for this item.
   - `plans/follow-ups/upload-plan-index-version-status.md`: the same cause, a
     list of the version gates that leaves out one gate. There, the rejection
     table at `docs/protocol/mokly-upload-validation.md:22` names the 426 of
     the envelope and the marker, but not of the index. Neither item waits for
     the other.
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md):
-    the same page and the same gates. Its step 9 removes the status line of
+    the same page and the same gates. Its step 11 removes the receiver clause
+    of the status line of
     `docs/protocol/cloud/mokly-artifact-compatibility.md`, and B here moves
     the version gate statement of its section Version Boundary. The branch
     that lands second keeps the change of the other. That task also adds the
@@ -321,10 +353,10 @@
     receiver's own version gates answer HTTP 426, and the gate list of the
     cloud pages stays the same. Neither item waits for the other.
   - [cloud-compatibility-stale-version-claims.md](./cloud-compatibility-stale-version-claims.md):
-    the same cause and a shared wider fix. That item corrects the version
-    copy of `docs/protocol/cloud/publication-review.md:26-28`, and it states
-    the spelling rule of the gates. Its option B links that page to the gate
-    list of B here. Both B options add the missing refused index versions to
+    the same cause and a shared wider fix. For the version gate of
+    `docs/protocol/cloud/publication-review.md:26-28`, that item adds the
+    spelling rule there, its A, or links that page to the gate list of B
+    here, its B. Both B options add the missing refused index versions to
     the list, so the change that lands second finds it done. Neither item
     waits for the other.
   - [hosted-upload-reuse-check.md](./hosted-upload-reuse-check.md): the same
@@ -344,10 +376,25 @@
     version numbers in five places, and their fix links the page that states
     the version gates, which B here chooses, as part of E. Neither item waits
     for the other.
+  - [version-failure-card-offers-only-reload.md](./version-failure-card-offers-only-reload.md):
+    a weak link, the same files. That item names `version-screen.tsx` and
+    `version-failure.spec.ts`, which C here edits. The branch that lands
+    second merges the edits. Neither item waits for the other.
+  - [cloud-build-pages-name-code.md](./cloud-build-pages-name-code.md): a
+    weak link, the same file. It rewords
+    `docs/protocol/cloud/cloud-build-runner.md`, whose link B here repoints.
+    Neither item waits for the other.
+  - [app-logic-tests-off-the-mirrored-path.md](./app-logic-tests-off-the-mirrored-path.md):
+    a weak link, the same files. It lists `publish.test.ts` and names
+    `catalogue-source.test.ts`, which C here edits, and its option A moves
+    neither. Neither item waits for the other.
+  - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md):
+    a weak link, the same file. Its option A adds a row to the export list of
+    `packages/viewer/docs/api/README.md`, which **Left out** here names.
+    Neither item waits for the other.
 - **Recommendation:** E. It leaves one home for each accepted version in the
-  pages and in the code, with no new export and no new check.
-- **Action:** fix after merge, apply E, because each copy of an accepted
-  version names the current version, the three wrong copies are older than
-  the change that found the hand copies, and the fix reaches pages, items and
-  code outside that change. D is `decide after merge`, because it adds a new lint, which only the
-  user can approve.
+  pages and in the code, with no new package export and no new check.
+- **Action:** fix after merge, apply E, because each code copy of an
+  accepted version names the current version, the three wrong copies are
+  older than the change that found the hand copies, and the fix reaches
+  pages, items and code outside that change.

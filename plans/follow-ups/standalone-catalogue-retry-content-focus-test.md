@@ -25,6 +25,8 @@
 - **Left out:** A Node unit test. The viewer's Node tests render static markup and have no DOM focus. Only a browser test can see focus, so fewer than three approaches are real.
 - **Wider fix:** None. The regression test is the fix.
 - **Previous examples:** The embedded check in `tests/browser/viewer_async.spec.ts`.
-- **Related:** `plans/follow-ups/browser-specs-type-viewer-addresses.md`: the same catalogue retry test. Its option E moves the fail-then-hold steps of the test to shared helpers, and A here adds a focus assertion. When both apply, edit the test in one pass.
+- **Related:**
+  - `plans/follow-ups/browser-specs-type-viewer-addresses.md`: the same catalogue retry test. Its option E moves the fail-then-hold steps of the test to shared helpers, and A here adds a focus assertion. When both apply, edit the test in one pass.
+  - [retry-focus-repeated-failure.md](./retry-focus-repeated-failure.md): a weak link, the same catalogue recovery. It asks where focus goes when the reload of `RetryFocus` fails again, for the catalogue recovery of `packages/viewer/src/standalone/shell.tsx:94-106` among others. A here checks the second step of that recovery. Neither item waits for the other.
 - **Recommendation:** A. One assertion in the test that already runs the standalone catalogue recovery proves its second step.
 - **Action:** fix after merge, apply A, because the review that found it ran after the last fix round of its branch, and no condition of the decision test holds: A adds the regression test of an existing rule.

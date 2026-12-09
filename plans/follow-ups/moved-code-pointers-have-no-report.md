@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-08, from round 1 of the review of the branch `calummoore/smaller-json-milestone-9-no-comparison-ib0a`, pull request #703: the blocked wider fix D of its finding 205, which the orchestrator of that work asked as user item 28 on 2026-12-04. It was option D of `follow-up-copies-of-changed-protocol-sections.md` until the fresh check of 2026-12-08 split it into this item.
 - **Location:** `skills/plans/scripts/follow-ups.sh` and its test `tests/follow_ups_test.sh` in the shared skills repository `Firna-AI/skills`. Also the section "Keeping an item current" of `skills/plans/references/follow-up-items.md`, at lines 160-174, and the **Location** slot of `skills/plans/templates/follow-up.md`, at line 6, in the skills snapshot of 2026-12-08.
-- **Reason:** The recommended option changes a script and a rule of the shared skills, and the user has not answered the question of 2026-12-04.
+- **Reason:** The report and its rule live in the shared skills repository, and reviews re-anchor moved pointers by hand until the user answers.
 
 - **Source:** Review.
 - **Category:** Process.
@@ -64,4 +64,4 @@
   - [deleted-path-references-have-no-report.md](./deleted-path-references-have-no-report.md): a shared fix. Its option B extends `scripts/audit-deletions.sh` of the shared `git-commit` skill to list each line that still names a path that the diff deletes or renames. C here reads the same diff for moved line pointers. One pull request to the skills repository can carry both. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same cause. That item lists many moved pointers that C here would report. Neither item waits for the other.
 - **Recommendation:** C. The change that moves a pointer gets the list of moved pointers with their new lines, so no review has to find them.
-- **Action:** ask the user, because C changes a script and a rule of the shared skills that every repository uses.
+- **Action:** decide after merge, because C changes a script and a rule of the shared skills that the user merged and that every repository uses.

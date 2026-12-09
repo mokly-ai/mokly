@@ -154,7 +154,4 @@
 - **Recommendation:** D. The readers then apply the rule of the build, so a
   receiver rejects an index that the build never writes. C best protects the
   codebase, because its type cannot hold another address.
-- **Action:** ask the user, because D adds a rejection to the index readers,
-  which read index version 11 on the branch
-  `calummoore/json-optimisation-plan-4bg8` and index version 10 on
-  `origin/main`, and that needs the user's approval.
+- **Action:** decide after merge, because D adds a rejection to the index readers, a stricter validation that the always-on rules leave to the user.

@@ -148,7 +148,8 @@
     `skills/plans/templates/follow-up.md`, and C and D here change the Kind
     field. One pull request to the skills repository can carry both. Neither
     item waits for the other.
-  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a weak link, the same script. Its option J prints each item that an item waits for beside the kind in `scripts/follow-ups.sh`, where B here prints the outcome of the **Action**. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [added-waits-keep-stale-outcomes.md](./added-waits-keep-stale-outcomes.md): a weak link, the same script. Its option C prints each item that an item waits for beside the kind in `scripts/follow-ups.sh`, where B here prints the outcome of the **Action**. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [one-way-related-links-recur.md](./one-way-related-links-recur.md): a weak link, the same script. Its option F adds a report of one-way **Related** links to `scripts/follow-ups.sh`, where B here prints the outcome of the **Action**. One pull request to the skills repository can carry both. Neither item waits for the other.
   - [closed-experiment-record-kind.md](./closed-experiment-record-kind.md): the same field and the same script. Its option A adds a value of the **Kind** field and changes the open count of `scripts/follow-ups.sh`, and options C and D here change or replace that field. The change that lands second keeps the value of the other. Neither item waits for the other.
   - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): a weak link. Its option C extends `follow-ups.sh` to mark items that break a rule of the item layout, and this item also changes that script. Neither answer depends on the other.
 - **Recommendation:** B. It shows every pending choice at once,

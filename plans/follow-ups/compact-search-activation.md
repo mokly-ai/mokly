@@ -77,8 +77,6 @@
   also cover the option that the user chooses here.
 - **Recommendation:** D. It matches the drawer and the tag
   picker, and it covers every route change, not only one row type.
-- **Action:** ask the user, because A, B, and D add compact search behaviour
-  that the viewer contract does not state. No design mockup shows the compact
-  search.
+- **Action:** decide after merge, because D adds compact search behaviour that the viewer contract of `docs/protocol/mokly-viewer.md:182-190` does not state, and only the user adds a requirement.
 
 The full historical record is in the [Rust rebuild plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L4900).
