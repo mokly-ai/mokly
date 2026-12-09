@@ -10,9 +10,7 @@
   each equal-key view.
 - **Location:** `crates/mokly-graph/src/routing_inputs.rs:30-33` and
   `crates/mokly-graph/src/routing_records.rs:38-47`.
-- **Reason:** Options B, C, and D change the sharing rule of the view pass,
-  the document key contract, or the eviction rule of the render cache, which
-  protocol pages state, so the user decides.
+- **Reason:** No branch waits for this work, and options B, C, and D change rules that protocol pages state, so the user decides after the merge.
 
 - **Terms:**
   - **Document key:** the input hash of one view, computed before any render
@@ -137,9 +135,10 @@
     here covers it. Neither item waits for the other.
   - `plans/follow-ups/view-pass-progress-and-timings.md`: the same records. Its work emits the timing records that Cal chose for the view pass on 2026-12-04. They put the counts of the pass on a new `output.views` span, a count of documents that took the render of the other side among them, and `changes.classify` keeps the `review.compare-views` counts record. Option B here adds its count of base reads to the `review.compare-views` records, so the change that lands second places its count beside the counts of the other.
   - `plans/follow-ups/comparison-identity-copies-metadata.md`: the same mechanism. Its option D skips both identity hashes of a pair whose sides share one composition, so B here, which lets more pairs share one, widens the reach of that D. Neither item waits for the other.
+  - [config-keys-hash-written-values.md](./config-keys-hash-written-values.md): a weak link, the same class and the same code. Its configuration key enters each document key at `crates/mokly-graph/src/planning.rs:154`, beside the routing key here at `:155`. Each written form of a configuration field moves every key there, as an entry change moves every JavaScript key here. Neither item waits for the other.
 - **Recommendation:** B. It removes the second composition of these pull
   requests at Medium cost and keeps the document key and its contract
   unchanged. C best protects the class.
-- **Action:** ask the user, because options B, C, and D change rules that
+- **Action:** decide after merge, because options B, C, and D change rules that
   protocol pages state: the sharing rule of the view pass, the document key
   contract, and the eviction rule of the render cache.

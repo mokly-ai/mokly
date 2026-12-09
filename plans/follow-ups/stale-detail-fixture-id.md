@@ -21,14 +21,15 @@
 - **Background:**
   - The earlier review on `origin/main` covered the version 10 and entry
     detail 4 examples. The rule at
-    `docs/protocol/mokly-catalogue-serialization.md:66-73` makes `detailId` the
+    `docs/protocol/mokly-catalogue-serialization.md:72-78` makes `detailId` the
     SHA-256 of canonical JSON with a zero id and, for a current detail, a zero
     revision. Canonical bytes sort object keys by UTF-16 code units, have no
     whitespace and end with one LF. `detail_preimage` and `detail_id` in
     `crates/mokly-model/src/canonical.rs` implement this rule.
   - `docs/protocol/fixtures/entry-details-v4.json` held eight current and two
-    removed examples, and `catalogue-v10.json` listed the same ten ids. At
-    `origin/main` commit `41d89192c`, `components/action` carried
+    removed examples. `catalogue-v10.json`, which first exists at `a52bb078a`
+    of #646 on 2026-12-02, listed the same ten ids. At `origin/main` commit
+    `41d89192c`, where the index fixture was still `catalogue-v9.json`, `components/action` carried
     `7734ac0c…`, while its preimage hash began with `010c7613…`. A recomputation
     on 2026-12-02 found all ten ids stale. The ids had differed since fixture
     commit `f93afceaa`.
@@ -39,9 +40,12 @@
     ids as opaque values. The viewer compares a detail id only with its index
     record, and those two fixtures agree. `cargo xtask mokly-fixtures` copies
     the protocol catalogue fixture into the contract fixture and records its
-    checksum. The authored version 10 corpus repeats the ids. No generator
-    writes the protocol fixtures. The cloud compatibility document names the
-    version 4 detail fixture.
+    checksum. The authored corpus, whose base document is index version 11 at
+    `crates/mkc-mokly-contract/fixtures/index-cases.json:219`, repeats the ids.
+    No generator writes the protocol fixtures. The cloud compatibility
+    document names `fixtures/entry-details.json` at
+    `docs/protocol/cloud/mokly-artifact-compatibility.md:46`, and
+    `entry-details-v4.json` no longer exists.
   - The 2026-12-02 review of index 10 and entry detail 4 found that every
     one of the ten example ids differed from its detail's preimage hash.
     The `components/action` id began with `7734ac0c`, but the hash began
@@ -52,6 +56,11 @@
   - The authored index corpus still includes the old `7734ac0c` id for
     `components/action`. The matching family file now uses `57311d26`.
     The corpus checks index parsing and does not load the example detail.
+    It holds the old id in its base document at `index-cases.json:23`, and
+    inside the three `rawDocument` strings at `:2373`, `:2380` and `:2387`.
+    `index-corpus.mjs` and `check-index-corpus.mjs` beside it build and check
+    the derived cases, as `crates/mkc-mokly-contract/fixtures/README.md:127-160`
+    describes.
 - **Problem:** The earlier review found that every version 10 example detail
   used an id that differed from its canonical preimage. The current index 11
   examples have six current family files and two historical files, and each
@@ -77,6 +86,10 @@
   place. The corpus check needs its own decision.
 - **Previous examples:** #667 added the marker to the version 4 action
   example without changing its id. The version 5 merge recalculated it.
+- **Related:**
+  - [test-copy-source-check-rule.md](./test-copy-source-check-rule.md): the same class. Its option C adds a rule to the shared `testing` skill: one test compares each test copy with its source, or a generator under a drift check writes the copy. The copied ids of the index corpus are one of its cases, and C here is such a generator. Neither item waits for the other.
+  - [historical-fixture-ids-unchecked.md](./historical-fixture-ids-unchecked.md): the same class, fixture ids that drift from their content. That item covers the two historical files of `docs/protocol/fixtures/entry-details.json`, whose ids no test recomputes. A generator under C here is the open generator question of that item too. Neither item waits for the other.
+  - [revision-slot-found-by-search.md](./revision-slot-found-by-search.md): a weak link, the same rule. Its option D writes the canonical bytes field by field, and it must keep the bytes of `canonical::detail_preimage`, which set each id here. Neither item waits for the other.
 - **Recommendation:** B. It keeps the corpus independent and refreshes
   the ids of records it borrows.
 - **Action:** fix after merge, apply B, because it changes the separately

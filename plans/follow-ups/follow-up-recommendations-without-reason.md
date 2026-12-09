@@ -48,5 +48,6 @@
   - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md): a weak link, the same script. Its option C adds a report mode to `follow-ups.sh`, which C here also changes. One pull request to the skills repository can carry both. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): the same class as the **Recommendation** fixes there, and that item adds links to this item in four other items.
   - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md): a weak link, the same script. Its option D adds two marks beside the `?` of `follow-ups.sh`, as C here adds one. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a weak link, the same script. Its options I and J change `scripts/follow-ups.sh`, which option C here changes too. One pull request to the skills repository can carry both. Neither item waits for the other.
 - **Recommendation:** A. It gives each of the 14 items its missing reason in one small change, with no change to the shared skills.
 - **Action:** fix after merge, apply A, because the items came from earlier branches and the fix needs no user decision.

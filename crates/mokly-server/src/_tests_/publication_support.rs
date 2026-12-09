@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use mokly_model::catalogue::CatalogueModel;
-use mokly_model::detail_expansion::expand;
 use mokly_model::diagnostic::{AuthoringKind, Context};
+use mokly_model::fixture_entry_details;
 use mokly_model::projection;
 use mokly_model::public_detail::EntryDetail;
 use mokly_model::public_index::CatalogueNode;
@@ -115,16 +115,10 @@ pub(crate) fn snapshot(count: usize, documents: Arc<dyn Documents>) -> Arc<Snaps
     })
 }
 
+/// The current members of the published fixture, by path.
 pub(crate) fn fixture_details() -> BTreeMap<String, Arc<EntryDetail>> {
-    let fixtures: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../docs/protocol/fixtures/entry-details.json"
-    ))
-    .unwrap();
-    fixtures["current"]
-        .as_object()
-        .unwrap()
-        .values()
-        .flat_map(|detail| expand(&readers::detail(&detail.to_string()).unwrap()))
+    fixture_entry_details::current()
+        .into_iter()
         .map(|detail| (detail.entry.path.clone(), Arc::new(detail)))
         .collect()
 }

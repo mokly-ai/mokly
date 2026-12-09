@@ -296,6 +296,7 @@
     the same cause and fix, because it records stale line pointers of items,
     the pointer at line 58 here among them, and its option D keeps doc
     pointers as section links.
+  - [vite-replaced-settings-act-as-inputs.md](./vite-replaced-settings-act-as-inputs.md): B here corrects the four sites that its **Wider fix** said "read `config.input` directly". On 2026-12-09 the branch of pull request #798 made that correction, so that entry is done. Neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed.
 - **Action:** fix after merge, apply B, because the texts predate the branch

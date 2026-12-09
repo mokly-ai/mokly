@@ -68,8 +68,8 @@
     `crates/mokly-model/src/detail_encoding.rs:135-141`.
     `RevisionFile::with_revision_range` cuts those digits out again, at
     `crates/mokly-server/src/revision_file.rs:26-31`. Static output uses
-    revision `0`, at `crates/mokly-static/src/assembly.rs:76` and
-    `crates/mokly-model/src/projection_details.rs:78`, and the splice skips
+    revision `0`, at `crates/mokly-static/src/assembly.rs:154` and
+    `crates/mokly-model/src/projection_details.rs:79` on 2026-12-09, and the splice skips
     `0`. So in production only Serve runs the splice, for digits that Serve
     never sends. The Serve encoder before commit `b513abd6d`, which writes one
     detail file for each family, wrote only the id.
@@ -105,10 +105,10 @@
     at the slot, so `RevisionFile` stays the only writer of a Serve revision,
     as before commit `b513abd6d`. Build keeps the splice. Static output never
     runs it, but the round-trip test at
-    `crates/mokly-model/tests/detail_files/round_trip_tests.rs:25` encodes revision 17 and
+    `crates/mokly-model/tests/detail_files/round_trip_tests.rs:31` encodes revision 17 and
     reads it back. Cost: `EncodedDetail.bytes` then means a final file in
     `build` and a file without its revision in Serve. The 32 MiB check of
-    Serve must add the digits of the revision to stay exact. C removes no
+    Serve, at `crates/mokly-model/src/detail_encoding.rs:104-106`, must add the digits of the revision to stay exact. C removes no
     search. Effort: Small.
   - **D.** Record the slots while writing. Give `canonical` a writer that
     emits the top-level object field by field, in the same UTF-16 key order.
@@ -187,6 +187,23 @@
     D here moves to the new writer. That item measured the index encoding as
     one of the two timed parts of `project`: 10.162 ms on 2026-11-21. Its
     option E aims at it. The change that lands second adapts.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the
+    same file. Its line 33 names the test-only `bytes_at` at
+    `crates/mokly-server/src/revision_file.rs:42`, and D here changes
+    `RevisionFile` in that file. Neither item waits for the other.
+  - [removed-component-unproven-empty-lists.md](./removed-component-unproven-empty-lists.md):
+    a weak link, the same file at other lines. It cites
+    `crates/mokly-model/src/detail_encoding.rs:113-127` and `:164-178`, and
+    D here changes the family encoder of that file. Neither item waits for
+    the other.
+  - [stale-detail-fixture-id.md](./stale-detail-fixture-id.md): a weak link,
+    the same rule. It covers `detail_preimage`, whose bytes D here must
+    keep. Neither item waits for the other.
+  - [historical-fixture-ids-unchecked.md](./historical-fixture-ids-unchecked.md):
+    the same rule. Its option A recomputes `canonical::detail_id` of each
+    file of `docs/protocol/fixtures/entry-details.json`, a third check that
+    catches an id drift beside the two that the cost of D here names.
+    Neither item waits for the other.
 - **Recommendation:** D. It removes both searches and the slot parse, and
   each later revisioned file gets its slots from the writer. C removes the
   splice at a small cost, and it can join D.
