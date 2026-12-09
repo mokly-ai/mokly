@@ -8,11 +8,11 @@ use mokly_model::output::ownership::Entry;
 use mokly_model::output::validation::digest;
 use mokly_model::routes;
 
-use super::element_output_support::{build, build_through_view_pass, map};
+use super::element_output_support::{build_through_view_pass, map};
 
 #[test]
 fn static_output_owns_only_the_maps_of_current_views_that_have_one() {
-    let (index, marker, files) = build(2);
+    let (index, marker, files) = build_through_view_pass(2);
     let expected: BTreeMap<_, _> = index
         .screens
         .iter()
@@ -68,8 +68,8 @@ fn static_output_owns_only_the_maps_of_current_views_that_have_one() {
 
 #[test]
 fn changing_only_a_map_changes_the_deployment_identity() {
-    let (first, _, _) = build(2);
-    let (second, _, files) = build(5);
+    let (first, _, _) = build_through_view_pass(2);
+    let (second, _, files) = build_through_view_pass(5);
     assert_eq!(first.comparison_url, second.comparison_url);
     assert_ne!(first.deployment_id, second.deployment_id);
     let deployment = files
@@ -78,16 +78,4 @@ fn changing_only_a_map_changes_the_deployment_identity() {
         .unwrap();
     let deployment: DeploymentFileV1 = serde_json::from_slice(&deployment.bytes).unwrap();
     assert_eq!(deployment.deployment_id, second.deployment_id);
-}
-
-#[test]
-fn changes_view_pass_writes_current_element_maps() {
-    let (_, _, files) = build_through_view_pass(2);
-    let maps: Vec<_> = files
-        .iter()
-        .filter(|file| file.path.contains("/elements/"))
-        .collect();
-    assert_eq!(maps.len(), 4);
-    assert_eq!(maps.iter().filter(|file| file.bytes == map(2)).count(), 2);
-    assert_eq!(maps.iter().filter(|file| file.bytes == map(3)).count(), 2);
 }

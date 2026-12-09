@@ -8,7 +8,6 @@ use mokly_compare::build_comparison::PassSink;
 use mokly_compare::comparison_types::{ComparisonResult, ViewKey, ViewSink};
 use mokly_graph::cache::Artifact;
 use mokly_graph::types::RenderGeneration;
-use mokly_model::routes;
 use mokly_model::usage::CatalogueUsage;
 
 use crate::assembly_views;
@@ -75,14 +74,10 @@ impl ViewOutput {
                 .plans()
                 .get(route)
                 .ok_or_else(|| Error::Invalid { path: route.into() })?;
-            let usage = assembly_views::write_document(&self.writer, route, artifact)?;
+            let usage = assembly_views::write_current_view(&self.writer, plan, artifact)?;
             self.usage
                 .borrow_mut()
                 .insert(plan.route.clone(), usage.clone());
-            if let Some(elements) = &artifact.elements {
-                self.writer
-                    .write_file(&routes::element_map(&plan.key.0), elements)?;
-            }
         }
         if let Some((route, artifact)) = before
             && let Some(files) = self.before.borrow_mut().as_mut()

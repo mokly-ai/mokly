@@ -172,9 +172,11 @@ exercise retained recovery bytes through debug-only fault adapters.
 - [`src/assembly.rs`](./src/assembly.rs) defines `Assembler` and
   `CatalogueAssembler`, which assemble each document and reached resource
   into the private stage.
-- [`src/assembly_views.rs`](./src/assembly_views.rs) writes head documents and
-  copies their usage into their details. It also runs the stream for head-only
-  builds and writes each document's element map when available.
+- [`src/assembly_views.rs`](./src/assembly_views.rs) runs the ordered stream
+  of a head-only build and copies the usage of its documents into their
+  details. Its `write_current_view` writes the outputs of one current view,
+  the document with its frame probe and the element map when the view has
+  one, for both build flows: the head-only build and the view pass.
 - [`src/assembly_pass.rs`](./src/assembly_pass.rs) provides `ViewOutput` for
   writing both documents in each comparison slot and `PassChanges` for
   closing the stage.

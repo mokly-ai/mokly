@@ -110,10 +110,6 @@ fn generation(
     )))
 }
 
-pub(super) fn build(line: usize) -> (CatalogueReadModel, Ownership, Vec<File>) {
-    build_through_view_pass(line)
-}
-
 pub(super) fn build_through_view_pass(line: usize) -> (CatalogueReadModel, Ownership, Vec<File>) {
     let visual = VisualEntry {
         color_schemes: vec![ColorScheme::Light],

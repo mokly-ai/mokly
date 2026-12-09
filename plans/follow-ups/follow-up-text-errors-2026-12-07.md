@@ -125,7 +125,7 @@
       output stays right" is stale too. That rule is now at lines 56-58.
     - The **Related** line on `detail-view-match-copies.md` puts the view match
       of `apply_usage` at `crates/mokly-static/src/assembly_views.rs:179-181`.
-      The match is at lines 183-185.
+      The match is at lines 188-190.
     - Steps 2 and 6 of option A name no test file. The item names
       `tests/static_capture_timing.test.ts` only in **Background** and
       **Related**.
@@ -208,7 +208,7 @@
       eight render writer waits as the threaded item.
     - `detail-view-match-copies.md:11` and `:101`, and
       `pass-holds-head-usage-until-closing.md:46`, cite
-      `crates/mokly-static/src/assembly_views.rs:179-181`, now lines 183-185.
+      `crates/mokly-static/src/assembly_views.rs:179-181`, now lines 188-190.
     - `validation-identity-holds-input-lock.md:20` and `:71` cite
       `comparison_graph.rs:162`, now line 166. Its line 135 cites `:224-237`,
       now lines 228-241.
