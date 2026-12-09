@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 import { Action } from "../../components/action";
 import { Field } from "../../components/field";
 
@@ -12,7 +14,8 @@ const configPathField = {
  * What sits beneath the field when the repository holds more than one
  * configuration: a line that names them, then each other path as a control,
  * one press putting it in the field. The controls wrap as one row of their
- * own, so a wrapped path lines up with the first.
+ * own, so a wrapped path lines up with the first. The line names the row as a
+ * group, so a reader who reaches a path by Tab hears what the paths are.
  */
 function AlsoFound({
   paths,
@@ -23,10 +26,13 @@ function AlsoFound({
   onPick: (path: string) => void;
   disabled: boolean;
 }) {
+  const labelId = useId();
   return (
     <>
-      <p className="fo-copy fo-selector-note">Also found:</p>
-      <div className="review-inline">
+      <p className="fo-copy fo-selector-note" id={labelId}>
+        Also found:
+      </p>
+      <div className="review-inline" role="group" aria-labelledby={labelId}>
         {paths.map((path) => (
           <Action
             key={path}

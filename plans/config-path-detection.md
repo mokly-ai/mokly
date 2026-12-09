@@ -104,10 +104,15 @@ Design calls, made by the orchestrator on 2026-12-08 unless noted:
   path that the field does not hold, in the order of the response, so a
   wrapped button lines up with the first. After a press, the first path is offered in
   turn. The button's label is the path, which is also its accessible name.
+  The row is a group named by the "Also found:" line, so a reader who reaches
+  a path by Tab hears what the paths are; review finding 8 added this on
+  2026-12-09.
   The field, the line and the row form one block, as the Repository field and
   its "Don’t see it?" line do. With one detected path, the
   line is absent.
-  While **Create project**'s write runs, the field is read only. The mockups
+  While **Create project**'s write runs, Config path and the offered paths
+  are disabled; review finding 10 corrected "read only" to this on
+  2026-12-09, because the field was already disabled then. The mockups
   draw the line on the sibling page
   `product/account/choose-repository/config-paths`; the canonical page draws
   one detected path, `apps/web/mokly.config.json`, and no line. Reason:

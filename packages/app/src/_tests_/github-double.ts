@@ -59,10 +59,12 @@ async function githubResponds(): Promise<boolean> {
  * captured responses the API's integration tests replay, so pressing Install
  * on GitHub runs the real setup and authorization exchange — the API mints an
  * installation token, reads the installation and its repositories, and binds
- * them — rather than a routed answer standing in for one. It answers each
- * branch read for the branch it names, so the repository step reads the tree
- * of the default branch's head. It starts before the API, because the API is
- * configured to reach it.
+ * them — rather than a routed answer standing in for one. It answers a branch
+ * read of the scenario repository, `octocat/Hello-World`, for the branch it
+ * names, so the repository step reads the tree of that repository's default
+ * branch head; a branch read of any other repository still answers a
+ * redirect. It starts before the API, because the API is configured to reach
+ * it.
  */
 export async function startGitHubDouble(): Promise<StartOutcome> {
   if (await githubResponds()) {

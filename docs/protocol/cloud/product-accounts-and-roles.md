@@ -98,7 +98,7 @@ each path that the field does not hold, in the order of the result. One press
 puts that path in the field. No path, an incomplete empty result or a failed
 read keeps `mokly.config.json` and shows no message, because the repository
 may get its configuration later. While the write of **Create project** runs,
-the field is read only. **Create project** submits the selected repository's API identifier. Below the
+Config path and the offered paths are disabled. **Create project** submits the selected repository's API identifier. Below the
 select, **Publish with the CLI instead** opens `/:workspace/-/new/cli` for
 owners, admins and members. Reviewers get no link. An empty list shows the
 disabled select over "No repositories yet". The manage sentence and CLI link

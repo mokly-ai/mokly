@@ -184,8 +184,11 @@ for (const viewport of productViewports)
           page.getByRole("textbox", { name: "Config path" }),
         ).toHaveValue(first);
         await expect(page.getByText("Also found:")).toBeVisible();
-        // Each other path is one control that puts it in the field; the path
-        // already in the field is not offered again.
+        // Each other path is one control that puts it in the field, in the
+        // group the line names; the path already in the field is not offered
+        // again.
+        const group = page.getByRole("group", { name: "Also found:" });
+        await expect(group.getByRole("button")).toHaveText(others);
         for (const path of others)
           await expect(
             page.getByRole("button", { name: path, exact: true }),

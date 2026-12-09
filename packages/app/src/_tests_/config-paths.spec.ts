@@ -22,11 +22,12 @@ async function reachRepositoryStep(page: Page, label: string): Promise<void> {
 }
 
 /**
- * The offered paths under Config path. Each is a button named by its path,
- * and no other control on the step ends with the configuration's name.
+ * The offered paths under Config path: the buttons of the group that the
+ * "Also found:" line names, so a reader who reaches one by Tab hears what it
+ * is. Each button is named by its whole path.
  */
 function offered(page: Page) {
-  return page.getByRole("button", { name: /mokly\.config\.json$/ });
+  return page.getByRole("group", { name: "Also found:" }).getByRole("button");
 }
 
 test("a chosen repository fills Config path, offers the other paths, and creates with the field's path", async ({
@@ -40,7 +41,12 @@ test("a chosen repository fills Config path, offers the other paths, and creates
   await pickRepository(page);
   await expect(configPath).toHaveValue(web);
   await expect(page.getByText("Also found:", { exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Also found:" })).toBeVisible();
   await expect(offered(page)).toHaveText([emails, ui]);
+  for (const path of [emails, ui])
+    await expect(
+      page.getByRole("button", { name: path, exact: true }),
+    ).toBeVisible();
 
   // One press puts the path in the field, and the path it replaced is
   // offered in turn, in the order of the result.

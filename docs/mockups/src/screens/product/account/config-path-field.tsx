@@ -11,13 +11,24 @@ export type ConfigPaths = "one" | "several";
  * What sits beneath the field when the repository holds more than one
  * configuration: a line that names them, then each other path as a control,
  * one press putting it in the field. The controls wrap as one row of their
- * own, so a wrapped path lines up with the first.
+ * own, so a wrapped path lines up with the first. The line names the row as a
+ * group, so a reader who reaches a path by Tab hears what the paths are; its
+ * id comes from the field's name.
  */
-function AlsoFound({ paths }: { paths: readonly string[] }) {
+function AlsoFound({
+  name,
+  paths,
+}: {
+  name: string;
+  paths: readonly string[];
+}) {
+  const labelId = name + "-also-found";
   return (
     <>
-      <p className="fo-copy fo-selector-note">Also found:</p>
-      <div className="review-inline">
+      <p className="fo-copy fo-selector-note" id={labelId}>
+        Also found:
+      </p>
+      <div className="review-inline" role="group" aria-labelledby={labelId}>
         {paths.map((path) => (
           <Action
             key={path}
@@ -36,7 +47,9 @@ function AlsoFound({ paths }: { paths: readonly string[] }) {
  * Config path. The field holds the first path found in the chosen repository,
  * and the default name when none was found; it stays editable. With several
  * found, the others are offered beneath it. While the step reads, the field
- * draws its waiting form, and while the project is created it is read only.
+ * draws its waiting form. While the project is created, the field and the
+ * offered paths are disabled; the drawing of that state finds one path, so
+ * it offers none.
  */
 export function ConfigPathField(
   props:
@@ -68,7 +81,7 @@ export function ConfigPathField(
   return (
     <div className="fo-account-selector">
       {input}
-      <AlsoFound paths={props.offered} />
+      <AlsoFound name={field.name} paths={props.offered} />
     </div>
   );
 }

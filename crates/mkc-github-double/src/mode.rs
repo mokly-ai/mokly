@@ -46,7 +46,8 @@ pub struct Mode {
     pub second_suspended: bool,
     /// Full name to report for the second installation's selected repository.
     pub second_repository_name: Option<String>,
-    /// Answer every branch read for the branch it names.
+    /// Answer a branch read of the scenario repository (`octocat/Hello-World`
+    /// by default) for the branch it names; other repositories still redirect.
     pub exact_branch_reads: bool,
     /// Answer branch reads with this failure status.
     pub branch_status: Option<u16>,
