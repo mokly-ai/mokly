@@ -12,7 +12,7 @@
   - **Contract fixtures:** the golden archives and JSON files under `crates/mkc-mokly-contract/fixtures/`. `cargo xtask mokly-fixtures` regenerates them, and the cloud contract tests read them.
   - **Frozen viewer client:** `crates/mkc-mokly-contract/fixtures/viewer-client.tar.gz`, a copy of the browser build of `@mokly/viewer` that the export captures use. `node xtask/scripts/mokly-fixtures.mjs --refresh-viewer` replaces it.
   - **Drift check:** `cargo xtask mokly-fixtures --check`, which regenerates in temporary storage and fails when one fixture byte or file name differs. The `cloud-fixtures` suite of the gate runs it.
-  - **Index corpus:** `index-v10-cases.json` in the fixture directory, the authored cases of the catalogue index reader. The moves checksum record holds its SHA-256.
+  - **Index corpus:** `index-cases.json` in the fixture directory, the authored cases of the catalogue index reader. The moves checksum record holds its SHA-256.
 - **Background:**
   - A run reads its inputs at different times. It unpacks the frozen viewer client before the first capture (`xtask/scripts/mokly-fixtures.mjs:181-184`). It copies each frozen source tree when its generation starts (`:51-59`). It reads the published cases under `docs/protocol/fixtures/` after the original capture (`:114-123`), and the index corpus after the moves capture (`:133-135`).
   - A run also uses the workspace CLI build: it reads `packages/mokly/package.json` (`:46`), checks the shim version (`:164-169`), and runs the native binary for each capture (`:182`).

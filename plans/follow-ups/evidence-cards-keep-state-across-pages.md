@@ -22,8 +22,8 @@
   - `packages/viewer/tests/page_evidence_fixture.tsx:137`, `published`, the
     shell model of a published index with its loaded details, for the
     regression case.
-  - `docs/protocol/fixtures/catalogue-v10.json` and
-    `docs/protocol/fixtures/entry-details-v4.json`, the viewer fixture, which
+  - `docs/protocol/fixtures/catalogue.json` and
+    `docs/protocol/fixtures/entry-details.json`, the viewer fixture, which
     holds one page.
   - `docs/protocol/mokly-css-evidence-shell.md:3`, the status line that names
     this bug, which the fix removes.
@@ -104,9 +104,9 @@
   - `renderInShell` at `packages/viewer/tests/canvas_frame_fixture.tsx:116`
     does not fit. It passes no initial details, and it creates its data
     source inside the call without returning it.
-  - The viewer fixture has one page. `docs/protocol/fixtures/catalogue-v10.json`
+  - The viewer fixture has one page. `docs/protocol/fixtures/catalogue.json`
     lists only `guide`, and its detail in
-    `docs/protocol/fixtures/entry-details-v4.json` names only an excluded
+    `docs/protocol/fixtures/entry-details.json` names only an excluded
     stylesheet. So the case adds a second page, and gives both pages a
     stylesheet with outcomes, as `publishedDetails` in
     `page_evidence_fixture.tsx` replaces the evidence of `guide`.

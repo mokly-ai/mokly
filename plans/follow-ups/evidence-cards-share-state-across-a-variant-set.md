@@ -103,7 +103,7 @@
   - The Card set exists only in the browser fixture, at
     `tests/helpers/comparison_catalogue.ts:15` and `:22`. The only variant set
     of the viewer fixture, `components/action` and `components/action/default`
-    in `docs/protocol/fixtures/catalogue-v10.json`, lists no stylesheet with
+    in `docs/protocol/fixtures/catalogue.json`, lists no stylesheet with
     outcomes. So a viewer test adds a variant set whose pages list a
     stylesheet with outcomes.
   - A viewer test must load the destination's detail before the move, and

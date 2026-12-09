@@ -1,7 +1,7 @@
 {
   "moklyVersion": "0.0.0",
   "viewerVersion": "0.0.0",
-  "corpusSha256": "3454f9b9b603093707f35f84dc323c2587c2ae27b9611d4694a7c40a72704ebd",
+  "corpusSha256": "961b3105fb04df1e159cfce0884ac8eebec16738561f49398bae3195727fb509",
   "files": {
     "moves-export.tar.gz": "efb9fc9e61d97b6718ef8e2907b86ac418b0f98128770110cdf47fd1d732b47e",
     "moves-index.json": "332e869152fef72db49d6a9e19e27bbedfe515cbd693c05dabc4c339b8334361",

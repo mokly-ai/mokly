@@ -10,7 +10,7 @@
 - **Category:** Test.
 - **Terms:**
   - **Contract fixtures:** the golden archives and JSON files under `crates/mkc-mokly-contract/fixtures/`. `cargo xtask mokly-fixtures` regenerates them, and the cloud contract tests read them.
-  - **Authored inputs:** the files of that directory that the generator lists as authored and must never write: the frozen source trees `src/` and `moves/src/`, the frozen viewer client `viewer-client.tar.gz`, the index corpus `index-v10-cases.json` with its Node modules `index-corpus.mjs` and `check-index-corpus.mjs`, and the README.
+  - **Authored inputs:** the files of that directory that the generator lists as authored and must never write: the frozen source trees `src/` and `moves/src/`, the frozen viewer client `viewer-client.tar.gz`, the index corpus `index-cases.json` with its Node modules `index-corpus.mjs` and `check-index-corpus.mjs`, and the README.
   - **Drift check:** `cargo xtask mokly-fixtures --check`, which regenerates in temporary storage and fails when one fixture byte or file name differs. The complete gate, `cargo xtask check`, runs it.
 - **Background:**
   - `docs/protocol/cloud/mokly-fixture-regeneration.md:137-140` says that the corpus, its Node check, the README, the frozen source trees and the frozen viewer client are the only authored inputs. Lines 41-43 say that the client is an authored input, not a golden file.
