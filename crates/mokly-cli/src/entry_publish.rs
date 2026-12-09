@@ -7,13 +7,14 @@ use std::time::Instant;
 
 use async_trait::async_trait;
 use mokly_cli::codes::Code;
+use mokly_cli::fixed;
 use mokly_cli::grammar;
 use mokly_cli::output::Style;
 use mokly_cli::publication::build::{SystemDirectories, configure_temporary_files};
 use mokly_cli::publication::command::{Command, Options, Publish};
 use mokly_cli::publication_signals::PublicationSignals;
 use mokly_cli::publish_errors::render;
-use mokly_cli::redaction::Redactor;
+use mokly_cli::redaction::{Message, Redactor};
 use mokly_cli::static_build::{Phase, Phases};
 use mokly_cli::version::VERSION;
 use mokly_git::control;
@@ -61,7 +62,8 @@ pub(super) fn run(
         Ok(interrupts) => interrupts,
         Err(error) => {
             timing.exit();
-            terminal.stderr(&style.error(Code::UploadFailed, &error.to_string(), &redactor));
+            let message = Message::new().input(error);
+            terminal.stderr(&style.error(Code::UploadFailed, message, &redactor));
             return ExitCode::FAILURE;
         }
     };
@@ -87,7 +89,7 @@ pub(super) fn run(
             timing.exit();
             terminal.stderr(&style.error(
                 Code::GitFailed,
-                "The working directory could not be read.",
+                fixed!("The working directory could not be read."),
                 &redactor,
             ));
             return ExitCode::FAILURE;
@@ -121,7 +123,7 @@ pub(super) fn run(
         Ok(http) => http,
         Err(_) => {
             timing.exit();
-            terminal.stderr(&style.error(Code::UploadTransport, "", &redactor));
+            terminal.stderr(&style.error(Code::UploadTransport, fixed!(""), &redactor));
             return ExitCode::FAILURE;
         }
     };
@@ -164,7 +166,7 @@ pub(super) fn run(
             timing.exit();
             terminal.stderr(&style.error(
                 Code::UploadFailed,
-                "The publication runtime could not start.",
+                fixed!("The publication runtime could not start."),
                 &redactor,
             ));
             return ExitCode::FAILURE;

@@ -3,7 +3,7 @@
 - **Severity:** High. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-07, from the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`: a new problem of the options check of `plans/follow-ups/connect-start-loads-work-tree-code.md` and `plans/follow-ups/release-allows-any-shared-library.md`. The check said: "`connect` stays dumpable, so each process of its user can read the removed code in `/proc/{pid}/environ`, and the link token in `/proc/{pid}/mem` where Yama's scope is 0."
-- **Location:** The read of the code, `let connect_code = env::var("MOKLY_CONNECT_CODE")`, at `crates/mokly-cli/src/entry.rs:38`. `prepare_connect_environment` at `crates/mokly-cli/src/entry.rs:179-196`, which removes `MOKLY_CONNECT_CODE` and `MOKLY_ENDPOINT` with `env::remove_var` and sets no process flag. The section "Secrets" of `docs/protocol/mokly-connect.md`.
+- **Location:** The read of the code, `let connect_code = env::var("MOKLY_CONNECT_CODE")`, at `crates/mokly-cli/src/entry.rs:38`. `prepare_connect_environment` at `crates/mokly-cli/src/entry.rs:209-226`, which removes `MOKLY_CONNECT_CODE` and `MOKLY_ENDPOINT` with `env::remove_var` and sets no process flag. The section "Secrets" of `docs/protocol/mokly-connect.md`.
 - **Reason:** The scope freeze of agents-panel decision 181 C, Cal, 2026-12-05, sends each finding outside the changes of a milestone to a follow-up item, and the options check found this one outside the two items that it checked, because it happens while `connect` runs.
 
 - **Source:** Review.

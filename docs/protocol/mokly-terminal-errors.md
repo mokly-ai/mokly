@@ -109,7 +109,9 @@ Rich errors use `✖ <headline>  [mokly/<code>]`, with the code dimmed, followed
 by the original safe detail when it adds information and one indented hint.
 The [width rule](./mokly-terminal-output.md#colour-glyphs-and-width) never
 truncates the hint line, which holds the recovery action of the error.
-Secrets are redacted before every line. `MOKLY_DIAGNOSTIC=1` appends the
+Mokly redacts the secrets in the input of each line under the
+[token exposure rule](./mokly-upload.md#token-exposure). The fixed copy of an
+error prints unchanged. `MOKLY_DIAGNOSTIC=1` appends the
 core error cause chain, one cause per line, and any supplied sidecar JavaScript
 stack. Expected failures show only their normal error output when this option
 is absent.

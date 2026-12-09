@@ -1,6 +1,8 @@
 //! Shared secret matching for literal and percent-encoded text.
 
 use std::fmt;
+use std::mem;
+use std::ops::Range;
 
 use url::Url;
 
@@ -49,19 +51,9 @@ impl SecretMatcher {
         }
     }
 
-    /// Return the literal secret length for redaction ordering.
-    pub fn len(&self) -> usize {
-        self.secret.expose().len()
-    }
-
-    /// Return true when the matcher has no secret bytes.
-    pub fn is_empty(&self) -> bool {
-        self.secret.is_empty()
-    }
-
     /// Return true when text contains the literal or encoded secret.
     pub fn contains(&self, text: &str) -> bool {
-        self.find(text).is_some()
+        self.matches(text, MatchMode::Exact).next().is_some()
     }
 
     /// Return true when a URL or its parsed host contains the secret.
@@ -73,86 +65,76 @@ impl SecretMatcher {
     pub fn contains_url(&self, url: &Url) -> bool {
         self.contains(url.as_str())
             || url.host_str().is_some_and(|host| {
-                self.find_with_mode(host, MatchMode::AsciiInsensitive)
+                self.matches(host, MatchMode::AsciiInsensitive)
+                    .next()
                     .is_some()
             })
     }
 
-    /// Replace every literal or encoded secret with a redaction marker.
-    pub fn redact(&self, text: &str) -> String {
-        let Some(first) = self.find(text) else {
-            return text.to_owned();
-        };
-        let mut output = String::with_capacity(text.len());
-        let mut cursor = 0;
-        let mut match_range = Some(first);
-        while let Some((start, end)) = match_range {
-            output.push_str(&text[cursor..start]);
-            output.push_str("[redacted]");
-            cursor = end;
-            match_range = self
-                .find(&text[cursor..])
-                .map(|(start, end)| (cursor + start, cursor + end));
-        }
-        output.push_str(&text[cursor..]);
-        output
+    /// Return the byte range of every literal or encoded occurrence,
+    /// overlapping occurrences included: for each start on a UTF-8 character
+    /// boundary, the longest match that ends on a character boundary.
+    pub fn occurrences(&self, text: &str) -> Vec<Range<usize>> {
+        self.matches(text, MatchMode::Exact).collect()
     }
 
-    fn find(&self, text: &str) -> Option<(usize, usize)> {
-        self.find_with_mode(text, MatchMode::Exact)
+    /// Yield, for each start on a UTF-8 character boundary, the longest match
+    /// that ends on a character boundary.
+    fn matches(&self, text: &str, mode: MatchMode) -> impl Iterator<Item = Range<usize>> {
+        let mut ends = Vec::new();
+        let mut next = Vec::new();
+        (0..text.len()).filter_map(move |start| {
+            self.longest_end(text, start, mode, &mut ends, &mut next)
+                .map(|end| start..end)
+        })
     }
 
-    /// Find a match and return only UTF-8 character-boundary offsets.
-    fn find_with_mode(&self, text: &str, mode: MatchMode) -> Option<(usize, usize)> {
-        if self.secret.is_empty() {
+    /// Return the end of the longest match at `start`. A `%` in the text
+    /// matches a literal `%` and also starts a `%HH` escape, so one start can
+    /// reach several ends. `ends` and `next` are buffers that each call reuses.
+    fn longest_end(
+        &self,
+        text: &str,
+        start: usize,
+        mode: MatchMode,
+        ends: &mut Vec<usize>,
+        next: &mut Vec<usize>,
+    ) -> Option<usize> {
+        if self.secret.is_empty() || !text.is_char_boundary(start) {
             return None;
         }
         let input = text.as_bytes();
-        let secret = self.secret.expose().as_bytes();
-        let mut current = Vec::new();
-        let mut next = Vec::new();
-        for start in 0..input.len() {
-            if !text.is_char_boundary(start) {
-                continue;
-            }
-            current.clear();
-            current.push(start);
-            for expected in secret {
-                next.clear();
-                for &cursor in &current {
-                    let Some(&byte) = input.get(cursor) else {
+        ends.clear();
+        ends.push(start);
+        for &expected in self.secret.expose().as_bytes() {
+            next.clear();
+            for &cursor in ends.iter() {
+                let Some(&byte) = input.get(cursor) else {
+                    continue;
+                };
+                if equal(byte, expected, mode) {
+                    next.push(cursor + 1);
+                }
+                if byte == b'%' {
+                    let Some(decoded) = input.get(cursor + 1..cursor + 3).and_then(hex_pair) else {
                         continue;
                     };
-                    if equal(byte, *expected, mode) {
-                        next.push(cursor + 1);
-                    }
-                    if byte == b'%' {
-                        let Some(decoded) = input.get(cursor + 1..cursor + 3).and_then(hex_pair)
-                        else {
-                            continue;
-                        };
-                        if equal(decoded, *expected, mode) {
-                            next.push(cursor + 3);
-                        }
+                    if equal(decoded, expected, mode) {
+                        next.push(cursor + 3);
                     }
                 }
-                next.sort_unstable();
-                next.dedup();
-                if next.is_empty() {
-                    current.clear();
-                    break;
-                }
-                std::mem::swap(&mut current, &mut next);
             }
-            if let Some(&end) = current
-                .iter()
-                .rev()
-                .find(|&&end| text.is_char_boundary(end))
-            {
-                return Some((start, end));
+            next.sort_unstable();
+            next.dedup();
+            if next.is_empty() {
+                return None;
             }
+            mem::swap(ends, next);
         }
-        None
+        ends.iter()
+            .rev()
+            .copied()
+            .find(|&end| text.is_char_boundary(end))
     }
 }
 

@@ -14,7 +14,7 @@ use mokly_graph::types::RenderGenerationMock;
 use mokly_model::review::ReviewResultV8;
 use mokly_model::snapshot::CatalogueChangeSnapshotV4;
 use mokly_render::runtime::Runtime;
-use mokly_server::changes::ChangeSource;
+use mokly_server::changes::{ChangeSource, ChangeToken};
 use mokly_server::comparison_graph::FrozenResources;
 use mokly_server::error::ServerError;
 use unimock::{MockFn, Unimock, matching};
@@ -22,6 +22,7 @@ use unimock::{MockFn, Unimock, matching};
 use crate::allocator::PurgeDelayMock;
 use crate::serve_capture_cancel::CaptureCancellation;
 use crate::serve_changes::{ServeChanges, Source};
+use crate::serve_progress::ServeProgress;
 use crate::serve_reporter::GitRefreshMock;
 use crate::serve_warnings::{ServeWarnings, WarningScopes, WarningScopesMock};
 use crate::terminal::{Terminal, TerminalMock};
@@ -39,14 +40,14 @@ fn refresh_uses_current_and_cancelled_attempts_print_no_warnings_or_result() {
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, text| {
                 if !text.is_empty() {
-                    output.lock().unwrap().push(("out", text.to_owned()));
+                    output.lock().unwrap().push(("out", text.to_string()));
                 }
             })),
         TerminalMock::stderr
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, text| {
                 if !text.is_empty() {
-                    errors.lock().unwrap().push(("err", text.to_owned()));
+                    errors.lock().unwrap().push(("err", text.to_string()));
                 }
             })),
     )));
@@ -123,6 +124,34 @@ fn refresh_uses_current_and_cancelled_attempts_print_no_warnings_or_result() {
         resumes.load(Ordering::SeqCst),
         6,
         "ready and unavailable outcomes must both release optional writes"
+    );
+}
+
+#[test]
+fn comparison_label_keeps_mokly_words_for_a_short_secret_and_redacts_the_base() {
+    let lines = Arc::new(Mutex::new(Vec::new()));
+    let output = lines.clone();
+    let terminal: Arc<dyn Terminal> = Arc::new(Unimock::new(
+        TerminalMock::stdout
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, text| {
+                output.lock().unwrap().push(text.to_string());
+            })),
+    ));
+    let (mut service, _scopes) = source(terminal.clone());
+    let redactor = Arc::new(Redactor::default().with_secret(Some("i")));
+    service.services.redactor = redactor.clone();
+    service.services.progress = Arc::new(ServeProgress::new(
+        service.services.style.clone(),
+        terminal,
+        service.services.cancellation.clone(),
+        redactor,
+        false,
+    ));
+    let _run = service.started(Arc::new(ChangeToken::default()));
+    assert_eq!(
+        *lines.lock().unwrap(),
+        ["  Comparing with or[redacted]g[redacted]n/ma[redacted]n…\n"]
     );
 }
 

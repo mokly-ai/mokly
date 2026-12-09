@@ -1,13 +1,15 @@
 //! Opt-in structured timing output excludes source data and error payloads.
 
+use std::fmt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use mokly_cli::redaction::Redactor;
+use mokly_cli::fixed;
+use mokly_cli::redaction::{Computed, Message, Redactor, SafeText};
 use mokly_graph::cache::{CacheStats, RenderCache};
 use mokly_sidecar::process_clock::SystemClock;
 use mokly_sidecar::workers::Clock;
-use serde_json::json;
+use serde_json::{Value, json};
 use tracing::span::{Attributes, Id, Record};
 use tracing::{Event, Level, Subscriber};
 use tracing_subscriber::Layer;
@@ -58,9 +60,32 @@ struct SpanTiming {
     cache: Option<CacheStats>,
 }
 
+/// One `--debug-timings` record.
+struct TimingRecord(Value);
+
+impl fmt::Display for TimingRecord {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(&self.0, formatter)
+    }
+}
+
+/// A record holds only allowlisted Mokly values: the stage names, ids,
+/// counts, and clock readings of this layer, the session of the command, and
+/// the timing fields that `serve_trace_fields.rs` allowlists, which exclude
+/// source data and error payloads. So it holds no input, and it prints
+/// without redaction as before.
+impl Computed for TimingRecord {}
+
 impl Timings {
     fn elapsed(&self) -> u64 {
         self.clock.now_ms()
+    }
+    /// Write one record after the fixed `[mokly:timing]` tag.
+    fn write(&self, record: Value) {
+        let mut line = SafeText::from(fixed!("[mokly:timing] "));
+        line.push_computed(TimingRecord(record));
+        line.push_fixed(fixed!("\n"));
+        self.terminal.stderr(&line);
     }
     fn emit(&self, span: &SpanTiming, event: &str) {
         let elapsed = self.elapsed();
@@ -86,7 +111,7 @@ impl Timings {
             record["fragments"] = json!(span.fragments);
             record["cacheHits"] = json!(span.cache_hits);
         }
-        self.terminal.stderr(&format!("[mokly:timing] {record}\n"));
+        self.write(record);
     }
     fn emit_cache(&self, span: &SpanTiming, start: &CacheStats) {
         let mut record = json!({"schemaVersion":1,"session":self.session,"pid":std::process::id(),
@@ -96,7 +121,7 @@ impl Timings {
         for (key, value) in serve_trace_cache::counts(start, &self.cache.stats()) {
             record[key] = value;
         }
-        self.terminal.stderr(&format!("[mokly:timing] {record}\n"));
+        self.write(record);
     }
 }
 
@@ -144,8 +169,8 @@ where
         let mut fields = Fields::default();
         event.record(&mut fields);
         if let Some(line) = fields.sidecar_timing {
-            self.terminal
-                .stderr(&format!("{}\n", self.redactor.safe(&line)));
+            let line = Message::new().input(line).fixed(fixed!("\n"));
+            self.terminal.stderr(&self.redactor.redact(&line));
             return;
         }
         if event.metadata().target() == "mokly::render_store"
@@ -155,12 +180,12 @@ where
             for (name, value) in fields.values {
                 record[name] = value;
             }
-            self.terminal.stderr(&format!("[mokly:timing] {record}\n"));
+            self.write(record);
             return;
         }
         if let Some(operation) = fields.values.get("operation") {
             let record = json!({"schemaVersion":1,"session":self.session,"pid":std::process::id(),"role":"core","stage":"sidecar.operation","event":"counts","id":self.next.fetch_add(1, Ordering::SeqCst),"elapsedMs":self.elapsed(),"operation":operation,"worker":fields.values.get("worker"),"count":1});
-            self.terminal.stderr(&format!("[mokly:timing] {record}\n"));
+            self.write(record);
         }
 
         if *event.metadata().level() == Level::ERROR

@@ -3,6 +3,7 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
+use mokly_cli::redaction::Message;
 use mokly_sidecar::operations::Operation;
 use mokly_sidecar::workers::{Diagnostics, DiagnosticsMock};
 use unimock::{MockFn, Unimock, matching};
@@ -60,8 +61,8 @@ fn eager_sidecar_source_routing_buffers_text_and_keeps_head_timing_and_operation
     assert_eq!(
         *replayed.lock().unwrap(),
         [
-            PreparationEvent::Diagnostic("plugin diagnostic".into()),
-            PreparationEvent::Diagnostic("stderr diagnostic".into())
+            PreparationEvent::Diagnostic(Message::new().input("plugin diagnostic")),
+            PreparationEvent::Diagnostic(Message::new().input("stderr diagnostic"))
         ]
     );
 }

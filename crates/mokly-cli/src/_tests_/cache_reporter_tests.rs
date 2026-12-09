@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use mokly_catalogue::diagnostic::Warning;
 use mokly_cli::build::BuildChanges;
 use mokly_cli::output::{Mode, Style};
-use mokly_cli::redaction::Redactor;
+use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_cli::static_build::{Phase, Phases, RenderCount};
 use mokly_compare::cache_types::Reporter;
 use mokly_compare::comparison_steps::Step;
@@ -19,7 +19,9 @@ fn plain_cache_announcement_is_redacted_and_ends_with_a_real_line_feed() {
     let reporter: &dyn Reporter = &CacheReporter {
         phases: Arc::new(Notes(Unimock::new(
             NoteMock::note
-                .next_call(matching!("Mokly cache: /cache/[redacted]\\u001b[31m\n"))
+                .next_call(matching!(
+                    (text) if text.as_str() == "Mokly cache: /cache/[redacted]\\u001b[31m\n"
+                ))
                 .returns(()),
         ))),
         style: Style {
@@ -42,7 +44,7 @@ fn bundle_and_base_readers_share_one_command_directory_announcement() {
             NoteMock::note
                 .each_call(matching!(_))
                 .answers_arc(Arc::new(move |_, text| {
-                    captured.lock().unwrap().push(text.to_owned());
+                    captured.lock().unwrap().push(text.to_string());
                 })),
         ))),
         Style {
@@ -62,11 +64,11 @@ fn bundle_and_base_readers_share_one_command_directory_announcement() {
 
 #[unimock::unimock(api = NoteMock)]
 trait Note {
-    fn note(&self, message: &str);
+    fn note(&self, message: &SafeText);
 }
 struct Notes(Unimock);
 impl Phases for Notes {
-    fn note(&self, message: &str) {
+    fn note(&self, message: &SafeText) {
         Note::note(&self.0, message);
     }
     fn start(&self, _: Phase) {
@@ -78,7 +80,7 @@ impl Phases for Notes {
     fn render_count(&self, _: RenderCount) {
         panic!("unexpected render count");
     }
-    fn diagnostic(&self, _: &str) {
+    fn diagnostic(&self, _: &Message) {
         panic!("unexpected diagnostic");
     }
     fn warnings(&self, _: &[Warning]) {

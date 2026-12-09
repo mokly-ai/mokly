@@ -6,7 +6,7 @@ use std::sync::Arc;
 use mokly_cli::cancellation::Cancellation;
 use mokly_cli::grammar::Common;
 use mokly_cli::output::Style;
-use mokly_cli::redaction::Redactor;
+use mokly_cli::redaction::{Message, Redactor};
 use mokly_cli::static_build::Phases;
 use mokly_graph::cache::RenderCache;
 use mokly_graph::error::Result;
@@ -15,6 +15,7 @@ use mokly_source_interface::tree::SourceTree;
 
 use crate::bundle_runtime::Reporting;
 use crate::changes_runtime;
+use crate::diagnostic_lines::DiagnosticLines;
 use crate::render_runtime::{CommandProfile, Services};
 
 /// Output shared by one-shot render diagnostics and cache announcements.
@@ -57,10 +58,18 @@ pub(super) fn one_shot_services(
     )
 }
 
+/// One-shot diagnostics through the phase owner. Sidecar text is one input
+/// part.
 struct RenderDiagnostics(Arc<dyn Phases>);
 
 impl Diagnostics for RenderDiagnostics {
     fn emit(&self, message: &str) {
+        self.0.diagnostic(&Message::new().input(message));
+    }
+}
+
+impl DiagnosticLines for RenderDiagnostics {
+    fn line(&self, message: &Message) {
         self.0.diagnostic(message);
     }
 }
