@@ -45,9 +45,6 @@
       "@mokly/ui/inspect-panel": [
         "../../node_modules/@mokly/ui/dist/inspect-panel/inspect-panel.js"
       ],
-      "@mokly/ui/inspect-selection": [
-        "../../node_modules/@mokly/ui/dist/inspect-selection/inspect-selection.js"
-      ],
       "@mokly/ui/metadata-row": [
         "../../node_modules/@mokly/ui/dist/metadata-row/metadata-row.js"
       ],
