@@ -17,7 +17,7 @@ export interface AppearanceStorage {
   removeItem(key: string): void;
 }
 
-/** An appearance a reader can pin or store; Auto is never one of these. */
+/** An explicit appearance: Light or Dark, never Auto. */
 export type ExplicitAppearance = "dark" | "light";
 
 function explicit(value: unknown): ExplicitAppearance | undefined {

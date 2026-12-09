@@ -1122,9 +1122,10 @@ it creates the React root. It writes the stub document's theme at that point.
 [`../standalone/use_appearance.ts`](../standalone/use_appearance.ts) holds the
 appearance in React state for loading, failed, version, and ready states.
 The ready shell passes the theme and change callback to its controlled
-Appearance selector. When the effective scheme changes, through a choice or a
-system change, it selects that scheme in the store. The first render keeps the
-scheme that the route named, or else the appearance's.
+Appearance selector. On each choice, and on each system change of the
+effective scheme, it selects the effective scheme in the store, also when the
+choice leaves that scheme the same. The first render keeps the scheme that the
+route named, or else the appearance's.
 A light-only catalogue keeps Light previews under a Dark interface.
 Embedded roots receive `theme` from their host and keep independent preview
 controls. Their entry graph imports no standalone appearance code.

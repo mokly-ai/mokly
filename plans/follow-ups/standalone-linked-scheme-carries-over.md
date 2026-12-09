@@ -1,0 +1,37 @@
+# A linked preview scheme sticks to later documents
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from branch `calummoore/reliable-mode-selection-8jpl`, review item 1.
+- **Location:** `packages/viewer/src/shell/store_filters.ts:42-45`, `packages/viewer/src/standalone/shell.tsx:195-208`, `docs/protocol/mokly-viewer-appearance.md:13` and `:29-31`, `docs/protocol/mokly-shell-device-chrome.md:135-138`, `docs/guides/catalogue/browse.md:116` and `:123`, `packages/viewer/src/shell/appearance.tsx:2-4`, `packages/ui/src/appearance-selector/appearance-selector.tsx:1-5`, `tests/browser/workspace_actions.ts:17-23`.
+- **Reason:** Each option changes a requirement on `origin/main`, so the user must choose.
+
+- **Terms:**
+  - **Standalone shell:** the catalogue viewer that `mokly serve` and the static build deliver.
+  - **Interface appearance:** the Auto, Light, or Dark look of the shell chrome. Only the reader's Appearance choice and, under Auto, the system set it.
+  - **Preview scheme:** the Light or Dark scheme of a view that shows one scheme, such as a Markdown document's reading frame or the one frame of the compact layout. The store holds it as `selection.colorScheme`.
+  - **Changes landing:** the first arrival at a changed screen or component from the Changes filter. It opens the first changed view, with its viewport and its scheme.
+  - **Used by link:** a consumer row in a component's usage list. Its address always names a `scheme`.
+- **Background:** The interface appearance of the standalone shell no longer follows an address or a Changes landing. A `scheme` in an address, and the scheme of a Changes landing, now set only the preview scheme, as the compact frame picker already did. A route that names no scheme keeps the current preview scheme. A choice or a system change sets the preview scheme to the effective appearance.
+- **Problem:** After a link or a landing names a scheme, a later document that names none opens in that scheme, not in the reader's appearance. The Appearance control still shows the reader's value, and a native select sends no change when the reader picks that value again. The test step `[undefined, "dark"]` in `packages/viewer/tests/appearance_navigation.test.ts` asserts this carry-over. The docs and comments at the location still say that a standalone document follows the interface appearance.
+- **Screenshot:** Not taken. Serve of the example catalogue with a saved Dark appearance: open `/view/example/screens/welcome/?scheme=light`, then the document `example/workspace-guide`. The reading frame is Light while the Appearance control reads Dark.
+- **Impact if no action:** A reader who chose Dark can read documents in Light after an unrelated Used by link. The docs give two rules for one case.
+- **Root question:** In standalone Browse, a preview scheme can come from an address, a Changes landing, or a compact frame pick. How long does it hold, and how does the reader get the scheme of their appearance back?
+- **Options:**
+  - **A.** Keep the carry-over. Change the appearance table, the device chrome sentence, the two Browse guide passages, and the three comments to match. A document can then stay in a scheme that the reader did not choose. Effort: Small.
+  - **B.** Derive the standalone preview scheme at each route installation: the scheme that the route names, else the effective appearance. A choice or a system change sets it to the effective appearance until the next route installation. A Changes landing keeps its scheme, because its activated route names it. A compact frame pick no longer carries to the next destination, which changes "keeps the view you were on" in `docs/guides/catalogue/changes.md:227-228`. Change the tests that assert the carry-over, `packages/viewer/tests/shell_state_regressions.test.ts`, and the shell README. Effort: Medium.
+  - **C.** Keep the carry-over for frames, but make a standalone document's reading frame show the effective appearance. The reading frame, its Light-only caption, the removed-document previews, and the shell root's mark then need the effective scheme beside the selection. A `scheme` link to a document no longer shows the same document to every reader. Effort: Medium.
+  - **D.** Give standalone documents a Dark preview control, as the embedded root has. This changes the rule that the Appearance control is the only such control in the standalone shell. Effort: Medium.
+  - **E.** Make the address the one record of a scheme that differs from the reader's appearance. A compact frame pick writes `scheme` into the address, as the viewport pick writes `viewport`. A choice or a system change removes it. A Changes landing's address names its scheme. A reload then shows the scheme that was shown. Effort: Medium.
+  - **F.** Split the carried scheme by its source. A scheme from the reader (a choice, a system change, or a compact frame pick) carries. A scheme that an address or a landing names holds for its destination only. It needs one store field beside `selection.colorScheme`. Effort: Medium.
+- **Left out:**
+  - Ignore `scheme` in standalone addresses and landings: it breaks the landing on the first changed view and the view that a Used by link names.
+  - A pin that switches the interface again: it fails the rule that only the reader's choice sets the interface.
+  - Re-apply the previews when the reader picks the current value: a native select sends no change for it.
+  - A fourth temporary value in the Appearance control: the control would show a wrong interface appearance.
+- **Wider fix:** B. One derivation from the address and the reader's appearance removes the carried state.
+- **Previous examples:** On `origin/main`, a compact frame pick through `pickFrame` in `packages/viewer/src/shell/workspace_canvas.ts` already carried a scheme to later destinations, and an address pin carried the whole interface appearance.
+- **Related:**
+  - `plans/follow-ups/preview-scheme-light-only-helper.md`, the same code. Under B, put the light-only rule in the one derivation.
+- **Recommendation:** B. The shown scheme then follows the address and the reader's choice, and nothing else.
+- **Action:** ask the user, because each option changes a requirement on `origin/main`.

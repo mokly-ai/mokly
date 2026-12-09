@@ -61,6 +61,15 @@ test("a route's scheme sets the preview selection, and a route without one keeps
   }
 });
 
+test("a dark route keeps Light previews in a catalogue without dark views", () => {
+  const lightOnly = { ...catalogue, hasDarkFragments: false };
+  const dark = { ...route, colorScheme: "dark" as const };
+  const first = createInitialShellState(lightOnly, context, dark, undefined);
+  assert.equal(first.selection.colorScheme, "light");
+  const next = withRoute(first, dark, lightOnly, sections);
+  assert.equal(next.selection.colorScheme, "light");
+});
+
 test("display-only selection updates preserve collapsed filtered groups", () => {
   const initial = createInitialShellState(catalogue, context, route, undefined);
   const expanded = withFilterSelection(initial, {
