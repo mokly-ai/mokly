@@ -213,12 +213,12 @@ impl ReturnAdmission for Gate {
             .clone();
         if let Some(diagnostics) = diagnostics {
             if let Error::HeadReturnDisabled { source } = error {
-                diagnostics.emit(&source.to_string());
+                diagnostics.emit(&source.text());
                 diagnostics.line(&Message::from(fixed!(
                     "[mokly/warning] Background sidecar preparation is disabled. Restart Serve."
                 )));
             } else {
-                diagnostics.emit(&error.to_string());
+                diagnostics.emit(&error.text());
             }
         }
     }

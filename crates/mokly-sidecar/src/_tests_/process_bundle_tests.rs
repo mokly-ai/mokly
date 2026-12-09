@@ -76,7 +76,7 @@ fn bundle_compile_counts_reset_and_include_each_compiler_event() {
                 observed.lock().unwrap().push(operation);
             })),
         DiagnosticsMock::emit
-            .some_call(matching!("consumer output"))
+            .some_call(matching!((text) if *text == "consumer output"))
             .returns(()),
     ));
     let phases = PhaseState::default();

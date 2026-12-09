@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use mokly_model::message_text::MessageText;
 use mokly_platform::processes::SystemProcessGroups;
 use mokly_sidecar::methods::{Bundle, BundleRequest, Call};
 use mokly_sidecar::operations::Operation;
@@ -24,8 +25,8 @@ mod package_version;
 struct Counts(AtomicUsize);
 
 impl Diagnostics for Counts {
-    fn emit(&self, message: &str) {
-        eprintln!("{message}");
+    fn emit(&self, message: &MessageText) {
+        eprintln!("{}", message.joined());
     }
     fn operation(&self, operation: Operation, _pid: u32) {
         if operation == Operation::Esbuild {

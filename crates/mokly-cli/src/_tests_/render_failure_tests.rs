@@ -13,9 +13,10 @@ use mokly_html::{parse, url_safety};
 use mokly_model::catalogue::SourceLocation;
 use mokly_model::diagnostic::{AuthoringKind, Context};
 use mokly_model::validation::PropValidator;
+use mokly_sidecar::error::ProtocolError;
 use mokly_sidecar::postcss_failure::PostcssFailure;
 use mokly_static::error::Error;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::build::BuildError;
 use crate::build_output::failure_diagnostics;
@@ -67,6 +68,19 @@ fn short_secret_leaves_the_words_of_a_produced_runtime_diagnostic_unchanged() {
     assert_eq!(
         lines(source),
         "[mokly/config-invalid] could not load postcss module postcss.config.mjs: Un[redacted]xp[redacted]ct[redacted]d tok[redacted]n; default-export an object with plugins\n"
+    );
+}
+
+#[test]
+fn short_secret_leaves_the_words_of_a_sidecar_protocol_diagnostic_unchanged() {
+    let source = serde_json::from_str::<Value>("{").unwrap_err();
+    let failure = mokly_sidecar::error::Error::Protocol(ProtocolError::Json { source });
+    let Some(source) = failure.diagnostic() else {
+        panic!("a malformed sidecar frame must have a runtime diagnostic");
+    };
+    assert_eq!(
+        lines(GraphError::Runtime { source }),
+        "[mokly/build-invalid] invalid JSON frame: EOF whil[redacted] parsing an obj[redacted]ct at lin[redacted] 1 column 1\n"
     );
 }
 

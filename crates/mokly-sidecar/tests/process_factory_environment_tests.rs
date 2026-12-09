@@ -5,6 +5,7 @@ use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
+use mokly_model::message_text::MessageText;
 use mokly_platform::error;
 use mokly_platform::processes::ProcessGroupsMock;
 use mokly_sidecar::error::{Error, InternalError};
@@ -18,7 +19,7 @@ use unimock::{MockFn, Unimock, matching};
 struct Quiet;
 
 impl Diagnostics for Quiet {
-    fn emit(&self, _: &str) {}
+    fn emit(&self, _: &MessageText) {}
 }
 
 #[test]

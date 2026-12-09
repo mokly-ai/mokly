@@ -1,16 +1,23 @@
 //! Typed consumer PostCSS failures and their catalogued presentation.
 
+use std::fmt::{self, Display, Formatter};
+
 use mokly_model::fixed;
+use mokly_model::fixed::Fixed;
 use mokly_model::message_text::MessageText;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use ts_rs::TS;
 
+/// The crate tag of a failure of the consumer's PostCSS processor, with its
+/// trailing space. The text of `Error::Postcss` holds it twice: its own tag,
+/// then the text of [`PostcssFailure`].
+pub(crate) const POSTCSS_TAG: Fixed = fixed!("[mokly-sidecar/postcss] ");
+
 /// Expected PostCSS failure; all source fields are logical repository paths.
 #[derive(Clone, Debug, Deserialize, Serialize, TS, Error)]
 #[serde(tag = "kind", rename_all = "camelCase")]
-#[error("[mokly-sidecar/postcss] consumer processor failed")]
 pub enum PostcssFailure {
     /// Module evaluation or default export failed.
     Load {
@@ -66,6 +73,13 @@ pub enum PostcssFailure {
 }
 
 impl PostcssFailure {
+    /// The text of the failure, as `Display` writes it: the crate tag and
+    /// Mokly's words, all fixed. The catalogued sentence of each failure is
+    /// its [`PostcssFailure::diagnostic`].
+    pub(crate) fn text(&self) -> MessageText {
+        MessageText::from(POSTCSS_TAG).fixed(fixed!("consumer processor failed"))
+    }
+
     /// Exact code and text from the imported stylesheet diagnostics catalogue, with
     /// `postcss` as the name of the setting that names the module.
     pub fn diagnostic(&self) -> RuntimeDiagnostic {
@@ -147,5 +161,12 @@ impl PostcssFailure {
                 )),
         };
         RuntimeDiagnostic { code, message }
+    }
+}
+
+/// Writes [`PostcssFailure::text`].
+impl Display for PostcssFailure {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.text().joined())
     }
 }

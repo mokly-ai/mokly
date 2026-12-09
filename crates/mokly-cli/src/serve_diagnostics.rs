@@ -6,12 +6,14 @@ use std::sync::Arc;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Message, Redactor};
 use mokly_model::fixed;
+use mokly_model::message_text::MessageText;
 use mokly_sidecar::workers::Diagnostics;
 
 use crate::diagnostic_lines::DiagnosticLines;
 use crate::terminal::Terminal;
 
-/// The diagnostic stream of Serve. Sidecar text is one input part.
+/// The diagnostic stream of Serve. The fixed words of a sidecar diagnostic
+/// stay fixed, and the text of the sidecar child process is input.
 pub(super) struct ServeDiagnostics {
     /// The progress owner, which erases an animated label before each line.
     pub(super) terminal: Arc<dyn Terminal>,
@@ -22,8 +24,8 @@ pub(super) struct ServeDiagnostics {
 }
 
 impl Diagnostics for ServeDiagnostics {
-    fn emit(&self, message: &str) {
-        self.line(&Message::new().input(message));
+    fn emit(&self, message: &MessageText) {
+        self.line(&Message::new().text(message));
     }
 }
 

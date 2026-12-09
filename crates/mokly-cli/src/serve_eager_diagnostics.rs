@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, Weak};
 
 use mokly_cli::redaction::Message;
+use mokly_model::message_text::MessageText;
 use mokly_sidecar::operations::Operation;
 use mokly_sidecar::workers::Diagnostics;
 
@@ -68,7 +69,7 @@ impl Diagnostics for RootDiagnostics {
     fn for_source_root(&self, root: &Path) -> Option<Arc<dyn Diagnostics>> {
         Some(self.sink(root))
     }
-    fn emit(&self, message: &str) {
+    fn emit(&self, message: &MessageText) {
         self.inner.emit(message);
     }
     fn timing(&self, line: &str) {
@@ -183,9 +184,9 @@ impl RootSink {
 }
 
 impl Diagnostics for RootSink {
-    fn emit(&self, message: &str) {
+    fn emit(&self, message: &MessageText) {
         match self.route() {
-            Some(Some(events)) => events.diagnostic(Message::new().input(message)),
+            Some(Some(events)) => events.diagnostic(Message::new().text(message)),
             Some(None) => self.inner.emit(message),
             None => {}
         }

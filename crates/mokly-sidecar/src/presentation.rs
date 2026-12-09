@@ -1,8 +1,11 @@
 //! Preserve runtime categories without exposing nested library error prefixes.
 //!
 //! Each diagnostic gives Mokly's words as fixed parts and each value, such as a
-//! version, a deadline, the text of the sidecar's JavaScript side, or the
-//! PostCSS phase summary, as input parts.
+//! version, a deadline, the text of the sidecar's JavaScript side, or a
+//! duration of the PostCSS phase summary, as input parts. When the words of a
+//! diagnostic are the sentence of its error without the crate tag, the
+//! diagnostic takes that sentence from `Error::sentence`, so the sentence has
+//! one copy.
 
 use mokly_model::fixed;
 use mokly_model::message_text::MessageText;
@@ -15,58 +18,23 @@ impl Error {
     pub fn diagnostic(&self) -> Option<RuntimeDiagnostic> {
         let (code, message) = match self {
             Self::Postcss { source } => return Some(source.diagnostic()),
-            Self::Unavailable { part } => (
-                RuntimeCode::Unavailable,
-                MessageText::new()
-                    .input(part)
-                    .fixed(fixed!(" is unavailable")),
-            ),
-            Self::Version { expected, actual } => (
-                RuntimeCode::Version,
-                MessageText::from(fixed!("expected "))
-                    .input(expected)
-                    .fixed(fixed!(", received "))
-                    .input(actual),
-            ),
-            Self::Protocol(source) => (RuntimeCode::Protocol, MessageText::new().input(source)),
+            Self::Unavailable { .. } => (RuntimeCode::Unavailable, self.sentence()),
+            Self::Version { .. } => (RuntimeCode::Version, self.sentence()),
+            Self::Protocol(_) => (RuntimeCode::Protocol, self.sentence()),
             Self::Cancelled => (
                 RuntimeCode::Cancelled,
                 MessageText::from(fixed!("build cancelled")),
             ),
-            Self::Crashed => (
-                RuntimeCode::Render,
-                MessageText::from(fixed!("sidecar exited during a request")),
-            ),
-            Self::RequestTimeout {
-                call,
-                deadline_ms,
-                phase,
-            } => {
-                let message = call
-                    .text()
-                    .fixed(fixed!(" exceeded "))
-                    .input(deadline_ms)
-                    .fixed(fixed!("ms"));
-                (
-                    RuntimeCode::Timeout,
-                    match phase {
-                        Some(phase) => message.fixed(fixed!("; ")).input(phase),
-                        None => message,
-                    },
-                )
+            Self::Crashed => (RuntimeCode::Render, self.sentence()),
+            Self::RequestTimeout { .. } | Self::Timeout { .. } => {
+                (RuntimeCode::Timeout, self.sentence())
             }
-            Self::Timeout { deadline_ms, .. } => (
-                RuntimeCode::Timeout,
-                MessageText::from(fixed!("request exceeded "))
-                    .input(deadline_ms)
-                    .fixed(fixed!("ms")),
-            ),
-            Self::RequestCrashed { kind, call } => (
+            Self::RequestCrashed { kind, .. } => (
                 match kind {
                     FailureKind::Bundle => RuntimeCode::Bundle,
                     FailureKind::Render => RuntimeCode::Render,
                 },
-                MessageText::from(fixed!("sidecar exited twice during ")).append(call.text()),
+                self.sentence(),
             ),
             Self::Remote { code, message } => (
                 match code {

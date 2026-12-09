@@ -588,10 +588,12 @@ changed.
   `ServeDiagnostics`, which redacts each diagnostic line of Serve once,
   bounds it in rich mode, and writes it through `ServeProgress`.
 - [`src/diagnostic_lines.rs`](./src/diagnostic_lines.rs) defines
-  `DiagnosticLines`, the diagnostic stream of a command. Sidecar text
-  arrives through `Diagnostics::emit` as one input part, and Mokly's own
-  warnings arrive through `DiagnosticLines::line` as a `Message`, so their
-  fixed words print unchanged.
+  `DiagnosticLines`, the diagnostic stream of a command. Sidecar diagnostics
+  arrive through `Diagnostics::emit` as a `MessageText`: the words of the
+  sidecar host and of a sidecar error stay fixed, and the text of the
+  sidecar child process is input. Mokly's own warnings arrive through
+  `DiagnosticLines::line` as a `Message`. So the fixed words of both print
+  unchanged.
 - [`src/serve_terminal.rs`](./src/serve_terminal.rs) defines `ServeTerminal`,
   which writes the JSON state lines to stdout and sends the plain text of
   Serve to stderr when the binary selects `Reporter::Json`.

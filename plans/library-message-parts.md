@@ -343,11 +343,11 @@ Depends on: 7
 Depends on: 8. It needs only Milestone 5, but it completes the behaviour of
 the status line, and the machine builds one milestone at a time.
 
-- [ ] Make `Diagnostics::emit` take a `MessageText`, give the host sentences
+- [x] Make `Diagnostics::emit` take a `MessageText`, give the host sentences
       as fixed words, and add `text` to the sidecar error type, with one copy
       of each sentence for its runtime diagnostic.
-- [ ] Move the CLI sinks and `serve_gate.rs`.
-- [ ] Add the short-secret tests of a host sentence and a sidecar error.
+- [x] Move the CLI sinks and `serve_gate.rs`.
+- [x] Add the short-secret tests of a host sentence and a sidecar error.
 - [ ] Narrow the status line of `docs/protocol/mokly-upload.md` to the texts
       that still print as input, and link the follow-up items that own them.
 
