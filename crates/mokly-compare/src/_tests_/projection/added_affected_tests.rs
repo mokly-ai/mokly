@@ -2,13 +2,53 @@
 
 use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
 use mokly_model::catalogue::EntryContent;
+use mokly_model::public_detail::UsageRow;
 use mokly_model::review::ReviewState;
 use mokly_model::review_affected::ReviewSide;
 
-use crate::comparison_types::ViewKey;
+use crate::comparison_types::{ComparisonResult, ViewKey};
+use crate::projection_workspace;
 
 use super::affected_reference_tests::{evidence, evidence_at, rows};
-use super::support::{classified, entry, result};
+use super::support::{classified, details, entry, result};
+
+fn assert_use_does_not_enable_comparison(result: &ComparisonResult, usage: &UsageRow) {
+    let mut current = details(&result.after.catalogue().model);
+    let mut used_by = usage.clone();
+    used_by.comparison_eligible = true;
+    current
+        .get_mut("badge")
+        .unwrap()
+        .workspace
+        .as_mut()
+        .unwrap()
+        .used_by
+        .as_mut()
+        .unwrap()
+        .push(used_by);
+    projection_workspace::apply(&mut current, result).unwrap();
+
+    let consumer = current[&usage.entry_path].workspace.as_ref().unwrap();
+    let badge = current["badge"].workspace.as_ref().unwrap();
+    assert_eq!(
+        (
+            consumer.comparison_eligible,
+            badge.used_by.as_ref().unwrap()[0].comparison_eligible
+        ),
+        (false, false),
+        "{} {:?} eligibility (detail, Used by)",
+        usage.entry_path,
+        usage.color_scheme
+    );
+    assert_eq!(
+        consumer
+            .related_components
+            .iter()
+            .map(|component| component.path.as_str())
+            .collect::<Vec<_>>(),
+        ["badge"]
+    );
+}
 
 #[test]
 fn an_added_component_consumer_does_not_request_a_comparison() {
@@ -29,6 +69,7 @@ fn an_added_component_consumer_does_not_request_a_comparison() {
     );
     assert_eq!(projected.len(), 1);
     assert!(!projected[0].comparison_eligible);
+    assert_use_does_not_enable_comparison(&result, &projected[0]);
 }
 
 #[test]
@@ -145,4 +186,5 @@ fn an_added_dark_view_does_not_borrow_an_unchanged_light_view() {
     let projected = rows(&mut result, "status", vec![usage]);
     assert_eq!(projected.len(), 1);
     assert!(!projected[0].comparison_eligible);
+    assert_use_does_not_enable_comparison(&result, &projected[0]);
 }

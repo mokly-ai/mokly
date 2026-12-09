@@ -36,18 +36,20 @@ because each row of its [variant set](./mokly-shell-canvas-stage.md#section)
 shows only its
 [desktop view](./mokly-component-explorer.md#catalogue-and-component-pages).
 A view's `comparison.eligible` is true exactly when the kind rule makes its
-kind eligible and the entry's frames show the view. A component's Mobile view
-is therefore never eligible. A ready component record is eligible exactly
-when one of its views is eligible. The record's `kind` stays the aggregate
-kind of the entry, so a Changed record can be ineligible. The detail's
+`comparison.kind` eligible and the entry's frames show the view. A component's
+Mobile view is therefore never eligible. A ready component record is eligible
+exactly when one of its views is eligible. The record's `comparison.kind`
+aggregates the review states of all its views, not the entry's `changes.kind`,
+so a record whose `comparison.kind` is Changed can be ineligible. The detail's
 `workspace.comparisonEligible` is true when one of the views that the entry's
-frames show is eligible, or when a changed component affects one of those
-views, as above. The index readers of Mokly reject a component's eligible
-Mobile view. They also reject a ready component record
-that is eligible while none of its views is eligible, that is ineligible while
-one of its views is eligible, or that is eligible with a kind other than
-Changed or Removed. Decision: each published flag is true only when a reader
-can select that comparison, so that the flags, the viewer, and the
+frames show is eligible, or when a changed component's Affected link to one of
+those views is eligible under the Affected link rule below. The core's index
+readers reject a component's eligible Mobile view. They also reject a ready
+component record that is eligible while none of its views is eligible, that is
+ineligible while one of its views is eligible, or that is eligible with a
+`comparison.kind` other than Changed or Removed. Decision: each published flag
+is true only when a reader can select that comparison, so that the flags, the
+viewer, and the
 [before side rule](./mokly-comparison-serving.md#before-side-of-a-build) give
 one answer. Flags from the aggregate kind of the entry were rejected, because
 they mark comparisons that no reader can select, such as a change only in a

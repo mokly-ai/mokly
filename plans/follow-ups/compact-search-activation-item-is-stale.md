@@ -23,5 +23,6 @@
   - `plans/follow-ups/compact-search-tab-reaches-covered-controls.md`, the same open search layout.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): the same file, because that item adds a reverse link to `compact-search-activation.md`, which this item rewrites.
   - [deleted-path-references-have-no-report.md](./deleted-path-references-have-no-report.md): the same class. It names this case as a previous example, and its option B lists each line that names a deleted path, such as `styles.ts`, at the change that deletes the file. Neither item waits for the other.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same class. This item is a case for its option E, which widens "Keeping an item current" from a replaced decision or an edited protocol section to each change that edits a file that an item cites. Neither item waits for the other.
 - **Recommendation:** A. It keeps the item usable.
 - **Action:** fix after merge, apply A, because the branch that found it does not touch the compact search's activation.

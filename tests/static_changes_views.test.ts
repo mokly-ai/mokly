@@ -6,13 +6,13 @@ import test from "node:test";
 import { build, git, screen, write } from "./helpers/static_changes.js";
 import { publicationFixture } from "./helpers/static_publication.js";
 
-for (const scenario of [
-  "screen",
-  "component",
-  "global",
-  "add-screen",
-  "add-component",
-  "add-global",
+for (const [scenario, expectedGenerationFiles] of [
+  ["screen", []],
+  ["component", []],
+  ["global", []],
+  ["add-screen", []],
+  ["add-component", []],
+  ["add-global", []],
 ] as const)
   test(
     `static Changes maps surviving entries to changed when schemes change: ${scenario}`,
@@ -84,30 +84,32 @@ for (const scenario of [
               : built.index.screens;
         assert.equal(built.index.changesStatus, "ready");
         assert.deepEqual(built.index.removedEntries, []);
-        if (scenario === "add-component") {
-          assert.ok(built.index.comparisonUrl);
-          const files = await fs
-            .readdir(path.join(built.output, built.index.comparisonUrl), {
-              recursive: true,
-              withFileTypes: true,
-            })
-            .catch((error: unknown) => {
-              if (
-                error instanceof Error &&
-                "code" in error &&
-                error.code === "ENOENT"
-              )
-                return [];
-              throw error;
-            });
-          assert.deepEqual(
-            files
-              .filter((entry) => !entry.isDirectory())
-              .map((entry) => entry.name)
-              .sort(),
-            [],
-          );
-        }
+        assert.ok(
+          built.index.comparisonUrl,
+          `${scenario} comparison generation URL`,
+        );
+        const files = await fs
+          .readdir(path.join(built.output, built.index.comparisonUrl), {
+            recursive: true,
+            withFileTypes: true,
+          })
+          .catch((error: unknown) => {
+            if (
+              error instanceof Error &&
+              "code" in error &&
+              error.code === "ENOENT"
+            )
+              return [];
+            throw error;
+          });
+        assert.deepEqual(
+          files
+            .filter((entry) => !entry.isDirectory())
+            .map((entry) => entry.name)
+            .sort(),
+          expectedGenerationFiles,
+          `${scenario} comparison generation files`,
+        );
         for (const entry of entries) {
           assert.deepEqual(entry.changes, {
             status: "ready",

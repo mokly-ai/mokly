@@ -214,14 +214,14 @@
     opens it. An example outside a compared row is the `ignored-only` views of
     the screens that share a `<mokly-ignore>` region whose content changed.
   - Each screen and component detail publishes a row flag. `workspace.comparisonEligible` is
-    true when a view that the entry's frames show is eligible, or when changed components affect the entry. The flag rule at `docs/protocol/mokly-changes-controls.md:32-54`, which
+    true when a view that the entry's frames show is eligible, or when a changed component affects the entry in a view that is not Added. The flag rule at `docs/protocol/mokly-changes-controls.md:32-56`, which
     `docs/protocol/mokly-entry-details.md:121-127` links, limits the second part to the shown views, under the status line at `:3`. The closing work sets it
     on each current detail, at `crates/mokly-static/src/assembly.rs:236-241`
     and `crates/mokly-compare/src/projection_workspace.rs:94-95`. That
     happens after the view pass wrote each differing before document, and
     before `Output::append`. It is true for a current component with a Changed
-    Desktop view, for a screen with a Changed view, and for an entry whose views
-    use a changed component. In each build of `examples/basic` on
+    Desktop view, for a screen with a Changed view, and for an entry that uses
+    a changed component in a view that is not Added. In each build of `examples/basic` on
     2026-12-02, all 220 current screen and component details carried
     `workspace`.
   - Pages and Markdown documents have no comparison pane.

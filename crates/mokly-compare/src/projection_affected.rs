@@ -26,15 +26,25 @@ pub(crate) fn index(result: &ComparisonResult, context: &Context<'_>) -> Affecte
     let mut related_seen = BTreeSet::new();
     let mut rows_by_component = BTreeMap::<&str, UsageAccumulator<'_>>::new();
     for effect in &result.review.affected {
+        let (kind, entry_kind) = match effect.consumer.kind {
+            ConsumerKind::Screen => (EntryKind::Screen, VisualKind::Screen),
+            ConsumerKind::Component => (EntryKind::Component, VisualKind::Component),
+        };
         let mut projected = Vec::new();
         for evidence in &effect.evidence {
-            if let Some(target) = references.affected(effect, evidence) {
-                projected.push((evidence, target));
-            }
-        }
-        for (_, target) in &projected {
+            let Some(target) = references.affected(effect, evidence) else {
+                continue;
+            };
             let consumer = target.metadata.path.as_str();
-            output.consumers.insert(consumer.into());
+            let comparison_eligible = context.view_can_compare(
+                consumer,
+                kind,
+                evidence.context.viewport,
+                evidence.context.color_scheme,
+            );
+            if comparison_eligible {
+                output.consumers.insert(consumer.into());
+            }
             if related_seen.insert((consumer, effect.changed_component_id.as_str())) {
                 output
                     .related
@@ -51,11 +61,12 @@ pub(crate) fn index(result: &ComparisonResult, context: &Context<'_>) -> Affecte
                             .into(),
                     });
             }
+            projected.push((evidence, target, comparison_eligible));
         }
         let after: BTreeSet<_> = projected
             .iter()
-            .filter(|(evidence, _)| evidence.side == ReviewSide::After)
-            .map(|(evidence, target)| {
+            .filter(|(evidence, _, _)| evidence.side == ReviewSide::After)
+            .map(|(evidence, target, _)| {
                 (
                     target.metadata.path.as_str(),
                     evidence.context.viewport,
@@ -64,7 +75,7 @@ pub(crate) fn index(result: &ComparisonResult, context: &Context<'_>) -> Affecte
                 )
             })
             .collect();
-        for (evidence, target) in &projected {
+        for (evidence, target, comparison_eligible) in &projected {
             if evidence.side == ReviewSide::Before
                 && after.contains(&(
                     target.metadata.path.as_str(),
@@ -78,22 +89,13 @@ pub(crate) fn index(result: &ComparisonResult, context: &Context<'_>) -> Affecte
             let Some(instance) = evidence.via.last() else {
                 continue;
             };
-            let (kind, entry_kind) = match effect.consumer.kind {
-                ConsumerKind::Screen => (EntryKind::Screen, VisualKind::Screen),
-                ConsumerKind::Component => (EntryKind::Component, VisualKind::Component),
-            };
             let occurrence = UsageOccurrence {
                 consumer: UsageConsumer {
                     entry_path: &target.metadata.path,
                     entry_kind,
                     title: &target.metadata.title,
                     removed: target.removed,
-                    comparison_eligible: context.view_can_compare(
-                        &target.metadata.path,
-                        kind,
-                        evidence.context.viewport,
-                        evidence.context.color_scheme,
-                    ),
+                    comparison_eligible: *comparison_eligible,
                 },
                 viewport: evidence.context.viewport,
                 color_scheme: evidence.context.color_scheme,

@@ -157,7 +157,7 @@
     which applies only the newest answer through
     `packages/app/src/data/request-sequence.ts`. That case and this item share
     a class, a late answer that replaces newer state, but no code.
-  - `docs/protocol/mokly-changes-controls.md:95` says that navigation must
+  - `docs/protocol/mokly-changes-controls.md:97` says that navigation must
     never let a late comparison response replace another screen. No such rule
     covers the panel tab.
 - **Related:**

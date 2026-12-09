@@ -12,7 +12,9 @@ use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
 use mokly_model::catalogue::EntryContent;
 use mokly_model::evidence::ViewEvidence;
 use mokly_model::output::artifact::File;
+use mokly_model::public_detail::Workspace;
 use mokly_model::review::{ReviewEntry, ReviewEntryAddress, ReviewKind, ReviewState};
+use mokly_model::usage::CatalogueUsage;
 use mokly_model::{namespace, projection, projection_usage, routes};
 use unimock::{MockFn, Unimock, matching};
 
@@ -62,8 +64,15 @@ fn a_desktop_component_change_keeps_its_before_document() {
         view(Viewport::Desktop, LIGHT, ReviewState::Changed),
     ];
     let desktop = routes::view(COMPONENT, Viewport::Desktop, LIGHT);
+    let (files, workspace) = projected_generation(
+        ReviewState::Changed,
+        &[LIGHT],
+        documents,
+        CatalogueUsage::Unavailable,
+    );
+    assert_eq!(workspace, None);
     assert_eq!(
-        generation_files(ReviewState::Changed, &[LIGHT], documents),
+        files,
         BTreeMap::from([
             (
                 generated_snapshot_path(&desktop),
@@ -143,6 +152,25 @@ fn generation_files(
     current_schemes: &[ColorScheme],
     documents: Vec<DocumentComparison>,
 ) -> BTreeMap<String, String> {
+    let (files, _) = projected_generation(
+        state,
+        current_schemes,
+        documents,
+        CatalogueUsage::Ready {
+            instances: vec![],
+            slots: vec![],
+            ranges: vec![],
+        },
+    );
+    files
+}
+
+fn projected_generation(
+    state: ReviewState,
+    current_schemes: &[ColorScheme],
+    documents: Vec<DocumentComparison>,
+    usage: CatalogueUsage,
+) -> (BTreeMap<String, String>, Option<Workspace>) {
     let mut result = comparison(
         Arc::new(component_generation(&[LIGHT])),
         Arc::new(component_generation(current_schemes)),
@@ -200,7 +228,7 @@ fn generation_files(
     }
     let detail = details.get_mut(COMPONENT).unwrap();
     for view in &mut detail.views {
-        view.usage = artifact.document.as_ref().unwrap().usage.clone();
+        view.usage = usage.clone();
     }
     let references = details
         .iter()
@@ -214,6 +242,7 @@ fn generation_files(
     WorkspaceProjection::with_before_usage(&result, &before.usage)
         .apply(&mut details)
         .unwrap();
+    let workspace = details[COMPONENT].workspace.clone();
     comparison_output::Output {
         index: &mut index,
         current_details: &mut details,
@@ -229,7 +258,7 @@ fn generation_files(
     .unwrap();
 
     let root = index.comparison_url.0.unwrap();
-    writes
+    let files = writes
         .lock()
         .unwrap()
         .sorted()
@@ -241,5 +270,6 @@ fn generation_files(
                 std::str::from_utf8(bytes).unwrap().to_owned(),
             ))
         })
-        .collect()
+        .collect();
+    (files, workspace)
 }

@@ -24,7 +24,7 @@
     `onEscape`.
   - `packages/viewer/src/shell/canvas_modes.ts`: `clickSelects`,
     `canvasClears`, and `workspaceCanvasMode`, the rules of each tab.
-  - `packages/viewer/src/shell/comparison_eligible_frames.ts:185-202`: the set
+  - `packages/viewer/src/shell/comparison_eligible_frames.ts:184-201`: the set
     gate, `comparisonOffered`.
   - `tests/browser/right_panel_tabs.spec.ts:132-161`, the test "in Changes a
     click on a frame selects nothing, and the canvas draws no selection": the
@@ -168,6 +168,7 @@
   - [escape-under-host-highlight-untested.md](./escape-under-host-highlight-untested.md): the same harness, `renderInShell` of `packages/viewer/tests/canvas_frame_fixture.tsx`, which `packages/viewer/tests/canvas_shell_keys.test.tsx` imports. Its option A adds an Escape case under a host's highlight to `canvas_shell_keys.test.tsx`, and B here adds one Escape check in a new test built from the same fixture. The cases do not conflict. Neither item waits for the other.
   - [viewer-mutation-check.md](./viewer-mutation-check.md): the same class in the viewer canvas. Its mutation run would report a change of the mode rule that every test passes. Neither item waits for the other.
   - [link-record-outlives-its-click.md](./link-record-outlives-its-click.md): the same code, the listener of `useCanvasClicks` at `use_canvas_clicks.ts:58-80`, whose link record its option B changes. Neither item waits for the other.
+  - [shown-view-rule-has-two-copies.md](./shown-view-rule-has-two-copies.md): a weak link, the same file at other lines. Its option D moves `shownViews` of `comparison_eligible_frames.ts`, which picks the views of the frames that the set gate `comparisonOffered` counts, to one rule that the build and the viewer share. A gated set of the test of B here keeps its Changes tab only while that rule shows a row that compares. Neither item waits for the other.
 - **Recommendation:** B. It is the only option that checks the workspace's own
   value without a margin of time.
 - **Action:** fix after merge, apply B, because it needs a new unit harness and
