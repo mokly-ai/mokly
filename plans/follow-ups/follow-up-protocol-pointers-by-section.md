@@ -115,9 +115,13 @@
     `calummoore/mokly-connect-217-d-connect-smoke-checks-im9h` found the
     third on 2026-12-08. The branch
     `calummoore/mokly-connect-526-c-serve-lifeline-pipe-3fz8` re-anchored a
-    fourth on 2026-12-08: `configured-sidecar-storybook-term-unused.md` now
-    cites `crates/mokly-cli/README.md:705` for the sentences on the term of
-    `configured_sidecar`.
+    fourth on 2026-12-08: `configured-sidecar-storybook-term-unused.md` then
+    cited `crates/mokly-cli/README.md:705` for the sentences on the term of
+    `configured_sidecar`. #790, commit `3a7df65c5`, changed that pointer to
+    `:739` to line 744. On 2026-12-09 the sentences start at line 744, with
+    "`configured_sidecar` in the source phase tells whether one configuration
+    needs a sidecar". `follow-up-line-references-drift.md` re-anchors that
+    pointer.
     Cost: the next edit above a rule can move the line again. Effort: Small.
     - `disabled-github-copy-includes-cleanup-settings.md` cites lines 412-413
       of `docs/ops/environment.md` for the paragraph "GitHub App
@@ -187,7 +191,8 @@
     pointers.
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
     57 line pointers into code that moved, in 13 items, at its first check.
-    After its widening of 2026-12-05, it records 61 in 21 items.
+    After its widening of 2026-12-05, it recorded 61 in 21 items. On
+    2026-12-09 it records 70 in 27 items.
   - [confined-inputs-line-references.md](./confined-inputs-line-references.md):
     one item that cites moved PostCSS lines.
   - The line pointers of
@@ -319,14 +324,20 @@
 - **Related:**
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
     the same class for line pointers into code. Its option B names the symbol
-    beside each pointer. One change to the skills can cover both.
+    beside each pointer. It proposes no change to the skills, because
+    `follow-up-code-pointer-symbols.md` asks for the rule for code pointers.
   - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
-    the same class, mostly for pointers into code. Its four doc pointers, two
-    into `product-accounts-and-roles.md` and two into
-    `packages/desktop/README.md`, take the form of D here.
+    the same class, mostly for pointers into code. Its doc pointers, two into
+    `product-accounts-and-roles.md`, two into `packages/desktop/README.md`,
+    and 22 into READMEs since 2026-12-09, take the form of D here. Its
+    comparison of 2026-12-09 listed the pointer `crates/mokly-cli/README.md:705`
+    of the sentence on `configured-sidecar-storybook-term-unused.md` in
+    option A here. Later on 2026-12-09 that sentence became history with the
+    current line beside it, so that item leaves the pointer here.
   - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
-    the same cause and fix. It corrects stale facts and pointers of sixteen
-    items in one pass, and one of its pointers is among the 12 above.
+    the same cause and fix. It corrects stale facts and pointers of
+    seventeen items in one pass, and one of its pointers is among the 12
+    above.
   - [confined-inputs-line-references.md](./confined-inputs-line-references.md):
     an earlier case of the class in one item. Its own fix stays separate.
   - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md):
@@ -382,6 +393,11 @@
   - [items-quote-moved-crate-versions.md](./items-quote-moved-crate-versions.md):
     the same class for lock facts. Items name crate releases that later lock
     updates moved. Neither item waits for the other.
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
+    the same places in the shared skills, for code pointers. D here keeps
+    "path and line" for code, and that item asks the user whether a code
+    pointer also carries a symbol. One pull request to the skills
+    repository can carry both rules. Neither item waits for the other.
 - **Recommendation:** E. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. F converts every item at once, but it costs more

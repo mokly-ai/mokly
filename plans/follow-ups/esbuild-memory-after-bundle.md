@@ -20,11 +20,14 @@
   - `crates/mokly-render/src/runtime_base.rs:46`, `Runtime::for_base`, which
     keeps the mark in each base runtime at line 64.
   - The section "Idle Service End" of
-    `docs/protocol/mokly-sidecar-kept-context.md`, and
-    `docs/protocol/mokly-sidecar-memory.md:9`.
-- **Reason:** The recommended option changes the rule of the protocol page
-  that Serve sets `endService` on no request, and it needs its own Serve
-  measurement of the startup peaks.
+    `docs/protocol/mokly-sidecar-kept-context.md`: the rule "Serve sets it on
+    no request" at line 61, and the decision "Serve keeps the esbuild service
+    of each process" at lines 88 to 94.
+  - `docs/protocol/mokly-sidecar-memory.md:9-10`, the memory limit and its
+    exclusion of native helpers.
+- **Reason:** The recommended option changes a rule and a decision of the
+  protocol page, which both keep each Serve service, and it needs its own
+  Serve measurement of the startup peaks.
 
 - **Source:** Review.
 - **Category:** Performance.
@@ -74,13 +77,18 @@
     in each base runtime. Serve sets it on no request, head or base. So in
     Serve, each esbuild service still lives as long as its sidecar.
   - The section "Idle Service End" of
-    `docs/protocol/mokly-sidecar-kept-context.md` holds this rule. Its
-    decision of 2026-12-09, by the performance orchestrator for Cal, is "end
-    the service only in commands without Serve edits". It rejects options B
-    and D below, with the costs that this item measured on 2026-11-22.
-  - `docs/protocol/mokly-sidecar-memory.md:9` sets a 1 GiB limit across one
-    sidecar and its Node descendants. Native helpers such as esbuild are
-    left out, so the recycle check does not see esbuild.
+    `docs/protocol/mokly-sidecar-kept-context.md` holds this rule. Its line
+    61 says "Serve sets it on no request". Its decision at line 88 says
+    "Serve keeps the esbuild service of each process". That decision rejects
+    options B and D below, with the costs that this item measured on
+    2026-11-22.
+  - The performance orchestrator chose this rule for Cal on 2026-12-09, in
+    these words: "end the service only in commands without Serve edits".
+  - `docs/protocol/mokly-sidecar-memory.md:9-10` sets a 1 GiB limit across
+    one sidecar and its Node descendants. Native helpers such as esbuild are
+    left out when the root executable is known. So the recycle check then
+    does not see esbuild. When the root identity is unknown, the check
+    counts all descendants.
   - On 2026-10-27, a development build on `examples/basic` measured one
     bundle at about 6 s. esbuild peaked at 0.85 to 1.05 GiB.
   - On 2026-11-22, with a release core on 4 vCPU, the services at the
@@ -149,10 +157,14 @@
       `endService`, so E changes only the core's choice: `Runtime::for_base`
       also marks the base runtime of a Serve head.
     - It changes the sentence "Serve sets it on no request" of the section
-      "Idle Service End". Unmeasured as such.
+      "Idle Service End". It also reverses the decision "Serve keeps the
+      esbuild service of each process" of the same section, for the base
+      processes of Serve. Unmeasured as such.
     - It needs its own Serve measurement of the startup peaks, against
       `main`, with the method of 2026-11-22 in the Background:
-      - mokly-cloud at `194fdb78`, cloned outside the Mokly checkout, with
+      - The `mokly-ai/mokly-cloud` repository,
+        `github.com/mokly-ai/mokly-cloud`, at commit `194fdb78`, cloned
+        outside the Mokly checkout, with
         `npm ci` in `ts/`. A release core and the dist of each arm replace
         the installed `@mokly` packages. The runs use `mokly.config.json`,
         `--base HEAD`, `--debug-timings`, and the default pool of 4
@@ -214,6 +226,7 @@
 - **Recommendation:** E. It frees the largest idle service at the Serve
   startup peaks and costs no edit. B and D cost edit time or end the kept
   context, and the protocol page rejects them.
-- **Action:** decide after merge, because E changes the requirement of the
-  protocol page that Serve sets `endService` on no request, which the
-  performance orchestrator chose for Cal on 2026-12-09.
+- **Action:** decide after merge, because E changes two requirements of the
+  protocol page that the performance orchestrator chose for Cal on
+  2026-12-09: Serve sets `endService` on no request, and Serve keeps the
+  esbuild service of each process.

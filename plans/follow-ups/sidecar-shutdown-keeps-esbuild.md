@@ -5,13 +5,14 @@
 - **Added:** 2026-11-30, from the branch
   `calummoore/storybook-track-h-storybook-setup-on-mc34`, track H of the
   Storybook support plan, while it built the `next/font` server form of
-  answer E of track H decision 1 in commit `aa2307144`.
+  answer E of track H decision 1 in commit `aa2307144`. No remote branch
+  holds that commit. Pull request #626 holds it.
 - **Location:**
   - `packages/mokly/src/sidecar.ts:73`, where the request loop stops after
     the `shutdown` reply, and `:89-100`, which destroys the input, disposes
     the session, and closes the input. The file calls no `process.exit()`.
   - `packages/mokly/src/sidecar/session.ts:276-281`, the `shutdown` request
-    in the `case "shutdown"` of `Session.call`, which disposes the Vite
+    in the `case "shutdown"` of `Session.dispatch`, which disposes the Vite
     servers, the kept esbuild context, and the PostCSS workers.
   - `tests/sidecar_vite_storybook_fonts.test.ts:91-96`, `stopSidecar`, which
     sends `shutdown`, checks the `null` reply, and then sends `SIGKILL`.
@@ -79,7 +80,8 @@
   - Storybook 10.6.2 registers its TypeScript loader on its first preset
     import, and the loader calls esbuild's `transform`. Since commit
     `aed444f46` of 2026-11-28, on track H, the sidecar loads the presets of
-    each Storybook folder in its main thread under the Vite adapter.
+    each Storybook folder in its main thread under the Vite adapter. No
+    remote branch holds that commit. Pull request #618 holds it.
   - The shutdown path of the sidecar dates from commit `d935e6a66` of
     2026-10-25, which is on `origin/main`. Storybook's merged Vite setup
     reached `origin/main` with #664, commit `e7631becf`, on 2026-12-03.
@@ -91,7 +93,7 @@
     exit after a `shutdown` call. That sidecar loads no generation and exits
     with the code 1.
   - The other tests leave the process to the `SIGKILL` of `startSidecar` at
-    `tests/helpers/sidecar.ts:33-35`.
+    `tests/helpers/sidecar.ts:32-34`.
   - So the problem predates commit `aa2307144`, and no earlier test could
     show it. A run on `origin/main` with a Vite setup and no Storybook folder
     would show whether it also predates track H.
@@ -161,8 +163,7 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/vite-server-close-failures.md`: the same code, the
-    `shutdown` request at `packages/mokly/src/sidecar/session.ts:276-281`, the
-    `case "shutdown"` of `Session.call`. A
+    `shutdown` request of `packages/mokly/src/sidecar/session.ts`. A
     rejected Vite server close there skips the later disposes, which can
     leave a handle open. In the run of this item the reply was `null`, so
     every dispose finished. B ends the process in both cases, and the fixes

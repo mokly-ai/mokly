@@ -25,7 +25,7 @@
 - **Location:** `plans/follow-ups/sequential-evidence-capture-cost.md:10`,
   lines 11, 12, 13, 14, 54, 59, 69, 78, 81, 83, 87, and 218,
   `plans/follow-ups/bundle-recipe-query-suffix.md:7`, line 8, and line 28,
-  `plans/follow-ups/jsconfig-resolution-input.md:13`, lines 52, 61, and 69,
+  `plans/follow-ups/jsconfig-resolution-input.md:13`, lines 55, 61, and 72,
   `plans/follow-ups/marked-package-entry-targets.md:10`, lines 11, 78, 79,
   99, and 102,
   `plans/follow-ups/marked-reuse-link-retarget.md:11`, lines 12, 50, and 55,
@@ -43,7 +43,7 @@
   `plans/follow-ups/capture-totals-use-extra-handoff.md:6`,
   `plans/follow-ups/default-sidecar-count.md:9`, lines 24, 221, and 246,
   `plans/follow-ups/sidecar-limit-named-core-count.md:11`, lines 21, 38, and
-  47, `plans/follow-ups/follow-up-text-errors-2026-12-03.md:56`, and
+  47, `plans/follow-ups/follow-up-text-errors-2026-12-03.md:67`, and
   `plans/follow-ups/rich-width-source-stream.md:9` and line 26,
   `plans/follow-ups/compact-payload-doubled-blocks.md:14`,
   `plans/follow-ups/core-rss-retained-free-pages.md:8`,
@@ -238,7 +238,7 @@
     branch head:
     - `default-sidecar-count.md` lines 9, 24, 221, and 246,
       `sidecar-limit-named-core-count.md` lines 11, 21, 38, and 47, and
-      `follow-up-text-errors-2026-12-03.md` line 54 cite line 77 for
+      `follow-up-text-errors-2026-12-03.md` line 67 cite line 77 for
       `Environment.cores`, which `std::thread::available_parallelism()`
       sets. Line 77 held a closing brace. The field was set at line 100 at
       that branch head. The lifeline change of 2026-12-08 moved it to
@@ -295,10 +295,11 @@
     the folder evidence branch was rejected, because it adds a scope round
     of about thirty minutes before the final gate. The behaviour prose stays
     correct, and the cited source files resolve.
-  - The shared `documentation` skill already holds the wider rule for this
-    class: a doc that contradicts the changed code gets fixed, and a change
-    that removes or renames a name searches `docs/`, `plans/`, and every
-    `README.md` for it.
+  - No rule of the shared skills makes a branch find the line pointers that
+    it moves. The `documentation` skill searches `docs/`, `plans/`, and
+    every `README.md` only for a name that a change removes or renames.
+    `follow-up-code-pointer-symbols.md` asks the user for a rule for code
+    pointers since 2026-12-09.
 - **Problem:** This inventory recorded 57 pointers in 20 follow-up items
   that cited wrong source lines, mostly because the code moved. It keeps
   38 of the 52 that this item first recorded. The perf follow-up refresh of
@@ -328,13 +329,14 @@
     resolve, but a reader opens the wrong lines. Effort: Small.
 - **Left out:**
   - A proposal to the shared skills repository, such as anchors on a file
-    and a symbol: the `documentation` skill already holds the wider rule for
-    docs drift, so this item proposes no other wider fix.
+    and a symbol: `follow-up-code-pointer-symbols.md` asks the user for that
+    rule, so this item does not ask it a second time.
   - A repository check that resolves each line pointer under `plans/`: it is
     a new gate, so it needs the user. It also cannot tell a moved target from
     a line that still exists.
-- **Wider fix:** None. The shared `documentation` skill is the wider rule in
-  force for this class.
+- **Wider fix:** None in this item. The wider fix of this class is option B
+  of `follow-up-code-pointer-symbols.md`, a rule of the shared skills that
+  needs the user's answer.
 - **Previous examples:**
   - Commit `6e02b32dd` of 2026-11-01 re-anchored line pointers in
     `plans/follow-ups/nested-own-preview-matches.md` after code moved.
@@ -350,8 +352,9 @@
     the same class, for line pointers into protocol pages. That item asks the
     user for a rule of the shared skills. Under it, an item points to each
     protocol rule with a section link and the opening words of the rule. This
-    item proposes no rule for code pointers, because the `documentation`
-    skill holds the wider rule. One branch can fix the code pointers here and
+    item proposes no rule for code pointers, because
+    `follow-up-code-pointer-symbols.md` asks for it. One branch can fix the
+    code pointers here and
     the protocol pointers of the same items under that answer. Neither item
     waits for the other.
   - [vite-items-stale-facts.md](./vite-items-stale-facts.md) and
@@ -361,15 +364,23 @@
     beside it. One branch can fix all three items.
   - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
     the same class and the same fix, for the pointers that other branches
-    moved in other items. It says that one branch can fix both items.
-    Neither item waits for the other.
+    moved. Two items hold pointers of both items, at different lines:
+    `jsconfig-resolution-input.md`, line 69 there and lines 13, 55, 61, and
+    72 here, and `marked-reuse-link-retarget.md`, lines 13 and 53 there and
+    lines 11, 12, 50, and 55 here. One branch can fix both items and read
+    each of these two items once. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
-    the same pointer. Its line 56 cites `entry.rs:77`, which the
+    the same pointer. Its line 67 cites `entry.rs:77`, which the
     **Location** here holds, and its option B also corrects that pointer.
     One branch can fix both.
   - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md):
     the same class of stale facts and pointers in other items. One branch
     can fix both. Neither item waits for the other.
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
+    the wider fix of this class. It asks the user whether each code pointer
+    in an item carries a symbol beside its line, as a rule of the shared
+    `plans` skill. Option B here is that form for the pointers of this
+    item. Neither item waits for the other.
 - **Recommendation:** B. It fixes the 70 remaining pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator

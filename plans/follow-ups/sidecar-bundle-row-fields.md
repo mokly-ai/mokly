@@ -85,10 +85,10 @@
   needs no edit of the row. Make both changes in one edit when both items
   are open. `plans/follow-ups/sidecar-process-css-row-fields.md` records the
   same omission in the `processCss` row. C here closes both items in one
-  edit. `plans/follow-ups/follow-up-text-errors-2026-12-03.md` recorded at
-  its lines 75 to 77 that this item gave a wrong line count of the page. On
-  2026-12-09 this item got the count of `main`, so that part of the other
-  item needs no fix.
+  edit. `plans/follow-ups/follow-up-text-errors-2026-12-03.md` recorded on
+  2026-12-03 that this item gave a wrong line count of the page. On
+  2026-12-09 this item got the count of `main`, and that item dropped the
+  entry.
 - **Recommendation:** B. The generated types then supply the field list, so a
   field change needs no edit of the row, and the row matches the
   `transformViteCss` row.

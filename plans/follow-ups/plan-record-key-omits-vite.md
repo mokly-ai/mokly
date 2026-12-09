@@ -165,6 +165,11 @@
     gives Vite results a plan, the three Vite settings here can then change
     a planned import target, and the answer here must be checked again.
     Neither item waits for the other.
+  - `plans/follow-ups/serve-plan-per-import-evidence.md`: a weak link, the
+    same code, `crates/mokly-render/src/edit_plans.rs`. Its option B
+    replaces the candidate filter of a plan record with per-import evidence.
+    A record of that form still needs the key settings that this item
+    chooses. Neither item waits for the other.
 - **Recommendation:** D. The code shows that none of the three settings can
   change a planned import target today, and the destructuring keeps the page
   and the key aligned when a later change adds a bundle setting, as the

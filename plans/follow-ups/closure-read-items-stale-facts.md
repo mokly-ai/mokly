@@ -247,8 +247,10 @@
     hold stale facts and line pointers of other items.
 - **Related:**
   - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
-    the same class and fix, for 16 other items that the same review and checks
-    found. One branch can fix both, and neither item waits for the other.
+    the same class and fix. It covers seventeen items, this item among them:
+    its option B also corrects the sentence on a rule for code pointers at
+    lines 235 to 236 here. One branch can fix both, and neither item waits
+    for the other.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
     a shared wider fix. `vite-renderer-pruning-css-modules.md` names the
     section "Imports Inside Stylesheets" of
@@ -275,6 +277,14 @@
     the kept compilations of `ClosureCompilations`. B here records in the
     graph item that option D there could reuse that type, which `commit`
     empties for each key that it commits. Neither item waits for the other.
+  - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
+    the same item. Both items hold pointers in
+    `graph-preparation-compiles-roots-twice.md`, at other lines. One branch
+    can read that item once, and neither item waits for the other.
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
+    a rule for code pointers, which the **Wider fix** here says that no item
+    proposes. `follow-up-text-errors-2026-12-03.md` corrects that sentence.
+    Neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.
