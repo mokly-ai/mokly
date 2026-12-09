@@ -3,13 +3,13 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-17, from the first point of `plans/follow-ups/mokly-0140-inconsistencies-unreported.md`, which the cloud's adoption of Mokly 0.14.0 in its PR #35 found. The move of Mokly Cloud into this repository split that item.
-- **Location:** `CHANGELOG.md:653`.
+- **Location:** `CHANGELOG.md:972`.
 - **Reason:** A fix edits the published release notes of an old release, which the user decides.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
 - **Background:**
-  - The 0.14.0 entry of `CHANGELOG.md:653` says: "Rebuild manifest v8 and consume read model v4, review result v5".
+  - The 0.14.0 entry of `CHANGELOG.md:972` says: "Rebuild manifest v8 and consume read model v4, review result v5".
   - The format inventory of the release, `docs/protocol/mokly-format-versions.md` at the tag `v0.14.0`, lists the private generated manifest 9, the public catalogue 5, and the review result 6.
   - Release Please wrote the entry from a commit message, and the GitHub release of 0.14.0 carries the same text.
   - Later releases removed or replaced these formats. Release 0.17.0 removed the review file.

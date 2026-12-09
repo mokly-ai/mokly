@@ -44,6 +44,7 @@
   - `plans/follow-ups/current-only-screen-list-unavailable.md`, a weak link, same section. It cites the screens section of `docs/protocol/cloud/viewer-read-model.md:190-206`, which fix 5 edits at lines 204-209. Neither item waits for the other.
   - `plans/follow-ups/cloud-catalogue-http-app-origin-frames-https.md`, a weak link, same section. Its option B changes the local addresses of `docs/ops/publish-smoke.md:250-257`, in "Interactive Local Procedure", which fix 3 edits. Neither item waits for the other.
   - `plans/follow-ups/follow-up-protocol-pointers-by-section.md` and `plans/follow-ups/follow-up-items-cite-conditions-by-number.md`, weak links, same text. The first names this item among the items whose line pointers into docs drift, and the second rewrote the numbered **Action** reason of this item on 2026-12-01. Neither item waits for the other.
+  - `plans/follow-ups/receiver-read-model-validation.md`, a weak link, same section. Its step 10 publishes with the steps of "Interactive Local Procedure" in `docs/ops/publish-smoke.md`, which fix 3 edits. Neither item waits for the other.
 - **Recommendation:** A. Each fix is a small doc edit that the user approved. The recommendation was B until the merged `AGENTS.md` dropped the wording that B aligned.
 - **Action:** decide after merge, because A changes requirements in protocol docs, such as `docs/protocol/cloud/web-app.md:146`, and no recorded decision covers that change now: the user's answer of 2026-10-26 re-landed only the code fixes of PR #39.
 

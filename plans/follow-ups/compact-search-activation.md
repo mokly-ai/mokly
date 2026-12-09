@@ -22,7 +22,7 @@
   - **Row activation:** a click or Enter on a catalogue row, which opens
     that entry as a new route.
 - **Background:**
-  - `docs/protocol/mokly-viewer.md:179-187`, in Rendered Features And Slots, defines the compact search. The
+  - `docs/protocol/mokly-viewer.md:181-189`, in Rendered Features And Slots, defines the compact search. The
     open surface covers the row, focuses the input, and keeps both host
     top-bar slots mounted. Close or Escape restores the control and its
     focus. The page says nothing about a row activation.
@@ -77,8 +77,6 @@
   also cover the option that the user chooses here.
 - **Recommendation:** D. It matches the drawer and the tag
   picker, and it covers every route change, not only one row type.
-- **Action:** ask the user, because A, B, and D add compact search behaviour
-  that the viewer contract does not state. No design mockup shows the compact
-  search.
+- **Action:** decide after merge, because D adds compact search behaviour that the viewer contract of `docs/protocol/mokly-viewer.md:181-189` does not state, and only the user adds a requirement.
 
 The full historical record is in the [Rust rebuild plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L4900).

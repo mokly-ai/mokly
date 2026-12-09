@@ -73,8 +73,8 @@
     `tests/follow_ups_test.sh`. The report lists each item that a status
     line links with no **Done when**. Effort: Medium.
     - The report of one-way **Related** links was part of B until
-      2026-12-09. It is now option L of
-      [item-fields-after-added-facts.md](./item-fields-after-added-facts.md),
+      2026-12-09. It is now option F of
+      [one-way-related-links-recur.md](./one-way-related-links-recur.md),
       which holds the options for links with no reverse side, so that the
       report outlives this item.
 - **Left out:**
@@ -83,10 +83,10 @@
     test beyond the link check.
   - The two options are the direct fix and its detection fix. No structural
     fix stops an author from leaving out a slot or a link.
-- **Wider fix:** B for the missing **Done when** slots, and option L of
-  `item-fields-after-added-facts.md` for the one-way links. Both are
+- **Wider fix:** B for the missing **Done when** slots, and option F of
+  `one-way-related-links-recur.md` for the one-way links. Both are
   blocked, because a report that lists defects is a check that only the
-  user can approve. Option L waits for the user in its own item. The
+  user can approve. Option F there waits for the user in its own item. The
   branch that applies A here deletes this item, and B with it. The `plans`
   skill gives a blocked wider fix of a fixed finding its own item with the
   kind Needs decision. So that branch records the report of B in a new
@@ -100,8 +100,8 @@
     **Related** lines in older experiment records.
   - On 2026-12-09 the review of the branch
     `calummoore/smaller-json-final-review-fixes-3eob` found four more one-way
-    links. The **Background** of `item-fields-after-added-facts.md` records
-    them with the report of option L there.
+    links. **Previous examples** of `one-way-related-links-recur.md` records
+    them with the report of option F there.
 - **Related:**
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
     a shared wider fix. Its option B adds a report to the same script, so one
@@ -119,7 +119,9 @@
   - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): the
     same class. Its options B and C add rules that keep the fields, the
     **Related** links, and the status lines of an item true when a change adds
-    facts to it. Its option L is the report of one-way links that was part of
+    facts to it. Neither item waits for the other.
+  - [one-way-related-links-recur.md](./one-way-related-links-recur.md): the
+    same class. Its option F is the report of one-way links that was part of
     option B here until 2026-12-09. Neither item waits for the other.
   - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md) and [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. The **Location** here names the status line at `docs/protocol/mokly-viewer.md:3`, which links `host-content-cleanup-errors.md`. Option A of the first item adds the name `DetailPositionError` to that page, and option D of the second replaces the stop sentence at `:50-52` of that page with a link. No option here edits the page, so no option here takes its free lines below the 250-line cap. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):

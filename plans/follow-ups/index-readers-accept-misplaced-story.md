@@ -128,8 +128,8 @@
   - `plans/follow-ups/contract-violation-table-test.md`: the same reader
     contract. Its options A and D ask for one rejected document for each
     `ContractViolation`, so under them a new variant of A here adds a case
-    there. On 2026-12-09 that item recommends F, a mutation run, which needs
-    no such case.
+    there. On 2026-12-09 that item recommends H, a scheduled mutation run,
+    which needs no such case.
   - [index-reject-lists-name-moved-fields.md](./index-reject-lists-name-moved-fields.md):
     the same code and a shared fix. Its option A removes five moved fields
     from the reject lists to which A here adds `story`. Its option B, its

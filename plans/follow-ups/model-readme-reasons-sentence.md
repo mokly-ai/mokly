@@ -79,6 +79,7 @@
     whose lines 117-122 this item edits. Make both
     edits in one pass when both apply. The options do not conflict.
   - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same file. It splits `crates/mokly-model/README.md` and moves the paragraph at lines 62-126 into a sibling page. The branch that lands second moves the edited sentence or updates the citation. Neither item waits for the other.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md): a weak link, the same file. That post-merge task cites the context rules and the receiver example of `crates/mokly-model/README.md`, beside the lines that this item rewords. Neither item waits for the other.
 - **Recommendation:** B. It removes the wrong copy, and the linked contract
   keeps the rule in one place. A later contract change then cannot make the
   README wrong again.

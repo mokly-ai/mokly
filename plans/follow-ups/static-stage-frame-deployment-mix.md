@@ -1,7 +1,7 @@
 # Current stage frames can mix two deployments
 
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Large. **Confidence:** Medium. **Harder later:** No.
-- **Kind:** Fix after merge.
+- **Kind:** Needs decision.
 - **Added:** 2026-12-02, from round 1 of the implementation review of the
   branch `calummoore/comparison-copies-by-reference-nvrk`: an outside-scope
   note of the check of finding 1, which found the same race in the
@@ -274,10 +274,7 @@
   [static-pane-deployment-mix.md](./static-pane-deployment-mix.md) for the
   comparison panes, as its own change. C here is the same change, so it
   closes both gaps. The agent had recommended A.
-- **Action:** fix after merge, apply C, because the user chose it on
-  2026-12-02 for the panes, and that change starts with a plan that asks the
-  user which form of C to build and which version rule an earlier viewer
-  gets.
+- **Action:** decide after merge, because C, which the user chose on 2026-12-02 for the panes, needs two more answers of the user first: its form, a separate origin or a deployment folder, and the version rule for an earlier viewer.
 - **Done when:** C is merged. The status line of
   `docs/protocol/mokly-export-delivery.md` no longer names the frames of the
   Current stage.

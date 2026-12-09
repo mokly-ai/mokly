@@ -35,5 +35,6 @@
   - `plans/follow-ups/follow-up-text-errors-2026-12-08.md`: it records text problems of this item that a later branch fixes. Neither item waits for the other.
   - `plans/follow-ups/test-index-edits-keep-unknown-fields.md`: a weak link, the same file. Its option D parses the base of the authored `crates/mkc-mokly-contract/fixtures/index-cases.json` with the strict reader. Neither item waits for the other.
   - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same class. On 2026-12-09 slots of this item on the branch `calummoore/smaller-json-final-review-fixes-3eob` passed the limits of the template, and the same branch cut them by moves only on that day. Option B there puts each limit in the prompt of the item check. Neither item waits for the other.
+  - `plans/follow-ups/receiver-read-model-validation.md`: a weak link, the same page. Its step 10 follows the CLI choice of the section "Live Smoke" of `docs/protocol/cloud/mokly-fixture-regeneration.md`, the page whose authored-inputs rule this item quotes. Neither item waits for the other.
 - **Recommendation:** B. One helper and no extra generation run cover every file that the private fixture directory holds.
 - **Action:** decide after merge, because B is a test for a class, which the outcome rules reserve for the user.

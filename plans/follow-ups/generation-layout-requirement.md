@@ -175,5 +175,4 @@
 - **Recommendation:** B. Each later layout change then keeps earlier viewers
   correct or fails clearly, and a later decision can still accept wrong
   before panes on purpose.
-- **Action:** ask the user, because B adds a requirement for each later
-  layout change, and no recorded user decision covers it.
+- **Action:** decide after merge, because B adds a requirement for each later layout change, and no recorded user decision covers it.

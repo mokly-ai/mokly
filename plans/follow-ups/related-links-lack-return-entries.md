@@ -38,12 +38,13 @@
   - Change nothing. It fails the goal, because the links stay one-way.
   - A script that writes the return entries. It fails the goal, because each entry needs the kind and the meaning of its own link, which only a reader of both items can write.
   - A repository check that fails on a one-way link. It breaks a rule that stays: the `testing` skill gives plans no test apart from a link check. A return entry is item content, not a path that resolves.
-- **Wider fix:** None. The shared wider fix was a writer rule and a step of the item check that reports each one-way link. On 2026-12-03 Cal chose to change nothing in the shared skills for it, so the pairing rule of the `plans` skill stays the only rule for this class.
+- **Wider fix:** None. The shared wider fix was a writer rule and a step of the item check that reports each one-way link. On 2026-12-03 Cal chose to change nothing in the shared skills for it, so the pairing rule of the `plans` skill stays the only rule for this class. `one-way-related-links-recur.md` holds the open options that reopen that choice.
 - **Previous examples:** `plans/follow-ups/experiment-records-related-lines.md` records four experiment records that do not link the item that decides their kind. On 2026-12-02 the branch `calummoore/element-inspection-answered-follow-ups-b9o4` added seven one-way links and fixed them after its review.
 - **Related:**
   - `plans/follow-ups/follow-up-fact-and-link-errors-2026-12-02.md`: the same check. It holds the other problems that the check of 2026-12-02 found in the items of the same branch, and it leaves their one-way links to this item.
   - `plans/follow-ups/experiment-records-related-lines.md`: the same files. Both fixes change the **Related** fields of two of its four experiment records.
   - `plans/follow-ups/private-comparison-overlay-leftovers.md`: a shared fix. Its option A adds the return entries of two of the one-way links here, as the third example above says.
   - `plans/follow-ups/follow-up-text-errors-2026-12-08-pr-787.md`: the same item. Its option A runs the scan here again, because a scan at commit `798503991` on 2026-12-08 found 279 one-way links in 191 items, and updates the counts, the examples, the size of option A, and the effort here. Do it before the fix here, or in the same branch.
+  - [one-way-related-links-recur.md](./one-way-related-links-recur.md): the same class and the same answer of 2026-12-03. Its option F reports the links that A here pairs by hand, and its other options keep new links from going one way. Neither item waits for the other.
 - **Recommendation:** A. It applies a rule that is in force, one link at a time.
 - **Action:** fix after merge, apply A, because the links were one-way before this branch and the fix edits 99 items outside its purpose, and the pairing rule of the `plans` skill is in force, so the fix needs no decision.
