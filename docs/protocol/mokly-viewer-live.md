@@ -23,11 +23,6 @@ viewer read of the live origin when the host supplies it. Otherwise the
 embedded viewer's fetch uses `credentials: "omit"`. Frames navigate to
 their documents using the browser and their frame adapter.
 
-Decision on 2026-12-10. Live reads use the host transport from `origin/main`.
-This replaces the live viewer's `credentials` option. The host can renew
-its own access, such as a cookie that lives 300 seconds.
-[Host Transport](./mokly-shell-fences.md#host-transport)
-
 ## Following Serve
 
 When the index advertises live delivery, the embedded viewer reads the
@@ -42,8 +37,8 @@ The viewer reads the event stream with streaming fetch and parses
 normal close. The delay begins at 1 second and doubles up to 30 seconds.
 When a stream opens, the next delay resets to 1 second.
 
-Decision. The viewer reconnects after every close so that a proxy closing
-the stream or Serve restarting does not stop updates.
+Decision: reconnect after every close. Opening the stream only once would
+stop updates after a proxy close, a Serve restart, or a credential renewal.
 
 A stream message, index refresh, or detail fence can show that another
 Serve deployment answers. The viewer then reads the index again and mounts
@@ -52,8 +47,8 @@ for the replacement. If a revision temporarily omits a selected historical
 record, the shell keeps the selection until that record returns.
 [Selection rules](./mokly-viewer-selection.md#selection-events-and-imperative-use)
 
-Decision. The viewer mounts a replacement deployment because the URL index
-keeps its address.
+Decision: the viewer mounts the replacement deployment itself. Requiring the
+host to replace `index` was rejected because the URL keeps its address.
 
 ## Without Live Delivery
 

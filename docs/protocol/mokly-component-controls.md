@@ -160,9 +160,12 @@ in the render response, which gives the viewer a second way to read a map; and
 the saved view's map, whose old classes would show after a prop edit, because
 the runtime check does not see a class.
 
-Preview documents stay script-disabled. The shell swaps only the matching
-preview frame and uses the returned usage and the map file for inspection,
-element selection, and highlighting. No
+Same-origin preview documents stay script-disabled. A preview on another
+origin runs scripts so the frame probe can complete its handshake.
+[Frame Probe](./mokly-serve-host.md#frame-probe)
+
+The shell swaps only the matching preview frame. It uses the returned usage
+and the map file for inspection, element selection, and highlighting. No
 client-side prop interpolation or arbitrary HTML execution substitutes for
 the server render. A failed validation or render keeps the last valid
 preview, shows an actionable error, and offers retry and reset.

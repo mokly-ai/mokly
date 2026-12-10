@@ -109,14 +109,15 @@ limit of the read's contract. A response that fails a check fails the read.
 Decision: the checks stay in the viewer, so that a transport cannot weaken
 them.
 
-Decision: one optional transport for every read in the list, because the
-private maps, comparisons, and previous versions of a host then stay readable
-for a whole session, the host renews its own access, and the package holds no
-credential. The host can renew a short-lived cookie or supply a token.
-A source for maps only was
-rejected, because private comparisons would stay broken. Maps in the entry
-details were rejected, because the publications of released versions would
-stop loading until they are built again.
+Decision: one optional transport for every read in both lists, because the
+host can renew access to its private maps, comparisons, previous versions,
+and live reads for the whole session. The package holds no credential.
+The transport also supports a token. A credentials setting was rejected,
+because the viewer cannot renew a host's access, such as a cookie that lives
+300 seconds. A source for maps only was rejected, because private comparisons
+would stay broken. Maps in the entry details were rejected, because the
+publications of released versions would stop loading until they are built
+again.
 
 ## Fail-Closed Rules
 
