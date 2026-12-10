@@ -210,11 +210,17 @@ test("each refusal of Open pull request draws its cause directly above the branc
       name === "sign-in" ? [signInPage] : [],
       path,
     );
-    // The fragment draws Details with the reference directly beneath the
-    // branch line; the link exception draws none.
+    // Each refusal stands in the fragment's frame, in the cloud's class of
+    // a refusal in the tab's head. The fragment draws Details with the
+    // reference directly beneath the branch line; the link exception, which
+    // takes the same shape, draws none.
+    const frame = only(page.main, "fo-write-failure");
+    assert.equal(parent, frame, path);
     assert.equal(
-      byClass(page.main, "fo-write-failure").length,
-      fragment ? 1 : 0,
+      frame.parentNode !== null &&
+        "tagName" in frame.parentNode &&
+        hasClass(frame.parentNode, "fo-agent-head-failure"),
+      true,
       path,
     );
     const beneath = order[order.indexOf(branch) + 1];

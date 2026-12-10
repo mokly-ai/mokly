@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import type { RefObject } from "react";
 
-import type { Project, Publication, PullRequest } from "../../api/types";
+import type { Build, Project, Publication, PullRequest } from "../../api/types";
 import type { AgentBranchCreated } from "../../data/agent-branches";
 import type { PublicationRef } from "../../data/publications";
 import type { SurfaceId } from "../../settings/panes";
@@ -59,6 +59,7 @@ export function NewBranchHost({
   publicationRef,
   publication,
   pullRequest,
+  build,
   openSettings,
 }: {
   dialog: NewBranchDialogState;
@@ -68,6 +69,8 @@ export function NewBranchHost({
   publicationRef: PublicationRef | undefined;
   publication: Publication | undefined;
   pullRequest: PullRequest | undefined;
+  /** The build that the stage shows, once read. */
+  build: Build | undefined;
   openSettings: (
     pane: SurfaceId,
     opener: OverlayOpener,
@@ -89,14 +92,17 @@ export function NewBranchHost({
       project={project}
       access={agent.access}
       readerId={readerId}
-      shown={shownStartBranch({
+      named={shownStartBranch({
         ref: publicationRef,
         publication,
         pullRequest,
+        build,
       })}
       onClose={close}
       onStarted={started}
+      onSpent={agent.onSpent}
       exits={{
+        recheckSpent: agent.recheckSpent,
         openBilling: () => {
           close();
           openSettings("billing", "newBranch", "pool");

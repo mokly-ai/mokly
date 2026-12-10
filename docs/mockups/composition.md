@@ -51,14 +51,13 @@ panel's foot, `viewer-canvas-menu.css` the open account and More menus,
 `viewer-canvas-check.css` the Mokly check in the Changes tab, and
 `viewer-canvas-settings.css` the settings dialog and its layer. `viewer.css`,
 which the application links, imports the stage, panel, settings, menu and
-check sheets, so every product drawing and the application draw those surfaces
-from the same rules. A Canvas sheet that only the drawings need loads only in the
-drawings whose modules import it. `agents.css` and `agents-new-branch.css` are
-two: the refusals that the drawings place around the package's Agent tab parts
-with the marks on the stage, and the New branch dialog, which the app does not
-draw yet. The package draws the Agent tab itself.
-`viewer-new-branch.css` is another: New branch's + joined to the pill in both
-bars, which its module imports.
+check sheets, `viewer-new-branch.css`, New branch's + joined to the pill in
+both bars, `agents-new-branch.css`, the New branch dialog, and
+`agents-refusals.css`, the refusals that the cloud places in the Agent tab
+under its own classes, so every product drawing and the application draw those
+surfaces from the same rules. A Canvas sheet that only the drawings need loads
+only in the drawings whose modules import it. `agents.css` is one: the marks
+that the drawings place on the stage. The package draws the Agent tab itself.
 `styles/fonts/` holds the self-hosted Geist and Geist Mono variable faces of the
 Canvas palette, copied from the `geist` npm package, with their SIL Open Font
 License. `styles/site/fonts/` holds the Instrument Serif face of the site's

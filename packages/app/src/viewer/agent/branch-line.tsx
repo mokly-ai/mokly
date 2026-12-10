@@ -28,7 +28,8 @@ import { branchCommits } from "./turn-shapes";
 /**
  * The branch line under the tab row: the start branch, the branch's commits,
  * and what it offers of the pull request. A refused press reports its cause
- * by the Write failure rule, with the whole line as the control.
+ * by the Write failure rule, with the whole line as the control, in the
+ * cloud's class of a refusal in the tab's head, which stays at rest too.
  */
 export function BranchLine({
   projectId,
@@ -97,13 +98,17 @@ export function BranchLine({
       }
     />
   );
-  if (cause?.kind === "sign-in")
-    return linkCause({
-      link: agentCopy.pullRequestRefused.signInLink,
-      after: agentCopy.pullRequestRefused.signInAfter,
-      href: settingsPath({ pane: "account" }),
-      onPress: signIn.start,
-      control: line,
-    });
-  return writeFailure(cause?.text, refused, line);
+  return (
+    <div className="fo-agent-head-failure">
+      {cause?.kind === "sign-in"
+        ? linkCause({
+            link: agentCopy.pullRequestRefused.signInLink,
+            after: agentCopy.pullRequestRefused.signInAfter,
+            href: settingsPath({ pane: "account" }),
+            onPress: signIn.start,
+            control: line,
+          })
+        : writeFailure(cause?.text, refused, line)}
+    </div>
+  );
 }

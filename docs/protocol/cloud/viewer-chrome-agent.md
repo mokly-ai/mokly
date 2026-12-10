@@ -108,6 +108,8 @@ owns what the panel shows and does.
 - The session history lists every session of the branch, newest first, with
   its starter. A hidden session also says Hidden, and a press on it shows its
   tab again.
+- The tab row is the control of the × and of the history's writes, by the
+  [Write in progress and Write failure](./folio-chrome.md#compositions) rules.
 - Under the tab row, the branch line says "From {start branch}" at its start.
   Its end gives the branch's commits: "No commits yet", "1 commit" or
   "{n} commits". The commits and what the line offers of the pull request
@@ -219,8 +221,8 @@ owns what the panel shows and does.
 - On an agent branch, the publication pill names the branch. It says
   Starting while the sandbox starts, resumes or starts again, until serve is
   ready. It says Live while the stage shows the live screens, and Paused
-  while the sandbox is paused or lost. Reason: the pill says what the stage
-  shows.
+  while the sandbox is paused or lost, also beside a build card of the
+  branch. Reason: the pill says what the stage shows.
 - While the link of a `running` sandbox is offline, the pill says Starting in
   place of Live, and the stage keeps what it shows until the link is back or
   the sandbox is lost. Reason: the link of a running sandbox comes back within

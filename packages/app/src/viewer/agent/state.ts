@@ -2,7 +2,9 @@ import type { ApiError } from "../../api/errors";
 import type { AgentBranch } from "../../data/agent-branches";
 import type { AgentFollowState } from "../../data/agent-follow-state";
 import type { AgentSession } from "../../data/agent-sessions";
+import type { Resource } from "../../data/use-resource";
 import type { AgentAccess } from "../agent-access";
+import type { StartFrom } from "../panels/use-start-from";
 
 /**
  * The rules of the Agent tab: which tabs the row holds and which one shows,
@@ -18,8 +20,8 @@ export const draftKey = "draft";
 export type RowTab =
   { key: string; session: AgentSession } | { key: typeof draftKey };
 
-/** The access of a reader who has the tab: everything but hidden. */
-export type TabAccess = Exclude<AgentAccess, { kind: "hidden" }>;
+/** The access of a reader who has the tab: everything but hidden or probing. */
+export type TabAccess = Exclude<AgentAccess, { kind: "hidden" | "probing" }>;
 
 /** What the reader has asked for in the tab. */
 export interface TabChoice {
@@ -61,7 +63,7 @@ export function currentTab(
   return sessions.at(-1) ?? tabs.at(-1);
 }
 
-/** The spent fact of the project read or of a refusal. */
+/** The spent fact of the project read, which a spent refusal writes into. */
 export interface Spent {
   plan: "free" | "team";
   resetsAt: string;
@@ -106,7 +108,9 @@ export type AgentFoot =
 /**
  * The foot for a place. Only a session's starter has its composer. The spent
  * notice comes before the sign-in notice, because a sign-in still starts no
- * turn (call 2711), and both come before the no-login notice.
+ * turn (call 2711), and both come before the no-login notice. The spent fact
+ * comes only from the access rule's project read, so a later read that finds
+ * time again brings the composer back.
  */
 export function agentFoot(input: {
   access: TabAccess;
@@ -128,7 +132,7 @@ export function agentFoot(input: {
       signIn: access.signInRequired,
     };
   }
-  const spent = refusal?.kind === "spent" ? refusal.spent : access.spent;
+  const spent = access.spent;
   if (spent) return { kind: "spent", spent, owner: access.owner };
   if (access.signInRequired) return { kind: "sign-in" };
   if (refusal?.kind === "no-login") return { kind: "no-login" };
@@ -187,10 +191,15 @@ export interface PlacedRefusal {
 /** What the tab's body shows. */
 export type AgentView =
   | { kind: "wait" }
-  | { kind: "error"; error: ApiError; read: "workspace" | "branch" }
+  | { kind: "error"; error: ApiError; read: "workspace" | "branch" | "start" }
   | { kind: "team-card"; owner: boolean }
   | { kind: "no-sessions" }
-  | { kind: "branch-draft"; foot: AgentFoot }
+  | {
+      kind: "branch-draft";
+      /** The branch that the draft starts from, or "" when none is known. */
+      start: string;
+      foot: AgentFoot;
+    }
   | {
       kind: "agent-branch";
       branch: AgentBranch;
@@ -202,12 +211,14 @@ export type AgentView =
 /**
  * The tab's view: the access rule's own states first, then the followed
  * branch. A branch that Mokly did not make is a draft for a reader who can
- * start, and "No sessions on this branch" for a reviewer.
+ * start, once the start branch is known, and "No sessions on this branch"
+ * for a reviewer.
  */
 export function agentView(input: {
   access: TabAccess;
   follow: AgentFollowState | undefined;
-  branchName: string;
+  /** Where the draft on a branch that Mokly did not make starts. */
+  start: Resource<StartFrom>;
   readerId: string;
   choice: TabChoice;
   refusal: PlacedRefusal | undefined;
@@ -233,12 +244,17 @@ export function agentView(input: {
           : undefined,
     });
   if (branch.value === null) {
-    return access.kind === "can-start"
-      ? {
-          kind: "branch-draft",
-          foot: foot({ kind: "branch-draft", branch: input.branchName }),
-        }
-      : { kind: "no-sessions" };
+    if (access.kind !== "can-start") return { kind: "no-sessions" };
+    const start = input.start;
+    if (start.status === "loading") return { kind: "wait" };
+    if (start.status === "error")
+      return { kind: "error", error: start.error, read: "start" };
+    const from = start.value.shown ?? start.value.defaultBranch ?? "";
+    return {
+      kind: "branch-draft",
+      start: from,
+      foot: foot({ kind: "branch-draft", branch: from }),
+    };
   }
   const sessions = follow.sessions;
   if (sessions.status === "loading") return { kind: "wait" };

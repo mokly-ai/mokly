@@ -7,10 +7,20 @@ import { AgentSessionTabs } from "@mokly/ui/agent-session-tabs";
 import { Action } from "../../components/action";
 import { AgentIcon } from "../../components/agent-icons";
 import type { AgentSession } from "../../data/agent-sessions";
+import type { Write } from "../../settings/write";
 
 import { agentCopy } from "./copy";
 import type { RowTab } from "./state";
 import { sessionActivity } from "./turn-shapes";
+
+/**
+ * The tab row's one write, which hides a tab through the × or shows one
+ * through the session history, and which of the two sent it.
+ */
+export interface RowWrite {
+  write: Write;
+  acting: "hide" | "show" | undefined;
+}
 
 /** A session's title, or Untitled until it has one, as its tab shows it. */
 export function sessionTitle(session: AgentSession): string {
@@ -20,15 +30,19 @@ export function sessionTitle(session: AgentSession): string {
 /**
  * The session history at the row's end: every session of the branch, newest
  * first, each with its starter, and a hidden one says so. A press on a
- * session shows its tab.
+ * session shows its tab. While the row's write runs it is disabled, and
+ * while a show runs it works busy.
  */
 function SessionHistory({
   sessions,
+  row,
   onShow,
 }: {
   sessions: readonly AgentSession[];
+  row: RowWrite;
   onShow: (session: AgentSession) => void;
 }) {
+  const showing = row.acting === "show";
   const anchor = useRef<View>(null);
   const [open, setOpen] = useState(false);
   const entries = useMemo(
@@ -55,6 +69,9 @@ function SessionHistory({
         hasPopup="menu"
         expanded={open}
         buttonRef={anchor}
+        {...(showing
+          ? { write: row.write, operation: agentCopy.showingHeard }
+          : { disabled: row.write.working })}
         onPress={() => setOpen((current) => !current)}
         testID="agent-history"
       />
@@ -75,13 +92,15 @@ function SessionHistory({
 /**
  * The tab row: the reader's tabs, the shown one with its ×, then + ("New
  * session"), which opens a draft tab on the same branch, for a reader who
- * can add a session, and the session history.
+ * can add a session, and the session history. The × and the history share
+ * the row's one write: the × works busy and refuses a second press.
  */
 export function TabRow({
   tabs,
   current,
   sessions,
   canAdd,
+  write,
   onSelect,
   onClose,
   onNewSession,
@@ -92,6 +111,7 @@ export function TabRow({
   /** Every session of the branch, newest first, hidden ones included. */
   sessions: readonly AgentSession[];
   canAdd: boolean;
+  write: RowWrite;
   onSelect: (key: string) => void;
   onClose: (tab: RowTab) => void;
   onNewSession: () => void;
@@ -119,6 +139,8 @@ export function TabRow({
             iconOnly
             tone="quiet"
             size="sm"
+            write={write.write}
+            operation={agentCopy.hidingHeard}
             onPress={() => onClose(current)}
           />
         )
@@ -136,7 +158,7 @@ export function TabRow({
               testID="agent-new-session"
             />
           )}
-          <SessionHistory sessions={sessions} onShow={onShow} />
+          <SessionHistory sessions={sessions} row={write} onShow={onShow} />
         </>
       }
     />

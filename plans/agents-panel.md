@@ -5137,6 +5137,16 @@ implementors that set behaviour, under rule 185. Cal can reverse each one.
   `viewer-chrome-agent.md` says so. Reason: the rule reports each refused
   write beside its control, and the dialog's composer is the Agent tab's
   composer. No drawing shows it yet, so Milestone 63 draws it.
+- 2728, replacing call 2725 on 2026-12-10: the + stays drawn and inert
+  beneath another panel or the settings dialog, as every other trigger of
+  the bar does, and the bar keeps its widths there. The New branch dialog
+  still never stands over another overlay, because the address panel and
+  the settings dialog come first. Share's fill comes from one value that
+  says that an overlay is open, the New branch dialog included, and Share is
+  secondary while the Agent tab is current, as the drawings draw it. Reason:
+  review finding 2738 and its check found that the drawings and
+  `viewer-chrome.md` keep every trigger mounted beneath an overlay, and
+  call 2725 had no reason that the overlay order does not already give.
 - 2727: the waits of the Agent tab and of the New branch dialog have no
   drawing, and the Start from list waits with one text row, not with its
   rows' placeholder form. Implementation found this gap, so the new mockup
@@ -5777,6 +5787,10 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48
       offline: keep the screens that it shows and drop Live from its tag row,
       until the link is back or the sandbox is lost. Waits for the live stage
       of Milestone 12.
+- [ ] With the live stage of Milestone 12, let the decision that picks the
+      stage also give the pill its state, and say in `viewer-chrome-agent.md`
+      and `viewer-builds.md` which stage an agent branch with an active build
+      shows (the wider fix of review finding 2734).
 - [ ] After Milestones 11 and 12 merge, wire the Agent tab to their generated
       types and to the live stage: the turn events, `activity`, `commits`,
       the model and effort of each send, the data of `agent-login-required`,
@@ -5843,6 +5857,10 @@ dialog that no drawing shows (calls 2726 and 2727).
       failure rule around its field and foot, with the running branches'
       rows above, as call 2726 says. This replaces the follow-up item
       `agent-start-limit-refusal-in-new-branch-dialog.md`.
+- [ ] Draw the refusal of a hide or a show of a session's tab, above the tab
+      row by the Write failure rule, with Details below it (review finding
+      2735), and the Agent tab of a reader who cannot start and hid every
+      tab, whose body stays empty under the tab row.
 - [ ] List the new drawings in `product-mockups-viewer-agent.md`, run the
       mockup checks of `docs/mockups/README.md`, and smoke-test the pages.
 

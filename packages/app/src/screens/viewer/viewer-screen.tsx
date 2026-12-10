@@ -17,30 +17,29 @@ import { useViewerAgent } from "../../viewer/agent/use-viewer-agent";
 import { barPlacement } from "../../viewer/bar";
 import { CompactBarProvider, useViewerBarWidth } from "../../viewer/bar-width";
 import { useViewerEntry } from "../../viewer/entry";
-import { overlayOpening, useOverlayFocus } from "../../viewer/focus";
+import { overlayOpening } from "../../viewer/focus";
 import type { OverlayOpener } from "../../viewer/focus";
 import { useViewerSlotHandoff } from "../../viewer/handoff";
 import { useLatestPublication } from "../../viewer/latest";
-import { useAccountActions, useViewerMenus } from "../../viewer/menus";
+import { memberAccess } from "../../viewer/member-access";
+import { useAccountActions } from "../../viewer/menus";
 import { ViewerHost } from "../../viewer/published";
 import { stageView } from "../../viewer/stage-view";
+import type { ProjectRead } from "../app/project-route";
 
 import { sharedScreen, useViewerAddressState } from "./address-state";
 import { ViewerBody } from "./body";
-import { carrierLookup, useSlotRefs } from "./carriers";
+import { useSlotRefs } from "./carriers";
 import { MoreSheet } from "./more-menu";
-import {
-  NewBranchHost,
-  newBranchPlace,
-  useNewBranchDialog,
-} from "./new-branch-host";
+import { NewBranchHost, newBranchPlace } from "./new-branch-host";
+import { useViewerOverlay } from "./overlay-state";
 import { usePanelAddress } from "./panel-address";
 import { ViewerPanelHost } from "./panel-host";
 import { useReferenceRedirect } from "./reference-redirect";
 import { accountLabel, viewerSlots } from "./slots";
 import type { SlotInput } from "./slots";
 import { chromeSubject } from "./subject";
-import { memberAccess, useViewerBuild } from "./viewer-build";
+import { useViewerBuild } from "./viewer-build";
 import { useViewerCatalogue } from "./viewer-catalogue";
 
 /**
@@ -52,6 +51,7 @@ import { useViewerCatalogue } from "./viewer-catalogue";
 export function ViewerScreen({
   session,
   project,
+  projectRead,
   workspace,
   onRetryWorkspace,
   publicationId,
@@ -62,6 +62,8 @@ export function ViewerScreen({
 }: {
   session: Session;
   project: Project;
+  /** The project read's own answers, which a spent refusal writes into. */
+  projectRead: ProjectRead;
   /** Workspace chrome and the owner-only upgrade action when needed. */
   workspace: Resource<Workspace>;
   onRetryWorkspace: () => void;
@@ -122,18 +124,11 @@ export function ViewerScreen({
   useEffect(() => writeLastProject(project.id), [project.id]);
 
   const refs = useSlotRefs();
-  const dialog = useNewBranchDialog(pathname);
-  // A panel or settings that the address opens comes before the dialog.
-  const overlay = address.settingsRequested
-    ? "settings"
-    : (panel ?? (dialog.open ? "new-branch" : undefined));
-  useOverlayFocus(overlay, carrierLookup(refs, placement));
-  const menus = useViewerMenus(placement.compact, overlay !== undefined);
+  // The cloud body's stable stage ancestor keeps the viewer and slot controls
+  // mounted beneath an overlay.
+  const overlaid = useViewerOverlay(address, refs, placement);
+  const { dialog, overlay, menus, beneath } = overlaid;
   const { closeMenus, sheet } = menus;
-  // The cloud body gives up its landmark when the address names an overlay or
-  // More opens as a sheet. Its stable stage ancestor keeps the viewer and slot
-  // controls mounted.
-  const beneath = overlay !== undefined || sheet;
   const { go, openPanel, closePanel } = usePanelAddress({
     pathname,
     search,
@@ -193,6 +188,7 @@ export function ViewerScreen({
   const agent = useViewerAgent({
     session,
     project,
+    projectRead,
     workspace,
     publicationRef,
     publication,
@@ -217,7 +213,8 @@ export function ViewerScreen({
     newBranch: newBranchPlace(agent.newBranch, dialog, refs.newBranch),
     view: state.selection.view,
     panel,
-    settingsOpen: address.settingsRequested,
+    overlayOpen: overlay !== undefined,
+    agentCurrent: agent.current,
     placement,
     ...menus.slots,
     shareable: publication?.state === "ready" || build.published === true,
@@ -291,6 +288,7 @@ export function ViewerScreen({
           publicationRef={publicationRef}
           publication={publication}
           pullRequest={pullRequest}
+          build={build.read}
           openSettings={openSettings}
         />
       )}

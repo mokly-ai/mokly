@@ -112,12 +112,14 @@ export function LimitRefusal({ message }: { message: string }) {
         />
       }
     >
-      <WriteFailure
-        moklyInstance="agent-limit-failure"
-        cause={copy.cause}
-        reference={failureReference}
-        control={<SessionComposer value={message} retry frame="box" />}
-      />
+      <div className="fo-agent-send-failure">
+        <WriteFailure
+          moklyInstance="agent-limit-failure"
+          cause={copy.cause}
+          reference={failureReference}
+          control={<SessionComposer value={message} retry frame="box" />}
+        />
+      </div>
     </AgentRefusal>
   );
 }

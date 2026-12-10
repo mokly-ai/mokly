@@ -1,8 +1,10 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 
 import { AgentTab } from "@mokly/ui/agent-tab";
 
+import { formError } from "../api/form-error";
 import type { Project } from "../api/types";
+import { writeFailure } from "../components/write-failure";
 import type {
   AgentFollowState,
   AgentFollowWrite,
@@ -12,6 +14,7 @@ import {
   hideAgentSessionTab,
   showAgentSessionTab,
 } from "../data/agent-sessions";
+import { alwaysSendable, nothingToDo, useWrite } from "../settings/write";
 
 import { BranchLine } from "./agent/branch-line";
 import { noticeCopy } from "./agent/copy";
@@ -30,13 +33,12 @@ import {
   TeamCard,
 } from "./agent/states";
 import { TabRow } from "./agent/tab-row";
+import type { RowWrite } from "./agent/tab-row";
 import type { AgentTabState } from "./agent/use-agent-tab";
 
 /** What the Agent tab reads and how it reaches the rest of the viewer. */
 export interface AgentPanelProps {
   project: Project;
-  /** The branch that the viewer shows. */
-  branchName: string;
   readerId: string;
   access: TabAccess;
   view: AgentView;
@@ -44,6 +46,8 @@ export interface AgentPanelProps {
   apply: (write: AgentFollowWrite) => void;
   refresh: () => void;
   onRetryWorkspace: () => void;
+  /** Repeat the read of the draft's start branch that failed. */
+  onRetryStart: () => void;
   tab: AgentTabState;
   exits: FootExits;
 }
@@ -66,6 +70,10 @@ export function AgentPanel(props: AgentPanelProps) {
   const { project, view, follow, apply, refresh, tab, exits } = props;
   const select = tab.select;
   const closeDraft = tab.closeDraft;
+  // The × and the session history share the tab row's one write, so a show
+  // never reads the hidden flag of a session whose hide still runs.
+  const rowWrite = useWrite(nothingToDo, alwaysSendable);
+  const [acting, setActing] = useState<RowWrite["acting"]>();
 
   const hide = useCallback(
     (row: RowTab) => {
@@ -74,23 +82,25 @@ export function AgentPanel(props: AgentPanelProps) {
         return;
       }
       const sessionId = row.session.id;
-      void hideAgentSessionTab(project.id, sessionId).then(
-        () => apply({ kind: "hidden", sessionId, hidden: true }),
-        () => undefined,
-      );
+      setActing("hide");
+      void rowWrite.run(async () => {
+        await hideAgentSessionTab(project.id, sessionId);
+        apply({ kind: "hidden", sessionId, hidden: true });
+      });
     },
-    [project.id, apply, closeDraft],
+    [project.id, apply, closeDraft, rowWrite],
   );
   const show = useCallback(
     (session: AgentSession) => {
       select(session.id);
       if (!session.hidden) return;
-      void showAgentSessionTab(project.id, session.id).then(
-        () => apply({ kind: "hidden", sessionId: session.id, hidden: false }),
-        () => undefined,
-      );
+      setActing("show");
+      void rowWrite.run(async () => {
+        await showAgentSessionTab(project.id, session.id);
+        apply({ kind: "hidden", sessionId: session.id, hidden: false });
+      });
     },
-    [project.id, apply, select],
+    [project.id, apply, select, rowWrite],
   );
 
   switch (view.kind) {
@@ -105,7 +115,13 @@ export function AgentPanel(props: AgentPanelProps) {
         <AgentTab>
           <TabError
             error={view.error}
-            onRetry={view.read === "branch" ? refresh : props.onRetryWorkspace}
+            onRetry={
+              view.read === "branch"
+                ? refresh
+                : view.read === "start"
+                  ? props.onRetryStart
+                  : props.onRetryWorkspace
+            }
           />
         </AgentTab>
       );
@@ -125,10 +141,7 @@ export function AgentPanel(props: AgentPanelProps) {
         </AgentTab>
       );
     case "branch-draft": {
-      const place: FootPlace = {
-        kind: "branch-draft",
-        branch: props.branchName,
-      };
+      const place: FootPlace = { kind: "branch-draft", branch: view.start };
       return (
         <AgentTab
           foot={
@@ -160,9 +173,11 @@ export function AgentPanel(props: AgentPanelProps) {
     current &&
     "session" in current &&
     current.session.starter.id === props.readerId;
+  // Only a reader who cannot start has no tab, after hiding every tab: an
+  // empty body, and the session history brings a tab back.
   const body =
-    current === undefined || current.key === draftKey ? (
-      <DraftState branch={current === undefined ? undefined : branch.name} />
+    current === undefined ? undefined : current.key === draftKey ? (
+      <DraftState branch={branch.name} />
     ) : events === undefined || events.status === "loading" ? (
       <TabWait label={noticeCopy.reading} />
     ) : events.status === "error" ? (
@@ -185,16 +200,23 @@ export function AgentPanel(props: AgentPanelProps) {
     <AgentTab
       head={
         <>
-          <TabRow
-            tabs={view.tabs}
-            current={current}
-            sessions={sessions}
-            canAdd={canAdd}
-            onSelect={select}
-            onClose={hide}
-            onNewSession={tab.openDraft}
-            onShow={show}
-          />
+          <div className="fo-agent-head-failure">
+            {writeFailure(
+              rowWrite.error && formError(rowWrite.error, {}).message,
+              rowWrite.error,
+              <TabRow
+                tabs={view.tabs}
+                current={current}
+                sessions={sessions}
+                canAdd={canAdd}
+                write={{ write: rowWrite, acting }}
+                onSelect={select}
+                onClose={hide}
+                onNewSession={tab.openDraft}
+                onShow={show}
+              />,
+            )}
+          </div>
           <BranchLine
             projectId={project.id}
             branch={branch}

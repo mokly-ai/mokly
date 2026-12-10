@@ -21,6 +21,8 @@ export interface ComposerSend {
   /** Send's name: Send, or Try again after a refusal that the same send can pass. */
   label: string;
   onSend: () => void;
+  /** Whether Send waits for something else than the message. */
+  held?: boolean;
 }
 
 export function Composer({
@@ -87,7 +89,7 @@ export function Composer({
             size="sm"
             write={send.write}
             operation={composerCopy.sendingHeard}
-            disabled={value.trim().length === 0}
+            disabled={value.trim().length === 0 || send.held === true}
             onPress={send.onSend}
             testID="agent-send"
           />

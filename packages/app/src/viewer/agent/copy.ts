@@ -26,6 +26,9 @@ export const agentCopy = {
   newSession: "New session",
   history: "Session history",
   hidden: "Hidden",
+  /** What a screen reader hears while the tab row's write runs. */
+  hidingHeard: "Closing the tab",
+  showingHeard: "Showing the tab",
   /** The log's region. */
   log: "Conversation",
   /** Who sent a message, as assistive technology hears it before it. */

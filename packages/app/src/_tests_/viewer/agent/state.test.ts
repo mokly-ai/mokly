@@ -59,7 +59,10 @@ function view(over: Partial<Parameters<typeof agentView>[0]> = {}) {
   return agentView({
     access: canStart(),
     follow: follow(),
-    branchName: "jo/london-1234",
+    start: {
+      status: "ready",
+      value: { shown: "feature/hero", defaultBranch: "main" },
+    },
     readerId: reader,
     choice: { selected: undefined, draft: false },
     refusal: undefined,
@@ -136,7 +139,23 @@ test("the body follows the access rule, then the branch read", () => {
   });
   assert.deepEqual(view({ follow: none }), {
     kind: "branch-draft",
-    foot: { kind: "composer", startsFrom: "jo/london-1234", limit: undefined },
+    start: "feature/hero",
+    foot: { kind: "composer", startsFrom: "feature/hero", limit: undefined },
+  });
+  // A shown branch that the start branches route does not list, such as an
+  // agent branch that is not on GitHub, starts from the default branch.
+  const unlisted = { shown: undefined, defaultBranch: "main" };
+  assert.deepEqual(
+    view({ follow: none, start: { status: "ready", value: unlisted } }),
+    {
+      kind: "branch-draft",
+      start: "main",
+      foot: { kind: "composer", startsFrom: "main", limit: undefined },
+    },
+  );
+  // The draft waits for the start branch.
+  assert.deepEqual(view({ follow: none, start: { status: "loading" } }), {
+    kind: "wait",
   });
   const reading: AgentFollowState = {
     ...follow(),
@@ -193,9 +212,9 @@ test("which notice stands under the log of each place", () => {
       { kind: "spent", spent, owner: true },
     ],
     [
-      "a refusal's spent fact shows its notice",
+      "a stored spent refusal yields to a project read that finds time again",
       foot(canStart(), { kind: "draft" }, { kind: "spent", spent }),
-      { kind: "spent", spent, owner: true },
+      { kind: "composer", startsFrom: undefined, limit: undefined },
     ],
     [
       "no login takes the composer's place",

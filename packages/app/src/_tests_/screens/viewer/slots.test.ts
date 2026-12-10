@@ -1,14 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { PublicationPullRequest } from "../../../api/types";
+import type { Build, PublicationPullRequest } from "../../../api/types";
 import type { SlotInput } from "../../../screens/viewer/slots";
 import { chromeSubject } from "../../../screens/viewer/subject";
 import type { SandboxState } from "../../../viewer/agent/pill-state";
+import { emptyLog } from "../../../viewer/build-log";
 import type { NewBranchPlace } from "../../../viewer/new-branch-trigger";
+import { forget, seen } from "../../press-doubles";
 import "../../server-render";
+import { build as buildFixture } from "../../viewer/build-fixtures";
 import { publication } from "../../viewer/fixtures";
 import { project } from "../../viewer/stage-view-fixtures";
 
@@ -35,11 +39,15 @@ interface Drawn {
   pullRequest: PublicationPullRequest | null;
   sandbox?: SandboxState;
   newBranch?: NewBranchPlace;
+  /** A build that the branch's address shows while it runs. */
+  build?: Build;
+  overlayOpen?: boolean;
+  agentCurrent?: boolean;
 }
 
-/** The publication slot of the full bar, as static markup. */
-async function publicationSlot(drawn: Drawn): Promise<string> {
-  const { viewerSlots, barPlacement } = await slots();
+/** The slot input of the full bar for one case. */
+async function slotInput(drawn: Drawn): Promise<SlotInput> {
+  const { barPlacement } = await slots();
   const shown = publication({ pullRequest: drawn.pullRequest });
   const nothing = () => undefined;
   const ref = { current: null };
@@ -56,14 +64,21 @@ async function publicationSlot(drawn: Drawn): Promise<string> {
       workspaceIds: [],
     },
     project,
-    subject: chromeSubject({
-      entry: { kind: "publication", publication: shown },
-      publication: shown,
-    }),
+    subject: drawn.build
+      ? chromeSubject({
+          entry: { kind: "build", buildId: drawn.build.id, route: false },
+          publicationRef: { kind: "branch", name: drawn.build.branch },
+          build: { status: "ready", build: drawn.build, log: emptyLog },
+        })
+      : chromeSubject({
+          entry: { kind: "publication", publication: shown },
+          publication: shown,
+        }),
     ...(drawn.sandbox === undefined ? {} : { sandbox: drawn.sandbox }),
     newBranch: drawn.newBranch ?? { kind: "hidden" },
     view: "all",
-    settingsOpen: false,
+    overlayOpen: drawn.overlayOpen ?? false,
+    agentCurrent: drawn.agentCurrent ?? false,
     placement: barPlacement(false),
     moreOpen: false,
     accountOpen: false,
@@ -82,7 +97,13 @@ async function publicationSlot(drawn: Drawn): Promise<string> {
     onMoreOpen: nothing,
     onAccountOpen: nothing,
   };
-  return renderToStaticMarkup(viewerSlots(input).publication);
+  return input;
+}
+
+/** The publication slot of the full bar, as static markup. */
+async function publicationSlot(drawn: Drawn): Promise<string> {
+  const { viewerSlots } = await slots();
+  return renderToStaticMarkup(viewerSlots(await slotInput(drawn)).publication);
 }
 
 /** The tooltip of a pill, which holds every word that the pill shows. */
@@ -126,6 +147,19 @@ test("on an agent branch the pill says what the sandbox gives the stage, and onl
   assert.equal(await said("live"), "main, Live");
   assert.equal(await said("starting"), "main, Starting");
   assert.equal(await said("paused"), "main, Paused, 76d15b6");
+  // The sandbox state comes before the status of a build that the branch's
+  // address shows.
+  const running = buildFixture({ state: "running", branch: "jo/lima-1a2b" });
+  assert.equal(
+    titleOf(
+      await publicationSlot({
+        pullRequest: null,
+        sandbox: "paused",
+        build: running,
+      }),
+    ),
+    "jo/lima-1a2b, Paused",
+  );
 });
 
 test("New branch's + joins the pill for a reader who can start a branch, waits with it, and is absent for anyone else", async () => {
@@ -158,4 +192,27 @@ test("New branch's + joins the pill for a reader who can start a branch, waits w
     control: false,
     waiting: false,
   });
+});
+
+test("Share is filled only while no overlay is open, the New branch dialog included, and the Agent tab is not current", async () => {
+  const { viewerSlots } = await slots();
+  const { ViewerSlotSourceBoundary } =
+    await import("../../../viewer/slot-source");
+  const tone = async (drawn: Partial<Drawn>) => {
+    forget();
+    const share = viewerSlots(
+      await slotInput({ pullRequest: null, ...drawn }),
+    ).share;
+    renderToStaticMarkup(
+      createElement(ViewerSlotSourceBoundary, {
+        source: "package",
+        children: share,
+      }),
+    );
+    return seen.buttons.find((button) => button.testID === "viewer-share")
+      ?.tone;
+  };
+  assert.equal(await tone({}), "primary");
+  assert.equal(await tone({ overlayOpen: true }), "secondary");
+  assert.equal(await tone({ agentCurrent: true }), "secondary");
 });

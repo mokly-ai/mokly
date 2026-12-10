@@ -87,31 +87,3 @@ body {
   max-height: none;
   flex: 1 1 auto;
 }
-
-/* The refusal of Open pull request, which the application composes around
-   the package's branch line, as the drawings' own sheet `agents.css` does:
-   in the tab's head, the cause above the line at the line's side inset,
-   Details beneath it, and the head's hairline under both. The package's
-   refusal frame draws a refused send around the composer itself. */
-.mbk-agent-tab-head > .fo-write-failure {
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: stretch;
-  gap: 0;
-  padding-bottom: var(--mk-space-1);
-}
-.mbk-agent-tab-head > .fo-write-failure > [role="alert"] {
-  flex: none;
-  max-width: none;
-  padding: var(--mk-space-2) var(--mk-space-3) 0;
-}
-.mbk-agent-tab-head > .fo-write-failure > .fo-error-details {
-  margin: 0;
-  padding: 0 var(--mk-space-3);
-}
-@media (max-width: 767px) {
-  .mbk-agent-tab-head > .fo-write-failure > [role="alert"] a {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--mk-layout-row-min);
-  }
-}

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { AgentBranchCreated } from "../../data/agent-branches";
 import { createAgentBranch } from "../../data/agent-branches";
@@ -12,9 +12,9 @@ import type { Write } from "../../settings/write";
 
 import { defaultModelChoice } from "./model";
 import type { ModelChoice } from "./model";
-import { sendRefusal } from "./refusals";
+import { noteSpent, sendRefusal } from "./refusals";
 import { draftKey, placeKey } from "./state";
-import type { FootPlace, PlacedRefusal, TabChoice } from "./state";
+import type { FootPlace, PlacedRefusal, Spent, TabChoice } from "./state";
 
 /**
  * The reader's own state of the Agent tab: the tab that they chose and the
@@ -41,67 +41,137 @@ export interface AgentTabState {
   sentKey: string | undefined;
 }
 
+/** The state of the tab that belongs to one branch, which a change resets. */
+interface BranchTab {
+  /** The project and the branch that the state belongs to. */
+  scope: string;
+  choice: TabChoice;
+  texts: Readonly<Record<string, string>>;
+  sentKey: string | undefined;
+}
+
+function cleanTab(scope: string): BranchTab {
+  return {
+    scope,
+    choice: { selected: undefined, draft: false },
+    texts: {},
+    sentKey: undefined,
+  };
+}
+
 export function useAgentTab(input: {
   projectId: string;
+  /**
+   * The branch that the tab shows. Every draft tab has the same key, so a
+   * branch change starts from a clean tab.
+   */
+  branchName: string | undefined;
   /** The branch read's ID, which a session from the draft tab needs. */
   branchId: string | undefined;
   apply: (write: AgentFollowWrite) => void;
   /** A start from a draft on a branch that Mokly did not make. */
   onStarted: (created: AgentBranchCreated) => void;
+  /** Write a spent refusal's fact into the viewer's project read. */
+  onSpent: (spent: Spent) => void;
 }): AgentTabState {
   const { projectId, branchId, apply } = input;
-  const { onStarted } = input;
-  const [choice, setChoice] = useState<TabChoice>({
-    selected: undefined,
-    draft: false,
-  });
-  const [texts, setTexts] = useState<Readonly<Record<string, string>>>({});
+  const { onStarted, onSpent } = input;
+  const scope = JSON.stringify([projectId, input.branchName ?? null]);
+  const [stored, setStored] = useState(() => cleanTab(scope));
+  const held = stored.scope === scope ? stored : cleanTab(scope);
+  const shownScope = useRef(scope);
   const [model, setModel] = useState(defaultModelChoice);
-  const [sentKey, setSentKey] = useState<string>();
   // Send refuses a blank message itself, so the write can always be sent.
   const send = useWrite(nothingToDo, alwaysSendable);
 
-  const setText = useCallback((place: FootPlace, next: string) => {
-    setTexts((held) => ({ ...held, [placeKey(place)]: next }));
-  }, []);
+  useEffect(() => {
+    shownScope.current = scope;
+    setStored((current) =>
+      current.scope === scope ? current : cleanTab(scope),
+    );
+  }, [scope]);
 
+  // Change the state of one branch's tab. A send that answers after the
+  // reader moved to another branch changes nothing.
+  const change = useCallback(
+    (owner: string, next: (tab: BranchTab) => Partial<BranchTab>) =>
+      setStored((current) => {
+        const base =
+          current.scope === owner
+            ? current
+            : owner === shownScope.current
+              ? cleanTab(owner)
+              : undefined;
+        return base ? { ...base, ...next(base) } : current;
+      }),
+    [],
+  );
+
+  const setText = useCallback(
+    (place: FootPlace, next: string) =>
+      change(scope, (tab) => ({
+        texts: { ...tab.texts, [placeKey(place)]: next },
+      })),
+    [change, scope],
+  );
+
+  const texts = held.texts;
   const sendFrom = useCallback(
     (place: FootPlace, again?: string) => {
       const key = placeKey(place);
       const message = again ?? texts[key] ?? "";
       if (message.trim().length === 0) return;
-      setSentKey(key);
+      change(scope, () => ({ sentKey: key }));
       // The API takes no model or effort in a send until the turns milestone
       // adds them, so the composer's choice stays in the composer for now.
       void send.run(async () => {
         if (place.kind === "session") {
-          const event = await sendAgentSessionMessage(
-            projectId,
-            place.session.id,
-            { body: message },
+          const event = await noteSpent(
+            sendAgentSessionMessage(projectId, place.session.id, {
+              body: message,
+            }),
+            onSpent,
           );
           apply({ kind: "message", sessionId: place.session.id, event });
         } else if (place.kind === "draft") {
           if (branchId === undefined) return;
-          const session = await createAgentBranchSession(projectId, branchId, {
-            message,
-          });
+          const session = await noteSpent(
+            createAgentBranchSession(projectId, branchId, { message }),
+            onSpent,
+          );
           apply({ kind: "session", session });
-          setChoice({ selected: session.id, draft: false });
+          change(scope, () => ({
+            choice: { selected: session.id, draft: false },
+          }));
         } else {
           onStarted(
-            await createAgentBranch(projectId, {
-              startBranch: place.branch,
-              message,
-            }),
+            await noteSpent(
+              createAgentBranch(projectId, {
+                startBranch: place.branch,
+                message,
+              }),
+              onSpent,
+            ),
           );
         }
-        if (again === undefined) setTexts((held) => ({ ...held, [key]: "" }));
+        if (again === undefined)
+          change(scope, (tab) => ({ texts: { ...tab.texts, [key]: "" } }));
       });
     },
-    [texts, send, projectId, branchId, apply, onStarted],
+    [
+      texts,
+      change,
+      scope,
+      send,
+      projectId,
+      branchId,
+      apply,
+      onStarted,
+      onSpent,
+    ],
   );
 
+  const sentKey = held.sentKey;
   const refusal = useMemo(() => {
     const refused = send.error && sendRefusal(send.error);
     return refused && sentKey !== undefined
@@ -110,18 +180,23 @@ export function useAgentTab(input: {
   }, [send.error, sentKey]);
 
   return {
-    choice,
+    choice: held.choice,
     select: useCallback(
-      (key: string) => setChoice((held) => ({ ...held, selected: key })),
-      [],
+      (key: string) =>
+        change(scope, (tab) => ({ choice: { ...tab.choice, selected: key } })),
+      [change, scope],
     ),
     openDraft: useCallback(
-      () => setChoice({ selected: draftKey, draft: true }),
-      [],
+      () =>
+        change(scope, () => ({ choice: { selected: draftKey, draft: true } })),
+      [change, scope],
     ),
     closeDraft: useCallback(
-      () => setChoice({ selected: undefined, draft: false }),
-      [],
+      () =>
+        change(scope, () => ({
+          choice: { selected: undefined, draft: false },
+        })),
+      [change, scope],
     ),
     text: (place) => texts[placeKey(place)] ?? "",
     setText,

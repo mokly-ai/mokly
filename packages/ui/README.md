@@ -286,8 +286,8 @@ line over the composer with a glyph, its words, an optional control and the
 `warning` tone, and a line under another joins it; `AgentAside` a quiet
 line in the composer's place or above it; and `AgentRefusal` the frame of a
 refused send, at rest too, with the host's rows above the host's
-write-failure fragment and its control, which it lays out in one column,
-under the log or, `plain`, in a host's frame. `AgentComposer` draws the
+write-failure fragment and its control, in one column whose fragment the
+host lays out, under the log or, `plain`, in a host's frame. `AgentComposer` draws the
 composer's frame around the host's field, attach clip with its popover above
 it, model menu and end controls: under the log in the `panel` frame, as the
 `box` alone inside a host's frame, or `plain` in a dialog's body. Its words

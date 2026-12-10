@@ -19,7 +19,7 @@ import {
   SpentNotice,
 } from "../agent/notices";
 import { agentFoot } from "../agent/state";
-import type { AgentFoot, TabAccess } from "../agent/state";
+import type { AgentFoot, Spent, TabAccess } from "../agent/state";
 import { ViewerPanel } from "../panel";
 
 import { newBranchCopy } from "./new-branch-copy";
@@ -41,6 +41,8 @@ import { NewBranchTop } from "./new-branch-top";
 export interface NewBranchExits {
   openBilling: () => void;
   openAgents: () => void;
+  /** Read the project again while the spent notice shows. */
+  recheckSpent: () => void;
 }
 
 /**
@@ -79,48 +81,50 @@ function FirstMessage({
       frame="plain"
       rows={limit && <LimitRows branches={limit.branches} />}
     >
-      {writeFailure(
-        cause,
-        shown,
-        <AgentComposer
-          frame="plain"
-          field={
-            <MessageField
-              name={composerCopy.field}
-              value={state.message}
-              onChange={state.setMessage}
-              rows={4}
-              disabled={create.working}
-              testID="new-branch-message"
-            />
-          }
-          attach={attach.clip}
-          popover={attach.popover}
-          model={<ModelMenu choice={state.model} onChoose={state.setModel} />}
-          end={
-            <Action
-              label={label}
-              tone="primary"
-              size="sm"
-              write={create}
-              operation={newBranchCopy.creatingHeard}
-              disabled={
-                state.start === undefined ||
-                state.name.status === "loading" ||
-                state.message.trim() === ""
-              }
-              onPress={state.send}
-              testID="new-branch-create"
-              content={
-                <span className="fo-new-branch-create">
-                  <ToneLabel label={label} tone="primary" size="sm" />
-                  <AgentIcon name="enter" size={14} />
-                </span>
-              }
-            />
-          }
-        />,
-      )}
+      <div className="fo-agent-send-failure">
+        {writeFailure(
+          cause,
+          shown,
+          <AgentComposer
+            frame="plain"
+            field={
+              <MessageField
+                name={composerCopy.field}
+                value={state.message}
+                onChange={state.setMessage}
+                rows={4}
+                disabled={create.working}
+                testID="new-branch-message"
+              />
+            }
+            attach={attach.clip}
+            popover={attach.popover}
+            model={<ModelMenu choice={state.model} onChoose={state.setModel} />}
+            end={
+              <Action
+                label={label}
+                tone="primary"
+                size="sm"
+                write={create}
+                operation={newBranchCopy.creatingHeard}
+                disabled={
+                  state.start === undefined ||
+                  state.name.status === "loading" ||
+                  state.message.trim() === ""
+                }
+                onPress={state.send}
+                testID="new-branch-create"
+                content={
+                  <span className="fo-new-branch-create">
+                    <ToneLabel label={label} tone="primary" size="sm" />
+                    <AgentIcon name="enter" size={14} />
+                  </span>
+                }
+              />
+            }
+          />,
+        )}
+      </div>
     </AgentRefusal>
   );
 }
@@ -150,6 +154,7 @@ function DialogBody({
           spent={foot.spent}
           owner={foot.owner}
           onOpenBilling={exits.openBilling}
+          onRecheck={exits.recheckSpent}
         />
       );
     case "sign-in":
@@ -172,28 +177,35 @@ function DialogBody({
 
 /**
  * The dialog over the viewer, for a reader who can start an agent branch.
- * `shown` is the branch of the repository that the bar names, which the
- * dialog starts from until the reader picks another. After Create, the
- * viewer shows the new branch with the Agent tab current.
+ * `named` is the branch that the bar names, which the dialog starts from
+ * until the reader picks another, when the start branches route lists it.
+ * After Create, the viewer shows the new branch with the Agent tab current.
  */
 export function NewBranchDialog({
   project,
   access,
   readerId,
-  shown,
+  named,
   onClose,
   onStarted,
+  onSpent,
   exits,
 }: {
   project: Project;
   access: Extract<TabAccess, { kind: "can-start" }>;
   readerId: string;
-  shown: string | undefined;
+  named: string | undefined;
   onClose: () => void;
   onStarted: (created: AgentBranchCreated) => void;
+  onSpent: (spent: Spent) => void;
   exits: NewBranchExits;
 }) {
-  const state = useNewBranch({ projectId: project.id, shown, onStarted });
+  const state = useNewBranch({
+    projectId: project.id,
+    named,
+    onStarted,
+    onSpent,
+  });
   const foot = agentFoot({
     access,
     readerId,

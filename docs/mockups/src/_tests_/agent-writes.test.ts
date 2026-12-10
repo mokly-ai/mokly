@@ -93,9 +93,11 @@ test("a message refused at the workspace's limit draws its cause above the compo
   const details = only(fragment, "fo-error-details");
   assert.deepEqual(order, [cause, composer, details]);
   // The package's refusal frame holds the rows above its slot, and the slot
-  // holds the fragment alone.
-  const slot = fragment.parentNode as Element;
-  assert.deepEqual(childElements(slot), [fragment]);
+  // holds the fragment alone, in the cloud's class of a refused send.
+  const own = only(page.main, "fo-agent-send-failure");
+  assert.deepEqual(childElements(own), [fragment]);
+  const slot = own.parentNode as Element;
+  assert.deepEqual(childElements(slot), [own]);
   const refusal = slot.parentNode as Element;
   const rows = childElements(refusal);
   assert.deepEqual(

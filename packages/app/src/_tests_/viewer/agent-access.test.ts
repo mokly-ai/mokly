@@ -3,7 +3,12 @@ import { test } from "node:test";
 
 import { ApiError, unexpectedError } from "../../api/errors";
 import type { Project, Session, Workspace } from "../../api/types";
-import { agentAccess, followsAgentBranch } from "../../viewer/agent-access";
+import type { AgentFollowState } from "../../data/agent-follow-state";
+import {
+  agentAccess,
+  followsAgentBranch,
+  probeAnswer,
+} from "../../viewer/agent-access";
 import { configuration } from "../data/agent-fixtures";
 
 type Input = Parameters<typeof agentAccess>[0];
@@ -54,9 +59,18 @@ function access(over: Partial<Input> = {}) {
     project,
     workspace: { status: "ready", value: workspace },
     configuration: { status: "ready", value: configuration() },
+    probe: "none",
     ...over,
   });
 }
+
+const notFound = new ApiError({
+  code: "not-found",
+  reason: "not-found",
+  message: "Missing",
+  status: 404,
+  requestId: "ref",
+});
 
 test("each missing prerequisite independently hides the agent controls", () => {
   const cases: Record<string, Partial<Input>> = {
@@ -183,12 +197,37 @@ test("a direct grant needs evidence for writes and preserves the private plan ga
   );
 });
 
+test("a reader of a public project whose reads prove no member access waits for the session list, which then gives the read-only tab", () => {
+  const direct: Partial<Input> = {
+    session: { ...session, workspaceIds: [] },
+    workspace: { status: "error", error: notFound },
+  };
+  assert.deepEqual(access({ ...direct, probe: "pending" }), {
+    kind: "probing",
+  });
+  assert.deepEqual(access({ ...direct, probe: "member" }), {
+    kind: "read-only",
+  });
+  assert.deepEqual(access({ ...direct, probe: "none" }), { kind: "hidden" });
+
+  const branch: AgentFollowState["branch"] = { status: "ready", value: null };
+  const read = (state: AgentFollowState["branch"]) =>
+    probeAnswer({ branch: state });
+  assert.equal(probeAnswer(undefined), "pending");
+  assert.equal(read({ status: "loading" }), "pending");
+  assert.equal(read(branch), "member");
+  assert.equal(read({ status: "error", error: notFound }), "none");
+  // A failure that says nothing of access keeps the probe asking.
+  assert.equal(read({ status: "error", error: unexpectedError() }), "pending");
+});
+
 test("every member follows the shown agent branch for the pill", () => {
   const follows = (over: Partial<Parameters<typeof followsAgentBranch>[0]>) =>
     followsAgentBranch({
       session,
       project,
       configuration: { status: "ready", value: configuration() },
+      probe: "none",
       ...over,
     });
   // A member with no connected GitHub account has no Agent tab, and still
@@ -206,6 +245,13 @@ test("every member follows the shown agent branch for the pill", () => {
   // A reader without member access, and a deployment without branch
   // sandboxes or with its configuration still unread, read nothing.
   assert.equal(follows({ session: { ...session, workspaceIds: [] } }), false);
+  // The member-only session list probes the access that no read proves.
+  for (const probe of ["pending", "member"] as const)
+    assert.equal(
+      follows({ session: { ...session, workspaceIds: [] }, probe }),
+      true,
+      probe,
+    );
   assert.equal(
     follows({
       configuration: {

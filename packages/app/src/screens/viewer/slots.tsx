@@ -55,9 +55,11 @@ export function accountLabel(user: User): AccountReader {
 
 /**
  * What the state beside the publication trigger says, in the reader's terms.
- * On an agent branch it says what the branch's sandbox gives the stage, and
- * only Paused names the short SHA of the publication on the stage, because
- * the live screens have no commit of their own.
+ * On an agent branch it says what the branch's sandbox gives the stage, also
+ * beside a build that the branch's address shows, and only Paused names the
+ * short SHA of the publication on the stage, because the live screens have
+ * no commit of their own. A build address follows no agent branch, so its
+ * pill keeps the build's status.
  */
 export function pillMeta(
   subject: ChromeSubject,
@@ -67,7 +69,6 @@ export function pillMeta(
   detail: string;
   sha?: string;
 } {
-  if (subject.status) return subject.status;
   if (subject.resolving) return { state: "none", detail: "Loading" };
   if (sandbox) {
     const sha = shortSha(subject.publication?.headSha ?? null);
@@ -75,6 +76,7 @@ export function pillMeta(
       ? { state: sandbox, detail: sandboxWords[sandbox], sha }
       : { state: sandbox, detail: sandboxWords[sandbox] };
   }
+  if (subject.status) return subject.status;
   if (subject.missing) {
     return { state: "failed", detail: "Publication unavailable" };
   }
@@ -107,8 +109,13 @@ export interface SlotInput {
   /** Which of the package's two views the address selected. */
   view: ViewerView;
   panel?: PanelId;
-  /** Whether the settings dialog is open, on any pane. */
-  settingsOpen: boolean;
+  /**
+   * Whether an overlay is open over the viewer: a panel, the settings
+   * dialog or the New branch dialog.
+   */
+  overlayOpen: boolean;
+  /** Whether the Agent tab is the right panel's current tab. */
+  agentCurrent: boolean;
   /** Where the bar's composition puts each action, which More's rows follow. */
   placement: BarPlacement;
   /** The menus are controlled above either slot implementation. */
@@ -244,7 +251,7 @@ export function viewerSlots(input: SlotInput): ViewerSlots {
         label="Share"
         testID="viewer-share"
         tone="secondary"
-        filled={input.panel === undefined && !input.settingsOpen}
+        filled={!input.overlayOpen && !input.agentCurrent}
         open={input.panel === "share"}
         disabled={!input.shareable}
         onPress={() => input.onPanel("share")}

@@ -72,7 +72,7 @@ export function watchAgentBranch(input: AgentWatchInput): AgentBranchWatch {
     if (next) wake(next);
   }
 
-  function wake(scope: AgentReadScope = "all") {
+  function wake(scope: AgentReadScope) {
     if (stopped || !schedule.visible()) return;
     if (reading) {
       if (scope === "all" || queued === undefined) queued = scope;
@@ -82,9 +82,13 @@ export function watchAgentBranch(input: AgentWatchInput): AgentBranchWatch {
     void follower.read(scope).then(settled, settled);
   }
 
+  // Registered callbacks take no argument, so a browser event never becomes a scope.
+  const refreshAll = () => wake("all");
+  const refreshBranch = () => wake("branch");
+
   function sessionNotice(sessionId: string) {
     if (follower.hasSession(sessionId)) {
-      wake();
+      refreshAll();
       return;
     }
     if (otherSessions.has(sessionId) || checkingSessions.has(sessionId)) return;
@@ -95,7 +99,7 @@ export function watchAgentBranch(input: AgentWatchInput): AgentBranchWatch {
       (session) => {
         checkingSessions.delete(sessionId);
         if (stopped) return;
-        if (follower.identifySession(session)) wake();
+        if (follower.identifySession(session)) refreshAll();
         else otherSessions.add(sessionId);
       },
       () => checkingSessions.delete(sessionId),
@@ -107,7 +111,7 @@ export function watchAgentBranch(input: AgentWatchInput): AgentBranchWatch {
     const { branchId, branch } = follower.state();
     switch (notice.kind) {
       case "agent-branch":
-        if (branchId === undefined || branchId === notice.id) wake();
+        if (branchId === undefined || branchId === notice.id) refreshAll();
         break;
       case "agent-session":
       case "agent-event":
@@ -120,33 +124,33 @@ export function watchAgentBranch(input: AgentWatchInput): AgentBranchWatch {
           branch.value?.sandbox.link === null ||
           branch.value?.sandbox.link?.id === notice.id
         )
-          wake("branch");
+          refreshBranch();
         break;
     }
   }
 
-  let cancelTimer = schedule.every(wake, pollIntervalMs.down);
-  const cancelVisibility = schedule.onVisibilityChange(wake);
+  let cancelTimer = schedule.every(refreshAll, pollIntervalMs.down);
+  const cancelVisibility = schedule.onVisibilityChange(refreshAll);
   const leaveLive = live.subscribe(projectId, {
     kinds: ["agent-branch", "agent-session", "agent-event", "connect-link"],
     onNotice: notice,
-    onResync: wake,
+    onResync: refreshAll,
     onState(next) {
       if (stopped || socket === next) return;
       socket = next;
       cancelTimer();
-      cancelTimer = schedule.every(wake, pollIntervalMs[next]);
+      cancelTimer = schedule.every(refreshAll, pollIntervalMs[next]);
     },
   });
-  wake();
+  refreshAll();
 
   return {
-    refresh: () => wake(),
+    refresh: refreshAll,
     select(tab) {
-      if (follower.select(tab)) wake();
+      if (follower.select(tab)) refreshAll();
     },
     apply(write) {
-      if (follower.apply(write)) wake();
+      if (follower.apply(write)) refreshAll();
     },
     stop() {
       stopped = true;

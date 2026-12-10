@@ -12,15 +12,16 @@ import { alwaysSendable, nothingToDo, useWrite } from "../../settings/write";
 import type { Write } from "../../settings/write";
 import { defaultModelChoice } from "../agent/model";
 import type { ModelChoice } from "../agent/model";
-import { sendRefusal } from "../agent/refusals";
-import type { SendRefusal } from "../agent/state";
+import { noteSpent, sendRefusal } from "../agent/refusals";
+import type { SendRefusal, Spent } from "../agent/state";
 
 import { startBranch, startRows } from "./start-from";
-import type { StartBranch, StartRow } from "./start-from";
+import type { StartPage, StartRow } from "./start-from";
+import { useStartFrom } from "./use-start-from";
 
 /** One read of the start branches, and the time at which it answered. */
 interface BranchesRead {
-  branches: readonly StartBranch[];
+  page: StartPage;
   now: number;
 }
 
@@ -34,7 +35,7 @@ export interface NewBranchState {
   setMessage: (next: string) => void;
   model: ModelChoice;
   setModel: (next: ModelChoice) => void;
-  /** The branch that Create starts from, once a read names it. */
+  /** The branch that Create starts from, once the reads name it. */
   start: string | undefined;
   pick: (name: string) => void;
   query: string;
@@ -55,18 +56,20 @@ function readBranches(projectId: string, query: string) {
   const search = query.trim();
   return () =>
     listStartBranches(projectId, search === "" ? undefined : { search }).then(
-      (page): BranchesRead => ({ branches: page.items, now: Date.now() }),
+      (page): BranchesRead => ({ page, now: Date.now() }),
     );
 }
 
 export function useNewBranch(input: {
   projectId: string;
-  /** The branch of the repository that the bar names, if any. */
-  shown: string | undefined;
+  /** The branch that the bar names, if any. */
+  named: string | undefined;
   /** Show the new branch, with the Agent tab current. */
   onStarted: (created: AgentBranchCreated) => void;
+  /** Write a spent refusal's fact into the viewer's project read. */
+  onSpent: (spent: Spent) => void;
 }): NewBranchState {
-  const { projectId, shown, onStarted } = input;
+  const { projectId, named, onStarted, onSpent } = input;
   const [message, setMessage] = useState("");
   const [model, setModel] = useState(defaultModelChoice);
   const [picked, setPicked] = useState<string>();
@@ -86,20 +89,37 @@ export function useNewBranch(input: {
     "start-branches:" + projectId + ":" + search,
     search !== "",
   );
+  const first = useMemo(
+    (): Resource<StartPage> =>
+      all.state.status === "ready"
+        ? { status: "ready", value: all.state.value.page }
+        : all.state,
+    [all.state],
+  );
+  const from = useStartFrom({
+    projectId,
+    named,
+    first,
+    reloadFirst: all.reload,
+  });
+  const resolved = from.state.status === "ready" ? from.state.value : undefined;
+  const shown = resolved?.shown;
   const read = search === "" ? all : searched;
   const rows = useMemo((): Resource<readonly StartRow[]> => {
     const state = read.state;
     if (state.status !== "ready") return state;
+    if (from.state.status !== "ready") return from.state;
+    const { page, now } = state.value;
     return {
       status: "ready",
-      value: startRows({ shown, query: search, ...state.value }),
+      value: startRows({ shown, query: search, branches: page.items, now }),
     };
-  }, [read.state, shown, search]);
-  const defaultBranch =
-    all.state.status === "ready"
-      ? all.state.value.branches.find((branch) => branch.default)?.name
-      : undefined;
-  const start = startBranch({ picked, shown, defaultBranch });
+  }, [read.state, from.state, shown, search]);
+  const start = startBranch({
+    picked,
+    shown,
+    defaultBranch: resolved?.defaultBranch,
+  });
 
   // Create refuses a blank message and a start branch that no read names
   // through its own disabled state, so the write can always be sent.
@@ -109,14 +129,17 @@ export function useNewBranch(input: {
     if (start === undefined || message.trim() === "") return;
     void create.run(async () =>
       onStarted(
-        await createAgentBranch(projectId, {
-          startBranch: start,
-          message,
-          ...(proposed === undefined ? {} : { name: proposed }),
-        }),
+        await noteSpent(
+          createAgentBranch(projectId, {
+            startBranch: start,
+            message,
+            ...(proposed === undefined ? {} : { name: proposed }),
+          }),
+          onSpent,
+        ),
       ),
     );
-  }, [create, onStarted, projectId, start, message, proposed]);
+  }, [create, onStarted, onSpent, projectId, start, message, proposed]);
 
   return {
     message,
@@ -128,7 +151,7 @@ export function useNewBranch(input: {
     query,
     setQuery,
     rows,
-    reloadRows: read.reload,
+    reloadRows: from.state.status === "error" ? from.reload : read.reload,
     name: name.state,
     create,
     send,

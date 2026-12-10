@@ -9,22 +9,22 @@ import { AgentIcon } from "../../components/agent-icons";
 import type { AgentBranchCreated } from "../../data/agent-branches";
 import type { AgentFollowState } from "../../data/agent-follow-state";
 import type { PublicationRef } from "../../data/publications";
-import { useAgentBranchWatch } from "../../data/use-agent-branch-watch";
 import type { Resource } from "../../data/use-resource";
-import { useViewerConfiguration } from "../../data/viewer-configuration";
 import { branchPath } from "../../navigation/paths";
+import type { ProjectRead } from "../../screens/app/project-route";
 import type { SurfaceId } from "../../settings/panes";
 import type { SettingsSection } from "../../settings/routes";
-import { agentAccess, followsAgentBranch } from "../agent-access";
 import type { AgentAccess } from "../agent-access";
 import { AgentPanel } from "../agent-panel";
+import { useDraftStart } from "../panels/use-start-from";
 
 import { agentCopy } from "./copy";
 import { newBranchShows } from "./new-branch-access";
 import type { NewBranchShows } from "./new-branch-access";
 import { handOffStart, takeStart } from "./start-handoff";
 import { agentView, sheetHeight } from "./state";
-import type { AgentView } from "./state";
+import type { AgentView, Spent } from "./state";
+import { useAgentFollow } from "./use-agent-follow";
 import { useAgentTab } from "./use-agent-tab";
 
 /** The Agent tab's name in the right panel's strip. */
@@ -56,8 +56,14 @@ export interface ViewerAgent {
   newBranch: NewBranchShows;
   /** Show a branch that a start made, with the Agent tab current. */
   onStarted: (created: AgentBranchCreated) => void;
+  /** Write a spent refusal's fact into the viewer's project read. */
+  onSpent: (spent: Spent) => void;
+  /** Read the project again while a spent notice shows. */
+  recheckSpent: () => void;
   /** The Agent tab, for a reader who has it. */
   hostTab: ViewerHostTab | undefined;
+  /** Whether the Agent tab is the right panel's current tab. */
+  current: boolean;
   /** The right panel's tab: the tab that the host names, and its choices. */
   panel: { tab: string | undefined; onChange: (tab: string) => void };
   viewerRef: RefObject<MoklyViewerHandle | null>;
@@ -72,6 +78,8 @@ export interface ViewerAgent {
 export function useViewerAgent(input: {
   session: Session;
   project: Project;
+  /** The viewer's project read, the one answer of the spent fact. */
+  projectRead: ProjectRead;
   workspace: Resource<Workspace>;
   /** The reference that the viewer shows, whose branch the tab follows. */
   publicationRef: PublicationRef | undefined;
@@ -86,26 +94,9 @@ export function useViewerAgent(input: {
     section?: SettingsSection,
   ) => void;
 }): ViewerAgent {
-  const { session, project, ready, openSettings } = input;
+  const { session, project, projectRead, ready, openSettings } = input;
   const branch = shownBranch(input.publicationRef, input.publication);
   const router = useRouter();
-  const configuration = useViewerConfiguration();
-  const access = agentAccess({
-    session,
-    project,
-    workspace: input.workspace,
-    configuration: configuration.state,
-  });
-  const tabAccess = access.kind === "hidden" ? undefined : access;
-  // The pill follows the branch for every member, the tab only with access.
-  const follows =
-    tabAccess !== undefined ||
-    followsAgentBranch({
-      session,
-      project,
-      configuration: configuration.state,
-    });
-  const shown = follows && branch !== undefined;
   const [panelTab, setPanelTab] = useState<string>();
   const [started, setStarted] = useState<AgentBranchCreated>();
   const [naming, setNaming] = useState(false);
@@ -128,13 +119,25 @@ export function useViewerAgent(input: {
         : { kind: "closed" as const },
     [open, watched],
   );
-  const watch = useAgentBranchWatch({
-    projectId: project.id,
-    branchName: shown ? branch : undefined,
+  const { access, configuration, watch } = useAgentFollow({
+    session,
+    project,
+    workspace: input.workspace,
+    branch,
     tab: tabFollow,
     initial: started,
   });
+  const tabAccess =
+    access.kind === "hidden" || access.kind === "probing" ? undefined : access;
   const branchId = watch.state?.branchId;
+  const notMade =
+    watch.state?.branch.status === "ready" && watch.state.branch.value === null;
+  const start = useDraftStart({
+    projectId: project.id,
+    named: branch,
+    enabled: tabAccess?.kind === "can-start" && notMade,
+  });
+  const onSpent = projectRead.writeSpent;
 
   const onStarted = useCallback(
     (created: AgentBranchCreated) => {
@@ -147,14 +150,16 @@ export function useViewerAgent(input: {
   );
   const tab = useAgentTab({
     projectId: project.id,
+    branchName: branch,
     branchId,
     apply: watch.apply,
     onStarted,
+    onSpent,
   });
   const choose = tab.select;
   useEffect(() => {
-    if (started) choose(started.session.id);
-  }, [started, choose]);
+    if (started && started.branch.name === branch) choose(started.session.id);
+  }, [started, branch, choose]);
 
   const view: AgentView | undefined =
     tabAccess === undefined || branch === undefined
@@ -162,7 +167,7 @@ export function useViewerAgent(input: {
       : agentView({
           access: tabAccess,
           follow: watch.state,
-          branchName: branch,
+          start: start.state,
           readerId: session.user.id,
           choice: tab.choice,
           refusal: tab.refusal,
@@ -185,8 +190,9 @@ export function useViewerAgent(input: {
               : "compact",
           content: (
             <AgentPanel
+              // A branch change starts the tab's own writes from rest too.
+              key={branch}
               project={project}
-              branchName={branch}
               readerId={session.user.id}
               access={tabAccess}
               view={view}
@@ -194,11 +200,13 @@ export function useViewerAgent(input: {
               apply={watch.apply}
               refresh={watch.refresh}
               onRetryWorkspace={input.onRetryWorkspace}
+              onRetryStart={start.reload}
               tab={tab}
               exits={{
                 openBilling: (section) =>
                   openSettings("billing", "stage-open-billing", section),
                 openAgents: () => openSettings("agents", "stage-open-billing"),
+                recheckSpent: projectRead.recheck,
               }}
             />
           ),
@@ -219,14 +227,12 @@ export function useViewerAgent(input: {
   return {
     access,
     follow: watch.state,
-    newBranch: newBranchShows({
-      access,
-      configuration: configuration.state,
-      session,
-      project,
-    }),
+    newBranch: newBranchShows({ access, configuration, session, project }),
     onStarted,
+    onSpent,
+    recheckSpent: projectRead.recheck,
     hostTab,
+    current: open && hostTab !== undefined,
     panel: { tab: named, onChange: setPanelTab },
     viewerRef,
   };

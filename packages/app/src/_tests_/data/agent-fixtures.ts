@@ -95,9 +95,10 @@ export function agentRequests(t: TestContext, ...answers: Response[]) {
   return requests;
 }
 
+/** A browser tab double: a visibility change passes listeners a real Event. */
 export function agentSchedule(initiallyVisible = true) {
   let visible = initiallyVisible;
-  const listeners = new Set<() => void>();
+  const tab = new EventTarget();
   const intervals = new Map<() => void, number>();
   const schedule: AgentWatchSchedule = {
     visible: () => visible,
@@ -108,10 +109,8 @@ export function agentSchedule(initiallyVisible = true) {
       };
     },
     onVisibilityChange(change) {
-      listeners.add(change);
-      return () => {
-        listeners.delete(change);
-      };
+      tab.addEventListener("visibilitychange", change);
+      return () => tab.removeEventListener("visibilitychange", change);
     },
   };
   return {
@@ -124,7 +123,7 @@ export function agentSchedule(initiallyVisible = true) {
     },
     show(next: boolean) {
       visible = next;
-      for (const change of [...listeners]) change();
+      tab.dispatchEvent(new Event("visibilitychange"));
     },
   };
 }

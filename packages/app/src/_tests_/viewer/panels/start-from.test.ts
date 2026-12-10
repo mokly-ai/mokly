@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  lookUpShown,
   shownStartBranch,
   sinceCommit,
   startBranch,
   startRows,
 } from "../../../viewer/panels/start-from";
 import type { StartBranch } from "../../../viewer/panels/start-from";
+import { build } from "../build-fixtures";
 import { publication, pullRequest as pullFixture } from "../fixtures";
 
 const now = Date.parse("2026-12-09T12:00:00Z");
@@ -141,7 +143,7 @@ test("the dialog starts from the reader's pick, else the shown branch, else the 
   );
 });
 
-test("the bar names a branch for a branch, its publication, and a pull request that is not from a fork", () => {
+test("the bar names a branch for a branch, its publication, a pull request that is not from a fork, and a build", () => {
   const pull = (fork: boolean) =>
     pullFixture({ number: 4, branch: "feature/head", fork });
   const fromPull = publication({
@@ -158,13 +160,72 @@ test("the bar names a branch for a branch, its publication, and a pull request t
       "feature/head",
     ],
     [{ kind: "pull-request", number: 4 }, undefined, pull(true), undefined],
-    [undefined, fromPull, undefined, undefined],
+    [undefined, fromPull, undefined, "feature/head"],
     [undefined, undefined, undefined, undefined],
   ] as const;
   for (const [ref, published, pullRequest, expected] of cases)
     assert.equal(
-      shownStartBranch({ ref, publication: published, pullRequest }),
+      shownStartBranch({
+        ref,
+        publication: published,
+        pullRequest,
+        build: undefined,
+      }),
       expected,
       JSON.stringify({ ref, pullRequest }),
     );
+  // A build address names its build's branch once the build read answers.
+  assert.equal(
+    shownStartBranch({
+      ref: undefined,
+      publication: undefined,
+      pullRequest: undefined,
+      build: build({ branch: "feature/built" }),
+    }),
+    "feature/built",
+  );
+});
+
+test("the bar's branch stays the shown start branch only where the start branches route lists that exact name", () => {
+  const first = { items: listed, nextCursor: null };
+  const more = { items: listed, nextCursor: "next" };
+  const cases = [
+    [
+      "no branch in the bar",
+      lookUpShown(undefined, more, undefined),
+      undefined,
+    ],
+    [
+      "listed on the first page",
+      lookUpShown("alex/no-date", more, undefined),
+      "alex/no-date",
+    ],
+    [
+      "an agent branch that is not on GitHub",
+      lookUpShown("jo/lima-1a2b", first, undefined),
+      undefined,
+    ],
+    [
+      "a search for the name finds it",
+      lookUpShown("old/topic", more, {
+        items: [branch("old/topic", 9)],
+        nextCursor: null,
+      }),
+      "old/topic",
+    ],
+    [
+      "a search finds only a longer name",
+      lookUpShown("old", more, {
+        items: [branch("old/topic", 9)],
+        nextCursor: null,
+      }),
+      undefined,
+    ],
+  ] as const;
+  for (const [name, actual, expected] of cases)
+    assert.deepEqual(actual, { status: "known", shown: expected }, name);
+  assert.deepEqual(lookUpShown("old/topic", more, undefined), {
+    status: "search",
+    name: "old/topic",
+  });
 });

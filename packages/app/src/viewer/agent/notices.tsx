@@ -10,6 +10,7 @@ import type { AgentSession } from "../../data/agent-sessions";
 import { agentCopy, noticeCopy } from "./copy";
 import { useGitHubSignIn } from "./sign-in";
 import { spentWords } from "./spent";
+import { useSpentRecheck } from "./spent-recheck";
 import type { Spent } from "./state";
 
 /**
@@ -50,20 +51,26 @@ export function SignInNotice({ frame }: { frame?: AgentNoticeFrame }) {
  * The notice of a workspace that gets no new sandbox time: when sessions
  * resume and the minutes that the workspace used. An owner gets the way on,
  * to Billing at the agent pool, and everyone else reads the sentence that
- * asks an owner.
+ * asks an owner. While it shows, the project is read again on focus, when
+ * the tab shows again and once a minute, so the composer comes back once
+ * sandbox time does.
  */
 export function SpentNotice({
   spent,
   owner,
   onOpenBilling,
+  onRecheck,
   frame,
 }: {
   spent: Spent;
   owner: boolean;
   onOpenBilling: () => void;
+  /** Read the project again, which removes the notice once time is back. */
+  onRecheck: () => void;
   /** `plain` in a dialog's body, such as the New branch dialog's. */
   frame?: AgentNoticeFrame;
 }) {
+  useSpentRecheck(onRecheck);
   const words = spentWords(spent, owner);
   return (
     <AgentNotice

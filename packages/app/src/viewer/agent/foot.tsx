@@ -28,10 +28,12 @@ import type { AgentFoot, FootPlace } from "./state";
 import { sessionActivity } from "./turn-shapes";
 import type { AgentTabState } from "./use-agent-tab";
 
-/** The panes that the notices under the log open. */
+/** The panes that the notices under the log open, and the spent notice's read. */
 export interface FootExits {
   openBilling: (section?: SettingsSection) => void;
   openAgents: () => void;
+  /** Read the project again while the spent notice shows. */
+  recheckSpent: () => void;
 }
 
 /**
@@ -97,22 +99,30 @@ function OwnComposer({
       <AgentRefusal
         rows={foot.limit && <LimitRows branches={foot.limit.branches} />}
       >
-        {writeFailure(
-          cause,
-          shown,
-          <Composer
-            frame="box"
-            value={tab.text(place)}
-            onChange={(next) => tab.setText(place, next)}
-            running={
-              session !== undefined && sessionActivity(session) === "running"
-            }
-            send={{ write: send, label, onSend: () => tab.sendFrom(place) }}
-            stop={{ write: stop, onStop }}
-            choice={tab.model}
-            onChoose={tab.setModel}
-          />,
-        )}
+        <div className="fo-agent-send-failure">
+          {writeFailure(
+            cause,
+            shown,
+            <Composer
+              frame="box"
+              value={tab.text(place)}
+              onChange={(next) => tab.setText(place, next)}
+              running={
+                session !== undefined && sessionActivity(session) === "running"
+              }
+              send={{
+                write: send,
+                label,
+                onSend: () => tab.sendFrom(place),
+                // A draft that no start branch is known for sends nothing.
+                held: place.kind === "branch-draft" && place.branch === "",
+              }}
+              stop={{ write: stop, onStop }}
+              choice={tab.model}
+              onChoose={tab.setModel}
+            />,
+          )}
+        </div>
       </AgentRefusal>
     </>
   );
@@ -152,6 +162,7 @@ export function Foot({
           spent={foot.spent}
           owner={foot.owner}
           onOpenBilling={() => exits.openBilling("pool")}
+          onRecheck={exits.recheckSpent}
         />
       );
     case "no-login":

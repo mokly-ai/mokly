@@ -1,5 +1,5 @@
 import type { components } from "../../api/generated/schema";
-import type { Publication, PullRequest } from "../../api/types";
+import type { Build, Publication, PullRequest } from "../../api/types";
 import type { PublicationRef } from "../../data/publications";
 
 import { newBranchCopy } from "./new-branch-copy";
@@ -15,24 +15,27 @@ export interface StartRow {
 }
 
 /**
- * The branch of the repository that the bar names, which the New branch
- * dialog starts from until the reader picks another: the branch that the
- * address names, the head branch of a pull request that is not from a fork,
- * or the branch of the publication that the address names. A pull request
- * whose fork the route has not read, a build and a project name no branch.
+ * The branch that the bar names, which a start begins from when the start
+ * branches route lists it (`lookUpShown`): the branch that the address names,
+ * the head branch of a pull request that is not from a fork, the branch of
+ * the publication that the address names, or the branch of the build that a
+ * build address shows, once the build read answers. A pull request whose
+ * fork the route has not read and a project name no branch.
  */
 export function shownStartBranch(input: {
   ref: PublicationRef | undefined;
   publication: Publication | undefined;
   /** The route's read of the pull request that the address names. */
   pullRequest: PullRequest | undefined;
+  /** The build that the stage shows, once read. */
+  build: Build | undefined;
 }): string | undefined {
-  const { ref, publication, pullRequest } = input;
+  const { ref, publication, pullRequest, build } = input;
   if (ref?.kind === "branch") return ref.name;
   if (ref?.kind === "pull-request")
     return pullRequest && !pullRequest.fork ? pullRequest.branch : undefined;
-  if (!publication || publication.pullRequest !== null) return undefined;
-  return publication.branch ?? undefined;
+  if (publication) return publication.branch ?? undefined;
+  return build?.branch;
 }
 
 /**
@@ -107,4 +110,40 @@ export function startBranch(input: {
   defaultBranch: string | undefined;
 }): string | undefined {
   return input.picked ?? input.shown ?? input.defaultBranch;
+}
+
+/** One page of the start branches route. */
+export interface StartPage {
+  items: readonly StartBranch[];
+  nextCursor: string | null;
+}
+
+/** What the start branches route says of the bar's branch. */
+export type ShownLookup =
+  | { status: "search"; name: string }
+  | { status: "known"; shown: string | undefined };
+
+/** Whether a page of the route lists this exact branch name. */
+function lists(page: StartPage, name: string): boolean {
+  return page.items.some((branch) => branch.name === name);
+}
+
+/**
+ * Whether the bar's branch is a branch that a start can begin from: only
+ * when the start branches route lists that exact name, on its first page or
+ * in a search for the name. An agent branch that is not on GitHub, a branch
+ * that GitHub deleted and a branch that only an upload named are not listed,
+ * so a start from them begins at the default branch. `search` asks for the
+ * search read of the name; `found` is its answer.
+ */
+export function lookUpShown(
+  named: string | undefined,
+  first: StartPage,
+  found: StartPage | undefined,
+): ShownLookup {
+  if (named === undefined || lists(first, named))
+    return { status: "known", shown: named };
+  if (first.nextCursor === null) return { status: "known", shown: undefined };
+  if (found === undefined) return { status: "search", name: named };
+  return { status: "known", shown: lists(found, named) ? named : undefined };
 }

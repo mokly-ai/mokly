@@ -57,7 +57,12 @@ and the spent notices.
   [spent fact](./agent-usage.md#the-minutes-refusal) of the project read: in
   the Agent tab, in a draft tab of the tab row's +, and in the New branch
   dialog. A refused start or message shows the same notice from the
-  refusal's data.
+  refusal's data, until a newer project read says otherwise.
+- While a spent notice shows in a visible tab, the app reads the project
+  again when the window gets focus, when the tab shows again, and once a
+  minute, and the composer comes back once the read gives no spent fact.
+  Reason: an owner can raise the limit in another window, and a pool resets
+  with no write that sends a notice.
 - The spent notice comes before the no-login notice of
   [Agent logins](./agent-logins.md#login-order), as the
   [minutes refusal](./agent-usage.md#the-minutes-refusal) comes first.

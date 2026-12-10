@@ -1,50 +1,13 @@
-/* What the drawings of the agents panel place around the package's Agent
-   tab parts and on the stage, which only the drawings draw until the panel
-   ships: the refusal of Open pull request around the branch line, and
-   what the panel adds to the stage. The package's parts draw the tab, its
-   log, its lines, its notices, its composer and the refusal frame around
-   the composer with their own rules. The
-   drawing modules import this sheet, so Mokly bundles it into their own
-   entries, and the application never loads it. Every rule is scoped to the
-   renderer's wrapper, the element that carries `data-color-scheme`, and
-   styles cloud elements only, never a registered control's own parts or a
-   package part. */
-
-/* A refused Open pull request stands around the branch line, the control
-   that made the write, in the tab's head: the cause directly above it, at
-   the line's side inset, and, through the write-failure fragment, Details
-   directly beneath it. The fragment's parts follow each other with no gap
-   of their own, and the branch line spans the tab and no wider, so the
-   start branch's name wraps as it does at rest. The head's hairline closes
-   the fragment. A refused sign-in's cause stands alone above the branch
-   line. On a phone the cause's link reaches the touch target, as the
-   account family's inline links do. */
-[data-color-scheme] .mbk-agent-tab-head > .fo-write-failure {
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: stretch;
-  gap: 0;
-  padding-bottom: var(--mk-space-1);
-}
-[data-color-scheme] .mbk-agent-tab-head > .fo-write-failure > [role="alert"],
-[data-color-scheme] .fo-agent-branch-cause {
-  flex: none;
-  max-width: none;
-  padding: var(--mk-space-2) var(--mk-space-3) 0;
-}
-[data-color-scheme]
-  .mbk-agent-tab-head
-  > .fo-write-failure
-  > .fo-error-details {
-  margin: 0;
-  padding: 0 var(--mk-space-3);
-}
-@media (max-width: 767px) {
-  [data-color-scheme] .fo-agent-branch-cause a {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--mk-layout-row-min);
-  }
-}
+/* What the drawings of the agents panel place on the stage, which only the
+   drawings draw until the live stage ships. The package's parts draw the
+   tab, its log, its lines, its notices, its composer and the refusal frame
+   around the composer with their own rules, and `agents-refusals.css` draws
+   the refusals that the cloud places in the tab. The drawing modules import
+   this sheet, so Mokly bundles it into their own entries, and the
+   application never loads it. Every rule is scoped to the renderer's
+   wrapper, the element that carries `data-color-scheme`, and styles cloud
+   elements only, never a registered control's own parts or a package
+   part. */
 
 /* Live in the stage's tag row, in the signal ink on its soft tint, the size
    of the change status beside it. */
