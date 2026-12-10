@@ -26,12 +26,12 @@ selected snapshot, so the preview does not check the detail again.
 Before it accepts a page or document, it recomputes the selected historical
 identity from the metadata's baseline commit. This keeps a late response or
 Retry from replacing an open historical record after the baseline changes.
-`renewPreview` extends a live generation's retention with a non-cached HEAD at
+`renewPreview` extends a live generation's retention with a non-cached read at
 the removed detail's address for a screen, or the metadata address for a page
 or document. It rejects a different final address. The shell supplies the
-credential mode for the renewal and the document reads. The standalone shell
-sends same-origin credentials. An embedded viewer uses its `credentials`
-setting and defaults to `omit`.
+renewal and document read environment. The standalone shell sends HEAD for
+renewal with its same-origin credentials. An embedded live viewer renews with
+GET through the host transport when supplied. Its own fetches omit credentials.
 [Shell fetch rules](../../../../docs/protocol/mokly-shell-fences.md#fetch-and-fences)
 A failed screen renewal asks the shell data layer to discard and reload that
 route detail under its fences. The preview waits for acceptance before it
@@ -54,6 +54,9 @@ presentation by pane address and shares in-flight reads by source address.
 It removes failures for Retry. The guard
 scrolls a same-document anchor into view by default. Comparison panes pass a
 `reveal` hook, which moves their shared viewport.
+For embedded live delivery, `presentation_fonts.ts` loads binary faces from
+the document's stylesheets. The read-only guard registers the faces when
+the frame's document commits.
 
 The Frames And Lifecycle section of the
 [removed previews contract](../../../../docs/protocol/mokly-removed-previews.md)

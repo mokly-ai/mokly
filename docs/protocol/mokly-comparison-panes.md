@@ -35,13 +35,10 @@ selected generation. In pinned delivery, an after address is a current
 document beneath `static/mokly-generated/` at the source origin root, and so
 is the address that the before pane of a view with `sameDocument: true`
 fetches.
-The GET carries the comparison's abort signal and uses the comparison
-credential rule. An embedded viewer sends the mode of its
-[`credentials` option](./mokly-viewer-live.md#credentials) in both deliveries.
-The standalone shell sends `credentials: "same-origin"` in both, under the
-[shell fetch rules](./mokly-shell-fences.md#fetch-and-fences). An embedded
-viewer whose host gives a [host transport](./mokly-shell-fences.md#host-transport)
-passes the read to the transport instead, and keeps every check below.
+The GET carries the comparison's abort signal. The standalone shell uses
+`credentials: "same-origin"` and the embedded viewer uses `credentials: "omit"`.
+An embedded viewer with a [host transport](./mokly-shell-fences.md#host-transport)
+passes the read to the transport and keeps every check below.
 
 The entry detail addresses panes by entry identity, view axes, view state, and
 the view's `sameDocument` marker. The viewer derives each snapshot address
@@ -101,7 +98,11 @@ instead of navigating, so the shell URL and heading stay unchanged. `:target`
 does not apply. Pane frames never enter either frame adapter: no handshake,
 inspection, geometry, marker, or navigation message exists for them, and the
 only privileges a pane gains are same-origin measurement, programmatic
-scrolling, key forwarding, and the guard.
+scrolling, key forwarding, and the guard. With a live source, the viewer
+also registers the loaded font faces of each version in its pane document
+before the pane reports ready. The viewer reads the same-origin stylesheets
+and binary fonts through its read environment and preserves the pane's
+stylesheets and script-disabled sandbox.
 
 Captured snapshot files, the details, packaged artifacts, and served bytes
 stay byte-identical. The edits above exist only in the in-memory presentation.
@@ -221,14 +222,13 @@ generations.
 
 ## Embedded Fetch Set
 
-An embedded viewer may fetch, on the source origin, every path beneath the
-advertised generation's `snapshots/before/` directory and the current
-documents beneath `static/mokly-generated/` once a comparison is selected,
-under the CORS, `nosniff`, and `text/html` rules of the
-[static delivery contract](./mokly-export-delivery.md), with the mode of its
-`credentials` option. An embedded viewer can
-also use its host transport for these reads. The CORS rule covers
-`mokly-viewer/diffs/generations/**` and `static/mokly-generated/<route>`.
+An embedded viewer with pinned delivery reads the advertised generation's
+`snapshots/before/` documents and current documents in `static/mokly-generated/`.
+Live delivery reads Serve's selection route, the selected generation root,
+and its `snapshots/before/` and `snapshots/after/` documents. The live pane
+also reads referenced stylesheets and fonts on the source origin. These
+resources follow the [delivery header rules](./mokly-export-delivery.md).
+A [host transport](./mokly-shell-fences.md#host-transport) can send the reads.
 A `srcdoc` document inherits the embedding document's Content Security Policy.
 The host must allow the artifact origin and generated inline styles for the
 resources a pane document needs.

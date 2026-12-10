@@ -33,10 +33,11 @@ checks the content, which the viewer trusts. A revision
 mismatch refetches the index once. If the revision still disagrees, the entry
 shows its unavailable state with retry. If the revision matches but the
 `detailId` differs, the detail has the replaced status in a static build and in
-Serve. The standalone shell performs a full page load, and an embedded host
-receives one `onError` and keeps its state. From then on the shell loads no
-index or detail, closes the event stream, and reports no later failure. An
-identity mismatch leaves the entry unavailable with retry. A route
+Serve. The standalone shell performs a full page load. An embedded host
+without live delivery receives one `onError` and keeps its state. An embedded
+viewer following Serve reloads the index with the same selection. The replaced
+shell stops its reads, closes its stream, and reports no later failure.
+An identity mismatch leaves the entry unavailable with retry. A route
 shows that state only after each of its details has arrived, failed, or been
 replaced. Until then its stage keeps loading, and an embedded host still
 receives the `onError` of each failure at once. A failed parent detail makes
@@ -44,19 +45,18 @@ the variant page unavailable with `Try again`. Separate delivery for Usage was
 rejected because it adds delivery state without reducing the first load's data.
 A route that still waits for a detail has the replaced delivery status: in both
 hosts its stage keeps the loading state, never the unavailable state, until the
-new data arrives with the full page load or the `index` that the host supplies.
+new data arrives with a page load, live reload, or `index` from the host.
 A route whose details all arrived keeps them. A removed detail is accepted only
 when `identity` equals the index, its path selects the index's removed record,
 and `snapshotId` and `detailId` equal that record. Held details stay installed
 when a new index lists the same `detailId`; a current detail also keeps its
 `revision`.
 
-Every fetch uses ordinary GET without custom headers. The standalone shell
-sends `credentials: "same-origin"` with every read, and an embedded viewer
-sends the mode of its [`credentials` option](./mokly-viewer-live.md#credentials),
-`omit` by default. An embedded viewer whose host gives a
-[host transport](#host-transport) passes its element map, comparison, and
-previous-version reads to the transport instead. Decision: the standalone shell reads only the
+Index, detail, deployment file, and descriptor fetches use GET without custom
+headers. The standalone shell sends `credentials: "same-origin"`. An
+embedded viewer sends `credentials: "omit"` on reads it makes itself.
+The [host transport](#host-transport) can carry the reads listed below.
+Decision: the standalone shell reads only the
 stub's origin, which can need its cookie, for example behind a private preview
 proxy; `omit` was rejected because such a proxy then rejects every read after
 the page loads.
@@ -77,9 +77,26 @@ kind:
 - a previous version: the preview metadata of a removed page or document and
   the historical documents, kind `previous-version`.
 
-The transport returns the `Response` of its read, and it chooses the
-credentials of the read. The index and the details from URL sources, and the
-deployment file, keep the fetch rules above. A new `transport` is not a source
+With a [live source](./mokly-viewer-live.md), the transport also carries
+the viewer's other reads of the source origin:
+
+- the catalogue index and its refreshes, kind `index`;
+- the current and removed entry details, kind `detail`;
+- the deployment file when the index does not advertise live delivery,
+  kind `deployment`;
+- the live descriptor and stream, kinds `live` and `events`;
+- the render request and preview expiry check, kinds `render` and `preview`;
+- comparison selection and generation renewal, kind `comparison`;
+- previous-version renewal, kind `previous-version`;
+- the stylesheets and fonts of each pane or removed preview,
+  kinds `stylesheet` and `font`.
+
+For `render`, the transport sends the read's POST method, headers and body
+unchanged. Other transport reads use GET without a body. Return the
+`Response` and keep the `events` body streaming. The host chooses how to
+send and renew its access, including any credentials. Without `live`, the
+index, details and deployment file keep the fetch rules above.
+A new `transport` is not a source
 change, so it remounts nothing: the viewer passes each later read to the
 transport of its latest props, and keeps what it has read. Without a
 transport, an embedded viewer keeps `credentials: "omit"` on every read, and
@@ -95,9 +112,8 @@ them.
 Decision: one optional transport for every read in the list, because the
 private maps, comparisons, and previous versions of a host then stay readable
 for a whole session, the host renews its own access, and the package holds no
-credential. It also serves an access that is not a cookie, such as a token. A
-credentials setting was rejected, because the viewer cannot renew a host's
-access, such as a cookie that lives 300 seconds. A source for maps only was
+credential. The host can renew a short-lived cookie or supply a token.
+A source for maps only was
 rejected, because private comparisons would stay broken. Maps in the entry
 details were rejected, because the publications of released versions would
 stop loading until they are built again.
@@ -107,7 +123,7 @@ stop loading until they are built again.
 | Condition                                                                                                                                                                                                                                                             | Shell behaviour                                                                                                                                           |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | an index, detail, or live descriptor with another `schemaVersion` of the [format inventory](./mokly-format-versions.md)                                                                                                                                               | the version error state of the [viewer namespace](./mokly-viewer-namespace.md) contract                                                                   |
-| an index with another `deploymentId`, or a current detail whose `detailId` differs from the index record at the same revision                                                                                                                                         | a full page load in the standalone shell; one `onError` and a loading stage in an embedded host                                                           |
+| an index refresh with another `deploymentId`, or a current detail whose `detailId` differs from the index record at the same revision                                                                                                                                 | a full page load in the standalone shell; the same live reload as a stream message; one `onError` and a loading stage in other embedded hosts             |
 | an event message with another `deploymentId`                                                                                                                                                                                                                          | a full page load in the standalone shell; a new mount of the catalogue in an embedded viewer with a [live source](./mokly-viewer-live.md#following-serve) |
 | a static deployment file with another `deploymentId`                                                                                                                                                                                                                  | a full page load in the standalone shell; one `onError` in an embedded host                                                                               |
 | a missing or unreadable static deployment file                                                                                                                                                                                                                        | no change                                                                                                                                                 |

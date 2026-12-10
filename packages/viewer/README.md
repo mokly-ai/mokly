@@ -86,20 +86,17 @@ names the detail of one entry:
 
 ```tsx
 import { useMemo } from "react";
-import { MoklyViewer, type ViewerCredentials } from "@mokly/viewer";
+import { MoklyViewer } from "@mokly/viewer";
 import "@mokly/viewer/styles.css";
 
 /** Names the detail of one entry on the catalogue origin. */
-export function catalogueDetail(
-  origin: string,
-  credentials: ViewerCredentials = "omit",
-) {
+export function catalogueDetail(origin: string) {
   return async (entryPath: string, snapshotId?: string) => {
     if (!snapshotId) return `${origin}/mokly-viewer/entries/${entryPath}.json`;
     // A removed entry's detail lives in the comparison generation that the
     // index's comparisonUrl names.
     const response = await fetch(`${origin}/mokly-viewer/index.json`, {
-      credentials,
+      credentials: "omit",
     });
     const { comparisonUrl } = await response.json();
     return new URL(`entries/${entryPath}.json`, `${origin}/${comparisonUrl}`);
@@ -179,8 +176,9 @@ configuration.
 
 Embedded viewer reads omit credentials by default. Pass `transport` to choose
 the credentials for element maps, comparison documents, and previous-version
-metadata and documents. If the index or a detail needs credentials, read it
-in your app and pass the object through `index` or `detail`. See the
+metadata and documents. For a publication, read a private index or detail
+in your app and pass the object through `index` or `detail`. A live source
+uses the transport for every viewer read of its origin. See the
 [transport API](./docs/api/README.md#viewertransport).
 
 ### Follow a live catalogue
@@ -198,10 +196,7 @@ import {
 } from "@mokly/viewer";
 import "@mokly/viewer/styles.css";
 
-import { catalogueDetail } from "./catalogue-page";
-
 export function LiveCataloguePage({ origin }: { origin: string }) {
-  const detail = useMemo(() => catalogueDetail(origin), [origin]);
   const frameAdapter = useMemo(
     () => postMessageAdapter({ frameOrigin: origin }),
     [origin],
@@ -210,19 +205,17 @@ export function LiveCataloguePage({ origin }: { origin: string }) {
     <div style={{ height: "100vh" }}>
       <MoklyViewer
         index={`${origin}/mokly-viewer/index.json`}
-        detail={detail}
         frameAdapter={frameAdapter}
         live={serveLiveSource({ origin })}
-        credentials="omit"
       />
     </div>
   );
 }
 ```
 
-Use `credentials="include"` when the artifact server grants credentialed
-access to the page. Use the same mode in any fetch your `detail` callback
-makes itself. [Deployment and security](./docs/deployment/README.md)
+The live viewer reads the index and details directly. Supply a
+[`transport`](./docs/api/README.md#viewertransport) when the Serve host
+requires authentication.
 
 ## Guides
 
@@ -258,7 +251,7 @@ Comparison and appearance state reach package components through props.
 The viewer makes no analytics or discovery requests and reads no cookies.
 Consumer code never enters the browser through the viewer.
 The standalone shell sends `same-origin` on its reads. An embedded viewer
-uses its `credentials` setting and defaults to `omit`.
+uses `omit` on reads it makes itself.
 [Shell fetch rules](../../docs/protocol/mokly-shell-fences.md#fetch-and-fences)
 
 The embedding application owns catalogue delivery, authentication, its URL and

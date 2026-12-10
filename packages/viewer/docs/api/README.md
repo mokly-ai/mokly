@@ -7,12 +7,11 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 | Prop                                 | Purpose                                                                                                                                                       |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `index`                              | The catalogue index v10 as an object, or its absolute HTTP(S) URL                                                                                             |
-| `detail`                             | Function from an entry path and an optional snapshot id to one entry detail v4, its URL, or a promise of either                                               |
+| `detail`                             | Function from an entry path and optional snapshot id to an entry detail v4, its URL, or a promise. Required for sources without `live`                        |
 | `baseUrl`                            | Required origin root for an object `index`; invalid for a URL `index`                                                                                         |
-| `credentials`                        | `ViewerCredentials`, the credential mode of viewer-owned artifact requests. Defaults to `"omit"`                                                              |
-| `live`                               | `ViewerLiveSource` for following Serve. Requires a URL `index` on the same origin                                                                             |
+| `live`                               | `ViewerLiveSource` for following Serve. Requires a URL `index` on the same origin and excludes `detail`                                                       |
 | `frameAdapter`                       | Preview transport; defaults to `sameOriginAdapter()`                                                                                                          |
-| `transport`                          | Optional `ViewerTransport` for element maps, comparison documents, and previous-version reads                                                                 |
+| `transport`                          | Optional `ViewerTransport` for viewer-owned reads. With `live`, it carries every viewer read of the source origin                                             |
 | `theme`                              | Interface appearance, independent of preview selection; defaults to `"auto"`                                                                                  |
 | `defaultSelection`                   | Partial initial selection for uncontrolled mode                                                                                                               |
 | `selection`                          | Complete host-owned `ViewerSelection`                                                                                                                         |
@@ -75,15 +74,20 @@ Import `ViewerRead` and `ViewerTransport` from `@mokly/viewer`. A transport
 takes a `ViewerRead` and returns a `Promise<Response>`. Each read has a copy of
 the requested `url`, an abort `signal`, and a `kind`. Element maps use
 `"element-map"`. Comparison documents use `"comparison"`. Previous-version
-metadata and documents use `"previous-version"`.
+metadata and documents use `"previous-version"`. Live sources add kinds
+for the index, details, deployment file, descriptor, events, render, preview
+expiry, stylesheets, and fonts. The [host transport rules](../../../../docs/protocol/mokly-shell-fences.md#host-transport)
+list their names.
 
-This example sends the catalogue cookie and passes the signal to Fetch.
+This example sends the catalogue cookie and passes the viewer's request
+fields to Fetch. Only a render supplies `method`, `headers`, and `body`.
+Return the event response with its body still streaming.
 
 ```ts
 import type { ViewerTransport } from "@mokly/viewer";
 
-const transport: ViewerTransport = ({ url, signal }) =>
-  fetch(url, { credentials: "include", signal });
+const transport: ViewerTransport = ({ url, kind: _kind, ...request }) =>
+  fetch(url, { ...request, credentials: "include" });
 ```
 
 The viewer applies the same response checks to transport reads and its own
@@ -93,19 +97,16 @@ the map's size limit and validates the map before use.
 See the [host transport rules](../../../../docs/protocol/mokly-shell-fences.md#host-transport)
 and [Deployment and security](../deployment/README.md).
 
-## Live sources and credentials
+## Live sources
 
-The root entry exports the `ViewerCredentials` type, `"omit" | "include"`, and
-the `ViewerLiveSource` type. Create a live source with
+The root entry exports the `ViewerLiveSource` type. Create a live source with
 `serveLiveSource({ origin })`. It accepts an HTTP(S) origin as a string or a
 `URL` and throws `TypeError` for a path, query, fragment, userinfo, or another
 scheme.
 
-For live streams, `include` sets `EventSource.withCredentials`. Browsers use
-their same-origin credential policy when this flag is false.
-
-An index URL on a different origin triggers the failed catalogue state and
-`onError` with code `catalogue`. When the index advertises live delivery,
+Pass a URL index from the same origin. Live sources read their own details.
+An object index or an index URL on a different origin triggers the failed
+catalogue state and `onError` with code `catalogue`. When the index advertises live delivery,
 the viewer follows revisions and keeps the selection if Serve restarts.
 [Live source contract](../../../../docs/protocol/mokly-viewer-live.md)
 

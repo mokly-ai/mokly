@@ -57,7 +57,7 @@ no viewer checks it. A check in every viewer either ships the core's readers,
 which add at least 350 KB gzip and slow the first read of a large index, or
 keeps a second copy of the rules, and the two copies drift.
 
-`detail` supplies the entry detail v4 of one entry. The viewer calls it with the
+For a source without `live`, `detail` supplies the entry detail v4 of one entry. The viewer calls it with the
 entry path, plus the `snapshotId` of a removed record, when it commits a
 selection whose detail it does not hold. For a current component variant, the
 viewer also calls `detail` with the parent's path and no `snapshotId` when it
@@ -66,8 +66,9 @@ request. The stage, Props, and Usage wait for all route details under the
 [route delivery rules](./mokly-shell-delivery.md#fetch-and-fences).
 The result is a detail object, a URL on
 the artifact origin root, or a promise of either. A URL is fetched under the
-fetch rules of the shell delivery contract: same origin, the mode of the
-[`credentials` option](./mokly-viewer-live.md#credentials), no redirect outside the origin. A static viewer also reads
+same-origin [fetch rules](./mokly-shell-fences.md#fetch-and-fences). A viewer
+with a [live source](./mokly-viewer-live.md) reads its own details from the
+index's generation. A static viewer also reads
 `mokly-viewer/deployment.json` at the catalogue origin root with each detail
 request of an in-shell navigation and before a comparison or removed-entry
 request when it fetched the index from a URL. An object index does not request
@@ -81,7 +82,8 @@ requests the index once. If the revision still disagrees after that request,
 the entry is unavailable with retry. A deployment file with another
 `deploymentId`, or a current detail whose `detailId` differs from the index at
 the same revision, emits one `onError` and keeps the installed state and
-loading stage. A detail whose identity does not match leaves the entry
+loading stage in a pinned viewer. An embedded viewer following Serve reloads
+a replaced deployment with the same selection. A detail whose identity does not match leaves the entry
 unavailable with retry. A missing or unreadable deployment file
 changes nothing. Serve viewers do not request it. A detail that arrives after
 the selection moved on, or that a newer selection does not need, is discarded.
@@ -210,9 +212,12 @@ defines the shell tree and its state.
 ## Host Independence
 
 The viewer fetches only the index, the details, documents, removed previews,
-comparison generation files, and element maps of its artifact origin root, and with a [live source](./mokly-viewer-live.md) the live descriptor, the event stream and the render route,
-under the fetch rules of the [shell delivery contract](./mokly-shell-delivery.md#fetch-and-fences),
-or through its host transport. It sends no telemetry and reads no cookies. Consumer code never
+comparison generation files, and element maps of its artifact origin root.
+With a [live source](./mokly-viewer-live.md), it also reads the live descriptor,
+event stream, render route, preview expiry, and the stylesheets and fonts of
+comparison panes and historical previews. The
+[fetch and transport rules](./mokly-shell-fences.md#host-transport) apply.
+It sends no telemetry and reads no cookies. Consumer code never
 enters the browser through the viewer. The
 [frame probe](./mokly-frame-probe.md) script is the one React-free part of the
 package. Several viewers can mount in one document with independent state, and

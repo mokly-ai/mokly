@@ -4,8 +4,8 @@ These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md). The contract defines their
 behavior and delivery rules, and the [host tab](#host-tab) section below defines
 the host tab of the right panel. The
-[live sources and credentials contract](./mokly-viewer-live.md) defines
-`credentials`, `live` and `serveLiveSource`.
+[live source contract](./mokly-viewer-live.md) defines `live` and
+`serveLiveSource`.
 
 ```ts
 import type { CSSProperties, ReactNode, Ref } from "react";
@@ -62,8 +62,23 @@ type PickEnd =
 /** A read that the viewer makes itself, which a host transport carries. */
 interface ViewerRead {
   url: URL;
-  kind: "element-map" | "comparison" | "previous-version";
+  kind:
+    | "element-map"
+    | "comparison"
+    | "previous-version"
+    | "index"
+    | "detail"
+    | "deployment"
+    | "live"
+    | "events"
+    | "render"
+    | "preview"
+    | "stylesheet"
+    | "font";
   signal: AbortSignal;
+  method?: string;
+  headers?: HeadersInit;
+  body?: BodyInit | null;
 }
 type ViewerTransport = (read: ViewerRead) => Promise<Response>;
 type ViewerError = import("@mokly/viewer").ViewerError;
@@ -104,12 +119,13 @@ interface MoklyViewerHandle {
   startPick(target?: PickTarget): Promise<void>;
   cancelPick(): void;
 }
-interface MoklyViewerProps {
-  index: IndexSource;
-  detail: DetailSource;
-  baseUrl?: string | URL;
-  credentials?: "omit" | "include";
-  live?: ViewerLiveSource;
+type SourceProps =
+  | { index: CatalogueReadModel; baseUrl: string | URL; detail: DetailSource }
+  | ({ index: string | URL; baseUrl?: never } & (
+      | { detail: DetailSource; live?: never }
+      | { live: ViewerLiveSource; detail?: never }
+    ));
+type MoklyViewerProps = SourceProps & {
   frameAdapter?: FrameAdapter;
   transport?: ViewerTransport;
   defaultSelection?: Partial<ViewerSelection>;
@@ -128,7 +144,7 @@ interface MoklyViewerProps {
   onPickEnd?: (event: PickEnd) => void;
   onError?: (error: ViewerError) => void;
   ref?: Ref<MoklyViewerHandle>;
-}
+};
 ```
 
 `startPick()` without a target picks an instance. The

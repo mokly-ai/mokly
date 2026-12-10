@@ -223,7 +223,9 @@ defines its state channel and links the contracts of its mount and its wire.
 follows a Serve on another origin, as
 [live sources](./mokly-viewer-live.md#following-serve) say, mounts each edited
 preview of the render route with the same handshake. That mount accepts only
-a document of one render bundle on the origin of the Serve.
+a document of one render bundle on Serve's origin. The viewer reads the
+render response and checks preview expiry under the
+[host transport rules](./mokly-shell-fences.md#host-transport).
 
 ## Related Docs
 

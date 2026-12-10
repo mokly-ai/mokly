@@ -172,7 +172,12 @@ viewer with a [live source](./mokly-viewer-live.md) builds it too, when the
 Serve of that source admits the host page's origin as its
 [host origin](./mokly-serve-host.md). An embedded viewer without a live source
 and the static output have no capability. Their controls are read-only, and
-they open no event stream. The shell keeps the
+they open no event stream. An embedded viewer passes the render POST to the
+[host transport](./mokly-shell-fences.md#host-transport) when the host supplies
+it. The transport sends the method, headers, and body from the viewer. The
+viewer checks the response's final URL against the render route. The
+standalone shell uses HEAD for preview expiry checks, and the embedded live
+viewer uses GET. The shell keeps the
 render token in memory. The token never enters the index, a detail, a URL, or
 local storage. The shell discards a render result whose route,
 `deploymentId`, or `revision` differs from the installed ones. Navigation, a
