@@ -1,0 +1,32 @@
+# A Used by link can select nothing
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from branch `calummoore/reliable-mode-selection-8jpl`, review item 7.
+- **Location:** `packages/viewer/src/shell/workspace_usage.tsx:23-44`, `packages/viewer/src/shell/canvas_selection_frames.ts:151-181`, `docs/protocol/mokly-component-explorer.md:116-127`, `docs/protocol/mokly-viewer-selection-presentation.md:100-102` and `:204-205`.
+- **Reason:** Each option either changes the reader's view after a link or changes what the link names, which the user chose on that branch.
+
+- **Terms:**
+  - **Used by link:** the link of one consumer row in a component page's Usage section. A current row names only `/view/{path}/?instance={key}`, so the destination keeps the reader's viewport and preview scheme.
+  - **`mokly-viewport`:** an authoring attribute that keeps an element, and each component instance inside it, in one viewport's document only.
+  - **Shown frame:** a canvas frame that the Frames filter and the layout show. A narrow window shows one frame.
+- **Background:** A Used by row stands for every view and instance of one consumer, and links its first recorded instance. The destination selects the instance on the shown frame of the reader's view, then on the other shown frames. Before this branch, the link named the instance's recorded view, so the destination always showed a frame that holds the instance.
+- **Problem:** When no shown frame holds the linked instance, the link selects nothing, and Inspect shows an empty Selection with no reason. A phone reader meets this for every desktop-only instance, and a wide reader who shows one viewport meets it too.
+- **Impact if no action:** Readers must find single-viewport instances by hand, and the explorer protocol promises a selection that the viewer drops.
+- **Root question:** How does a Used by link select an instance of its component on a frame that the reader can see, and change the reader's view only when no shown frame holds such an instance?
+- **Options:**
+  - **A.** State this case in the explorer protocol and the Inspect guide only. Effort: Small.
+  - **B.** The link names the instance's viewport when its recorded views hold one viewport only. A wide reader on Both then loses the other column for such links. Effort: Small.
+  - **C.** The link reads the reader's shown viewports and names the instance's viewport only when none holds it. A shared address can still fail. Effort: Medium.
+  - **D.** When no shown frame holds the instance, the destination shows the viewport of a frame that holds it, and selects there. The preview scheme stays. Effort: Medium.
+  - **E.** Inspect's Selection says that the shown frames lack the instance, with a control that shows a frame that holds it. It needs a new `@mokly/ui` state, copy, and a design mockup. Effort: Large.
+  - **F.** D, plus a row links its first instance that both viewports hold, so the fallback runs only when no such instance exists. Effort: Medium.
+  - **G.** B for screen consumers only, plus F's instance choice. Effort: Small.
+- **Left out:** Name the first recorded view in every link again: the user rejected it. Link the first instance that the reader's view holds: it ties the link to the reader's view and still fails when the view holds none.
+- **Wider fix:** D. The destination then shows the instance for every route that names one.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/used-by-instance-lands-on-hidden-frame.md`, the same code. Fix it first, because D adds a step after its shown-frame order.
+  - `plans/follow-ups/used-by-dark-reader-untested.md`, the same code.
+- **Recommendation:** F. The link keeps naming no view, as chosen, and the reader's view changes only when no shown frame can hold an instance of the row.
+- **Action:** ask the user, because D, F and G change the reader's view or the link, which the user chose.
