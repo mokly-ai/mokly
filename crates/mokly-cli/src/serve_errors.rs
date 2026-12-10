@@ -58,7 +58,7 @@ pub fn failure_blocks(style: &Style, error: &ServerError, redactor: &Redactor) -
         ServerError::Render { source } => {
             return build_output::render_blocks(style, source, redactor);
         }
-        ServerError::FrameProbe { source } => (
+        ServerError::FrameProbe { source, .. } => (
             Code::BuildInvalid,
             static_errors::detail(source, LineFeeds::Escape),
         ),

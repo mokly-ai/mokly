@@ -204,8 +204,8 @@ impl UsagePass {
         match outcome {
             Ok(warnings) => documents.report(&warnings, false),
             Err(error) => {
-                if let ServerError::Render { source } = &error {
-                    documents.report(&source.warnings(), true);
+                if let Some(warnings) = error.render_warnings() {
+                    documents.report(&warnings, true);
                 }
                 self.diagnostics.failed(&error);
             }

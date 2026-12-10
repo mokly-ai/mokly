@@ -19,9 +19,13 @@ output.
 Without a host origin, Serve delivers document and preview HTML without frame
 probe injection. With a host origin, `GraphDocuments` gives each current
 document and each preview document to `frame_probe::inject` of `mokly-static`,
-as the static build does. Consumer markup with a reserved probe attribute then
-fails the document with `ServerError::FrameProbe`, and the request answers as
-a failed render. The
+as the static build does. Before that, `Renders::settle` runs
+`frame_probe::check` on each completed render of a current view, also in the
+background pass and for an element map request. A document that cannot take
+the probe, such as consumer markup with a reserved probe attribute, then fails
+with `ServerError::FrameProbe`. Its view gets `unavailable` usage, and the
+request answers as a failed render. A preview runs the same check inside
+`inject`. The
 [frame probe rules](../../docs/protocol/mokly-serve-host.md#frame-probe) of the
 serve host contract say which responses get the probe.
 

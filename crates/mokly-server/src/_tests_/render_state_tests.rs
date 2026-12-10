@@ -1,5 +1,5 @@
 //! Each declared document is pending until a render ends, and then keeps the result of
-//! its newest render and delivery, with the reporter's text of a failure.
+//! its newest render and delivery check, with the reporter's text of a failure.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -13,6 +13,7 @@ use mokly_model::axes::ColorScheme;
 use mokly_model::build_state::BuildDiagnostic;
 use mokly_model::host_origin::HostOrigin;
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
+use mokly_model::usage::CatalogueUsage;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::backend::{Documents, GraphDocuments, RenderState};
@@ -20,6 +21,9 @@ use crate::diagnostics::FailureTextMock;
 use crate::error::{InternalError, ServerError};
 use crate::host_origin::HostHeaders;
 use crate::warnings::TracingWarnings;
+
+#[path = "render_state/hosted_tests.rs"]
+mod hosted_tests;
 
 const ROUTE: &str = "home/index.mobile.html";
 
@@ -74,8 +78,9 @@ fn text() -> Arc<Unimock> {
                 .answers(&|_, error| match error {
                     ServerError::Render { .. } => vec![diagnostic("render")],
                     ServerError::Internal(InternalError::MissingDocument { .. }) => {
-                        vec![diagnostic("delivery")]
+                        vec![diagnostic("missing document")]
                     }
+                    ServerError::FrameProbe { .. } => vec![diagnostic("frame probe")],
                     _ => vec![diagnostic("other")],
                 }),
         )
@@ -119,7 +124,7 @@ fn a_document_keeps_the_result_of_its_newest_foreground_render() {
 }
 
 #[test]
-fn a_failed_delivery_after_a_good_render_is_the_newest_result() {
+fn a_hosted_render_without_a_document_fails_before_delivery() {
     let generation = Unimock::new((
         RenderGenerationMock::plans
             .each_call(matching!())
@@ -138,12 +143,19 @@ fn a_failed_delivery_after_a_good_render_is_the_newest_result() {
     .with_host_origin(Some(HostHeaders::new(&origin).unwrap()))
     .with_failure_text(text());
     assert!(matches!(
+        documents.element_map(ROUTE),
+        Err(ServerError::Internal(InternalError::MissingDocument { route })) if route == ROUTE
+    ));
+    assert!(matches!(
         documents.generated(ROUTE),
         Err(ServerError::Internal(InternalError::MissingDocument { .. }))
     ));
+    assert_eq!(documents.usage(ROUTE), Some(CatalogueUsage::Unavailable));
     assert_eq!(
         documents.render_state(ROUTE),
-        Some(RenderState::Failed(Arc::from([diagnostic("delivery")])))
+        Some(RenderState::Failed(Arc::from([diagnostic(
+            "missing document"
+        )])))
     );
 }
 

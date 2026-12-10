@@ -397,8 +397,10 @@ before Serve starts. Each error of the rule has its own detail:
 Serve gives the same `HostHeaders` to its `Application` and to the
 `GraphDocuments` of each catalogue state, also after a watched rebuild.
 `mokly-server` then adds the response headers, admits the render calls of the
-host origin, and adds the frame probe. A reserved frame probe attribute in a document reaches
-the terminal as `build-invalid`, with the detail of the static build.
+host origin, and adds the frame probe. A document that cannot take the probe,
+such as one with a reserved frame probe attribute, is a failed render. Its
+error reaches the terminal as `build-invalid`, with the detail of the static
+build, when the background pass or a request reaches the view.
 
 Serve answers its [build state](../../docs/protocol/mokly-serve-build-state.md)
 at `/mokly-viewer/build.json`. `serve_rebuild::queue` makes one

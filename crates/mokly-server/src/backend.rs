@@ -70,8 +70,6 @@ pub trait Documents: Send + Sync {
 
 /// Native graph adapter with one document lock per declared route.
 pub struct GraphDocuments {
-    /// The configured host enables the probe for document delivery.
-    pub(crate) host_origin: Option<HostHeaders>,
     /// Immutable graph generation.
     pub generation: Arc<dyn RenderGeneration>,
     /// Confined working-tree reads, separate from captured source bytes.
@@ -81,7 +79,7 @@ pub struct GraphDocuments {
     pub(crate) warnings: Arc<dyn RenderWarnings>,
     pub(crate) locks: BTreeMap<String, Arc<Mutex<Option<CatalogueUsage>>>>,
     /// The newest render result of each declared document.
-    pub(crate) renders: Arc<Renders>,
+    pub(crate) renders: Renders,
     /// Only live requests and responses own the capture and its temporary file.
     pub(crate) asset_copies: Mutex<BTreeMap<String, Weak<Capture>>>,
     pub(crate) stylesheets: Mutex<BTreeMap<String, StylesheetSlot>>,
@@ -102,13 +100,12 @@ impl GraphDocuments {
             .map(|route| (route.clone(), Arc::new(Mutex::new(None))))
             .collect();
         Self {
-            host_origin: None,
             generation,
             public,
             streams,
             warnings,
             locks,
-            renders: Arc::new(Renders::new(Arc::new(NoFailureText))),
+            renders: Renders::new(Arc::new(NoFailureText), false),
             asset_copies: Mutex::new(BTreeMap::new()),
             stylesheets: Mutex::default(),
             authored_assets: AuthoredAssets::default(),
@@ -117,14 +114,14 @@ impl GraphDocuments {
 
     /// Enable the hosted frame probe in current and temporary documents.
     pub fn with_host_origin(mut self, host_origin: Option<HostHeaders>) -> Self {
-        self.host_origin = host_origin;
+        self.renders.hosted = host_origin.is_some();
         self
     }
 
     /// Keep the text that the command's reporter prints for each failed render, so the
     /// build state route can list it.
     pub fn with_failure_text(mut self, text: Arc<dyn FailureText>) -> Self {
-        self.renders = Arc::new(Renders::new(text));
+        self.renders = Renders::new(text, self.renders.hosted);
         self
     }
 }

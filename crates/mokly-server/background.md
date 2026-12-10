@@ -31,8 +31,11 @@ capacity, takes no claim, and does not lock the per-route usage state.
 permit, and then runs the lookup in a blocking job through
 `Documents::background_read`. `GraphDocuments::read_background` holds the
 route's usage lock during the graph lookup, and it does no work when that
-usage is already settled. A complete result settles the usage, and the view
-ends with its warnings.
+usage is already settled. A complete result goes to `Renders::settle`, which
+writes the usage and the render result. With a host origin, `Renders::settle`
+first checks the frame probe, so a complete result can end as a refusal. The
+view then ends with a failed render, as for any other failure. Otherwise the
+view ends with its warnings.
 
 A miss releases the worker permit and the usage lock. It keeps a handle to the
 route's usage lock, not the lock, and it keeps its window place. A declined
@@ -45,7 +48,8 @@ keeps both until it ends. The resumed blocking job calls
 `BackgroundMiss::complete`, which takes the usage lock again. When foreground
 work settled that usage in the meantime, ready or unavailable, it returns no
 warnings and renders nothing. Otherwise it completes the miss, with the `Stage`
-as the `Completion` of an eligible miss.
+as the `Completion` of an eligible miss, and gives the result to
+`Renders::settle`, as a complete lookup does.
 
 After the own root fragment of an eligible miss returns, its `Stage` also owns
 the view's completion place and, when the charge fits, its transient charge.

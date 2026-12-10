@@ -1,46 +1,95 @@
 //! Declared document renders and the newest render result of each document.
 
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::cache::Artifact;
+use mokly_graph::error::GraphError;
 use mokly_model::build_state::BuildDiagnostic;
 use mokly_model::usage::CatalogueUsage;
+use mokly_static::frame_probe;
 
 use crate::backend::GraphDocuments;
 use crate::diagnostics::FailureText;
-use crate::error::{Result, ServerError};
+use crate::error::{InternalError, Result, ServerError};
 
 /// The render state of one declared document in its generation.
 #[derive(Clone, Debug, PartialEq)]
 pub enum RenderState {
     /// No render of the document has ended.
     Pending,
-    /// The newest render of the document, with its delivery, succeeded.
+    /// The newest render of the document passed the checks for delivery.
     Rendered,
-    /// The newest render of the document, or its delivery, failed, with the errors that
+    /// The newest render or its delivery check failed, with the errors that
     /// the command's reporter prints for it.
     Failed(Arc<[BuildDiagnostic]>),
 }
 
 /// The newest render result of each document of one generation whose render has ended.
+#[derive(Clone)]
 pub(crate) struct Renders {
+    /// Whether current documents must accept the hosted frame probe.
+    pub(crate) hosted: bool,
     text: Arc<dyn FailureText>,
-    results: Mutex<BTreeMap<String, Option<Arc<[BuildDiagnostic]>>>>,
+    results: Arc<Mutex<RenderResults>>,
 }
 
+type RenderResults = BTreeMap<String, Option<Arc<[BuildDiagnostic]>>>;
+
 impl Renders {
-    pub(crate) fn new(text: Arc<dyn FailureText>) -> Self {
+    pub(crate) fn new(text: Arc<dyn FailureText>, hosted: bool) -> Self {
         Self {
+            hosted,
             text,
-            results: Mutex::default(),
+            results: Arc::default(),
         }
     }
 
-    /// Record the end of one render of `route`. The caller holds the route's lock, so
-    /// the record and the route's usage change together.
-    pub(crate) fn record<T>(&self, route: &str, result: &Result<T>) {
+    /// Check the render, fill the route's usage once, and record its newest result.
+    pub(crate) fn settle(
+        &self,
+        route: &str,
+        usage: &mut MutexGuard<'_, Option<CatalogueUsage>>,
+        outcome: std::result::Result<Arc<Artifact>, GraphError>,
+    ) -> Result<Arc<Artifact>> {
+        let result = match outcome {
+            Ok(artifact) => self.check_artifact(route, artifact),
+            Err(source) => Err(ServerError::Render { source }),
+        };
+        usage.get_or_insert_with(|| {
+            result
+                .as_ref()
+                .ok()
+                .and_then(|artifact| artifact.document.as_ref())
+                .map_or(CatalogueUsage::Unavailable, |document| {
+                    document.usage.clone()
+                })
+        });
+        self.record(route, &result);
+        result
+    }
+
+    fn check_artifact(&self, route: &str, artifact: Arc<Artifact>) -> Result<Arc<Artifact>> {
+        if self.hosted {
+            let document =
+                artifact
+                    .document
+                    .as_ref()
+                    .ok_or_else(|| InternalError::MissingDocument {
+                        route: route.into(),
+                    })?;
+            if let Err(source) = frame_probe::check(document, route) {
+                return Err(ServerError::FrameProbe {
+                    source: Box::new(source),
+                    warnings: document.warnings.clone(),
+                });
+            }
+        }
+        Ok(artifact)
+    }
+
+    fn record(&self, route: &str, result: &Result<Arc<Artifact>>) {
         let failure = result
             .as_ref()
             .err()
@@ -72,10 +121,8 @@ impl Renders {
 }
 
 impl GraphDocuments {
-    /// Render a declared route, record its usage, and deliver its artifact, all under the
-    /// route's lock. A foreground render reports its warnings here; a background render
-    /// leaves them to the usage pass. The result of the render and its delivery becomes
-    /// the route's newest render result before the lock ends.
+    /// Render, settle, and deliver a declared route under its lock. A foreground render
+    /// reports its warnings here. A background render leaves them to the usage pass.
     pub(crate) fn render<T>(
         &self,
         route: &str,
@@ -86,35 +133,25 @@ impl GraphDocuments {
             return Ok(None);
         };
         let mut usage = lock.lock().unwrap_or_else(|error| error.into_inner());
-        let result = match self.generation.render(route) {
+        match self
+            .renders
+            .settle(route, &mut usage, self.generation.render(route))
+        {
             Ok(artifact) => {
                 if let Some(document) = &artifact.document
                     && report
                 {
                     self.warnings.report(&document.warnings, false);
                 }
-                if usage.is_none() {
-                    *usage = Some(
-                        artifact
-                            .document
-                            .as_ref()
-                            .map_or(CatalogueUsage::Unavailable, |document| {
-                                document.usage.clone()
-                            }),
-                    );
-                }
-                deliver(artifact)
+                deliver(artifact).map(Some)
             }
-            Err(source) => {
-                if report {
-                    self.warnings.report(&source.warnings(), true);
+            Err(error) => {
+                if report && let Some(warnings) = error.render_warnings() {
+                    self.warnings.report(&warnings, true);
                 }
-                usage.get_or_insert(CatalogueUsage::Unavailable);
-                Err(ServerError::Render { source })
+                Err(error)
             }
-        };
-        self.renders.record(route, &result);
-        result.map(Some)
+        }
     }
 
     /// Render one background document unless its usage is already settled, and return its
@@ -128,15 +165,17 @@ impl GraphDocuments {
         }) {
             return Ok(Vec::new());
         }
-        let warnings = self.render(route, false, |artifact| {
-            Ok(artifact
-                .document
-                .as_ref()
-                .map(|document| document.warnings.clone())
-                .unwrap_or_default())
-        })?;
+        let warnings = self.render(route, false, |artifact| Ok(background_warnings(artifact)))?;
         Ok(warnings.unwrap_or_default())
     }
+}
+
+/// Return the composition warnings for the usage pass to report.
+pub(crate) fn background_warnings(artifact: Arc<Artifact>) -> Vec<Warning> {
+    artifact
+        .document
+        .as_ref()
+        .map_or_else(Vec::new, |document| document.warnings.clone())
 }
 
 #[cfg(test)]

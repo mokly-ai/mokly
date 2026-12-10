@@ -136,8 +136,11 @@ adds the `frame-ancestors` policy to every HTML response. The render route
 answers the preflight of the host origin. It accepts a render call from that
 origin when the call has the render token. `GraphDocuments` adds the frame
 probe of `mokly-static` to each current document and to the HTML document of
-each temporary preview. Without a host origin, Serve adds none of these
-headers and no probe.
+each temporary preview. A current document that cannot take the probe is a
+failed render of its view, under the
+[frame probe rules](../../docs/protocol/mokly-serve-host.md#frame-probe), as
+the build state paragraph below says. Without a host origin, Serve adds none
+of these headers, checks no document for the probe, and adds no probe.
 
 The build state route answers the
 [build state](../../docs/protocol/mokly-serve-build-state.md) of Serve.
@@ -151,8 +154,14 @@ sender: it starts a waiting rebuild when no rebuild waits or runs, and it
 marks a running rebuild, so that the end of that rebuild starts the next
 waiting rebuild. Each
 `GraphDocuments` keeps the newest render result of each declared document in
-its `Renders`. It records each result under the route's lock, after the
-delivery step, so the usage and the result of a route change together. A
+its `Renders`. `Renders::settle` is the only writer of the usage and the
+result of a route. A document request, an element map request, a background
+lookup, and a background miss each call it under the route's lock, before any
+delivery step, so the usage and the result of a route change together. With a
+host origin, it first runs `frame_probe::check` of `mokly-static`, and a
+refusal is a failed render. It fills the route's usage once: with the
+document's usage after a render that passes, or with `unavailable` after a
+failure. It records the newest result each time. A
 failure keeps the plain errors that the injected `dyn FailureText` gives for
 it. `NoFailureText` keeps none, for library consumers without a reporter.
 `build_state::project` lists a route as pending while no render of it has
@@ -266,7 +275,8 @@ immutable generation files and the `no-store` root and selection.
   record and one snapshot. [`src/rebuilds.rs`](./src/rebuilds.rs) defines
   `Rebuilds`, `MemoryRebuilds`, and `RebuildRecord`.
   [`src/backend_render.rs`](./src/backend_render.rs) defines `RenderState`
-  and the renders of `GraphDocuments`, which record each result.
+  and `Renders::settle`, the only writer of the usage and the render result
+  of a route.
 
 See [Serve modules](./code.md) for more entry points.
 

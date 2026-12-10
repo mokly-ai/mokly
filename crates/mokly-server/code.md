@@ -15,10 +15,13 @@ The [crate README](./README.md) describes the public entry points and usage.
   `Documents::background_read` looks up one background view, and its default
   `Ok(None)` declines the lookup. `GraphDocuments::background` renders one view
   on the ordinary path. `GraphDocuments::with_host_origin` gives a backend the
-  host origin, which turns on the frame probe in its documents and previews.
-- [`src/backend_render.rs`](./src/backend_render.rs) defines
-  `GraphDocuments::render`, which renders a declared document, settles its
-  usage, delivers it, and records the result in `Renders` under the route's
+  host origin, which turns on the frame probe in its documents and previews
+  and the probe check in `Renders::settle`.
+- [`src/backend_render.rs`](./src/backend_render.rs) defines `Renders::settle`,
+  the only writer of the usage and the render result of a route. With a host
+  origin, it runs `frame_probe::check` of `mokly-static` first, and a refusal
+  is a failed render with `unavailable` usage. `GraphDocuments::render` renders
+  a declared document, settles it, and then delivers it, all under the route's
   lock. `GraphDocuments::background_document` renders one background view on
   the same path. `Documents::render_state` reads the result of a route.
 - [`src/backend_document.rs`](./src/backend_document.rs) defines
@@ -30,7 +33,9 @@ The [crate README](./README.md) describes the public entry points and usage.
   `BackgroundRead` and `BackgroundMiss`, the result of one lookup and the
   single-use miss that `GraphDocuments::read_background` returns.
   `BackgroundMiss::complete` takes the route's usage lock again and renders
-  nothing when that usage is already settled.
+  nothing when that usage is already settled. `read_background` and
+  `BackgroundMiss::complete` give each completed lookup or render to
+  `Renders::settle`.
 - [`src/public_read.rs`](./src/public_read.rs) defines `ConfinedReader`, which
   opens authored files without following symlinks.
 - [`src/authored_assets.rs`](./src/authored_assets.rs) defines

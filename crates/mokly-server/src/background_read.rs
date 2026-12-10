@@ -5,14 +5,12 @@ use std::sync::{Arc, Mutex};
 
 use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::background::{self, Completion};
-use mokly_graph::cache::Artifact;
-use mokly_graph::error::GraphError;
 use mokly_graph::types::RenderGeneration;
 use mokly_model::usage::CatalogueUsage;
 
 use crate::backend::GraphDocuments;
-use crate::backend_render::Renders;
-use crate::error::{Result, ServerError};
+use crate::backend_render::{Renders, background_warnings};
+use crate::error::Result;
 
 /// One completed worker read or its single-use deferred miss.
 #[derive(Debug)]
@@ -41,7 +39,7 @@ impl fmt::Debug for dyn BackgroundMiss + '_ {
 struct Miss {
     route: String,
     usage: Arc<Mutex<Option<CatalogueUsage>>>,
-    renders: Arc<Renders>,
+    renders: Renders,
     inner: Attempt,
 }
 
@@ -76,9 +74,9 @@ impl BackgroundMiss for Miss {
             Attempt::Resolved(inner) => inner.complete(completion),
             Attempt::Ordinary { generation, route } => generation.render(&route),
         };
-        let result = settle(&mut usage, result);
-        renders.record(&route, &result);
-        result
+        renders
+            .settle(&route, &mut usage, result)
+            .map(background_warnings)
     }
 }
 
@@ -100,9 +98,7 @@ impl GraphDocuments {
             })))
         };
         let result = match self.generation.read_background(route) {
-            Ok(Some(background::BackgroundRead::Complete(artifact))) => {
-                settle(&mut usage, Ok(artifact))
-            }
+            Ok(Some(background::BackgroundRead::Complete(artifact))) => Ok(artifact),
             Ok(Some(background::BackgroundRead::Miss(inner))) => {
                 return miss(Attempt::Resolved(inner));
             }
@@ -112,36 +108,12 @@ impl GraphDocuments {
                     route: route.into(),
                 });
             }
-            Err(source) => settle(&mut usage, Err(source)),
+            Err(source) => Err(source),
         };
-        self.renders.record(route, &result);
-        result.map(BackgroundRead::Complete)
-    }
-}
-
-fn settle(
-    usage: &mut Option<CatalogueUsage>,
-    result: std::result::Result<Arc<Artifact>, GraphError>,
-) -> Result<Vec<Warning>> {
-    match result {
-        Ok(artifact) => {
-            *usage = Some(
-                artifact
-                    .document
-                    .as_ref()
-                    .map_or(CatalogueUsage::Unavailable, |document| {
-                        document.usage.clone()
-                    }),
-            );
-            Ok(artifact
-                .document
-                .as_ref()
-                .map_or_else(Vec::new, |document| document.warnings.clone()))
-        }
-        Err(source) => {
-            usage.get_or_insert(CatalogueUsage::Unavailable);
-            Err(ServerError::Render { source })
-        }
+        self.renders
+            .settle(route, &mut usage, result)
+            .map(background_warnings)
+            .map(BackgroundRead::Complete)
     }
 }
 

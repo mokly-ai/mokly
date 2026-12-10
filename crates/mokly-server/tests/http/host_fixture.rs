@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use mokly_compare::comparison_types::ComparisonResult;
 use mokly_graph::types::RenderGeneration;
+use mokly_model::build_state::{BuildDiagnostic, BuildStateV1, FailedView};
 use mokly_model::namespace::{GENERATED_DIRECTORY, viewer};
 use mokly_model::review::ReviewResultV8;
 use mokly_model::review_affected::ReviewSide;
@@ -18,6 +19,7 @@ use mokly_server::comparison_capture::SnapshotCapture;
 use mokly_server::comparison_store::{Comparisons, MemoryComparisons};
 use mokly_server::diagnostics::TracingDiagnostics;
 use mokly_server::entropy::RandomEntropy;
+use mokly_server::evidence::RenderRoute;
 use mokly_server::host_origin::HostHeaders;
 use mokly_server::publication::SharedPublication;
 use mokly_server::shutdown::FixedLifecycle;
@@ -50,6 +52,14 @@ pub(crate) async fn hosted(edit: fn(&Path)) -> Harness {
         Some(HostHeaders::new(&ORIGIN.parse().unwrap()).unwrap()),
     )
     .await
+}
+
+pub(crate) fn add_reserved_attribute(root: &Path) {
+    let path = root.join("specs/home.screen.html");
+    let html = fs::read_to_string(&path).unwrap();
+    let markup = r#"<main data-mokly-frame-probe-link="0">
+      <textarea><!--mokly-ignore:start id="literal"-->Text<!--mokly-ignore:end id="literal"--></textarea>"#;
+    fs::write(path, html.replace("<main>", markup)).unwrap();
 }
 
 pub(crate) fn comparison() -> String {
@@ -130,6 +140,27 @@ pub(crate) fn url(harness: &Harness, path: &str) -> String {
 
 pub(crate) async fn get(harness: &Harness, path: &str) -> Response {
     harness.client.get(url(harness, path)).send().await.unwrap()
+}
+
+pub(crate) async fn build_state(harness: &Harness) -> BuildStateV1 {
+    let response = get(harness, &viewer("build.json")).await;
+    assert_eq!(response.status(), 200);
+    response.json().await.unwrap()
+}
+
+pub(crate) fn refused_view(route: &RenderRoute) -> FailedView {
+    FailedView {
+        path: route.path.clone(),
+        viewport: route.viewport,
+        color_scheme: route.color_scheme,
+        diagnostics: vec![BuildDiagnostic {
+            code: "build-invalid".into(),
+            text: format!(
+                "[mokly/build-invalid] {}: data-mokly-frame-probe-link is reserved for Mokly.",
+                route.route,
+            ),
+        }],
+    }
 }
 
 pub(crate) fn render(harness: &Harness) -> RequestBuilder {

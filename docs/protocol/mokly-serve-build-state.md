@@ -105,14 +105,17 @@ rebuild while the request waits.
 
 A view of the current catalogue is pending until one render of it ends, in the
 background pass or on request. After a rebuild, a screen or component view
-whose document key did not change and whose earlier render gave its usage is
-not pending. Each other view of the new catalogue is pending until its next
-render ends.
+whose document key did not change and whose earlier render gave it `ready`
+usage is not pending. Each other view of the new catalogue is pending until
+its next render ends. A view whose first render failed, such as a view that
+Serve refused for the frame probe, has no `ready` usage, so a rebuild leaves it
+pending.
 
-A view is failed while its newest render in the current catalogue failed, in
-the background or on request. A render that Serve cannot deliver, such as a
-document that fails the [frame probe](./mokly-serve-host.md#frame-probe) of a
-host origin, is a failed render. A later successful render of the view removes
+A view is failed while its newest render in the current catalogue failed: in
+the background pass, on a request for its document, or on a request for its
+[element map](./mokly-element-map-routes.md). A render whose document Serve
+refuses under the [frame probe rules](./mokly-serve-host.md#frame-probe) of a
+host origin is a failed render. A later successful render of the view removes
 it from `failedViews`.
 
 A reader can treat Serve as settled when no rebuild waits or runs and
