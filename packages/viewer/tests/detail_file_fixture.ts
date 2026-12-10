@@ -2,6 +2,7 @@
 
 import type {
   CatalogueReadModel,
+  DetailFileEntry,
   EntryDetail,
   EntryDetailV5,
 } from "@mokly/model";
@@ -10,7 +11,6 @@ import {
   entryDetailRequest,
   type DetailRequest,
 } from "../src/catalogue/detail_fences.js";
-import { readEntryDetail } from "../src/catalogue/detail_reader.js";
 
 import { RecordTableWriter } from "./detail_table_fixture.js";
 
@@ -52,14 +52,15 @@ export function detailFile(
     records: table.records(),
     entries,
   };
-  return readEntryDetail(
-    entry.snapshotId === undefined
-      ? { ...file, revision: revision ?? 0 }
-      : { ...file, snapshotId: entry.snapshotId },
-  );
+  return entry.snapshotId === undefined
+    ? { ...file, revision: revision ?? 0 }
+    : { ...file, snapshotId: entry.snapshotId };
 }
 
-function fileEntry(detail: EntryDetail, table: RecordTableWriter) {
+function fileEntry(
+  detail: EntryDetail,
+  table: RecordTableWriter,
+): DetailFileEntry {
   const {
     entry,
     details,
