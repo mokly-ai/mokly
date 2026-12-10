@@ -53,10 +53,16 @@
 [data-color-scheme] .fo-viewer-screen:has(.fo-presence-waiting) {
   --fo-presence-room: 7.875rem;
 }
-/* The people take their room from History's label first: the label rule of
-   `viewer-bar.css` draws the label only on a bar that is wider by twice the
-   stack, and below that History draws its clock alone, so a 1280px bar
-   keeps the pill's reference whole. */
+/* Keep the SHA step 3px above the History label step while people show.
+   History's clock leaves room for the full reference on a 1280px bar. */
+@container fo-viewer-bar (width < 86.1875rem) {
+  [data-color-scheme]
+    .fo-viewer-screen:has(.fo-presence)
+    .fo-canvas-pill
+    .mono-value {
+    display: none;
+  }
+}
 @container fo-viewer-bar (width < 86rem) {
   [data-color-scheme] .fo-viewer-screen:has(.fo-presence) .fo-bar-label-only {
     display: none;
