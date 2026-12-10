@@ -48,7 +48,6 @@ export interface PublicationRef {
 export const publication = {
   branch: "calummoore/sydney-v1",
   sha: "72d6047",
-  published: "Published 15 Sep",
   time: "15 Sep, 14:20",
 } as const;
 
@@ -58,7 +57,6 @@ export const pullRequest = {
   title: "Mokly Cloud initial scope",
   author: members[1].name,
   sha: "9c2f5ae",
-  published: "Published 15 Sep, 16:04",
   view: "Changes",
   github: "https://github.com/" + sample.repository + "/pull/1",
 } as const;

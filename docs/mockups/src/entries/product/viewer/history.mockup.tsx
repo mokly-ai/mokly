@@ -4,6 +4,7 @@ import {
   ViewerHistoryEmptyScreen,
   ViewerHistoryErrorScreen,
   ViewerHistoryLoadingScreen,
+  ViewerHistoryOlderScreen,
   ViewerHistoryScreen,
 } from "../../../screens/product/viewer/history-screen";
 
@@ -13,6 +14,7 @@ const screens = {
   empty: ViewerHistoryEmptyScreen,
   loading: ViewerHistoryLoadingScreen,
   error: ViewerHistoryErrorScreen,
+  older: ViewerHistoryOlderScreen,
 };
 
 export default defineScreen({
@@ -30,7 +32,9 @@ export default defineScreen({
     type: "object",
     additionalProperties: false,
     required: ["state"],
-    properties: { state: { enum: ["default", "empty", "loading", "error"] } },
+    properties: {
+      state: { enum: ["default", "empty", "loading", "error", "older"] },
+    },
   } as const,
   props: { state: "default" },
   render: ({ state }, { viewport }) => {
@@ -61,6 +65,14 @@ export default defineScreen({
         "History — the publications could not load and offer one retry.",
       tags: ["product", "canvas", "viewer", "error"],
       props: { state: "error" },
+    },
+    {
+      slug: "older",
+      title: "History · Older publication",
+      description:
+        "History — an old link opened a publication older than every entry of History's page, so its row stands first, pinned above a rule, with the newer entries below.",
+      tags: ["product", "canvas", "viewer", "default"],
+      props: { state: "older" },
     },
   ],
 });

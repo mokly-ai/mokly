@@ -14,9 +14,8 @@ status is `unpublished` and the build card is the `stageMessage`. The
 publication slot names the build's reference — its branch, or its pull request
 with number, title and author — without a publication SHA, beside the state that
 the pill says of a publication: Publishing now while it is queued or running,
-`Ready · {day}` once it is published, Unable to publish once it failed or timed
-out, and Not published once it was superseded or cancelled. The published day is
-the day the build finished. History and the switcher open on that reference.
+Ready once it is published, Unable to publish once it failed or timed out, and
+Not published once it was superseded or cancelled. History and the switcher open on that reference.
 Share offers the build's publication once it is published; before that the Share
 trigger is disabled and `panel=share` is corrected away, as for any address with
 nothing published. `panel` and `settings` behave as on every viewer route;
@@ -47,12 +46,20 @@ project that cannot build keeps opens the same guide.
 
 ## History And Switcher
 
-The history panel reads `listHistory` for its reference, one page as before.
-Publication entries are unchanged. A build entry reads Publishing now while
-`queued` or `running` and Unable to publish once `failed` or `timed-out` — the
-words a publication entry uses — with its creation time and short SHA, and
-opens the build route. The build the stage shows is where the reader already
-is, so its entry is no link.
+The history panel reads one page of `listHistory` for its reference, newest
+first. A publication entry reads Current publication when the stage shows it,
+else Ready, Unable to publish, Publishing now or No longer kept. A build entry
+reads what the pill says of that build on the
+[build route](#build-route), with its creation time and short SHA, and opens
+the build route. The build the stage shows is where the reader already is, so
+its entry is no link. History always lists the publication or build that the
+stage shows: when its page does not hold that entry, History reads it on its
+own and lists it first, then the page newest first, with a hairline between
+them when the page has entries. If that read fails, History shows its page
+alone. A published build is listed as its publication. Decision: History lists
+the shown entry with its date, rather than the pill's name and tooltip giving
+the date, because the pill shows no date and every reader, on touch too, can
+then find when the open publication was made.
 
 A switcher row takes its state from the newer of `newestPublication` and
 `newestBuild`: an active build reads Publishing now; a failed or timed-out

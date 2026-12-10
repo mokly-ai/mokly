@@ -1,21 +1,21 @@
 import type { Viewport } from "@mokly/mokly";
 
-import type { PublicationState } from "../../../fixtures/publications";
 import { SiteLink } from "../page-parts";
-import { WaitingDot } from "../placeholder-rows";
 import { ControlPlaceholder, TextBar } from "../placeholders";
 
-import { Pill, PillChevron, PillDot, PillState } from "./pill";
-import type { ReferenceKind } from "./pill";
+import {
+  Pill,
+  PillChevron,
+  PillMarkSlot,
+  PillState,
+  WaitingMark,
+} from "./pill";
+import type { PillMeta, ReferenceKind } from "./pill";
 import { slotBars } from "./published-bar";
 import { ReferenceTrigger, switcherPath } from "./reference-trigger";
 
 /** What the middle slot says about the publication or build the stage shows. */
-export interface SlotMeta {
-  state: PublicationState;
-  detail: string;
-  sha?: string;
-}
+export type SlotMeta = Omit<PillMeta, "author">;
 
 /** A pull request as the publication slot names it. */
 export interface SlotPullRequest {
@@ -68,7 +68,7 @@ function SlotPill({
   viewport: Viewport;
   kind?: ReferenceKind;
   reference: string;
-  meta: SlotMeta;
+  meta: PillMeta;
 }) {
   return slotBars(viewport).map((bar) => (
     <ReferenceTrigger
@@ -105,9 +105,9 @@ export function BranchSlot({
   if (name === undefined)
     return (
       <Pill waiting>
-        <PillDot state={meta.state} part={compactPart(viewport)} />
+        <PillMarkSlot state={meta.state} part={compactPart(viewport)} />
         <ReferencePlaceholder />
-        <PillState state={meta.state} detail={meta.detail} sha={meta.sha} />
+        <PillState meta={meta} />
       </Pill>
     );
   return (
@@ -123,19 +123,19 @@ export function BranchSlot({
 /**
  * The publication slot while the route reads the project. The reference and
  * its state are the project's to tell, so the pill holds no control: the
- * reference is a placeholder in its own frame and the state is a dot and a
- * bar in its own line, both hidden from assistive technology like every
- * placeholder. The pill keeps its frame, its hairline and its chevron around
- * them.
+ * reference is a placeholder in its own frame and the state is the mark's
+ * placeholder and a bar in its own line, both hidden from assistive
+ * technology like every placeholder. The pill keeps its frame and its
+ * hairline around them.
  */
 export function SlotPlaceholder({ viewport }: { viewport: Viewport }) {
   return (
     <Pill waiting>
-      <PillDot part={compactPart(viewport)} />
+      <PillMarkSlot part={compactPart(viewport)} />
       <ReferencePlaceholder />
       <span className="fo-top-state" aria-hidden="true">
         <span className="fo-canvas-pill-rule" />
-        <WaitingDot />
+        <WaitingMark />
         <span className="fo-top-state-detail">
           <TextBar width="6em" />
         </span>
@@ -156,7 +156,8 @@ export function PullRequestSlot({
 }: {
   viewport: Viewport;
   pull: SlotPullRequest;
-  meta: SlotMeta;
+  /** What the pill says, with the pull request's author. */
+  meta: PillMeta;
 }) {
   return (
     <>
@@ -164,7 +165,7 @@ export function PullRequestSlot({
         viewport={viewport}
         kind="pullRequest"
         reference={pull.number + " " + pull.title}
-        meta={{ ...meta, detail: pull.author + " · " + meta.detail }}
+        meta={meta}
       />
       {viewport === "desktop" && (
         <span className="fo-canvas-pill-extra fo-full-bar-only">

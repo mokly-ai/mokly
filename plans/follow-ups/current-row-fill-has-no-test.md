@@ -22,5 +22,6 @@
 - **Related:**
   - `plans/follow-ups/switcher-drawings-mark-focus-unlike-app.md`: a weak link. It changes the same stylesheet and the catalogue's panel spec. Its fix does not depend on this item.
   - `plans/follow-ups/phone-switcher-tests-skip-search-ring.md`: a weak link. Its option A changes a test of the same `viewer-panels.spec.ts` that B here changes, its option B changes the phone tests there, and it names this item as a previous example. It touches the same code, and its fix does not depend on this item.
+  - `plans/follow-ups/history-shown-build-row-unmarked.md`: the same current-row fill; its option A adds a Current mark to History's build row.
 - **Recommendation:** A. It checks the shipped app with the synced stylesheet.
 - **Action:** fix after merge, apply A, because the gap is older than the branch that found it.

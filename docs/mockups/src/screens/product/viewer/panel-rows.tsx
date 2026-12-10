@@ -40,6 +40,11 @@ interface LoadedPanelRow extends PanelRowBase {
   waiting?: false;
   /** Whether this is the row the reader is on. */
   current?: boolean;
+  /**
+   * Whether the row stands first, out of the list's order: the entry the
+   * stage shows when the list's page does not hold it.
+   */
+  pinned?: boolean;
   /** Whether a search's keys are on this row, which draws the row focus. */
   active?: boolean;
   /** What the row's end says for the row the reader is on, such as Current. */
@@ -58,6 +63,7 @@ interface LoadedPanelRow extends PanelRowBase {
 interface WaitingPanelRow extends PanelRowBase {
   waiting: true;
   current?: never;
+  pinned?: never;
   active?: never;
   mark?: never;
   to?: never;
@@ -138,6 +144,7 @@ function frameClass(row: LoadedPanelRow): string {
   let name = "content-list-row";
   if (row.current) name += " fo-canvas-row-current";
   if (row.active) name += " fo-canvas-row-active";
+  if (row.pinned) name += " fo-canvas-row-pinned";
   return name;
 }
 
@@ -227,7 +234,8 @@ function WaitingRow({ row, size }: { row: WaitingPanelRow; size: Size }) {
 
 /**
  * A panel's list in Canvas: the package's list and rows at the viewport's
- * density, with no hairlines between the rows. The registered content list
+ * density, whose lines `viewer-canvas-panels.css` draws. The registered
+ * content list
  * draws a row's title only in the package's sans and has no row the reader is
  * on, so the panels draw this one.
  */

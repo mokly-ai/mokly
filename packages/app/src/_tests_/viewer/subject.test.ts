@@ -84,7 +84,9 @@ test("a build address names This build until its build is read", () => {
   const entry = { kind: "build" as const, buildId: "b1", route: true };
   const loading = chromeSubject({ entry, build: { status: "loading" } });
   assert.equal(loading.label, "This build");
-  assert.deepEqual(loading.status, { state: "none", detail: "Loading" });
+  // No state is known while the build is read, so the pill draws the mark's
+  // placeholder beside Loading rather than the mark of a state.
+  assert.deepEqual(loading.status, { detail: "Loading" });
   const error = new ApiError({
     code: "not-found",
     reason: "not-found",

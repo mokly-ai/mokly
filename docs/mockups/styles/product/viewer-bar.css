@@ -98,7 +98,7 @@
   );
 }
 /* A waiting pill's reference placeholder keeps the room of a short name. A
-   ready pill's reference takes no floor of its own (`viewer-controls.css`):
+   named pill's reference takes no floor of its own (`viewer-controls.css`):
    the pill's floor keeps its glyph and the start of its reference once the
    state has given way, the floor from which the switch width holds the
    widest centre. */
@@ -115,9 +115,9 @@
 }
 /* As the full bar narrows, it gives up labels in the prototype's order: first
    the pill's short SHA, then History's label, whose rule is at the end of
-   this sheet, then the state's phrase and its rule. The state's dot stays.
-   Each width holds the drawings' pill, `calummoore/sydney-v1` with
-   `Ready · 15 Sep`, whole with the Mac window's buttons at one side: the
+   this sheet, then the state's phrase and its rule. The state's mark stays.
+   Each width holds the pill of `calummoore/sydney-v1` with a phrase such as
+   `Publishing now`, whole with the Mac window's buttons at one side: the
    phrase's width beside History's glyph and the label rule's width beside
    its label, each in the App's room on an Apple platform, the only one with
    those buttons. The SHA's width holds the pill with its SHA in a drawing's

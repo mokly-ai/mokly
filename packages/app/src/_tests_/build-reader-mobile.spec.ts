@@ -36,7 +36,9 @@ test("a phone shows a reviewer's queued build with no Cancel", async ({
     await expectWaitingWithNoAction(page);
     expect(await scrollsSideways(page), where).toBe(false);
   }
-  // The compact bar keeps the publication's state.
-  await expect(page.locator(".fo-top-state")).toContainText("Publishing now");
+  // The compact bar keeps the publication, and its pill names the state.
+  await expect(page.getByTestId("viewer-publication")).toHaveAccessibleName(
+    /Publishing now/,
+  );
   expect(double.cancels).toEqual([]);
 });

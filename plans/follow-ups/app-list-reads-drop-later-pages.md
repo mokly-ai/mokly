@@ -23,6 +23,7 @@
 - **Previous examples:** Commit `048b6efb` fixed "Share loses screens after the first page" in the dependency upgrade. The switcher states its cap, as `plans/follow-ups/switcher-truncated-list-lacks-mockup.md` describes.
 - **Related:** The list below gives the links.
   - `plans/follow-ups/reference-search-stops-at-the-cap.md`, same class for references.
+  - History's first-page read, `readHistory` in `packages/app/src/data/builds.ts`: since the user's decision of 2026-12-08, History lists the publication or build that the stage shows first when its first page does not hold it. A change of that read here keeps that rule.
   - `plans/follow-ups/screens-api-reparses-index.md`, same code: it counts the page walk of `listScreens`, which option B here changes.
   - `plans/follow-ups/paged-lists-repeat-moved-rows.md`: the same helper. Its D makes `followPages` keep one row for each key, so each read that A here moves onto `followPages` names its row key.
 - **Recommendation:** B. Each caller then gets the cursor and must follow it or state its cap, so no new list read can drop the later pages without a notice. The review of the installation work recommended the envelope as the wider fix.

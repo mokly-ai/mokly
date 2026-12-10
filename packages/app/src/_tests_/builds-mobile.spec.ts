@@ -55,8 +55,10 @@ test("a build card fits a phone, with its steps, output and action", async ({
     await expect(page.getByTestId("build-cancel")).toBeVisible();
     expect(await sidewaysOverflow(page), `no overflow at ${width}px`).toBe(0);
   }
-  // The compact bar keeps the publication and its state.
-  await expect(page.locator(".fo-top-state")).toContainText("Publishing now");
+  // The compact bar keeps the publication, and its pill names the state.
+  await expect(page.getByTestId("viewer-publication")).toHaveAccessibleName(
+    /Publishing now/,
+  );
 });
 
 test("a phone shows the reference's running build at its alias", async ({
@@ -73,7 +75,9 @@ test("a phone shows the reference's running build at its alias", async ({
   await expect(
     page.getByRole("heading", { name: "Publishing this branch" }),
   ).toBeVisible();
-  await expect(page.locator(".fo-top-state")).toContainText("Publishing now");
+  await expect(page.getByTestId("viewer-publication")).toHaveAccessibleName(
+    /Publishing now/,
+  );
   expect(await sidewaysOverflow(page)).toBe(0);
 });
 
