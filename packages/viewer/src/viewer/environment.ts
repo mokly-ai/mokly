@@ -13,7 +13,7 @@ import type { LiveViewerResume } from "../shell/live_selection.js";
 import type { EmbeddedShellEnvironment } from "../shell/store_host.js";
 
 /** Fetch an embedded viewer's artifacts when the host does not carry the read. */
-export const embeddedFetch: CatalogueReadEnvironment["fetch"] = (input, init) =>
+const embeddedFetch: CatalogueReadEnvironment["fetch"] = (input, init) =>
   fetch(input, { ...init, credentials: "omit" });
 
 export function embeddedReads(
