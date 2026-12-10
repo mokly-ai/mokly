@@ -331,6 +331,7 @@
     the same class. It records Cal's answer of 2026-12-05, in his words
     "should always just use the latest rules on main", which B follows: a
     pointer names the place of a rule, not a copy of it.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same class and the same file. That item also edits `pass-holds-head-usage-until-closing.md`. It also corrects lines 35 to 36 and 254 to 259 here, because the link of that pair already holds both ways. Neither item waits for the other.
 - **Recommendation:** B. One pass corrects each listed fact and link with no
   answer needed. C best protects these items, but the class fix of
   `follow-up-checks-miss-claim-conditions.md` would make its long pass

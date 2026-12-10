@@ -123,7 +123,7 @@
   - [one-way-related-links-recur.md](./one-way-related-links-recur.md): the
     same class. Its option F is the report of one-way links that was part of
     option B here until 2026-12-09. Neither item waits for the other.
-  - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md) and [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. The **Location** here names the status line at `docs/protocol/mokly-viewer.md:3`, which links `host-content-cleanup-errors.md`. Option A of the first item adds the name `DetailPositionError` to that page, and option D of the second replaces the stop sentence at `:50-52` of that page with a link. No option here edits the page, so no option here takes its free lines below the 250-line cap. Neither item waits for the other.
+  - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md): a weak link, the same page at other lines. The **Location** here names the status line at `docs/protocol/mokly-viewer.md:3`, which links `host-content-cleanup-errors.md`. Option A of that item adds the name `DetailPositionError` to that page. No option here edits the page, so no option here takes its free lines below the 250-line cap. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     the same class, and that item removes three done entries here and corrects
     the counts of the title and the **Problem**.

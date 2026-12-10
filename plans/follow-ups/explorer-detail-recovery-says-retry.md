@@ -15,7 +15,7 @@
   - `docs/protocol/mokly-component-explorer.md` states the rules of the component pages of the viewer and of the Components section of Inspect.
   - On 2026-12-05 the user answered the label question of the smaller catalogue JSON change with D: "11 = D - but add mokly change as a follow up". So the removed stage says Try again, as every other failure does. Since 2026-12-08 every recovery of the shell says Try again.
   - The package states draw Try again: `StageFailure` at `packages/ui/src/preview-state/preview-state.tsx:37`, and the Usage status in `packages/ui/src/usage-list/usage-list.tsx`.
-  - `docs/protocol/mokly-viewer.md:107-116` holds the table of each Try again of the shell and its focus. `docs/protocol/mokly-removed-previews.md:68-72` states Try again for the removed stage, and it says that Retry was rejected.
+  - `docs/protocol/mokly-viewer.md:110-119` holds the table of each Try again of the shell and its focus. `docs/protocol/mokly-removed-previews.md:70-74` states Try again for the removed stage, and it says that Retry was rejected.
   - On 2026-12-01 commit `c3e1026b3` changed Retry to Try again in `docs/protocol/mokly-shell-design.md` and `docs/protocol/mokly-component-controls-design.md`. It did not change the component page rule.
 - **Problem:** `mokly-component-explorer.md:111-113` says that a detail that fails to load "leaves the entry unavailable with a retry control under the shell delivery contract. Retry preserves the state of the inspector and local edits." The control says Try again. On 2026-12-08 `git grep -n '\bRetry\b' -- docs/protocol ':!docs/protocol/cloud'` found this line as the only Mokly protocol line that uses Retry as the name of a shell recovery.
 - **Impact if no action:** A reader of the rule can look for a Retry button that the shell does not draw. A later change can build a second label from the rule.
@@ -24,7 +24,7 @@
   - **A.** Change the words at `:112-113` to "with Try again under the shell delivery contract. Try again preserves the state of the inspector and local edits." Change "the entry's retry control" at `:141` to "the entry's Try again". Effort: Small.
   - **B.** Describe the recovery without its label, such as "with a recovery under the shell delivery contract. The recovery preserves the state of the inspector and local edits." Cost: the page no longer names the control that the reader sees, and a reader must look it up in `mokly-viewer.md`. Effort: Small.
   - **C.** Change nothing. Cost: the page keeps a second label against the user's answer of 2026-12-05. Effort: Small.
-- **Left out:** A lint that rejects Retry in the protocol pages. It is a new check, which needs the user. Retry also has correct uses, such as the rejected label at `mokly-removed-previews.md:71` and the upload rule at `mokly-upload-exchange.md:173`.
+- **Left out:** A lint that rejects Retry in the protocol pages. It is a new check, which needs the user. Retry also has correct uses, such as the rejected label at `mokly-removed-previews.md:73` and the upload rule at `mokly-upload-exchange.md:173`.
 - **Wider fix:** None. The `documentation` skill already requires a search of `docs/` for an old name when a change renames it. The `git grep` of **Problem** finds this line.
 - **Previous examples:**
   - Commit `c3e1026b3` of 2026-12-01 renamed Retry in two protocol pages and left this one.

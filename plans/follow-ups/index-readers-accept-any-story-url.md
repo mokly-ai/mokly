@@ -137,11 +137,6 @@
     weak link, the same file. Its option C changes
     `crates/mokly-catalogue/src/storybook_links.rs`, whose `validate` D here
     makes call the shared web-address check. Neither item waits for the other.
-  - [index-types-allow-mixed-records.md](./index-types-allow-mixed-records.md):
-    the same file. Its fix edits
-    `crates/mokly-model/src/public_decode/records.rs:70-103`, and D here
-    changes the decode of `story` at line 66 of that file. The branch that
-    lands second adapts. Neither item waits for the other.
   - [config-keys-hash-written-values.md](./config-keys-hash-written-values.md):
     a weak link, the same file. Its **Location** names
     `crates/mokly-catalogue/src/storybook_links.rs:26` and `:40`, and D here

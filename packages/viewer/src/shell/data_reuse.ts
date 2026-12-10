@@ -84,9 +84,6 @@ export function reuseIndex(
       keepEqualJson,
     ),
     tree: keepEqualJson(held.tree, index.tree),
-    ...(held.treeOrder && sameJsonValue(held.treeOrder, index.treeOrder)
-      ? { treeOrder: held.treeOrder }
-      : {}),
   };
 }
 

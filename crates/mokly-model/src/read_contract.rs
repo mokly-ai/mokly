@@ -83,9 +83,6 @@ pub enum ContractViolation {
     /// Empty entry children.
     #[error("empty entry children")]
     EmptyChildren,
-    /// Invalid tree order.
-    #[error("invalid tree order")]
-    TreeOrder,
     /// Current and removed fences are exclusive.
     #[error("current and removed fences are exclusive")]
     DetailFence,

@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from round 1 of the review of pull request #768, branch `calummoore/smaller-json-milestone-8-records-by-qmnl`: a problem outside the scope of its review.
-- **Location:** `docs/protocol/mokly-component-usage-records.md:124-126` and `docs/protocol/mokly-storybook-failures.md:204-206`.
+- **Location:** `docs/protocol/mokly-component-usage-records.md:132-134`, section "Validation", and `docs/protocol/mokly-storybook-failures.md:204-206` and `:211`.
 - **Reason:** The text is on `main` before the branch, and the branch changed neither passage.
 
 - **Source:** Review.
@@ -12,24 +12,24 @@
   - **A view's `usage`:** the value in each view of a detail file that is `ready`, `pending` or `unavailable`. A `ready` value names the instance, slot and range records of the view. `docs/protocol/mokly-entry-details.md:60-61` calls it the view's usage.
   - **Usage records:** the instance, slot and range records that `docs/protocol/mokly-component-usage-records.md` defines. A detail file holds each distinct record once in its record table.
 - **Background:**
-  - `docs/protocol/mokly-component-usage-records.md` uses "usage records" for the instance, slot and range records: at line 7, at lines 66-68 ("each distinct instance, slot and range record"), at line 113 and at line 139.
-  - The Validation section of the same page, at lines 124-126, says: "Every screen and component entry has one usage record per view" and "A view with no instances has an explicit empty record." There the term means a view's whole `usage` value.
-  - `docs/protocol/mokly-storybook-failures.md:204-206` says: "A failed view has an explicit empty usage record, so its usage is `ready`. The record has an empty root region". There too the term means a view's `usage`.
+  - `docs/protocol/mokly-component-usage-records.md` uses "usage records" for the instance, slot and range records: at line 7, at lines 66-68 ("each distinct instance, slot and range record"), at line 121 and at line 147.
+  - The Validation section of the same page, at lines 132-134, says: "Every screen and component entry has one usage record per view" and "A view with no instances has an explicit empty record." There the term means a view's whole `usage` value.
+  - `docs/protocol/mokly-storybook-failures.md:204-206` says: "A failed view has an explicit empty usage record, so its usage is `ready`. The record has an empty root region". There too the term means a view's `usage`. The decision of the same section, at line 211, says it again: "Decision: a failed view has an empty usage record".
   - Both passages are on `main` at `0a83e6a0a`.
-  - The always-on rules ask for one word for one thing. On 2026-12-08 the same review fixed the same class in `packages/viewer/docs/api/README.md:76-77`, which now says "Each view holds its own `usage`."
-  - `docs/protocol/mokly-storybook-failures.md` has 250 lines, the cap of the length gate for a changed protocol page. So an edit there must not add a line. `docs/protocol/mokly-component-usage-records.md` has 142 lines.
+  - The always-on rules ask for one word for one thing. On 2026-12-08 the same review fixed the same class in `packages/viewer/docs/api/README.md:183-184`, which now says "Each view holds its own `usage`."
+  - `docs/protocol/mokly-storybook-failures.md` has 250 lines, the cap of the length gate for a changed protocol page. So an edit there must not add a line. `docs/protocol/mokly-component-usage-records.md` has 150 lines.
 - **Problem:** Two protocol passages call a view's whole `usage` value a "usage record", while the usage records page uses the same term for each instance, slot and range record.
 - **Impact if no action:** A reader can take "one usage record per view" for one instance record per view, or think that an empty view holds an empty record in the record table.
 - **Root question:** Which words do the protocol pages use for a view's `usage` and for one record of the table?
 - **Options:**
-  - **A.** Use "`usage`" for the view-level value in the two passages, such as "has one `usage` for each view" and "A failed view has an explicit empty `usage`, so its status is `ready`". Reword the next sentence at `docs/protocol/mokly-storybook-failures.md:205` too, such as "That `usage` has an empty root region". Keep "usage records" for the records of the table. Keep the line count of the storybook page. Effort: Small.
+  - **A.** Use "`usage`" for the view-level value in the two passages, such as "has one `usage` for each view" and "A failed view has an explicit empty `usage`, so its status is `ready`". Reword the next sentence at `docs/protocol/mokly-storybook-failures.md:205` too, such as "That `usage` has an empty root region", and the decision at `:211`, such as "Decision: a failed view has an empty `usage`". Keep "usage records" for the records of the table. Keep the line count of the storybook page. Effort: Small.
   - **B.** Give the view-level value its own defined term on the usage records page, such as "view usage", and use it in every page that names it. Cost: a new term across several pages for a value that the entry details page already calls `usage`. Effort: Medium.
   - **C.** Change nothing. Effort: Small.
 - **Left out:** Rename the instance, slot and range records. The term "usage records" is the title of their page and appears across the protocol, so the rename costs more than the two passages.
 - **Wider fix:** None. The rule of the always-on rules to use one word for one thing is in force, and A applies it.
-- **Previous examples:** `packages/viewer/docs/api/README.md:76-77`, fixed on 2026-12-08 as the **Background** says.
+- **Previous examples:** `packages/viewer/docs/api/README.md:183-184`, fixed on 2026-12-08 as the **Background** says.
 - **Related:**
-  - [record-position-text-rule.md](./record-position-text-rule.md): the same section. Its option D rewords the receiver sentence at `docs/protocol/mokly-component-usage-records.md:129-132` and the viewer sentence at `:139-142`, in the Validation section whose lines 124-126 A here rewords. One pass can make both edits. Neither item waits for the other.
-  - [usage-record-format-versions.md](./usage-record-format-versions.md): a weak link, the same section. The **Location** of that item names the section "Validation" whose lines 124-126 A here rewords. Neither item waits for the other.
+  - [usage-record-format-versions.md](./usage-record-format-versions.md): a weak link, the same section. The **Location** of that item names the section "Validation" whose lines 132-134 A here rewords. Neither item waits for the other.
+  - [rust-readers-accept-position-cycles.md](./rust-readers-accept-position-cycles.md): a weak link, the same section. A here rewords lines 132-134 of the section "Validation" of `docs/protocol/mokly-component-usage-records.md`, and options C and G there change its viewer sentence at lines 147-150. Neither item waits for the other.
 - **Recommendation:** A. It uses the word that the entry details page and the `DetailView` field already use, and it changes no requirement.
 - **Action:** fix after merge, apply A, because the text predates the branch, and A changes the words of two passages and no behaviour.

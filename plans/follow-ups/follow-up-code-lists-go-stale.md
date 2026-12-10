@@ -154,6 +154,7 @@
     a later case of the class. Its **Problem** says that the graph item
     misses a reader of its hand-off that #664 added. B here keeps such lists
     complete. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same cause. That item corrects lists of code places in other items that went stale. Neither item waits for the other.
   - [contract-violation-table-test.md](./contract-violation-table-test.md):
     a case of this item, which **Previous examples** here record. Its list of
     the variants that no test names went stale on 2026-12-09, although it gave

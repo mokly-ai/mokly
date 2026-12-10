@@ -171,8 +171,9 @@ fn decoded_instance(instance: &ViewInstance<'_>) -> Value {
 #[test]
 fn positional_records_decode_into_every_field_of_the_shared_fixture() {
     let expected: Value = serde_json::from_str(RECORDS_DECODED).unwrap();
-    for read in [readers::detail, readers::detail_lenient] {
-        let file = read(RECORDS_FAMILY).unwrap();
+    let strict = readers::detail(RECORDS_FAMILY).unwrap();
+    let lenient = readers::detail_lenient(RECORDS_FAMILY).unwrap();
+    for file in [&strict, &lenient] {
         let first = file.entries().next().unwrap().views().next().unwrap();
         let UsageRead::Ready { instances, .. } = first.usage() else {
             panic!("expected ready usage");
@@ -200,6 +201,35 @@ fn positional_records_decode_into_every_field_of_the_shared_fixture() {
             .collect();
         assert_eq!(json!({ "entries": entries }), expected);
     }
+
+    let wire: Value = serde_json::from_str(RECORDS_FAMILY).unwrap();
+    let mut failures = Vec::new();
+    for pointer in [
+        "/entries/0/views/0/usage/ranges/0",
+        "/records/ranges/4/target/slot",
+        "/records/slots/1/instance",
+    ] {
+        let mut file = wire.clone();
+        let position = file.pointer_mut(pointer).unwrap();
+        assert_eq!(*position, json!(0), "{pointer}");
+        *position = json!("position-spelling");
+        let template = file.to_string();
+        for spelling in ["0.0", "0e0", "-0"] {
+            let text = template.replace(r#""position-spelling""#, spelling);
+            let results = [
+                readers::detail(&text).map(|file| file == strict),
+                readers::detail_lenient(&text).map(|file| file == lenient),
+            ];
+            if !matches!(results, [Ok(true), Ok(true)]) {
+                failures.push(format!("{pointer} = {spelling}: {results:?}"));
+            }
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "position spellings must read as 0 in detail and detail_lenient:\n{}",
+        failures.join("\n")
+    );
 }
 
 #[test]

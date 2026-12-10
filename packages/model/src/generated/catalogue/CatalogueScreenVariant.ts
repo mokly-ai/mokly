@@ -13,6 +13,10 @@ export type CatalogueScreenVariant = {
  */
 variantOf: string,
 /**
+ * Absent on a current screen variant.
+ */
+detailId?: never,
+/**
  * Literal entry kind.
  */
 kind: CatalogueScreenKind,

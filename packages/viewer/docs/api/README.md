@@ -185,8 +185,9 @@ first, as `EntryDetail` values. It is not a reader. Each view holds its own
 record, and one instance record for each table record and `order`. The views
 that hold the same record share that object, and each instance shares the
 `props` value of its table record.
-It throws when a position in a view or in a record names no record of
-the file's table, or when the records name each other in a cycle. A screen, a
+It throws when a view or a record of the file holds a
+[position that names no record](../../../../docs/protocol/mokly-component-usage-records.md#encoded-records),
+or when the records name each other in a cycle. A screen, a
 component parent, and a removed screen or component also hold the prop schema and the controls of their file, and their
 usage lists under the
 [usage list rule](../../../../docs/protocol/mokly-entry-details.md#usage-lists).

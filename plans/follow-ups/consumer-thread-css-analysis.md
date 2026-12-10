@@ -49,6 +49,7 @@
   - `plans/follow-ups/move-signatures-render-one-at-a-time.md` is a weak link: the parallel move signatures that the research of 2026-12-07 kept as a wider fix, the other time cost of builds with many added views. Neither item waits for the other.
   - `plans/follow-ups/css-analysis-span-covers-whole-view.md` settles what the `review.css-analysis` span measures. The measurement method below sums that span, so a new measurement follows its answer.
   - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md): the same code. Its option B computes the input changes of each paired view in `Consumer::consume`, which adds work on the consumer thread that A here unloads. Neither item waits for the other.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items of `crates/mokly-compare/src/owned_styles.rs` out of the product code. Neither item waits for the other.
 - **Recommendation:** A, because the performance orchestrator chose it on 2026-12-07. B keeps the memo order rule with less change, so the later branch brings B to the user before it starts.
 - **Action:** fix after merge, apply A, because the performance orchestrator chose A on 2026-12-07, for a later branch with its own measurement after the memory changes merge.
 

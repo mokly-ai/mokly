@@ -232,7 +232,6 @@
     document key that the frame probe sends, is close to B here. The two
     items can be one item. The branch that takes one of them reads the other
     first. Neither item waits for the other.
-  - [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. Its option D gives the Fail-Closed row at `docs/protocol/mokly-shell-fences.md:123` the term "a position that names no record". Neither item waits for the other.
   - [route-failure-drops-decoder-message.md](./route-failure-drops-decoder-message.md): a weak link, the same files at other lines. Its option B changes the failed branch of `packages/viewer/src/shell/data_detail_loader.ts` and the hosts in `data_controller.ts`. Neither item waits for the other.
   - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md),
     [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md),

@@ -93,7 +93,6 @@ test("Changes that are not ready show no page status or comparison details", () 
         removedEntries: [],
         tree: [{ kind: "entry", path: "guide" }],
         documents: [],
-        treeOrder: [],
       });
       model.pages = model.pages.map((page) => ({
         ...page,

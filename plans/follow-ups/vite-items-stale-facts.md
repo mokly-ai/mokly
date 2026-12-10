@@ -349,6 +349,7 @@
     the same class. Its option B corrects the **Left out** and the **Wider
     fix** here on a rule for code pointers. Neither item waits for the
     other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same class, stale facts and missing links in other items. Neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.

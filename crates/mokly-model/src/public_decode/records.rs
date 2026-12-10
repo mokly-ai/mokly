@@ -74,11 +74,16 @@ impl<'de> Deserialize<'de> for CatalogueScreen {
         let fields = screen(&mut raw)?;
         if let Some(variant_of) = raw.optional("variantOf")? {
             raw.reject(&["detailId"])?;
-            Ok(Self::Variant(CatalogueScreenVariant { fields, variant_of }))
+            Ok(Self::Variant(CatalogueScreenVariant {
+                fields,
+                variant_of,
+                detail_id: None,
+            }))
         } else {
             Ok(Self::Parent(CatalogueScreenParent {
                 fields,
                 detail_id: raw.required("detailId")?,
+                variant_of: None,
             }))
         }
     }
@@ -93,11 +98,13 @@ impl<'de> Deserialize<'de> for CatalogueComponent {
             Ok(Self::Variant(CatalogueComponentVariant {
                 fields,
                 variant_of,
+                detail_id: None,
             }))
         } else {
             Ok(Self::Parent(CatalogueComponentParent {
                 fields,
                 detail_id: raw.required("detailId")?,
+                variant_of: None,
             }))
         }
     }

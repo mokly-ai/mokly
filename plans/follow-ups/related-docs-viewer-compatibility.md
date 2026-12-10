@@ -78,7 +78,7 @@
   shared producer resolver does not retire the viewer's second matching
   rule. The viewer protocol names a second copy of rules in the viewer as a
   drift risk, for the read-model checks, in
-  `docs/protocol/mokly-viewer.md:55-60`.
+  `docs/protocol/mokly-viewer.md:56-61`.
 - **Root question:** Does the viewer keep its own source-path rule for
   related documents, beside the resolver of the producer?
 - **Options:**

@@ -92,7 +92,7 @@
     keeps a sentence that leaves out the effect of the hints on live edits
     and `--strict` builds. One pass can give both guides the same words.
     Neither item waits for the other.
-  - [upgrade-guide-passes-300-lines.md](./upgrade-guide-passes-300-lines.md): the same file. Its option B moves the Rust core sections of `docs/guides/start/upgrade.md`, with `:86-87` that this item cites, to a new guide. [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): the same file, `docs/guides/authoring/storybook.md`. Under option A of that item, `:47-51` stays on that page and can move to other lines. Under its option B, the page moves to a new route and a new path. The branch that lands second updates the paths and the lines. Neither item waits for the other.
+  - [upgrade-guide-passes-300-lines.md](./upgrade-guide-passes-300-lines.md): the same file. Its option B moves the Rust core sections of `docs/guides/start/upgrade.md`, with `:91-92` that this item cites, to a new guide. [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): the same file, `docs/guides/authoring/storybook.md`. Under option A of that item, `:47-51` stays on that page and can move to other lines. Under its option B, the page moves to a new route and a new path. The branch that lands second updates the paths and the lines. Neither item waits for the other.
   - [upgrade-steps-name-no-removed-fields.md](./upgrade-steps-name-no-removed-fields.md):
     a weak link, the same file. That item asks how each upgrade step names
     every field that a release removes. Neither item waits for the other.

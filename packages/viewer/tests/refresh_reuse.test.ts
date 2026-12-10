@@ -146,7 +146,7 @@ test("unchanged projected records and catalogue lookups survive a publication", 
 
   const changedIndex = publication(2, (raw) => {
     homeScreen(raw).detailId = DOCUMENT_DETAIL_ID;
-    raw.treeOrder = ["guide"];
+    raw.tree.reverse();
   });
   const changedDetail = homeDetail(2, (detail) => {
     detail.detailId = DOCUMENT_DETAIL_ID;

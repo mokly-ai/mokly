@@ -87,7 +87,7 @@
     moves the later line pointers of
     `docs/protocol/mokly-comparison-serving.md`. Effort: Small.
     - Fetch And Fences does not say that Serve requests no deployment file.
-      `docs/protocol/mokly-viewer.md:69-70` says that "Serve viewers do not"
+      `docs/protocol/mokly-viewer.md:72-73` says that "Serve viewers do not"
       request it, and the route table at
       `docs/protocol/mokly-shell-delivery.md:25` gives the file as absent in
       Serve.

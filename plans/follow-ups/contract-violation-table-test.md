@@ -40,14 +40,16 @@
   check modules `crates/mokly-model/src/detail_view_check.rs`,
   `crates/mokly-model/src/family_validation.rs`,
   `crates/mokly-model/src/detail_context.rs`,
-  `crates/mokly-model/src/usage_references.rs` and
+  `crates/mokly-model/src/usage_references.rs`, with `validate` at `:57`,
   `crates/mokly-model/src/detail_records.rs`, with `RecordTable::check_view`
-  at `:76-92`, `positions()` at `:96-123` and `computed()` at `:190-194`,
+  at `:93-112` and `positions()` at `:116-143`,
+  `crates/mokly-model/src/detail_keys.rs`, with `Keys::instance_key` and
+  `Keys::slot_key` at `:25-33` and their private `key_at` at `:35-39`,
   the `Workspace` checks at `crates/mokly-model/src/detail_validation.rs:54`
   and `crates/mokly-model/src/detail_decode.rs:107`, the version gate at
   `crates/mokly-model/src/versions.rs:8`, these tests under
-  `crates/mokly-model/src/_tests_/`: `public_reader_tests.rs:128-130` and
-  `:176-221`, `usage_context_tests.rs:126-160`,
+  `crates/mokly-model/src/_tests_/`: `public_reader_tests.rs:125-127` and
+  `:173-218`, `usage_context_tests.rs:126-160`,
   `detail_context_tests.rs:155-182`, `reader_tests.rs:8`, and
   `comparison_eligibility_tests.rs:54-61`, `:66` and `:143`,
   `crates/mokly-model/src/_tests_/element_map_reader_tests.rs`
@@ -100,13 +102,15 @@
     - So the enum had 70 variants on `main` from #808, commit `f3dadbacb` of
       2026-12-09. The parent of that commit has 59.
     - The index 11 change added the variant `UsageRow`. So at the merge of
-      the two changes on 2026-12-09 the enum has 71 variants.
+      the two changes on 2026-12-09 the enum had 71 variants.
     - At that merge, commit `51d76e459` of 2026-12-09, the tests under
       `crates/mokly-model/src/_tests_/` named 46 of the 71 directly, as
       `ContractViolation::` paths. The helper `reject` of
       `comparison_eligibility_tests.rs` then checked two more variants,
       `ComponentComparisonEligibility` and `ComparisonEligibility`, by their
       error text only. So 23 variants had neither check.
+    - Later on 2026-12-09, the change that removed the folder order of
+      index 11 also removed the variant `TreeOrder`, which no test named.
     - On `origin/main` at commit `327a80652`, the enum had 59 variants, and
       the tests named 26.
     - Commit `db35a5f5c` of 2026-12-09 rewrote the helper `reject` of
@@ -124,10 +128,23 @@
     - So at commit `ef318657e` of 2026-12-09 the tests name 48 of the 71
       variants, and 23 variants have no test that names them, including
       `Tags`. Option A gives the command that prints them.
+    - On 2026-12-10, on the branch
+      `calummoore/smaller-json-milestone-14-index-types-hk0o` after its merge
+      of the primary branch at `17c64ca8d`, the enum has 70 variants, the
+      tests name 48 of them, and 22 variants have no test that names them,
+      including `Tags`.
+    - A later change can add or remove a variant. Three open items can add
+      one: [map-reader-skips-numbering-exclusions.md](./map-reader-skips-numbering-exclusions.md),
+      [index-readers-accept-misplaced-story.md](./index-readers-accept-misplaced-story.md)
+      and [index-readers-accept-any-story-url.md](./index-readers-accept-any-story-url.md).
+      So the work follows the live enum at its start, and the counts here
+      are dated evidence.
     - To count the variants again, run
       `grep -cE '^    [A-Z][A-Za-z]*,$' crates/mokly-model/src/read_contract.rs`.
     - To count the variants that the tests name, run
-      `grep -rhoE 'ContractViolation::[A-Z][A-Za-z]+' crates/mokly-model/src/_tests_ | sort -u | wc -l`.
+      `grep -rhoE 'ContractViolation::[A-Z][A-Za-z]+' crates/*/src/_tests_ crates/*/tests | sort -u | wc -l`.
+    - To list the variants that no test names, run this in `bash`:
+      `comm -23 <(awk '/^pub enum ContractViolation/,/^}/' crates/mokly-model/src/read_contract.rs | grep -oE '^    [A-Z][A-Za-z]*' | tr -d ' ' | sort) <(grep -rhoE 'ContractViolation::[A-Z][A-Za-z]+' crates/*/src/_tests_ crates/*/tests | sed 's/ContractViolation:://' | sort -u)`.
   - The element map variants:
     - `ElementRegion` covers the region key form and the root position.
     - `ElementOwner` covers the owner order of a row.
@@ -167,7 +184,7 @@
     - `workspace_lists_stay_on_parents_and_are_rejected_on_variants`
       (`detail_context_tests.rs:155-182`) asserts `Workspace`.
     - The removed details of `current_and_removed_detail_fences_are_exclusive`
-      (`public_reader_tests.rs:176-221`) assert `Workspace`, at lines 197 and 207.
+      (`public_reader_tests.rs:173-218`) assert `Workspace`, at lines 194 and 204.
     - `all_versioned_boundaries_reject_versions_before_payloads`
       (`reader_tests.rs:8`) rejects each version below and above the current
       one.
@@ -216,7 +233,7 @@
   - A later case, from round 2 of the review of pull request #768 on
     2026-12-08:
     - No Rust test made `RecordTable::check_view` at
-      `crates/mokly-model/src/detail_records.rs:76-92` reject a slot or a
+      `crates/mokly-model/src/detail_records.rs:93-112` reject a slot or a
       range position of a view outside its table.
     - `positions()` in the same file checks seven record position fields:
       the owner and the slot of an instance, the instance, the owner and the
@@ -237,12 +254,14 @@
   - Checks that repeat each other:
     - For the slot owner, the source slot and the two range targets,
       removing the condition of `positions()` alone changes no result,
-      because `computed()` at `crates/mokly-model/src/detail_records.rs:190-194`
-      repeats the check.
+      because `key_at` at `crates/mokly-model/src/detail_keys.rs:35-39`,
+      which `Keys::instance_key` and `Keys::slot_key` call, repeats the
+      check.
     - For the slot of an instance, the key walk `detail_keys::compute` runs
-      directly after `positions()` (`detail_records.rs:53-54`). It refuses a
-      slot past the table with `UsageReference` at
-      `crates/mokly-model/src/detail_keys.rs:42-44`.
+      directly after `positions()`
+      (`crates/mokly-model/src/detail_records.rs:54-55`). It refuses a slot
+      past the table with `UsageReference` at
+      `crates/mokly-model/src/detail_keys.rs:69-71`.
     - So those five cases prove that the reader refuses the field, not that
       one condition works.
   - An earlier case, from a review on 2026-11-30 of the written design of
@@ -265,7 +284,7 @@
   - So these four relation checks of `public_validation::validate` each
     have a rejected document.
   - Tables that assert only `is_err()`:
-    - The loop at `crates/mokly-model/src/_tests_/public_reader_tests.rs:128-130`.
+    - The loop at `crates/mokly-model/src/_tests_/public_reader_tests.rs:125-127`.
     - The table of
       `recorded_material_requires_matching_keys_schema_and_complete_regions`
       at `crates/mokly-model/src/_tests_/usage_context_tests.rs:126-160`.
@@ -341,8 +360,9 @@
 - **Root question:** How does the test suite show that each contract rule
   rejects the documents that break it?
 - **Options:**
-  - **A.** Add one table test with one rejected document for each
-    `ContractViolation` that no test expects yet. `ScreenVariant`,
+  - **A.** Add one table test with one rejected document for each variant
+    of the live `ContractViolation` that no test expects when the work
+    starts. `ScreenVariant`,
     `ComponentVariant`, `FlowMembership` and `FlowStep` already have their
     rejected documents in `public_validation_tests.rs`, as the
     **Background** says, so the table needs no row for them. Effort: Medium.
@@ -356,18 +376,24 @@
       `ComponentComparisonEligibility`, which the tests of
       `comparison_eligibility_tests.rs` now assert as typed variants, as the
       **Background** says. So A gives neither of them a row.
-    - The table gets one row for each variant that no test names. This
-      command, run in Bash from the repository root, prints those variants,
-      one name on each line:
+    - On 2026-12-10, after the merge that the **Background** names, the enum
+      has 70 variants, because `TreeOrder` is gone, and the tests name 48.
+    - The table gets one row for each variant that no test names when the
+      work starts, not for each name of a dated count here. This command,
+      run in Bash from the repository root, prints those variants, one name
+      on each line:
       `comm -23 <(grep -oE '^    [A-Z][A-Za-z]*,$' crates/mokly-model/src/read_contract.rs | tr -d ' ,' | sort -u) <(grep -rhoE 'ContractViolation::[A-Z][A-Za-z]+' crates/*/src/_tests_ crates/*/tests | sed 's/.*:://' | sort -u)`.
       Its first list holds the variants of the enum, and its second list
       holds the names that the tests give as `ContractViolation::X`. Add
       `| wc -l` for the count. At commit `ef318657e` of 2026-12-09 it prints
-      23 names, `Tags` among them. A `git grep` misses a test file that Git
-      does not track yet, so the command reads the working tree.
+      23 names, `Tags` among them, and on 2026-12-10 it prints 22. The
+      commands at the end of the counts of the **Background** give the same
+      counts. A `git grep` misses a test file that Git does not track yet,
+      so the command reads the working tree.
     - Cost: one new rejected document for each name that the command
-      prints, 23 at commit `ef318657e`, across the index, detail and live
-      descriptor readers. Each row proves one call site of its rule, so A
+      prints, 23 at commit `ef318657e` and 22 on 2026-12-10, across the
+      index, detail and live descriptor readers. Each row proves one call
+      site of its rule, so A
       misses a second call site that no test reaches, as in the family check
       case. A new variant gets no row unless its author adds one, because
       nothing checks that the table is complete. A also adds a test for the
@@ -386,10 +412,11 @@
     including `Tags`, keep none. Effort: Small.
   - **D.** Apply A, and build the table through an exhaustive `match` over
     `ContractViolation`. A new variant without a row then fails to compile.
-    The `match` needs one rejected document for each variant of the enum,
-    71 at commit `ef318657e` of 2026-12-09, not only for the variants that
-    the command of A prints. The variants that a test names, 48 at that
-    commit, already have documents in other tests: for example the four of
+    The `match` needs one rejected document for each variant of the live
+    enum, 71 at commit `ef318657e` of 2026-12-09 and 70 on 2026-12-10, not
+    only for the variants that the command of A prints. The variants that a
+    test names, 48 at that commit and 48 on 2026-12-10, already have
+    documents in other tests: for example the four of
     `public_validation_tests.rs`, the two of `comparison_eligibility_tests.rs`,
     the eight variants of
     `a_family_check_rejects_each_usage_fence_and_member_defect` in
@@ -432,7 +459,7 @@
       `packages/viewer/src/catalogue/element_map_reader.ts`.
     - Some mutants are equivalent today. A removed condition of `positions()`
       for the slot of an instance, the slot owner, the source slot or a range
-      target survives every test, because the key walk or `computed()`
+      target survives every test, because the key walk or `key_at`
       repeats the check, as the **Background** says.
     - Cost: a new tool and a new gate.
     - Cost: gate time for a build and a test run of each mutant, with a CI
@@ -534,9 +561,10 @@
   - [usage-slot-name-check-scans-declared-slots.md](./usage-slot-name-check-scans-declared-slots.md): the same file. Both items name `crates/mokly-model/src/usage_references.rs`. That item changes the slot name check, which rejects with `UsageReference`, and A or D here needs a rejected document for that rule. Neither item waits for the other.
   - [readers-skip-component-variant-props.md](./readers-skip-component-variant-props.md): a gap that A or D here does not close. The family check is the only check of a component variant's own props in a read file, at `crates/mokly-model/src/detail_context.rs:161-166`. `UsageProps` and `PropsSchema` each already have a rejected document, so the table of A or D still passes when that variant branch goes. That item makes the structural readers the one check of member props. Neither item waits for the other.
   - [historical-file-unchecked-against-index.md](./historical-file-unchecked-against-index.md): the same rules. That item adds a core check of a historical file against its removed index record, which refuses with `ContractViolation::DetailFence`. A table here then needs a historical case of that violation. Neither item waits for the other.
-  - [rust-readers-accept-position-cycles.md](./rust-readers-accept-position-cycles.md): the same file and a shared fix. Its options change `positions()` and the key walk of `crates/mokly-model/src/detail_records.rs`, the checks that the **Background** here says repeat each other. Its option H reads every refused file of `docs/protocol/fixtures/detail-records/` with the violation that its name gives, a table of rejected documents as A here builds. Neither item waits for the other.
+  - [rust-readers-accept-position-cycles.md](./rust-readers-accept-position-cycles.md): the same file and a shared fix. Its options change `positions()` of `crates/mokly-model/src/detail_records.rs` and the key walk `detail_keys::compute` at `crates/mokly-model/src/detail_keys.rs:57`, beside `key_at`, the checks that the **Background** here says repeat each other. Its option H reads every refused file of `docs/protocol/fixtures/detail-records/` with the violation that its name gives, a table of rejected documents as A here builds. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
-  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its **Location** names the test-only counter of `crates/mokly-model/src/detail_records.rs`, the file whose `check_view` and `computed()` this item cites. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): it records older text problems of this item, in lines that the branch of its **Added** line did not change. Neither item waits for the other.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its **Location** names the test-only counter of `crates/mokly-model/src/detail_records.rs`, the file whose `check_view` and `positions()` this item cites. Neither item waits for the other.
   - [usage-check-reencodes-props.md](./usage-check-reencodes-props.md): the same code and tests. It changes `validate_with` of `crates/mokly-model/src/usage_context.rs`, and its A adds a `UsageProps` test. Neither item waits for the other.
   - [variant-one-segment-rule-untested.md](./variant-one-segment-rule-untested.md): the same tests and violations. Its option A adds a case of a variant two segments below its parent to `rejects_a_screen_variant_without_a_screen_parent_one_level_up` and `rejects_a_component_variant_without_a_component_parent_one_level_up`, so the five cases of each that the **Background** here counts become six. The branch that lands second updates the count. Neither item waits for the other.
   - `plans/follow-ups/tree-order-check-has-two-copies.md`: the same variants.
@@ -571,10 +599,10 @@
   - [order-tests-skip-step-swaps.md](./order-tests-skip-step-swaps.md): the same option and a shared tool. Its option D adds a mutation-testing gate, such as `cargo-mutants` on the changed lines, as option E here adds a `cargo-mutants` suite that can run on the changed lines of a branch. One decision and one suite can serve both. Neither item waits for the other.
   - A shared prerequisite, a new property-test library: option C of [layout-order-class-tests.md](./layout-order-class-tests.md), option G of [fallback-tests-hand-write-each-wrapper-tree.md](./fallback-tests-hand-write-each-wrapper-tree.md), option C of [blocked-move-candidates-stay-open.md](./blocked-move-candidates-stay-open.md) and option B of [two-decoders-for-tagged-props.md](./two-decoders-for-tagged-props.md) each need such a library, such as `proptest`, as option I here does. The workspace has none. One approval of that library can cover each of these items. Neither item of a link waits for the other.
   - Items that record this item as a case. Neither item of a link waits for the other:
-    - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): its **Previous examples** record the counts, the pointers and the claim of this item that commit `db35a5f5c` of 2026-12-09 made false, as a case for its options D, E and H.
+    - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): its **Previous examples** record the counts, the pointers and the claim of this item that commit `db35a5f5c` of 2026-12-09 made false, as a case for its options D, E and H. It is also the same case as the merge of the primary branch on 2026-12-09 that brought the removed variant `TreeOrder` and its old count back into option A here, after the branch that removed it had searched for the name. Option E there repeats such a search after each merge.
     - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md): its **Previous examples** record the same case. The list of the variants that no test names went stale, although this item gave its count command next to the list.
     - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): its **Previous examples** record the **Action** of this item, which had three sentences at `f1a7dfe6c`, two after the merge `51d76e459`, and one after the fix pass `4e9a8b041`.
-  - [detail-contract-error-helper-copies.md](./detail-contract-error-helper-copies.md): a weak link, the same files at other lines. Its option B changes the helper import and the error calls of `crates/mokly-model/src/detail_records.rs` and `crates/mokly-model/src/family_validation.rs`, and its option A only the helper import at `detail_records.rs:4`. The **Location** here names `RecordTable::check_view` at `detail_records.rs:76-92` and `family_validation.rs`. Neither item waits for the other.
+  - [detail-contract-error-helper-copies.md](./detail-contract-error-helper-copies.md): a weak link, the same files at other lines. Its option B changes the helper import and the error calls of `crates/mokly-model/src/detail_records.rs` and `crates/mokly-model/src/family_validation.rs`, and its option A only the helper import at `detail_records.rs:5`. The **Location** here names `RecordTable::check_view` at `detail_records.rs:93-112` and `family_validation.rs`. Neither item waits for the other.
   - [repository-path-rule-copies-differ.md](./repository-path-rule-copies-differ.md): a weak link, the same rule. Its option A makes three more checks call `is_repository_path` at `crates/mokly-model/src/paths.rs:34-39`, with no change of result. The **Background** here says that no map case breaks only the NUL, backslash, empty-segment or `.` check of that predicate. Neither item waits for the other.
 - **Recommendation:** H. It finds the call-site gaps that A and D miss,
   such as the record position checks of `RecordTable` and the `check_table`

@@ -3,9 +3,9 @@ import { test } from "node:test";
 
 import type { EntryDetailV5 } from "@mokly/model";
 
+import { DetailPositionError } from "../src/catalogue/detail_positions.js";
 import {
   decodeEntryDetail,
-  DetailPositionError,
   readEntryDetail,
 } from "../src/catalogue/detail_reader.js";
 

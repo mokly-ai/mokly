@@ -92,11 +92,6 @@ pub fn index(model: &CatalogueModel, keys: &[ViewKey], state: &Publication) -> C
         changes_status: state.changes_status,
         comparison_url: Nullable(None),
         tree: projection_tree::build(model),
-        tree_order: model
-            .folders
-            .iter()
-            .find(|folder| folder.path.is_empty())
-            .and_then(|folder| folder.order.clone()),
         screens: Vec::new(),
         components: Vec::new(),
         pages: Vec::new(),
@@ -127,10 +122,12 @@ pub fn index(model: &CatalogueModel, keys: &[ViewKey], state: &Publication) -> C
                     Some(parent) => CatalogueScreen::Variant(CatalogueScreenVariant {
                         fields,
                         variant_of: parent.clone(),
+                        detail_id: None,
                     }),
                     None => CatalogueScreen::Parent(CatalogueScreenParent {
                         fields,
                         detail_id: String::new(),
+                        variant_of: None,
                     }),
                 });
             }
@@ -154,10 +151,12 @@ pub fn index(model: &CatalogueModel, keys: &[ViewKey], state: &Publication) -> C
                     Some(parent) => CatalogueComponent::Variant(CatalogueComponentVariant {
                         fields,
                         variant_of: parent.clone(),
+                        detail_id: None,
                     }),
                     None => CatalogueComponent::Parent(CatalogueComponentParent {
                         fields,
                         detail_id: String::new(),
+                        variant_of: None,
                     }),
                 });
             }

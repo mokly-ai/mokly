@@ -11,7 +11,7 @@ import {
   fenceDetail,
   type DetailRequest,
 } from "../catalogue/detail_fences.js";
-import { DetailPositionError } from "../catalogue/detail_reader.js";
+import { DetailPositionError } from "../catalogue/detail_positions.js";
 import {
   holdDetail,
   type HeldDetailFile,

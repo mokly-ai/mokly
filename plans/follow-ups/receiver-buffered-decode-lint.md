@@ -56,5 +56,6 @@
   - `plans/follow-ups/readers-keep-separate-version-gates.md`: the same code. Its option A moves the version gate of `payload` in `crates/mokly-model/src/readers.rs` to a scan, which removes the `Value` tree from the version step only.
   - `plans/follow-ups/cloud-element-comments-alignment-step.md`: the same crate. Its Task extends the index types of `crates/mkc-mokly-contract/src`, and its approach D adds a reader of one entry there, which a rule of option C here would check. Neither item waits for the other.
   - `plans/follow-ups/link-admission-ignores-api-memory.md`: a weak link, because a new buffered decode can use up the memory that option G of that item reads.
+  - `plans/follow-ups/readers-refuse-decimal-integer-spellings.md`: a weak link, the same file. Its option C changes the integer decodes of `Present` in `crates/mokly-model/src/read_decode/value.rs`, whose note on buffered unions **Background** here cites. Neither item waits for the other.
 - **Recommendation:** C. It stops each new buffered decode at the gate, before a review or a memory test has to find it.
 - **Action:** decide after merge, because option C adds a new lint, which the always-on rules leave to the user.

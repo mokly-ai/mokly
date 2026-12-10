@@ -348,8 +348,7 @@ Its `entries` holds current records, and `removedEntries` holds `ShellRemovedEnt
 records. Its `byPath` index contains both sets, whose paths are unique across them.
 An explicit snapshot selects its exact removed record. `createCatalogue` builds
 these lookups, tags, Dark availability, and accepted move pairs. A publication
-reuses the lookups when the projected records, tree, and tree order stay the
-same.
+reuses the lookups when the projected records and the tree stay the same.
 `registry/catalogue_hierarchy.ts` reads the index `tree` for folders, titles,
 hidden flags, and ancestor titles. `filterHierarchy` derives and orders each
 navigation section. The catalogue's `publicModel` joins held details separately.

@@ -17,7 +17,7 @@
   on 2026-12-09 by the fresh item check after the merge of `main` at
   `c11dea03e`: the options for links with no reverse side, F, G, H, I, K and
   L, moved to `one-way-related-links-recur.md`, and the option for a wait, J,
-  moved to `added-waits-keep-stale-outcomes.md`.
+  moved to `added-waits-keep-stale-outcomes.md`. Updated on 2026-12-10 from pull request #820: a case for option B.
 - **Location:** In the `Firna-AI/skills` repository at commit `dcd1662`:
   - `skills/documentation/SKILL.md`, the section "Status lines".
   - `skills/plans/references/follow-up-items.md`: the section "Keeping an
@@ -244,6 +244,29 @@
       option E here asks: one sorted list that reports and counts every
       warning of an attempt waits for the item.
     - That line stays true when the cases of the item change.
+  - On 2026-12-10 a review of pull request #820, branch
+    `calummoore/smaller-json-milestone-14-index-types-hk0o`, found a case in
+    `guides-cannot-link-protocol-rules.md`:
+    - That item asks how a guide links the protocol rule that a step names.
+      Its size bullet names the `detail-size` warning in the index 11 section
+      of `docs/guides/start/upgrade.md`. Its record position bullet, in the
+      same section, names a position that names no record. Its option D links
+      a protocol page that the package ships by its relative path.
+    - Commit `81c384cea` of that branch added the record position bullet to
+      the **Location**, a previous example and a **Related** entry of that item.
+    - The item kept its **Problem**, its options D, F and G and their costs
+      for the size bullet only. It did not say that B and E link the size
+      bullet only, or that the tag `v0.27.0` has no section "Encoded Records"
+      for the link of D to the record position bullet.
+    - `upgrade-guide-passes-300-lines.md` also kept two lines that said that
+      the item cites only the size bullet: the line of its inventory, and its
+      **Related** entry for the item, which left out the link of D, F and G to
+      the record position bullet.
+    - The fix round of the same review named both bullets in each of those
+      places.
+    - Option B here holds this case: a writer who adds a fact re-checks every
+      field of the item against it. B reopens the user's choice of
+      2026-12-03, so the rule still waits for the user.
 - **Related:**
   - [one-way-related-links-recur.md](./one-way-related-links-recur.md): the
     same source item, split on 2026-12-09. It holds the options for links

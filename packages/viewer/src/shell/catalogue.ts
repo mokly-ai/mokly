@@ -32,7 +32,6 @@ export function createCatalogue(
   if (
     previous &&
     model.tree === previous.publicModel.tree &&
-    model.treeOrder === previous.publicModel.treeOrder &&
     sameRecords(previous.entries, entries) &&
     sameRecords(previous.removedEntries, model.removedEntries)
   )

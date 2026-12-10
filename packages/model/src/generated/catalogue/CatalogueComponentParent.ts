@@ -15,6 +15,10 @@ export type CatalogueComponentParent = {
  */
 detailId: string,
 /**
+ * Absent on a current component parent.
+ */
+variantOf?: never,
+/**
  * Literal entry kind.
  */
 kind: CatalogueComponentKind,

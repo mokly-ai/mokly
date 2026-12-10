@@ -13,6 +13,10 @@ export type CatalogueScreenParent = {
  */
 detailId: string,
 /**
+ * Absent on a current screen parent.
+ */
+variantOf?: never,
+/**
  * Literal entry kind.
  */
 kind: CatalogueScreenKind,

@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 use std::hash::Hash;
 
+use crate::detail_positions::{InstancePosition, RangePosition, SlotPosition};
 use crate::public_detail_file::{
     DetailFileUsage, DetailInputOwner, DetailInstanceRecord, DetailRangeRecord, DetailRangeTarget,
     DetailRecords, DetailSlotRecord,
@@ -45,8 +46,8 @@ pub(crate) struct TableWriter<'a> {
     instances: Interned<InstanceFields<'a>>,
     slots: Interned<&'a ComponentSlotRecord>,
     ranges: Interned<&'a ComponentRangeRecord>,
-    instance_positions: HashMap<&'a str, usize>,
-    slot_positions: HashMap<&'a str, usize>,
+    instance_positions: HashMap<&'a str, InstancePosition>,
+    slot_positions: HashMap<&'a str, SlotPosition>,
 }
 
 impl<'a> TableWriter<'a> {
@@ -70,20 +71,21 @@ impl<'a> TableWriter<'a> {
                     instances: ordered
                         .into_iter()
                         .map(|record| {
-                            let position = self.instances.intern(InstanceFields::of(record));
+                            let position =
+                                InstancePosition(self.instances.intern(InstanceFields::of(record)));
                             first(&mut self.instance_positions, &record.key, position)
                         })
                         .collect(),
                     slots: slots
                         .iter()
                         .map(|record| {
-                            let position = self.slots.intern(record);
+                            let position = SlotPosition(self.slots.intern(record));
                             first(&mut self.slot_positions, &record.key, position)
                         })
                         .collect(),
                     ranges: ranges
                         .iter()
-                        .map(|record| self.ranges.intern(record))
+                        .map(|record| RangePosition(self.ranges.intern(record)))
                         .collect(),
                 }
             }
@@ -165,7 +167,7 @@ impl<'a> TableWriter<'a> {
 }
 
 /// Keep the position of the first table record that holds `key`.
-fn first<'a>(positions: &mut HashMap<&'a str, usize>, key: &'a str, position: usize) -> usize {
+fn first<'a, P: Copy>(positions: &mut HashMap<&'a str, P>, key: &'a str, position: P) -> P {
     positions.entry(key).or_insert(position);
     position
 }

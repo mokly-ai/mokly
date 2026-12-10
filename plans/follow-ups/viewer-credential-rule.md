@@ -125,7 +125,6 @@
     proposed. Neither item waits for the other.
   - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same lines:
     it lists the stale facts of this item that a later branch updates.
-  - [record-position-text-rule.md](./record-position-text-rule.md): a weak link, the same page at other lines. Its option D gives the Fail-Closed row at `docs/protocol/mokly-shell-fences.md:123` the term "a position that names no record". Neither item waits for the other.
   - The deleted item `private-comparison-after-read-unchecked.md`
     stated the same rule: the comparison and removed-preview reads of the
     embedded viewer send no credentials, with `omit` in pinned delivery. The

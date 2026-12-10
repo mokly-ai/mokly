@@ -54,10 +54,6 @@ comparisonUrl: string | null,
  */
 tree: Array<CatalogueNode>,
 /**
- * Top-level authored child order.
- */
-treeOrder?: Array<string>,
-/**
  * Current screens and variants.
  */
 screens: Array<CatalogueScreen>,

@@ -141,5 +141,6 @@
   - [viewer-browser-job-budgets-above-shard-rule.md](./viewer-browser-job-budgets-above-shard-rule.md): the same code and the same page. Its option D adds a warning beside `shardWarnings` in `ci-timing-shards.mjs`, whose comment at line 74 this item rewords, and it edits `docs/protocol/ci-duration-budgets.md`. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): the same class, for other items, and neither item waits for the other.
   - [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md): the same class and fix, text errors in other follow-up items. One branch can fix both. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same class, from a later item check. It records other text problems of some of the items that this item names, so one branch can fix both. Neither item waits for the other.
 - **Recommendation:** A. A short branch makes all the listed sentences and both docs true now, without the wait for a shared rule.
 - **Action:** fix after merge, apply A, because these lines are unchanged lines of the branch that found them.

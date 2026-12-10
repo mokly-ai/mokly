@@ -105,6 +105,9 @@ function sameIdentity(
   return left.id === right.id && left.title === right.title;
 }
 
-function matchesEntry(entry: CatalogueRecord, detail: EntryDetailV5): boolean {
+function matchesEntry(
+  entry: Pick<CatalogueRecord, "path" | "kind">,
+  detail: EntryDetailV5,
+): boolean {
   return detail.path === entry.path && detail.kind === entry.kind;
 }

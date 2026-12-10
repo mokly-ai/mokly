@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use crate::detail_positions::{InstancePosition, RangePosition, SlotPosition};
 use crate::detail_records::{RecordTable, TableInstance};
 use crate::public_detail_file::DetailFileUsage;
 use crate::usage::{ComponentInputOwner, ComponentRangeRecord, ComponentSlotRecord};
@@ -44,14 +45,14 @@ pub(crate) struct EncodedUsage<'a> {
 /// of its place among the instances of its `(owner key, slot key)` scope.
 pub(crate) fn encoded<'a>(
     table: &'a RecordTable,
-    instances: &[usize],
-    slots: &[usize],
-    ranges: &[usize],
+    instances: &[InstancePosition],
+    slots: &[SlotPosition],
+    ranges: &[RangePosition],
 ) -> EncodedUsage<'a> {
     let mut scopes: HashMap<(Option<&str>, Option<&str>), u64> = HashMap::new();
     let instances = instances
         .iter()
-        .filter_map(|position| table.instances.get(*position))
+        .filter_map(|&position| table.instance_at(position))
         .map(|record| {
             let owner = match &record.owner {
                 ComponentInputOwner::Entry => None,
@@ -69,11 +70,11 @@ pub(crate) fn encoded<'a>(
         instances,
         slots: slots
             .iter()
-            .filter_map(|position| table.slots.get(*position))
+            .filter_map(|&position| table.slot_at(position))
             .collect(),
         ranges: ranges
             .iter()
-            .filter_map(|position| table.ranges.get(*position))
+            .filter_map(|&position| table.range_at(position))
             .collect(),
     }
 }

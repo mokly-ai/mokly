@@ -46,5 +46,6 @@
 - **Related:**
   - `plans/follow-ups/follow-up-protocol-pointers-by-section.md`: the same pass. It records the re-anchoring of the line pointers of eight of these items on 2026-12-08, and one gap above, its repeated link, is in it. Option A here and option A there can land in one branch.
   - `plans/follow-ups/pr-39-doc-fixes-still-apply.md`: one of the items whose gaps the list above gives. A here fixes its **Location** and its options C and D. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same class, missing slots in other items. Neither item waits for the other.
 - **Recommendation:** A. It brings each item to the layout at Small effort, with no new gate.
 - **Action:** fix after merge, apply A, because the gaps predate the branch that found them.

@@ -163,8 +163,13 @@ The [package README](./README.md) describes the public entry points and usage.
   of each entry in the review v8 order of the core's
   [`review_order.rs`](../../crates/mokly-model/src/review_order.rs), and
   `decodeEntryDetail`, which builds each decoded record once for the views
-  that share it and throws `DetailPositionError` for a position outside the
-  file's table, in a view or in a record, or for a cycle of positions
+  that share it and throws `DetailPositionError` for a
+  [position that names no record](../../docs/protocol/mokly-component-usage-records.md#encoded-records),
+  in a view or in a record, or for a cycle of positions
+- [`src/catalogue/detail_positions.ts`](./src/catalogue/detail_positions.ts) —
+  `instanceAt`, `slotAt`, and `rangeAt`, the lookups of the three record
+  tables, each of which takes only the position type of its table, their one
+  shared check of the position rule, and `DetailPositionError`
 - [`src/catalogue/detail_keys.ts`](./src/catalogue/detail_keys.ts) — computes
   the instance and slot keys of a record table with its own stack, and finds a
   cycle of the positions in its instance and slot records

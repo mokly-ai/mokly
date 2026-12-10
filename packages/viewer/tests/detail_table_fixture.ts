@@ -11,7 +11,16 @@ import type {
   DetailInputOwner,
   DetailRangeTarget,
   DetailRecords,
+  InstancePosition,
+  RangePosition,
+  SlotPosition,
 } from "@mokly/model";
+
+type TablePositions = {
+  instance: InstancePosition;
+  slot: SlotPosition;
+  range: RangePosition;
+};
 
 /**
  * The record table of one file while its views are written. It interns each
@@ -34,41 +43,46 @@ export class RecordTableWriter {
         left.order - right.order || compareKeys(left.key, right.key),
     );
     return {
-      status: "ready",
-      instances: instances.map((record) =>
-        first(
+      status: usage.status,
+      instances: instances.map((record) => {
+        const position = first(
           this.firstInstance,
           record.key,
           this.instances.intern(record, instanceFields(record)),
-        ),
-      ),
-      slots: usage.slots.map((record) =>
-        first(
+        );
+        return tablePosition("instance", position);
+      }),
+      slots: usage.slots.map((record) => {
+        const position = first(
           this.firstSlot,
           record.key,
           this.slots.intern(record, slotFields(record)),
-        ),
-      ),
-      ranges: usage.ranges.map((record) =>
-        this.ranges.intern(record, rangeFields(record)),
-      ),
+        );
+        return tablePosition("slot", position);
+      }),
+      ranges: usage.ranges.map((record) => {
+        const position = this.ranges.intern(record, rangeFields(record));
+        return tablePosition("range", position);
+      }),
     };
   }
 
   /** The table, after every view of the file named its records. */
   records(): DetailRecords {
-    const instance = (key: string) => positionOf(this.firstInstance, key);
-    const slot = (key: string) => positionOf(this.firstSlot, key);
+    const instance = (key: string) =>
+      tablePosition("instance", positionOf(this.firstInstance, key));
+    const slot = (key: string) =>
+      tablePosition("slot", positionOf(this.firstSlot, key));
     const owner = (input: ComponentInputOwner): DetailInputOwner =>
       input.kind === "instance"
-        ? { kind: "instance", instance: instance(input.instanceKey) }
-        : { kind: "entry" };
+        ? { kind: input.kind, instance: instance(input.instanceKey) }
+        : { kind: input.kind };
     const target = (value: ComponentRangeTarget): DetailRangeTarget =>
       value.kind === "instance"
-        ? { kind: "instance", instance: instance(value.instanceKey) }
+        ? { kind: value.kind, instance: instance(value.instanceKey) }
         : value.kind === "slot"
-          ? { kind: "slot", slot: slot(value.slotKey) }
-          : { kind: "root" };
+          ? { kind: value.kind, slot: slot(value.slotKey) }
+          : { kind: value.kind };
     return {
       instances: this.instances.records.map((record) => ({
         id: record.id,
@@ -167,4 +181,16 @@ function positionOf(positions: ReadonlyMap<string, number>, key: string) {
       `A usage record names the key ${key}, which no record of the file holds`,
     );
   return position;
+}
+
+function tablePosition<Table extends keyof TablePositions>(
+  table: Table,
+  value: number,
+): TablePositions[Table] {
+  const isPosition = (position: number): position is TablePositions[Table] =>
+    Number.isInteger(position) && position >= 0;
+  if (!isPosition(value)) {
+    throw new Error(`Invalid ${table} position: ${value}`);
+  }
+  return value;
 }

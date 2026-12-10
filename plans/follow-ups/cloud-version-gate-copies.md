@@ -41,7 +41,7 @@
   - The drawn message `docs/mockups/src/screens/product/viewer/version-screen.tsx:20`
     and its check `docs/mockups/src/_tests_/viewer-recovery.spec.ts:92`.
   - The gate constants `packages/viewer/src/catalogue/index_reader.ts:11` and
-    `packages/viewer/src/catalogue/detail_reader.ts:33`, and the protocol
+    `packages/viewer/src/catalogue/detail_reader.ts:39`, and the protocol
     fixtures `docs/protocol/fixtures/catalogue.json:203` and
     `docs/protocol/fixtures/entry-details.json:182`.
 - **Reason:** Each code copy of an accepted version names the version that
