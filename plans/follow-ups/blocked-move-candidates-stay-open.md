@@ -32,5 +32,6 @@
 - **Previous examples:** `275971df1` (2026-12-07), the move guard of the branch above. It added one blocked read on the removed side, `moves.rs:82`, and its first review found that no test covered that read or the older one at `:101`.
 - **Related:**
   - `plans/follow-ups/move-signatures-render-one-at-a-time.md`: the same signature loops of the identical pass. Its option B computes the signatures of an iteration in parallel, so whichever item lands second keeps the open-entry rule of the other.
+  - [contract-violation-table-test.md](./contract-violation-table-test.md): a shared prerequisite. Its option I needs a property-test library, as option C here needs `proptest`. One approval can cover both. Neither item waits for the other.
 - **Recommendation:** A. It removes the case instead of checking it, and the reports of `finish` stay the same. B keeps the checks inside one file, where a new read can still forget one.
 - **Action:** fix after merge, apply A, because it refactors two files outside the diff of the branch that found it, and that branch's goal is build memory.

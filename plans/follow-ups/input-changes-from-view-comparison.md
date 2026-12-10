@@ -409,13 +409,17 @@
     props off that type and that charge. Neither item waits for the other.
   - [base-only-fallback-copies.md](./base-only-fallback-copies.md),
     [embedded-document-closures.md](./embedded-document-closures.md),
-    [generation-rule-keeps-unread-files.md](./generation-rule-keeps-unread-files.md),
     [css-analysis-span-covers-whole-view.md](./css-analysis-span-covers-whole-view.md)
     and
     [identity-interner-outside-the-memo.md](./identity-interner-outside-the-memo.md):
-    weak links, the same functions at other lines: `BeforeFiles::write`,
-    `Output::append`, and `Consumer::consume`, which B here changes. Neither
-    side waits for the other.
+    weak links, the same functions at other lines:
+    `BeforeFiles::write` and `Consumer::consume`, which B here changes.
+    Neither side waits for the other.
+  - [shown-view-rule-has-two-copies.md](./shown-view-rule-has-two-copies.md):
+    a weak link, the same file at other lines: its option D changes the
+    comparison flags at `crates/mokly-compare/src/projection_workspace.rs:94-106`,
+    and B here removes the base usage that `:116-124` passes on for current
+    details.
 - **Recommendation:** B. It removes the base usage reads of Serve's
   projection for every changed and removed view. In builds, the usage store
   then keeps only the usage of removed views and of views past the cap. The

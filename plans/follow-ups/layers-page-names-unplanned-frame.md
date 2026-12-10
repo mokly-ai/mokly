@@ -55,6 +55,13 @@
   match the code.
 - **Previous examples:** The code comment of `use_frame_layers.ts`, whose rule
   the same review moved into `layers_model.ts` with the corrected example.
+- **Related:**
+  - [shown-view-rule-has-two-copies.md](./shown-view-rule-has-two-copies.md):
+    a weak link, the same functions. Its option D makes `screenFrames` and
+    `variantSetFrames` of `canvas_frames.ts`, whose lines the **Location**
+    here names, read one rule of shown views that the build and the viewer
+    share. The branch that lands second updates the lines. Neither item waits
+    for the other.
 - **Recommendation:** A. It names the case that the code meets.
 - **Action:** fix after merge, apply A, because the sentence is older than the
   branch that found it.

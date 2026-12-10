@@ -34,5 +34,6 @@
 - **Related:**
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md): the same input. That item asks Mokly Cloud to check uploads with the lenient readers, which accept unknown fields. Neither answer depends on the other.
   - [index-carries-unused-order-fields.md](./index-carries-unused-order-fields.md): the same cost. That item names fields of index 10 that no reader uses, which the viewer also keeps in memory.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): a weak link, the same file at other lines. Its entry from the review of #816 corrects the doc comment of `readCatalogueIndex` at `packages/viewer/src/catalogue/index_reader.ts:13`, directly above the readers at `:14-30` that the **Location** here names. Neither item waits for the other.
 - **Recommendation:** A. Mokly's own writer adds no unknown field, and each kept file stays under its 64 MiB limit. B best protects the codebase, at Large effort.
 - **Action:** fix after merge, apply A, because the readers predate the branch that found them, and the memory cost needs a producer other than Mokly.

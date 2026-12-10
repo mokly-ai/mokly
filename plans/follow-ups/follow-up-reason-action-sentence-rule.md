@@ -78,7 +78,7 @@
     - It read the items that the branch had added or changed by then.
     - It read each **Reason**, each **Terms** entry, and each **Problem**, **Impact if no action**, **Root question** and **Recommendation**. It did not read the **Action**.
     - In the slots that the branch wrote, it found 49 past their limits before the cuts and none after.
-    - The cuts left the slots that other branches wrote at their length. An example was the **Action** of three sentences of `contract-violation-table-test.md`, which the primary branch `calummoore/json-optimisation-plan-4bg8` wrote. A fix pass of 2026-12-10 cut it to one sentence, at line 556.
+    - The cuts left the slots that other branches wrote at their length. An example was the **Action** of three sentences of `contract-violation-table-test.md`, which the primary branch `calummoore/json-optimisation-plan-4bg8` wrote. A fix pass of 2026-12-09 cut it to one sentence.
 - **Related:**
   - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): the same prompt of "Checking new items", which its option B makes report every break of the item layout. One pull request can carry both.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same page. Its option C also changes the follow-up template and the prompt of the item check.
@@ -93,6 +93,7 @@
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md): the same page. Its option B adds a rule to "Keeping an item current" of `follow-up-items.md`, the page whose item check option B here changes.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): the same page. Its option B changes "Writing an item" and "Keeping an item current" of `follow-up-items.md`, the page whose item check option B here changes.
   - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): the same file. Its option B states a rule in the grade line of `skills/plans/templates/follow-up.md`, whose **Reason** and **Action** placeholders option B here changes.
+  - [contract-violation-table-test.md](./contract-violation-table-test.md): a case of this item. **Previous examples** here record its **Action**, which had three sentences at `f1a7dfe6c`, two after the merge `51d76e459`, and one after the fix pass `4e9a8b041`. Neither item waits for the other.
   - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): the same field. Its option B reads the outcome of the **Action** field, the words before its first comma, and option B here limits that field to one sentence.
   - [moved-findings-leave-pages-without-status-lines.md](./moved-findings-leave-pages-without-status-lines.md): the same prompt. Its option B adds a point to the prompt of the item check, which option B here also changes. One pull request to the skills repository can carry both.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md): the same template, whose option D changes its **Location** slot so that an item points to a doc rule by section link.

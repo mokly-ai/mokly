@@ -201,11 +201,6 @@
     `docs/protocol/mokly-format-versions.md`, the page whose rules this item
     applies. Neither item waits for the other.
   - [record-position-text-rule.md](./record-position-text-rule.md): the same section. Its option D rewords the receiver and viewer sentences at lines 129-132 and 139-142 of the section "Validation" of `docs/protocol/mokly-component-usage-records.md`, which the **Location** here names. The branch that lands second keeps the words of the first. Neither item waits for the other.
-  - [generation-rule-keeps-unread-files.md](./generation-rule-keeps-unread-files.md):
-    the same format rules. Its option C changes what `comparison.eligible`
-    means, and after a release that writes index 11 it needs index 12,
-    because the index 11 readers reject the new values. E here would catch
-    such a change before a release. Neither item waits for the other.
   - [unsupported-version-message-blames-service.md](./unsupported-version-message-blames-service.md)
     and
     [upload-plan-index-version-status.md](./upload-plan-index-version-status.md):

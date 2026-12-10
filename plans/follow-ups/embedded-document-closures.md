@@ -84,8 +84,8 @@
     do, directory indexes included. When it cannot resolve a local embed
     address or `<base href>`, or an address under `mokly-generated/` names
     no planned document and no generated resource, it keeps every before
-    snapshot. `docs/protocol/mokly-comparison-serving.md:98-99` and
-    `:107-116` require this for each document that a kept document, or a
+    snapshot. `docs/protocol/mokly-comparison-serving.md:103-104` and
+    `:112-121` require this for each document that a kept document, or a
     public file that a kept document reaches, embeds.
   - The static build finds these documents with its own scan,
     `EmbeddedDocuments` in `crates/mokly-static/src/comparison_embeds.rs`,

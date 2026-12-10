@@ -6,7 +6,7 @@
   catalogue JSON change, branch `calummoore/json-optimisation-plan-4bg8`: a
   problem outside the scope of the fix that made the section Fetch And Fences
   the one home of the deployment-file triggers.
-- **Location:** `docs/protocol/mokly-comparison-serving.md:148-151`,
+- **Location:** `docs/protocol/mokly-comparison-serving.md:153-156`,
   `docs/protocol/mokly-selected-comparisons.md:46-49`, and the section Fetch
   And Fences of `docs/protocol/mokly-shell-fences.md:15-24`.
 - **Reason:** The two sentences come from `main`, and they lie outside the
@@ -36,7 +36,7 @@
     file again on each change of the shown views or the mode of an open
     comparison, once for each change and not for each row." It also says
     that an unreadable or missing file changes nothing.
-  - `docs/protocol/mokly-comparison-serving.md:148-151` says: "A static shell
+  - `docs/protocol/mokly-comparison-serving.md:153-156` says: "A static shell
     checks `mokly-viewer/deployment.json` before it opens a comparison,
     changes its view or mode, or opens a removed entry. Serve has no
     deployment file and performs no such request." #224 (`f93afceaa`,
@@ -135,8 +135,8 @@
     C also edits the two comparison pages. Neither item waits for the other.
   - [comparison-generation-name-rule.md](./comparison-generation-name-rule.md):
     the same page. A here replaces the deployment sentences of
-    `docs/protocol/mokly-comparison-serving.md:148-151`, so it moves the
-    pointers `:152-153` and `:155-157` of that item. The branch that lands
+    `docs/protocol/mokly-comparison-serving.md:153-156`, so it moves the
+    pointers `:157-158` and `:160-162` of that item. The branch that lands
     second updates those pointers. Neither item waits for the other.
   - [strict-warning-summaries.md](./strict-warning-summaries.md): the same
     class. It records, as a previous example, the docs fix of 2026-12-09

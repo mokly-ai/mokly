@@ -118,7 +118,7 @@
   `docs/protocol/mokly-export-browser.md`,
   `packages/viewer/docs/concepts/README.md` and
   `packages/viewer/docs/deployment/README.md`. Two comparison pages still
-  restate the comparison triggers, `docs/protocol/mokly-comparison-serving.md:148-151`
+  restate the comparison triggers, `docs/protocol/mokly-comparison-serving.md:153-156`
   and `docs/protocol/mokly-selected-comparisons.md:46-49`.
   [comparison-pages-restate-deployment-trigger.md](./comparison-pages-restate-deployment-trigger.md)
   records that open rest.

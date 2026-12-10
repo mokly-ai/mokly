@@ -103,8 +103,8 @@ it.
 Index validation checks private fields, paths, variants, trees, flow
 membership, removed metadata, snapshot identities, the base commit of ready
 Changes, and generation roots.
-Ready component and view eligibility follows the same kind rules as the viewer,
-including removed component parents.
+Ready component and view eligibility follows the [flag rule](../../docs/protocol/mokly-changes-controls.md#screen-controls), for current and removed records:
+a component's Mobile view is ineligible, and a component record is eligible exactly when one of its views is, and only with the kind Changed or Removed.
 Detail validation checks the current or historical fence, the placement of
 each field in the file's head or in an entry by kind, and canonical tagged
 props in usage and input-change records. Only a variant entry of a component

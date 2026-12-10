@@ -42,7 +42,7 @@
     another `ViewKey` at `crates/mokly-model/src/projection.rs:20`. The same
     axis match also runs on other view types:
     `crates/mokly-compare/src/projection_index.rs:94-95`,
-    `crates/mokly-compare/src/projection_context.rs:122-123`, and
+    `crates/mokly-compare/src/projection_context.rs:111-112`, and
     `crates/mokly-server/src/render_request.rs:127`.
   - `same_document`, in `crates/mokly-static/src/comparison_files.rs`, sets
     the `sameDocument` marker on a view and lets the writer, `BeforeFiles` in
@@ -112,6 +112,7 @@
     the view match here. Neither item waits for the other.
   - [ordered-results-helper.md](./ordered-results-helper.md): a weak link, the same file. Its option B moves the `Reads` store of `crates/mokly-static/src/assembly_views.rs` onto a shared stream helper, beside the functions that this item changes. Neither item waits for the other.
   - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md): a weak link, the same function, Serve's `validate_with` in `crates/mokly-server/src/render_request.rs`. This item moves the view match at line 127, and option C of that item removes the parent lookup at lines 134-141. Neither item waits for the other.
+  - [shown-view-rule-has-two-copies.md](./shown-view-rule-has-two-copies.md): a weak link, the same function. Its option D adds one shared rule of shown views to `Context::shown_view` of `crates/mokly-compare/src/projection_context.rs`, or to the decision that reads it. That function holds the copy of the view match at lines 111-112 here. The branch that lands second keeps the fix of the first. Neither item waits for the other.
 - **Recommendation:** C. It is the structural fix and is not blocked, and it
   covers the matches on other view types that B leaves.
 - **Action:** fix after merge, apply C, because it reaches crates outside the

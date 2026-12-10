@@ -8,15 +8,15 @@
   - `crates/mokly-compare/src/projection_context.rs:41-57`: the metadata map,
     which merges both sides, the classification map and the removed set of
     `Context::new`, each keyed by path alone.
-  - `crates/mokly-compare/src/projection_context.rs:78` and `:103`:
+  - `crates/mokly-compare/src/projection_context.rs:78` and `:97`:
     `comparison_kind` and `can_compare`, which take the side of an entry from
     the removed set.
   - `crates/mokly-compare/src/projection_workspace.rs:63-90`: the
     classification, the parent and the affected rows that
     `WorkspaceProjection::workspace` reads by path.
-  - `crates/mokly-compare/src/projection_affected.rs:36-53`: the consumers and
-    the related components of the affected index, keyed by the path of each
-    link target.
+  - `crates/mokly-compare/src/projection_affected.rs:39-76`: the consumer set
+    and the related components of the affected index, keyed by the path of
+    each link target.
   - `crates/mokly-compare/src/projection_inputs.rs:79-83`: `variant_path` of
     an input change, which reads the merged map.
   - `crates/mokly-compare/src/move_candidates.rs:198-218`: `finish`, which
@@ -59,24 +59,29 @@
       `crates/mokly-compare/src/comparison_types.rs:51`. For a shared path,
       the map keeps the classification that `result.entries` lists last.
     - The set of removed paths. `comparison_kind` and `can_compare` treat an
-      entry as removed when this set holds its path, at lines 78 and 103.
+      entry as removed when this set holds its path, at lines 78 and 97.
   - `WorkspaceProjection::workspace` reads these maps by path, at
     `crates/mokly-compare/src/projection_workspace.rs:63-90`. The
     classification sets `comparisonEligible` and the input changes. The
     metadata gives the parent: the `variant_of` of the entry, or the path
     itself. `affected` then takes the rows of that parent, or `[]`, at lines
     88-90.
-  - The affected index keys its consumers and related components by the path
-    of each link target, at
-    `crates/mokly-compare/src/projection_affected.rs:36-53`. Each target
-    already knows its side, from its `removed` flag. The index keys its rows
-    by the `changedComponentId` of each review record, at lines 109-112. For
+  - The affected index keys its consumer set and its related components by
+    the path of each link target, at
+    `crates/mokly-compare/src/projection_affected.rs:39-76`. The related
+    components name every consumer of an affected use. The consumer set holds
+    only each consumer with an eligible affected use, by the one decision at
+    `:40-57`. That decision reads the view that `Context::shown_view`, at
+    `crates/mokly-compare/src/projection_context.rs:101-117`, finds by path
+    in the classification map and the removed set. Each target already knows
+    its side, from its `removed` flag. The index keys its rows by the
+    `changedComponentId` of each review record, at lines 124-127. For
     a moved component, the comparison sets that id to the current path, at
     `crates/mokly-compare/src/affected.rs:80-84`.
   - The same merged map gives `variant_path` of an input change, at
     `crates/mokly-compare/src/projection_inputs.rs:79-83`. It also gives the
     titles of changed components and of instances, at
-    `crates/mokly-compare/src/projection_affected.rs:45-50` and
+    `crates/mokly-compare/src/projection_affected.rs:68-73` and
     `crates/mokly-compare/src/projection_inputs.rs:70-76`.
   - Static output and Serve run this projection for the historical files of
     removed screens and components, in `Output::append` at
@@ -197,19 +202,22 @@
   - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): its
     options B and C keep before snapshots by the row flag
     `workspace.comparisonEligible`. `eligible` sets that flag from
-    `can_compare` and `comparison_kind`, the functions that this item
+    `can_compare`, a function that this item
     changes. Neither item waits for the other.
-  - [generation-rule-keeps-unread-files.md](./generation-rule-keeps-unread-files.md):
-    the same code. Its options C and D change how `eligible` sets the record
-    and detail flags, and `eligible` reads `can_compare` and
-    `comparison_kind`, which this item changes. Neither item waits for the
-    other.
+  - [shown-view-rule-has-two-copies.md](./shown-view-rule-has-two-copies.md):
+    the same code. `eligible` and the eligibility decision at
+    `crates/mokly-compare/src/projection_affected.rs:40-57` read `can_compare`, which
+    this item changes. Its option D adds the shown views of each consumer to
+    the one eligibility decision that fills the consumer set, which this item
+    keys by path.
+    The branch that lands second keeps the fix of the first. Neither item waits for the other.
   - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
     the same function, a weak link. Its option B moves the titles and the
     variant path of `crates/mokly-compare/src/projection_inputs.rs:70-76`
     and `:79-83` into a record of carried changes. The branch that lands
     second keeps the fix of the first. Neither item waits for the other.
   - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md): a weak link, the same file at other lines. Its option D changes the change snapshot at `crates/mokly-compare/src/snapshots.rs:167-175`, beside lines 45-55 here. Neither item waits for the other.
+  - [enclosing-component-rows-borrow-other-uses.md](./enclosing-component-rows-borrow-other-uses.md): the same code. Its options B, C and D change which uses fill the related components of `crates/mokly-compare/src/projection_affected.rs:61-76`, which this item keys by side as well as by path. The branch that lands second keeps the fix of the first. Neither item waits for the other.
 - **Recommendation:** B. It follows the side rule of the branch-point lookup
   contract in every reader of the projection, and it fixes the moved parent,
   while A fixes only the parent of a shared path. C adds the shared parent

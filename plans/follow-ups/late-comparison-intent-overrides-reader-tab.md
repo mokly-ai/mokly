@@ -157,7 +157,7 @@
     which applies only the newest answer through
     `packages/app/src/data/request-sequence.ts`. That case and this item share
     a class, a late answer that replaces newer state, but no code.
-  - `docs/protocol/mokly-changes-controls.md:69` says that navigation must
+  - `docs/protocol/mokly-changes-controls.md:97` says that navigation must
     never let a late comparison response replace another screen. No such rule
     covers the panel tab.
 - **Related:**
@@ -169,6 +169,11 @@
     the same code. That item asks for the address of each entry link in an
     embedded viewer. The app address of its option B has no key for the
     `comparison` key that usage links add at `workspace_usage.tsx:36-37`.
+  - [enclosing-component-rows-borrow-other-uses.md](./enclosing-component-rows-borrow-other-uses.md):
+    a weak link, the same function. Its options C and D change the fields of
+    the usage rows that `usageHref` reads, and `usageHref` adds the
+    comparison intent at `workspace_usage.tsx:36-37`. Neither item waits for
+    the other.
 - **Recommendation:** B. It keeps the reader's newest pick, and the
   comparison that the link asked for is still ready on Changes.
 - **Action:** decide after merge, because B adds a tab precedence that the tab
