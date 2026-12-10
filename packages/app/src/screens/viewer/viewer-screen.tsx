@@ -257,12 +257,14 @@ export function ViewerScreen({
           publicationId={shared}
           buildId={build.buildId}
           publicationRef={publicationRef ?? subject.ref}
+          addressRef={publicationRef}
           refLabel={subject.label}
           selection={state.selection}
           defaults={defaults}
           comparable={address.comparable}
           onClose={closePanel}
           onFollow={follow}
+          onFollowAgent={agent.onFollowAgent}
           onChoose={() => openPanel("switcher")}
           onSelectScreen={(screen?: string) =>
             go(

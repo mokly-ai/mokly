@@ -5,6 +5,7 @@ import {
   AgentCreditsOverageScreen,
   AgentCreditsScreen,
   AgentCreditsTrialScreen,
+  AgentCreditsUsedUpScreen,
 } from "../../../../../../screens/product/viewer/agent-credit-screens";
 
 /** The named screen component that each state draws. */
@@ -12,6 +13,7 @@ const screens = {
   default: AgentCreditsScreen,
   low: AgentCreditsLowScreen,
   overage: AgentCreditsOverageScreen,
+  "used-up": AgentCreditsUsedUpScreen,
   trial: AgentCreditsTrialScreen,
 };
 
@@ -32,7 +34,7 @@ export default defineScreen({
     additionalProperties: false,
     required: ["state"],
     properties: {
-      state: { enum: ["default", "low", "overage", "trial"] },
+      state: { enum: ["default", "low", "overage", "used-up", "trial"] },
     },
   } as const,
   props: { state: "default" },
@@ -56,6 +58,14 @@ export default defineScreen({
         "Agent — a Team workspace used its credits and runs on overage, up to the limit that an owner set. The line says how much of the limit is used.",
       tags: ["product", "canvas", "viewer", "agent", "overage"],
       props: { state: "overage" },
+    },
+    {
+      slug: "used-up",
+      title: "Agent · Mokly credits used up on Team",
+      description:
+        "Agent — after Cal's turn on Mokly credits, the Team workspace used up its Mokly credits and its overage room. The line says that the Mokly credits are used up until the billing period renews, in the warning ink, and names no cause, because a trial and an overage price that Stripe cannot bill also leave no overage room. The composer stays, and a message that no login can run then gets the notice of the overage limit.",
+      tags: ["product", "canvas", "viewer", "agent", "spent"],
+      props: { state: "used-up" },
     },
     {
       slug: "trial",

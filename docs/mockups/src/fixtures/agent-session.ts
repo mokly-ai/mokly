@@ -49,13 +49,14 @@ export const sandboxTones = {
   paused: "neutral",
 } as const satisfies Record<SandboxState, "neutral" | "success">;
 
-/** An agent branch as the branch selector lists it, with its sandbox. */
+/**
+ * An agent branch as the branch selector lists it, with its sandbox. Its row
+ * shows no short SHA, because the list gives no publication of the stage.
+ */
 export interface AgentBranchRef {
   id: string;
   name: string;
   sandbox: SandboxState;
-  /** The short SHA of the publication on the stage, while it is paused. */
-  sha?: string;
 }
 
 /**

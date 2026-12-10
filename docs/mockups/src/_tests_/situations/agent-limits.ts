@@ -87,6 +87,16 @@ export const agentLimitSituations = [
     parent: "product/viewer/standalone/agent/credits",
     states: ["default"],
   },
+  // After a turn on Mokly credits, the line says that the Mokly credits are
+  // used up, over the composer, before a message meets the refusal.
+  {
+    path: "product/viewer/standalone/agent/credits/used-up",
+    family: "viewer",
+    screen: "standalone",
+    name: "used-up",
+    parent: "product/viewer/standalone/agent/credits",
+    states: ["default"],
+  },
   // An owner gets Open billing at the limit, and a member who is not an
   // owner reads the notice beside: a screen with its reader variant.
   {

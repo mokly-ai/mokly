@@ -18,7 +18,9 @@ import {
 
 import { Composer } from "./composer";
 import { agentCopy, composerCopy, noticeCopy } from "./copy";
+import { creditLine } from "./credit-line";
 import {
+  CreditLine,
   LimitRows,
   NoLoginNotice,
   RunsLine,
@@ -99,13 +101,13 @@ function OwnComposer({
   // again sends the refused message and those after it, not the field's text.
   const again =
     session && shown !== undefined && retryable ? tab.again : undefined;
-  // The credit line waits for the credit facts of a turn, which no route
-  // gives yet.
+  // Only the starter's own session gives credit facts, and a draft has none.
+  const credit = session?.credits ? creditLine(session.credits) : undefined;
   const lines = composerLines({
     skipped: skipped && (
       <SkippedLoginLine key="skipped" scope={skipped} onReplace={onReplace} />
     ),
-    credit: undefined,
+    credit: credit && <CreditLine key="credit" line={credit} />,
   });
   return (
     <>

@@ -6554,6 +6554,78 @@ calls above, which stay as the record:
   connect code, during its setup, so no product path gives a record a second
   link after its turns can run, and call 3111 D holds.
 
+**Calls from the agent branches in the selector and the credit line (Milestone 62)**
+
+My calls of 2026-12-10, under rule 185, numbered for Cal from 3200. Cal can
+reverse each one. The branch selector is on `origin/main`. These calls keep
+its rows and its behaviour on every project without agent branches, and the
+agent rows and the credit line are not on `origin/main`.
+
+- 3200: each agent branch is one row of the branch selector's Branches
+  group, in the group's order by name after the default branch, and it takes
+  the place of the row that the branch list gives for its name. Reason: the
+  drawing `product/viewer/switcher` lists the agent branch among the branches
+  in the list's order, and a branch has one address, so it has one row.
+- 3201: an agent branch's row says what the pill says of the branch's
+  sandbox at the branch's address, Live, Starting or Paused, with the pill's
+  dot, from one rule that the pill and the row share, and it shows no short
+  SHA. Reason: the branch list gives no publication of the stage, so a SHA
+  could differ from the pill's. The drawing's fixture drops the SHA of a
+  paused row.
+- 3202: a press on an agent branch's row opens the branch's address, as a
+  press on any branch's row does, and the right panel keeps the reader's tab.
+  Reason: the address names no tab of the right panel, and the stage at the
+  address is the agent branch's. Replaced on 2026-12-10 by call 3208.
+- 3203: the switcher reads the agent branches beside the branches and the
+  pull requests, in the same wait, and a failed read of them lists the other
+  rows as `origin/main` does. A capped read of them counts toward the capped
+  list's notice. Reason: every reader uses the switcher, a reader without
+  member access gets `not-found`, and the shipped rows stay for every project
+  without agent branches.
+- 3204: the credit line shows only in a session's tab, from the shown
+  session's `credits`, nearest the composer and under the line of a skipped
+  login, and a draft draws none. Its amounts take Billing's form, and its
+  renewal day is the reader's own day. Facts whose renewal day cannot be read
+  draw no line. Reason: `agent-usage-notices.md` and the drawings.
+- 3205: the `spent` case of `credits` draws the credit line "This workspace
+  is at its overage limit until {date}.", the Team line of the no-login
+  notice, in the warning ink over the composer, rather than the no-login
+  notice in the composer's place. The no-login notice still comes from the
+  refusal of a send. The drawing `stopped/credits` now draws that line in
+  place of the notice, the new variant `credits/at-limit` draws it under a
+  finished turn, and `credits/limit` says that its notice follows a refused
+  message. Reason: the session read cannot tell whether a login can run the
+  next turn, and `agent-logins.md` gives the notice from the refusal. Option C
+  of the follow-up item `agent-no-login-fact-in-project-read.md`, which would
+  show the notice before a send, now names this call. Its words were replaced
+  on 2026-12-10 by call 3206.
+- 3206, replacing the words of call 3205 on 2026-12-10: the `spent` credit
+  line says "Mokly credits are used up until {date}", in the warning ink, and
+  names no cause, and the drawing `credits/at-limit` became `credits/used-up`.
+  Reason: review finding 3213 found that a trial and an overage price that
+  Stripe cannot bill also give `spent` while the limit has room, so "at its
+  overage limit" was false then. The no-login notice keeps its line, whose
+  renewal day Cal chose (item 121 A), and the follow-up item
+  `agent-no-login-line-names-overage-limit.md` asks the same for it.
+- 3207, from review finding 3210: an agent branch's row says Current only at
+  the branch's own address, from the reference that the address names, and on
+  a saved publication or a build of the branch it links to that address. A
+  branch's row keeps the Current rule that `origin/main` ships. Reason: only
+  the branch's address shows its live screens.
+- 3208, replacing call 3202 on 2026-12-10, from review finding 3211: a press on
+  an agent branch's row while the Agent tab is current carries that tab to the
+  branch's new viewer once, with no sheet on a phone, through the request that
+  a start makes. From any other tab, and on every other row, the new viewer
+  opens on its own first tab. Reason: call 3202 said that the right panel
+  keeps the reader's tab, but each new viewer starts on Browse. A reader who
+  follows sessions keeps them in view, the other tabs keep the viewer's own
+  rule, and a carry on a branch's row would meet the redirect of a branch with
+  a ready publication to its publication's address.
+- 3209, from review finding 3214: the switcher's read merges the agent
+  branches into the Branches group's entries, and it is capped when any of its
+  lists stops at its cap, in one place. So the capped-list notice counts the
+  agent rows. Reason: the wider fix of that finding.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their
@@ -7358,14 +7430,29 @@ Tags: ui
 
 Depends on: 13, 60, 61
 
-- [ ] List every agent branch of the project in the branch selector, with
+- [x] List every agent branch of the project in the branch selector, with
       the state of its sandbox from the branch read of Milestone 9, from the
-      branch list of Milestone 60.
-- [ ] Add the credit notices.
-- [ ] Give the panel a form for the `spent` case of a session's `credits`, a
+      branch list of Milestone 60. Calls 3200 to 3203. Branch:
+      `calummoore/agents-panel-m62-selector-agent-branches-vh4v`.
+- [x] Add the credit notices. Call 3204. Branch:
+      `calummoore/agents-panel-m62-selector-agent-branches-vh4v`.
+- [x] Give the panel a form for the `spent` case of a session's `credits`, a
       Team pool whose Mokly credits and overage room are both used up, which
       no form of the credit line in `agent-usage-notices.md` shows yet (call
-      2939).
+      2939). Call 3205. Branch:
+      `calummoore/agents-panel-m62-selector-agent-branches-vh4v`.
+
+The review of 2026-12-10 found items 3210 to 3215, and the finding checks
+confirmed each one, 3212 at severity Low. The fix round fixed 3210, 3211, 3213,
+3214 and 3215 (calls 3206 to 3209). Item 3212 is the follow-up item
+`plans/follow-ups/branch-list-marks-no-default.md`, which also holds the
+standalone entry's default. The wider fix of 3210 is option C of
+`plans/follow-ups/pull-request-row-never-current.md`, and the wider fix of 3211
+stays with `plans/follow-ups/live-screens-reset-the-right-panel.md`. The
+problems outside the scope are `agent-no-login-line-names-overage-limit.md`,
+`switcher-pull-request-pages-untested.md` and
+`capped-switcher-notice-offers-no-way-on.md`. The screenshots, the check logs
+and the review are in `.context/agents-panel/m62/`.
 
 ## Milestone 63: Mockups of the agents panel's waits
 

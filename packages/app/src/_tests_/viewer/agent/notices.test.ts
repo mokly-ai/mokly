@@ -5,7 +5,12 @@ import { ApiError } from "../../../api/errors";
 import { noLoginWords } from "../../../viewer/agent/no-login";
 import { sendRefusal } from "../../../viewer/agent/refusals";
 import { spentWords } from "../../../viewer/agent/spent";
-import { handOffStart, takeStart } from "../../../viewer/agent/start-handoff";
+import {
+  carryAgentTab,
+  handOffStart,
+  takeAgentTab,
+  takeStart,
+} from "../../../viewer/agent/start-handoff";
 import { startSteps } from "../../../viewer/agent/start-steps";
 import { agentBranch, agentStart } from "../../data/agent-fixtures";
 
@@ -168,4 +173,17 @@ test("a start's answer goes once to the viewer of its own branch", () => {
   assert.equal(takeStart("project", "other/branch"), undefined);
   assert.equal(takeStart("project", created.branch.name), created);
   assert.equal(takeStart("project", created.branch.name), undefined);
+});
+
+test("a carried Agent tab goes once to the viewer of its own branch, and the viewer of another branch ends it", () => {
+  carryAgentTab("project", "jo/lisbon-1234");
+  // A viewer that names no branch yet, and a viewer of another project,
+  // leave the carry.
+  assert.equal(takeAgentTab("project", undefined), false);
+  assert.equal(takeAgentTab("other", "jo/lisbon-1234"), false);
+  assert.equal(takeAgentTab("project", "jo/lisbon-1234"), true);
+  assert.equal(takeAgentTab("project", "jo/lisbon-1234"), false);
+  carryAgentTab("project", "jo/lisbon-1234");
+  assert.equal(takeAgentTab("project", "main"), false);
+  assert.equal(takeAgentTab("project", "jo/lisbon-1234"), false);
 });

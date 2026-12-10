@@ -1,6 +1,5 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { creditCopy } from "../../../fixtures/agent-usage";
 import { members } from "../../../fixtures/product";
 
 import { namedReader } from "./account-trigger";
@@ -115,7 +114,7 @@ export function AgentStoppedMinutesScreen({
           viewport={viewport}
           screen={screen}
           by="minutes"
-          notice={{ kind: "spent", plan: "team" }}
+          under={{ kind: "notice", notice: { kind: "spent", plan: "team" } }}
         />
       }
     />
@@ -124,9 +123,10 @@ export function AgentStoppedMinutesScreen({
 
 /**
  * Mokly stopped the first turn when the Mokly credits ran out, at the
- * workspace's overage limit. The sandbox stays live, and the composer's
- * place holds the notice that the next turn gets: neither Cal nor the
- * workspace has a login, so Connect Claude, and Cal's Open billing.
+ * workspace's overage limit. The sandbox stays live, the composer stays,
+ * and the credit line over it says that the Mokly credits are used up until
+ * the period renews. A message that no login can run gets the notice of
+ * `credits/limit` from its refusal.
  */
 export function AgentStoppedCreditsScreen({
   viewport,
@@ -144,7 +144,7 @@ export function AgentStoppedCreditsScreen({
           viewport={viewport}
           screen={screen}
           by="credits"
-          notice={{ kind: "no-login", detail: creditCopy.limit, billing: true }}
+          under={{ kind: "composer", credits: "usedUp" }}
         />
       }
     />

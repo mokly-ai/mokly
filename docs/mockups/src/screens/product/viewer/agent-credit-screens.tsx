@@ -109,6 +109,30 @@ export function AgentCreditsOverageScreen({
   );
 }
 
+/**
+ * Cal's turn ran on Mokly credits, and the Team workspace has since used up
+ * its Mokly credits and its overage room: the line says until when, in the
+ * warning ink, and the composer stays. A message that no login can run gets
+ * the notice of `credits/limit` from its refusal.
+ */
+export function AgentCreditsUsedUpScreen({ viewport }: { viewport: Viewport }) {
+  const screen = creditsPath + "/used-up";
+  return (
+    <AgentPage
+      viewport={viewport}
+      screen={screen}
+      stage={{ kind: "live", edited: true }}
+      panel={
+        <FinishedPanel
+          viewport={viewport}
+          screen={screen}
+          under={{ kind: "composer", credits: "usedUp" }}
+        />
+      }
+    />
+  );
+}
+
 /** On Free, a turn with no login runs on Cal's own trial credit. */
 export function AgentCreditsTrialScreen({ viewport }: { viewport: Viewport }) {
   const screen = creditsPath + "/trial";

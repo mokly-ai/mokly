@@ -22,6 +22,24 @@ function serveReady({ state, link }: Sandbox): boolean {
 }
 
 /**
+ * What the pill says of a sandbox whose screens the stage does not show:
+ * Paused while it is paused or lost, and Starting otherwise.
+ */
+function waitingState({ state }: Sandbox): SandboxState {
+  return state === "paused" || state === "lost" ? "paused" : "starting";
+}
+
+/**
+ * What the pill says of an agent branch at the branch's own address, where
+ * the stage shows the live screens while serve is ready: Live then, and
+ * otherwise Paused or Starting. The branch selector's row of the branch says
+ * it, so the row and the pill never disagree.
+ */
+export function sandboxState(sandbox: Sandbox): SandboxState {
+  return serveReady(sandbox) ? "live" : waitingState(sandbox);
+}
+
+/**
  * Whether the link of a running sandbox is offline. It comes back within
  * about 90 seconds after a deploy or a resume, so the stage keeps what it
  * shows meanwhile. A running sandbox with no link has no online link either.
@@ -73,12 +91,8 @@ export interface AgentStageShows {
 export function agentStageShows(entry: AgentBranchEntry): AgentStageShows {
   const { sandbox, startBranch } = entry.branch;
   const { stage } = entry;
-  const state: SandboxState =
-    stage.kind === "live" && serveReady(sandbox)
-      ? "live"
-      : sandbox.state === "paused" || sandbox.state === "lost"
-        ? "paused"
-        : "starting";
+  const state =
+    stage.kind === "live" ? sandboxState(sandbox) : waitingState(sandbox);
   const publication =
     stage.kind === "publication" ? stage.publication : undefined;
   const sha = shortSha(publication?.headSha ?? null);

@@ -1,43 +1,61 @@
+import { everyAgentBranch } from "../../data/agent-branches";
+import type { AgentBranch } from "../../data/agent-branches";
 import { everyBranch, everyPullRequest } from "../../data/publications";
-import type { PublicationRef } from "../../data/publications";
+import type { PagedItems, PublicationRef } from "../../data/publications";
 import type { ReferenceRowState } from "../build-state";
 import { publicationTones, publishedDay, shortSha } from "../resolution";
 import { rowTarget, sameReference } from "../switcher-row";
 import type { RefRow } from "../switcher-row";
 
+import { branchEntries } from "./branch-entries";
+import type { BranchEntry } from "./branch-entries";
 import type { PanelRow } from "./panel-rows";
 
 /** Everything the switcher shows, read so that no row states another's facts. */
-interface Refs {
-  branches: readonly RefRow[];
+export interface Refs {
+  /** The Branches group: the branch list, with the agent branches among it. */
+  branches: readonly BranchEntry[];
   pullRequests: readonly RefRow[];
   /** Whether the read stopped at its cap with references still unread. */
   truncated: boolean;
 }
 
+/** No agent branch, which a read of them that fails gives. */
+const noAgentBranches: PagedItems<AgentBranch> = {
+  items: [],
+  truncated: false,
+};
+
 /**
- * Every reference of the project, each carrying its own newest attempt.
+ * Every reference of the project, each carrying its own newest attempt, with
+ * the project's agent branches and their sandboxes among the branches.
  *
  * No request per reference: the state, time and head a row shows come from the
  * row itself, so nothing here asks a reference for its history. What scales is
  * pages rather than references — one read per page of each list, bounded by
- * `referencePageLimit`. Both lists are followed to their last page, because a
+ * `referencePageLimit`. Each list is followed to its last page, because a
  * switcher that showed only the first fifty branches would leave a reader
- * unable to reach the rest and say nothing about it.
+ * unable to reach the rest and say nothing about it, and a list that stopped
+ * at the cap makes the whole read capped. A read of the agent branches that
+ * fails, such as for a reader without member access, lists none, so the other
+ * rows show as they do on a project without them.
  */
 export async function readRefs(projectId: string): Promise<Refs> {
-  const [branches, pullRequests] = await Promise.all([
+  const lists = await Promise.all([
     everyBranch(projectId),
     everyPullRequest(projectId),
+    everyAgentBranch(projectId).catch(() => noAgentBranches),
   ]);
+  const [branches, pullRequests, agentBranches] = lists;
+  const branchRows = branches.items.map((branch): RefRow => ({
+    ref: { kind: "branch", name: branch.name },
+    title: branch.name,
+    ready: branch.latestPublicationId,
+    newest: branch.newestPublication,
+    newestBuild: branch.newestBuild,
+  }));
   return {
-    branches: branches.items.map((branch) => ({
-      ref: { kind: "branch", name: branch.name },
-      title: branch.name,
-      ready: branch.latestPublicationId,
-      newest: branch.newestPublication,
-      newestBuild: branch.newestBuild,
-    })),
+    branches: branchEntries(branchRows, agentBranches.items),
     pullRequests: pullRequests.items.map((pull) => ({
       ref: { kind: "pull-request", number: pull.number },
       title: "#" + pull.number + " " + pull.title,
@@ -46,7 +64,7 @@ export async function readRefs(projectId: string): Promise<Refs> {
       newest: pull.newestPublication,
       newestBuild: pull.newestBuild,
     })),
-    truncated: branches.truncated || pullRequests.truncated,
+    truncated: lists.some((list) => list.truncated),
   };
 }
 
@@ -99,6 +117,23 @@ export function rowFor(
   return sameReference(row.ref, current)
     ? { ...shown, current: true, mark: "Current" }
     : { ...shown, href };
+}
+
+/** A row that leads somewhere, with the press that follows it. */
+export function followed(
+  shown: PanelRow,
+  follow: (href: string) => void,
+  before?: () => void,
+): PanelRow {
+  const href = shown.href;
+  if (href === undefined) return shown;
+  return {
+    ...shown,
+    onFollow: () => {
+      before?.();
+      follow(href);
+    },
+  };
 }
 
 /** The rows whose title holds the search, ignoring case and outer spaces. */

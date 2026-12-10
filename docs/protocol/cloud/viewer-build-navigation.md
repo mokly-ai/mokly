@@ -54,8 +54,9 @@ words a publication entry uses — with its creation time and short SHA, and
 opens the build route. The build the stage shows is where the reader already
 is, so its entry is no link.
 
-A switcher row takes its state from the newer of `newestPublication` and
-`newestBuild`: an active build reads Publishing now; a failed or timed-out
+A switcher row of a branch or pull request takes its state from the newer of
+`newestPublication` and `newestBuild`: an active build reads Publishing now; a
+failed or timed-out
 build newer than the newest publication reads Unable to publish; otherwise the
 row keeps its publication state. The row's short SHA is the head of whichever
 it took its state from. Opening a row resolves the reference as before, so a
@@ -68,7 +69,9 @@ publication opens its own details. A row whose newest build failed opens that
 build's address, including on a closed pull request, a fork pull request or a
 plan-refused project, where the reference's own stage shows another card. In
 the switcher drawing, Alex's `alex/bun-migration` row opens its failed build's
-drawing, `product/viewer/standalone/build/lockfile`.
+drawing, `product/viewer/standalone/build/lockfile`. An agent branch's row
+follows [Viewer chrome: agents panel](./viewer-chrome-agent.md#the-branch-selector)
+instead.
 
 ## Project Setting And Onboarding
 

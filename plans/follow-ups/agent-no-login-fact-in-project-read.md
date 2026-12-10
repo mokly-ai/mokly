@@ -41,6 +41,7 @@
     - A refusal writes its facts into the read, as `noteSpent` does for the spent fact. The spent rechecks and the project scope's invalidation then apply.
     - The notice then also shows before a send. C replaces the rule that the notice comes from the refusal (`agent-logins.md:226`) and the decision of 2026-12-10 at `:231-235`.
     - C also changes `agent-usage.md` and the OpenAPI document.
+    - C also replaces the decision of 2026-12-10 in `docs/protocol/cloud/agent-usage-notices.md` ("The Credit Line"): a Team pool whose Mokly credits and overage room are used up draws the credit line "Mokly credits are used up until {date}" over the composer, rather than the notice in its place, because the session read cannot tell whether a login can run the next turn. With C, the notice can stand in the composer's place before a send, and the drawings `product/viewer/standalone/agent/credits/used-up` and `product/viewer/standalone/agent/stopped/credits`, which draw that line, change with it.
     - Cost: each project read for a reader who can start also runs the login-candidates query. On the Mokly credits path, it also reads the pool snapshot again and, on Free, the trial credit.
 - **Left out:**
   - A control in the notice, such as "Back to message", because the reader must still know that the cause ended. It also adds a control and words.
@@ -51,6 +52,7 @@
   - `plans/follow-ups/project-read-hides-role-from-grant-readers.md`, same read: its options add the reader's role or a member-access capability to the project read, beside which C adds the login fact. Both change `ProjectView` and the OpenAPI document, so one branch rebases on the other.
   - `plans/follow-ups/phone-drafts-lost-in-settings.md`, same flow: it keeps the drafts through the phone's settings route. They do not conflict.
   - `plans/follow-ups/visibility-callbacks-drop-the-event-type.md`, weak link, same code: its option D wraps the visibility and focus adapters of the spent recheck (`spent-recheck.ts:51-60`), whose schedule B here reuses. Neither item waits for the other.
+  - `plans/follow-ups/agent-no-login-line-names-overage-limit.md`, same code: the same notice. Its option A changes the notice's Team line, which C here would show before a send, so either change keeps the other's words.
   - `plans/follow-ups/retry-rest-hidden-after-a-notice.md`, same code: C here replaces the Settings close rule, under which that item's option A stops working.
 - **Recommendation:** C. One server fact keeps the notice true in every case, as the project read does for the spent notice.
 - **Action:** decide after merge, because C adds a project-read fact that no requirement covers, and it replaces the settings-close decision of 2026-12-10.

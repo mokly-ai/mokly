@@ -33,3 +33,31 @@ export function takeStart(
   held = undefined;
   return taken;
 }
+
+/**
+ * The Agent tab carried to the viewer of an agent branch that the reader
+ * chose in the branch selector while the tab was current. A new viewer of
+ * the project starts on its first tab, so the carry names the Agent tab once
+ * there. It lives outside React for the same reason as a start's answer.
+ */
+let carried: { projectId: string; branch: string } | undefined;
+
+/** Carry the Agent tab to the viewer of `branch`. */
+export function carryAgentTab(projectId: string, branch: string): void {
+  carried = { projectId, branch };
+}
+
+/**
+ * Whether the viewer of this branch takes the carried Agent tab. The first
+ * viewer of the project that names a branch ends the carry, so a carry that
+ * no viewer of its branch took never names the tab later.
+ */
+export function takeAgentTab(
+  projectId: string,
+  branch: string | undefined,
+): boolean {
+  if (branch === undefined || carried?.projectId !== projectId) return false;
+  const taken = carried.branch === branch;
+  carried = undefined;
+  return taken;
+}

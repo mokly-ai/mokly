@@ -6,13 +6,12 @@ import { PaneResource } from "../../components/resource-state";
 import type { PublicationRef } from "../../data/publications";
 import { useResource } from "../../data/use-resource";
 import { PanelKeys, usePanelClose } from "../panel";
-import type { RefRow } from "../switcher-row";
 
 import { rowElementId, useActiveRow } from "./active-row";
 import type { RowTab } from "./active-row";
-import type { PanelRow } from "./panel-rows";
+import { branchRows } from "./agent-rows";
 import { RefGroup } from "./ref-group";
-import { matching, readRefs, refRowId, rowFor } from "./ref-rows";
+import { followed, matching, readRefs, refRowId, rowFor } from "./ref-rows";
 import { SwitcherSearch } from "./switcher-search";
 
 /** What the listbox of the switcher's rows holds, which names it. */
@@ -87,9 +86,10 @@ export function NoBranches({ setUpPublishing }: { setUpPublishing?: string }) {
 
 /**
  * Every reference the reader can open: the repository's branches with the
- * default first, then its pull requests. Each row carries what its newest
- * attempt did, so choosing one is a decision the reader can make from the list
- * rather than by opening it.
+ * default first, and the project's agent branches among them, then its pull
+ * requests. Each row carries what its newest attempt did, or what an agent
+ * branch's sandbox gives the stage, so choosing one is a decision the reader
+ * can make from the list rather than by opening it.
  *
  * The search keeps the keyboard. Its active row is the reader's own reference
  * until the reader moves or edits, also when that reference arrives after the
@@ -107,7 +107,9 @@ export function SwitcherPanel({
   workspaceSlug,
   projectSlug,
   current,
+  address,
   onFollow,
+  onFollowAgent,
   setUpPublishing,
 }: {
   projectId: string;
@@ -115,7 +117,15 @@ export function SwitcherPanel({
   projectSlug: string;
   /** The reference the reader is on, whose row says Current. */
   current?: PublicationRef;
+  /**
+   * The reference that the address names, whose agent branch's row says
+   * Current: a saved publication or a build of an agent branch is not the
+   * branch's own address.
+   */
+  address?: PublicationRef;
   onFollow: (href: string) => void;
+  /** Called as the reader follows an agent branch's row, with its name. */
+  onFollowAgent?: (branch: string) => void;
   /**
    * Where Set up publishing goes; absent for a reader who does not administer
    * the project, as on the stage.
@@ -131,20 +141,22 @@ export function SwitcherPanel({
     "viewer-refs:" + projectId,
   );
   const loaded = refs.state.status === "ready" ? refs.state.value : undefined;
-  const listed = (rows: readonly RefRow[] = []): PanelRow[] =>
-    matching(
-      rows.map((row) => {
-        const shown = rowFor(row, workspaceSlug, projectSlug, current);
-        const href = shown.href;
-        return href ? { ...shown, onFollow: () => onFollow(href) } : shown;
-      }),
-      search,
-    );
+  const branches = branchRows(loaded?.branches ?? [], {
+    workspaceSlug,
+    projectSlug,
+    current,
+    address,
+    follow: onFollow,
+    onFollowAgent,
+  });
+  const pullRequests = (loaded?.pullRequests ?? []).map((row) =>
+    followed(rowFor(row, workspaceSlug, projectSlug, current), onFollow),
+  );
   // The shown groups, in their order, are also the order that the keys move
   // through, so a group cannot show without its keys or keys without a group.
   const groups = [
-    { label: "Branches", rows: listed(loaded?.branches) },
-    { label: "Pull requests", rows: listed(loaded?.pullRequests) },
+    { label: "Branches", rows: matching(branches, search) },
+    { label: "Pull requests", rows: matching(pullRequests, search) },
   ];
   const rows = groups.flatMap((group) => group.rows);
   const { active, step } = useActiveRow(

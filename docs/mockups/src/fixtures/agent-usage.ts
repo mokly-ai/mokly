@@ -138,6 +138,13 @@ export const creditCopy = {
   overage: "On overage · " + usage.overage.line,
   trial: "On your trial credit · " + usage.free.trialLeft,
   /**
+   * The credit line after a turn on Mokly credits once a Team workspace's
+   * Mokly credits and overage room are both used up, until its period
+   * renews. It names no cause, because a trial and an overage price that
+   * Stripe cannot bill also leave no overage room.
+   */
+  usedUp: "Mokly credits are used up until " + billing.renews,
+  /**
    * The line of the notice that takes the composer's place when a Team
    * workspace reached its overage limit and no login of the member's own or
    * of the workspace's can run the next turn, until its period renews.

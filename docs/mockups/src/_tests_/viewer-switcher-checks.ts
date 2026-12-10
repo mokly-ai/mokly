@@ -97,13 +97,11 @@ export async function expectSwitcherReferences(page: Page): Promise<void> {
   );
   expect(await opens("alex/onboarding-copy")).toBe("product/viewer/standalone");
   // An agent branch's row says what its sandbox gives the stage, as the pill
-  // does, with a SHA only while it is paused, and opens its sessions.
+  // does, with no SHA, and opens the drawing of the branch's address.
   for (const agent of agentBranches) {
     const row = rows.filter({ hasText: agent.name });
     await expect(row).toContainText(agentCopy.states[agent.sandbox]);
-    await expect(row.locator(".mono-value")).toHaveCount(
-      "sha" in agent ? 1 : 0,
-    );
+    await expect(row.locator(".mono-value")).toHaveCount(0);
     expect(await opens(agent.name)).toBe("product/viewer/standalone/agent");
   }
 }

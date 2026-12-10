@@ -46,7 +46,7 @@ interface RefDestinations {
   building: string;
   /** Where a reference with nothing ready opens; its address resolves too. */
   unpublished: string;
-  /** Where an agent branch opens: its sessions on the Agent tab. */
+  /** Where an agent branch's row leads: the drawing of the branch's address. */
   agent?: string;
   /** The reference the reader is on, whose row says Current. */
   current?: string;
@@ -58,20 +58,22 @@ interface RefDestinations {
 }
 
 /**
- * What a row says: a reference's publication, or what an agent branch's
- * sandbox gives the stage, in the pill's words and with the pill's tone,
- * with the short SHA of the publication on the stage while it is paused. A
- * reference with no commit yet has no SHA to show.
+ * What a row says: a reference's publication with its short SHA, or what an
+ * agent branch's sandbox gives the stage, in the pill's words and with the
+ * pill's tone, with no SHA, because the list gives no publication of the
+ * stage. A reference with no commit yet has no SHA to show.
  */
 function rowFacts(ref: ListedRef) {
-  const facts =
-    "sandbox" in ref
-      ? {
-          detail: agentCopy.states[ref.sandbox],
-          status: sandboxTones[ref.sandbox],
-        }
-      : { detail: ref.detail, status: publicationTones[ref.state] };
-  return { ...facts, ...(ref.sha === undefined ? {} : { sha: ref.sha }) };
+  if ("sandbox" in ref)
+    return {
+      detail: agentCopy.states[ref.sandbox],
+      status: sandboxTones[ref.sandbox],
+    };
+  return {
+    detail: ref.detail,
+    status: publicationTones[ref.state],
+    ...(ref.sha === undefined ? {} : { sha: ref.sha }),
+  };
 }
 
 /** Where a row that is not the reader's own leads. */
@@ -96,7 +98,7 @@ function rowDestination(
  * Every reference is somewhere the reader can go, because the address of a
  * branch or pull request resolves whether or not it has a ready publication.
  * An agent branch's row says what its sandbox gives the stage, Live,
- * Starting or Paused, as the pill does, and opens the branch's sessions.
+ * Starting or Paused, as the pill does, and opens the branch's address.
  * A reference with one opens it, even while a build publishes a newer push; a
  * reference with none opens the stage that shows its running build or offers
  * to publish it. Two lead somewhere else. The reference the reader is on is

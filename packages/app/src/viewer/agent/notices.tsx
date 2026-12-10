@@ -2,12 +2,14 @@ import { AgentAside, AgentLine, AgentNotice } from "@mokly/ui/agent-notices";
 import type { AgentNoticeFrame } from "@mokly/ui/agent-notices";
 
 import { Action } from "../../components/action";
+import { AgentIcon } from "../../components/agent-icons";
 import { ContentList } from "../../components/controls";
 import { Icon } from "../../components/icons";
 import type { AgentBranch } from "../../data/agent-branches";
 import type { AgentSession } from "../../data/agent-sessions";
 
 import { agentCopy, noticeCopy } from "./copy";
+import type { CreditWords } from "./credit-line";
 import { noLoginWords } from "./no-login";
 import type { LoginRequired } from "./no-login";
 import { useGitHubSignIn } from "./sign-in";
@@ -179,6 +181,22 @@ export function SkippedLoginLine({
       }
     >
       {noticeCopy.skipped[scope]}
+    </AgentLine>
+  );
+}
+
+/**
+ * The credit line over the starter's composer while the session's newest
+ * turn ran on Mokly credits, nearest the composer, with the warning ink on
+ * its glyph where its words say so.
+ */
+export function CreditLine({ line }: { line: CreditWords }) {
+  return (
+    <AgentLine
+      glyph={<AgentIcon name="credits" size={14} />}
+      tone={line.warning ? "warning" : undefined}
+    >
+      {line.words}
     </AgentLine>
   );
 }
