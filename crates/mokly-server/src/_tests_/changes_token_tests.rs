@@ -37,10 +37,9 @@ fn cancelled_producers_cannot_swap_state_or_publish_an_event() {
         !publications
             .changes(
                 &origin,
-                ChangesStatus::Pending,
-                None,
-                &token,
-                Some(&Unimock::new(()))
+                ChangesStatus::Ready,
+                Some(&Unimock::new(())),
+                &token
             )
             .unwrap()
     );

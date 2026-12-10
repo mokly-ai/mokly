@@ -91,6 +91,9 @@
     paragraphs of `crates/mokly-cli/tests/README.md`, and the last point of
     **Done when** here edits the cache paragraph of that file. A fix of
     either item edits the same file.
+  - [xtask-fixture-runtime-host-cache.md](./xtask-fixture-runtime-host-cache.md):
+    the same cause and the same fix in the Node fixture runtime of
+    `cargo xtask mokly-fixtures`. Its child also keeps the host `HOME`.
 - **Recommendation:** A. It reuses the existing ownership and environment
   boundary, with fewer repeated platform rules.
 - **Action:** fix after merge, apply A. The two non-Serve launchers predate the

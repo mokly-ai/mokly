@@ -105,8 +105,8 @@
     with and without a host origin.
   - The settlement rules of `Renders::settled_usage` live in the doc
     comments of `crates/mokly-server/src/backend_render.rs`. The server
-    README states the reuse rule at `crates/mokly-server/README.md:53-55`
-    and the probe notice at `:155-156`. Option A or C here updates the doc
+    README states the reuse rule at `crates/mokly-server/README.md:56-58`
+    and the probe notice at `:124-125`. Option A or C here updates the doc
     comments and those README sentences.
   - `Renders::settle` sends the completion notice of a probe usage change
     itself, at `backend_render.rs:143-144`, only for a usage source other

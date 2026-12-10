@@ -52,8 +52,8 @@ pub mod comparison_store;
 #[path = "_tests_/delivery_support.rs"]
 mod delivery_support;
 mod detail_encoding;
+mod detail_family;
 pub mod detail_publication;
-mod detail_slot;
 pub mod diagnostics;
 pub mod entropy;
 pub mod error;

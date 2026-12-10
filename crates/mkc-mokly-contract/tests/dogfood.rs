@@ -104,21 +104,27 @@ fn accepts_the_released_plan_and_its_complete_export() {
     assert_eq!(bundle.index_bytes(), &files[INDEX_PATH]);
     let detail: Value = serde_json::from_slice(&files["mokly-viewer/entries/notice.json"]).unwrap();
     assert!(
-        detail["workspace"]["affected"]
+        detail["affected"]
             .as_array()
             .unwrap()
             .iter()
             .any(|record| record["entryPath"] == "finish")
     );
+    let parent = detail["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["path"] == "notice")
+        .unwrap();
     assert!(
-        detail["views"]
+        parent["views"]
             .as_array()
             .unwrap()
             .iter()
             .any(|view| view["state"] == "changed")
     );
     assert!(
-        detail["views"]
+        parent["views"]
             .as_array()
             .unwrap()
             .iter()

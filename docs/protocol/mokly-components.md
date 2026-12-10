@@ -198,14 +198,16 @@ configured and declared stylesheets. Serve, `build`,
 and Changes use the same rendered documents. Nothing is written to the
 repository.
 
-The read model gives a component entry `propSchema`, `props` in the wire form,
-`slots`, `suppliedSlots`, `controls`, `views`, and `variantOf` exactly on a
-variant, under the [catalogue contract](./mokly-catalogue.md); a parent has
-its own views and an empty `suppliedSlots`. A component entry of a stories
-file also carries `story`, the story that its page renders, under the
-[Storybook link rules](./mokly-storybook-links.md#the-story-field). Per-view
-usage, resource evidence, and the workspace lists travel in the entry detail
-of the [shell delivery contract](./mokly-shell-delivery.md#entry-detail).
+A component's index record carries `slots`, `suppliedSlots` and `views`.
+Only a variant carries `variantOf` under the
+[catalogue contract](./mokly-catalogue.md). A parent has its own views and an
+empty `suppliedSlots`. The parent and each variant of a stories file carry
+`story`, the story that the page renders, under the
+[Storybook link rules](./mokly-storybook-links.md#the-story-field). The
+[family file](./mokly-entry-details.md) carries the prop schema and controls
+where the [family schema rule](./mokly-catalogue-serialization.md#family-schema)
+places them, and each entry's props in wire form, per-view usage and resource
+evidence. It also carries the usage lists.
 Mokly adds no timestamp, absolute checkout path, function body, or transient
 control value to comparison metadata or props. Only data props are serialized
 as values; slots serialize ownership references and rendered material, never

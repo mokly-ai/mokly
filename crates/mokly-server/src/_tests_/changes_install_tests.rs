@@ -14,6 +14,7 @@ use crate::changes::{ChangeSourceMock, ChangeToken};
 use crate::changes_background::{AfterUsage, ChangesPass};
 use crate::changes_install::ChangeInstallationMock;
 use crate::clock::ClockMock;
+use crate::comparison_metadata;
 use crate::comparison_store::{Comparisons, MemoryComparisons};
 use crate::comparison_support::{accepted, historical_inputs, snapshot};
 use crate::error::ServerError;
@@ -139,17 +140,25 @@ fn rejected_metadata_installation_publishes_no_pointer_or_event() {
     let origin = Arc::new(origin);
     let publications = SharedPublication::new(origin.clone());
     let mut updates = publications.subscribe().updates;
-    let installation = Unimock::new(
+    let ids = comparison_metadata::prepare(&input, &origin)
+        .unwrap()
+        .detail_ids;
+    let installation = Unimock::new((
+        ChangeInstallationMock::accepted
+            .each_call(matching!())
+            .returns(input),
+        ChangeInstallationMock::detail_ids
+            .each_call(matching!())
+            .returns(ids),
         ChangeInstallationMock::install
             .next_call(matching!())
             .returns(Err(ServerError::ComparisonCapacity)),
-    );
+    ));
     let result = publications.changes(
         &origin,
         ChangesStatus::Ready,
-        Some(input),
-        &ChangeToken::default(),
         Some(&installation),
+        &ChangeToken::default(),
     );
     assert!(matches!(result, Err(ServerError::ComparisonCapacity)));
     assert!(Arc::ptr_eq(&origin, &publications.current()));

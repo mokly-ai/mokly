@@ -103,7 +103,7 @@ say. Every current, visible frame with ready usage can
 emit authenticated hover and click events. A click leaves an idle highlight
 intact and ends inspection only while a pick is active. A detail update
 refreshes the usage of mounted frames without reloading a frame whose
-`documentKey` is unchanged. Inspection ownership, evidence invalidation,
+`documentKey` in the refreshed details is unchanged. Inspection ownership, evidence invalidation,
 multi-frame highlighting, marker positioning and boundary refreshes belong to
 the [marker contract](./mokly-viewer-markers.md).
 

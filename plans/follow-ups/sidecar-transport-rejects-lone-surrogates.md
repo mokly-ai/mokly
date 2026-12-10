@@ -94,6 +94,12 @@
     gives `decode` a `from_str` path that keeps both fallbacks, and D here
     changes how `decode` reads a lone surrogate. A change for either item must
     keep the rule of the other. Neither item waits for the other.
+  - [warning-subject-type-picked-by-hand.md](./warning-subject-type-picked-by-hand.md):
+    a weak link, a shared rule. Its option D adds one constructor that gives
+    each warning about an entry the subject of its entry type. The warning of
+    B here names the entry of a sidecar definition, so it takes its subject
+    through that constructor. The change that lands second adapts. Neither
+    item waits for the other.
 - **Recommendation:** B. The input is recoverable, because a UTF-8 document
   can only show U+FFFD for a lone surrogate. So Mokly can continue and tell
   the author where the string is, as the user chose on 2026-11-25 for

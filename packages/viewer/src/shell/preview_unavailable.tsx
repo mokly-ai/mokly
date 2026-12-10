@@ -8,7 +8,7 @@ import { EmptyState } from "@mokly/ui/empty-state";
 
 import { PREVIEW_UNAVAILABLE } from "../previews/copy.js";
 
-/** Render the unavailable copy and, after a failed request, its Retry action. */
+/** Render the unavailable copy and, after a failed request, its Try again action. */
 export function PreviewUnavailable(props: { retry: (() => void) | undefined }) {
   return (
     <EmptyState

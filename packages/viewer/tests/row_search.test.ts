@@ -20,12 +20,13 @@ import { shellContext } from "../src/shell/projection.js";
 import type { ShellRoute } from "../src/shell/routes.js";
 import { defaultSelection, revealSelection } from "../src/shell/selection.js";
 
-import { shellModelFixture } from "./catalogue_v10_fixture.js";
+import { shellModelFixture } from "./catalogue_reader_fixture.js";
 import {
   publishedScreen,
-  publishedModel,
+  publishedScreenVariant,
   removedScreenVariant,
 } from "./published_entries_fixture.js";
+import { publishedModel } from "./published_model_fixture.js";
 import {
   treeRecord as entry,
   treeHierarchy,
@@ -143,7 +144,7 @@ test("search matches a removed variant as its row does, and Changes activation s
   const model = publishedModel({
     screens: [
       publishedScreen(parent.path, parent.title),
-      publishedScreen(
+      publishedScreenVariant(
         "start/welcome/empty",
         "Empty",
         "unmodified",

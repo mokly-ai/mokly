@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { expect } from "@playwright/test";
 
-import { entryDetailPath } from "../../packages/viewer/src/catalogue/delivery_paths.js";
+import { familyDetailPath } from "../../packages/viewer/src/catalogue/delivery_paths.js";
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 
 import { test } from "./browser_test.js";
@@ -23,14 +23,14 @@ test.beforeAll(async () => {
 test.afterAll(async () => fixture?.close());
 
 const failureText = /^The catalogue could not be loaded\s*Try again$/u;
-const detailPath = entryDetailPath("home");
+const detailPath = familyDetailPath("home");
 
 for (const field of ["views", "identity"] as const) {
   test(`an embedded detail with null ${field} fails the catalogue once and retries`, async ({
     page,
     allowBrowserError,
   }) => {
-    const property = field === "views" ? "find" : "id";
+    const property = field === "views" ? "map" : "id";
     allowBrowserError({
       kind: "console",
       message: new RegExp(
@@ -39,11 +39,13 @@ for (const field of ["views", "identity"] as const) {
       ),
     });
     const filename = path.join(fixture.root, detailPath);
-    const good = JSON.stringify(fixture.details.current["home"]);
-    await fs.writeFile(
-      filename,
-      JSON.stringify({ ...fixture.details.current["home"], [field]: null }),
-    );
+    const file = fixture.details.current["home"]!;
+    const good = JSON.stringify(file);
+    const malformed =
+      field === "identity"
+        ? { ...file, identity: null }
+        : { ...file, entries: [{ ...file.entries[0], views: null }] };
+    await fs.writeFile(filename, JSON.stringify(malformed));
     try {
       await page.goto(fixture.host.url);
       await page.waitForFunction(() => Boolean(window.viewerHarness));
@@ -91,7 +93,7 @@ for (const field of ["views", "identity"] as const) {
     page,
     allowBrowserError,
   }) => {
-    const property = field === "views" ? "find" : "id";
+    const property = field === "views" ? "map" : "id";
     allowBrowserError({
       kind: "console",
       message: new RegExp(
@@ -100,11 +102,13 @@ for (const field of ["views", "identity"] as const) {
       ),
     });
     const filename = path.join(fixture.root, detailPath);
-    const good = JSON.stringify(fixture.details.current["home"]);
-    await fs.writeFile(
-      filename,
-      JSON.stringify({ ...fixture.details.current["home"], [field]: null }),
-    );
+    const file = fixture.details.current["home"]!;
+    const good = JSON.stringify(file);
+    const malformed =
+      field === "identity"
+        ? { ...file, identity: null }
+        : { ...file, entries: [{ ...file.entries[0], views: null }] };
+    await fs.writeFile(filename, JSON.stringify(malformed));
     try {
       await page.goto(`${fixture.host.url}/view/home/`);
       const failure = page.getByRole("alert");

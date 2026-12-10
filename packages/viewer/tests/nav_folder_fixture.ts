@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 
 import type { CatalogueNode } from "@mokly/model";
 
-import type { ShellCatalogueRoutedEntry } from "../src/catalogue/scoped_types.js";
 import type { ShellContext } from "../src/shell/context.js";
 import {
   buildNavSections,
@@ -21,7 +20,7 @@ export const context: ShellContext = {
 };
 
 export function sections(
-  entries: readonly ShellCatalogueRoutedEntry[],
+  entries: Parameters<typeof treeHierarchy>[0],
   tree: readonly CatalogueNode[],
 ): readonly NavSectionNode[] {
   return buildNavSections(treeHierarchy(entries, tree));

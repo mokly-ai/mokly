@@ -15,6 +15,12 @@ import type {
   ElementRow,
 } from "@mokly/model";
 
+import {
+  entryInstanceKey,
+  expectedPropsKey,
+  expectedSlotKey,
+} from "./expected_keys.js";
+
 export type ReadyUsage = Extract<CatalogueUsage, { status: "ready" }>;
 
 /** An instance that the entry writes, or that the instance `owner` writes. */
@@ -36,7 +42,7 @@ export function instance(
     ...(slotKey === undefined ? {} : { slotKey }),
     order: 0,
     props: {},
-    propsKey: `${key}-props`,
+    propsKey: expectedPropsKey([]),
   };
 }
 
@@ -81,13 +87,14 @@ export function ranges(
 
 /**
  * A page that passes the viewer's checks of its usage and its map: a Toolbar
- * whose slot holds an Action that the entry writes, with 64-hex keys and the
- * map's real tag checksum.
+ * whose slot holds an Action that the entry writes, with the keys that the
+ * viewer computes when it reads a family file, and the map's real tag
+ * checksum.
  */
 export function checkedPage(): { usage: ReadyUsage; map: ElementMapV1 } {
-  const [toolbar, action, children] = ["a", "b", "c"].map((digit) =>
-    digit.repeat(64),
-  ) as [string, string, string];
+  const toolbar = entryInstanceKey("top");
+  const children = expectedSlotKey(toolbar, "children");
+  const action = entryInstanceKey("save", children);
   const pageRanges = ranges(
     [inst(toolbar)],
     [slotOf(children), 0],

@@ -117,6 +117,7 @@
     control character inside keeps its link. The guide text of A here must
     use the rule that the answer there gives. Neither item waits for the
     other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): the same file. Its split moves the link section with the ID rule that this item cites to a new guide. The branch that lands second updates the path and the lines. Neither item waits for the other.
 - **Recommendation:** A. Authors then get the whole order in the guide.
 - **Action:** fix after merge, apply A, because the omission is older than
   the reviewed diff and the fix changes only wording.

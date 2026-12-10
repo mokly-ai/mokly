@@ -7,7 +7,7 @@ owns the in-memory review result v8 envelope, its view record, and its rule
 evidence. This page defines the entry records, the affected-consumer records,
 and the diagnostics inside that envelope. The model crate's `ReviewEntry`,
 `AffectedConsumer`, and `ReviewDiagnostic` types define their shapes. The
-[entry detail](./mokly-shell-delivery.md#entry-detail) publishes a screen or
+[entry detail](./mokly-entry-details.md#entries-and-views) publishes a screen or
 component entry's `before` address, whose shape is the generated
 [`ReviewEntryAddress`](../../packages/model/src/generated/catalogue/ReviewEntryAddress.ts)
 type, and each view's `state`, `ignoredIds`, and evidence. The side address of

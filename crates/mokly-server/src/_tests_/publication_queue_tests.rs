@@ -54,17 +54,17 @@ async fn cached_document_response_settles_while_a_batch_publication_is_blocked()
                 content_type: "text/html".into(),
             }))),
         DetailEncoderMock::encode
-            .each_call(matching!(_))
+            .each_call(matching!(_, _))
             .answers_arc(Arc::new({
                 let entered = entered.clone();
                 let release = release.clone();
-                move |_, detail| {
+                move |_, members, documents| {
                     entered.notify_one();
                     let (lock, signal) = &*release;
                     let _released = signal
                         .wait_while(lock.lock().unwrap(), |released| !*released)
                         .unwrap();
-                    EncodedDetails.encode(detail)
+                    EncodedDetails.encode(members, documents)
                 }
             })),
     ));

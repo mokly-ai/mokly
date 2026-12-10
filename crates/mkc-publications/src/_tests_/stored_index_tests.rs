@@ -12,7 +12,7 @@ use mkc_file_store_interface::store::FileStoreMock;
 use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
-use crate::stored_index::{BoundedStoredIndexReader, LoadedIndex, StoredIndexReader};
+use crate::stored_index::{BoundedStoredIndexReader, StoredIndex, StoredIndexReader};
 
 const DEADLINE: Duration = Duration::from_secs(10);
 
@@ -36,37 +36,34 @@ fn a_waiting_public_load_wakes_when_an_index_drops() {
         }
         assert_eq!(reader.waiting.load(Ordering::Acquire), 1);
         assert_eq!(loads.load(Ordering::Relaxed), 2);
-        assert_eq!(second.index().current_screens().len(), 2);
+        assert_eq!(second.index().unwrap().current_screens().len(), 2);
         (done, worker)
     };
     let result = done
         .recv_timeout(DEADLINE)
         .expect("third load did not wake after a stored-index permit returned");
     assert!(
-        matches!(&result, Ok(Some(index)) if index.index().current_screens().len() == 2),
+        matches!(&result, Ok(StoredIndex::Loaded(index)) if index.index().current_screens().len() == 2),
         "{result:?}"
     );
     assert_eq!(reader.waiting.load(Ordering::Acquire), 0);
     assert_eq!(loads.load(Ordering::Relaxed), 3);
-    assert_eq!(first.index().current_screens().len(), 2);
+    assert_eq!(first.index().unwrap().current_screens().len(), 2);
     assert!(worker.join().unwrap());
 }
 
-fn load_fill(reader: &Arc<BoundedStoredIndexReader>, key: &BlobKey, failure: &str) -> LoadedIndex {
+fn load_fill(reader: &Arc<BoundedStoredIndexReader>, key: &BlobKey, failure: &str) -> StoredIndex {
     let (send, done) = mpsc::channel();
     let reader = reader.clone();
     let key = key.clone();
     thread::spawn(move || {
         let _ = send.send(reader.load(&key));
     });
-    done.recv_timeout(DEADLINE)
-        .expect(failure)
-        .unwrap()
-        .unwrap()
+    done.recv_timeout(DEADLINE).expect(failure).unwrap()
 }
 
 fn reader_fixture() -> (BoundedStoredIndexReader, BlobKey, Arc<AtomicUsize>) {
-    let bytes = include_bytes!("../../../mkc-mokly-contract/fixtures/index-v10.json");
+    let bytes = include_bytes!("../../../mkc-mokly-contract/fixtures/index.json");
     let key = BlobKey {
         hash: BlobHash::digest(bytes),
         incarnation: Uuid::from_u128(1),

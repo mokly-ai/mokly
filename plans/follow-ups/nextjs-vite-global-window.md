@@ -165,11 +165,21 @@
   - `plans/follow-ups/vite-version-range-ci.md`: work that waits for the
     answer. Option C here needs Mokly's tests to cover a new Storybook
     release, and that item decides how the tests cover a Storybook release.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): a weak link, the same
+    file. Its options B and C move or rewrite the text of
+    `packages/mokly/src/sidecar/README.md` that the **Location** here names, so
+    a line pointer here can move. Neither item waits for the other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    the same file, `docs/guides/authoring/storybook.md`. That item splits the
+    guide into pages by concept. Its options A and B move the section "Use the
+    Storybook Vite setup", which the **Location** here names, to a new page,
+    such as `authoring/storybook-setup.md`. Option B here changes the text of
+    that section, and that text then goes to the page that takes the section.
+    The branch that lands second updates the path. Neither item waits for the
+    other.
 - **Recommendation:** A. At Small effort, it gives Next.js modules the server
   values of `typeof window` and `process.browser`, which every other compile
   path of Mokly already gives. C best protects the codebase, but it waits
   for a release of another project, so a Mokly branch cannot apply it alone.
-- **Action:** ask the user, because A compiles the project's modules
-  differently from their own Storybook, against the user's choice of
-  2026-11-06 that stories compile as in their own Storybook, and no user
-  decision covers that change.
+- **Action:** decide after merge, because A compiles the project's modules
+  differently from their own Storybook, against the user's choice of 2026-11-06.

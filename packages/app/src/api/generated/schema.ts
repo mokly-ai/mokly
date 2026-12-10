@@ -839,7 +839,7 @@ export interface paths {
         put?: never;
         /**
          * Publish an upload whose files are all stored.
-         * @description Takes an empty body. The attempt that became ready answers 201 on every completion; an attempt superseded by a ready publication of the same head and config answers 200 with that publication. Missing files answer 409 and an expired or closed attempt answers 410, after which the CLI plans again. See publication-upload-exchange.md.
+         * @description Takes an empty body. The attempt that became ready answers 201 on every completion; an attempt superseded by a ready publication of the same head and config answers 200 with that publication. Missing files answer 409 and an expired or closed attempt answers 410, after which the CLI plans again. An older index version closes the attempt and answers 426. See publication-upload-exchange.md.
          */
         post: operations["completePublicationUpload"];
         delete?: never;

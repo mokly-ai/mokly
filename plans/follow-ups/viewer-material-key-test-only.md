@@ -1,0 +1,36 @@
+# The viewer keeps a material key module for tests only
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from round 2 of the review of pull request #768, branch `calummoore/smaller-json-milestone-8-records-by-qmnl`: a problem outside the scope of its review.
+- **Location:** `packages/viewer/src/data/material_key.ts`, `tests/authoring_helpers.test.ts:20` and `:187-195`, and `tests/component_props.test.ts:13` and `:61`.
+- **Reason:** The module and both tests that read it are on `origin/main`, and the smaller catalogue JSON change leaves them as they are, so no work of that change waits for the answer.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Material key:** the SHA-256 digest of a value under the canonical props encoding. The authoring API of `@mokly/mokly` gives it as `reviewMaterialKey` in `packages/mokly/src/authoring/data.ts:157`.
+- **Background:**
+  - `packages/viewer/src/data/material_key.ts` has 70 lines. It exports `reviewMaterialKey`, a second implementation of the material key. It is on `origin/main` since commit `d7b0ac356` of 2026-09-16.
+  - No source file of the repository imports it. A search of the whole repository, without `node_modules` and build output, finds only the two tests below. The last product importer was `packages/viewer/src/components/view_validation.ts`, which commit `b2196424d` deleted on 2026-11-06.
+  - `packages/viewer/package.json` exports only `.`, `./browser`, `./data` and `./styles.css`, and `packages/viewer/src/data.ts` does not re-export the module. So a host cannot import it. The package still ships it under `dist`, because `files` lists `dist`. `CHANGELOG.md:720` lists `reviewMaterialKey` among the viewer exports that a release removed.
+  - Two root tests import it from the build output, `packages/viewer/dist/data/material_key.js`. The test `material keys match the viewer and retain negative zero and UTF-16 ordering`, at `tests/authoring_helpers.test.ts:187`, compares the authoring `reviewMaterialKey` with it at line 195. `tests/component_props.test.ts:61` uses it to compare the key of a round trip.
+  - The viewer computes its keys with `propsKey` in `packages/viewer/src/components/keys.ts`, from the wire props. No test compares `propsKey` with the authoring key. The two implementations of the material key also differ: the viewer module drops an object field whose value is `undefined` and encodes a top-level or array `undefined`, and the authoring one throws for each.
+  - The viewer tests hold one more implementation of the props key preimage: `expectedPropsKey` at `packages/viewer/tests/expected_keys.ts:40` hashes `["object", fields]` of wire fields with the SHA-256 of Node. `packages/viewer/tests/detail_reader.test.ts:283` compares it with the decoder's `propsKey` for an empty props object, and `packages/viewer/tests/detail_family_fixture.ts` uses it for the expected keys of its records. It checks `propsKey` against the protocol preimage, not against the authoring key. A and B keep it.
+  - The internal-export ratchet of `scripts/verification/ratchets/internal-exports.mjs` counts the imports of the tests, so it does not report the module.
+- **Problem:** A product package keeps a module that only tests read. The cross-check compares the authoring key with this unused copy, not with `propsKey`, which the viewer uses.
+- **Impact if no action:** The module ships in each release and needs upkeep. A change of the material encoding can pass the cross-check while `propsKey` and the authoring key drift apart.
+- **Root question:** How does the repository check that the viewer and the authoring API compute the same material key, without a test-only module in the viewer?
+- **Options:**
+  - **A.** Delete `packages/viewer/src/data/material_key.ts`. In `tests/authoring_helpers.test.ts`, compare `propsKey(encodeProps(data).props)` of the viewer, imported from `packages/viewer/dist/components/keys.js`, with the authoring `reviewMaterialKey(data)`. In `tests/component_props.test.ts`, compare the round trip through `propsKey` of its encoded props, or through the authoring key. Every other assertion stays. Effort: Small.
+  - **B.** Move the module into the test tree, such as `tests/helpers/material_key.ts`, as an independent oracle, and keep both tests as they are. Cost: the test tree then holds two oracles of the encoding, this module and `expectedPropsKey`, beside the authoring and the viewer implementations. `propsKey` still has no cross-check with the authoring key. Effort: Small.
+  - **C.** Change nothing. Risk: the module keeps shipping in each release, and a change of the material encoding can still pass the cross-check while `propsKey` and the authoring key drift apart. Effort: Small.
+- **Left out:** A ratchet rule that ignores test importers. It is a new stricter check, which needs the user, and it would also report modules that tests use on purpose.
+- **Wider fix:** None. A test oracle in a product package is a case of the class of [rust-unused-public-items-check.md](./rust-unused-public-items-check.md) and [rust-test-only-items.md](./rust-test-only-items.md), whose checks wait for the user. The internal-export ratchet cannot tell a test oracle from a product use.
+- **Previous examples:** [rust-test-only-items.md](./rust-test-only-items.md) records Rust product files that hold code that only tests use.
+- **Related:**
+  - [rust-test-only-items.md](./rust-test-only-items.md): the same rule for Rust. That item keeps test code out of Rust product files, and A here does the same for one viewer module. Neither item waits for the other.
+  - [rust-unused-public-items-check.md](./rust-unused-public-items-check.md): the same class for Rust, a product item that only tests use. Neither item waits for the other.
+  - [test-helper-unused-exports.md](./test-helper-unused-exports.md): a neighbouring class. That item checks unused exports of test helper trees. B here would add a module to such a tree. Neither item waits for the other.
+- **Recommendation:** A. It removes the unused copy and moves the cross-check onto `propsKey`, the key that the viewer uses, at Small effort.
+- **Action:** decide after merge, because A deletes `packages/viewer/src/data/material_key.ts`, which a test of the live authoring API reads, so the `git-commit` skill counts it as functionality on `origin/main`, and only the user can approve that deletion.

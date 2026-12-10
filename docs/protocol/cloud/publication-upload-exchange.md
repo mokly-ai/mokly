@@ -24,8 +24,9 @@ depend on its order. Permitted PAX metadata does not add a namespace entry.
 [Publication upload validation](./publication-upload-validation.md) defines
 the archive limits, the schema 3 marker, the hosting policy and the index
 checks, all applied to the declared catalogue.
-Cloud builds use this same upload envelope 3, ownership marker 3 and index 10
-contract with their attempt token.
+Cloud builds use this same contract, with the artifact versions of the
+[version boundary](./mokly-artifact-compatibility.md#version-boundary), and
+their attempt token.
 [Build uploads](./publication-ingest.md#build-uploads) defines that token's
 scope and deadline.
 
@@ -162,9 +163,16 @@ publication ready for its identity, reproduces the same status on every retry.
 Only a publication that stops being ready inside the attempt's hour changes
 the answer, to 410, which the CLI resolves with its single re-plan.
 
+A stored index of an older index version answers HTTP 426
+`upload-unsupported-version`, as the plan does, and closes the attempt with
+the failure `unsupported-version`. This happens when the server deploys a
+newer index version after it accepted the attempt's plan. Decision: Complete
+closes the refused attempt, so that the CLI stops at once with its version
+error and a cloud build settles as rejected. An HTTP 500, which the CLI
+retries and which queues a cloud build again, was rejected.
 An internal failure is HTTP 500 with `upload-failed` and leaves an unfinished
-attempt open for the CLI's retry. A stored index that completion cannot load
-is such a failure, never a 404.
+attempt open for the CLI's retry. Any other stored index that completion
+cannot load is such a failure, never a 404.
 [Publication ingest](./publication-ingest.md#completion) defines the exception
 for an index that went missing. A bearer, repository or plan
 refusal found by the ready transaction, or its deadline, closes the attempt.

@@ -17,7 +17,7 @@ cargo xtask mokly-fixtures --check
 
 The Node command regenerates all golden files. Check mode compares every byte
 and file name. It then runs the corpus, both captured indexes, and the published
-`catalogue-v10.json` through the public `readCatalogueIndex` of `@mokly/viewer`.
+`catalogue.json` through the public `readCatalogueIndex` of `@mokly/viewer`.
 The xtask command also runs the Rust consumer smoke test.
 
 ## Frozen Sources And Captured Plans
@@ -46,14 +46,16 @@ use-case record.
 The generator commits source only with the fixed identity and date in the
 [fixture procedure](../../../docs/protocol/cloud/mokly-fixture-regeneration.md).
 Native fixture checkouts need no package manifest or dependency symlink. The
-generator uses the workspace CLI of the root npm workspace.
-Each comparison uses `HEAD~1`. `build --strict
---out .context/export` writes the complete export. `publish --strict` sends a
-Plan to a loopback receiver. The receiver checks the test bearer and refuses
-that one request with 426. No external service receives an upload.
+generator uses the workspace CLI of the root npm workspace. Each comparison
+uses `HEAD~1`. `build --strict --out .context/export` writes the complete
+export. `publish --strict` sends a Plan to a loopback receiver. The receiver
+checks the test bearer and refuses that one request with 426. No external
+service receives an upload.
 
 The Plan marker must declare the build's entire inventory unchanged, plus
-`mokly-upload.json`. The generator verifies the captured workspace version.
+`mokly-upload.json`. This check proves that `publish` declares the files that
+`build` writes, with the same digests and sizes. The generator verifies the
+captured workspace version.
 It replaces the client time and release number with fixed values, then updates
 the envelope's marker digest and size. It preserves all other
 producer JSON bytes. CLI processes use private cache and temporary directories.
@@ -99,17 +101,17 @@ files changed.
 | `plan.tar.gz`              | Exactly the envelope, marker, and index, in the CLI's Plan order.                  |
 | `mokly-upload.json`        | Captured upload envelope 3, with fixed client time and placeholder version.        |
 | `inventory.json`           | Captured ownership marker 3, with the envelope digest updated.                     |
-| `index-v10.json`           | The captured Plan's index 10, with its producer bytes unchanged.                   |
+| `index.json`               | The captured Plan's index 11, with its producer bytes unchanged.                   |
 | `export-ownership-v3.json` | Published ownership compatibility cases.                                           |
 | `upload-plan-v1.json`      | Published upload exchange cases.                                                   |
-| `catalogue-v10.json`       | Published catalogue index, copied without changes.                                 |
+| `catalogue.json`           | Published catalogue index, copied without changes.                                 |
 | `cli-errors.json`          | Observed failure codes and exit statuses from the real CLI.                        |
 | `checksums.json`           | Placeholder CLI version and SHA-256 of each original golden file.                  |
 | `moves-export.tar.gz`      | Complete moves export.                                                             |
 | `moves-plan.tar.gz`        | Moves Plan archive.                                                                |
 | `moves-mokly-upload.json`  | Moves envelope 3.                                                                  |
 | `moves-inventory.json`     | Moves ownership marker 3.                                                          |
-| `moves-index-v10.json`     | Moves producer index 10.                                                           |
+| `moves-index.json`         | Moves producer index 11.                                                           |
 | `moves-checksums.json`     | Moves digests, placeholder package versions, and the corpus SHA-256.               |
 
 The pinned npm `tar` writes portable USTAR/PAX archives with epoch times and
@@ -120,9 +122,15 @@ and its two Node modules are authored inputs.
 Consumers read the fixture producer version from `checksums.json`.
 The recorded placeholder is independent of the workspace package version.
 
+The capture and smoke tools read the envelope, marker and index versions that
+the receiver accepts from `plan.tar.gz`, through
+[`publication_artifact_versions.py`](../../../scripts/cloud/publication_artifact_versions.py).
+The dogfood test validates that Plan with the receiver, so a regeneration
+updates these versions with no other step.
+
 ## Index Changes-Count Corpus
 
-`index-v10-cases.json` is an authored, language-neutral schema-1 corpus. It has
+`index-cases.json` is an authored, language-neutral schema-1 corpus. It has
 one `baseDocument` and `cases`, with no package release numbers.
 A corpus edit requires fixture regeneration.
 

@@ -14,7 +14,7 @@ import { RemovedPreviewStage } from "../src/shell/previews.js";
 import { routeFromUrl } from "../src/shell/routes.js";
 import { ShellStoreProvider } from "../src/shell/store.js";
 
-import { detailFixture, indexFixture } from "./catalogue_v10_fixture.js";
+import { detailFileFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import { FakeDataSource, flush } from "./data_fakes.js";
 import { unregisterDom } from "./dom_teardown.js";
 
@@ -42,14 +42,14 @@ function stubDocumentFonts(): void {
   });
 }
 
-test("a rejected removed detail shows no preview and Retry requests the route detail again", async (t) => {
+test("a rejected removed detail shows no preview and Try again requests the route detail again", async (t) => {
   const index = indexFixture();
   const record = index.removedEntries.find(
     (item) => item.entry.kind === "screen",
   );
   assert.ok(record?.snapshotId);
   const request = { path: record.entry.path, snapshotId: record.snapshotId };
-  const detail = detailFixture(request);
+  const detail = detailFileFixture(request);
   const rejected = { ...detail, detailId: "f".repeat(64) };
   const origin = "https://catalogue.test";
   const url = `${origin}/view/${request.path}/?snapshot=${request.snapshotId}`;
@@ -112,7 +112,7 @@ test("a rejected removed detail shows no preview and Retry requests the route de
   assert.equal(view.container.querySelector("iframe"), null);
   assert.deepEqual(source.detailFailures, [request]);
   assert.deepEqual([...requests], []);
-  fireEvent.click(view.getByRole("button", { name: "Retry" }));
+  fireEvent.click(view.getByRole("button", { name: "Try again" }));
   assert.deepEqual(
     source.details.map((item) => item.input),
     [request, request],
@@ -123,7 +123,7 @@ test("a rejected removed detail shows no preview and Retry requests the route de
     await flush();
   });
   assert.ok(view.container.querySelector("iframe[data-mokly-preview-frame]"));
-  assert.equal(requests.length, detail.views.length);
+  assert.equal(requests.length, detail.entries[0]!.views.length);
   for (const address of requests)
     assert.ok(
       address.startsWith(`${origin}/${index.comparisonUrl}snapshots/before/`),
@@ -199,12 +199,12 @@ test("a failed page transport can retry and keeps its metadata request when the 
     "Previous version unavailable",
   );
   assert.equal(reads.length, 1);
-  fireEvent.click(view.getByRole("button", { name: "Retry" }));
+  fireEvent.click(view.getByRole("button", { name: "Try again" }));
   assert.equal(reads.length, 2);
   await act(async () => {
     source
       .detail(request.path, request.snapshotId)
-      .resolve(detailFixture(request));
+      .resolve(detailFileFixture(request));
     await flush();
   });
   assert.equal(reads.length, 2);

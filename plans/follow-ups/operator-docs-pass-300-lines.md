@@ -1,33 +1,49 @@
-# Operator docs pass 300 lines
+# Operator docs and two READMEs pass 300 lines
 
-- **Severity:** Low (estimate). **Effort:** Small (estimate). **Confidence:** High. **Harder later:** Yes.
-- **Kind:** Needs decision.
+- **Severity:** Low (estimate). **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
 - **Added:** 2026-10-30, from outside-the-scope notes of the Milestone 5 and 6B review TODOs in the deleted `plans/foundation-terraform-from-ci.md`, on the branch `calummoore/plans-skill-update`.
-- **Location:** `docs/ops/deploy.md`, `docs/ops/secrets.md`, `docs/ops/environment.md` and `infra/terraform/README.md`.
-- **Reason:** The rule that asked for the split was a rule of the old cloud repository, and no rule of this repository caps a runbook or a README, so a split is now the user's choice.
-- **Checked:** 2026-11-17, in the combined repository. `docs/ops/deploy.md` has 902 lines, `docs/ops/secrets.md` 546, `infra/terraform/README.md` 449 and `docs/ops/environment.md` 445.
+- **Location:** `docs/ops/deploy.md`, `docs/ops/secrets.md`, `docs/ops/environment.md`, `infra/terraform/README.md`, `xtask/README.md` and the root `README.md`.
+- **Reason:** The split moves runbook and README text that operators and developers follow, and the branch that found these docs changed none of them.
+- **Checked:** 2026-12-02, on the smaller catalogue JSON branch after its merge of pull request #649, the family file change. The line counts of **Problem** and of option A were checked again on 2026-12-10, at the head of that branch.
 - **Category:** Docs or spec.
 
 - **Background:**
   - The rules of the old cloud repository split a file that passed 300 lines. The Foundation review of 2026-10-23 listed five docs past it: `README.md`, `xtask/README.md`, `infra/terraform/README.md`, `docs/ops/deploy.md` and `docs/ops/secrets.md`. Its Milestone 6B review added `docs/ops/environment.md`.
-  - On 2026-11-17 the cloud moved into this repository. Here `AGENTS.md` caps changed TypeScript and JavaScript files at 300 lines and protocol pages at 250 lines. The shared `documentation` skill sets its 250-line target only for protocol and architecture docs. No rule caps a runbook under `docs/ops/` or a README.
-  - The root `README.md` has 332 lines and `xtask/README.md` has 359 lines in this repository. No rule asks to split them either.
-- **Problem:** Four operator docs pass 300 lines. `docs/ops/deploy.md` has 902 lines. Its Mokly release cutover steps live in `docs/ops/mokly-release-cutover.md`, and its "Mokly Release Cutover" section keeps a short summary and a link.
-- **Impact if no action:** Operators read long runbooks to find one step, and each change makes a split harder.
-- **Root question:** Do the long operator docs get split by task, now that no rule caps their length?
+  - On 2026-11-20, #350, commit `5cba4dc4b`, moved the cloud into this repository. Here `AGENTS.md` caps changed TypeScript and JavaScript files at 300 lines and protocol pages at 250 lines. The shared `documentation` skill sets its 250-line target only for protocol and architecture docs. Neither gives a runbook under `docs/ops/` or a README a number of its own, and no check reads their length.
+  - The shared always-on rules from `Firna-AI/skills`, which `AGENTS.md` names, apply to every file: "Keep files short. Target about 200 lines and split a file that passes 300." So all six docs pass the split limit of those rules.
+  - At the 2026-11-17 check, before the later scope expansion, the four
+    operator docs were `docs/ops/deploy.md` at 902 lines,
+    `docs/ops/secrets.md` at 546, `infra/terraform/README.md` at 449 and
+    `docs/ops/environment.md` at 445. The root `README.md` had 332 lines and
+    `xtask/README.md` had 359 lines. The earlier item treated the absence of a
+    repository cap as a user decision.
+  - `docs/ops/deploy.md` already moved its Mokly release cutover steps to `docs/ops/mokly-release-cutover.md`. Its "Mokly Release Cutover" section, at line 798, keeps a short summary and a link.
+  - Outside `plans/`, about 20 files each name `docs/ops/deploy.md`, `docs/ops/secrets.md` and `docs/ops/environment.md`, with 25 anchor links to them in all. 10 places in 5 files name `infra/terraform/README.md`.
+- **Problem:** Six docs pass 300 lines. On 2026-12-10, at the head of the smaller catalogue JSON branch, `docs/ops/deploy.md` has 931 lines, `docs/ops/secrets.md` 573, `docs/ops/environment.md` 548, `infra/terraform/README.md` 459, `xtask/README.md` 415 and the root `README.md` 342.
+- **Impact if no action:** Operators and developers read long pages to find one step, and each change makes a split harder.
+- **Root question:** How do these six docs get under the split limit of the always-on rules, when no check reads their length?
 - **Options:**
-  - **A.** Split each of the four docs into linked pages by task, and retarget every inbound anchor. Effort: Small.
-  - **B.** Split only `docs/ops/deploy.md`, the longest. Effort: Small.
-  - **C.** Leave them, because no rule of this repository caps a runbook or a README. Effort: Small.
-- **Left out:** A new length rule for runbooks and READMEs, because it changes a repository rule, which is a separate decision.
-- **Wider fix:** None. No check covers the length of a runbook.
-- **Previous examples:** None in this repository.
+  - **A.** Split each of the six docs into linked pages by task, and retarget every inbound link and anchor. Cost: A moves 3,268 lines, 2,511 of them in the four operator docs. It retargets the links of about 20 files for each runbook, 25 anchor links among them, the 10 links to `infra/terraform/README.md`, and the links to the two READMEs. Each rule that it moves must stay. Effort: Large.
+  - **B.** Split only `docs/ops/deploy.md`, the longest. Cost: it retargets the links of about 20 files and 15 anchor links, and the five other docs stay past the split limit. Effort: Medium.
+  - **C.** Leave them, because `AGENTS.md` and its gate cap no runbook or README. Cost: the six docs stay past the split limit of the always-on rules. Effort: Small.
+- **Left out:** A length check for runbooks and READMEs. It is a new gate, which needs the user, and [changed-files-have-no-length-check.md](./changed-files-have-no-length-check.md) holds that choice.
+- **Wider fix:** None. The split rule of the always-on rules is in force. [changed-files-have-no-length-check.md](./changed-files-have-no-length-check.md) holds a length check for changed Markdown outside `docs/protocol/`. That check is a new gate, so it waits for the user.
+- **Previous examples:** The READMEs of the viewer, the mockups, the site and the Browse shell also pass the split limit. `viewer-readme-passes-300-lines.md`, `mockups-readme-passes-300-lines.md`, `site-readme-passes-300-lines.md` and `shell-readme-length.md` record them.
 - **Related:**
-  - [changed-files-have-no-length-check.md](changed-files-have-no-length-check.md): its option B, a length check for changed Markdown outside `docs/protocol/`, would turn the choice here into a gate rule.
-  - [active-plans-pass-300-lines.md](active-plans-pass-300-lines.md): the same class for two active plans. Both ask whether to split a long doc that no repository rule caps.
+  - [viewer-readme-passes-300-lines.md](./viewer-readme-passes-300-lines.md): the same class and the same shared wider fix, for `packages/viewer/README.md`. Each item splits its own files, so neither waits for the other.
+  - [mockups-readme-passes-300-lines.md](./mockups-readme-passes-300-lines.md): the same class and the same shared wider fix, for `docs/mockups/README.md`. Each item splits its own files, so neither waits for the other.
+  - [site-readme-passes-300-lines.md](./site-readme-passes-300-lines.md): the same class and the same shared wider fix, for `apps/site/README.md`. Each item splits its own files, so neither waits for the other.
+  - [shell-readme-length.md](./shell-readme-length.md): the same class and the same shared wider fix, for `packages/viewer/src/shell/README.md`. Each item splits its own files, so neither waits for the other.
+  - [changed-files-have-no-length-check.md](./changed-files-have-no-length-check.md): a shared wider fix. Its option B extends the changed-file length audit to changed READMEs and runbooks, with an exact cap for each file that passes its limit today. That check would report each of these docs in the change that grows it. The check is a new gate, so it waits for the user.
+  - `plans/follow-ups/active-plans-pass-300-lines.md`: the same class for two
+    active plans. The earlier scope left `plans/` out, while a wider limit
+    could report a plan that grows past it.
   - `plans/follow-ups/deploy-render-proof-counts-an-older-chart.md`: the same file. Its options B and E move a dated record out of `docs/ops/deploy.md`, and a split moves the section that holds it.
-- **Recommendation:** B. `docs/ops/deploy.md` has 902 lines, far more than any other doc here, so its split gives back the most reading time for the least churn.
-- **Action:** ask the user, because no rule of this repository requires a split, so the split is a choice between reading time and churn in the runbooks.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same class and the same shared wider fix, for `crates/mokly-model/README.md`. Each item splits its own README, so neither waits for the other.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): the same class, for `packages/mokly/src/sidecar/README.md`, which has 1,508 lines. Each item splits its own README, so neither waits for the other.
+- **Recommendation:** A. The always-on rules split each file that passes 300 lines, so each of the six docs splits. B leaves five docs past that limit, and C leaves all six.
+- **Action:** fix after merge, apply A, because the always-on rule to split a file that passes 300 lines settles the choice, and the split moves text outside the branch that found it.
 
 When you move text, account for each rule that you move, so that no rule is dropped.
 

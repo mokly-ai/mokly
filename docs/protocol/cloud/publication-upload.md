@@ -51,7 +51,7 @@ and cannot be `.` or `..`. Repository identity is an authorization
 assertion, never proof of ownership.
 
 The receiver accepts upload envelope 3, ownership marker 3 and catalogue
-index 10 only. It accepts any syntactically valid producer
+index 11 only. It accepts any syntactically valid producer
 SemVer, including prerelease/build metadata: schema validation governs
 acceptance independently of producer version. This is not a promise that
 future schemas are supported. Every versioned artifact probes its version

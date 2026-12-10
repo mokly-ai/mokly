@@ -62,7 +62,7 @@ edit. Otherwise, it names the saved props. `design/canvas/props/states/error`
 depicts a failed first render. `design/canvas/props/states/later-edit`
 depicts a later edit that failed after an earlier edit rendered. Its fields
 keep the later edit, and its frames keep the earlier one.
-Retry leads back through the pending design state of the same edit:
+Try again returns to the pending design state of the same edit.
 `design/canvas/props/states/later-pending` keeps the later edit in the fields
 and the earlier edit in the frames. A comparison shows the
 saved variant, and Props edits the current frames that Inspect shows. Published
@@ -74,7 +74,7 @@ While no live descriptor is installed, the fields are read-only under
 fields stay editable. When editing cannot start, `Editing could not start.`
 offers Try again, which fetches the live descriptor again. Until all route
 details arrive, Props shows `Loading props…` and no fields. A current
-component variant waits for its own detail and its parent's detail. A failed
+component variant waits for its family file, which holds its parent too. A failed
 load shows `Props couldn’t be loaded.` with Try again after all route details
 settle. A removed entry, a
 component without declared controls, and an entry without props show read-only
@@ -121,14 +121,14 @@ rendered artboard.
 
 Other Canvas artboards show the same Props section in their own context:
 
-| Entry                                                 | Props state                                               |
-| ----------------------------------------------------- | --------------------------------------------------------- |
-| `design/canvas/inspect/props`                         | A screen's own props, with no instance selected           |
-| `design/canvas/stage/component-set/disabled-inspect`  | The Disabled saved variant chosen                         |
-| `design/canvas/components/compare/props`              | Editable props on the current frames during Overlay       |
-| `design/canvas/components/removed`                    | A removed saved variant's saved props, read-only          |
-| `design/canvas/components/usage/loading` and `failed` | Props waiting for the parent's detail, or failing with it |
-| `design/canvas/stories/failed/inspect`                | Editable props of a story that could not render           |
+| Entry                                                 | Props state                                           |
+| ----------------------------------------------------- | ----------------------------------------------------- |
+| `design/canvas/inspect/props`                         | A screen's own props, with no instance selected       |
+| `design/canvas/stage/component-set/disabled-inspect`  | The Disabled saved variant chosen                     |
+| `design/canvas/components/compare/props`              | Editable props on the current frames during Overlay   |
+| `design/canvas/components/removed`                    | A removed saved variant's saved props, read-only      |
+| `design/canvas/components/usage/loading` and `failed` | Props waiting for the family file, or failing with it |
+| `design/canvas/stories/failed/inspect`                | Editable props of a story that could not render       |
 
 No artboard draws a component without declared controls, because every
 component of the example declares controls.

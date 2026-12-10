@@ -42,5 +42,6 @@
   - `plans/follow-ups/ignore-region-drops-pre-line-feed.md`: the same code. Its option B changes the nested `noscript` rule, which chooses the wrappers that F here checks. Neither item waits for the other.
   - `plans/follow-ups/layout-order-class-tests.md`: a shared prerequisite. Its option C adds `proptest` to the workspace, and G here needs a property-test library too. One approval can cover both. Neither item waits for the other.
   - `plans/follow-ups/escaped-retry-test-misses-retry.md`: the same class of test gap, in the tests of the same serializer. A test there passes without the case that it names, as a hand-written row here passes without the shapes that no one wrote. Neither item waits for the other.
+  - [contract-violation-table-test.md](./contract-violation-table-test.md): a shared prerequisite. Its option I needs a property-test library, and G here needs one too. One approval can cover both. Neither item waits for the other.
 - **Recommendation:** F. It pins the tree of every composed fallback that the tests build against an independent parse, at Medium effort and with no new library.
 - **Action:** ask the user, because F is a test for the whole class, and G also needs a new test library, which only Cal can approve.

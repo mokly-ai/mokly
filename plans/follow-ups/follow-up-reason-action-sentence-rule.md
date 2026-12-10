@@ -1,4 +1,4 @@
-# Reason and Action lines outgrow one sentence
+# Item slots outgrow their sentence limits
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
@@ -27,13 +27,25 @@
   - Neither layout says where the evidence goes when it does not fit in one short sentence. The **Problem** slot of the follow-up template already asks for the evidence.
   - The count of **Problem** reads each line under `plans/follow-ups/` that starts with `- **Reason:**` or `- **Action:**`, with the indented lines that continue it.
   - The count leaves out code spans. A field has more than one sentence when a period, a question mark, or an exclamation mark comes before a space and more text.
-- **Problem:** When a writer adds a fact to a **Reason** or an **Action**, the writing rule and the slot rule conflict. On 2026-12-01 one refresh of perf items split 11 one-sentence fields into two to five sentences. On `main` at `cced4990a`, 82 of 695 **Reason** fields and 94 of 630 **Action** fields have more than one sentence.
-- **Impact if no action:** The reason that makes an item wait, and the outcome of the item, get harder to find at a glance. Each review reports the same writing problem again.
-- **Root question:** How does each **Reason** and **Action** stay short while the item keeps every fact?
+  - The follow-up template also limits other slots, at `skills/plans/templates/follow-up.md:24-28` and `:36` at `Firna-AI/skills` commit `dcd1662`:
+    - each **Terms** entry: one sentence, at `:24`
+    - the **Background**: two to five sentences, at `:25`
+    - the **Problem**: one to three sentences, at `:26`
+    - the **Screenshot**: one sentence, at `:27`
+    - the **Impact if no action**: one or two sentences, at `:28`
+    - the **Recommendation**: one sentence of reasoning, at `:36`. The item layout adds one sentence that names the option that best protects the codebase.
+  - The item layout of `decisions-and-findings` also gives each **Terms** entry 25 words or fewer, and five entries at most.
+  - On 2026-12-09 the same count ran over each limited slot on the branch `calummoore/smaller-json-milestone-10-large-inu5`, pull request #785, after its second merge of `calummoore/json-optimisation-plan-4bg8` that day, the merge that brought the primary branch commit that applies the outcome rules of 2026-12-09 to the plan. It counted each list entry as one sentence or more:
+    - About 238 of 1,105 **Problem** slots have more than three sentences.
+    - About 130 **Action** slots and 126 **Reason** slots have more than one sentence.
+    - 710 of 1,188 items hold a **Terms** entry of two sentences.
+- **Problem:** When a writer adds a fact to a **Reason**, an **Action** or another slot that the template limits, the writing rule and the slot rule conflict. On `main` at `cced4990a`, 82 of 695 **Reason** fields and 94 of 630 **Action** fields have more than one sentence. On the branch `calummoore/smaller-json-milestone-10-large-inu5` on 2026-12-09, about 238 of 1,105 **Problem** slots have more than three sentences, and 710 of 1,188 items hold a two-sentence term.
+- **Impact if no action:** The reason that makes an item wait, the outcome of the item, and its other limited slots get harder to read at a glance. Each review reports the same writing problem again.
+- **Root question:** How does each slot that the template limits stay within its limit while the item keeps every fact?
 - **Options:**
   - **A.** Change nothing. Each review finds the long fields. Cost: new items repeat the conflict. Effort: Small.
-  - **B.** Limit the **Reason** of the follow-up template to one sentence of 25 words or fewer. Set the same limit on the **Action** of the template and of the item layout. In both layouts and in "The Action line", say that more evidence goes in **Problem** or **Background**. Add the limit to the prompt of the item check. Cost: older items keep their long fields until a writer edits them. Effort: Medium.
-  - **C.** Allow up to three short sentences in both slots. Cost: the outcome of an item takes longer to read. Effort: Medium.
+  - **B.** Limit the **Reason** of the follow-up template to one sentence of 25 words or fewer. Set the same limit on the **Action** of the template and of the item layout. In both layouts and in "The Action line", say that more evidence goes in **Problem** or **Background**. Add the limit to the prompt of the item check. B also covers each other slot that the template limits. The prompt of the item check gets one question: each **Terms** entry, **Background**, **Problem**, **Screenshot**, **Impact if no action**, **Root question** and **Recommendation** that passes its limit, as the template and the item layout give it. The **Root question** holds one question. The prompt also names the place of each extra sentence. The follow-up template gets the two limits of the item layout that it lacks: 25 words or fewer for each **Terms** entry, and the optional **Recommendation** sentence that names the option that best protects the codebase. A **Background** past five sentences becomes a list with one fact in each entry, as the item layout allows. A definition goes to **Terms**, a fact about the feature or the evidence goes to **Background**, and a cost goes to its option. Cost: older items keep their long fields until a writer edits them. The prompt of the item check grows by one point for each limited slot. Effort: Medium.
+  - **C.** Allow up to three short sentences in the **Reason** and the **Action**. C leaves the limits of the other slots as they are, so their conflict stays. Cost: the outcome of an item takes longer to read. Effort: Medium.
 - **Left out:**
   - Remove the extra facts. It fails the goal, because the item must keep every fact of its source.
   - A report-only script that lists the fields with more than one sentence. Alone it fails the goal, because a list of long fields does not say where the extra evidence goes.
@@ -45,18 +57,81 @@
     - the **Action** of `workspace-contracts-cache-misses-openapi-builds.md` and `build-worker-shares-api-process.md`
   - On 2026-12-02 the branch `calummoore/json-data-views-mm0d` fixed `probe-clip-reads-every-ancestor.md` and deleted it. The same branch wrote the **Reason** and the **Action** of `probe-nested-range-candidate-search.md` again, as one sentence each, after Cal chose on 2026-12-01 that the frame probe budget grows as needed.
   - The 176 fields on `main` that the count of **Problem** found.
+  - On 2026-12-08 and 2026-12-09 the branch `calummoore/smaller-json-milestone-10-large-inu5` added new items, and fresh item checks passed them. On 2026-12-09 the review of the branch found these slots past the limits of the template:
+    - `hot-cache-logs-each-eviction.md`: a **Problem** of ten sentences and a term of two sentences.
+    - `embedded-entry-links-open-missing-page.md`: a **Problem** of five sentences and a term of 28 words.
+    - `compare-controls-cover-small-frames.md`: a **Problem** of four sentences and two terms of 27 and 30 words.
+    - `usage-rows-link-only-the-title.md`: a **Problem** of four sentences, an **Action** of two, a second sentence of reasoning in the **Recommendation**, and a term of two sentences.
+    - `item-check-skips-fix-scale-and-order-rules.md`: a term of two sentences.
+    - `storybook-guide-passes-300-lines.md` and `upgrade-guide-passes-300-lines.md`, about guides past 300 lines, held five terms of two sentences and two **Recommendation** slots with a second sentence of reasoning.
+  - The same branch cut each of these slots before its merge. The review named the wider fix of the class: the limit of each slot in the prompt of the item check, with a place for the extra facts. Option B here now holds it.
+  - On 2026-12-08 a review of pull request #703 found that the merge of the primary branch into its branch `calummoore/smaller-json-milestone-9-no-comparison-ib0a` on 2026-12-08, which moved that branch onto the view pass of #734, gave `unread-comparison-snapshots.md` a second **Reason** sentence and a sixth term. After the merge of `main` at `678f5c307` into the branch `calummoore/json-optimisation-plan-4bg8` on the same day, 14 items listed six to nine terms, because the **Terms** slot of the template does not give the cap of five that the item layout of `decisions-and-findings` gives.
+  - On 2026-12-09 the review of the branch `calummoore/smaller-json-final-review-fixes-3eob` found slots past the limits of the template in the new and changed items of that branch. Fresh item checks had passed them:
+    - A **Reason** of two sentences: `dark-view-helper-copies.md`, `historical-file-unchecked-against-index.md` and `index-reject-lists-name-moved-fields.md`.
+    - An **Impact if no action** of three sentences: `historical-file-unchecked-against-index.md` and `rust-readers-accept-position-cycles.md`.
+    - A **Problem** past three sentences: `storybook-guide-says-argtypes-skip-validation.md` with four, `dark-view-helper-copies.md` with eight, and `merge-audit-misses-lost-main-text.md` with fourteen.
+    - A second sentence of reasoning in the **Recommendation**: `index-reject-lists-name-moved-fields.md`, `rust-readers-accept-position-cycles.md` and `merge-audit-misses-lost-main-text.md`.
+    - **Terms** entries of two to four sentences: `build-error-static-converted-by-hand.md`, `dark-view-helper-copies.md`, `readers-skip-component-variant-props.md`, `rust-readers-accept-position-cycles.md`, `historical-file-unchecked-against-index.md`, `index-reject-lists-name-moved-fields.md`, `merge-audit-misses-lost-main-text.md`, `test-index-edits-keep-unknown-fields.md` and `mockup-determinism-rebuilds-in-same-checkout.md`. The "Removed record" term of `historical-file-unchecked-against-index.md` held four sentences and 55 words.
+    - On the same day a second check of the findings of that review found fifteen more, among them the **Problem** of `test-index-edits-keep-unknown-fields.md`, the **Root question** of `rust-readers-accept-position-cycles.md`, and five **Terms** entries of `index-corpus-copies-example-index.md`.
+    - The branch also cut slots past the limits in six more items: a **Terms** entry of two sentences or past 25 words in `config-keys-hash-written-values.md`, `fixture-authored-inputs-untested.md`, `fixture-inputs-change-during-regeneration.md`, `serve-copies-unchanged-family-members.md` and `size-warning-subject-and-message.md`, which on 2026-12-09 became `warning-subject-type-picked-by-hand.md`, and a **Problem** past three sentences in `strict-warning-summaries.md`.
+  - On 2026-12-09 the branch `calummoore/smaller-json-final-review-fixes-3eob` cut the slots past their limits in the text that its own commits wrote, by moves only. Each extra fact went to **Background**, to its option or to **Previous examples**, and no two sentences were joined. The cuts changed the 17 items that **Related** lists for this case. A count of slots ran on 2026-12-09, directly before and directly after the cuts:
+    - It read the items that the branch had added or changed by then.
+    - It read each **Reason**, each **Terms** entry, and each **Problem**, **Impact if no action**, **Root question** and **Recommendation**. It did not read the **Action**.
+    - In the slots that the branch wrote, it found 49 past their limits before the cuts and none after.
+    - The cuts left the slots that other branches wrote at their length. An example was the **Action** of three sentences of `contract-violation-table-test.md`, which the primary branch `calummoore/json-optimisation-plan-4bg8` wrote. A fix pass of 2026-12-09 cut it to one sentence, at line 612.
+  - On 2026-12-09 the branch `calummoore/smaller-json-milestone-14-index-types-hk0o`, pull request #820, added `follow-up-text-errors-2026-12-09-index-types.md`, and fresh item checks passed it. On 2026-12-10 a review of that branch found three kinds of text past their limits in the item's own fields. The template limits a term to one sentence and the **Impact if no action** to two. The limits of 25 words are in `skills/decisions-and-findings/SKILL.md`, at `:241` for a term and at `:66` for each sentence, at `Firna-AI/skills` commit `11bfdef`:
+    - The **Terms** entry "Fresh item check" had two sentences and passed 25 words.
+    - The **Impact if no action** had three sentences.
+    - Fourteen sentences of the item's own fields passed 25 words.
+  - The same branch cut them on 2026-12-10. It dropped the second sentence of the term, moved the third sentence of the **Impact if no action** to **Background**, and split or shortened each long sentence. Option B here, each limit in the prompt of the item check, would have caught the first two kinds. B limits the length of a sentence only in the **Reason** and the **Action**, so it would have caught the third kind only in those two slots.
 - **Related:**
   - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): the same prompt of "Checking new items", which its option B makes report every break of the item layout. One pull request can carry both.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same page. Its option C also changes the follow-up template and the prompt of the item check.
   - [follow-up-template-workspace-rule.md](./follow-up-template-workspace-rule.md): the same page. Its option B also changes the **Reason** placeholder of the follow-up template.
   - [decision-test-waits-before-measuring.md](./decision-test-waits-before-measuring.md): the same page. Its option B also changes the `ask the user` reason under "The Action line" of `outcomes.md`.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same template. Its option B gives the **Terms** slot the cap of five, as B here limits the **Reason** slot. One pull request to the skills repository can carry both.
+  - [plan-template-lacks-status-line-slot.md](./plan-template-lacks-status-line-slot.md): the same shared `plans` skill in `Firna-AI/skills`. That item adds a status-line slot to `skills/plans/templates/plan.md`, and B here changes `templates/follow-up.md` and `references/follow-up-items.md` of the same skill. One skills pull request can carry both.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): the same page, `skills/plans/references/follow-up-items.md`. Its option B adds a rule to "Keeping an item current" of that page. One pull request to the skills repository can change the page for both items. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): the same class as the **Reason** breaches that that item lists, and that item adds a reverse link here.
+  - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md): the same pages. Its options B and C add five points to the prompt of the item check, and its option C also changes the **Action** placeholder of `skills/plans/templates/follow-up.md`. Its option B also changes step 4 "Narrow" of `skills/decisions-and-findings/SKILL.md`. B here changes the same placeholder, the same prompt, and the item layout of the same `SKILL.md`. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [option-order-conflicts-with-added-letters.md](./option-order-conflicts-with-added-letters.md): a weak link, the same pages. Each of its options except A changes the section "Options" of `skills/decisions-and-findings/SKILL.md`, and its options B, D and E also change the **Options** placeholder of `skills/plans/templates/follow-up.md`. B here changes the item layout of the same `SKILL.md` and the **Action** placeholder of the same template. One pull request to the skills repository can carry both. Neither item waits for the other.
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md): the same page. Its option B adds a rule to "Keeping an item current" of `follow-up-items.md`, the page whose item check option B here changes.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): the same page. Its option B changes "Writing an item" and "Keeping an item current" of `follow-up-items.md`, the page whose item check option B here changes.
   - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): the same file. Its option B states a rule in the grade line of `skills/plans/templates/follow-up.md`, whose **Reason** and **Action** placeholders option B here changes.
-  - [closed-experiment-record-kind.md](./closed-experiment-record-kind.md): the same file. Its option A adds a kind to `skills/plans/templates/follow-up.md`, whose **Reason** and **Action** placeholders option B here changes.
+  - [contract-violation-table-test.md](./contract-violation-table-test.md): a case of this item. **Previous examples** here record its **Action**, which had three sentences after the merge of the fix pass of the final review, #806, into the primary branch, two after the merge of `main` at `c11dea03e`, and one after the last outcome pass, all on 2026-12-09. Neither item waits for the other.
   - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): the same field. Its option B reads the outcome of the **Action** field, the words before its first comma, and option B here limits that field to one sentence.
   - [moved-findings-leave-pages-without-status-lines.md](./moved-findings-leave-pages-without-status-lines.md): the same prompt. Its option B adds a point to the prompt of the item check, which option B here also changes. One pull request to the skills repository can carry both.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md): the same template, whose option D changes its **Location** slot so that an item points to a doc rule by section link.
   - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md): the same template, whose **Location** slot its option B changes, so the same pull request to the skills repository can carry it too.
+  - [severity-scale-unclear-on-workarounds-and-style.md](./severity-scale-unclear-on-workarounds-and-style.md): a weak link, the same page `skills/decisions-and-findings/SKILL.md` at other sections. Each of its options except A changes the section "Scales" of that page, and B here changes the item layout and the "Simplified Technical English" list of the same page. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - Weak links, the same class. Each item below held slots past the limits of the template, as **Previous examples** says, and its branch cut them before its merge. Option B here puts each limit in the prompt of the item check. Neither side waits for the other:
+    - [hot-cache-logs-each-eviction.md](./hot-cache-logs-each-eviction.md)
+    - [embedded-entry-links-open-missing-page.md](./embedded-entry-links-open-missing-page.md)
+    - [compare-controls-cover-small-frames.md](./compare-controls-cover-small-frames.md)
+    - [usage-rows-link-only-the-title.md](./usage-rows-link-only-the-title.md)
+    - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md)
+    - [upgrade-guide-passes-300-lines.md](./upgrade-guide-passes-300-lines.md)
+  - Weak links, the same class. Each item below held slots past the limits of the template in the text that the branch `calummoore/smaller-json-final-review-fixes-3eob` wrote, as **Previous examples** says, and the same branch cut them on 2026-12-09. Option B here puts each limit in the prompt of the item check. Neither side waits for the other:
+    - [build-error-static-converted-by-hand.md](./build-error-static-converted-by-hand.md)
+    - [config-keys-hash-written-values.md](./config-keys-hash-written-values.md)
+    - [dark-view-helper-copies.md](./dark-view-helper-copies.md)
+    - [fixture-authored-inputs-untested.md](./fixture-authored-inputs-untested.md)
+    - [fixture-inputs-change-during-regeneration.md](./fixture-inputs-change-during-regeneration.md)
+    - [historical-file-unchecked-against-index.md](./historical-file-unchecked-against-index.md)
+    - [index-corpus-copies-example-index.md](./index-corpus-copies-example-index.md)
+    - [index-reject-lists-name-moved-fields.md](./index-reject-lists-name-moved-fields.md)
+    - [merge-audit-misses-lost-main-text.md](./merge-audit-misses-lost-main-text.md)
+    - [mockup-determinism-rebuilds-in-same-checkout.md](./mockup-determinism-rebuilds-in-same-checkout.md)
+    - [readers-skip-component-variant-props.md](./readers-skip-component-variant-props.md)
+    - [rust-readers-accept-position-cycles.md](./rust-readers-accept-position-cycles.md)
+    - [serve-copies-unchanged-family-members.md](./serve-copies-unchanged-family-members.md)
+    - [storybook-guide-says-argtypes-skip-validation.md](./storybook-guide-says-argtypes-skip-validation.md)
+    - [strict-warning-summaries.md](./strict-warning-summaries.md)
+    - [test-index-edits-keep-unknown-fields.md](./test-index-edits-keep-unknown-fields.md)
+    - [warning-subject-type-picked-by-hand.md](./warning-subject-type-picked-by-hand.md)
+  - [merge-trusts-stored-item-outcomes.md](./merge-trusts-stored-item-outcomes.md): a weak link, the same shared skills. Its option B changes the follow-up template and the outcome rules of `decisions-and-findings`, and B here changes the **Action** placeholder of the same template and "The Action line" of the same `outcomes.md`. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [closed-experiment-record-kind.md](./closed-experiment-record-kind.md): a weak link, the same template. Its option A adds a kind to `skills/plans/templates/follow-up.md`, and B here changes the **Reason**, **Action** and **Terms** placeholders of the same template. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [items-quote-moved-crate-versions.md](./items-quote-moved-crate-versions.md): a weak link, the same page `skills/plans/references/follow-up-items.md` at another section. Its option D adds a rule to "Keeping an item current", and B here changes the prompt of the item check in "Checking new items". One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same slots. That item edits the **Reason** of `historical-file-unchecked-against-index.md`, which line 70 here lists. Neither item waits for the other.
 - **Recommendation:** B. One sentence limit in both layouts, with a place for the extra evidence, ends the conflict.
-- **Action:** ask the user, because B changes the shared skills of every repository that uses them.
+- **Action:** decide after merge, because B changes the shared skills on the `main` branch of `Firna-AI/skills`, which the user merged.

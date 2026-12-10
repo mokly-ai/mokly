@@ -51,6 +51,8 @@
     "design/canvas/flows/tour",
     "design/canvas/flows/tour/changes",
     "design/canvas/flows/tour/dark",
+    "design/canvas/flows/tour/failed",
+    "design/canvas/flows/tour/loading",
     "design/canvas/flows/tour/mobile",
     "design/canvas/flows/tour/second-step",
     "design/canvas/inspect/frames",
@@ -82,6 +84,8 @@
     "design/canvas/loading/changes/unavailable",
     "design/canvas/loading/changes/without-changes",
     "design/canvas/loading/entry",
+    "design/canvas/loading/entry/component",
+    "design/canvas/loading/entry/component-failed",
     "design/canvas/loading/entry/failed",
     "design/canvas/loading/missing",
     "design/canvas/outcomes/added",
@@ -96,13 +100,19 @@
     "design/canvas/outcomes/moved/inspect",
     "design/canvas/outcomes/removed",
     "design/canvas/outcomes/removed-document",
+    "design/canvas/outcomes/removed-document/inspect-loading",
+    "design/canvas/outcomes/removed-document/inspect-unavailable",
     "design/canvas/outcomes/removed-document/light-only",
     "design/canvas/outcomes/removed-document/loading",
     "design/canvas/outcomes/removed-document/long",
     "design/canvas/outcomes/removed-document/unavailable",
     "design/canvas/outcomes/removed-variant",
     "design/canvas/outcomes/removed-variant/inspect",
+    "design/canvas/outcomes/removed-variant/inspect-loading",
+    "design/canvas/outcomes/removed-variant/inspect-unavailable",
     "design/canvas/outcomes/removed/inspect",
+    "design/canvas/outcomes/removed/inspect-loading",
+    "design/canvas/outcomes/removed/inspect-unavailable",
     "design/canvas/outcomes/removed/loading",
     "design/canvas/outcomes/removed/long",
     "design/canvas/outcomes/removed/no-view",
@@ -146,7 +156,9 @@
     "design/canvas/stage/component-set/toolbar-secondary",
     "design/canvas/stage/component-set/toolbar-secondary-browse",
     "design/canvas/stage/document",
+    "design/canvas/stage/document/failed",
     "design/canvas/stage/document/light-only",
+    "design/canvas/stage/document/loading",
     "design/canvas/stage/home",
     "design/canvas/stage/zoomed",
     "design/canvas/stories/failed",
@@ -161,19 +173,31 @@
     "design/canvas/components/inspection/browse",
     "design/canvas/components/usage/failed",
     "design/canvas/components/usage/loading",
+    "design/canvas/flows/tour/failed",
+    "design/canvas/flows/tour/loading",
     "design/canvas/layers/default/loading",
     "design/canvas/loading/catalogue",
     "design/canvas/loading/catalogue/failed",
     "design/canvas/loading/catalogue/version",
     "design/canvas/loading/entry",
+    "design/canvas/loading/entry/component",
+    "design/canvas/loading/entry/component-failed",
     "design/canvas/loading/entry/failed",
+    "design/canvas/outcomes/removed-document/inspect-loading",
+    "design/canvas/outcomes/removed-document/inspect-unavailable",
+    "design/canvas/outcomes/removed-variant/inspect-loading",
+    "design/canvas/outcomes/removed-variant/inspect-unavailable",
+    "design/canvas/outcomes/removed/inspect-loading",
+    "design/canvas/outcomes/removed/inspect-unavailable",
     "design/canvas/props/loading",
     "design/canvas/props/loading/failed",
     "design/canvas/props/preparing",
     "design/canvas/props/preparing/failed",
     "design/canvas/props/read-only/no-props",
     "design/canvas/props/states/expired",
-    "design/canvas/props/states/invalid-together"
+    "design/canvas/props/states/invalid-together",
+    "design/canvas/stage/document/failed",
+    "design/canvas/stage/document/loading"
   ],
   "treeReached": [
     "design/canvas/browse/link",
@@ -211,12 +235,28 @@
     "design/canvas/components/usage/loading": [
       "design/canvas/components/usage/failed"
     ],
+    "design/canvas/flows/tour/loading": ["design/canvas/flows/tour/failed"],
     "design/canvas/loading/catalogue": [
       "design/canvas/loading/catalogue/failed",
       "design/canvas/loading/catalogue/version"
     ],
     "design/canvas/loading/entry": ["design/canvas/loading/entry/failed"],
+    "design/canvas/loading/entry/component": [
+      "design/canvas/loading/entry/component-failed"
+    ],
+    "design/canvas/outcomes/removed-document/inspect-loading": [
+      "design/canvas/outcomes/removed-document/inspect-unavailable"
+    ],
+    "design/canvas/outcomes/removed-variant/inspect-loading": [
+      "design/canvas/outcomes/removed-variant/inspect-unavailable"
+    ],
+    "design/canvas/outcomes/removed/inspect-loading": [
+      "design/canvas/outcomes/removed/inspect-unavailable"
+    ],
     "design/canvas/props/loading": ["design/canvas/props/loading/failed"],
-    "design/canvas/props/preparing": ["design/canvas/props/preparing/failed"]
+    "design/canvas/props/preparing": ["design/canvas/props/preparing/failed"],
+    "design/canvas/stage/document/loading": [
+      "design/canvas/stage/document/failed"
+    ]
   }
 }

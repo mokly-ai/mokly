@@ -82,13 +82,29 @@
   - [moved-entry-comparison-details.md](moved-entry-comparison-details.md)
     needs a design state for a pure move in the same shared-impact area. One
     mockup branch can draw both, but each item has its own state.
+  - [usage-heading-count-rule-unspecified.md](usage-heading-count-rule-unspecified.md):
+    the same section. Option B here adds components to the Affected lists of
+    Usage, and the heading count of those lists depends on the answer of
+    that item.
+  - [usage-rows-link-only-the-title.md](usage-rows-link-only-the-title.md):
+    the same part. That item makes the whole usage row the link in the
+    shipped `UsageList`, which the new artboards here draw.
   - [phone-frame-pick-keeps-old-panel.md](phone-frame-pick-keeps-old-panel.md)
     changes `inspect_default.tsx` too, to draw a panel for each picked frame.
     It copies no Usage, so the two changes touch different parts of that
     file.
+  - [enclosing-component-rows-borrow-other-uses.md](./enclosing-component-rows-borrow-other-uses.md):
+    a weak link, the same screen. That item decides which components show
+    the sentence "Changed components that this variant uses affect its
+    preview." and which page the Affected row of a component opens. B here
+    draws that sentence and a component in an Affected list. Each option
+    there keeps that sentence for a component whose own views use a changed
+    component, and keeps the component rows of an Affected list. So the
+    states that B here draws stay the same, whichever item lands first.
+    Neither item waits for the other.
 - **Recommendation:** B. It gives every product state a reviewed mockup.
-- **Action:** ask the user, because B lists components under Affected in the
-  design, while `docs/protocol/mokly-component-design.md:80-87` lists only
-  screens there, and no user decision settles that mismatch.
+- **Action:** decide after merge, because B decides a mockup and product
+  mismatch: it lists components under Affected, while
+  `docs/protocol/mokly-component-design.md:80-87` lists only screens.
 
 The full historical record is in the [Rust rebuild plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L5918).

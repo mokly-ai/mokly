@@ -42,7 +42,7 @@ pub(super) fn prepare(fixture: &dyn Fixture) {
     for name in [
         "export-ownership-v3.json",
         "upload-plan-v1.json",
-        "catalogue-v10.json",
+        "catalogue.json",
     ] {
         fixture.copy(&format!("docs/protocol/fixtures/{name}"));
     }
@@ -56,7 +56,7 @@ pub(super) fn prepare(fixture: &dyn Fixture) {
     fixture.write("package.json", "{\"private\":true,\"type\":\"module\"}\n");
     fixture.copy_tree(&format!("{FIXTURES}/src"));
     fixture.copy_tree(&format!("{FIXTURES}/moves/src"));
-    fixture.copy(&format!("{FIXTURES}/index-v10-cases.json"));
+    fixture.copy(&format!("{FIXTURES}/index-cases.json"));
     fixture.copy(&format!("{FIXTURES}/check-index-corpus.mjs"));
     fixture.copy(&format!("{FIXTURES}/index-corpus.mjs"));
     fs::copy(

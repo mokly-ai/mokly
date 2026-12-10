@@ -1,0 +1,45 @@
+# The slot name check scans the declared slots
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from round 2 of the review of pull request #768, branch `calummoore/smaller-json-milestone-8-records-by-qmnl`: a problem outside the scope of its review.
+- **Location:** `crates/mokly-model/src/usage_references.rs:100`, in `validate`.
+- **Reason:** `origin/main` has the same scan, at line 59 of the same file, and the branch that found it changed what the Rust readers return, not this check.
+
+- **Source:** Review.
+- **Category:** Performance.
+- **Terms:**
+  - **Slot record:** one record of the usage of a view that names a slot of a receiving instance, `ComponentSlotRecord` at `crates/mokly-model/src/usage.rs:85`.
+  - **Declared slots:** the `slots` field of a component record of the catalogue index, a `Vec<String>` at `crates/mokly-model/src/public_visual.rs:136`.
+  - **Record table:** the `records` of a detail file, its instances, slots and ranges, each listed once and named by key from each view, per `docs/protocol/mokly-entry-details.md:39`.
+- **Background:**
+  - `usage_references::validate` checks the references, the slot names, the cycles and the regions of one view. Two checks run it once for each view. For a read detail file, `detail_view_check::check_view` calls it at `crates/mokly-model/src/detail_view_check.rs:62`, from `FamilyValidation::validate_family` at `crates/mokly-model/src/family_validation.rs:94`, which `detail_context::read` also reaches. The in-memory validators call it at `crates/mokly-model/src/usage_context.rs:90`. The plain readers `readers::detail` and `readers::detail_lenient` do not run it.
+  - No product code calls these checks today, only tests. [receiver-read-model-validation.md](./receiver-read-model-validation.md) plans the first product caller, the check of each upload in a receiver.
+  - For each slot record of the view, it finds the component of the receiving instance. Then it checks `component.slots.contains(&slot.name)` at line 100, unless the component has a `story`. `contains` scans the whole list.
+  - The `story` skip stays under every option. An instance of a stories entry, whose index record carries `story`, skips the schema check and accepts every slot name, as `crates/mokly-model/README.md:173-175` says.
+  - So the work grows with the slot records of each view times the declared slots of their components. A slot record of the record table is checked again in each view that names it.
+  - The other lookups of the function use the maps of instances and slots that it builds once for each call, at lines 64-71. `UsageSchemas` in `crates/mokly-model/src/usage_schemas.rs` already keeps a map of the components by path, at line 19.
+  - `detail_view_check::check_table` at `crates/mokly-model/src/detail_view_check.rs:16-27` checks the component, the local id and the props schema of each instance of the record table once, before the checks of each view.
+  - Nobody measured this cost. A component usually declares few slots, so each scan is short today.
+- **Problem:** For each slot record of each view, the check scans the declared slot list of the receiving component, with `component.slots.contains(&slot.name)` at `crates/mokly-model/src/usage_references.rs:100`. With many declared slots and many slot records, the work grows with the product of the two.
+- **Impact if no action:** Once a receiver runs the check on each upload, a large upload pays a check that grows faster than its files. The cost is likely small, because declared slot lists are short, and no product code pays it today.
+- **Root question:** How can the readers check each slot name with work in proportion to the slot records?
+- **Options:**
+  - **A.** Build a set of the declared slot names of each component once, for example in `UsageSchemas` beside its map of components, and look up each slot name in it. The check keeps its order and its `UsageReference` violation. Cost: one set for each component that a check reads, kept as long as `UsageSchemas`. Effort: Small.
+  - **B.** Change nothing until a measurement shows a cost. Risk: the first product caller can meet the cost before anyone measures it. Effort: Small.
+  - **C.** Check the slot name once for each slot record of the record table, in `check_table`, beside the checks of the component and the schema of each table instance. Keep the check of each view for the in-memory validators. Cost: two code paths for one rule, where today the read file and the in-memory validators share one implementation. Effort: Medium.
+- **Left out:** A sorted declared slot list in the index with a binary search. It changes the format and the generated types for a gain that a set gives without a format change.
+- **Wider fix:** None. The other lookups of the function already use maps, and no shared type stops a scan inside a check. A guard against scans would be a new gate that needs the user.
+- **Previous examples:** Until 2026-12-09, `public_validation::validate` in `crates/mokly-model/src/public_validation.rs`, which the index readers `readers::index` and `readers::index_lenient` at `crates/mokly-model/src/readers.rs:54` and `:60` call at `:69`, scanned whole record lists for each variant, each use case path of a screen and each flow step. Since 2026-12-09 it builds four lookups once, at lines 98-124, and each relation check makes one lookup. `FamilyValidation` in `crates/mokly-model/src/family_validation.rs` builds its record lookup by path once for each publication, in place of a scan for each file.
+- **Related:**
+  - [usage-record-format-versions.md](./usage-record-format-versions.md): the same line. That item cites `usage_references.rs:100` and the `story` skip of the slot name check. A and C here change or move that line, so the branch that lands second keeps the skip and updates the citation. Neither item waits for the other.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md): work that runs this code. Its receiver check would make this scan run on each upload. Neither item waits for the other.
+  - [detail-contract-error-helper-copies.md](./detail-contract-error-helper-copies.md): a weak link, the same files under its option B. That option replaces the helper import and the error calls of `usage_references.rs` and `usage_schemas.rs`. Its option A leaves both files unchanged, because they already import `detail_context::invalid`. Both changes are small, and the branch that lands second adapts. Neither item waits for the other.
+  - [contract-violation-table-test.md](./contract-violation-table-test.md): the same file. Both items name `crates/mokly-model/src/usage_references.rs`. Its table tests cover the `UsageReference` rejection of an undeclared slot name, which A here keeps. Neither item waits for the other.
+  - [renderer-story-uses-on-component-pages.md](./renderer-story-uses-on-component-pages.md): the same function. That item changes `usage_references::validate` at lines 156-161 and 163-165, and A here changes line 100 of the same function. The branch that lands second adapts. Neither item waits for the other.
+  - [rust-test-only-items.md](./rust-test-only-items.md): the same struct. Its **Location** names the test-only counter `compilations` of `UsageSchemas` at `crates/mokly-model/src/usage_schemas.rs:22`, `:62` and `:109`, and A here adds a set of slot names to that struct. Neither item waits for the other.
+  - [readers-build-checked-positions.md](./readers-build-checked-positions.md): a weak link, the same file at other lines. That item edits `check_view` at `crates/mokly-model/src/detail_view_check.rs:28-40`, and C here adds the check to `check_table` in the same file. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): its entry on `upload-misses-family-files.md` records a weak link between that item and this one, which neither item has yet. A later branch adds it. Neither item waits for the other.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same file. Its options A, B and C move the `story` skip that this item cites at `crates/mokly-model/README.md:173-175` into a sibling page. The branch that lands second updates the citation. Neither item waits for the other.
+- **Recommendation:** A. It removes the scan at Small effort, with no change of the API or the errors, and the shared rule keeps one implementation. B leaves the cost to the first product caller, and C splits one rule into two code paths.
+- **Action:** fix after merge, apply A, because the scan is on `origin/main`, no product code runs it yet, and nobody measured its cost.

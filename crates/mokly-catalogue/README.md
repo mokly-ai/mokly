@@ -420,6 +420,10 @@ The property test of the source maps over the vendored HTML corpus lives in
 - [`src/numeric_warnings.rs`](./src/numeric_warnings.rs) provides
   `for_invocation`, which reports each unsafe integer in the props of one
   component invocation, with the component path and the instance id.
+- [`src/detail_warnings.rs`](./src/detail_warnings.rs) provides
+  `detail_size`, the one builder of the `detail-size` warning, which
+  `mokly-static` and `mokly-server` call with the parent's `DetailEntry` of an
+  oversized family file.
 - [`src/diagnostic.rs`](./src/diagnostic.rs) and
   [`src/error.rs`](./src/error.rs) define the `Code`, `Issue`, and `Warning`
   records and `CatalogueError`. `diagnostic::json_quoted` is the one JSON

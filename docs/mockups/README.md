@@ -85,9 +85,11 @@ no output lives under `docs/mockups`. Rendered documents mirror entry paths
 below `mokly-static/static/mokly-generated/`, such as
 `product/settings/tokens/index.desktop.html` and
 `product/settings/tokens/empty/index.desktop.dark.html`. The catalogue index is
-`mokly-static/mokly-viewer/index.json`, version 9, and each entry's detail is
-`mokly-static/mokly-viewer/entries/<path>.json`, version 4. Git ignores the
-output and the `.mokly-export-reservations/` directory beside it; the
+`mokly-static/mokly-viewer/index.json`. A parent entry and its variants share
+one detail file, `mokly-static/mokly-viewer/entries/<parent path>.json`. The
+[version inventory](../protocol/mokly-format-versions.md#version-inventory)
+gives the version of each file. Git ignores
+the output and the `.mokly-export-reservations/` directory beside it; the
 configuration names no output directory.
 [Repository generated files](../protocol/cloud/repository-generated-files.md)
 owns the ignore rules.

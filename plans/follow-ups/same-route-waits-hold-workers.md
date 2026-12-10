@@ -177,6 +177,10 @@
     the same kind of wait. Under its option D, a validation worker waits for
     the read of another worker for the same key. Neither item waits for the
     other.
+  - [serve-scoped-tracing-context.md](./serve-scoped-tracing-context.md):
+    the same code. Its options wrap the thread hops of the file jobs in
+    `crates/mokly-server/src/work_delivery.rs`, which C and D here move. The
+    change that lands second adapts. Neither item waits for the other.
   - `plans/follow-ups/rebuild-misses-verdict-after-install.md`: the same
     record. Its option A lets the `RenderSlot` of a reused route, with its
     render gate and its record, outlive its generation. The change that

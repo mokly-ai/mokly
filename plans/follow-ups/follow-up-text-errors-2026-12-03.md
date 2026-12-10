@@ -19,9 +19,9 @@
   **Background** names:
   - `restore-decoder-charge.md:20-21` and `:41-45`.
   - `sidecar-limit-named-core-count.md:18`, `:30`, and `:48`.
-  - `follow-up-list-approval-state.md:31`.
-  - `follow-up-list-hides-item-choices.md:6` and `:43`.
-  - `doc-splits-have-no-removal-audit.md:29`.
+  - `follow-up-list-approval-state.md:30`.
+  - `follow-up-list-hides-item-choices.md:6` and `:42`.
+  - `doc-splits-have-no-removal-audit.md:30`.
   - `skills-repository-name.md:6`, `:15`, `:21`, and `:25`.
   - `installed-module-watch-paths.md:163-169`.
   - `storybook-preset-outside-roots.md:111` and `:113`.
@@ -29,11 +29,11 @@
   - `prepare-only-describe.md:10`.
   - `postcss-source-handoff.md:9-13`, `:30`, `:34`, `:38`, and `:71`.
   - `stylesheet-key-unread-settings.md:16-22`, `:27`, `:32`, and `:48`.
-  - `vite-replaced-settings-act-as-inputs.md:252-253`.
+  - `vite-replaced-settings-act-as-inputs.md:257-258`.
   - `validation-identity-holds-input-lock.md:10-23`.
   - `empty-tmpdir-puts-scratch-in-checkout.md:3` and `:97`.
   - `vite-items-stale-facts.md:294-295` and `:296-298`.
-  - `base-sidecar-index-items-stale-facts.md:240-241` and `:242-244`.
+  - `base-sidecar-index-items-stale-facts.md:245-246` and `:247-249`.
   - `closure-read-items-stale-facts.md:235-236`.
 - **Reason:** The texts predate the branch that found them, or a merge before
   that branch made them wrong, and its review keeps such problems for a
@@ -102,16 +102,20 @@
       lines 23 to 24 of that page say. So the limit bounds the sidecars that
       are alive at one time, not the sidecars that a pool starts.
   - The name and the place of the shared skills repository:
-    - `follow-up-list-approval-state.md:31` says that `AGENTS.md:15-19` names
+    - `follow-up-list-approval-state.md:30` says that `AGENTS.md:15-19` names
       that repository. Those lines now describe the npm packages. The sentence
       that names `Firna-AI/skills` is at `AGENTS.md:34-36`.
-    - The same item names the repository `futex-ai/skills`, at lines 8, 31,
-      and 136. `skills-repository-name.md` already records that name for it.
+    - The same item names the repository `futex-ai/skills`, at lines 8, 30,
+      and 155. `skills-repository-name.md` already records that name for it.
     - `skills-repository-name.md` says that three items name
-      `futex-ai/skills`, at lines 6, 15, 21, and 25. Two more items name it:
+      `futex-ai/skills`, at lines 6, 15, 21, and 25. The 2026-12-03 review
+      found that name in two more items on its branch:
       `follow-up-list-hides-item-choices.md:6` and
-      `doc-splits-have-no-removal-audit.md:29`.
-    - `follow-up-list-hides-item-choices.md:43` gives the reason "condition 6
+      `doc-splits-have-no-removal-audit.md:30`. The catalogue JSON branch
+      corrected the first item on 2026-12-02, when it recorded the
+      follow-up items of the review of #649. The second
+      item still needs the correction.
+    - `follow-up-list-hides-item-choices.md:42` gives the reason "condition 6
       holds". The `decisions-and-findings` skill forbids a citation of a
       condition by its number.
     - The condition that holds, in words: D changes the shared `plans` skill
@@ -199,7 +203,7 @@
     - The **Problem**, at line 27, and option F, at line 32, still name the
       whole authored configuration and `config.input`. The fields `review`,
       `watch`, and `schema` still enter the key.
-  - `vite-replaced-settings-act-as-inputs.md:252-253` names four sites that
+  - `vite-replaced-settings-act-as-inputs.md:257-258` names four sites that
     "read `config.input` directly". The code pointers of this group hold on
     2026-12-08:
     - `side.rs:66` → the read is at `crates/mokly-render/src/side.rs:100`.
@@ -241,11 +245,11 @@
       finding." That sentence predates the grade of 2026-12-07.
   - The rule for moved code lines, in three items:
     - `vite-items-stale-facts.md:296-298` and
-      `base-sidecar-index-items-stale-facts.md:242-244`, in **Wider fix**,
+      `base-sidecar-index-items-stale-facts.md:247-249`, in **Wider fix**,
       say that for code lines that move, the `documentation` skill is the
       rule in force.
     - `vite-items-stale-facts.md:294-295` and
-      `base-sidecar-index-items-stale-facts.md:240-241`, in **Left out**,
+      `base-sidecar-index-items-stale-facts.md:245-246`, in **Left out**,
       leave out code pointers with no line, because "no open item proposes
       that convention".
     - `closure-read-items-stale-facts.md:235-236`, in **Wider fix**, says
@@ -277,9 +281,9 @@
     - The thread count, the page length, and the limit term.
     - The stylesheet record key in two items.
     - The repository names, the `AGENTS.md` lines, and the condition number.
-      For the names, add the two items to the **Location**, the count, and
-      option A of `skills-repository-name.md`. When that item is closed,
-      change the two names to `Firna-AI/skills` directly.
+      Add `doc-splits-have-no-removal-audit.md` to the **Location**, the count,
+      and option A of `skills-repository-name.md`. When that item is closed,
+      change the name to `Firna-AI/skills` directly.
     - The false texts on a rule for code pointers, in three items.
   - **B.** Correct every problem that **Background** lists, at the head of the
     fixing branch. Read each target again, name its symbol or rule beside each
@@ -318,16 +322,30 @@
     own options do not change. One branch can fix all three items, and no
     item waits for another.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
-    the same cause. Its line 77 names the missing **Location** entry of
+    the same cause. Its line 79 names the missing **Location** entry of
     `validation-identity-holds-input-lock.md` as a case for its option D.
   - [skills-repository-name.md](./skills-repository-name.md): the same fix. B
     here adds two items to its list. Both items edit
-    `follow-up-list-approval-state.md:31`: B here fixes its `AGENTS.md` lines,
+    `follow-up-list-approval-state.md:30`: B here fixes its `AGENTS.md` lines,
     and that item fixes its repository name. Neither item waits for the other.
   - [follow-up-text-errors-2026-11-22.md](./follow-up-text-errors-2026-11-22.md):
     a weak link, the same file. Its option A corrects
     `prepare-only-describe.md:57`, and B here corrects line 10 of the same
     item. Neither item waits for the other.
+  - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md):
+    the same class. Its option C lists the code pointers that a change moves
+    at that change. Neither item waits for the other.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same class.
+    Its options add upkeep rules to the shared `plans` skill, so that fewer
+    items need such a fix by hand. Neither item waits for the other.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a
+    weaker link of the same class. Its option B adds a rule that keeps the
+    fields of an item true when a change adds facts to it. Neither item waits
+    for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    the same class and fix for other items, and both items edit
+    `follow-up-list-approval-state.md` and
+    `follow-up-list-hides-item-choices.md`, so one branch can fix both.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
     the same cause and fix, because it records stale line pointers of items,
     the pointer `entry.rs:77` of `restore-decoder-charge.md` here among them,
@@ -335,7 +353,7 @@
     form of line pointers, a section link for a doc rule and a symbol for
     code, so the re-anchor pass here can use the form of its answer. On
     2026-12-09 the branch above corrected its sentence on the pointer of
-    `configured-sidecar-storybook-term-unused.md`, at its lines 118 to 120,
+    `configured-sidecar-storybook-term-unused.md`, at its lines 174 to 176,
     so B here no longer edits that item. Neither item waits for the other.
   - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
     the same pointers. Its **Location** holds the pointers
@@ -357,6 +375,8 @@
     `prepare-only-describe.md`, and `postcss-source-handoff.md`, at other
     lines than here. One branch can read each of these items once. Neither
     item waits for the other.
+  - [vite-replaced-settings-act-as-inputs.md](./vite-replaced-settings-act-as-inputs.md): B here corrects the four sites that its **Wider fix** said "read `config.input` directly". On 2026-12-09 the branch of pull request #798 made that correction, so that entry is done. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same class, from a later item check. It records other text problems of some of the items that this item names, so one branch can fix both. Neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed.
 - **Action:** fix after merge, apply B, because the texts predate the branch

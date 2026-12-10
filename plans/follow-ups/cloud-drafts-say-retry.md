@@ -1,0 +1,39 @@
+# Cloud comment and approval drafts say Retry
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the branch `calummoore/smaller-json-milestones-12-and-4-removed-0l99`, review round 1 of pull request #767, outside the scope.
+- **Location:** `docs/protocol/cloud/screen-comments.md:66` and `:69`, `docs/protocol/cloud/approvals.md:86`, and `apps/site/src/content/docs/review/comments.md:47`.
+- **Reason:** The pages are cloud drafts, and the branch that found them changes only Mokly's removed stage and Inspect's head.
+
+- **Source:** Review.
+- **Category:** UX wording.
+- **Terms:**
+  - **Draft contract:** a cloud protocol page whose feature is outside the initial scope. Its first paragraph says that it is the draft for the review phase, and its API routes answer 503.
+  - **Recovery:** the action of a failure state that repeats a failed write or read.
+- **Background:**
+  - `docs/protocol/cloud/screen-comments.md` and `docs/protocol/cloud/approvals.md` are draft contracts. Their first paragraphs say that comments and approvals are outside the initial scope, and that their API routes answer 503.
+  - `apps/site/src/content/docs/review/comments.md` is the site page of comments. It carries `status: "ahead"`, and its source comment names `screen-comments.md`.
+  - The built cloud app labels each recovery Try again. `packages/app/src/settings/write.ts:107` sets `wayBack = "Try again"`, "What every control's way back reads, unless its own screen names one."
+  - `docs/protocol/cloud/web-api-client.md:93-95` is in force. It says that a refusal that an unchanged request cannot overcome keeps the control's resting label "instead of saying Try again". So a failure that a repeat can overcome says Try again.
+  - Mokly's shell also says Try again for every recovery. Its removed stage said Retry until 2026-12-08.
+- **Problem:** Four lines of the drafts name the recovery Retry:
+  - `screen-comments.md:66`: failed writes "retain the draft and offer Retry".
+  - `screen-comments.md:69`: a fetch failure "says “Comments couldn’t load” and Retry".
+  - `approvals.md:86`: "submission failure retains the summary and offers Retry".
+  - `apps/site/src/content/docs/review/comments.md:47`: "A write that fails keeps your text and offers Retry".
+  - So the drafts drift from the label of `web-api-client.md:93-95`. The other Retry words of these pages, such as "Retry is idempotent" at `screen-comments.md:100`, name the worker's repeat of a sync, not a label.
+- **Impact if no action:** The review phase can build comments and approvals from the drafts with a second recovery label. The site page already tells readers about a Retry button that the built app would not draw.
+- **Root question:** Do the cloud drafts name the same recovery label as the cloud app and the rule in force?
+- **Options:**
+  - **A.** Change Retry to Try again in the four lines. Effort: Small.
+  - **B.** Describe the recovery without its label, for example "and can try the write again". A later rename then cannot make the lines stale. Cost: the drafts no longer give the words of the button, which a product-copy draft needs. Effort: Small.
+  - **C.** Change nothing until the review phase builds comments and approvals, and fix the drafts then. Cost: the site page keeps a wrong label until then. Effort: Small.
+- **Left out:** A lint that rejects Retry in the cloud docs and the site. It is a new gate, which needs the user, and the words "Retry is idempotent" and `Retry-After` are correct uses.
+- **Wider fix:** None. `wayBack` in `packages/app/src/settings/write.ts:107` already gives every cloud control one recovery label, and the `documentation` skill requires a search for an old label when a change renames one.
+- **Previous examples:** Mokly's removed stage said Retry from #98 until 2026-12-08. The user chose Try again for it, as for every other recovery, on 2026-12-05, and the branch applied the choice on 2026-12-08.
+- **Related:**
+  - [site-pages-still-marked-ahead.md](./site-pages-still-marked-ahead.md): the same draft site pages under `apps/site/src/content/docs/review/`, `comments.md` included. Its go-live pass rewords them against the shipped product. A here can land first.
+  - [explorer-detail-recovery-says-retry.md](./explorer-detail-recovery-says-retry.md): the same class in a Mokly protocol page. `docs/protocol/mokly-component-explorer.md:112-113` names the recovery of a failed detail Retry. One docs change can fix both. Neither item waits for the other.
+- **Recommendation:** A. It names the label that the app draws and the rule in force requires, at the smallest cost.
+- **Action:** fix after merge, apply A, because the pages are cloud drafts outside the scope of the branch that found them, and the fix needs no user decision, because `web-api-client.md:93-95` already settles the label.

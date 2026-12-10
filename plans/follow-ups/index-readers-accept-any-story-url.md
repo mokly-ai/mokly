@@ -8,21 +8,24 @@
   adds a rejection to the version 9 readers. It also holds the problem that
   the check found in `crates/mokly-model/src/public_records.rs`.
 - **Location:**
-  - `crates/mokly-model/src/public_records.rs:93`, the `url` of
-    `CatalogueStory`.
-  - `crates/mokly-model/src/public_decode/records.rs:75`, where the component
+  - `crates/mokly-model/src/public_records.rs:49`, the `url` of
+    `CatalogueStory` at lines 43-50.
+  - `crates/mokly-model/src/public_decode/records.rs:66`, where the component
     decoder reads `story`.
-  - `crates/mokly-model/src/public_validation.rs:34`, the content checks of
-    the index readers, and `crates/mokly-model/src/read_contract.rs:7`,
+  - `crates/mokly-model/src/public_validation.rs:64`, `validate`, the
+    content checks of the index readers, and `crates/mokly-model/src/read_contract.rs:7`,
     `ContractViolation`.
   - `crates/mokly-catalogue/src/storybook_links.rs`, `validate`, the check of
     the configured `url`.
   - `packages/ui/src/external-link/external-link.tsx`, `webAddress`, the check
     of the shell.
-  - `crates/mkc-mokly-contract/src/index_document.rs:29`, the record shape of
+  - `crates/mokly-model/src/_tests_/public_reader_tests.rs`, the index reader
+    tests, where option D adds its reader cases.
+  - `crates/mkc-mokly-contract/src/index_document.rs:30-38`, `CurrentRecord`, the record shape of
     the Cloud parser, which does not read `story`.
-- **Reason:** Options C and D add a rejection to the version 9 index readers,
-  which needs the user's approval.
+- **Reason:** Options C and D add a rejection to the index readers, which
+  read index 11 on the branch `calummoore/json-optimisation-plan-4bg8` and index 10 on `main`, and a new
+  rejection needs the user's approval.
 
 - **Source:** Review.
 - **Category:** Security.
@@ -55,9 +58,11 @@
     in `@mokly/ui` accepts only a web address, and `ExternalLink` takes only
     its result. The Story rows of the viewer draw no Storybook row when the
     check fails.
-  - The section "The Story And Storybook Rows" of the links page states the
-    shell rule as an absolute `http:` or `https:` URL. It does not name the
-    host and the user info that `webAddress` also checks.
+  - Since #664, `e7631becf` of 2026-12-03, the section "The Story And
+    Storybook Rows" of the links page, at
+    `docs/protocol/mokly-storybook-links.md:118-119`, states the shell rule
+    as an absolute `http:` or `https:` URL with a host and without user info,
+    as `webAddress` checks.
   - The section "Catalogue Content" of `docs/protocol/mokly-upload-validation.md`
     makes a receiver apply the rules of the core readers, with no rule set
     of its own. So a reader rule reaches each receiver that runs the core
@@ -115,7 +120,7 @@
 - **Related:**
   - `plans/follow-ups/index-readers-accept-misplaced-story.md`: the same
     decode of `story`, and the same kind of decision, a new rejection in the
-    version 9 readers. Answer the two items together.
+    index readers. Answer the two items together.
   - `plans/follow-ups/receiver-read-model-validation.md`: work that this
     check needs to reach Mokly Cloud. Cloud runs no core reader yet, so C or
     D protects Cloud uploads only after that task.
@@ -128,8 +133,25 @@
   - [storybook-url-schema-host-rule.md](./storybook-url-schema-host-rule.md):
     not a repeat. That item covers the configured `storybook.url` in the shipped
     schema.
+  - [storybook-link-id-url-check.md](./storybook-link-id-url-check.md): a
+    weak link, the same file. Its option C changes
+    `crates/mokly-catalogue/src/storybook_links.rs`, whose `validate` D here
+    makes call the shared web-address check. Neither item waits for the other.
+  - [config-keys-hash-written-values.md](./config-keys-hash-written-values.md):
+    a weak link, the same file. Its **Location** names
+    `crates/mokly-catalogue/src/storybook_links.rs:26` and `:40`, and D here
+    changes `validate` in that file. Neither item waits for the other.
+  - [detail-contract-error-helper-copies.md](./detail-contract-error-helper-copies.md):
+    a weak link, the same file under its option B. That option replaces
+    `public_validation::invalid`, which the new check of D here would call.
+    Neither item waits for the other.
+  - [index-reject-lists-name-moved-fields.md](./index-reject-lists-name-moved-fields.md):
+    a weak link, the same code. Its option B rewrites the reads and the reject
+    lists of the component decoder, which reads `story` at
+    `crates/mokly-model/src/public_decode/records.rs:66`. D here checks
+    `story.url` in the same readers. The branch that lands second adapts.
+    Neither item waits for the other.
 - **Recommendation:** D. The readers then apply the rule of the build, so a
   receiver rejects an index that the build never writes. C best protects the
   codebase, because its type cannot hold another address.
-- **Action:** ask the user, because D adds a rejection to the version 9 index
-  readers, which needs the user's approval.
+- **Action:** decide after merge, because D adds a rejection to the index readers, a stricter validation that the always-on rules leave to the user.

@@ -21,7 +21,7 @@ function artifacts(input: Parameters<typeof publicationBody>[0] = {}) {
   return { body, plan: JSON.parse(read.stdout.toString()) };
 }
 
-test("the test publisher sends envelope v3, marker v3 and index v10", async () => {
+test("the test publisher sends envelope v3, marker v3 and index v11", async () => {
   const { readCatalogueIndex } = await viewer();
   const { plan } = artifacts({ branch: "topic" });
   assert.deepEqual(Object.keys(plan).sort(), [

@@ -1,6 +1,6 @@
 # Storybook Story Setup
 
-Status: The changes of a `beforeAll` hook that returns no cleanup, that throws after it made them, or whose cleanup throws partway stay in the renders of other folders of the same sidecar. The [setup failure process item](../../plans/follow-ups/storybook-setup-failure-process-replacement.md) decides how the sidecar drops them. The sidecar also composes the stories of a file for `describe` without the setup of its folder yet, so the saved props of a story can miss the changes of its setup, or hold the changes of another setup that the sidecar left active. The [setup before describe item](../../plans/follow-ups/storybook-setup-before-describe.md) decides when the setup runs.
+Status: The changes of a `beforeAll` hook that returns no cleanup, that throws after it made them, or whose cleanup throws partway stay in the renders of other folders of the same sidecar. The [setup failure process item](../../plans/follow-ups/storybook-setup-failure-process-replacement.md) decides how the sidecar drops them. The sidecar also composes the stories of a file for `describe` without the setup of its folder yet, so the saved props of a story can miss the changes of its setup, or hold the changes of another setup that the sidecar left active. The [setup before describe item](../../plans/follow-ups/storybook-setup-before-describe.md) decides when the setup runs. The `storybook-parameter-ignored` warning names a component entry with the `entry` subject, not the `component` subject that the warning record gives. The [warning subject item](../../plans/follow-ups/warning-subject-type-picked-by-hand.md) changes it.
 
 This page continues the [Storybook stories contract](./mokly-storybook.md). It
 defines how the sidecar sets up each story render, and the globals that each
@@ -125,10 +125,12 @@ A `mokly` parameter that is absent or `undefined` is not malformed. An ignored
 globals inside a mapped object. Each malformed value gives one
 `storybook-parameter-ignored` build warning on each story page whose composed
 parameters hold it, so a value in the preview gives a warning on each story
-page that does not override it. Its subject is the entry of that page: the
-parent path for the first included story, and the variant path for each other
-story. Its message is `parameter <JSON-quoted-path> is ignored: <reason>`,
-such as `parameter "mokly.viewports.tablet" is ignored: unknown viewport`.
+page that does not override it. Its subject is the entry of that page, with
+the kind that the [warning record](./mokly-build-warnings.md#record) gives its
+entry type. Its path is the parent path for the first included story, and the
+variant path for each other story. Its message is
+`parameter <JSON-quoted-path> is ignored: <reason>`, such as
+`parameter "mokly.viewports.tablet" is ignored: unknown viewport`.
 
 Decision: Mokly ignores a malformed value with a warning, because the views
 still render, and the parameter belongs to Mokly. A silent ignore was

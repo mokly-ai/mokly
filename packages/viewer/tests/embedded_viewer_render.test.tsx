@@ -10,7 +10,7 @@ import {
   detailPairs,
   rawDetailFixtures,
   rawIndexFixture,
-} from "./catalogue_v10_fixture.js";
+} from "./catalogue_reader_fixture.js";
 import {
   embeddedMarkup,
   heldEmbeddedMarkup,
@@ -209,29 +209,23 @@ test("distinct identifier prefixes keep roots apart; published props have no fie
   const index = rawIndexFixture();
   const details = rawDetailFixtures();
   const component = index.components[0]!;
-  if (component.variantOf !== undefined)
-    throw new Error("Missing component parent");
-  for (const entry of index.components.filter(
-    ({ path, variantOf }) =>
-      path === component.path || variantOf === component.path,
-  )) {
-    entry.controls = { ...entry.controls, "mb-main": entry.controls.label! };
-    entry.propSchema = {
-      ...entry.propSchema,
-      properties: {
-        ...entry.propSchema.properties,
-        "mb-main": entry.propSchema.properties!.label!,
-      },
-    };
-    entry.props = { ...entry.props, "mb-main": entry.props.label! };
-    // Its detail declares the added control too, so the shell holds it.
-    const detail = details.current[entry.path]!;
-    detail.controlOrder = [...detail.controlOrder!, "mb-main"];
-  }
+  if ("variantOf" in component) throw new Error("Missing component parent");
+  const parent = details.current[component.path]!;
+  parent.controls = { ...parent.controls, "mb-main": parent.controls!.label! };
+  parent.propSchema = {
+    ...parent.propSchema,
+    properties: {
+      ...parent.propSchema?.properties,
+      "mb-main": parent.propSchema!.properties!.label!,
+    },
+  };
+  parent.controlOrder = [...parent.controlOrder!, "mb-main"];
+  for (const detail of parent.entries)
+    detail.props = { ...detail.props, "mb-main": detail.props!.label! };
   // Props edit the variant of the selected frame, and a routed saved
   // variant's frame is selected from the first render.
   const variant = index.components.find(
-    ({ variantOf }) => variantOf === component.path,
+    (entry) => "variantOf" in entry && entry.variantOf === component.path,
   )!;
   const markup = (identifierPrefix: string) =>
     embeddedMarkup({
@@ -273,7 +267,7 @@ test("distinct identifier prefixes keep roots apart; published props have no fie
 });
 
 test("an index of another version shows the version headline without an action", () => {
-  const index = { ...fixture, schemaVersion: 11 } as unknown as typeof fixture;
+  const index = { ...fixture, schemaVersion: 12 } as unknown as typeof fixture;
   const html = embeddedMarkup({ index });
   assert.match(
     html,

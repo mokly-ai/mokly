@@ -68,6 +68,7 @@ fn captured_workspace_inputs_keep_literal_changes_and_order_without_restoring_do
         instance_key: "a-second".into(),
     };
     current.get_mut("home/empty").unwrap().views = vec![DetailView {
+        document_key: "d".repeat(64),
         viewport: Viewport::Desktop,
         color_scheme: ColorScheme::Light,
         usage: usage(vec![

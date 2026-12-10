@@ -27,6 +27,7 @@ import type {
   EvidenceViewport,
 } from "./evidence_harness.js";
 import { RegistryHarnessFrame } from "./frame_registry_harness.js";
+import { heldDocumentKey } from "./held_document_key.js";
 
 export function EvidenceRuntime({
   home,
@@ -93,7 +94,7 @@ export function EvidenceRuntime({
       new Map(
         selected.map((view) => [
           view.viewport,
-          { kind: "document", documentKey: view.documentKey } as const,
+          { kind: "document", documentKey: heldDocumentKey(view) } as const,
         ]),
       ),
   );

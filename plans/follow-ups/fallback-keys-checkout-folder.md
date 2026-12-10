@@ -5,14 +5,16 @@
 - **Added:** 2026-11-01, from review round 1, finding 1, of the branch
   `conductor/rust-rebuild-133-folder-keys`. The final call split the
   finding: that branch applied option D, and this item holds option A.
-- **Location:** The line numbers are those of the working tree of the
-  branch `calummoore/mokly-config-parts-jx9q` on 2026-12-08.
-  `crates/mokly-graph/src/render_preparation.rs:149-162`,
-  `crates/mokly-render/src/graph.rs:190-206`,
-  `packages/mokly/src/sidecar/bundle-recipe.ts:187-203`,
-  `crates/mokly-graph/src/graph.rs:268-270`,
-  `crates/mokly-render/src/side.rs:124-136`, `docs/protocol/mokly-sidecar.md:100`,
-  and `docs/protocol/mokly-shell-delivery.md:3` and `:70-72`.
+- **Location:** `crates/mokly-graph/src/render_inputs.rs`,
+  `crates/mokly-graph/src/render_preparation.rs` (`exporters`),
+  `crates/mokly-render/src/graph.rs`,
+  `packages/mokly/src/sidecar/bundle-recipe.ts`,
+  `crates/mokly-graph/src/graph.rs`, `crates/mokly-render/src/side.rs`,
+  `docs/protocol/mokly-sidecar.md`, the status line of
+  `docs/protocol/mokly-shell-delivery.md`, and
+  [Document keys](../../docs/protocol/mokly-shell-delivery.md#document-keys).
+  Most line numbers below are those of the working tree of the branch
+  `calummoore/mokly-config-parts-jx9q` on 2026-12-08.
 - **Reason:** A linked preview is a rare setup, and option A changes graph
   identity code outside the diff of the branch that found it.
 
@@ -43,9 +45,10 @@
     directory chains of its closure modules.
   - Commit `3378cb3ba` applied that choice in
     `crates/mokly-render/src/render_environment.rs`. It changed only the
-    bundle environment, at `render_environment.rs:146-151`. The fallback key
-    still uses physical paths.
-  - `docs/protocol/mokly-shell-delivery.md:70-72` states the requirement. The
+    bundle environment in `render_environment.rs`, at lines 144-150 of
+    `derive`. The fallback key still uses physical paths.
+  - [Document keys](../../docs/protocol/mokly-shell-delivery.md#document-keys)
+    states the requirement. The
     folder of the checkout is not an input of `documentKey`. Two checkouts
     of one commit with equal installed dependencies give equal document
     keys, and their builds give the same `deploymentId`. The status line of
@@ -138,14 +141,17 @@
     generation ids for worker isolation. Extend the checkout-equality test
     with the linked-preview setup of `key_fallback_tests.rs:58`. Align the
     fallback sentence of `crates/mokly-render/README.md:99-101`.
-    Narrow the status line of `docs/protocol/mokly-shell-delivery.md:3`.
-    Remove its link to this item, and keep its clause about
-    `plans/follow-ups/receiver-read-model-validation.md`.
+    Remove the status line of `docs/protocol/mokly-shell-delivery.md:3`,
+    whose only link names this item. The clause about
+    `plans/follow-ups/receiver-read-model-validation.md` stands in the
+    status line of `docs/protocol/mokly-entry-details.md` since
+    2026-12-01, when the smaller catalogue JSON branch stated index 10 and
+    entry detail 5 in the protocol docs, and it stays there.
     Effort: Medium. Keep the link-only read rule and the three conditions
     from the finding check:
     - Leave out the loaded `stories` entries of a link-only read of
       `main.*`, so that adding `url` to a part moves no key. Since
-      2026-11-30 those entries travel with `describe` and stay out of
+      #664, `e7631becf` of 2026-12-03, those entries travel with `describe` and stay out of
       the bundle request.
       - `main.*` is the main configuration file of a Storybook folder.
       - `url` is the setting of a part's `storybook` object that gives the
@@ -223,6 +229,10 @@
     the PostCSS module, one resolved form. That fix removed the renderer
     trigger of this fallback. It covers neither the linked preview nor the
     folder in the fallback key, so this item stays open.
+  - [serve-edit-salted-identities.md](./serve-edit-salted-identities.md): the
+    same code, the bundle identity of the sidecar. That item covers the random
+    runtime key that a Serve edit compile adds to the generation id. This item
+    removes the checkout folder from document keys. Each item can merge alone.
   - `plans/follow-ups/vite-output-two-checkouts.md`: the same class. Its
     option D builds one Vite Storybook fixture in two folders and compares
     every generated file. It catches the case of this item only when that
@@ -231,10 +241,6 @@
     an identity that holds physical paths, in the same compilation identity
     code of `packages/mokly/src/sidecar/bundle-recipe.ts`. Neither item waits
     for the other.
-  - `plans/follow-ups/serve-edit-salted-identities.md`: the same code, the
-    bundle identity of the sidecar. That item covers the runtime key of a
-    Serve edit compile, and this item removes the checkout folder from
-    document keys. Each item can merge alone.
   - `plans/follow-ups/mockup-determinism-rebuilds-in-same-checkout.md`: work
     that depends on this item. Its option D needs document keys that do not
     depend on the checkout folder. The fallback key of this item is the case
@@ -250,6 +256,14 @@
     head read never takes a base render under an equal key. Option A here
     keeps a side identity in the new fallback key. Neither item waits for
     the other.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md):
+    a former shared status line. Until 2026-12-01, when the smaller
+    catalogue JSON branch stated index 10 and entry detail 5 in the protocol
+    docs, the status line of `docs/protocol/mokly-shell-delivery.md` named both items.
+    Now that line links only this item, and the status line of
+    `docs/protocol/mokly-entry-details.md` links only that item. So option A
+    here and step 9 there edit different lines. Neither item waits for the
+    other.
   - [base-folder-outside-repository.md](./base-folder-outside-repository.md):
     a weak link, the same class. A base folder outside `repoRoot` gives
     absolute folder strings, so render keys of that setup depend on the
@@ -261,7 +275,7 @@
   and A changes graph identity code outside the diff of item 133.
 - **Done when:** Two checkouts of one commit with a linked Storybook preview
   give equal document keys and an equal `deploymentId`. The branch that fixes
-  this item also narrows the status line of
-  `docs/protocol/mokly-shell-delivery.md`. It removes the link to this item
-  and keeps the clause about
-  `plans/follow-ups/receiver-read-model-validation.md`.
+  this item also removes the status line of
+  `docs/protocol/mokly-shell-delivery.md`, whose only link names this item.
+  The status line of `docs/protocol/mokly-entry-details.md` keeps its clause
+  about `plans/follow-ups/receiver-read-model-validation.md`.

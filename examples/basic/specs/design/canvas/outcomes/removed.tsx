@@ -14,6 +14,7 @@ import { PendingArtboard, PreviousArtboard } from "./parts/removed_artboard.js";
 import { CANONICAL_STEPS, canonicalRemoved } from "./parts/removed_branches.js";
 import { REMOVED_SCREEN_RECORDS as R } from "./parts/removed_entries.js";
 import { RemovedChanges, RemovedScreenBrowse } from "./parts/removed_panel.js";
+import { pendingInspectStates } from "./parts/removed_pending.js";
 import {
   MissingView,
   farewellFrames,
@@ -86,8 +87,8 @@ function Survey({ viewport }: { viewport: ArtboardViewport }) {
 
 /**
  * Invite while its previous version loads, and Archive after its request
- * failed. No artboard shows Archive loading again, so its Retry is a
- * picture. The compact frame picker lists the views that the catalogue
+ * failed. No artboard shows Archive loading again, so its Try again is
+ * a picture. The compact frame picker lists the views that the catalogue
  * index names.
  */
 function Pending({
@@ -174,7 +175,7 @@ export const canvasRemovedScreen = defineScreen({
       removedState(
         "unavailable",
         "Unavailable",
-        "Archive after its previous version could not be loaded: the canvas says so, and Retry repeats the request. Current output never stands in for the missing history.",
+        "Archive after its previous version could not be loaded: the canvas says so, and Try again repeats the request. Current output never stands in for the missing history.",
         (viewport) => <Pending failed viewport={viewport} />,
       ),
       removedState(
@@ -182,6 +183,30 @@ export const canvasRemovedScreen = defineScreen({
         "No mobile view",
         "Timeline was only ever drawn at desktop width, so the place of its mobile frame holds the note. Its second sentence shows only while no Desktop frame shows, as on a phone or with Desktop hidden.",
         (viewport) => <NoView viewport={viewport} />,
+      ),
+      ...pendingInspectStates(
+        {
+          record: R.farewell,
+          catalogue: canonicalRemoved(R.farewell, "browse"),
+          frames: () => screenFrames(() => null, ["light"]),
+          pages: {
+            loading: O.removedInspectLoading,
+            unavailable: O.removedInspectUnavailable,
+          },
+          inspect: (details) => (
+            <RemovedScreenBrowse
+              details={details}
+              frames={LIGHT_ROW}
+              record={R.farewell}
+            />
+          ),
+        },
+        {
+          loading:
+            "Farewell on Browse while its previous version loads: the canvas holds the status line in place of the section. Browse shows the record of the branch point that the catalogue index gives at once, its title, status, path, source, schemes and folders, and Loading description… where the description stands. The rationale waits too. On a phone, the panel sheet is open.",
+          unavailable:
+            "Farewell on Browse after its previous version could not be loaded: the canvas says so, and the head reads Description couldn’t be loaded. Each Try again loads the previous version again, which shows it loading.",
+        },
       ),
     ],
   ),

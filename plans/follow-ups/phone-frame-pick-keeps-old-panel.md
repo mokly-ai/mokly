@@ -98,7 +98,7 @@
     The picker's own rule shows the picked label through the class
     `.cv-layers-pick` (`design-canvas-compact.css:123-139`). The picker's
     glyph follows the pick in the same way
-    (`examples/basic/design-canvas-inspect.css:239-242`).
+    (`examples/basic/design-canvas-inspect.css:252-255`).
   - The second review found the same problem on a screen with a selection. On
     the phone's `design/canvas/layers/sheet`, a pick of `Desktop · Light` hid
     `Mobile · Light`, but Layers still named Mobile and marked its secondary

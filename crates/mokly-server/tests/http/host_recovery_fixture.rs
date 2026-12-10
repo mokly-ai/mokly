@@ -1,5 +1,6 @@
 //! The accepted comparison has a changed home view and affected Button usage.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use mokly_compare::comparison_types::{DocumentComparison, EntryClassification, ViewKey};
@@ -16,7 +17,9 @@ use mokly_model::review_affected::{
 };
 use mokly_model::usage::CatalogueUsage;
 use mokly_model::wire_props::{ComponentWireValue, StringTag};
-use mokly_server::changes::ChangeSource;
+use mokly_server::changes::{Accepted, ChangeSource};
+use mokly_server::changes_install::ChangeInstallation;
+use mokly_server::error::Result;
 use mokly_server::publication::Publications;
 use mokly_server::snapshot::Snapshot;
 use unimock::{MockFn, Unimock, matching};
@@ -138,9 +141,11 @@ pub(super) fn ready_changes(
             .changes(
                 refused,
                 ChangesStatus::Ready,
-                Some(accepted),
+                Some(&Installed {
+                    accepted,
+                    detail_ids: BTreeMap::new(),
+                }),
                 cancel.as_ref(),
-                None
             )
             .unwrap()
     );
@@ -163,5 +168,25 @@ fn classified(
         included: true,
         reasons: vec![reason],
         documents,
+    }
+}
+
+/// A ready classification whose metadata the fixture does not install.
+struct Installed {
+    accepted: Arc<Accepted>,
+    detail_ids: BTreeMap<String, String>,
+}
+
+impl ChangeInstallation for Installed {
+    fn accepted(&self) -> &Arc<Accepted> {
+        &self.accepted
+    }
+
+    fn detail_ids(&self) -> &BTreeMap<String, String> {
+        &self.detail_ids
+    }
+
+    fn install(&self) -> Result<()> {
+        Ok(())
     }
 }

@@ -81,6 +81,7 @@ pub(crate) async fn render(app: &Application, request: Request) -> Response {
     let validated = match render_request::validate_prepared(
         &request,
         &snapshot.index,
+        &snapshot.details,
         &snapshot.prop_validators,
     ) {
         Ok(validated) => validated,

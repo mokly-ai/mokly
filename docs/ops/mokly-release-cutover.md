@@ -3,9 +3,46 @@
 This runbook covers a Mokly change that changes a format that the receiver or
 the viewer reads. The cloud uses the workspace Mokly packages, so the Deploy
 run of the merge commit deploys such a change; no package release or pin bump
-is involved. The runbook holds the frame upgrade and the earlier 0.18 format
-cutover from 0.14.
+is involved. The runbook holds the cutover to catalogue index 11 and entry
+detail 5, the frame upgrade, and the earlier 0.18 format cutover from 0.14.
 [Deployment](./deploy.md) holds the publish proof commands.
+
+## Index 11 Cutover
+
+This cutover keeps every account, project and publication. It needs no
+database reset, and the cloud converts no stored publication.
+
+1. Let the Deploy run of the merge commit deploy the API, the catalogue
+   server and the app. From then on the receiver accepts only catalogue index
+   11, and the app's viewer reads only entry detail 5.
+2. Merge the
+   [desktop release pull request](../protocol/cloud/desktop-distribution.md#release-pull-requests)
+   that holds the merge commit. The shell ships the app's export inside its
+   package, so an installed shell reads catalogue index 11 and entry detail 5
+   only after it updates to this release. Until then, it opens the viewer's
+   version error for each new publication.
+3. Until the first release that writes index 11 ships, expect every upload
+   from a released CLI to fail with HTTP 426 `upload-unsupported-version`.
+   An upload whose plan the old receiver accepted gets the same 426 at
+   completion, and its attempt closes with `unsupported-version`. A cloud
+   build with such a CLI settles as rejected. The required publish smoke
+   chooses its CLI as
+   [Live smoke](../protocol/cloud/mokly-fixture-regeneration.md#live-smoke) says.
+4. Keep the ready publications from before the deploy as history. Their links
+   open the viewer's version error. Their `listScreens` answers 503
+   `operation-unavailable`, so the Share panel hides its Screen group. A
+   rerequest of their GitHub check gives the neutral result. A new upload of
+   the same commit returns the old publication, so a branch gets a readable
+   catalogue only from a new commit.
+5. After the first release that writes index 11 ships, raise the build
+   runner's `MIN_MOKLY_VERSION` to that release, with its recovery texts, in a
+   change of its own.
+6. Publish a new commit of each active branch, the dogfood catalogue
+   included, with that release.
+7. Record the preview capture again with
+   `infra/scripts/record-catalogue-capture.py` against that release.
+8. Run the [publish proof](./deploy.md#publish-proof) with that release, and
+   record it.
 
 ## Frame Upgrade
 
@@ -17,11 +54,12 @@ cutover from 0.14.
 
 A frame upgrade leaves the upload envelope, index and entry detail formats
 intact. It needs no database reset or republication. If the deploy also
-changes the index or entry detail format, follow the reset in
-[Deployment](./deploy.md#mokly-release-cutover).
-That reset replaces the recovery steps below. Under the
+changes the index or entry detail format, also follow the cutover of that
+format, such as the [index 11 cutover](#index-11-cutover). Under the
 [Mokly Changes](../protocol/cloud/mokly-artifact-compatibility.md#mokly-changes)
-decision, stored publications keep their original format.
+decision, stored publications keep their original format. An installed desktop
+shell with an older adapter needs a release that speaks the served probe's wire
+version.
 
 After the deploy, the app opens a stored publication only when it reads the
 index version and the entry detail version of that publication. The

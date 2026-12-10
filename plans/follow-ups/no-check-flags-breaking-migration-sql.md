@@ -27,7 +27,9 @@
 - **Left out:** Change the merged `202610081500_screen_paths`. The review focus of `AGENTS.md` and the append-only migration lock freeze merged migrations, and production has run it since the closed PR #39 proposed a rollout rule for it.
 - **Wider fix:** B. The check catches the class in every new migration. C is the same check with a real parser.
 - **Previous examples:** `202610081500_screen_paths` renames a column, and `202609281203_billing_commands` drops columns. Before PR #77, a read-only port of the scanner flagged only these two of the 17 merged migrations of that time. PR #77 then added `202610291200_workspace_installations`, which drops a constraint, a class outside the approved rule.
-- **Related:** `plans/follow-ups/integration-tests-need-gnu-timeout.md`, same code. The closed branch is stacked on that work, so it lands after it or with it.
+- **Related:**
+  - `plans/follow-ups/integration-tests-need-gnu-timeout.md`, same code. The closed branch is stacked on that work, so it lands after it or with it.
+  - `plans/follow-ups/doc-splits-have-no-removal-audit.md`: a weak link, the same section. Its option B adds a rule to the review focus of `AGENTS.md`, where A here adds one too. Neither item waits for the other.
 - **Recommendation:** B. The user approved this check on 2026-10-12, and the closed branch passed the gate on 2026-10-27. That gate result is history. The approval does not cover constraints, indexes or `DO` bodies.
 - **Action:** fix after merge, apply B, because the user approved the lint on 2026-10-12 and closed its pull request on 2026-10-30.
 

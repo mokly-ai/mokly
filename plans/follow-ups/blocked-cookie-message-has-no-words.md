@@ -29,6 +29,7 @@
 - **Related:**
   - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, same card: the words chosen here show on the `AccessBlocked` card while that item stays open.
   - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same lines: it lists the stale facts of this item that a later branch updates.
+  - The deleted item `private-comparison-after-read-unchecked.md` named a browser step that found the title of that card. The element inspection change, #808, closed it. The step "a browser that keeps the cookie out offers the catalogue its own tab" at `packages/app/src/_tests_/viewer/access-refusals.spec.ts:31-44` now finds the title "Open the catalogue in its own tab", which each option here rewords.
 - **Recommendation:** C. It keeps the card's title form, and it gives one recovery that works on every platform.
-- **Action:** ask the user, because this is new user-facing text that no requirement states.
+- **Action:** decide after merge, because the message is new user-facing text that no requirement states, and the user deferred the choice on 2026-11-02.
 - **Done when:** The app card and the mockup of the blocked cookie show the chosen words with no new-tab action, and the status lines of `docs/protocol/cloud/viewer.md` and `docs/protocol/cloud/product-mockups-viewer.md` are gone.

@@ -12,6 +12,7 @@ import {
 import { readCatalogueIndex } from "../../packages/viewer/src/catalogue/index_reader.js";
 import { snapshotSidePath } from "../../packages/viewer/src/navigation/routes.js";
 
+import { currentDetail } from "./detail_files.js";
 import { command, publicationFixture } from "./static_publication.js";
 
 const exec = promisify(execFile);
@@ -104,4 +105,8 @@ export async function build(
 }
 export async function json<T>(root: string, file: string) {
   return JSON.parse(await fs.readFile(path.join(root, file), "utf8")) as T;
+}
+
+export function builtDetail(root: string, entry: string, familyPath = entry) {
+  return currentDetail(path.join(root, "mokly-static"), entry, familyPath);
 }

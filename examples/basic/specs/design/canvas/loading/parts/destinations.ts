@@ -9,6 +9,8 @@ export const LOADING_PAGES = {
   loadingCatalogueVersion: "design/canvas/loading/catalogue/version",
   loadingEntry: "design/canvas/loading/entry",
   loadingEntryFailed: "design/canvas/loading/entry/failed",
+  loadingEntryComponent: "design/canvas/loading/entry/component",
+  loadingEntryComponentFailed: "design/canvas/loading/entry/component-failed",
   loadingChanges: "design/canvas/loading/changes",
   loadingChangesPreparing: "design/canvas/loading/changes/preparing",
   loadingChangesUnavailable: "design/canvas/loading/changes/unavailable",

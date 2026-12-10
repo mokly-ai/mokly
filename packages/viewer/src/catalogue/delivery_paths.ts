@@ -28,9 +28,9 @@ export const LIVE_PATH = `${VIEWER_DIRECTORY}/live.json` as const;
 /** The event stream route that only Serve answers. */
 export const EVENTS_PATH = `${VIEWER_DIRECTORY}/events` as const;
 
-/** A current entry's detail, relative to the artifact origin root. */
-export function entryDetailPath(path: string): string {
-  return `${VIEWER_DIRECTORY}/entries/${encodeUrlPath(path)}.json`;
+/** A current family's file, relative to the artifact origin root. */
+export function familyDetailPath(parentPath: string): string {
+  return `${VIEWER_DIRECTORY}/entries/${encodeUrlPath(parentPath)}.json`;
 }
 
 /**
