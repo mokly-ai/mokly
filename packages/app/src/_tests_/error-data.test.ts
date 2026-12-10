@@ -61,6 +61,8 @@ const carried: ApiErrorData = {
   },
   "agent-sandbox-limit": {
     branches: [
+      { branch: running, session: turn },
+      starting,
       {
         branch: {
           ...running,
@@ -71,7 +73,6 @@ const carried: ApiErrorData = {
         },
         session: turn,
       },
-      starting,
       {
         branch: {
           ...running,
