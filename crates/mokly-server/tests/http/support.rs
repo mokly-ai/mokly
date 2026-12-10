@@ -25,10 +25,9 @@ use mokly_graph::workers::ThreadWorkers;
 use mokly_html::composition::HtmlComposer;
 use mokly_html::fragment::DeferredFragments;
 use mokly_server::application::Application;
-use mokly_server::asset_streams::TemporaryAssets;
 use mokly_server::assets::File;
-use mokly_server::backend::GraphDocuments;
 use mokly_server::clock::MonotonicClock;
+use mokly_server::diagnostics::{Diagnostics, TracingDiagnostics};
 use mokly_server::host_origin::HostHeaders;
 use mokly_server::preview::MemoryPreviews;
 use mokly_server::public_read::ConfinedReader;
@@ -36,7 +35,6 @@ use mokly_server::publication::{Publications, SharedPublication};
 use mokly_server::runtime::{ServerRuntime, TokioServer};
 use mokly_server::shutdown::FixedLifecycle;
 use mokly_server::snapshot::{Projector, Snapshot, SnapshotFactory, SnapshotInput};
-use mokly_server::warnings::TracingWarnings;
 use mokly_server::work::Workers;
 use mokly_source_interface::tree::SourceTree;
 use tempfile::TempDir;
@@ -44,8 +42,11 @@ use tokio::sync::watch;
 
 #[path = "host_fixture.rs"]
 pub(super) mod host_fixture;
+#[path = "host_output.rs"]
+pub(super) mod host_output;
 
 use self::host_fixture::{copy, install_comparison};
+use self::host_output::{HostOutput, documents};
 
 pub struct Harness {
     pub root: TempDir,
@@ -58,6 +59,8 @@ pub struct Harness {
     pub public: Arc<ConfinedReader>,
     pub url: String,
     pub client: reqwest::Client,
+    pub(super) app: Arc<Application>,
+    pub(super) host_output: Arc<HostOutput>,
     host_origin: Option<HostHeaders>,
     stop: watch::Sender<bool>,
     handle: tokio::task::JoinHandle<mokly_server::error::Result<()>>,
@@ -149,14 +152,12 @@ impl Harness {
             repo_root: config.repo_root.clone(),
             policy: Arc::new(policy),
         });
-        let docs = Arc::new(
-            GraphDocuments::new(
-                generation.clone(),
-                public.clone(),
-                Arc::new(TracingWarnings),
-                Arc::new(TemporaryAssets),
-            )
-            .with_host_origin(host_origin.clone()),
+        let host_output = Arc::new(HostOutput::default());
+        let docs = documents(
+            generation.clone(),
+            public.clone(),
+            host_origin.clone(),
+            &host_output,
         );
         let projector: &dyn SnapshotFactory = &Projector {
             deployment_id: "a".repeat(64),
@@ -175,17 +176,19 @@ impl Harness {
             )
             .unwrap();
         let publications = Arc::new(SharedPublication::new(snapshot.clone()));
+        let diagnostics: Arc<dyn Diagnostics> = if host_origin.is_some() {
+            host_output.clone()
+        } else {
+            Arc::new(TracingDiagnostics)
+        };
         let mut app = Application::new(
             publications.clone(),
             Arc::new(MemoryPreviews::new(
                 Arc::new(MonotonicClock::default()),
                 "test-secret".into(),
             )),
-            Arc::new(Workers::new(
-                2,
-                Arc::new(mokly_server::diagnostics::TracingDiagnostics),
-            )),
-            Arc::new(mokly_server::diagnostics::TracingDiagnostics),
+            Arc::new(Workers::new(2, diagnostics.clone())),
+            diagnostics,
         );
         if host_origin.is_some() {
             app.comparisons = Some(install_comparison(&publications, &generation));
@@ -195,7 +198,8 @@ impl Harness {
         let server = runtime.bind(0).await.unwrap();
         let url = format!("http://{}", server.address());
         let (stop, receiver) = watch::channel(false);
-        let handle = tokio::spawn(server.run(Arc::new(app), receiver, lifecycle));
+        let app = Arc::new(app);
+        let handle = tokio::spawn(server.run(app.clone(), receiver, lifecycle));
         Self {
             root,
             generation,
@@ -207,6 +211,8 @@ impl Harness {
             public,
             url,
             client: reqwest::Client::new(),
+            app,
+            host_output,
             host_origin,
             stop,
             handle,
@@ -225,14 +231,11 @@ impl Harness {
         replacement_generation: Arc<dyn RenderGeneration>,
     ) -> Arc<Snapshot> {
         let previous = self.publications.current();
-        let documents = Arc::new(
-            GraphDocuments::new(
-                replacement_generation.clone(),
-                self.public.clone(),
-                Arc::new(TracingWarnings),
-                Arc::new(TemporaryAssets),
-            )
-            .with_host_origin(self.host_origin.clone()),
+        let documents = documents(
+            replacement_generation.clone(),
+            self.public.clone(),
+            self.host_origin.clone(),
+            &self.host_output,
         );
         let projector = Projector {
             deployment_id: "a".repeat(64),

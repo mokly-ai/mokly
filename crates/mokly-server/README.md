@@ -13,6 +13,8 @@ origin.
 - Bind IPv4 loopback and select one stable port.
 - Serve one data-free stub on each declared shell route.
 - Deliver an atomic index, current entry details, and live descriptor.
+- Report the newest rebuild and the render results of the current catalogue
+  at the build state route.
 - Compress JSON for clients that accept gzip.
 - Revalidate stylesheets and assets with strong `ETag` values.
 - Deliver generated documents and element maps through the on-demand graph adapter.
@@ -49,11 +51,12 @@ publications.
 
 Evidence revisions share the generation's assets, routes, backend, and shell.
 Unchanged detail payloads and index bytes also stay shared. Source
-replacements retain ready usage when its document key is equal. Public
-membership reads that document's shared closure records with the
-replacement's own policy. This includes a render that completes after the
-replacement is prepared. `Snapshot::detail` supplies the matching revision to
-typed consumers.
+replacements retain published ready usage when its document key is equal and
+the replaced generation records no probe refusal for its route. Public
+membership reads that document's shared closure records with the replacement's
+own policy. This includes a render that completes after the replacement is
+prepared. `Snapshot::detail` supplies the matching revision to typed
+consumers.
 
 Rebuild, usage completion, and Changes publish details through one reuse rule.
 Each snapshot keeps at most four recent records for each current path, one for
@@ -134,8 +137,26 @@ adds the `frame-ancestors` policy to every HTML response. The render route
 answers the preflight of the host origin. It accepts a render call from that
 origin when the call has the render token. `GraphDocuments` adds the frame
 probe of `mokly-static` to each current document and to the HTML document of
-each temporary preview. Without a host origin, Serve adds none of these
-headers and no probe.
+each temporary preview. A current document that cannot take the probe is a
+failed render of its view, under the
+[frame probe rules](../../docs/protocol/mokly-serve-host.md#frame-probe), as
+the build state paragraph below says. Without a host origin, Serve adds none
+of these headers, checks no document for the probe, and adds no probe.
+
+The build state route answers the
+[build state](../../docs/protocol/mokly-serve-build-state.md) of Serve. It
+reads one consistent pair of the rebuild record and the publication, as
+[Serve modules](./code.md) says. `Documents::render_state` gives the newest
+render result of a route. A failure keeps the plain errors that the injected
+`dyn FailureText` gives for it. `NoFailureText` keeps none, for library
+consumers without a reporter. With a host origin, a probe refusal is a failed
+render, under the
+[on-demand usage rules](../../docs/protocol/mokly-on-demand.md#startup-and-completeness).
+A probe verdict that changes the usage of a route queues that route for
+publication without the request, so a client that disconnects cannot lose it.
+The doc comments of [`src/backend_render.rs`](./src/backend_render.rs) hold
+the settlement rules. `build_state::project` lists a route as pending while no
+render of it has ended, unless the publication reused its ready usage.
 
 Each `GraphDocuments` captures a `dyn RenderWarnings` hook from its owning
 Serve attempt. Saved and temporary renders deliver private composition
@@ -175,6 +196,9 @@ collection, and recovery of selected screen and component comparisons with
 both sides' original documents and resources. Integration tests use a real
 HTML graph and loopback sockets. They cover route bytes, headers, fences,
 public-file replacement, encoded attacks, previews, and event-stream shutdown.
+[Build state tests](./tests/http/build_state_tests.rs) read the build state
+route before and after a document renders or fails, and check its headers,
+gzip, HEAD, and refused methods.
 [Host access tests](./tests/http/host_access_tests.rs),
 [host render tests](./tests/http/host_render_tests.rs), and
 [host document tests](./tests/http/host_documents_tests.rs) serve with a host
@@ -221,12 +245,21 @@ immutable generation files and the `no-store` root and selection.
   current snapshot and its gzip cache.
 - [`src/snapshot.rs`](./src/snapshot.rs) defines `Snapshot`,
   `SnapshotFactory`, and `Projector`, the canonical bytes of one revision.
+  `Snapshot::install_rebuild` checks the reused routes for a probe refusal
+  again before it installs a rebuilt snapshot.
 - [`src/replacement.rs`](./src/replacement.rs) provides `reuse_usage` and
-  `encode_details`, which retain ready usage and reuse equal details when a
-  rebuild projects a new snapshot.
-- [`src/evidence.rs`](./src/evidence.rs) and
-  [`src/changes.rs`](./src/changes.rs) provide `complete` and `project`, which
-  publish usage completion and Changes from the current snapshot.
+  `encode_details`, which retain published ready usage and reuse equal
+  details when a rebuild projects a new snapshot.
+- [`src/evidence.rs`](./src/evidence.rs) provides `project`, which publishes
+  usage completion from the current snapshot.
+  [`src/changes.rs`](./src/changes.rs) provides `project`, which publishes
+  Changes from the current snapshot.
+  [`src/evidence/workspace.rs`](./src/evidence/workspace.rs) withdraws every
+  consumer list when a probe verdict makes a view leave `ready`. When every
+  view is `ready` again, it projects the lists again while Changes is not
+  ready. [`src/evidence/recovery.rs`](./src/evidence/recovery.rs) restores
+  them through the Changes projection while Changes is ready, and publishes
+  Changes `unavailable` when that projection fails.
   [`src/changes_detail.rs`](./src/changes_detail.rs) projects and publishes
   the entry details of one Changes publication.
 - [`src/detail_encoding.rs`](./src/detail_encoding.rs) defines
@@ -237,12 +270,20 @@ immutable generation files and the `no-store` root and selection.
 - [`src/revision_file.rs`](./src/revision_file.rs) defines `RevisionFile`, the
   shared payload that each response completes with the current revision.
   `RevisionFile::body` gives the payload and the revision as a `JsonBody`.
+- [`src/build_state.rs`](./src/build_state.rs) answers the build state route,
+  and `project` builds the `BuildStateV1` of `mokly-model` from the rebuild
+  record and one snapshot. [`src/rebuilds.rs`](./src/rebuilds.rs) defines
+  `Rebuilds`, `MemoryRebuilds`, and `RebuildRecord`.
+  [`src/backend_render.rs`](./src/backend_render.rs) defines `RenderState`,
+  `RenderSlot`, and `Renders::settle`, the only writer of the usage and the
+  render result of a route.
 
 See [Serve modules](./code.md) for more entry points.
 
 ### Related Docs
 
 - [Shell delivery](../../docs/protocol/mokly-shell-delivery.md).
+- [Serve build state](../../docs/protocol/mokly-serve-build-state.md).
 - [Element maps](../../docs/protocol/mokly-element-map.md).
 - [On-demand Serve](../../docs/protocol/mokly-on-demand.md), its
   [background pass](../../docs/protocol/mokly-on-demand-background.md), and

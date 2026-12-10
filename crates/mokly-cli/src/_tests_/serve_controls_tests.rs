@@ -8,10 +8,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Redactor, SafeText};
-use tokio::sync::{mpsc, watch};
+use tokio::sync::watch;
 use unimock::{MockFn, Unimock, matching};
 
 use super::{Controls, Input, KeyboardInputMock, Shortcut, browser_warning, shortcut};
+use crate::serve_rebuild;
 
 fn reader_stops_without_stopping_serve(closed: bool) {
     let reads = Arc::new(AtomicUsize::new(0));
@@ -34,7 +35,7 @@ fn reader_stops_without_stopping_serve(closed: bool) {
             })),
     );
     let (stop, stopped) = watch::channel(false);
-    let (rebuild, _requests) = mpsc::channel(1);
+    let (rebuild, _requests, _rebuilds) = serve_rebuild::queue();
     let controls = Controls {
         stop,
         rebuild,

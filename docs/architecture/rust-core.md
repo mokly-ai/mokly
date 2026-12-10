@@ -208,14 +208,14 @@ processes while Serve is idle. `build` and `publish` render without the store.
 The Browse shell is a browser application. Serve and `build` deliver one
 identical stub page per shell route, the catalogue index, one entry detail
 per entry, and element maps for screen and component views. Serve adds the
-live descriptor and the update event stream. The shell renders itself from the
-index and the route's details. A current component variant also reads its
-parent's detail. The shell fetches those details on navigation and reloads
-only the frames whose document key changed. It reads the element map of a
-frame at the moments of the
-[map rules](../protocol/mokly-viewer-element-selection.md#maps). No process
-renders shell HTML, so a catalogue that needs no JavaScript starts no
-sidecar. The
+live descriptor, the update event stream, and its build state, which reports
+its rebuilds and failed renders. The shell renders itself from the index and
+the route's details. A current component variant also reads its parent's
+detail. The shell fetches those details on navigation and reloads only the
+frames whose document key changed. It reads the element map of a frame at the
+moments of the [map rules](../protocol/mokly-viewer-element-selection.md#maps).
+No process renders shell HTML, so a catalogue that needs no JavaScript starts
+no sidecar. The
 [shell delivery contract](../protocol/mokly-shell-delivery.md) owns the
 routes, the shapes, and the fences.
 

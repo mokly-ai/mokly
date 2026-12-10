@@ -15,19 +15,20 @@ Serve answers these routes over HTTP. `build` writes them as files under the
 output directory with the same relative paths, so a static host needs no
 rewrite rules.
 
-| Route                                                                                        | Serve     | `build`                                 | Content                                                    |
-| -------------------------------------------------------------------------------------------- | --------- | --------------------------------------- | ---------------------------------------------------------- |
-| `/`, `/index.html`, `/view/<route>`                                                          | 200       | `index.html`, `view/<route>/index.html` | the shell stub, identical for every route                  |
-| `/404.html`, `/view/`                                                                        | 200 / 404 | `404.html`                              | the same stub; `/view/` has no entry and returns 404       |
-| `/mokly-viewer/index.json`                                                                   | live      | file                                    | the catalogue index v10                                    |
-| `/mokly-viewer/deployment.json`                                                              | absent    | file                                    | the deployment file v1                                     |
-| `/mokly-viewer/entries/<entry path>.json`                                                    | live      | one file per current entry              | the entry detail v4                                        |
-| `/mokly-viewer/elements/<document key>.json`                                                 | live      | one file per screen and component view  | the element map v1 of the view                             |
-| `/mokly-viewer/diffs/generations/<generation>/`                                              | live      | absent                                  | the generation root: 204 while Serve retains it            |
-| `/mokly-viewer/diffs/generations/<generation>/entries/<entry path>.json`                     | live      | one file per removed entry              | the entry detail v4 of a removed entry's historical record |
-| `/mokly-viewer/live.json`                                                                    | live      | absent                                  | the live descriptor v3: the render capability              |
-| `/mokly-viewer/events`                                                                       | live      | absent                                  | the event stream: one message per publication              |
-| `/static/**`, `/mokly-viewer/client/**`, `/mokly-viewer/shell.css`, `/mokly-viewer/fonts/**` | live      | files                                   | documents, the shell bundle, styles, and fonts             |
+| Route                                                                                        | Serve     | `build`                                 | Content                                                                                               |
+| -------------------------------------------------------------------------------------------- | --------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `/`, `/index.html`, `/view/<route>`                                                          | 200       | `index.html`, `view/<route>/index.html` | the shell stub, identical for every route                                                             |
+| `/404.html`, `/view/`                                                                        | 200 / 404 | `404.html`                              | the same stub; `/view/` has no entry and returns 404                                                  |
+| `/mokly-viewer/index.json`                                                                   | live      | file                                    | the catalogue index v10                                                                               |
+| `/mokly-viewer/deployment.json`                                                              | absent    | file                                    | the deployment file v1                                                                                |
+| `/mokly-viewer/entries/<entry path>.json`                                                    | live      | one file per current entry              | the entry detail v4                                                                                   |
+| `/mokly-viewer/elements/<document key>.json`                                                 | live      | one file per screen and component view  | the element map v1 of the view under the [element map routes contract](./mokly-element-map-routes.md) |
+| `/mokly-viewer/diffs/generations/<generation>/`                                              | live      | absent                                  | the generation root: 204 while Serve retains it                                                       |
+| `/mokly-viewer/diffs/generations/<generation>/entries/<entry path>.json`                     | live      | one file per removed entry              | the entry detail v4 of a removed entry's historical record                                            |
+| `/mokly-viewer/live.json`                                                                    | live      | absent                                  | the live descriptor v3: the render capability                                                         |
+| `/mokly-viewer/build.json`                                                                   | live      | absent                                  | the build state v1 under the [build state contract](./mokly-serve-build-state.md)                     |
+| `/mokly-viewer/events`                                                                       | live      | absent                                  | the event stream: one message per publication                                                         |
+| `/static/**`, `/mokly-viewer/client/**`, `/mokly-viewer/shell.css`, `/mokly-viewer/fonts/**` | live      | files                                   | documents, the shell bundle, styles, and fonts                                                        |
 
 `<route>` is the entry route of the [path contract](./mokly-paths.md).
 `<entry path>` is the entry's path with `.json` appended; a path segment never
@@ -35,7 +36,6 @@ contains `..`, and the file for `a/b` and the directory for `a/b/c` coexist.
 The routes under `diffs/` belong to the
 [comparison serving contract](./mokly-comparison-serving.md), those under
 `components/` to the [component controls contract](./mokly-component-controls.md),
-those under `elements/` to the [element map routes contract](./mokly-element-map-routes.md),
 and rendering on first request to the [on-demand contract](./mokly-on-demand.md).
 Every JSON route answers GET and HEAD with `application/json; charset=utf-8`,
 `X-Content-Type-Options: nosniff`, and `Vary: Accept-Encoding`. When the
