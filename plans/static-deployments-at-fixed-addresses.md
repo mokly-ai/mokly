@@ -226,6 +226,28 @@ after it builds.
   - When the shell opens an entry, it mounts every frame of the entry:
     Mobile and Desktop, Light and Dark. The Frames panel only hides and shows
     them, so a viewport or a scheme switch loads no page.
+  - Storybook's own static build avoids most of the problem with names that
+    change with the content. On 2026-12-10, a run with Storybook 10.6.2 and
+    Vite 8.3.8 replaced a build under an open tab, with the same server and
+    browser as the Mokly run.
+    - Its bundler names each code file by a hash of its content, and the
+      preview keeps each story that it loaded in memory. A return to such a
+      story showed build 1 and loaded no file.
+    - A story file that the tab never loaded was gone after the deploy, so
+      the story failed with "Failed to fetch dynamically imported module".
+      Storybook did not reload.
+    - Files of its public folder keep their names. A hover image from that
+      folder loaded from build 2 beside the story of build 1.
+    - Evidence:
+      `.context/static-deployments-at-fixed-addresses/repro-storybook/README.md`.
+  - Vite's documentation names the same failure: a deploy deletes the files
+    of the earlier one, and an old tab then fails to load them. It suggests a
+    page reload on the `vite:preloadError` event
+    (https://vite.dev/guide/build#load-error-handling).
+  - Chromatic, Storybook's hosted service, gives each commit a fixed address,
+    `https://{commithash}--{appid}.chromatic.com`. Its branch address
+    `https://{branch}--{appid}.chromatic.com` serves the latest build itself,
+    with `200` and `no-cache`, so a tab there relies on the hashed names.
 - **Problem:** A tab that stays open across a deploy can show pages and
   resources of the new deployment beside the index and the details of the old
   one. This happens when the tab returns to an entry that it opened before,
@@ -311,9 +333,15 @@ after it builds.
     behind a fixed pointer file. The shell reads the index once per page,
     and the detail fence binds each detail, so it adds no protection. A is
     better on every point.
-  - Name each file by its own hash. Copied public files keep their exact
-    bytes under `docs/protocol/mokly-public-closure.md:125-128`, so their
-    relative addresses to each other would break.
+  - Name each file by its own hash, as Storybook's bundler does. Copied
+    public files keep their exact bytes under
+    `docs/protocol/mokly-public-closure.md:125-128`, and the build does not
+    read every reference in them, so their relative addresses to each other
+    would break. Pages also link to each other by relative addresses, often
+    in both directions, so a page cannot carry a hash of its own bytes. The
+    Storybook run of 2026-12-10 shows both limits: its public-folder files
+    keep fixed names and mixed, and one changed story renamed every story
+    file, because each imports the shared preview file by its hashed name.
   - Pin each tab with a service worker that checks file digests. It gives
     no fixed addresses, so it breaks the decision of 2026-12-02. It also
     needs a secure context.
@@ -594,11 +622,19 @@ now under option B of decision 4.
     - It adds one request at each return, which
       `docs/protocol/mokly-shell-fences.md:12-19` does not list.
     - Effort: Medium.
-- **Left out:** The build keeps the folders of its earlier output, so a
-  deploy of the whole directory keeps them. It breaks the rule that `build`
-  never reads installed output back, in
-  `docs/protocol/mokly-export-public-files.md:11-12`, and a deploy from a
-  fresh CI checkout has no earlier output. E keeps folders without it.
+- **Left out:**
+  - The build keeps the folders of its earlier output, so a deploy of the
+    whole directory keeps them. It breaks the rule that `build` never reads
+    installed output back, in
+    `docs/protocol/mokly-export-public-files.md:11-12`, and a deploy from a
+    fresh CI checkout has no earlier output. E keeps folders without it.
+  - Reload the page at once on a missing page, without the deployment check,
+    as Vite's documentation suggests for a missing code file. C is better on
+    every point. A full page load costs more requests than one read of the
+    deployment file. A page that the current deployment also lacks reloads
+    the tab again and again, unless a guard stops it. An embedded viewer
+    cannot reload its host page, and without the check it cannot tell its
+    host whether a new deployment caused the failure.
 - **Wider fix:** G. It does not depend on which file fails, so it also covers
   the late loads of a returning reader. F is the detection fix for a tab
   that stays visible.
@@ -607,6 +643,9 @@ now under option B of decision 4.
   state applies until the page reloads", in
   `docs/protocol/mokly-export-delivery.md:204-205`. The `Try again` of a
   comparison and of a removed preview, which runs a deployment check first.
+  Vite's `vite:preloadError` event, which its documentation pairs with a
+  page reload for the same failure after a deploy. Storybook 10.6.2 shows the
+  error and does not reload, in the run of 2026-12-10.
 - **Related:** Decision 1, work that this item completes: under option A
   there, a host that deletes earlier files turns a mixed page into a missing
   page.
@@ -962,6 +1001,9 @@ under option B of decision 4, where a publication keeps the root probe path.
     of a public project, and `no-store` for a private one. It has no CDN
     cache. Each publication has its own origin, so browser caches never carry
     across publications anyway.
+  - Storybook's per-file hashes reuse little more. In the run of 2026-12-10,
+    one changed story renamed every story file, because each imports the
+    shared preview file by its hashed name.
 - **Problem:** The folder makes each frame file immutable at its address, and
   it ends reuse across deploys. No rule says yet how a host caches it.
 - **Impact if no action:** Hosts keep revalidating files that never change,
