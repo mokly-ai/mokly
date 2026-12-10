@@ -5,7 +5,7 @@
 - **Added:** 2026-12-02, from the plan of the branch
   `calummoore/comparison-copies-by-reference-nvrk`: an unchecked post-merge
   task of the plan that the branch deleted. Updated on 2026-12-10, from the
-  plan `plans/smaller-catalogue-json.md` of the branch
+  plan [`plans/smaller-catalogue-json.md`](https://github.com/mokly-ai/mokly/blob/fa38118049878def224a704d901dd907fba9f4d6/plans/smaller-catalogue-json.md) of the branch
   `calummoore/json-optimisation-plan-4bg8`, which its pull request deletes:
   its first two unchecked post-merge tasks, "Release the format change" and
   the merge of the desktop release pull request that holds the merge commit.

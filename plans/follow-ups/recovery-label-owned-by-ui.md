@@ -2,7 +2,7 @@
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Fix after merge.
-- **Added:** 2026-12-08, from the user's answer of 2026-12-05 to the label question of `plans/smaller-catalogue-json.md`, item 11 of that plan: "11 = D - but add mokly change as a follow up". The orchestrator read "mokly change" as option E of that item, and told the user that reading.
+- **Added:** 2026-12-08, from the user's answer of 2026-12-05 to the label question of [`plans/smaller-catalogue-json.md`](https://github.com/mokly-ai/mokly/blob/fa38118049878def224a704d901dd907fba9f4d6/plans/smaller-catalogue-json.md), item 11 of that plan: "11 = D - but add mokly change as a follow up". The orchestrator read "mokly change" as option E of that item, and told the user that reading.
 - **Location:**
   - `packages/ui/src/empty-state/empty-state.tsx:37-45` (`EmptyStateButton`, whose `label` is any text) and `:58` (`EmptyAction`).
   - The package states that draw a recovery: `packages/ui/src/preview-state/preview-state.tsx:37` (`StageFailure`), `packages/ui/src/shell-layout/shell-layout.tsx:266` (the catalogue failure of `ShellLayout`), `packages/ui/src/comparison-stage/comparison-stage.tsx:39-43` (`ComparisonFailure`), `packages/ui/src/preview-frame/preview-frame.tsx:40-45` (`FrameFailure`), `packages/ui/src/usage-list/usage-list.tsx:140-142` (`UsageStatus`), `packages/ui/src/props-panel/props-panel.tsx:118-121` and `:159-161` (`PropsStatusWording` and `PropsStatus`), `packages/ui/src/controls-panel/controls-panel.tsx:26` and `:31` (the failed render and the failed start of `ControlsPanel`), and `packages/ui/src/inspect-panel/inspect-head-description.tsx:51-64` (`InspectHeadDescription`, the failed line of `InspectHead`).

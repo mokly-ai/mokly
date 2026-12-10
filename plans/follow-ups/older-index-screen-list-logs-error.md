@@ -2,7 +2,7 @@
 
 - **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-01, from the Milestone 5 work of the plan `plans/smaller-catalogue-json.md`, on the branch `calummoore/json-optimisation-plan-4bg8`.
+- **Added:** 2026-12-01, from the Milestone 5 work of the plan [`plans/smaller-catalogue-json.md`](https://github.com/mokly-ai/mokly/blob/fa38118049878def224a704d901dd907fba9f4d6/plans/smaller-catalogue-json.md), on the branch `calummoore/json-optimisation-plan-4bg8`.
 - **Location:** `crates/mkc-api/src/viewer/service.rs:101-103`, `crates/mkc-api/src/error.rs:235-242`, `crates/mkc-api/src/_tests_/severity_tests.rs:17-28`, `docs/protocol/cloud/rest-transport.md:36-37`, `crates/mkc-api/README.md:49-50`, `packages/app/src/viewer/panels/share.tsx:179-186`, `docs/protocol/cloud/viewer-chrome.md:124-130`, `docs/protocol/cloud/viewer-read-model.md:197-202` and `docs/ops/mokly-release-cutover.md:32-37`.
 - **Reason:** The extra error lines cost only log volume, no alert reads them, and B costs the same after the deploy.
 

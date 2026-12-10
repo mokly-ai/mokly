@@ -60,7 +60,7 @@
       and `vite-static-build-input-evidence.md`. The first of them linked
       back.
     - `index-room-under-file-ceiling.md`: the index 11 change of
-      `plans/smaller-catalogue-json.md` fulfilled and deleted it, so its
+      [`plans/smaller-catalogue-json.md`](https://github.com/mokly-ai/mokly/blob/fa38118049878def224a704d901dd907fba9f4d6/plans/smaller-catalogue-json.md) fulfilled and deleted it, so its
       findings closed. The lists below keep its facts as history.
   - `upload-plan-index-version-status.md`,
     `usage-record-format-versions.md`, and

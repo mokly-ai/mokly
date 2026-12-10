@@ -2,7 +2,7 @@
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Post-merge task.
-- **Added:** 2026-12-10, from the plan `plans/smaller-catalogue-json.md` of the branch `calummoore/json-optimisation-plan-4bg8`, which its pull request deletes: its last unchecked post-merge task, which publishes a push and a pull request of conductive through the cloud build and compares the result with the estimates of the plan.
+- **Added:** 2026-12-10, from the plan [`plans/smaller-catalogue-json.md`](https://github.com/mokly-ai/mokly/blob/fa38118049878def224a704d901dd907fba9f4d6/plans/smaller-catalogue-json.md) of the branch `calummoore/json-optimisation-plan-4bg8`, which its pull request deletes: its last unchecked post-merge task, which publishes a push and a pull request of conductive through the cloud build and compares the result with the estimates of the plan.
 - **Location:** None in the code. The watch command of the load balancer logs is in the section "Gzip Blob rollout" of `docs/ops/publish-smoke.md:158-241`, and the result goes into that section.
 - **Reason:** The measurement needs the first npm release that writes catalogue index 11, a conductive pin of that release, and real cloud builds, and all of them come after the merge.
 

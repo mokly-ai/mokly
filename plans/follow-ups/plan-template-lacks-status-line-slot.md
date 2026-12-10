@@ -12,7 +12,7 @@
 - **Background:**
   - The `plans` skill, `skills/plans/SKILL.md:123-127`, says that the commit that completes a milestone also removes or narrows each status line that links that milestone.
   - The template gives an implementation milestone only `<TODO>` slots, at `skills/plans/templates/plan.md:49-59`. No slot names the status lines.
-  - In the plan `plans/smaller-catalogue-json.md` of this repository, three milestones in a row finished without that step on 2026-12-01. The delegated agents of Milestones 5 and 6 work through the TODO list of their milestone.
+  - In the plan [`plans/smaller-catalogue-json.md`](https://github.com/mokly-ai/mokly/blob/fa38118049878def224a704d901dd907fba9f4d6/plans/smaller-catalogue-json.md) of this repository, three milestones in a row finished without that step on 2026-12-01. The delegated agents of Milestones 5 and 6 work through the TODO list of their milestone.
     - Milestone 3 left 26 status lines, which the smaller catalogue JSON branch `calummoore/json-optimisation-plan-4bg8` narrowed later on 2026-12-01.
     - Milestone 5 left one, in `docs/protocol/cloud/viewer-read-model.md`.
     - Milestone 6 left two, in `docs/protocol/mokly-live-evidence.md` and `docs/protocol/mokly-entry-details.md`.
@@ -28,11 +28,11 @@
 - **Root question:** How does the agent that completes a milestone meet the status-line step at the moment it ticks the milestone?
 - **Options:**
   - **A.** Keep the rule in the skill text only. Effort: Small, but the four misses above show that it does not hold.
-  - **B.** Add the TODO by hand to each plan that has status lines, as `plans/smaller-catalogue-json.md` did. Effort: Small for each plan.
+  - **B.** Add the TODO by hand to each plan that has status lines, as [`plans/smaller-catalogue-json.md`](https://github.com/mokly-ai/mokly/blob/fa38118049878def224a704d901dd907fba9f4d6/plans/smaller-catalogue-json.md) did. Effort: Small for each plan.
   - **C.** Add a labelled slot to the implementation milestone of `skills/plans/templates/plan.md`: "Remove or narrow each status line that links this milestone, and correct each rule on another page that the new behaviour contradicts. Also check each other clause of each status line that this milestone edits, and each status line whose pending behaviour this milestone builds." Record the four misses as the case of the change, as the `writing-skills` skill asks. Effort: Medium.
 - **Left out:** A test or lint that fails a status line that links a completed milestone: the `testing` skill gives plans and protocol docs no test beyond the link check, and a new check needs the user's approval.
 - **Wider fix:** C. The template puts the step into every new plan.
-- **Previous examples:** The four misses of `plans/smaller-catalogue-json.md` above. Commit `89c12ef17` of 2026-10-27 removed the stale status line of another plan, the Rust rebuild plan, from about 150 pages. Its message says 151.
+- **Previous examples:** The four misses of [`plans/smaller-catalogue-json.md`](https://github.com/mokly-ai/mokly/blob/fa38118049878def224a704d901dd907fba9f4d6/plans/smaller-catalogue-json.md) above. Commit `89c12ef17` of 2026-10-27 removed the stale status line of another plan, the Rust rebuild plan, from about 150 pages. Its message says 151.
 - **Related:** The items below change the same shared `plans` skill in `Firna-AI/skills`. Each of them changes a template, a reference or the script of that skill, so one skills pull request can carry this item with them.
   - `plans/follow-ups/follow-up-template-workspace-rule.md`, `plans/follow-ups/item-fields-after-added-facts.md`, `plans/follow-ups/follow-up-code-lists-go-stale.md`, `plans/follow-ups/follow-up-effort-grade-mismatch.md` and `plans/follow-ups/follow-up-list-approval-state.md`.
   - `plans/follow-ups/follow-up-copies-of-changed-protocol-sections.md`: `scripts/follow-ups.sh` and `references/follow-up-items.md`.
