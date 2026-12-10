@@ -7,7 +7,7 @@ use mokly_model::material::digest;
 use mokly_model::public_metadata::ChangesStatus;
 use tokio::sync::Notify;
 
-use crate::changes::{Accepted, ChangeCancellation, ChangeProgress, ChangeSource, Commit};
+use crate::changes::{self, Accepted, ChangeCancellation, ChangeProgress, ChangeSource, Commit};
 use crate::changes_background::ChangesPass;
 use crate::changes_install::MetadataInstallation;
 use crate::changes_signal::ChangeSignal;
@@ -81,8 +81,7 @@ impl ChangesPass {
             Err(error) => Err(error),
         };
         if let Err(error) = result
-            && !cancel.cancelled()
-            && !matches!(error, ServerError::ChangesReplaced)
+            && changes::reportable_failure(cancel.as_ref(), &error)
         {
             let owner = self.clone();
             let parent = tracing::Span::current();

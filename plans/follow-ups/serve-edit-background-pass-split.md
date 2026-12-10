@@ -40,7 +40,7 @@
     the dependency directories that the renders record.
   - `crates/mokly-server/src/shared_publication.rs:28` (`completed_many`) and `:77`
     (`changes`): the usage publication through
-    `crates/mokly-server/src/evidence.rs:42` (`complete`), and the Changes
+    `crates/mokly-server/src/evidence.rs:101` (`project`), and the Changes
     publication through `crates/mokly-server/src/changes.rs:158` (`project`)
     and `crates/mokly-server/src/changes_detail.rs:29` (`apply`).
   - `crates/mokly-compare/src/base_for_build.rs:117-136` (`select_base`): the
@@ -700,7 +700,7 @@ the thread that runs the step.
 
 | Step after the last view                                 | Wall | Thread CPU |
 | -------------------------------------------------------- | ---- | ---------- |
-| Usage publication, `evidence::complete`                  | 20   | 20         |
+| Usage publication, `evidence::project`                   | 20   | 20         |
 | Git reference read before the classification             | 3    | none       |
 | Base pin, `review.base-commit`, Git                      | 3    | 0.4        |
 | Kept-base check, `review.base-tree`                      | 23   | 6          |

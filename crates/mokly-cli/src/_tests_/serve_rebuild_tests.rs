@@ -11,12 +11,13 @@ use mokly_cli::cancellation::ServeCancellation;
 use mokly_cli::grammar::Common;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
-use mokly_cli::serve::CatalogueServe;
+use mokly_cli::serve::{CatalogueServe, ServePreparation};
 use mokly_graph::types::{GraphFactoryMock, RenderGeneration, RenderGraph, RenderGraphMock};
 use mokly_model::catalogue::CatalogueModel;
 use mokly_model::readers;
 use mokly_server::generation::Generation;
 use mokly_server::publication::{PublicationWriterMock, PublicationsMock};
+use mokly_server::rebuilds::MemoryRebuilds;
 use mokly_server::revision::RevisionLease;
 use mokly_server::shutdown::FixedLifecycle;
 use mokly_server::snapshot::Snapshot;
@@ -27,6 +28,9 @@ use crate::serve_candidates::ManualCandidates;
 use crate::serve_rebuild::{ManualRebuilds, RebuildReporterMock, ServeActions};
 use crate::serve_state::ServeStateFactoryMock;
 use crate::serve_warnings::{ServeWarnings, WarningScopes};
+
+#[path = "serve_rebuild_probe_tests.rs"]
+mod serve_rebuild_probe_tests;
 
 pub(crate) fn initial() -> Arc<Snapshot> {
     let mut index = readers::index(include_str!(
@@ -65,14 +69,7 @@ pub(crate) fn initial() -> Arc<Snapshot> {
     })
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn serving_is_polled_during_projection_and_a_revision_race_does_not_recreate_it() {
-    let origin = initial();
-    let candidate = origin.at_revision(2);
-    let entered = Arc::new(Notify::new());
-    let serving_polled = Arc::new(Notify::new());
-    let published = Arc::new(Notify::new());
-    let release = Arc::new((Mutex::new(false), Condvar::new()));
+fn preparation() -> (Arc<dyn ServePreparation>, [Arc<Unimock>; 3]) {
     let config = ResolvedConfig {
         input: Config::default(),
         file: "/repo/mokly.config.json".into(),
@@ -98,13 +95,13 @@ async fn serving_is_polled_during_projection_and_a_revision_race_does_not_recrea
         prop_validators: Default::default(),
         warnings: Vec::new(),
     };
-    let rendered = Unimock::new(());
-    let graph = Unimock::new(
+    let rendered = Arc::new(Unimock::new(()));
+    let graph = Arc::new(Unimock::new(
         RenderGraphMock::prepare
             .next_call(matching!(_, _, _))
-            .returns(Ok(Arc::new(rendered.clone()) as Arc<dyn RenderGeneration>)),
-    );
-    let mock = Unimock::new((
+            .returns(Ok(rendered.clone() as Arc<dyn RenderGeneration>)),
+    ));
+    let mock = Arc::new(Unimock::new((
         ConfigLoaderMock::load
             .next_call(matching!(_, _))
             .returns(Ok(config)),
@@ -113,7 +110,25 @@ async fn serving_is_polled_during_projection_and_a_revision_race_does_not_recrea
             .returns(Ok(prepared)),
         GraphFactoryMock::create
             .next_call(matching!(_))
-            .returns(Ok(Arc::new(graph.clone()) as Arc<dyn RenderGraph>)),
+            .returns(Ok(graph.clone() as Arc<dyn RenderGraph>)),
+    )));
+    let preparation = Arc::new(CatalogueServe {
+        config: mock.clone(),
+        catalogue: mock.clone(),
+        graphs: mock.clone(),
+    });
+    (preparation, [mock, graph, rendered])
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn serving_is_polled_during_projection_and_a_revision_race_does_not_recreate_it() {
+    let origin = initial();
+    let candidate = origin.at_revision(2);
+    let entered = Arc::new(Notify::new());
+    let serving_polled = Arc::new(Notify::new());
+    let published = Arc::new(Notify::new());
+    let release = Arc::new((Mutex::new(false), Condvar::new()));
+    let mock = Unimock::new((
         PublicationsMock::current
             .next_call(matching!())
             .returns(origin),
@@ -157,20 +172,18 @@ async fn serving_is_polled_during_projection_and_a_revision_race_does_not_recrea
             })),
     ));
     let (warnings, _warning_terminal) = warning_scopes();
+    let (preparation, _preparation_mocks) = preparation();
     let action = ManualRebuilds {
         activity: None,
         warnings,
         watching: None,
         candidates: Arc::new(ManualCandidates::new(Arc::new(FixedLifecycle))),
-        preparation: Arc::new(CatalogueServe {
-            config: Arc::new(mock.clone()),
-            catalogue: Arc::new(mock.clone()),
-            graphs: Arc::new(mock.clone()),
-        }),
+        preparation,
         states: Arc::new(mock.clone()),
         publications: Arc::new(mock.clone()),
         writer: Arc::new(mock.clone()),
         reporter: Arc::new(mock.clone()),
+        rebuilds: Arc::new(MemoryRebuilds::default()),
         cwd: "/repo".into(),
         options: Common::default(),
     };

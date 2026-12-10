@@ -104,3 +104,4 @@ export type DeploymentFileVersion = 1;
 export type EntryDetailVersion = 5;
 export type ChangeSnapshotVersion = 4;
 export type LiveDescriptorVersion = 3;
+export type BuildStateVersion = 1;

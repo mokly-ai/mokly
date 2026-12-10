@@ -6,18 +6,19 @@ use mokly_cli::cancellation::{Cancellation, ServeCancellation};
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
 use mokly_graph::error::GraphError;
+use mokly_model::build_state::{Rebuild, RebuildState};
 use mokly_server::diagnostics::Diagnostics;
 use mokly_server::error::ServerError;
-use tokio::sync::mpsc;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::serve_rebuild;
 use crate::terminal::TerminalMock;
 
 use super::ServeLines;
 
 #[test]
 fn stale_assets_coalesce_one_regeneration_and_shutdown_does_not_request_work() {
-    let (rebuild, mut requests) = mpsc::channel(1);
+    let (rebuild, mut requests, rebuilds) = serve_rebuild::queue();
     let cancellation = Arc::new(ServeCancellation::default());
     let reporter = ServeLines {
         rebuild: Some(rebuild),
@@ -42,15 +43,25 @@ fn stale_assets_coalesce_one_regeneration_and_shutdown_does_not_request_work() {
             path: "/repo/asset.svg".into(),
         },
     };
+    let waiting = Some(Rebuild {
+        number: 1,
+        state: RebuildState::Waiting,
+    });
     reporter.failed(&changed);
     reporter.failed(&changed);
     assert_eq!(requests.try_recv(), Ok(()));
     assert!(requests.try_recv().is_err());
+    assert_eq!(rebuilds.record().rebuild, waiting, "the request counts");
     reporter.failed(&ServerError::InvalidAssets);
     assert!(requests.try_recv().is_err());
     cancellation.interrupt();
     reporter.failed(&changed);
     assert!(requests.try_recv().is_err());
+    assert_eq!(
+        rebuilds.record().rebuild,
+        waiting,
+        "a stopping Serve counts no request"
+    );
 }
 
 #[test]

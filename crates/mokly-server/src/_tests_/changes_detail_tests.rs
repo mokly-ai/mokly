@@ -64,7 +64,8 @@ async fn withdrawing_the_classification_removes_reasons_from_delivered_bytes() {
         included: true,
     };
     snapshot.changes = Some(comparison);
-    changes_detail::apply(&mut snapshot, &EncodedDetails).unwrap();
+    let published = snapshot.details.clone();
+    changes_detail::apply(&mut snapshot, &published, &EncodedDetails).unwrap();
     let ready = delivered(&snapshot).await;
     assert_eq!(ready["reasons"], json!([{ "kind": "material" }]));
     assert_eq!(ready["before"]["path"], json!("screen-0"));
@@ -73,7 +74,7 @@ async fn withdrawing_the_classification_removes_reasons_from_delivered_bytes() {
     replacement.changes = None;
     replacement.index.changes_status = ChangesStatus::Pending;
     replacement.index.screens[0].fields_mut().entry.changes = CatalogueChanges::Pending;
-    changes_detail::apply(&mut replacement, &EncodedDetails).unwrap();
+    changes_detail::apply(&mut replacement, &snapshot.details, &EncodedDetails).unwrap();
     let withdrawn = delivered(&replacement).await;
     assert!(withdrawn.get("reasons").is_none());
     assert!(withdrawn.get("before").is_none());

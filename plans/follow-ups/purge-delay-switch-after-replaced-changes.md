@@ -130,6 +130,16 @@
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md)
     records text problems of this item that a later branch fixes. Neither item
     waits for the other.
+  - [recovery-failure-printed-before-changes-ready.md](./recovery-failure-printed-before-changes-ready.md)
+    has the same gap between the ready publication and `Source::finished`.
+    Its option A reports inside the commit of the ready publication, so a
+    published ready result always reaches `Source::finished`. That conflicts
+    with D here, so the change that lands second settles one rule.
+  - [recovery-under-cancelled-changes-drops-lists.md](./recovery-under-cancelled-changes-drops-lists.md)
+    has the same cause, a cancel in the gap after the ready publication. Its
+    option C publishes Changes `pending` at that cancel, so the change that
+    lands second keeps the rule that D here chooses. Neither item waits for
+    the other.
 - **Recommendation:** D. It adds no code and matches the measured design and
   the other completion effects of Serve. If the switch must come at the
   publication, A is a better code fix than B.

@@ -24,8 +24,13 @@ struct Inputs<'a> {
     evidence: EntryEvidence<'a>,
 }
 
-/// Publish the family files of `next`, starting with its origin's members and files.
-pub(crate) fn apply(next: &mut Snapshot, encoder: &dyn DetailEncoder) -> Result<()> {
+/// Publish the family files of `next` with its proposed usage. The published details
+/// and the files in `next` supply the previous bytes for reuse.
+pub(crate) fn apply(
+    next: &mut Snapshot,
+    published: &BTreeMap<String, Arc<EntryDetail>>,
+    encoder: &dyn DetailEncoder,
+) -> Result<()> {
     let sources = std::mem::take(&mut next.details);
     let changes = next.changes.clone();
     let kind = if changes.is_some() {
@@ -69,7 +74,11 @@ pub(crate) fn apply(next: &mut Snapshot, encoder: &dyn DetailEncoder) -> Result<
                         Arc::new(rebuilt(source, inputs.workspace, inputs.evidence, revision))
                     })
                     .collect();
-                let adjacent = next.files.get(&route).map(|file| (&source, file));
+                let previous = paths
+                    .iter()
+                    .map(|path| published.get(path).cloned())
+                    .collect::<Option<Vec<_>>>();
+                let adjacent = previous.as_ref().zip(next.files.get(&route));
                 let file = next.recent_details.publish(
                     kind,
                     &mut members,

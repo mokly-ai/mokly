@@ -1,5 +1,6 @@
 //! Generation-fenced Changes computation and atomic public projection.
 
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
@@ -161,6 +162,47 @@ pub(crate) fn project(
     ready: Option<&dyn ChangeInstallation>,
     encoder: &dyn DetailEncoder,
 ) -> Result<Arc<Snapshot>> {
+    let ready = ready.map(|ready| (ready.accepted(), ready.detail_ids()));
+    project_with(current, current, status, ready, encoder)
+}
+
+/// Project Changes with new usage, using the actual published details for byte reuse.
+/// `accepted` is the classification that `current` publishes, whose historical files are
+/// installed already, so each removed record keeps the content id that `current` gives it.
+pub(crate) fn project_usage(
+    current: &Snapshot,
+    usage: &Snapshot,
+    status: ChangesStatus,
+    accepted: Option<Arc<Accepted>>,
+    encoder: &dyn DetailEncoder,
+) -> Result<Arc<Snapshot>> {
+    let ids: BTreeMap<String, String> = match accepted {
+        Some(_) => current
+            .index
+            .removed_entries
+            .iter()
+            .map(|record| {
+                (
+                    record.entry.path().to_owned(),
+                    record.entry.detail_id().to_owned(),
+                )
+            })
+            .collect(),
+        None => BTreeMap::new(),
+    };
+    let ready = accepted.as_ref().map(|accepted| (accepted, &ids));
+    project_with(current, usage, status, ready, encoder)
+}
+
+/// Project `current` with the usage of `usage` and, when ready, a classification and the
+/// content ids of its historical files.
+fn project_with(
+    current: &Snapshot,
+    usage: &Snapshot,
+    status: ChangesStatus,
+    ready: Option<(&Arc<Accepted>, &BTreeMap<String, String>)>,
+    encoder: &dyn DetailEncoder,
+) -> Result<Arc<Snapshot>> {
     let mut index = projection::index(
         &current.model,
         &current.view_keys,
@@ -178,12 +220,10 @@ pub(crate) fn project(
         },
     );
     index.identity = current.index.identity.clone();
-    if let Some(ready) = ready {
-        let accepted = ready.accepted();
+    if let Some((accepted, ids)) = ready {
         projection_index::apply(&mut index, &accepted.result);
         let historical = comparison_metadata::base(accepted, current);
         index.removed_entries = projection_removed::records(&accepted.result, historical);
-        let ids = ready.detail_ids();
         for record in &mut index.removed_entries {
             if let Some(id) = ids.get(record.entry.path()) {
                 record.entry.set_detail_id(id);
@@ -192,22 +232,27 @@ pub(crate) fn project(
         index.comparison_url = Nullable(Some(routes::comparison_generation(&accepted.id)));
     }
     let mut next = Snapshot {
-        changes: ready.map(|ready| ready.accepted().clone()),
+        changes: ready.map(|(accepted, _)| accepted.clone()),
         document_keys: current.document_keys.clone(),
         generation: current.generation.clone(),
-        details: current.details.clone(),
+        details: usage.details.clone(),
         recent_details: current.recent_details.clone(),
-        completed: current.completed.clone(),
+        completed: usage.completed.clone(),
         lease: Arc::new(RevisionLease::default()),
         index,
         files: current.files.clone(),
     };
-    changes_detail::apply(&mut next, encoder)?;
+    changes_detail::apply(&mut next, &current.details, encoder)?;
     next.files.insert(
         viewer("index.json"),
         RevisionFile::new(encode_index(&next.index)),
     );
     Ok(Arc::new(next))
+}
+
+/// Whether a failed Changes projection is reported: not after cancellation or replacement.
+pub(crate) fn reportable_failure(cancel: &dyn ChangeCancellation, error: &ServerError) -> bool {
+    !cancel.cancelled() && !matches!(error, ServerError::ChangesReplaced)
 }
 
 impl std::fmt::Debug for dyn ChangeCancellation + '_ {

@@ -122,6 +122,10 @@
     report its warnings again. Its option B replays the stored warning of a
     reused record, as B here prints the kept warnings of a skipped read. The
     two B options can share one store of kept warnings.
+  - `plans/follow-ups/rebuild-misses-verdict-after-install.md`: a weak
+    link. The same skip of complete routes in the background pass keeps a
+    stale reused view out of the next pass there. Neither item waits for the
+    other.
 - **Recommendation:** B, if a ranking of the performance orchestrator chooses
   this cost. It removes the reads and keeps the printed warnings. On the data
   of 2026-11-22 the cost ranks last, because it is zero on mokly-cloud.

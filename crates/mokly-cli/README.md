@@ -399,8 +399,31 @@ before Serve starts. Each error of the rule has its own detail:
 Serve gives the same `HostHeaders` to its `Application` and to the
 `GraphDocuments` of each catalogue state, also after a watched rebuild.
 `mokly-server` then adds the response headers, admits the render calls of the
-host origin, and adds the frame probe. A reserved frame probe attribute in a document reaches
-the terminal as `build-invalid`, with the detail of the static build.
+host origin, and adds the frame probe. A document that cannot take the probe,
+such as one with a reserved frame probe attribute, is a failed render. Its
+error reaches the terminal as `build-invalid`, with the detail of the static
+build, when the background pass or a request reaches the view.
+
+Serve answers its [build state](../../docs/protocol/mokly-serve-build-state.md)
+at `/mokly-viewer/build.json`. `serve_rebuild::queue` makes one
+`MemoryRebuilds` of `mokly-server`, the request channel of the rebuild loop,
+and `RebuildRequests`, the only sender of rebuild requests.
+`serve_delivery::create` gives the record to the `Application`, and
+`ManualRebuilds` writes it. The `r` shortcut and a render that found a changed
+source send each request through `RebuildRequests::request`, which counts the
+request in the record before it queues the request. A request with no rebuild
+that waits or runs starts a waiting rebuild, and a request during a rebuild
+marks the running rebuild. The rebuild loop records a rebuild as waiting when
+its batch gets an action, as running when it starts, and as finished after it
+drains the watch changes and the rebuild requests that arrived meanwhile. A
+rebuild that ends with queued work, or with a mark, hands over to the next
+rebuild in one record. `ServeLines` words each failure for the record with the same functions
+that print it: the plain errors of a failed rebuild through
+`RebuildReporter::catalogue_diagnostics` and `server_diagnostics`, and the
+plain errors of a failed render through the `FailureText` of `mokly-server`,
+which `NativeServeState` gives to each `GraphDocuments`. Each wording uses the
+error blocks of `error_blocks.rs` in plain mode, whatever the reporter mode,
+and the redactor of the terminal.
 
 The hidden `connect` command links a checkout to a host. The top-level help
 and the CLI guides do not list it. `mokly connect --help` prints its own help,
@@ -603,9 +626,21 @@ changed.
   which writes the JSON state lines to stdout and sends the plain text of
   Serve to stderr when the binary selects `Reporter::Json`.
 - [`src/serve_state.rs`](./src/serve_state.rs) defines `NativeServeState`,
-  which gives the host origin to the `GraphDocuments` of each catalogue state,
-  and `serve_delivery::create` gives the same host origin to the
-  `Application`.
+  which gives the host origin and the failure text to the `GraphDocuments` of
+  each catalogue state, and `serve_delivery::create` gives the same host
+  origin to the `Application`.
+- [`src/serve_rebuild.rs`](./src/serve_rebuild.rs) defines `ManualRebuilds`,
+  the serial rebuild loop, which writes each transition to the rebuild record,
+  and `RebuildReporter`, the terminal boundary of each rebuild result, which
+  also words a failed rebuild for the record.
+  [`src/serve_rebuild_action.rs`](./src/serve_rebuild_action.rs) runs one
+  rebuild and returns its `Outcome`.
+- [`src/error_blocks.rs`](./src/error_blocks.rs) defines `ErrorBlock`, one
+  printed error with its `Code`. `Style::block` renders it, and
+  `error_blocks::records` turns the blocks of the plain style into the
+  diagnostics of the build state. `build_output::failure_blocks` and
+  `serve_errors::failure_blocks` give the blocks of a failure, and
+  `serve_errors::render_failure` those of a failed render.
 - [`src/serve_services.rs`](./src/serve_services.rs) shares one pool and
   cache across Serve preparation and live views. It gives the sidecar gate
   the command's `DiagnosticLines` stream. `ServeServices::new` takes that

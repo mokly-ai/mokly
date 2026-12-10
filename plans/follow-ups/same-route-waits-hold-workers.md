@@ -177,15 +177,29 @@
     the same kind of wait. Under its option D, a validation worker waits for
     the read of another worker for the same key. Neither item waits for the
     other.
-  - [hosted-probe-rejection-keeps-ready-usage.md](./hosted-probe-rejection-keeps-ready-usage.md):
-    a weak link. The same function, `GraphDocuments::render`, and its route
-    lock, which holds the usage slot of the route. Option C of that item makes
-    one settle function the only writer of that slot. Neither item waits for
-    the other.
   - [serve-scoped-tracing-context.md](./serve-scoped-tracing-context.md):
     the same code. Its options wrap the thread hops of the file jobs in
     `crates/mokly-server/src/work_delivery.rs`, which C and D here move. The
     change that lands second adapts. Neither item waits for the other.
+  - `plans/follow-ups/rebuild-misses-verdict-after-install.md`: the same
+    record. Its option A lets the `RenderSlot` of a reused route, with its
+    render gate and its record, outlive its generation. The change that
+    lands second keeps each call of `Renders::settle` under that gate.
+  - No item, the same lock: the route lock is the render gate of the
+    route's `RenderSlot` in `crates/mokly-server/src/backend_render.rs`.
+    `GraphDocuments::render` holds it across the graph render. The slot also
+    holds the record of the route: its usage and its render result.
+    `Renders::settle` is the only writer of that record.
+    `GraphDocuments::render`, `GraphDocuments::read_background`, and
+    `BackgroundMiss::complete` call it while they hold that lock. A change
+    that moves the wait for the lock before the worker permit must keep each
+    call of `Renders::settle` under the lock, so that the usage and the
+    result of a route still change together.
+  - `plans/follow-ups/disconnected-render-failure-never-printed.md`: the same
+    path. Its option A wraps the document and element map requests, which run
+    through `Workers::file_delivery` and the render gate here, in a spawned
+    task. The change that lands second keeps the print and the completion
+    notice of a disconnected request. Neither item waits for the other.
 - **Recommendation:** C, with D as its authored step. C moves every wait for
   the same route before the worker permit, with one path for cancellation and
   cleanup. D lets a burst of authored requests share captures, at most two
