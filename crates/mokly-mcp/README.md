@@ -68,15 +68,20 @@ origin error, and the server still starts.
 
 `build_errors` reads the build state about four times each second. A read
 confirms that serve is settled if it finds the same newest rebuild settled
-and starts at least one second after the first settled reply arrived. At
-60 seconds the call stops, also during a read. It gives the last state with
+and starts at least one second after the first settled reply arrived.
+The wait stops at 60 seconds, also during a read. A reply that arrived before
+then still counts. The answer can come a moment later while the tool decodes
+the reply and writes its answer.
+If serve has yet to settle, the tool gives the last state with
 `settled: false`, or the not-ready tool error if it read no state.
 
 The JSON text holds at most 50,000 characters. It keeps whole rebuild
 diagnostics, failed views and pending views, in that order, while they fit.
-A longer diagnostic text keeps its first 8,000 characters and gives the
-number of characters that it leaves out. The omission hint tells the agent
-whether to fix errors or wait for more views.
+A diagnostic text holds at most 8,000 characters. A longer text keeps as
+many of its first characters as fit with the mark that gives the omitted
+character count. When an answer omits errors and keeps no rebuild diagnostic
+or failed view, its hint names the strict build command. The other hints
+tell the agent to fix the listed errors or wait for more views.
 
 `list_entries` and `render_entry` read the build state once after their other
 work. They append a rebuild line when the newest rebuild failed, waits, or

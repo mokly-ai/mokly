@@ -9,6 +9,7 @@ use super::build_error_answers_tests::json_text;
 const ERRORS_HINT: &str = "Fix the errors of this answer, then call build_errors again.";
 const PENDING_HINT: &str =
     "More views wait for their first render. Call build_errors again to wait for them.";
+const STRICT_BUILD_HINT: &str = "The first error of serve does not fit in this answer. To check the catalogue, run npx mokly build --strict --no-changes --out {folder}, with a folder that Git ignores.";
 
 fn diagnostic(text: &str) -> Value {
     json!({"code": "build-invalid", "text": text})
@@ -45,16 +46,40 @@ async fn long_diagnostics_are_cut_and_the_answer_keeps_later_diagnostics_and_vie
     ] {
         assert_eq!(diagnostics.as_array().map(Vec::len), Some(2));
         assert_eq!(diagnostics[0]["code"], "build-invalid");
-        let kept = diagnostics[0]["text"]
-            .as_str()
-            .unwrap()
-            .strip_suffix(" … 48000 more characters");
-        assert_eq!(kept.map(|prefix| prefix.chars().count()), Some(8_000));
+        let shown = diagnostics[0]["text"].as_str().unwrap();
+        assert_eq!(shown.chars().count(), 8_000);
+        let kept = shown.strip_suffix(" … 48024 more characters");
+        assert_eq!(kept.map(|prefix| prefix.chars().count()), Some(7_976));
         assert!(kept.unwrap().chars().all(|character| character == 'é'));
         assert_eq!(diagnostics[1], later);
     }
     assert_eq!(answer["failedViews"][1], guide);
     assert_eq!(answer["pendingViews"], json!([home]));
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_oversized_first_failed_view_uses_the_strict_build_hint_without_a_kept_error() {
+    let views = [
+        failed(&"x".repeat(45_000), &[diagnostic(&"é".repeat(8_000))]),
+        failed("guide", &[diagnostic("Bad guide")]),
+        failed("shop/cart", &[diagnostic("Bad cart")]),
+    ];
+    let earlier = json!({"number": 3, "diagnostics": [diagnostic("Bad rebuild")]});
+    for (failed_rebuild, hint) in [(None, STRICT_BUILD_HINT), (Some(earlier), ERRORS_HINT)] {
+        let (text, answer) = json_text(json!({
+            "failedRebuild": failed_rebuild,
+            "failedViews": views,
+            "pendingViews": [pending("home")]
+        }))
+        .await;
+
+        assert!(text.chars().count() <= 50_000);
+        assert_eq!(answer["omitted"], 4);
+        assert_eq!(answer["failedViews"], json!([]));
+        assert_eq!(answer["pendingViews"], json!([]));
+        assert_eq!(answer.get("failedRebuild"), failed_rebuild.as_ref());
+        assert_eq!(answer["hint"], hint);
+    }
 }
 
 #[tokio::test(start_paused = true)]

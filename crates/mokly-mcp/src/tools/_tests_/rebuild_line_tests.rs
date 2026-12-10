@@ -165,8 +165,9 @@ async fn a_long_first_line_of_a_failed_rebuild_is_cut() {
         [_, Content::Text { text }] => Some(text.as_str()),
         _ => None,
     };
-    let kept = line.and_then(|text| text.strip_prefix(concat!("Serve's newest rebuild 3 failed, so this shows the last good catalogue. Call build_errors for each error.", " The first error: ")))
-        .and_then(|line| line.strip_suffix(" … 3 more characters"));
-    assert_eq!(kept.map(|line| line.chars().count()), Some(8_000));
+    let shown = line.and_then(|text| text.strip_prefix(concat!("Serve's newest rebuild 3 failed, so this shows the last good catalogue. Call build_errors for each error.", " The first error: ")));
+    assert_eq!(shown.map(|error| error.chars().count()), Some(8_000));
+    let kept = shown.and_then(|error| error.strip_suffix(" … 24 more characters"));
+    assert_eq!(kept.map(|line| line.chars().count()), Some(7_979));
     assert!(kept.is_some_and(|line| line.chars().all(|character| character == 'é')));
 }

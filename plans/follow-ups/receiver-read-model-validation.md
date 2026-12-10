@@ -402,3 +402,4 @@
     of this task runs on every uploaded detail.
   - [mcp-index-read-refuses-prop-schema-keyword.md](./mcp-index-read-refuses-prop-schema-keyword.md): the same type. Its option E keeps the refusal of an unknown prop schema keyword in the lenient readers with an explicit check, so the receiver check of this task keeps it too.
   - [lenient-readers-refuse-prop-schema-keywords.md](./lenient-readers-refuse-prop-schema-keywords.md): its answer decides whether the lenient readers that this task runs accept an unknown prop schema keyword, as `docs/protocol/mokly-catalogue-serialization.md`, section "Versions", says.
+  - [entry-path-has-no-length-limit.md](./entry-path-has-no-length-limit.md): a weak link. Its option B adds length limits to `is_entry_path`, which the lenient readers of this task call, so it changes which uploads this check refuses.

@@ -2744,19 +2744,37 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
     state adds no line to `list_entries` or `render_entry`, because their own
     answer stays true.
   - The `initialize` instructions name `build_errors`.
-- My calls of 2026-12-10, from the review of the tool part. They replace parts
-  of the calls above, which stay as the record:
+- My calls of 2026-12-10, from the two review rounds of the tool part. They
+  replace parts of the calls above, which stay as the record:
   - A read confirms the quiet second only when it starts at least one second
     after the first settled answer, because serve takes its state when it
     handles a read, and a slow answer can carry an older state (finding
     2320).
-  - One deadline bounds the whole wait, so the tool answers at 60 seconds also
-    while a read still runs (finding 2323).
+  - One deadline bounds the whole wait for serve, also while a read still
+    runs (finding 2323). A reply that the tool received before the deadline
+    still counts, so the answer can come a moment after 60 seconds, while the
+    tool decodes that reply and writes its answer. Reason: the reply holds a
+    state that serve took before the limit, and in the release build the
+    delay is a few milliseconds for a realistic state. Not chosen: a decode in
+    a separate job that the deadline can stop, because it turns a true success
+    into `settled: false`, still writes the answer after the limit, and adds a
+    job boundary to each read (finding 2325).
   - Each diagnostic text that a tool answer shows holds at most 8,000
     characters, and a longer text ends with " … {n} more characters", so that
-    one long error leaves room for the others. The failure line uses the same
-    bound, so a cut line ends with that mark. The hint of a cut answer says to
-    wait when the cut leaves out only pending views (finding 2321).
+    one long error leaves room for the others (finding 2321). The 8,000
+    characters include the mark, so a cut never makes a text longer (finding
+    2327). The failure line uses the same bound, so a cut line ends with that
+    mark. The hint of a cut answer says to wait when the cut leaves out only
+    pending views (finding 2321).
+  - When a cut answer holds no rebuild diagnostic and no failed view, its hint
+    names the strict build, because a later error never passes an earlier
+    one, so the answer holds no error to fix. Not chosen: a skip of a failed
+    view that can never fit, because only a declared path that no buildable
+    catalogue holds reaches the case, and the skip still needs this hint when
+    no error fits (finding 2326).
+  - The picture page says that the rebuild line flags an old picture only
+    while serve reports the rebuild of the edit, because one read after the
+    picture cannot prove that serve took the edit (finding 2328).
   - The rebuild line follows the newest rebuild: the failure line only when
     it failed, and a line that says that it has not finished while it waits
     or runs, because an older failure that a waiting rebuild can repair would

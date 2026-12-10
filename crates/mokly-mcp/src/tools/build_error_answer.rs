@@ -9,6 +9,7 @@ use super::answer_size::{self, AnswerSize};
 use super::diagnostic_text;
 
 const ERRORS_HINT: &str = "Fix the errors of this answer, then call build_errors again.";
+const STRICT_BUILD_HINT: &str = "The first error of serve does not fit in this answer. To check the catalogue, run npx mokly build --strict --no-changes --out {folder}, with a folder that Git ignores.";
 const PENDING_HINT: &str =
     "More views wait for their first render. Call build_errors again to wait for them.";
 
@@ -103,7 +104,11 @@ pub(super) fn text(mut state: BuildStateV1, settled: bool) -> Result<String, ser
         failed.diagnostics = size.keep(diagnostics)?;
     }
     cut.failed_views = size.keep(failed_views)?;
-    cut.omitted = Some(size.omitted());
+    let omitted = size.omitted();
+    cut.omitted = Some(omitted);
+    if omitted == total {
+        cut.hint = Some(STRICT_BUILD_HINT);
+    }
     serde_json::to_string(&cut)
 }
 
