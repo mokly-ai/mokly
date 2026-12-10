@@ -83,7 +83,7 @@ async fn the_end_of_a_turn_revokes_its_scoped_token() {
     keep_grant(&fixture, Reader::Owner, &user, Utc::now());
     let (turn, credential) = start_turn(&fixture, served(&fixture).issuer.as_ref(), login);
     let made = ask(&fixture, &credential).await;
-    let mut end = |queries: &mut dyn Queries| queries.end_agent_turn(turn, Utc::now());
+    let mut end = |queries: &mut dyn Queries| queries.end_agent_turn(turn, Utc::now()).map(|_| ());
     fixture.store.transaction(&mut Callback(&mut end)).unwrap();
 
     run_composed_revokers(&fixture);

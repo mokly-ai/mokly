@@ -5,7 +5,6 @@ use std::sync::Arc;
 
 use chrono::{DateTime, TimeDelta, Utc};
 use mkc_config::github::GitHubSettings;
-use mkc_config::mokly_keys::MoklyKey;
 use mkc_config::secret_keys::{SecretKey, read_secret_keys};
 use mkc_config::settings::EnvironmentMock;
 use mkc_store_interface::github_token::GitHubTokenWrite;
@@ -21,7 +20,7 @@ use crate::secret_sealing::{KeyRing, SealedSecret};
 
 use super::pull_request_doubles::{DoubleProviders, Doubles, token_source};
 use super::runtime::test_runtime;
-use super::settings::TitleSetup;
+use super::settings::{TitleSetup, fixture_mokly_key};
 use super::support::{Fixture, Reader, factory};
 
 /// Which optional parts of Open pull request the API has.
@@ -57,7 +56,7 @@ pub(super) fn fixture(doubles: &Arc<Doubles>, parts: Parts) -> Option<Fixture> {
         keys,
         false,
         TitleSetup::off(),
-        MoklyKey::Off,
+        fixture_mokly_key(),
         true,
     )
 }

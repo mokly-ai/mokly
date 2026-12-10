@@ -17,6 +17,7 @@ use crate::jobs::service::{JobParts, JobRunner, SandboxJobs};
 use crate::passes::service::{MinutePasses, SandboxPasses};
 use crate::reconciler::{InventoryReconciler, SandboxReconciler};
 use crate::timing::{PASS_INTERVAL, RECONCILE_INTERVAL};
+use crate::turns::SandboxTurns;
 
 /// The signal that ends a loop: the loop returns once the future resolves.
 pub type Stop = Pin<Box<dyn Future<Output = ()> + Send>>;
@@ -87,6 +88,8 @@ pub struct WorkerParts {
     pub tokens: Arc<dyn Tokens>,
     /// The connect codes of `mokly connect`.
     pub codes: Arc<dyn ConnectCodeIssuer>,
+    /// The API's turn work when a sandbox starts, pauses for spent minutes, or ends.
+    pub turns: Option<Arc<dyn SandboxTurns>>,
     /// The pools that pay for the sandbox time.
     pub entitlements: Arc<dyn Entitlements>,
     /// The jobs that one process runs at once.
@@ -105,10 +108,12 @@ impl WorkerParts {
             provider: self.provider.clone(),
             tokens: self.tokens,
             codes: self.codes,
+            turns: self.turns.clone(),
             per_process: self.per_process,
             api_origin: self.api_origin,
         });
         let passes = MinutePasses {
+            turns: self.turns,
             store: self.store.clone(),
             runtime: self.runtime.clone(),
             provider: self.provider.clone(),

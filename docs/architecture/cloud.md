@@ -1,7 +1,5 @@
 # Architecture
 
-Status: No session runs Claude yet. The [turns milestone](../../plans/agents-panel.md#milestone-11-turns) adds the turns.
-
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud
 publishes each branch's exported catalogue, hosts the viewer, posts a GitHub

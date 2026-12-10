@@ -10,6 +10,7 @@ use axum::response::Response;
 use chrono::{TimeDelta, Utc};
 use diesel::prelude::*;
 use mkc_db::schema::agent_logins::agent_logins;
+use mkc_db::schema::agent_turns::agent_turns;
 use mkc_store_interface::agent_logins::TurnLogin;
 use mkc_store_interface::store::{Callback, Queries};
 use mokly_test_support::capture::Trace;
@@ -97,7 +98,8 @@ async fn spent_mokly_credits_refuse_their_turn_and_leave_a_personal_login_going(
     keep_fresh_grant(&fixture, Reader::Owner, "ghu_owner");
     keep_fresh_grant(&fixture, Reader::Admin, "ghu_admin");
     let issuer = gateway.issuer.as_ref();
-    let (_, spent) = start_turn_by(&fixture, issuer, Reader::Owner, TurnLogin::MoklyCredits);
+    let (spent_turn, spent) =
+        start_turn_by(&fixture, issuer, Reader::Owner, TurnLogin::MoklyCredits);
     let (_, left) = start_turn_by(&fixture, issuer, Reader::Admin, TurnLogin::MoklyCredits);
     let (_, own) = start_turn(&fixture, issuer, personal);
 
@@ -113,6 +115,21 @@ async fn spent_mokly_credits_refuse_their_turn_and_leave_a_personal_login_going(
     );
     let refused = gateway.router().oneshot(model_request(&spent)).await;
     assert_refusal(refused.unwrap(), StatusCode::FORBIDDEN, "request_refused").await;
+    let (sandbox, cause) = agent_turns::table
+        .find(spent_turn)
+        .select((agent_turns::sandbox_id, agent_turns::stop_cause))
+        .first::<(Uuid, Option<String>)>(&mut fixture.connection())
+        .unwrap();
+    assert_eq!(cause.as_deref(), Some("credits"));
+    fixture
+        .store
+        .read(&mut Callback(&mut |queries| {
+            let commands = queries.waiting_agent_runner_commands(sandbox)?;
+            assert_eq!(commands.len(), 1);
+            assert_eq!(commands[0].command_id, format!("stop-{spent_turn}"));
+            Ok(())
+        }))
+        .unwrap();
     for credential in [&left, &own] {
         let response = gateway.router().oneshot(model_request(credential)).await;
         let response = response.unwrap();
@@ -210,7 +227,7 @@ async fn git_credential(gateway: &ModelGateway, credential: &TurnCredential) -> 
 }
 
 fn end_turn(fixture: &Fixture, turn: Uuid) {
-    let mut end = |queries: &mut dyn Queries| queries.end_agent_turn(turn, Utc::now());
+    let mut end = |queries: &mut dyn Queries| queries.end_agent_turn(turn, Utc::now()).map(|_| ());
     fixture.store.transaction(&mut Callback(&mut end)).unwrap();
 }
 

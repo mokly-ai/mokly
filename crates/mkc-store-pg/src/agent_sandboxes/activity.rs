@@ -1,7 +1,8 @@
 //! The activity of unpaused records: whether each is busy and since when it is idle.
 //!
-//! A record is busy while it starts or while a turn of its branch runs: a turn that has not ended
-//! and whose token has not expired. Its idle time begins at the latest of its start or resume,
+//! A record is busy while it starts, while a turn of its branch runs, or while a message waits.
+//! A turn runs while it has no end and its token has not expired.
+//! Its idle time begins at the latest of its start or resume,
 //! its newest reader report, the newest event of a session of its branch and the newest turn end
 //! of its branch. The newest event of a session is the event at its last sequence.
 

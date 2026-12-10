@@ -8,6 +8,7 @@ use diesel::prelude::*;
 use diesel::sql_types::{BigInt, Bool, Integer, Text, Timestamptz};
 use mkc_db::schema::agent_sandboxes::agent_branch_sandboxes;
 use mkc_db::schema::agent_sessions::agent_sessions;
+use mkc_store_interface::agent_receipt_projection::AgentReceiptProjection;
 use mkc_store_interface::agent_sandbox_jobs::{AgentSandboxJobs, SandboxCandidate, SandboxRenewal};
 use mkc_store_interface::agent_sandboxes::{BranchSandbox, BranchSandboxSetup, SandboxEndCause};
 use mkc_store_interface::agent_sessions::{AgentSessions, SessionEventKind};
@@ -160,6 +161,7 @@ impl AgentSandboxJobs for PgQueries<'_> {
             return Ok(false);
         }
         intervals::close(self, id, at)?;
+        self.lock_sandbox_receipt_runners(&[id])?;
         agent_runner_commands::delete_sandbox(self.connection, id)?;
         Ok(true)
     }

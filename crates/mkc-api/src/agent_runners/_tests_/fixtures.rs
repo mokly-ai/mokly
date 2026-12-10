@@ -2,12 +2,20 @@
 
 #![allow(clippy::unwrap_used)]
 
+use std::sync::Arc;
+
 use mkc_store_interface::agent_runner_commands::QueuedRunnerCommand;
+use mkc_store_interface::store::{Callback, Store};
+use runner_protocol::commands::Command;
 use runner_protocol::credentials::{LoginKind, TurnCredential};
 use runner_protocol::ids::{CommandId, MessageId, ThreadId, TurnId};
 use runner_protocol::sensitive::SensitiveString;
 use runner_protocol::turns::{Agent, AgentChoice, Effort, TurnCommand, TurnControl, UserMessage};
 use uuid::Uuid;
+
+use crate::secret_sealing::KeyRing;
+
+use super::seal::{CommandSeal, KeyRingCommandSeal};
 
 pub(super) const SANDBOX: Uuid = Uuid::from_u128(1);
 
@@ -63,4 +71,28 @@ pub(super) fn turn() -> TurnCommand {
         mcp_servers: None,
         notices: None,
     }
+}
+
+/// Open the fixture's waiting commands through the real command seal.
+pub(crate) fn open_commands(
+    store: &dyn Store,
+    sandbox: Uuid,
+    key_id: &str,
+    key: [u8; 32],
+) -> Vec<Command> {
+    let seal = KeyRingCommandSeal::new(Arc::new(
+        KeyRing::new([(key_id.to_owned(), key)]).unwrap().unwrap(),
+    ));
+    let mut commands = Vec::new();
+    store
+        .read(&mut Callback(&mut |queries| {
+            commands = queries
+                .waiting_agent_runner_commands(sandbox)?
+                .iter()
+                .map(|row| seal.open(row).unwrap())
+                .collect();
+            Ok(())
+        }))
+        .unwrap();
+    commands
 }

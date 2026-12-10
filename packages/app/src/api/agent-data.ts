@@ -48,6 +48,15 @@ const agentValues = [
 ] as const satisfies readonly AgentSession["agent"][];
 const agents: Every<AgentSession["agent"], typeof agentValues> = agentValues;
 
+const activityValues = [
+  "idle",
+  "waiting",
+  "running",
+  "stopping",
+] as const satisfies readonly AgentSession["activity"][];
+const activities: Every<AgentSession["activity"], typeof activityValues> =
+  activityValues;
+
 /** An RFC 3339 time, as every time the API sends is. */
 function isTime(value: unknown): value is string {
   return isText(value) && Number.isFinite(Date.parse(value));
@@ -100,7 +109,8 @@ function sandbox(value: unknown): Sandbox | undefined {
 /** An agent branch read with only its own fields, or undefined when a value has another type. */
 function agentBranch(value: unknown): AgentBranch | undefined {
   if (!isFields(value)) return undefined;
-  const { id, projectId, name, startBranch, createdAt, onGitHub } = value;
+  const { id, projectId, name, startBranch, createdAt, commits, onGitHub } =
+    value;
   const creator = actor(value.creator);
   const pull = pullRequest(value.pullRequest);
   const state = sandbox(value.sandbox);
@@ -110,6 +120,7 @@ function agentBranch(value: unknown): AgentBranch | undefined {
     isText(startBranch) &&
     creator !== undefined &&
     isTime(createdAt) &&
+    isCount(commits, 0) &&
     typeof onGitHub === "boolean" &&
     pull !== undefined &&
     state !== undefined
@@ -120,6 +131,7 @@ function agentBranch(value: unknown): AgentBranch | undefined {
         startBranch,
         creator,
         createdAt,
+        commits,
         onGitHub,
         pullRequest: pull,
         sandbox: state,
@@ -131,7 +143,7 @@ function agentBranch(value: unknown): AgentBranch | undefined {
 function agentSession(value: unknown): AgentSession | undefined {
   if (!isFields(value)) return undefined;
   const { id, projectId, agentBranchId, branch, title, agent } = value;
-  const { createdAt, lastSequence, hidden } = value;
+  const { createdAt, lastSequence, hidden, activity } = value;
   const starter = actor(value.starter);
   return isText(id) &&
     isText(projectId) &&
@@ -142,7 +154,8 @@ function agentSession(value: unknown): AgentSession | undefined {
     starter !== undefined &&
     isTime(createdAt) &&
     isCount(lastSequence, 0) &&
-    typeof hidden === "boolean"
+    typeof hidden === "boolean" &&
+    isOneOf(activities, activity)
     ? {
         id,
         projectId,
@@ -154,6 +167,7 @@ function agentSession(value: unknown): AgentSession | undefined {
         createdAt,
         lastSequence,
         hidden,
+        activity,
       }
     : undefined;
 }

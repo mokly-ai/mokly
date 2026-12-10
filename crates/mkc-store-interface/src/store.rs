@@ -7,10 +7,12 @@ use internal_error::ErrorContract;
 use crate::agent_credit_holds::AgentCreditHolds;
 use crate::agent_logins::AgentLogins;
 use crate::agent_overage_delivery::AgentOverageDelivery;
+use crate::agent_receipt_projection::AgentReceiptProjection;
 use crate::agent_runner_commands::AgentRunnerCommands;
 use crate::agent_sandbox_intervals::AgentSandboxIntervals;
 use crate::agent_sandbox_jobs::AgentSandboxJobs;
 use crate::agent_sandboxes::AgentSandboxes;
+use crate::agent_session_messages::AgentSessionMessages;
 use crate::agent_sessions::AgentSessions;
 use crate::agent_turns::AgentTurns;
 use crate::agent_usage::AgentUsageQueries;
@@ -103,10 +105,12 @@ pub trait Queries:
     + ViewerReads
     + PublicationScreens
     + AgentSessions
+    + AgentSessionMessages
     + AgentSandboxes
     + AgentSandboxJobs
     + AgentSandboxIntervals
     + AgentRunnerCommands
+    + AgentReceiptProjection
     + AgentUsageQueries
     + AgentCreditHolds
     + AgentOverageDelivery
@@ -116,9 +120,22 @@ pub trait Queries:
     + AgentLogins
     + StartBranches
 {
+    /// Run work under a savepoint on this transaction. Return a rolled-back work error inside
+    /// the result. A transaction failure, such as a stale snapshot, is an outer error.
+    fn savepoint(
+        &mut self,
+        work: &mut dyn FnMut(&mut dyn Queries) -> Result<()>,
+    ) -> Result<Result<()>>;
 }
 
-impl Queries for unimock::Unimock {}
+impl Queries for unimock::Unimock {
+    fn savepoint(
+        &mut self,
+        work: &mut dyn FnMut(&mut dyn Queries) -> Result<()>,
+    ) -> Result<Result<()>> {
+        Ok(work(self))
+    }
+}
 
 /// Explicit outcome of query-only work; policy errors remain with the caller.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

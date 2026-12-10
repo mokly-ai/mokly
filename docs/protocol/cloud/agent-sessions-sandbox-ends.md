@@ -1,8 +1,8 @@
 # Agent Sessions: Ended Sandboxes
 
 This is the sub-contract of [Agent sessions: branch sandboxes](./agent-sessions-sandbox.md)
-for the end of a branch's sandbox: a lost sandbox, and the line that the log
-of each session shows for each end. Its
+for the end of a branch's sandbox. It owns a lost sandbox, the turns and the
+waiting messages at the end, and the line of each end in the log. Its
 [Start](./agent-sessions-sandbox.md#start) section owns a failed start.
 
 ## A Lost Sandbox
@@ -20,6 +20,16 @@ of each session shows for each end. Its
   newest commit of the start branch.
 - Decision: the next message starts the new sandbox, as a message resumes a
   paused sandbox, rather than a Restart control or an automatic restart.
+
+## Turns At The End
+
+- When a branch's sandbox ends, Mokly ends each running turn of the sandbox
+  before the `sandbox` event.
+  [Ends Of A Turn](./agent-sessions-turns.md#ends-of-a-turn) gives the end and
+  the cause of each turn.
+- The end also drops the waiting messages of the branch's sessions.
+- Reason: the runner is gone, and the next message starts a new sandbox with
+  only that message (decision 151 A).
 
 ## Log Lines
 

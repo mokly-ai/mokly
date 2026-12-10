@@ -1,7 +1,5 @@
 # Connected Machines
 
-Status: [Milestone 11](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-11-turns) stops a turn after 2 hours.
-
 Mokly Cloud is a host of the public [connect link](../mokly-connect-link.md).
 A branch sandbox is the E2B sandbox that holds the checkout of one branch for
 the agents panel. Each branch sandbox runs [`mokly connect`](../mokly-connect.md)
@@ -196,15 +194,15 @@ credential field passes until someone adds it to the list.
 
 Runner commands of other replicas reach the replica that holds the link
 through a Postgres notice. Each command of a turn waits in Postgres from the
-transaction that takes it until the API stores the end of its turn or the
-sandbox record ends. A Postgres notice wakes the replica that holds the link.
-That replica sends each waiting command once on the runner channel of the
+transaction that takes it until the API stores the runner's end of its turn
+or the sandbox record ends. A Postgres notice wakes the replica that holds the
+link. That replica sends each waiting command once on the runner channel of the
 link, and again on each new runner channel, with the same `commandId`. So a
 command that the API takes while the link is down reaches the runner when the
 link comes back.
-A command that the API takes after it stored the end of its turn never acts:
-the API drops a `turn` or a `stop`, and the runner ignores the other
-commands, as its protocol says of a turn that does not run.
+A command that the API takes after it stored the runner's end of its turn
+never acts: the API drops a `turn` or a `stop`, and the runner ignores the
+other commands, as its protocol says of a turn that does not run.
 
 Decision: commands wait in Postgres and a notice wakes the replica that holds
 the link, rather than the commands inside the notice, because a notice holds

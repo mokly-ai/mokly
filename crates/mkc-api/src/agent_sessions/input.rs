@@ -5,6 +5,7 @@ use std::result;
 
 use mkc_domain::ids::ProjectId;
 use mkc_domain::validation;
+use mkc_domain::values::{AgentEffort, AgentModel};
 use mkc_store_interface::agent_sessions::SessionKey;
 use serde::{Deserialize, Deserializer};
 use serde_json::json;
@@ -32,6 +33,14 @@ pub(crate) struct CreateAgentBranch {
     /// Non-empty after trimming whitespace.
     #[schema(min_length = 1)]
     pub(super) message: String,
+    /// Model of the composer. Defaults to opus.
+    #[serde(default)]
+    #[schema(required = false)]
+    pub(super) model: AgentModel,
+    /// Effort of the composer. Defaults to high.
+    #[serde(default)]
+    #[schema(required = false)]
+    pub(super) effort: AgentEffort,
     /// A proposed branch name, such as the answer of suggestAgentBranchName. The start keeps
     /// it when it has the form {login}/{city}-{suffix}, with the caller's GitHub login in
     /// lower case, a city of the API's list and four characters from a to z and 0 to 9, and
@@ -55,6 +64,14 @@ pub(crate) struct CreateAgentBranchSession {
     /// Non-empty after trimming whitespace.
     #[schema(min_length = 1)]
     pub(super) message: String,
+    /// Model of the composer. Defaults to opus.
+    #[serde(default)]
+    #[schema(required = false)]
+    pub(super) model: AgentModel,
+    /// Effort of the composer. Defaults to high.
+    #[serde(default)]
+    #[schema(required = false)]
+    pub(super) effort: AgentEffort,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -63,6 +80,14 @@ pub(crate) struct SendAgentSessionMessage {
     /// Non-empty after trimming whitespace.
     #[schema(min_length = 1)]
     pub(super) body: String,
+    /// Model of the composer. Defaults to opus.
+    #[serde(default)]
+    #[schema(required = false)]
+    pub(super) model: AgentModel,
+    /// Effort of the composer. Defaults to high.
+    #[serde(default)]
+    #[schema(required = false)]
+    pub(super) effort: AgentEffort,
 }
 
 pub(crate) enum Action {

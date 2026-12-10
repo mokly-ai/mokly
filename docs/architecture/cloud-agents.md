@@ -1,6 +1,6 @@
 # Architecture: Agent Sessions
 
-Status: The API stores agent branches, their sessions and their branch sandboxes, serves their routes and serves the model gateway, but no session runs Claude yet. The [turns milestone](../../plans/agents-panel.md#milestone-11-turns) adds the turns, with a GitHub token for each turn, the [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) the panel, and the [Mokly MCP server milestone](../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the build errors tool of the MCP server.
+Status: The [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel, and the [Mokly MCP server milestone](../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the build errors tool of the MCP server.
 
 This page is part of the [architecture doc](./cloud.md). It describes the
 components that let a member change a project's mockups with Claude from the
@@ -24,6 +24,22 @@ replica that stops loses no event. The sandbox worker of each API replica
 starts, resumes, pauses and destroys the sandboxes, charges their time to the
 pools, and destroys each sandbox that no agent branch holds, as
 [Branch sandboxes](./cloud-branch-sandboxes.md#the-lifecycle-worker) says.
+
+## Turns
+
+Each API replica runs the turn components. A projector turns the stored
+runner events into the session log, in the order of each runner's events. A
+dispatch pass starts the turns of the waiting messages when a sandbox runs or
+a turn ends. The replicas share the turns, the waiting messages and a cursor
+for each runner in Postgres.
+
+Each replica also stops turns. A pass each minute stops each turn at the
+2-hour cap, and ends each turn whose turn token expired. The model gateway
+stops a turn whose Mokly credits are spent. The sandbox worker stops the turns
+of a workspace whose session minutes are spent, and ends the turns of each
+sandbox that ends.
+The [turns contract](../protocol/cloud/agent-sessions-turns.md) holds the
+requirements.
 
 ## The Model Gateway
 
@@ -72,6 +88,7 @@ holds the requirements.
 ## Related Docs
 
 - [Agent sessions](../protocol/cloud/agent-sessions.md),
+  [Agent sessions: turns](../protocol/cloud/agent-sessions-turns.md),
   [Agent sessions: routes](../protocol/cloud/agent-sessions-routes.md),
   [Branch sandboxes](../protocol/cloud/agent-sessions-sandbox.md), and the
   [session host](../protocol/cloud/catalogue-session-host.md).

@@ -88,6 +88,7 @@ pub(super) async fn run(
 async fn check_access(run: &JobRun) -> Result<Access> {
     let (key, job) = (run.key(), run.job.id);
     let (at, destroy) = (run.parts.runtime.now(), run.parts.runtime.id());
+    let turns = run.parts.turns.clone();
     write(
         &run.parts.store,
         "apply the repository access rule",
@@ -99,7 +100,15 @@ async fn check_access(run: &JobRun) -> Result<Access> {
                     name: granted.repository.full_name,
                 },
                 Err(cause) => {
-                    match records::end(queries, key, Guard::Job(job), cause, at, destroy)? {
+                    match records::end(
+                        queries,
+                        turns.as_deref(),
+                        key,
+                        Guard::Job(job),
+                        cause,
+                        at,
+                        destroy,
+                    )? {
                         true => Access::Refused(cause),
                         false => Access::Superseded,
                     }

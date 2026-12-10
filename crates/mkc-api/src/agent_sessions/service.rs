@@ -8,12 +8,14 @@ use mkc_billing::entitlements::Entitlements;
 use mkc_domain::ids::{ProjectId, UserId};
 use mkc_domain::values::Role;
 use mkc_publications::locations::Locations;
-use mkc_store_interface::agent_sessions::{SessionActor, SessionEventKind};
+use mkc_store_interface::agent_session_messages::SessionMessage;
+use mkc_store_interface::agent_sessions::SessionActor;
 use mkc_store_interface::project::Project;
 use mkc_store_interface::screen_grants::ScreenGrant;
 use mkc_store_interface::store::{Queries, Store};
 use tokio::sync::Notify;
 
+use crate::agent_turns::service::AgentTurnService;
 use crate::api_transaction;
 use crate::error::{ApiError, ApiErrorResultExt, Result};
 use crate::payload::{Payload, Reply};
@@ -22,6 +24,7 @@ use crate::platform::project_access::{ProjectAccess, ProjectReader};
 use super::input::Action;
 use super::screen_grant::ScreenGrantView;
 use super::starts::SessionCreation;
+use super::writes::Submission;
 
 #[unimock::unimock(api = [ExecuteAgentSessionsMock])]
 pub(crate) trait AgentSessionsApi: Send + Sync {
@@ -33,19 +36,27 @@ pub(crate) struct AgentSessionsService {
     pub(crate) runtime: Arc<dyn Runtime>,
     pub(crate) entitlements: Arc<dyn Entitlements>,
     pub(crate) locations: Locations,
+    /// Turn operations when the gateway and command queue are configured.
+    pub(crate) turns: Option<Arc<dyn AgentTurnService>>,
     /// Wakes the title worker of this replica after a start commits its first message.
     pub(crate) title_wake: Arc<Notify>,
 }
 
 pub(super) struct ProjectMember<'a> {
-    project: Project,
-    role: Role,
+    pub(super) project: Project,
+    pub(super) role: Role,
     pub(super) entitlements: &'a dyn Entitlements,
+    pub(super) runtime: &'a dyn Runtime,
+    pub(super) turns: Option<&'a dyn AgentTurnService>,
 }
 
 impl ProjectMember<'_> {
     pub(super) fn project(&self) -> &Project {
         &self.project
+    }
+
+    pub(super) fn turns(&self) -> Result<&dyn AgentTurnService> {
+        self.turns.ok_or(ApiError::OperationUnavailable)
     }
 
     pub(super) fn role(&self) -> Role {
@@ -61,7 +72,7 @@ impl AgentSessionsApi for AgentSessionsService {
              context,
              apply: &mut dyn FnMut(&mut dyn Queries, &ProjectMember<'_>) -> Result<Reply>| {
                 api_transaction::run(self.store.as_ref(), read_only, context, |queries| {
-                    let member = member_access(queries, project, user, self.entitlements.as_ref())?;
+                    let member = self.member_access(queries, project, user)?;
                     apply(queries, &member)
                 })
             };
@@ -87,14 +98,7 @@ impl AgentSessionsApi for AgentSessionsService {
                 let branch = self.runtime.id();
                 let creation = SessionCreation::new(self.runtime.as_ref());
                 let reply = run(false, "create agent branch", &mut |queries, member| {
-                    member.create_branch(
-                        queries,
-                        &actor,
-                        &input,
-                        branch,
-                        &creation,
-                        self.runtime.as_ref(),
-                    )
+                    member.create_branch(queries, &actor, &input, branch, &creation)
                 })?;
                 self.title_wake.notify_one();
                 Ok(reply)
@@ -105,14 +109,7 @@ impl AgentSessionsApi for AgentSessionsService {
                     false,
                     "create agent branch session",
                     &mut |queries, member| {
-                        member.create_session(
-                            queries,
-                            &actor,
-                            branch,
-                            &input.message,
-                            &creation,
-                            self.runtime.as_ref(),
-                        )
+                        member.create_session(queries, &actor, branch, &input, &creation)
                     },
                 )?;
                 self.title_wake.notify_one();
@@ -139,24 +136,26 @@ impl AgentSessionsApi for AgentSessionsService {
             }
             Action::Send(id, input) => {
                 let at = self.runtime.now();
-                let kind = SessionEventKind::Message {
+                let submission = Submission {
                     actor,
-                    message_id: self.runtime.id(),
-                    body: input.body,
+                    message: SessionMessage {
+                        id: self.runtime.id(),
+                        body: input.body,
+                        model: input.model,
+                        effort: input.effort,
+                    },
+                    at,
                 };
                 run(
                     false,
                     "send agent session message",
-                    &mut |queries, member| {
-                        member.send(queries, user, id, at, &kind, self.runtime.as_ref())
-                    },
+                    &mut |queries, member| member.send(queries, id, &submission),
                 )
             }
             Action::Stop(id) => {
                 let at = self.runtime.now();
-                let kind = SessionEventKind::Stop { actor };
                 run(false, "stop agent session turn", &mut |queries, member| {
-                    member.stop(queries, user, id, at, &kind)
+                    member.stop(queries, &actor, id, at)
                 })
             }
             Action::ReportReader(branch) => {
@@ -185,17 +184,21 @@ impl AgentSessionsApi for AgentSessionsService {
     }
 }
 
-fn member_access<'a>(
-    queries: &mut dyn Queries,
-    project: ProjectId,
-    actor: UserId,
-    entitlements: &'a dyn Entitlements,
-) -> Result<ProjectMember<'a>> {
-    let access: &dyn ProjectAccess = &ProjectReader { actor: Some(actor) };
-    let (project, role) = access.read(queries, project)?;
-    Ok(ProjectMember {
-        project,
-        role: role.ok_or(ApiError::NotFound)?,
-        entitlements,
-    })
+impl AgentSessionsService {
+    fn member_access(
+        &self,
+        queries: &mut dyn Queries,
+        project: ProjectId,
+        actor: UserId,
+    ) -> Result<ProjectMember<'_>> {
+        let access: &dyn ProjectAccess = &ProjectReader { actor: Some(actor) };
+        let (project, role) = access.read(queries, project)?;
+        Ok(ProjectMember {
+            project,
+            role: role.ok_or(ApiError::NotFound)?,
+            entitlements: self.entitlements.as_ref(),
+            runtime: self.runtime.as_ref(),
+            turns: self.turns.as_deref(),
+        })
+    }
 }

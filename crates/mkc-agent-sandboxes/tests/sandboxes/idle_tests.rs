@@ -25,6 +25,10 @@ async fn a_running_sandbox_pauses_after_ten_minutes_with_no_turn_reader_or_event
         queries.insert_agent_turn(&NewAgentTurn {
             id: Uuid::from_u128(601),
             session_id: turn.branch.sessions[1],
+            sandbox_id: turn.id,
+            model: Default::default(),
+            effort: Default::default(),
+            stop_cause: None,
             login_id: "login".into(),
             token_digest: "digest-601".into(),
             started_at: time(30),
@@ -40,6 +44,8 @@ async fn a_running_sandbox_pauses_after_ten_minutes_with_no_turn_reader_or_event
             },
             message_id: Uuid::from_u128(701),
             body: "Make the header blue".into(),
+            model: Default::default(),
+            effort: Default::default(),
         };
         queries.append_agent_session_event(event.branch.sessions[1], time(61), &message)
     });

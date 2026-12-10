@@ -42,7 +42,7 @@ impl ProjectMember<'_> {
         let mut idle: Vec<&UnpausedSandbox> =
             others.iter().filter(|sandbox| !sandbox.busy).collect();
         if idle.len() < excess {
-            return Err(limit_refusal(queries, trigger.reader, &others)?);
+            return Err(limit_refusal(queries, trigger, &others)?);
         }
         idle.sort_by_key(|sandbox| (sandbox.idle_since, sandbox.id));
         for sandbox in idle.into_iter().take(excess) {
@@ -61,9 +61,10 @@ impl ProjectMember<'_> {
 /// read with member access, by the creation of its branch, then the branch ID.
 fn limit_refusal(
     queries: &mut dyn Queries,
-    reader: UserId,
+    trigger: &SandboxTrigger<'_>,
     others: &[UnpausedSandbox],
 ) -> Result<ApiError> {
+    let reader = trigger.reader;
     let mut rows = Vec::new();
     for sandbox in others.iter().filter(|sandbox| sandbox.busy) {
         if !member_reads(queries, reader, sandbox.project_id)? {

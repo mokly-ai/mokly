@@ -86,6 +86,7 @@ async fn settle(
         None => ProviderState::Gone,
     };
     let job = passes.runtime.id();
+    let turns = passes.turns.clone();
     write(
         &passes.store,
         "settle an offline sandbox record",
@@ -99,10 +100,15 @@ async fn settle(
                 ProviderState::Paused => queries
                     .pause_agent_branch_sandbox(key.id, now, job)?
                     .then_some(Settled::Paused),
-                ProviderState::Running | ProviderState::Gone => {
-                    records::end_locked(queries, key, SandboxEndCause::Lost, now, job)?
-                        .then_some(Settled::Lost)
-                }
+                ProviderState::Running | ProviderState::Gone => records::end_locked(
+                    queries,
+                    turns.as_deref(),
+                    key,
+                    SandboxEndCause::Lost,
+                    now,
+                    job,
+                )?
+                .then_some(Settled::Lost),
             })
         },
     )

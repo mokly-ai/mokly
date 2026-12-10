@@ -62,6 +62,8 @@ impl From<Row> for AgentBranch {
 struct ReadRow {
     #[diesel(embed)]
     branch: Row,
+    #[diesel(sql_type = BigInt)]
+    commits: i64,
     #[diesel(sql_type = Bool)]
     on_github: bool,
     #[diesel(sql_type = Nullable<BigInt>)]
@@ -135,6 +137,7 @@ impl ReadRow {
         };
         Ok(AgentBranchRead {
             branch: self.branch.into(),
+            commits: self.commits,
             on_github: self.on_github,
             pull_request,
             sandbox,

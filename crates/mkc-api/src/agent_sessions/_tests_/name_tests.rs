@@ -15,6 +15,7 @@ async fn suggestions_skip_taken_names_and_starts_keep_only_free_names_of_the_rul
         .create_branch(PROJECT, Reader::Member, "main", "First task")
         .await;
     fixture.finish_sandbox_starts();
+    fixture.discard_waiting_message(&first["session"]);
     assert_eq!(first["branch"]["name"], "editor-3/amsterdam-aaaa");
     let path = format!("{}/name-suggestion", branches(PROJECT));
     let mut suggested = Vec::new();
@@ -42,6 +43,7 @@ async fn suggestions_skip_taken_names_and_starts_keep_only_free_names_of_the_rul
             .response(post(Reader::Member, &branches(PROJECT), command), 201)
             .await;
         fixture.finish_sandbox_starts();
+        fixture.discard_waiting_message(&created["session"]);
         names.push(created["branch"]["name"].clone());
     }
     assert_eq!(

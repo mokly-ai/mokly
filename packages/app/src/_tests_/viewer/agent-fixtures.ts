@@ -8,6 +8,7 @@ export function agentBranch(over: Partial<AgentBranch> = {}): AgentBranch {
     startBranch: "main",
     creator: { id: "agent-owner", name: "Agent owner" },
     createdAt: "2026-12-01T00:00:00Z",
+    commits: 0,
     onGitHub: false,
     pullRequest: null,
     sandbox: { state: "running", step: null, link: null },
@@ -30,5 +31,6 @@ export function agentSession(
     createdAt: branch.createdAt,
     lastSequence: 0,
     hidden: false,
+    activity: "idle",
   };
 }

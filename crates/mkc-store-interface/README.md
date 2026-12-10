@@ -204,8 +204,7 @@ the workspace and reads its plan. The service creates the branch when needed,
 the session and its first message in one transaction. Session log writes lock
 the session and give each message, stop or `sandbox` event its sequence. A
 `sandbox` event has no actor and carries the `SandboxEndCause` of its branch's
-sandbox; it is not a message, so the stop check and the first message read
-skip it.
+sandbox. The first message read skips this event.
 `agent_branch_name_exists` checks whether a project has a branch name.
 `hide_agent_session_tab`, `show_agent_session_tab` and
 `hidden_agent_session_tabs` hide, show and read the tabs that one reader hid.
@@ -359,13 +358,15 @@ service.
 
 ### Key Code
 
-- [agent_sessions.rs](./src/agent_sessions.rs) defines agent branch and session records, the session sort key, the queries for starts and event writes, the branch name check, the hidden tab writes and read, the branch read with its GitHub and sandbox facts (`AgentBranchRead`, `BranchPullRequest`, `BranchSandboxLink` and `FirstSession`), the `sandbox` event kind, and the title job's claim of the oldest session with no title, its read of the first message, and the write that fills an empty title.
+- [agent_sessions.rs](./src/agent_sessions.rs) defines agent branch and session records, the session sort key, the queries for starts and event writes, the branch name check, the hidden tab writes and read, the branch read with its GitHub and sandbox facts (`AgentBranchRead`, `BranchPullRequest`, `BranchSandboxLink` and `FirstSession`), the `sandbox` event kind, and the title job's claim of the oldest session with no title, its read of the first message, and the write that fills an empty title. A session lock returns whether it found the row. A separate read returns the session and its activity from committed rows.
 - [agent_logins.rs](./src/agent_logins.rs) — `AgentLogins`, the login metadata reads, the sealed replacements and the refusal mark, with `StoredAgentLogin`, the sealed login that `agent_login_by_id` returns.
-- [agent_turns.rs](./src/agent_turns.rs) — `AgentTurns`, `NewAgentTurn` and `AgentTurnPayer`, the turn records that the model gateway writes, checks and revokes, and the payer of a turn that its usage sink charges.
+- [agent_turns.rs](./src/agent_turns.rs) binds turns to sandboxes, locates unended turns, and stores their first stop cause and end. `AgentTurnLocation` tells the stop worker which workspace and sandbox record to lock.
+- [agent_session_messages.rs](./src/agent_session_messages.rs) reads dispatch candidates, locks branch sessions in ID order, and assigns or drops waiting messages. [agent_session_events.rs](./src/agent_session_events.rs) defines the stored payloads of the turn events, including display paths for changed files.
+- [agent_receipt_projection.rs](./src/agent_receipt_projection.rs) defines the receipt cursor, child thread ownership and the queries that apply a runner's receipts to its branch and sessions.
 - [agent_sandboxes.rs](./src/agent_sandboxes.rs) — `AgentSandboxes`, the record queries of the API's transactions, with `BranchSandbox`, its state, setup, job and end values, `SandboxEndCause`, `NewBranchSandbox`, `SandboxResume`, `UnpausedSandbox`, `SandboxBinding` and `BranchSandboxFact`.
 - [agent_sandbox_jobs.rs](./src/agent_sandbox_jobs.rs) — `AgentSandboxJobs`, the worker's job claims, job writes, record end, `sandbox` events and pass reads, with `SandboxCandidate` and `SandboxRenewal`.
 - [agent_sandbox_intervals.rs](./src/agent_sandbox_intervals.rs) — `AgentSandboxIntervals` and `SandboxInterval`, the meter's due intervals, interval lock and charge mark.
-- [agent_runner_commands.rs](./src/agent_runner_commands.rs) — `AgentRunnerCommands`, the queue write, queue-order read and single-row delete, with `NewRunnerCommand` and `QueuedRunnerCommand`.
+- [agent_runner_commands.rs](./src/agent_runner_commands.rs) defines how to queue sealed commands, read them in ID order, and delete one refused command.
 - [scoped_tokens.rs](./src/scoped_tokens.rs) — `ScopedTokens`, the sealed scoped GitHub tokens of the turns: the running turn of a token digest, the keep write, and the retire, claim, `delete_scoped_token` and delay of the revoke loop, with `RunningTurn`, `KeptScopedToken`, `ScopedTokenWrite`, `ScopedTokenKeep` and `ClaimedScopedToken`.
 - [github_token.rs](./src/github_token.rs) — `GitHubTokens`, the members' sealed GitHub grants, their refusal marks and their rotation leases, with `StoredGitHubToken`, `GitHubTokenWrite` and `GitHubTokenRotation`.
 - [start_branch.rs](./src/start_branch.rs) — `StartBranches` and `StartBranch`, the Start from list of a project's linked repository and its ordering key.
@@ -373,6 +374,7 @@ service.
 - [desktop_grant.rs](./src/desktop_grant.rs) — `DesktopGrant` and `DesktopGrants`, the create, locking read, conditional consumption and pruning boundary for desktop sign-in; the auth service checks the challenge while the row stays locked.
 
 - [store.rs](./src/store.rs) — `Store`, the three execution modes: `transaction` (serializable, retried up to eight attempts), `read` (READ COMMITTED, read-only) and `autocommit` (one statement, no retry); `Queries`, the union of every query trait a callback receives; `Decision::Rollback`, the policy rejection that commits nothing without a store error; `run_transaction` and `TransactionError`, the shared runner that returns a committed value or a policy refusal and lets the store retry a store failure.
+- [Receipt projection queries](./src/agent_receipt_projection.rs) lock runner state rows and claim cursors. `Queries::savepoint` can roll back projection work inside the caller's transaction. [Message queries](./src/agent_session_messages.rs) settle the messages a turn did not consume.
 - [error.rs](./src/error.rs) — `Error::Internal`, which keeps the source chain of a database, pool or decoding failure, and `SlugTaken`, the one handled write conflict.
 - [user.rs](./src/user.rs), [magic_link.rs](./src/magic_link.rs) and [rate_limit.rs](./src/rate_limit.rs) — `Users`, `MagicLinks` and `RateLimits`, the account, one-use link and admission-window records that `mkc-auth` owns.
 - [session.rs](./src/session.rs) — the `Sessions` queries, including `touch`, the conditional activity update that runs through `Store::autocommit`.

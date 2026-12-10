@@ -182,10 +182,16 @@ fn an_ended_sandbox_gives_each_session_of_its_branch_one_sandbox_event() {
         actor: starter(),
         message_id: id(number),
         body: body.into(),
+        model: Default::default(),
+        effort: Default::default(),
     };
     db.write(|queries| {
         queries.append_agent_session_event(one.session, time(1), &message(501, "First"))?;
         queries.append_agent_session_event(SECOND_SESSION, time(2), &message(502, "Second"))?;
+        assert_eq!(
+            queries.drop_waiting_agent_session_messages(SECOND_SESSION, time(3))?,
+            1
+        );
         let stop = SessionEventKind::Stop { actor: starter() };
         queries.append_agent_session_event(SECOND_SESSION, time(3), &stop)?;
         queries.append_agent_session_event(two.session, time(4), &message(503, "Other"))?;
@@ -226,11 +232,11 @@ fn an_ended_sandbox_gives_each_session_of_its_branch_one_sandbox_event() {
             kinds(queries, two.session),
             [(1, time(4), message(503, "Other"))]
         );
-        assert!(
-            queries.agent_session_can_stop(one.session)?,
-            "the message stays last"
+        assert_eq!(
+            queries.waiting_agent_session_messages(one.session)?.len(),
+            1
         );
-        assert!(!queries.agent_session_can_stop(SECOND_SESSION)?);
+        assert_eq!(queries.waiting_agent_session_messages(SECOND_SESSION)?, []);
         assert_eq!(
             queries.agent_session_first_message(one.session)?.as_deref(),
             Some("First")

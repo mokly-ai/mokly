@@ -1,4 +1,5 @@
 SELECT b.id, b.project_id, b.name, b.start_branch, b.creator_id, b.creator_name, b.created_at,
+    CASE WHEN s.id IS NULL THEN 0 ELSE b.commits END AS commits,
     EXISTS (
         SELECT 1 FROM github_branches t
         WHERE t.repository_id = r.id AND t.name = b.name AND t.head_sha IS NOT NULL

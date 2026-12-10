@@ -1,7 +1,5 @@
 # Agent Credit Holds
 
-Status: No turn runs on Mokly credits yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) starts the turns, and stops a turn whose Mokly credits are spent.
-
 Mokly holds the largest cost of each model request of a turn on Mokly credits
 before the [model gateway](./model-gateway.md) forwards it. This page owns
 the holds: what a hold takes, when the gateway refuses a request, and when a

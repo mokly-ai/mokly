@@ -5,6 +5,8 @@ use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use chrono::{DateTime, TimeDelta, Utc};
 use mkc_api::application::{ApplicationFactory, ConfiguredApplicationFactory};
 use mkc_api::connect::service::ConnectApi;
@@ -12,10 +14,10 @@ use mkc_api::connect::views::LinkGrant;
 use mkc_api::error;
 use mkc_auth::runtime::RuntimeMock;
 use mkc_config::connect::ConnectSettings;
-use mkc_config::mokly_keys::MoklyKey;
+use mkc_config::mokly_keys::{MoklyKey, read_mokly_key};
 use mkc_config::publications::{FileStorage, PublicationSettings};
-use mkc_config::secret_keys::SecretKey;
-use mkc_config::settings::{Mail, Settings};
+use mkc_config::secret_keys::{SecretKey, read_secret_keys};
+use mkc_config::settings::{EnvironmentMock, Mail, Settings};
 use mkc_config::title_key::TitleKey;
 use mkc_test_pg::scratch_schema::ScratchSchema;
 use reqwest::{Client, Method, RequestBuilder, Response, StatusCode, header};
@@ -30,6 +32,8 @@ use uuid::Uuid;
 use super::fixture::{EXCHANGE_PATH, Harness, LINK_PATH, PEER, now};
 use super::machine_fixture::{GUARD, guarded};
 use super::record_fixture::body_of;
+
+pub(super) const RUNNER_KEY: [u8; 32] = [7; 32];
 
 /// Bound API server, with its client and shutdown signal.
 pub(super) struct HttpApi {
@@ -54,16 +58,50 @@ impl HttpApi {
         capacity: usize,
         secret_keys: Vec<SecretKey>,
     ) -> Self {
+        Self::start_configured(database, capacity, secret_keys, MoklyKey::Off, 100).await
+    }
+
+    /// Start the application with the runner and an optional fixture gateway key.
+    pub(super) async fn start_with_turns(database: &Harness, id_base: u64, key: bool) -> Self {
+        let keys = read_secret_keys(&Unimock::new(
+            EnvironmentMock::get
+                .some_call(matching!("MKC_SECRET_KEYS"))
+                .returns(Some(format!(
+                    "test-key:{}",
+                    URL_SAFE_NO_PAD.encode(RUNNER_KEY)
+                ))),
+        ))
+        .unwrap();
+        let key = if key {
+            read_mokly_key(&Unimock::new(
+                EnvironmentMock::get
+                    .some_call(matching!("MKC_ANTHROPIC_API_KEY"))
+                    .returns(Some("test-gateway-key".into())),
+            ))
+        } else {
+            MoklyKey::Off
+        };
+        Self::start_configured(database, 2, keys, key, id_base).await
+    }
+
+    async fn start_configured(
+        database: &Harness,
+        capacity: usize,
+        secret_keys: Vec<SecretKey>,
+        key: MoklyKey,
+        id_base: u64,
+    ) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let files = tempfile::tempdir().unwrap();
         let mut settings = settings(database.schema(), address, files.path());
         settings.connect.links_per_process = capacity;
         settings.secret_keys = secret_keys;
+        settings.mokly_claude_key = key;
         let origin = settings.api_origin.clone();
         let app_origin = settings.app_origin.clone();
 
-        let ids = AtomicU64::new(100);
+        let ids = AtomicU64::new(id_base);
         let secrets = AtomicU64::new(1);
         let runtime = Unimock::new((
             RuntimeMock::now

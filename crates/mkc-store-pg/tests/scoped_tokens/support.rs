@@ -8,6 +8,7 @@ use mkc_db::migration::{DieselMigrations, MigrationRunner};
 use mkc_db::schema::agent_turn_github_tokens::agent_turn_github_tokens;
 use mkc_domain::ids::{OrganizationId, ProjectId, UserId};
 use mkc_domain::values::{Plan, SessionAgent, Visibility};
+use mkc_store_interface::agent_sandboxes::NewBranchSandbox;
 use mkc_store_interface::agent_sessions::{AgentBranch, SessionActor, SessionStart};
 use mkc_store_interface::agent_turns::NewAgentTurn;
 use mkc_store_interface::error::Result;
@@ -22,6 +23,7 @@ use uuid::Uuid;
 
 pub(super) const PROJECT: ProjectId = ProjectId(Uuid::from_u128(1));
 pub(super) const STARTER: UserId = UserId(Uuid::from_u128(21));
+const SANDBOX: Uuid = Uuid::from_u128(25);
 const SESSION: Uuid = Uuid::from_u128(2);
 const WORKSPACE: OrganizationId = OrganizationId(Uuid::from_u128(20));
 const BRANCH: Uuid = Uuid::from_u128(22);
@@ -136,6 +138,10 @@ impl Fixture {
             queries.insert_agent_turn(&NewAgentTurn {
                 id: turn,
                 session_id: SESSION,
+                sandbox_id: SANDBOX,
+                model: Default::default(),
+                effort: Default::default(),
+                stop_cause: None,
                 login_id: login(id),
                 token_digest: digest(id),
                 started_at: time(0),
@@ -219,5 +225,17 @@ fn seed(queries: &mut dyn Queries) -> Result<()> {
         agent: SessionAgent::Claude,
         starter: actor,
         created_at: time(0),
-    })
+    })?;
+    assert!(queries.insert_agent_branch_sandbox(&NewBranchSandbox {
+        id: SANDBOX,
+        project_id: PROJECT,
+        agent_branch_id: BRANCH,
+        restart: false,
+        trigger_session_id: SESSION,
+        operation_id: Uuid::from_u128(26),
+        job_id: Uuid::from_u128(27),
+        interval_id: Uuid::from_u128(28),
+        at: time(0),
+    })?);
+    Ok(())
 }
