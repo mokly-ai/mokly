@@ -83,7 +83,11 @@ export function UnderLogParts({ under }: { under: UnderLog }) {
     case "notice":
       return <StopNoticeBlock notice={under.notice} />;
     case "limit":
-      return <LimitRefusal message={under.message} />;
+      return (
+        <LimitRefusal
+          composer={<SessionComposer value={under.message} retry frame="box" />}
+        />
+      );
     case "runs":
       return (
         <>

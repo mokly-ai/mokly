@@ -105,6 +105,12 @@ li:has(> .content-list-row > :is(.row-link, .row-choice):focus-visible) {
   gap: inherit;
   align-content: start;
 }
+/* The waiting region's pass-through form draws no box of its own, so what
+   it holds lays out in the region's parent as it does at rest, such as a
+   state part in a body that another package lays out. */
+.fo-wait.fo-wait-through {
+  display: contents;
+}
 /* A text that the answer supplies: one line box of the text it stands for,
    from the element it sits in or its own class, holding a bar whose height
    follows that text's size. */
@@ -176,9 +182,41 @@ li:has(> .content-list-row > :is(.row-link, .row-choice):focus-visible) {
   border: 1px solid transparent;
   pointer-events: none;
 }
+/* A Firna dropdown row's placeholder form, in the row's own frame. Firna
+   4.0.0's `createDropdownListStyles` gives the item 10px of side padding,
+   8px above and below and a 7px radius, the label 13px on an 18px line,
+   and the secondary text 11px on a 15px line with a 1px top margin. */
+.fo-wait-dropdown-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  padding: 8px 10px;
+  border-radius: 7px;
+}
+.fo-wait-dropdown-label {
+  font-size: 13px;
+  line-height: 18px;
+}
+.fo-wait-dropdown-secondary {
+  margin-top: 1px;
+  font-size: 11px;
+  line-height: 15px;
+}
+/* The line in an options list's header region, such as the cause of a
+   failed read above the row that retries it: one muted line in the type of
+   the write-failure fragment's cause, flush in the region, which gives it
+   the rows' side inset. */
+.fo-options-header {
+  margin: 0;
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+}
 /* The Design page of the placeholder forms stacks them on the form column,
    lays the state card out as the product's State card does, and hides a
-   screen-reader name, because Design pages load no product stylesheet. */
+   screen-reader name, because Design pages load no product stylesheet; so
+   does the Design page of a control that draws a waiting region, such as
+   the options list's. */
 .loading-layout .fo-wait {
   gap: var(--mk-space-5);
   max-width: var(--mk-layout-form-max);
@@ -205,7 +243,8 @@ li:has(> .content-list-row > :is(.row-link, .row-choice):focus-visible) {
 .loading-layout .fo-facts dd {
   margin: 0;
 }
-.loading-layout .fo-sr-only {
+.loading-layout .fo-sr-only,
+.component-example .fo-wait .fo-sr-only {
   position: absolute;
   width: 1px;
   height: 1px;

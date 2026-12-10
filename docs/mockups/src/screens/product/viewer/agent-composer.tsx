@@ -36,6 +36,7 @@ export function MessageField({
   name,
   value = "",
   rows,
+  disabled = false,
 }: {
   instance: string;
   labelId: string;
@@ -44,6 +45,8 @@ export function MessageField({
   value?: string;
   /** The rows of text that the field shows. */
   rows: number;
+  /** Whether the field keeps its text, disabled, while a write sends it. */
+  disabled?: boolean;
 }) {
   return (
     <Textarea
@@ -55,6 +58,7 @@ export function MessageField({
       rows={rows}
       maxRows={8}
       plain
+      {...(disabled ? { disabled } : {})}
     />
   );
 }

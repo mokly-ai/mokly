@@ -6,7 +6,7 @@ import {
   AgentNewBranchScreen,
   AgentNewBranchSignInScreen,
   AgentNewBranchSpentScreen,
-} from "../../../../../screens/product/viewer/agent-new-branch";
+} from "../../../../../../screens/product/viewer/agent-new-branch";
 
 /** The named screen component that each state draws. */
 const screens = {

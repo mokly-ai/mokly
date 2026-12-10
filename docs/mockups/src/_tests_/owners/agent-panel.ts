@@ -27,12 +27,18 @@ const dialogNotice = {
 export const agentPanelOwners = {
   "product/viewer/standalone/agent": panel,
   "product/viewer/standalone/agent/working": panel,
+  "product/viewer/standalone/agent/reading": panel,
+  "product/viewer/standalone/agent/unreadable": panel,
   "product/viewer/standalone/agent/diff": panel,
   "product/viewer/standalone/agent/draft": panel,
   "product/viewer/standalone/agent/draft/attach": panel,
   "product/viewer/standalone/agent/draft/spent": panel,
   "product/viewer/standalone/agent/draft/sign-in": panel,
+  "product/viewer/standalone/agent/draft/hidden": panel,
   "product/viewer/standalone/agent/history": panel,
+  "product/viewer/standalone/agent/history/refused": panel,
+  "product/viewer/standalone/agent/history/all-hidden": panel,
+  "product/viewer/standalone/agent/history/reviewer": panel,
   "product/viewer/standalone/agent/pull-request": panel,
   "product/viewer/standalone/agent/pull-request/sign-in": panel,
   "product/viewer/standalone/agent/pull-request/no-commits": panel,
@@ -51,6 +57,7 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/reader": panel,
   "product/viewer/standalone/agent/reviewer": panel,
   "product/viewer/standalone/agent/reviewer/no-sessions": panel,
+  "product/viewer/standalone/agent/reviewer/hidden": panel,
   "product/viewer/standalone/agent/no-login": panel,
   "product/viewer/standalone/agent/sign-in": panel,
   "product/viewer/standalone/agent/sign-in/reader": panel,
@@ -74,6 +81,11 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/new-branch/attach": dialog,
   "product/viewer/standalone/agent/new-branch/spent": dialogNotice,
   "product/viewer/standalone/agent/new-branch/sign-in": dialogNotice,
+  "product/viewer/standalone/agent/new-branch/reading": dialog,
+  "product/viewer/standalone/agent/new-branch/reading/search": dialog,
+  "product/viewer/standalone/agent/new-branch/reading/failed": dialog,
+  "product/viewer/standalone/agent/new-branch/creating": dialog,
+  "product/viewer/standalone/agent/new-branch/limit": dialog,
   // The live screens' refusal is the card that `stage.tsx` writes, in the
   // stage that the application already draws.
   "product/viewer/standalone/agent/live-refused": {

@@ -5,7 +5,7 @@ import { unnamedMember } from "../../../fixtures/product-states";
 
 import { addressReader } from "./account-trigger";
 import { FinishedPanel } from "./agent-branch-panel";
-import { AgentPage } from "./agent-page";
+import { AgentPage, pausedStage } from "./agent-page";
 import { mainBranch } from "./agent-screens";
 import { DraftTabPanel } from "./agent-session-panels";
 import { BranchDraftPanel } from "./agent-start-panels";
@@ -35,9 +35,8 @@ export function AgentPausedScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
-      stage="paused"
+      stage={pausedStage}
       panel={<FinishedPanel viewport={viewport} screen={screen} />}
-      edited
     />
   );
 }
@@ -53,9 +52,8 @@ export function AgentPausedLimitScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
-      stage="paused"
+      stage={pausedStage}
       panel={<LimitPanel viewport={viewport} screen={screen} />}
-      edited
     />
   );
 }
@@ -70,9 +68,8 @@ export function AgentLostScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
-      stage="paused"
+      stage={pausedStage}
       panel={<LostPanel viewport={viewport} screen={screen} />}
-      edited
     />
   );
 }
@@ -87,9 +84,9 @@ export function AgentNoLoginScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
+      stage={{ kind: "live", edited: true }}
       project={publicProject}
       panel={<NoLoginPanel viewport={viewport} screen={screen} />}
-      edited
     />
   );
 }
@@ -101,8 +98,8 @@ export function AgentSignInScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
+      stage={{ kind: "live", edited: true }}
       panel={<SignInPanel viewport={viewport} screen={screen} />}
-      edited
     />
   );
 }
@@ -117,10 +114,10 @@ export function AgentSignInReaderScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
+      stage={{ kind: "live", edited: true }}
       panel={
         <SignInPanel viewport={viewport} screen={screen} starter={false} />
       }
-      edited
     />
   );
 }
@@ -135,7 +132,7 @@ export function AgentDraftSignInScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
-      edited
+      stage={{ kind: "live", edited: true }}
       panel={
         <DraftTabPanel
           viewport={viewport}
@@ -162,7 +159,7 @@ export function AgentSignInDefaultBranchScreen({
     <AgentPage
       viewport={viewport}
       screen={agentPath + "/sign-in/default-branch"}
-      branch={mainBranch}
+      stage={{ kind: "published", branch: mainBranch }}
       panel={
         <BranchDraftPanel
           viewport={viewport}

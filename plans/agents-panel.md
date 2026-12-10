@@ -5993,6 +5993,123 @@ from the second review of the same day.
   panel one, beside the no-login notice of a Team workspace at its overage
   limit.
 
+**Calls from the mockups of the agents panel's waits (Milestone 63)**
+
+My calls of 2026-12-10, under rule 185, numbered for Cal from 3000. Cal can
+reverse each one. None of this is on `origin/main`.
+
+- 3000: while the Agent tab reads the shown branch, the tab draws its state
+  part in its placeholder form, as the State composition draws a loading
+  body: a placeholder of the glyph tile, and the read's name, "Reading the
+  agent branch", as the title, centred in the tab's body inside the waiting
+  region. The tab draws no head and nothing under the body, and the pill and
+  the stage keep the branch's publication until the read answers, as the app
+  does. Reason: the head and the foot depend on the answer, because a branch
+  that Mokly did not make has no tab row and no branch line, and the Team
+  card has no composer. The State composition gives the empty, loading and
+  error bodies one shape, the tab's empty bodies are its state part, and the
+  stage draws each read as its State card in its placeholder form. This
+  keeps call 2719 with a placeholder in place of the running glyph, because
+  the Wait composition draws the glyph tile as a placeholder. Left out: the
+  tab row, the branch line, the log and the composer in their placeholder
+  forms, because they guess an agent branch, and the package parts take
+  their words as text, so they draw no bar. Review finding 3017 asked that
+  the page state this as a decision: the Wait composition draws a layout
+  that depends on the answer in its most common form, and here every part
+  of the tab depends on the answer, so the wait takes the body that the
+  tab's other answers share.
+- 3001: the wait's title says the read's name as the package's state part
+  takes a title, as text with no ellipsis, as "Starting the sandbox" does,
+  and the waiting region adds no name of its own, so the read is named once.
+  The drawings' `Pending` gains that form for a part that takes the name as
+  its own text. Reason: a second name would make a screen reader hear the
+  read twice.
+- 3002: the tab's failed read draws the package's failure block, announced
+  as an alert, with "The agent branch couldn’t load", Try again and Details,
+  centred in the tab's body where the state part stands, with nothing over or
+  under the body. Reason: call 2719 and the app's words. The failure block is
+  the tab's one part that announces an alert and holds Details, and centred
+  it keeps the place of the wait.
+- 3003: while the New branch dialog reads the proposed name and the start
+  branches, its top row is the waiting region: the branch control in its
+  placeholder form and the proposed name as a bar, with "Reading the
+  branches" for screen readers only, because the row has no text place for
+  it. The field and the foot stay outside the region, and Create waits
+  disabled until the name and the start branch are known (call 2723). The
+  field holds Cal's message, as every drawing of the dialog does. Reason: the
+  field and the foot need neither read, so the reader can type while the
+  reads run.
+- 3004: the Start from list opens only from a branch control that names a
+  start branch, so its own wait is the read of a search: the search keeps
+  the focus and the typed text, and under it the list draws one placeholder
+  row in its row's frame, as the Wait composition draws a list, with
+  "Reading the branches" for screen readers only. The waiting region holds
+  the placeholder row alone, so the search stays a live field. The drawings'
+  options list gains this waiting form. Reason: the branch control waits as
+  a placeholder until the route's first page answers, and a search reads the
+  route at each change.
+- 3005: after the Start from list's read failed, the branch control says
+  "Start from" alone. Under the search, the list's header region holds the
+  cause, "The branches couldn’t load", announced as an alert, and the list's
+  one row is Try again, which is the list's active row while the search
+  keeps the focus (review finding 2744). The list draws no Details, because
+  a list of options holds no disclosure. The drawings' options list gains a
+  header line and an active row apart from the chosen row. Reason: a screen
+  reader on the search hears the active row, so the cause needs its own
+  announcement, and the cause then stands above the control that retries,
+  as the Write failure rule places a cause. The app's form since finding
+  2744, a section row and a footer row, announces no cause, so Milestone 64
+  takes this form.
+- 3006: while Create's write runs, Create keeps its place and says
+  "Creating…" with the busy spinner, a screen reader hears "Creating the
+  branch", and the field keeps the message, disabled, as the app draws it.
+  Reason: the Write in progress rule and call 2723.
+- 3007: the dialog's start that the limit of two refuses draws call 2726
+  with the parts of the Agent tab's refusal: the package's refusal frame,
+  the rows of the running branches above, and the write-failure fragment
+  around the dialog's field and foot, with the cause directly above the
+  field, Create reading Try again and Details beneath the foot. Reason: one
+  drawing of the refusal serves both composers.
+- 3008: the drawing of a refused write of the tab row is a hide: Cal pressed
+  the × of his shown tab while Mokly was busy. The shared busy cause stands
+  directly above the tab row, the row keeps both tabs, and Details stands
+  beneath the row, above the branch line. The × keeps its glyph and its
+  name, because the tab row is the control of the × and of the history's
+  writes, and the row has no label that could read Try again. The drawing is
+  a variant of the session history's drawing, the home of hidden tabs.
+  Reason: `viewer-chrome-agent.md` makes the row the control, and a hide is
+  the row's most frequent write, whose × stays as the way back.
+- 3009: a reviewer who hid every tab: the tab row holds no tab, only the
+  session history at its end, the branch line stays, and the body and the
+  foot stay empty. The drawing is a variant of the reviewer's drawing.
+  Reason: call 2717 gives the draft only to a reader who can start, and the
+  session history is the way back.
+- 3010: a reader who can start and hid every tab: the draft, Untitled, is
+  the row's only tab and draws no ×, with + and the session history at the
+  row's end, the draft's state in the body and the composer under it. The
+  drawing is a variant of the draft tab's drawing. Reason: call 2717, review
+  finding 2745 and `viewer-chrome-agent.md`.
+- 3011: the new drawings name the app's existing files as their parity
+  owners, because the app already writes each of their words, so the parity
+  tests compare each name now, and Milestone 64 builds the drawn forms only.
+  Reason: the agents panel's owners already name `viewer/agent/copy.ts` for
+  drawings whose form the app does not draw yet, such as the credit lines.
+- 3012: the paths are `agent/reading` and `agent/unreadable` beside the
+  canonical drawing, which holds four variants; `new-branch/reading` with its
+  variants `search` and `failed`, and `new-branch/creating` and
+  `new-branch/limit`, as screens in the folder of `new-branch`, which holds
+  four variants; and `history/refused`, `reviewer/hidden` and `draft/hidden`
+  as variants. `unreadable` follows `standalone/workspace-unreadable`.
+  Reason: the hierarchy rule's four variants, with each state beside the
+  drawing whose layout it shares.
+- 3019, from review finding 3014 on 2026-12-10: the Session history of a
+  reader who hid every tab opens that reader's own history, which lists
+  both sessions as Hidden: `history/all-hidden` for Cal, with the draft as
+  the row's only tab, and `history/reviewer` for Sam, a reviewer, with no
+  tab and no + in the row. Each caller of the tab row names where its clock
+  leads. Reason: one drawing cannot show two readers, and the clock of a
+  reviewer that led to Cal's history showed a starter's composer.
+
 **Calls from the diffs (Milestone 50)**
 
 My calls of 2026-12-10, under rule 185, numbered for Cal from 3100. No part
@@ -6970,26 +7087,40 @@ Depends on: 13
 The build of Milestone 13 found states of the Agent tab and of the New branch
 dialog that no drawing shows (calls 2726 and 2727).
 
-- [ ] Draw the Agent tab while it reads the shown branch, with the read's
+- [x] Draw the Agent tab while it reads the shown branch, with the read's
       name, and its failed read with Try again and Details, as screens of
       their own beside the canonical drawing, which holds four variants.
-- [ ] Draw the New branch dialog while it reads: the proposed name as a bar,
+      Branch: `calummoore/agents-panel-m63-mockups-of-the-panel-abjh`.
+- [x] Draw the New branch dialog while it reads: the proposed name as a bar,
       the branch control in its placeholder form, and the Start from list
       with its rows in their placeholder form. Draw the list's failed read
       with Try again as the list's active row, as the search keeps the focus
       (review finding 2744), and Create while its write runs, "Creating…".
-- [ ] Draw the dialog's start that the limit of two refuses, by the Write
+      Branch: `calummoore/agents-panel-m63-mockups-of-the-panel-abjh`.
+- [x] Draw the dialog's start that the limit of two refuses, by the Write
       failure rule around its field and foot, with the running branches'
       rows above, as call 2726 says. This replaces the follow-up item
       `agent-start-limit-refusal-in-new-branch-dialog.md`.
-- [ ] Draw the refusal of a hide or a show of a session's tab, above the tab
+      Branch: `calummoore/agents-panel-m63-mockups-of-the-panel-abjh`.
+- [x] Draw the refusal of a hide or a show of a session's tab, above the tab
       row by the Write failure rule, with Details below it (review finding
       2735), and the Agent tab of a reader who cannot start and hid every
       tab, whose body stays empty under the tab row. Draw also a reader who
       can start and hid every tab: the draft is the row's only tab and draws
       no × (review finding 2745).
-- [ ] List the new drawings in `product-mockups-viewer-agent.md`, run the
+      Branch: `calummoore/agents-panel-m63-mockups-of-the-panel-abjh`.
+- [x] List the new drawings in `product-mockups-viewer-agent.md`, run the
       mockup checks of `docs/mockups/README.md`, and smoke-test the pages.
+      Branch: `calummoore/agents-panel-m63-mockups-of-the-panel-abjh`.
+
+The calls from the mockups of the agents panel's waits give the design. The
+review of 2026-12-10 found 3013 to 3018, all fixed in the branch. Its
+follow-up items are `agent-copy-has-two-sources.md` (the wider fix of 3016),
+`agent-failed-read-copies-state-layout.md`,
+`agent-drawings-link-another-readers-view.md`,
+`agent-limit-cause-has-no-parity-check.md` and
+`agent-chrome-status-lists-built-turns.md`. The screenshots, the check logs
+and the review are in `.context/agents-panel/m63/`.
 
 ## Milestone 64: The agents panel's drawn waits in the app
 
@@ -7000,8 +7131,15 @@ Depends on: 63
 - [ ] Give the Agent tab and the New branch dialog the waits, the failed
       reads and the limit refusal that Milestone 63 draws, in `Pending` with
       the parts of `src/components/placeholders.tsx`, as
-      `packages/app/README.md` asks, and give the drawings' owners the app's
-      files, so the parity tests compare each name.
+      `packages/app/README.md` asks: the tab's wait as its state part with
+      the glyph tile's placeholder, named once by its title, in the waiting
+      region's form that draws no box of its own (calls 3000 and 3001,
+      review finding 3018), its failed read centred in the body (call 3002),
+      the Start from list's one waiting row (call 3004), and its failed
+      read's announced cause in the list's header over Try again as the
+      list's one row (call 3005). The drawings already name the app's files
+      as their owners (call 3011), and `viewer-chrome-agent.md` states the
+      waits.
 
 ## Milestone 65: The exact start branch first in a search
 

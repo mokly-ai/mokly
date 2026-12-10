@@ -1,4 +1,7 @@
+import type { ReactNode } from "react";
+
 import { AgentAside, AgentLine, AgentRefusal } from "@mokly/ui/agent-notices";
+import type { AgentNoticeFrame } from "@mokly/ui/agent-notices";
 
 import { ContentList } from "../../../entries/design/content-list.mockup";
 import { WriteFailure } from "../../../entries/design/write-failure.mockup";
@@ -10,8 +13,6 @@ import { failureReference } from "../../../fixtures/product-states";
 import { AgentGlyph } from "../agent-icons";
 import { Icon } from "../icons";
 import { Action } from "../page-parts";
-
-import { SessionComposer } from "./agent-composer";
 
 /**
  * The lines under the log of the Agent tab, in the package's line and aside
@@ -91,13 +92,24 @@ export function SkippedLoginNotice({ login }: { login: LoginScope }) {
  * request reference beneath it. One row for each running branch that the
  * reader can read, with its start branch and the session whose turn runs,
  * stands above the fragment, so that nothing parts the cause from the
- * composer, in the package's refusal frame. The composer keeps the message, and its Send reads Try again,
- * because the same send passes once a turn ends.
+ * composer, in the package's refusal frame. The composer keeps the message,
+ * and its send control reads Try again, because the same send passes once a
+ * turn ends. The Agent tab and the New branch dialog share this drawing:
+ * `composer` is the composer that sent the message, the tab's under its log,
+ * or the dialog's field and foot, whose start the limit refuses, in the
+ * dialog's plain `frame`.
  */
-export function LimitRefusal({ message }: { message: string }) {
+export function LimitRefusal({
+  composer,
+  frame = "panel",
+}: {
+  composer: ReactNode;
+  frame?: AgentNoticeFrame;
+}) {
   const copy = agentCopy.limit;
   return (
     <AgentRefusal
+      frame={frame}
       rows={
         <ContentList
           moklyInstance="agent-running-branches"
@@ -117,7 +129,7 @@ export function LimitRefusal({ message }: { message: string }) {
           moklyInstance="agent-limit-failure"
           cause={copy.cause}
           reference={failureReference}
-          control={<SessionComposer value={message} retry frame="box" />}
+          control={composer}
         />
       </div>
     </AgentRefusal>
