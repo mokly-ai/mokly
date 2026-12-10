@@ -27,6 +27,7 @@ import type { NewBranchShows } from "./new-branch-access";
 import { useNoLoginReturn } from "./no-login-return";
 import { agentsPaneOpen, ownFailedTurn } from "./skipped-login";
 import { handOffStart, takeStart } from "./start-handoff";
+import { MountSignal, useStartOpen } from "./start-open";
 import { agentView, sheetHeight } from "./state";
 import type { AgentView, Spent } from "./state";
 import { useAgentFollow } from "./use-agent-follow";
@@ -78,8 +79,8 @@ export interface ViewerAgent {
  * The agents panel of the viewer: the access rule, the one follow of the
  * shown branch, and the Agent tab in the right panel, 440px wide. After a
  * start from a draft or from the New branch dialog, the viewer of the new
- * branch shows the reader's screen, names the Agent tab and opens the right
- * panel's sheet on a phone.
+ * branch shows the reader's screen, and once it shows an entry, it names the
+ * Agent tab and opens the right panel's sheet on a phone.
  */
 export function useViewerAgent(input: {
   session: Session;
@@ -103,24 +104,22 @@ export function useViewerAgent(input: {
   const router = useRouter();
   const [panelTab, setPanelTab] = useState<string>();
   const [started, setStarted] = useState<AgentBranchCreated>();
-  const [naming, setNaming] = useState(false);
   const [watched, setWatched] = useState<string>();
-  // The package gives its handle once it shows the catalogue: the entry that
-  // the address names, so the right panel's sheet can open over it.
-  const handle = useRef<MoklyViewerHandle | null>(null);
-  const [shown, setShown] = useState(false);
-  const viewerRef = useCallback((next: MoklyViewerHandle | null) => {
-    handle.current = next;
-    setShown(next !== null);
-  }, []);
+  const opening = useStartOpen({
+    tab: agentTabId,
+    branch,
+    onNamed: setPanelTab,
+  });
+  const { request } = opening;
 
-  // The viewer of a branch that a start made takes the start's answer once.
+  // The viewer of a branch that a start made takes the start's answer once,
+  // and asks to show the Agent tab.
   useEffect(() => {
     const taken = takeStart(project.id, branch);
     if (!taken) return;
     setStarted(taken);
-    setNaming(true);
-  }, [project.id, branch]);
+    request(taken.branch.name);
+  }, [project.id, branch, request]);
 
   const open = panelTab === agentTabId;
   const tabFollow = useMemo(
@@ -223,44 +222,36 @@ export function useViewerAgent(input: {
             view.kind === "agent-branch" || view.kind === "branch-draft"
               ? sheetHeight(view.foot)
               : "compact",
+          // Its mount tells a start's request that an entry shows.
           content: (
-            <AgentPanel
-              // A branch change starts the tab's own writes from rest too.
-              key={branch}
-              project={project}
-              readerId={session.user.id}
-              access={tabAccess}
-              view={view}
-              follow={watch.state}
-              apply={watch.apply}
-              refresh={watch.refresh}
-              skipped={skipped}
-              onRetryWorkspace={input.onRetryWorkspace}
-              onRetryStart={start.reload}
-              tab={tab}
-              field={field}
-              exits={{
-                openBilling: (section) =>
-                  openSettings("billing", "stage-open-billing", section),
-                openAgents: () => openSettings("agents", "stage-open-billing"),
-                recheckSpent: projectRead.recheck,
-              }}
-            />
+            <MountSignal onMounted={opening.onContentMounted}>
+              <AgentPanel
+                // A branch change starts the tab's own writes from rest too.
+                key={branch}
+                project={project}
+                readerId={session.user.id}
+                access={tabAccess}
+                view={view}
+                follow={watch.state}
+                apply={watch.apply}
+                refresh={watch.refresh}
+                skipped={skipped}
+                onRetryWorkspace={input.onRetryWorkspace}
+                onRetryStart={start.reload}
+                tab={tab}
+                field={field}
+                exits={{
+                  openBilling: (section) =>
+                    openSettings("billing", "stage-open-billing", section),
+                  openAgents: () =>
+                    openSettings("agents", "stage-open-billing"),
+                  recheckSpent: projectRead.recheck,
+                }}
+              />
+            </MountSignal>
           ),
         }
       : undefined;
-
-  // After a start, the viewer of the new branch names the Agent tab once it
-  // shows its catalogue and holds the tab, and then opens the right panel's
-  // sheet on a phone.
-  const named =
-    naming && shown && hostTab !== undefined ? agentTabId : undefined;
-  useEffect(() => {
-    if (named === undefined) return;
-    setPanelTab(named);
-    setNaming(false);
-    handle.current?.showPanel();
-  }, [named]);
 
   return {
     access,
@@ -270,7 +261,7 @@ export function useViewerAgent(input: {
     recheckSpent: projectRead.recheck,
     hostTab,
     current: open && hostTab !== undefined,
-    panel: { tab: named, onChange: setPanelTab },
-    viewerRef,
+    panel: { tab: opening.named, onChange: setPanelTab },
+    viewerRef: opening.viewerRef,
   };
 }

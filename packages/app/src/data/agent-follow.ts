@@ -37,8 +37,6 @@ export interface AgentFollowInput {
   show: (state: AgentFollowState) => void;
 }
 
-export type AgentReadScope = "branch" | "all";
-
 /** Own the branch, session list and selected log for one shown branch name. */
 export function followAgentBranch(input: AgentFollowInput) {
   const { projectId, branchName, reads, visible, show } = input;
@@ -129,11 +127,13 @@ export function followAgentBranch(input: AgentFollowInput) {
     if (!events && current()) await readEvents(current);
   }
 
-  async function read(scope: AgentReadScope): Promise<void> {
+  async function read(): Promise<void> {
     if (stopped || !visible()) return;
     const applies = requests.next();
     const current = () => applies() && visible();
-    const full = scope === "all" && tab.kind === "open";
+    // While the tab is closed, a read finds and reads the branch only; while
+    // it is open, it also reads the session list and the shown session's log.
+    const full = tab.kind === "open";
     let branchId = view.branchId;
     let first: AgentSessionPage | undefined;
     if (branchId === undefined) {

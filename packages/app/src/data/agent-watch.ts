@@ -2,11 +2,7 @@ import type { LiveNotice } from "../api/types";
 
 import type { reportAgentBranchReader } from "./agent-branches";
 import { followAgentBranch } from "./agent-follow";
-import type {
-  AgentFollowInput,
-  AgentFollowReads,
-  AgentReadScope,
-} from "./agent-follow";
+import type { AgentFollowInput, AgentFollowReads } from "./agent-follow";
 import type { AgentFollowWrite, AgentTab } from "./agent-follow-state";
 import { watchAgentBranchReader } from "./agent-reader";
 import type { AgentWatchSchedule } from "./agent-reader";
@@ -44,7 +40,7 @@ export function watchAgentBranch(input: AgentWatchInput): AgentBranchWatch {
   // The number of the newest read, and of the read that holds the slot.
   let started = 0;
   let running: number | undefined;
-  let queued: AgentReadScope | undefined;
+  let queued = false;
   let socket: LiveState = "down";
   let reportingBranch: string | undefined;
   let leaveReader: (() => void) | undefined;
@@ -72,11 +68,11 @@ export function watchAgentBranch(input: AgentWatchInput): AgentBranchWatch {
     },
   });
 
-  function start(scope: AgentReadScope) {
+  function start() {
     const read = ++started;
     running = read;
     const end = () => settled(read);
-    void follower.read(scope).then(end, end);
+    void follower.read().then(end, end);
   }
 
   // Only the read that holds the slot frees it, so the end of an older read
@@ -85,27 +81,27 @@ export function watchAgentBranch(input: AgentWatchInput): AgentBranchWatch {
     if (read !== running) return;
     running = undefined;
     const next = queued;
-    queued = undefined;
-    if (next) wake(next);
+    queued = false;
+    if (next) refreshAll();
   }
 
-  function wake(scope: AgentReadScope) {
+  // A notice, a poll or a resync reads at once, or, while a read runs, queues
+  // the one catch-up read that starts when that read ends.
+  function refreshAll() {
     if (stopped || !schedule.visible()) return;
     if (running !== undefined) {
-      if (scope === "all" || queued === undefined) queued = scope;
+      queued = true;
       return;
     }
-    start(scope);
+    start();
   }
 
-  // Registered callbacks take no argument, so a browser event never becomes a scope.
-  const refreshAll = () => wake("all");
   // A read that does not wait: the follower then drops the answers of the
-  // older read, and the new read covers the scope that waited.
+  // older read, and the new read covers the read that waited.
   const readNow = () => {
     if (stopped || !schedule.visible()) return;
-    queued = undefined;
-    start("all");
+    queued = false;
+    start();
   };
 
   function sessionNotice(sessionId: string) {

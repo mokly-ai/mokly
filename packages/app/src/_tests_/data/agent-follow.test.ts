@@ -60,7 +60,7 @@ test("the follow discovers the branch with one row and the open tab reads all pa
     },
   });
 
-  await subject.read("all");
+  await subject.read();
   assert.deepEqual(subject.state().branch, { status: "ready", value: branch });
   assert.deepEqual(calls, [
     ["sessions", branch.name, undefined, 1],
@@ -69,7 +69,7 @@ test("the follow discovers the branch with one row and the open tab reads all pa
   assert.deepEqual(subject.state().sessions, { status: "loading" });
 
   subject.select({ kind: "open", sessionId: older.id });
-  await subject.read("all");
+  await subject.read();
   assert.deepEqual(calls.slice(2), [
     ["branch", branch.projectId, branch.id],
     ["sessions", branch.name, undefined, undefined],
@@ -107,9 +107,9 @@ test("a failed discovery can recover, and other branch names have no agent branc
     },
   });
 
-  await subject.read("all");
+  await subject.read();
   assert.deepEqual(subject.state().branch, { status: "error", error });
-  await subject.read("all");
+  await subject.read();
   assert.deepEqual(subject.state().branch, { status: "ready", value: null });
   assert.equal(branchReads, 0);
 });
@@ -132,7 +132,7 @@ test("a start answer supplies the branch while a branch read is in flight", asyn
     },
   });
 
-  const reading = subject.read("all");
+  const reading = subject.read();
   await requested.promise;
   assert.equal(subject.apply({ kind: "start", answer }), true);
   assert.deepEqual(subject.state().sessions, {
@@ -165,7 +165,7 @@ test("older reads cannot replace session, tab and pull request write answers", a
       listAgentSessionEvents: () => pendingEvents.promise,
     },
   });
-  const older = subject.read("all");
+  const older = subject.read();
   const newer = agentSession({ id: "new-session" });
   const pull: AgentBranchPullRequest = {
     number: 4,
@@ -236,10 +236,10 @@ test("switching the selected session discards its pending log and keeps branch f
     },
   });
 
-  const waiting = subject.read("all");
+  const waiting = subject.read();
   await started.promise;
   subject.select({ kind: "open", sessionId: second.id });
-  await subject.read("all");
+  await subject.read();
   const held = subject.state();
   older.resolve({ items: [agentMessage(1)], nextCursor: null });
   await waiting;
@@ -249,6 +249,6 @@ test("switching the selected session discards its pending log and keeps branch f
   });
 
   unavailable = true;
-  await subject.read("all");
+  await subject.read();
   assert.deepEqual(subject.state(), held);
 });
