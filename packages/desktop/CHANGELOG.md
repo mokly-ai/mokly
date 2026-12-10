@@ -1,5 +1,133 @@
 # Changelog
 
+## [0.6.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.5.0...desktop-v0.6.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* one mockup catalogue with a cloud part and a design part ([#791](https://github.com/mokly-ai/mokly/issues/791))
+* catalogue index 11 and entry detail 5 change the published formats and packages:
+    - The CLI writes catalogue index version 11 and entry detail version
+      5, and the viewer reads only these versions. Republish a catalogue
+      that an earlier release built to open it in this viewer. Update a
+      receiver that checks the index version before you upload. Mokly
+      Cloud accepts only uploads of index 11, so it refuses an upload from
+      an earlier CLI with HTTP 426 `upload-unsupported-version`.
+    - A current family, a parent entry and its variants, has one detail
+      file at `mokly-viewer/entries/{parent path}.json`. The index record
+      of a current variant has no `detailId`. A removed entry keeps its
+      own file in its comparison generation.
+    - Index records no longer carry `propSchema`, `props`, `controls`,
+      `details.description`, `details.rationale`, or
+      `details.relatedDocs`. Read them from the detail file of the entry.
+      Views and pages no longer carry `documentKey`, and documents no
+      longer carry `documentKeys`.
+    - A folder node of `tree` has no `order`, and the index has no
+      top-level `treeOrder`. `tree` gives the folders in their authored
+      order.
+    - `EntryDetailV5` replaces `EntryDetailV4`. It describes a family
+      file, `FamilyDetailFile`, or a historical file,
+      `HistoricalDetailFile`. `EntryDetail` is one decoded entry, and
+      `decodeEntryDetail` of `@mokly/viewer` expands a file into its
+      entries.
+    - The viewer calls the `detail` source with the path of the family
+      parent, or with the path and the `snapshotId` of a removed entry.
+    - `UsageRow` replaces `UsageLink`. `usedBy` and `affected` hold one
+      row for each consumer group.
+    - The records of a detail file name an instance, a slot, or a range
+      by its position in its table, and they hold no `key`, `propsKey`,
+      `order`, or `source`. Each table has its own position type in
+      `@mokly/model`, so a plain number or a position of another table no
+      longer compiles as a position. `decodeEntryDetail` throws for a
+      position that names no record and for records that name each other
+      in a cycle, and the viewer shows that entry as unavailable.
+    - `CatalogueScreen`, `CatalogueComponent`, and `CatalogueRecord` name
+      only current records, and the `entry` of a `RemovedEntry` is a
+      `RemovedCatalogueRecord`. The parent and variant types exclude each
+      other. A record with both `detailId` and `variantOf`, a record
+      passed on as a parent or a variant after an `in` check, and a
+      removed record passed as a current record no longer compile. The
+      upgrade guide gives each replacement.
+    - `CatalogueComponentVariant` of `@mokly/viewer` is the generated
+      type, and the viewer type `CatalogueEntry` has no `detailId`.
+    - A family file must fit in 64 MiB. `mokly build` and `mokly publish`
+      fail with `export-invalid` above it, and the upload and the receiver
+      apply the same limit to each file. `build`, `publish`, and `serve`
+      give the `detail-size` warning above 32 MiB.
+    - A ready `comparison` has `eligible: true` only when a reader can
+      select the comparison, so the Mobile view of a component is never
+      eligible. With Changes enabled, a build in which no row compares and
+      no entry is removed writes no file into the comparison generation.
+    - A static host on another origin than its application sends the
+      correct `Content-Type`, `Access-Control-Allow-Origin` with the exact
+      application origin, `Vary: Origin`, and `X-Content-Type-Options:
+      nosniff` on every response of the catalogue origin, not on a list of
+      paths.
+* element inspection changes the published packages:
+    - The frame probe accepts only wire version 6, so an adapter of version
+      5 or earlier, such as the one of an earlier desktop app or of an
+      earlier `@mokly/viewer`, cannot mount pages of this release.
+      `postMessageAdapter` still opens version 5 and 4 pages.
+    - Version 6 sends a `boundaries` list that passes the message cap in
+      parts with `more: true`, and a custom adapter joins them.
+    - The `click` event of `FrameEvent` has `key: string | null`.
+    - A `sameOriginAdapter` mount ends at a later load of a document that
+      it does not accept, and later calls reject with `disposed`.
+    - `CanvasView` of `@mokly/ui/canvas-stage` has `placedBy` in place of
+      `fitted`.
+    - `PanelTab` of `@mokly/ui/panel-tabs` adds `"browse"`.
+    - The subpath `@mokly/ui/instance-tree` is removed, with
+      `InstanceTree`, `InstanceNode`, `InstanceViewport`, and
+      `InstanceTreeUsage`.
+    - Another inspection owner, such as a host highlight or Highlight
+      components, ends an active pick of either target once with
+      `cancelled`, and a pending `startPick` rejects with `disposed`.
+    - `PickEnd` adds the member `reason: "selected"` with `element`.
+    - `ViewerMarker` is a union of an instance marker and an element
+      marker.
+    - In the Browse tab, which a mount opens, a host instance highlight
+      only draws: hover and click report any instance, and the page's
+      links follow.
+    - The build of `@mokly/mokly` fails with `invalid-source-path` for each
+      file that a root matches whose repository path holds a backslash or
+      a colon, also a file that a folder record excludes, and for each
+      module with such a path that calls a definition function such as
+      `defineScreen`, also outside the roots. A base commit with such a
+      file shows Changes as unavailable.
+    - `build` and Serve write an element map for each current screen and
+      component view at `mokly-viewer/elements/{documentKey}.json`. A host
+      on another origin than its viewer sends the CORS headers of
+      `mokly-viewer/entries/**` on these files too.
+    - On Linux and macOS, a backslash in the path of the configuration
+      file from the Git root no longer becomes a slash, so
+      `mokly publish` fails with `export-invalid` after the render.
+    - Each element map counts toward the upload limit of 60,000 files, so
+      `mokly publish` of a catalogue near the limit can fail with
+      `upload-too-large`.
+
+### Features
+
+* **app:** add Create workspace to the viewer and a way back ([#686](https://github.com/mokly-ai/mokly/issues/686)) ([5ce5d15](https://github.com/mokly-ai/mokly/commit/5ce5d15617f99f1aff4b3f666d59fc08c24f76b0))
+* **app:** add key hints and an active row to the branch switcher ([#707](https://github.com/mokly-ai/mokly/issues/707)) ([812769a](https://github.com/mokly-ai/mokly/commit/812769a9922ffcf375d1ee876fbcac8edcd3da32))
+* **cloud:** add the live channel and live build updates ([#704](https://github.com/mokly-ai/mokly/issues/704)) ([e3f3c91](https://github.com/mokly-ai/mokly/commit/e3f3c91a1d3eb7d0c5541fb221ea40b0e13d9950))
+* **connect:** mokly connect and the cloud link host ([#750](https://github.com/mokly-ai/mokly/issues/750)) ([50a48cb](https://github.com/mokly-ai/mokly/commit/50a48cbc5c31f221154fe6f138707520278ec88f))
+* element inspection in the viewer and the core ([f3dadba](https://github.com/mokly-ai/mokly/commit/f3dadbacbbc8c6b88fbd9037ff2fdaf3004f2b34))
+* one mockup catalogue with a cloud part and a design part ([#791](https://github.com/mokly-ai/mokly/issues/791)) ([90fe409](https://github.com/mokly-ai/mokly/commit/90fe4090f89e3d1e1e806a3662ade282c721adb1))
+* **serve:** answer the build state of Serve at mokly-viewer/build.json ([#813](https://github.com/mokly-ai/mokly/issues/813)) ([37ad616](https://github.com/mokly-ai/mokly/commit/37ad6166f7e2da3e3303fd29bf6b9c2b66a48c3d))
+* smaller catalogue JSON with index 11 and entry detail 5 ([#832](https://github.com/mokly-ai/mokly/issues/832)) ([ff92830](https://github.com/mokly-ai/mokly/commit/ff92830836ad35d00c06ee3ee464e7f2b42ef224))
+* **storybook:** support Storybook projects and the Vite adapter ([#664](https://github.com/mokly-ai/mokly/issues/664)) ([e7631be](https://github.com/mokly-ai/mokly/commit/e7631becff6bceedc0b64a2a218b4523b9e402fc))
+* **ui:** draw each comparison evidence file as a card ([#714](https://github.com/mokly-ai/mokly/issues/714)) ([a1c740c](https://github.com/mokly-ai/mokly/commit/a1c740caaa9ce66047d5225fd777597fd4d1e846))
+* **viewer:** dim the canvas frames that are not active ([#825](https://github.com/mokly-ai/mokly/issues/825)) ([8605688](https://github.com/mokly-ai/mokly/commit/8605688267fdabba8dde98cb5fee6621b47278b8))
+* **viewer:** keep the canvas view across entries of the same layout ([#691](https://github.com/mokly-ai/mokly/issues/691)) ([34d63bc](https://github.com/mokly-ai/mokly/commit/34d63bcf64feb2b67bcecd0064d745a50b73c221))
+* **viewer:** show how long a build ran on its card ([#694](https://github.com/mokly-ai/mokly/issues/694)) ([9feb888](https://github.com/mokly-ai/mokly/commit/9feb888ea08ce43e697b60a621683ed709671e06))
+
+
+### Bug Fixes
+
+* **cloud:** reopen a refused live socket only after a project read ([#719](https://github.com/mokly-ai/mokly/issues/719)) ([49a2337](https://github.com/mokly-ai/mokly/commit/49a2337066b3d479f12334dff3e3f75e2ef828a0))
+* **ui:** let the whole viewer top bar move the Mac window ([#692](https://github.com/mokly-ai/mokly/issues/692)) ([8e8b3d0](https://github.com/mokly-ai/mokly/commit/8e8b3d08b91f2374ec895dd2b8f24288cc4f6fe8))
+* **viewer:** zoom the canvas, not the page, for a pinch over the chrome ([#763](https://github.com/mokly-ai/mokly/issues/763)) ([0a83e6a](https://github.com/mokly-ai/mokly/commit/0a83e6a0a28bf9e3ff2935b168ec20639ec5de8d))
+
 ## [0.5.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.4.1...desktop-v0.5.0) (2026-12-03)
 
 
