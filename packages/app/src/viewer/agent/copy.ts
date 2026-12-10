@@ -161,11 +161,7 @@ export const noticeCopy = {
     workspace: "This workspace’s Claude login stopped working",
     action: "Replace",
   },
-  /**
-   * The credit line over the starter's composer while turns run on Mokly
-   * credits. At the overage limit it says `noLogin.limit`, the words of the
-   * notice that a message then gets.
-   */
+  /** The credit line over the starter's composer while turns run on Mokly credits. */
   credit: {
     pool: (left: string, date: string) =>
       `On Mokly credits · ${left} left until ${date}`,
@@ -173,6 +169,7 @@ export const noticeCopy = {
       `Mokly credits are low · ${left} left until ${date}`,
     overage: (spent: string, limit: string) =>
       `On overage · ${spent} of your ${limit} limit`,
+    usedUp: (date: string) => `Mokly credits are used up until ${date}`,
     trial: (left: string) => `On your trial credit · ${left} left`,
   },
   limit: {

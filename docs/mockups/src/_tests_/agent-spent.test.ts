@@ -7,8 +7,8 @@
  * notice stands before any send in the draft tab and in the New branch
  * dialog, where no message field is drawn. A stopped turn's log says why
  * Mokly stopped it. After spent minutes the composer's place holds the spent
- * notice. After spent credits the composer stays under the credit line of the
- * overage limit, as it does under a finished turn.
+ * notice. After spent credits the composer stays under the credit line of
+ * used-up credits, as it does under a finished turn.
  */
 
 import assert from "node:assert/strict";
@@ -131,11 +131,9 @@ function underLog(path: string) {
   };
 }
 
-test("at the overage limit after a turn on Mokly credits, the composer stays under the credit line in the warning ink", () => {
-  const line = [
-    ["warning", "This workspace is at its overage limit until 15 Oct."],
-  ];
-  assert.deepEqual(underLog(agent + "/credits/at-limit"), {
+test("once the Mokly credits are used up after a turn on them, the composer stays under the credit line in the warning ink", () => {
+  const line = [["warning", "Mokly credits are used up until 15 Oct"]];
+  assert.deepEqual(underLog(agent + "/credits/used-up"), {
     lines: line,
     notices: 0,
     fields: 1,

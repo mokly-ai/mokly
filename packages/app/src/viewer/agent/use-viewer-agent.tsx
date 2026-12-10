@@ -26,7 +26,12 @@ import { newBranchShows } from "./new-branch-access";
 import type { NewBranchShows } from "./new-branch-access";
 import { useNoLoginReturn } from "./no-login-return";
 import { agentsPaneOpen, ownFailedTurn } from "./skipped-login";
-import { handOffStart, takeStart } from "./start-handoff";
+import {
+  carryAgentTab,
+  handOffStart,
+  takeAgentTab,
+  takeStart,
+} from "./start-handoff";
 import { MountSignal, useStartOpen } from "./start-open";
 import { agentView, sheetHeight } from "./state";
 import type { AgentView, Spent } from "./state";
@@ -69,6 +74,11 @@ export interface ViewerAgent {
   hostTab: ViewerHostTab | undefined;
   /** Whether the Agent tab is the right panel's current tab. */
   current: boolean;
+  /**
+   * Called as the reader follows an agent branch's row in the branch
+   * selector, which carries the Agent tab while it is current.
+   */
+  onFollowAgent: ((branch: string) => void) | undefined;
   /** The right panel's tab: the tab that the host names, and its choices. */
   panel: { tab: string | undefined; onChange: (tab: string) => void };
   /** Receives the package's handle once it shows the address's catalogue. */
@@ -113,12 +123,17 @@ export function useViewerAgent(input: {
   const { request } = opening;
 
   // The viewer of a branch that a start made takes the start's answer once,
-  // and asks to show the Agent tab.
+  // and asks to show the Agent tab. The viewer of an agent branch that the
+  // reader chose in the branch selector while the Agent tab was current asks
+  // to show it again, with no sheet.
   useEffect(() => {
     const taken = takeStart(project.id, branch);
-    if (!taken) return;
-    setStarted(taken);
-    request(taken.branch.name);
+    if (taken) {
+      setStarted(taken);
+      request(taken.branch.name);
+    } else if (branch !== undefined && takeAgentTab(project.id, branch)) {
+      request(branch, false);
+    }
   }, [project.id, branch, request]);
 
   const open = panelTab === agentTabId;
@@ -261,6 +276,10 @@ export function useViewerAgent(input: {
     recheckSpent: projectRead.recheck,
     hostTab,
     current: open && hostTab !== undefined,
+    onFollowAgent:
+      open && hostTab !== undefined
+        ? (chosen) => carryAgentTab(project.id, chosen)
+        : undefined,
     panel: { tab: opening.named, onChange: setPanelTab },
     viewerRef: opening.viewerRef,
   };

@@ -1,11 +1,11 @@
 import { defineScreen } from "@mokly/mokly";
 
 import {
-  AgentCreditsAtLimitScreen,
   AgentCreditsLowScreen,
   AgentCreditsOverageScreen,
   AgentCreditsScreen,
   AgentCreditsTrialScreen,
+  AgentCreditsUsedUpScreen,
 } from "../../../../../../screens/product/viewer/agent-credit-screens";
 
 /** The named screen component that each state draws. */
@@ -13,7 +13,7 @@ const screens = {
   default: AgentCreditsScreen,
   low: AgentCreditsLowScreen,
   overage: AgentCreditsOverageScreen,
-  "at-limit": AgentCreditsAtLimitScreen,
+  "used-up": AgentCreditsUsedUpScreen,
   trial: AgentCreditsTrialScreen,
 };
 
@@ -34,7 +34,7 @@ export default defineScreen({
     additionalProperties: false,
     required: ["state"],
     properties: {
-      state: { enum: ["default", "low", "overage", "at-limit", "trial"] },
+      state: { enum: ["default", "low", "overage", "used-up", "trial"] },
     },
   } as const,
   props: { state: "default" },
@@ -60,12 +60,12 @@ export default defineScreen({
       props: { state: "overage" },
     },
     {
-      slug: "at-limit",
-      title: "Agent · At the overage limit on Team",
+      slug: "used-up",
+      title: "Agent · Mokly credits used up on Team",
       description:
-        "Agent — after Cal's turn on Mokly credits, the Team workspace used up its Mokly credits and its overage room. The line says that the workspace is at its overage limit until the billing period renews, in the warning ink, and the composer stays. A message that no login can run then gets the notice of the overage limit.",
-      tags: ["product", "canvas", "viewer", "agent", "limit"],
-      props: { state: "at-limit" },
+        "Agent — after Cal's turn on Mokly credits, the Team workspace used up its Mokly credits and its overage room. The line says that the Mokly credits are used up until the billing period renews, in the warning ink, and names no cause, because a trial and an overage price that Stripe cannot bill also leave no overage room. The composer stays, and a message that no login can run then gets the notice of the overage limit.",
+      tags: ["product", "canvas", "viewer", "agent", "spent"],
+      props: { state: "used-up" },
     },
     {
       slug: "trial",

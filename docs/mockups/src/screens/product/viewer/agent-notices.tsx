@@ -24,19 +24,19 @@ import { Action } from "../page-parts";
 
 /**
  * The credit lines over the composer: Team's credits in use, low, past their
- * pool and at the overage limit, and on Free the member's own trial credit.
+ * pool and used up, and on Free the member's own trial credit.
  */
-export type CreditLine = "inUse" | "low" | "overage" | "limit" | "trial";
+export type CreditLine = "inUse" | "low" | "overage" | "usedUp" | "trial";
 
 /** The credit lines in the warning ink. */
-const warningLines: readonly CreditLine[] = ["low", "overage", "limit"];
+const warningLines: readonly CreditLine[] = ["low", "overage", "usedUp"];
 
 /**
  * One quiet line over the composer while turns run on Mokly credits: what
  * is left until the period renews, and the same line in the warning ink once
- * the credits run low, the workspace runs on overage or it reached its
- * overage limit. A turn on the member's own login, or on the workspace's,
- * draws no line.
+ * the credits run low, the workspace runs on overage or its credits and
+ * overage room are used up. A turn on the member's own login, or on the
+ * workspace's, draws no line.
  */
 export function CreditNotice({ line }: { line: CreditLine }) {
   return (

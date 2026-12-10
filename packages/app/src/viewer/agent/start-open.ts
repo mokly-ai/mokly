@@ -11,8 +11,11 @@ import type { MoklyViewerHandle } from "@mokly/viewer";
 
 /** The request to show the Agent tab after a start, and what it reads. */
 export interface StartOpen {
-  /** Ask to show the tab on `branch`, the branch that a start made. */
-  request: (branch: string) => void;
+  /**
+   * Ask to show the tab on `branch`, the branch that a start made, and on a
+   * phone to open the right panel's sheet, unless `sheet` is false.
+   */
+  request: (branch: string, sheet?: boolean) => void;
   /**
    * The tab that the host names to the package while the request shows it,
    * and nothing otherwise, so the reader's choices keep the tab.
@@ -43,7 +46,10 @@ export function useStartOpen(input: {
   onNamed: (tab: string) => void;
 }): StartOpen {
   const { tab, branch, onNamed } = input;
-  const [requested, setRequested] = useState<string>();
+  const [requested, setRequested] = useState<{
+    branch: string;
+    sheet: boolean;
+  }>();
   const [mounted, setMounted] = useState(false);
   const handle = useRef<MoklyViewerHandle | null>(null);
   const [shown, setShown] = useState(false);
@@ -51,22 +57,26 @@ export function useStartOpen(input: {
     handle.current = next;
     setShown(next !== null);
   }, []);
-  const request = useCallback((made: string) => setRequested(made), []);
+  const request = useCallback(
+    (made: string, sheet = true) => setRequested({ branch: made, sheet }),
+    [],
+  );
 
   // The viewer of another branch drops the request in the commit that shows
   // that branch, so no render names the tab beside that branch's entry.
   useEffect(() => {
-    if (requested !== undefined && requested !== branch)
+    if (requested !== undefined && requested.branch !== branch)
       setRequested(undefined);
   }, [requested, branch]);
 
   const named = requested !== undefined && shown && mounted ? tab : undefined;
+  const sheet = requested?.sheet === true;
   useEffect(() => {
     if (named === undefined) return;
     onNamed(named);
     setRequested(undefined);
-    handle.current?.showPanel();
-  }, [named, onNamed]);
+    if (sheet) handle.current?.showPanel();
+  }, [named, sheet, onNamed]);
 
   return { request, named, viewerRef, onContentMounted: setMounted };
 }

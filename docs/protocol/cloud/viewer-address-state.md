@@ -45,8 +45,9 @@ viewer route. Reference rows' `newestBuild` supplies the build state without a
 read per row.
 
 Reference rows carry `newestPublication` with the newest attempt's state,
-admission time and head SHA. The switcher follows both paginated reference
-lists through `nextCursor`, at most 20 pages of 50 rows. A capped list says
+admission time and head SHA. The switcher follows each paginated list that it
+reads, the agent branches included, through `nextCursor`, at most 20 pages of
+50 rows. A capped list says
 how many rows it read and offers both ways on. Standalone entry follows the
 same complete branch traversal when the default branch has no ready target.
 History reads one page.

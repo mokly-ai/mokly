@@ -50,6 +50,7 @@
 - **Wider fix:** B. The read takes its cause from the same checks that the hold uses, so a new cause cannot show a limit as in force. If B keeps the cause on `PoolSnapshot`, `PoolSnapshot::held` sets it too.
 - **Previous examples:** None found.
 - **Related:**
+  - `plans/follow-ups/agent-no-login-line-names-overage-limit.md`, same cause: the no-login notice's Team line names the overage limit also when this item's causes leave no overage room. Its option B needs the cause that option B here gives the pool read.
   - `plans/follow-ups/late-charge-clips-a-held-calendar-pool.md`, a weak link: its option C changes the held constructor of `PoolSnapshot`, which B here changes too.
   - `plans/follow-ups/charge-keeps-its-own-credit-sources.md`, a weak link: its option C adds one value of the credits to `PoolSnapshot` in `pool.rs`, which B here also changes. Neither item waits for the other.
   - `plans/follow-ups/queued-overage-reports-miss-a-replaced-meter.md`: the same cause, a meter switch. After the switch, each workspace on the old meter has no overage room until its item moves and a read confirms it. B names that case `metered-item-unconfirmed`. Neither item waits for the other.

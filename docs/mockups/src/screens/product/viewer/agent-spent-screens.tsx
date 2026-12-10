@@ -124,9 +124,9 @@ export function AgentStoppedMinutesScreen({
 /**
  * Mokly stopped the first turn when the Mokly credits ran out, at the
  * workspace's overage limit. The sandbox stays live, the composer stays,
- * and the credit line over it says that the workspace is at its overage
- * limit until the period renews. A message that no login can run gets the
- * notice of `credits/limit` from its refusal.
+ * and the credit line over it says that the Mokly credits are used up until
+ * the period renews. A message that no login can run gets the notice of
+ * `credits/limit` from its refusal.
  */
 export function AgentStoppedCreditsScreen({
   viewport,
@@ -144,7 +144,7 @@ export function AgentStoppedCreditsScreen({
           viewport={viewport}
           screen={screen}
           by="credits"
-          under={{ kind: "composer", credits: "limit" }}
+          under={{ kind: "composer", credits: "usedUp" }}
         />
       }
     />

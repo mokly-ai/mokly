@@ -92,7 +92,7 @@ fallback again.
 | Slot          | Trigger                                                    | Opens                                                                                                                           |
 | ------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `project`     | Workspace and project                                      | The workspaces the user can access, their projects, Create project, Create workspace, and Workspace settings for administrators |
-| `publication` | The publication pill: the branch or pull request and state | Branches with the default first, then pull requests, each row showing its publication state, time and short SHA                 |
+| `publication` | The publication pill: the branch or pull request and state | Branches with the default first, then pull requests: publication state, time and short SHA, or an agent branch's sandbox state  |
 | `newBranch`   | The + joined to the publication pill                       | The New branch dialog                                                                                                           |
 | `history`     | History                                                    | This branch's publications and, for members, its builds, newest first, each an immutable link                                   |
 | `share`       | Share                                                      | The canonical publication link with the API-supported screen/view projection and Copy link                                      |
@@ -181,8 +181,9 @@ head SHA and publication time stay secondary to the branch or pull request that
 produced them. Switching a branch or pull request resolves its newest ready
 publication. A branch's publication state — ready, publishing, failed or none —
 shows in the switcher rows and in history; there is no list page. An agent
-branch's row says the state of its sandbox instead, as [Viewer chrome: agents
-panel](./viewer-chrome-agent.md#the-agent-tab) says. History lists
+branch's row says the state of its sandbox instead, and switching to it opens
+its own address, as [Viewer chrome: agents
+panel](./viewer-chrome-agent.md#the-branch-selector) says. History lists
 newest first with Ready and Failed labels and immutable links, and a failed row
 offers its details rather than loading an absent catalogue. For readers with
 member access, switcher rows and history also carry

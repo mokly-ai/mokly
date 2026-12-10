@@ -16,13 +16,15 @@ and the spent notices.
   {date}". Low credits read "Mokly credits are low · {amount} left until
   {date}", and overage reads "On overage · {spent} of your {limit} limit".
   Once the Mokly credits and the overage room are both used up, the line
-  reads "This workspace is at its overage limit until {date}.", the line of
-  the [no-login notice](./agent-logins.md#login-order) on Team. These three
-  lines take the warning ink.
+  reads "Mokly credits are used up until {date}". These three lines take the
+  warning ink.
+- Decision: the used-up line names no cause, rather than the overage limit,
+  because a trial and an overage price that Stripe cannot bill also leave no
+  overage room.
 - Decision: the used-up pool is a line over the composer, rather than the
-  no-login notice in the composer's place, because the session read cannot
-  tell whether a login can run the next turn. A message that no login can run
-  gets that notice from its refusal.
+  [no-login notice](./agent-logins.md#login-order) in the composer's place,
+  because the session read cannot tell whether a login can run the next turn.
+  A message that no login can run gets that notice from its refusal.
 - The credit line stays under a finished turn that ran on Mokly credits,
   until a turn of the session runs on another login. Reason: the line then
   does not move the composer at each turn.

@@ -6492,7 +6492,7 @@ agent rows and the credit line are not on `origin/main`.
 - 3202: a press on an agent branch's row opens the branch's address, as a
   press on any branch's row does, and the right panel keeps the reader's tab.
   Reason: the address names no tab of the right panel, and the stage at the
-  address is the agent branch's.
+  address is the agent branch's. Replaced on 2026-12-10 by call 3208.
 - 3203: the switcher reads the agent branches beside the branches and the
   pull requests, in the same wait, and a failed read of them lists the other
   rows as `origin/main` does. A capped read of them counts toward the capped
@@ -6514,7 +6514,34 @@ agent rows and the credit line are not on `origin/main`.
   message. Reason: the session read cannot tell whether a login can run the
   next turn, and `agent-logins.md` gives the notice from the refusal. Option C
   of the follow-up item `agent-no-login-fact-in-project-read.md`, which would
-  show the notice before a send, now names this call.
+  show the notice before a send, now names this call. Its words were replaced
+  on 2026-12-10 by call 3206.
+- 3206, replacing the words of call 3205 on 2026-12-10: the `spent` credit
+  line says "Mokly credits are used up until {date}", in the warning ink, and
+  names no cause, and the drawing `credits/at-limit` became `credits/used-up`.
+  Reason: review finding 3213 found that a trial and an overage price that
+  Stripe cannot bill also give `spent` while the limit has room, so "at its
+  overage limit" was false then. The no-login notice keeps its line, whose
+  renewal day Cal chose (item 121 A), and the follow-up item
+  `agent-no-login-line-names-overage-limit.md` asks the same for it.
+- 3207, from review finding 3210: an agent branch's row says Current only at
+  the branch's own address, from the reference that the address names, and on
+  a saved publication or a build of the branch it links to that address. A
+  branch's row keeps the Current rule that `origin/main` ships. Reason: only
+  the branch's address shows its live screens.
+- 3208, replacing call 3202 on 2026-12-10, from review finding 3211: a press on
+  an agent branch's row while the Agent tab is current carries that tab to the
+  branch's new viewer once, with no sheet on a phone, through the request that
+  a start makes. From any other tab, and on every other row, the new viewer
+  opens on its own first tab. Reason: call 3202 said that the right panel
+  keeps the reader's tab, but each new viewer starts on Browse. A reader who
+  follows sessions keeps them in view, the other tabs keep the viewer's own
+  rule, and a carry on a branch's row would meet the redirect of a branch with
+  a ready publication to its publication's address.
+- 3209, from review finding 3214: the switcher's read merges the agent
+  branches into the Branches group's entries, and it is capped when any of its
+  lists stops at its cap, in one place. So the capped-list notice counts the
+  agent rows. Reason: the wider fix of that finding.
 
 **Replaced design calls**
 
@@ -7329,8 +7356,17 @@ Depends on: 13, 60, 61
       2939). Call 3205. Branch:
       `calummoore/agents-panel-m62-selector-agent-branches-vh4v`.
 
-The screenshots, the check logs and the review are in
-`.context/agents-panel/m62/`.
+The review of 2026-12-10 found items 3210 to 3215, and the finding checks
+confirmed each one, 3212 at severity Low. The fix round fixed 3210, 3211, 3213,
+3214 and 3215 (calls 3206 to 3209). Item 3212 is the follow-up item
+`plans/follow-ups/branch-list-marks-no-default.md`, which also holds the
+standalone entry's default. The wider fix of 3210 is option C of
+`plans/follow-ups/pull-request-row-never-current.md`, and the wider fix of 3211
+stays with `plans/follow-ups/live-screens-reset-the-right-panel.md`. The
+problems outside the scope are `agent-no-login-line-names-overage-limit.md`,
+`switcher-pull-request-pages-untested.md` and
+`capped-switcher-notice-offers-no-way-on.md`. The screenshots, the check logs
+and the review are in `.context/agents-panel/m62/`.
 
 ## Milestone 63: Mockups of the agents panel's waits
 

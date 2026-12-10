@@ -74,7 +74,7 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/credits/team-spent": panel,
   "product/viewer/standalone/agent/credits/team-spent/reader": panel,
   "product/viewer/standalone/agent/credits/overage": panel,
-  "product/viewer/standalone/agent/credits/at-limit": panel,
+  "product/viewer/standalone/agent/credits/used-up": panel,
   "product/viewer/standalone/agent/credits/limit": panel,
   "product/viewer/standalone/agent/credits/limit/reader": panel,
   "product/viewer/standalone/agent/credits/trial": panel,

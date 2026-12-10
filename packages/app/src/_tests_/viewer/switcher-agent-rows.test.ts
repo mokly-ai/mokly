@@ -6,8 +6,11 @@ import type { Middleware } from "openapi-fetch";
 
 import { api } from "../../api/client";
 import type { AgentBranch, Branch } from "../../api/types";
+import { referencePageLimit } from "../../data/publications";
 import { branchPath } from "../../navigation/paths";
 import { branchRows } from "../../viewer/panels/agent-rows";
+import type { BranchRowPlace } from "../../viewer/panels/agent-rows";
+import { branchEntries } from "../../viewer/panels/branch-entries";
 import { readRefs } from "../../viewer/panels/ref-rows";
 import type { RefRow } from "../../viewer/switcher-row";
 import { agentBranch } from "../data/agent-fixtures";
@@ -26,9 +29,10 @@ const project = "catalogue";
 
 type Sandbox = AgentBranch["sandbox"];
 const ready = { id: "link", online: true, serve: "ready" } as const;
+const running: Sandbox = { state: "running", step: null, link: ready };
 
 /** An agent branch of one name, with its sandbox. */
-function agent(name: string, sandbox: Sandbox): AgentBranch {
+function agent(name: string, sandbox: Sandbox = running): AgentBranch {
   return agentBranch({ id: name, name, sandbox });
 }
 
@@ -43,9 +47,21 @@ function refRow(branch: Branch): RefRow {
   };
 }
 
-/** What a reader sees of each row, and where it leads. */
-function shown(rows: ReturnType<typeof branchRows>) {
-  return rows.map((row) => [row.title, row.detail, row.status, row.sha]);
+/** Where the rows lead from: no reference, no address, a move that does nothing. */
+function place(over: Partial<BranchRowPlace> = {}): BranchRowPlace {
+  return {
+    workspaceSlug: workspace,
+    projectSlug: project,
+    current: undefined,
+    address: undefined,
+    follow: () => undefined,
+    ...over,
+  };
+}
+
+/** The rows of one agent branch alone, from `place`. */
+function agentRows(branch: AgentBranch, at: BranchRowPlace) {
+  return branchRows(branchEntries([], [branch]), at);
 }
 
 test("the Branches group lists each agent branch once, after the default branch, among the names in bytewise order", () => {
@@ -62,36 +78,23 @@ test("the Branches group lists each agent branch once, after the default branch,
     agent("jo/porto-5678", { state: "starting", step: null, link: null }),
     agent("jo/lisbon-1234", { state: "paused", step: null, link: null }),
     // Sorts before the default branch, which still comes first.
-    agent("aaa/new-9012", { state: "running", step: null, link: ready }),
+    agent("aaa/new-9012"),
   ];
-  const rows = branchRows(
-    { branches, agentBranches: agents },
-    workspace,
-    project,
-    undefined,
-  );
-  assert.deepEqual(shown(rows), [
-    ["main", "No publication yet", "neutral", undefined],
-    ["aaa/new-9012", "Live", "success", undefined],
-    ["alex/zeta", "No publication yet", "neutral", undefined],
-    ["jo/lisbon-1234", "Paused", "neutral", undefined],
-    ["jo/porto-5678", "Starting", "neutral", undefined],
-    ["topic", "No publication yet", "neutral", undefined],
-  ]);
+  const rows = branchRows(branchEntries(branches, agents), place());
   assert.deepEqual(
-    rows.map((row) => row.id),
+    rows.map((row) => [row.id, row.detail, row.status, row.sha]),
     [
-      "branch:main",
-      "branch:aaa/new-9012",
-      "branch:alex/zeta",
-      "branch:jo/lisbon-1234",
-      "branch:jo/porto-5678",
-      "branch:topic",
+      ["branch:main", "No publication yet", "neutral", undefined],
+      ["branch:aaa/new-9012", "Live", "success", undefined],
+      ["branch:alex/zeta", "No publication yet", "neutral", undefined],
+      ["branch:jo/lisbon-1234", "Paused", "neutral", undefined],
+      ["branch:jo/porto-5678", "Starting", "neutral", undefined],
+      ["branch:topic", "No publication yet", "neutral", undefined],
     ],
   );
 });
 
-test("an agent branch's row says what the pill says of its sandbox and opens the branch's address, unless the reader is on it", () => {
+test("an agent branch's row says what the pill says of its sandbox and opens the branch's address", () => {
   const cases: [string, Sandbox, string][] = [
     [
       "a starting sandbox",
@@ -103,11 +106,7 @@ test("an agent branch's row says what the pill says of its sandbox and opens the
       { state: "starting", step: "starting-screens", link: ready },
       "Live",
     ],
-    [
-      "a running sandbox whose serve is ready",
-      { state: "running", step: null, link: ready },
-      "Live",
-    ],
+    ["a running sandbox whose serve is ready", running, "Live"],
     [
       "a running sandbox whose link is offline",
       { state: "running", step: null, link: { ...ready, online: false } },
@@ -122,12 +121,7 @@ test("an agent branch's row says what the pill says of its sandbox and opens the
     ["a lost sandbox", { state: "lost", step: null, link: null }, "Paused"],
   ];
   for (const [name, sandbox, words] of cases) {
-    const [row] = branchRows(
-      { branches: [], agentBranches: [agent("jo/lisbon-1234", sandbox)] },
-      workspace,
-      project,
-      undefined,
-    );
+    const [row] = agentRows(agent("jo/lisbon-1234", sandbox), place());
     assert.deepEqual(
       [row.detail, row.status, row.sha, row.href],
       [
@@ -139,30 +133,61 @@ test("an agent branch's row says what the pill says of its sandbox and opens the
       name,
     );
   }
-  const [current] = branchRows(
-    {
-      branches: [],
-      agentBranches: [
-        agent("jo/lisbon-1234", { state: "running", step: null, link: ready }),
-      ],
-    },
-    workspace,
-    project,
-    { kind: "branch", name: "jo/lisbon-1234" },
-  );
+});
+
+test("an agent branch's row says Current only at the branch's own address, and leads there from a saved publication or a build of the branch", () => {
+  const lisbon = agent("jo/lisbon-1234");
+  const ref = { kind: "branch", name: lisbon.name } as const;
+  // A saved publication or a build of the branch names it as the reference
+  // that the reader is on, while the address names no reference.
+  const [elsewhere] = agentRows(lisbon, place({ current: ref }));
   assert.deepEqual(
-    [current.current, current.mark, current.href],
+    [elsewhere.current, elsewhere.mark, elsewhere.href],
+    [undefined, undefined, branchPath(workspace, project, lisbon.name)],
+  );
+  const [there] = agentRows(lisbon, place({ current: ref, address: ref }));
+  assert.deepEqual(
+    [there.current, there.mark, there.href],
     [true, "Current", undefined],
   );
 });
 
-/** Answer the switcher's three reads by their path, with `agents` for the agent branches. */
-function answerReads(t: TestContext, agents: Response) {
-  const page = (items: unknown[]) => Response.json({ items, nextCursor: null });
+test("following an agent branch's row names the branch before the move, and a branch's row only moves", () => {
+  const moves: string[] = [];
+  const rows = branchRows(
+    branchEntries([refRow(branchRow("main"))], [agent("jo/lisbon-1234")]),
+    place({
+      follow: (href) => moves.push("follow " + href),
+      onFollowAgent: (branch) => moves.push("agent " + branch),
+    }),
+  );
+  for (const row of rows) row.onFollow?.();
+  assert.deepEqual(moves, [
+    "follow " + branchPath(workspace, project, "main"),
+    "agent jo/lisbon-1234",
+    "follow " + branchPath(workspace, project, "jo/lisbon-1234"),
+  ]);
+});
+
+/** One list page as the API answers it. */
+function page(items: unknown[], nextCursor: string | null = null): Response {
+  return Response.json({ items, nextCursor });
+}
+
+/**
+ * Answer the switcher's three reads by their path: one branch and no pull
+ * request, and the agent branches from `agents`, which takes the cursor.
+ */
+function answerReads(
+  t: TestContext,
+  agents: (cursor: string | null) => Response,
+) {
   const mock: Middleware = {
     onRequest({ request }) {
-      const path = new URL(request.url).pathname;
-      if (path.endsWith("/agent-branches")) return agents;
+      const url = new URL(request.url);
+      const path = url.pathname;
+      if (path.endsWith("/agent-branches"))
+        return agents(url.searchParams.get("cursor"));
       if (path.endsWith("/branches")) return page([branchRow("main")]);
       if (path.endsWith("/pull-requests")) return page([]);
       return new Response(null, { status: 500 });
@@ -172,9 +197,45 @@ function answerReads(t: TestContext, agents: Response) {
   t.after(() => api.eject(mock));
 }
 
+/** The names of the Branches group's entries, in their order. */
+function names(refs: Awaited<ReturnType<typeof readRefs>>): string[] {
+  return refs.branches.map((entry) =>
+    entry.kind === "agent" ? entry.branch.name : entry.row.title,
+  );
+}
+
+test("the switcher reads every page of the agent branches", async (t) => {
+  answerReads(t, (cursor) =>
+    cursor === null
+      ? page([agent("jo/porto-5678")], "next")
+      : page([agent("jo/lisbon-1234")]),
+  );
+  const refs = await readRefs("project");
+  assert.deepEqual(
+    { names: names(refs), truncated: refs.truncated },
+    { names: ["main", "jo/lisbon-1234", "jo/porto-5678"], truncated: false },
+  );
+});
+
+test("agent branches past the cap make the switcher's read capped, and the read counts every row that it lists", async (t) => {
+  let served = 0;
+  answerReads(t, () => {
+    served += 1;
+    return page([agent("agent/" + String(served).padStart(2, "0"))], "more");
+  });
+  const refs = await readRefs("project");
+  assert.deepEqual(
+    {
+      rows: refs.branches.length + refs.pullRequests.length,
+      truncated: refs.truncated,
+    },
+    // The default branch and one agent branch from each page of the cap.
+    { rows: 1 + referencePageLimit, truncated: true },
+  );
+});
+
 test("a failed read of the agent branches lists the other branches as a project without agent branches does", async (t) => {
-  answerReads(
-    t,
+  answerReads(t, () =>
     Response.json(
       {
         error: {
@@ -189,11 +250,7 @@ test("a failed read of the agent branches lists the other branches as a project 
   );
   const refs = await readRefs("project");
   assert.deepEqual(
-    {
-      branches: refs.branches.map((row) => row.title),
-      agentBranches: refs.agentBranches,
-      truncated: refs.truncated,
-    },
-    { branches: ["main"], agentBranches: [], truncated: false },
+    { names: names(refs), truncated: refs.truncated },
+    { names: ["main"], truncated: false },
   );
 });

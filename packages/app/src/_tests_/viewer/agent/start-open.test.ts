@@ -33,6 +33,11 @@ interface Stage {
   branch: string;
   /** The branch of the start whose answer the viewer took, if any. */
   started?: string;
+  /**
+   * Whether the request opens the sheet, as a start's does, or not, as the
+   * Agent tab that the branch selector carries does.
+   */
+  sheet?: boolean;
   /** The package's mount, and whether it gives its handle yet. */
   viewer?: { mount: number; handle: boolean };
   /** Whether the package shows an entry, beside which the right panel stands. */
@@ -106,8 +111,8 @@ function Host({ stage, did }: { stage: Stage; did: string[] }) {
   const { request } = opening;
   // As the viewer asks once it takes a start's answer.
   useEffect(() => {
-    if (stage.started !== undefined) request(stage.started);
-  }, [stage.started, request]);
+    if (stage.started !== undefined) request(stage.started, stage.sheet);
+  }, [stage.started, stage.sheet, request]);
   const viewer = stage.viewer;
   if (viewer === undefined) return null;
   return createElement(Package, {
@@ -187,4 +192,18 @@ test("the viewer of another branch drops the request, so neither its entry nor a
 test("without a start, an entry names no tab and opens no sheet", () => {
   const viewer = { mount: 1, handle: true };
   assert.deepEqual(steps([{ branch: "main", viewer, entry: true }]), [[]]);
+});
+
+test("a request with no sheet names the Agent tab once and opens no sheet", () => {
+  const viewer = { mount: 1, handle: true };
+  const shown = { branch: "made", started: "made", sheet: false, viewer };
+  assert.deepEqual(
+    steps([
+      { ...shown, entry: false },
+      { ...shown, entry: true },
+      { ...shown, entry: false },
+      { ...shown, entry: true },
+    ]),
+    [[], ["tab agent", "name agent"], [], []],
+  );
 });

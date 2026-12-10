@@ -10,9 +10,8 @@ import { PanelKeys, usePanelClose } from "../panel";
 import { rowElementId, useActiveRow } from "./active-row";
 import type { RowTab } from "./active-row";
 import { branchRows } from "./agent-rows";
-import type { PanelRow } from "./panel-rows";
 import { RefGroup } from "./ref-group";
-import { matching, readRefs, refRowId, rowFor } from "./ref-rows";
+import { followed, matching, readRefs, refRowId, rowFor } from "./ref-rows";
 import { SwitcherSearch } from "./switcher-search";
 
 /** What the listbox of the switcher's rows holds, which names it. */
@@ -108,7 +107,9 @@ export function SwitcherPanel({
   workspaceSlug,
   projectSlug,
   current,
+  address,
   onFollow,
+  onFollowAgent,
   setUpPublishing,
 }: {
   projectId: string;
@@ -116,7 +117,15 @@ export function SwitcherPanel({
   projectSlug: string;
   /** The reference the reader is on, whose row says Current. */
   current?: PublicationRef;
+  /**
+   * The reference that the address names, whose agent branch's row says
+   * Current: a saved publication or a build of an agent branch is not the
+   * branch's own address.
+   */
+  address?: PublicationRef;
   onFollow: (href: string) => void;
+  /** Called as the reader follows an agent branch's row, with its name. */
+  onFollowAgent?: (branch: string) => void;
   /**
    * Where Set up publishing goes; absent for a reader who does not administer
    * the project, as on the stage.
@@ -132,25 +141,22 @@ export function SwitcherPanel({
     "viewer-refs:" + projectId,
   );
   const loaded = refs.state.status === "ready" ? refs.state.value : undefined;
-  const listed = (rows: readonly PanelRow[]): PanelRow[] =>
-    matching(
-      rows.map((shown) => {
-        const href = shown.href;
-        return href ? { ...shown, onFollow: () => onFollow(href) } : shown;
-      }),
-      search,
-    );
-  const branches = loaded
-    ? branchRows(loaded, workspaceSlug, projectSlug, current)
-    : [];
+  const branches = branchRows(loaded?.branches ?? [], {
+    workspaceSlug,
+    projectSlug,
+    current,
+    address,
+    follow: onFollow,
+    onFollowAgent,
+  });
   const pullRequests = (loaded?.pullRequests ?? []).map((row) =>
-    rowFor(row, workspaceSlug, projectSlug, current),
+    followed(rowFor(row, workspaceSlug, projectSlug, current), onFollow),
   );
   // The shown groups, in their order, are also the order that the keys move
   // through, so a group cannot show without its keys or keys without a group.
   const groups = [
-    { label: "Branches", rows: listed(branches) },
-    { label: "Pull requests", rows: listed(pullRequests) },
+    { label: "Branches", rows: matching(branches, search) },
+    { label: "Pull requests", rows: matching(pullRequests, search) },
   ];
   const rows = groups.flatMap((group) => group.rows);
   const { active, step } = useActiveRow(
@@ -206,8 +212,7 @@ export function SwitcherPanel({
         onRetry={refs.reload}
       >
         {(value) => {
-          // Each agent branch that the branch list lacks adds a row.
-          const shown = branches.length + pullRequests.length;
+          const shown = value.branches.length + value.pullRequests.length;
           if (rows.length === 0) {
             // A search that matches nothing and a project that has nothing are
             // different states, and only one of them has a search to clear.

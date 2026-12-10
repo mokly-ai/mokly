@@ -13,7 +13,7 @@ process.env.TZ = "America/New_York";
 
 const renews = "2026-10-15T03:00:00Z";
 
-test("the credit line says what each case of the facts leaves, in the warning ink while credits are low, on overage and at the overage limit", () => {
+test("the credit line says what each case of the facts leaves, in the warning ink while credits are low, on overage and used up", () => {
   const cases: [string, CreditFacts, CreditWords][] = [
     [
       "a Team pool",
@@ -33,13 +33,12 @@ test("the credit line says what each case of the facts leaves, in the warning in
       { kind: "overage", spentCents: 1240, limitCents: 5000 },
       { words: "On overage · $12.40 of your $50 limit", warning: true },
     ],
+    // Stripe cannot bill overage, so no overage room is left while the
+    // limit still has room: the line names no limit.
     [
-      "the overage limit",
-      { kind: "spent", resetsAt: renews, spentCents: 5000, limitCents: 5000 },
-      {
-        words: "This workspace is at its overage limit until 14 Oct.",
-        warning: true,
-      },
+      "used-up credits",
+      { kind: "spent", resetsAt: renews, spentCents: 0, limitCents: 5000 },
+      { words: "Mokly credits are used up until 14 Oct", warning: true },
     ],
     [
       "a trial credit",

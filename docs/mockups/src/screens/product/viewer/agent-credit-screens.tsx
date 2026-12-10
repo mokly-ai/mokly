@@ -115,12 +115,8 @@ export function AgentCreditsOverageScreen({
  * warning ink, and the composer stays. A message that no login can run gets
  * the notice of `credits/limit` from its refusal.
  */
-export function AgentCreditsAtLimitScreen({
-  viewport,
-}: {
-  viewport: Viewport;
-}) {
-  const screen = creditsPath + "/at-limit";
+export function AgentCreditsUsedUpScreen({ viewport }: { viewport: Viewport }) {
+  const screen = creditsPath + "/used-up";
   return (
     <AgentPage
       viewport={viewport}
@@ -130,7 +126,7 @@ export function AgentCreditsAtLimitScreen({
         <FinishedPanel
           viewport={viewport}
           screen={screen}
-          under={{ kind: "composer", credits: "limit" }}
+          under={{ kind: "composer", credits: "usedUp" }}
         />
       }
     />

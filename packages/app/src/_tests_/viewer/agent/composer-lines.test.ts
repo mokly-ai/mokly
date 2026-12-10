@@ -196,7 +196,7 @@ test("the credit line of the reader's own session stands nearest the composer, u
   } as const;
   assert.deepEqual((await drawn("own", "workspace", atLimit)).lines, [
     ["warning", "This workspace’s Claude login stopped working"],
-    ["warning", "This workspace is at its overage limit until 15 Oct."],
+    ["warning", "Mokly credits are used up until 15 Oct"],
   ]);
   const pool = {
     kind: "pool",

@@ -63,7 +63,7 @@ export default defineScreen({
       slug: "credits",
       title: "Agent · Stopped when the Mokly credits ran out",
       description:
-        "Agent — Mokly stopped the turn when the Team workspace's Mokly credits ran out at its overage limit. The log says why, and Claude's work stays as far as it went. The composer stays, and the credit line over it says that the workspace is at its overage limit until the billing period renews, in the warning ink.",
+        "Agent — Mokly stopped the turn when the Team workspace's Mokly credits ran out at its overage limit. The log says why, and Claude's work stays as far as it went. The composer stays, and the credit line over it says that the Mokly credits are used up until the billing period renews, in the warning ink.",
       tags: ["product", "canvas", "viewer", "agent", "limit"],
       props: { state: "credits" },
     },

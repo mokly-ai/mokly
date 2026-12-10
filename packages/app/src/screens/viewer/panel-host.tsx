@@ -26,12 +26,16 @@ export interface PanelInput {
   /** The build the stage shows, which history marks as the current entry. */
   buildId?: string;
   publicationRef?: PublicationRef;
+  /** The reference that the address names, which an agent branch's row reads. */
+  addressRef?: PublicationRef;
   refLabel?: string;
   selection: ViewerSelection;
   defaults: SelectionDefaults;
   comparable: boolean;
   onClose: () => void;
   onFollow: (href: string) => void;
+  /** Called as the reader follows an agent branch's row in the switcher. */
+  onFollowAgent?: (branch: string) => void;
   /** Reach the switcher, which is the recovery every empty panel offers. */
   onChoose: () => void;
   onSelectScreen: (screen?: string) => void;
@@ -95,7 +99,9 @@ export function ViewerPanelHost(input: PanelInput) {
           workspaceSlug={project.workspaceSlug}
           projectSlug={project.slug}
           current={input.publicationRef}
+          address={input.addressRef}
           onFollow={input.onFollow}
+          onFollowAgent={input.onFollowAgent}
           setUpPublishing={setUpPublishing}
         />
       )}

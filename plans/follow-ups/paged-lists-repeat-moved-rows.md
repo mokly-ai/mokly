@@ -44,5 +44,7 @@
   - `plans/follow-ups/app-list-reads-drop-later-pages.md`: its option A moves four more reads onto `followPages`, so each of them names its row key once D lands.
   - `plans/follow-ups/reference-search-stops-at-the-cap.md`: its option B changes the same two reads with a search term. A search through the API still pages, so D's one row for each key still applies.
   - `plans/follow-ups/screens-api-reparses-index.md`: a weak link. It names the same `listScreens` at `publications.ts:177-189`, which D gives a row key. It touches the same code, and its fix does not depend on this item.
+  - `plans/follow-ups/branch-list-marks-no-default.md`, weak link, same code: its option D gives the branch rows that D here keys a `default` flag from the same query, `branches.sql:5-11` and `:49-51`.
+  - `plans/follow-ups/switcher-pull-request-pages-untested.md`, same code: its option A serves the switcher's pull request pages in a logic test, which D here can share.
 - **Recommendation:** D. It removes the repeat once, at the helper that every paged list shares, before any list renders it.
 - **Action:** fix after merge, apply D, because a review found it after the branch had used both of its fix rounds, and a Medium product bug with the likelihood Rare is not critical.

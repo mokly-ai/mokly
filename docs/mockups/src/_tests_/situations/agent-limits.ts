@@ -87,13 +87,13 @@ export const agentLimitSituations = [
     parent: "product/viewer/standalone/agent/credits",
     states: ["default"],
   },
-  // After a turn on Mokly credits, the line says that the workspace is at its
-  // overage limit, over the composer, before a message meets the refusal.
+  // After a turn on Mokly credits, the line says that the Mokly credits are
+  // used up, over the composer, before a message meets the refusal.
   {
-    path: "product/viewer/standalone/agent/credits/at-limit",
+    path: "product/viewer/standalone/agent/credits/used-up",
     family: "viewer",
     screen: "standalone",
-    name: "at-limit",
+    name: "used-up",
     parent: "product/viewer/standalone/agent/credits",
     states: ["default"],
   },

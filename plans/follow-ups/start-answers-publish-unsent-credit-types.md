@@ -25,7 +25,7 @@
   - **C.** Give `credits` in the start answers by the read's rule, so that the one `AgentSession` type is exact for each answer. It adds a pool read to each start whose first turn runs on Mokly credits, reverses the test above, replaces the design calls 2933 and 2934 of 2026-12-10 in `plans/agents-panel.md`, and changes "The Credit Facts", which must then say that the start answers give the facts. Effort: Medium.
 - **Left out:**
   - A plain null-only schema, in the form of the busy-row type. `Readable` strips the key, so `createAgentBranch` and `createAgentBranchSession` would no longer return `AgentSession`.
-  - A start answer with no `credits` key. It breaks the rule that every session answer gives `credits` (`agent-usage-notices.md:45-47`).
+  - A start answer with no `credits` key. It breaks the rule that every session answer gives `credits` (`agent-usage-notices.md:47-49`).
   - A fix in the app, where the two start functions put `credits: null` back after `Readable`. It is a converter in the app, which the `shared-types` skill rejects.
   - A start answer that returns only the new session's ID. It changes both start answers and adds a read after each start, which C does with less change.
 - **Wider fix:** B. It makes the published type exact without a change of what the answers carry.
