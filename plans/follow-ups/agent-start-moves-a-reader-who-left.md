@@ -46,5 +46,6 @@
   - `plans/follow-ups/build-request-opens-after-leaving.md`, shared fix: a build request opens its build after the reader left its card. The step of option B, or the hook of option E, covers it too.
   - `plans/follow-ups/desktop-stripe-opens-after-leaving.md`, same class: a late Stripe answer opens the browser after the reader left Billing. Its option F widens the same Write in progress composition as option F here.
   - `plans/follow-ups/agent-tab-reads-while-hidden.md`, same file: both items change `use-viewer-agent.tsx`. They do not conflict.
+  - `plans/follow-ups/start-answers-publish-unsent-credit-types.md`: the same app code. Its options change the type of the start answers that the app handles. Neither item waits for the other.
 - **Recommendation:** B, then F once the user accepts the rule. B is a structural fix that is not blocked, so the outcome rules rank it above the direct fix C. E best protects the codebase, but its lint needs the user.
 - **Action:** fix after merge, apply B, because the move needs a slow answer and a reader who left, which normal use rarely meets.

@@ -16,11 +16,11 @@ use diesel::prelude::*;
 use diesel::sql_types::{self, BigInt, Bool, Bytea, Int4, Nullable, Text, Timestamptz};
 use mkc_db::schema::agent_sessions::agent_branches;
 use mkc_domain::ids::ProjectId;
-use mkc_store_interface::agent_branch_list::AgentBranchKey;
-use mkc_store_interface::agent_sandboxes::{BranchSandboxFact, BranchSandboxState};
-use mkc_store_interface::agent_sessions::{
-    AgentBranch, AgentBranchRead, BranchPullRequest, BranchSandboxLink, FirstSession, SessionActor,
+use mkc_store_interface::agent_branch_list::{
+    AgentBranchKey, AgentBranchRead, BranchPullRequest, BranchSandboxLink,
 };
+use mkc_store_interface::agent_sandboxes::{BranchSandboxFact, BranchSandboxState};
+use mkc_store_interface::agent_sessions::{AgentBranch, FirstSession, SessionActor};
 use mkc_store_interface::error::{Error, ErrorResultExt, Result};
 use uuid::Uuid;
 

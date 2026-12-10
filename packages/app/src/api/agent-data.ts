@@ -4,13 +4,13 @@ import type { components } from "./generated/schema";
 
 type Schemas = components["schemas"];
 type AgentBranch = Schemas["AgentBranch"];
-type AgentSession = Schemas["AgentSession"];
 type Actor = Schemas["AgentSessionActor"];
 type PullRequest = Schemas["AgentBranchPullRequest"];
 type Sandbox = Schemas["AgentBranchSandbox"];
 type Step = NonNullable<Sandbox["step"]>;
 type ServeState = NonNullable<Schemas["AgentBranchSandboxLink"]["serve"]>;
 type BusyAgentBranch = Schemas["BusyAgentBranch"];
+type BusyAgentSession = BusyAgentBranch["session"];
 
 const sandboxStateValues = [
   "starting",
@@ -45,16 +45,17 @@ const pullStates: Every<PullRequest["state"], typeof pullStateValues> =
 
 const agentValues = [
   "claude",
-] as const satisfies readonly AgentSession["agent"][];
-const agents: Every<AgentSession["agent"], typeof agentValues> = agentValues;
+] as const satisfies readonly BusyAgentSession["agent"][];
+const agents: Every<BusyAgentSession["agent"], typeof agentValues> =
+  agentValues;
 
 const activityValues = [
   "idle",
   "waiting",
   "running",
   "stopping",
-] as const satisfies readonly AgentSession["activity"][];
-const activities: Every<AgentSession["activity"], typeof activityValues> =
+] as const satisfies readonly BusyAgentSession["activity"][];
+const activities: Every<BusyAgentSession["activity"], typeof activityValues> =
   activityValues;
 
 /** An RFC 3339 time, as every time the API sends is. */
@@ -140,7 +141,7 @@ function agentBranch(value: unknown): AgentBranch | undefined {
 }
 
 /** The session in a busy branch row, or undefined when a value has another type. */
-function agentSession(value: unknown): AgentSession | undefined {
+function busyAgentSession(value: unknown): BusyAgentSession | undefined {
   if (!isFields(value)) return undefined;
   const { id, projectId, agentBranchId, branch, title, agent } = value;
   const { createdAt, lastSequence, hidden, activity, credits } = value;
@@ -186,7 +187,7 @@ export function busyAgentBranches(
   for (const row of value) {
     if (!isFields(row)) return undefined;
     const branch = agentBranch(row.branch);
-    const session = agentSession(row.session);
+    const session = busyAgentSession(row.session);
     if (branch === undefined || session === undefined) return undefined;
     rows.push({ branch, session });
   }

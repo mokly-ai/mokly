@@ -2026,7 +2026,31 @@ export interface components {
              * @description The session that runs the turn, has the oldest waiting message, or started the sandbox,
              *     in that order.
              */
-            session: components["schemas"]["AgentSession"];
+            session: components["schemas"]["BusyAgentSession"];
+        };
+        BusyAgentSession: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description A project identifier.
+             */
+            projectId: string;
+            /** Format: uuid */
+            agentBranchId: string;
+            branch: string;
+            title: string | null;
+            agent: components["schemas"]["SessionAgent"];
+            starter: components["schemas"]["AgentSessionActor"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int64 */
+            lastSequence: number;
+            /** @description True when the reader of this request hid the session's tab. */
+            hidden: boolean;
+            /** @description The session's running turn or waiting messages. */
+            activity: components["schemas"]["AgentSessionActivity"];
+            credits: null;
         };
         Callback: {
             code: string;

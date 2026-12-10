@@ -9130,8 +9130,77 @@
             "description": "The branch, as its read gives it."
           },
           "session": {
-            "$ref": "#/components/schemas/AgentSession",
+            "$ref": "#/components/schemas/BusyAgentSession",
             "description": "The session that runs the turn, has the oldest waiting message, or started the sandbox,\nin that order."
+          }
+        },
+        "additionalProperties": false
+      },
+      "BusyAgentSession": {
+        "type": "object",
+        "required": [
+          "id",
+          "projectId",
+          "agentBranchId",
+          "branch",
+          "title",
+          "agent",
+          "starter",
+          "createdAt",
+          "lastSequence",
+          "hidden",
+          "activity",
+          "credits"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A project identifier."
+          },
+          "agentBranchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "agent": {
+            "$ref": "#/components/schemas/SessionAgent"
+          },
+          "starter": {
+            "$ref": "#/components/schemas/AgentSessionActor"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSequence": {
+            "type": "integer",
+            "format": "int64",
+            "maximum": 9007199254740991,
+            "minimum": 0
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "True when the reader of this request hid the session's tab."
+          },
+          "activity": {
+            "$ref": "#/components/schemas/AgentSessionActivity",
+            "description": "The session's running turn or waiting messages."
+          },
+          "credits": {
+            "type": "null"
           }
         },
         "additionalProperties": false

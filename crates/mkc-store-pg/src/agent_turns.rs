@@ -174,16 +174,6 @@ impl AgentTurns for PgQueries<'_> {
             .transpose()
     }
 
-    fn latest_agent_turn_start(&mut self, session: Uuid) -> Result<Option<DateTime<Utc>>> {
-        agent_turns::table
-            .filter(agent_turns::session_id.eq(session))
-            .order(agent_turns::started_at.desc())
-            .select(agent_turns::started_at)
-            .first(self.connection)
-            .optional()
-            .context("read latest agent turn start time")
-    }
-
     fn unended_agent_turn(&mut self, id: Uuid) -> Result<Option<AgentTurnLocation>> {
         agent_turn_deadlines::locate(self.connection, id)
     }

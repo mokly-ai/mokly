@@ -36,5 +36,6 @@
 - **Related:**
   - `plans/follow-ups/integration-tests-need-gnu-timeout.md`: its options B and C add a module and a dependency to `mkc-test-support`, the same `lib.rs`, `Cargo.toml` and README that option A changes. Do the two in one branch, or merge their edits.
   - `plans/follow-ups/test-dispatchers-list-every-service.md`: the same class, one test set-up copied into many files, there the `ApiDispatcher` literals of seven `mkc-api` test files.
+  - `plans/follow-ups/test-pools-built-outside-billing.md`: the same cause and the same fix, a builder behind the `test-support` feature of the crate that owns the type. Neither item waits for the other.
 - **Recommendation:** A. It is the only option that reaches all three crates, and the docs already name `mkc-test-support` as the home of pure shared fixtures.
 - **Action:** fix after merge, apply A, because the copies span three crates and many earlier branches, far beyond the change that found them.

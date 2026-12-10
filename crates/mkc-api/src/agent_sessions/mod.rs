@@ -2,6 +2,7 @@
 
 pub(crate) mod admission;
 mod branch_list;
+pub(crate) mod busy_session;
 pub(crate) mod composition;
 mod credits;
 pub(crate) mod event_views;

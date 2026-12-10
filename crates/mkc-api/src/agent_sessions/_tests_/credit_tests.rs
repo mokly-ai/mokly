@@ -104,6 +104,25 @@ async fn other_readers_do_not_get_the_starters_credits() {
 }
 
 #[tokio::test]
+async fn an_immediate_mokly_turn_shows_credits_on_read_but_not_on_session_start() {
+    let fixture = Fixture::new().expect("credit tests require Postgres");
+    let starter = Reader::Member;
+    let first = fixture.start(starter).await;
+    fixture.finish_sandbox_starts();
+    let added = fixture.add_session(starter, &first, "Fix the title").await;
+
+    assert_eq!(added["activity"], "running");
+    assert_eq!(added.get("credits"), Some(&Value::Null), "session start");
+    assert_credits(
+        &fixture,
+        starter,
+        &added,
+        json!({"kind": "trial", "leftCents": 500}),
+    )
+    .await;
+}
+
+#[tokio::test]
 async fn newest_stored_turn_controls_credits_after_a_turn_ends_or_a_start_fails() {
     let Some(fixture) = Fixture::new() else {
         return;
@@ -122,10 +141,10 @@ async fn newest_stored_turn_controls_credits_after_a_turn_ends_or_a_start_fails(
     record_refused_start(&fixture, &session, second);
     assert_credits(&fixture, starter, &session, trial.clone()).await;
 
-    let own = seed_turn(&fixture, &session, 901, "personal-login", second);
+    let own = seed_turn(&fixture, &session, 902, "personal-login", second);
     assert_credits(&fixture, starter, &session, Value::Null).await;
     end_turn(&fixture, &own, now());
-    let mokly = seed_turn(&fixture, &session, 902, MOKLY_CLAUDE_LOGIN_ID, second);
+    let mokly = seed_turn(&fixture, &session, 901, MOKLY_CLAUDE_LOGIN_ID, second);
     end_turn(&fixture, &mokly, now());
     assert_credits(&fixture, starter, &session, trial).await;
 }
@@ -199,14 +218,10 @@ async fn a_sent_turn_starts_after_a_later_stamped_ended_mokly_turn() {
     );
     assert_eq!(
         started,
-        "2026-12-03T12:01:00.000001Z"
-            .parse::<DateTime<Utc>>()
-            .unwrap()
+        "2026-12-03T12:00:00Z".parse::<DateTime<Utc>>().unwrap()
     );
     assert_eq!(
         expires,
-        "2026-12-03T14:11:00.000001Z"
-            .parse::<DateTime<Utc>>()
-            .unwrap()
+        "2026-12-03T14:10:00Z".parse::<DateTime<Utc>>().unwrap()
     );
 }

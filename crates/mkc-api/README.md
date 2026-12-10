@@ -163,10 +163,11 @@ HKDF-SHA256, with the key's ID as `kid`. The first key signs turn tokens, and
 the gateway checks the tokens of both.
 
 The turn issuer signs one token for each turn, which expires 2 hours 10
-minutes after the turn starts. It gives each new turn a start at least one
-microsecond after the newest stored start of its session, so the stored start
-order of a session's turns is the order in which they started, and it signs
-the expiry from that start. The caller gives the turn's `TurnLogin`: a
+minutes after the turn starts. It stores the start time that the caller
+sampled, and it signs the expiry from that start. Each turn start takes the
+lock of its branch's sandbox record before it inserts the turn, so the turn
+inserts of a session are serialized, and the start order that Postgres gives
+each insert is the order in which the session's turns started. The caller gives the turn's `TurnLogin`: a
 personal or a workspace login names its login ID, and Mokly credits name
 `mokly-claude`. A turn on Mokly credits fails while the gateway holds no Mokly
 key, and `mokly_credits()` tells the caller whether it holds one. It writes
@@ -558,8 +559,10 @@ sessions whose newest stored turn ran on the `mokly-claude` login, which the
 store's session read gives with each session. They read the workspace's pool once,
 without a lock, and only when a session of the answer shows the facts. On
 Team, billing's `TeamCreditState` picks `pool`, `overage` or `spent`; on Free,
-`trial` holds the starter's own trial credit. The start answers and the busy
-rows of `agent-sandbox-limit` give null `credits`.
+`trial` holds the starter's own trial credit. The start answers give null
+`credits`. The busy rows of `agent-sandbox-limit` carry `BusyAgentSession`,
+the session with a `credits` that is always null, in both the Rust type and
+its schema.
 The branch read and the start's answer give `onGitHub`, `pullRequest` and
 `sandbox`. `sandbox` holds the `state` of the branch's sandbox record that has
 not ended, or `lost` when the branch has none, its setup `step` while it
@@ -596,7 +599,8 @@ GitHub token gets `github-sign-in-required`. When the token source fails for
 a usable grant, the route answers `unavailable`. GitHub's refusals give
 `github-sign-in-required`, `permission-denied`, `pull-request-no-commits` or
 `start-branch-missing`, as the
-[session routes](../../docs/protocol/cloud/agent-sessions-routes.md) say.
+[pull request route](../../docs/protocol/cloud/agent-sessions-pull-request-route.md)
+says.
 Without the GitHub settings or the gateway, the route answers
 `operation-unavailable`.
 `listStartBranches` at `/v1/projects/{projectId}/start-branches` lists the
@@ -897,7 +901,7 @@ setting or test detection that selects the fake runner. The
 - [model_gateway/revocation_store.rs](./src/model_gateway/revocation_store.rs) — `PostgresRevocationStore`, the gateway's `RevocationStore` over the `agent_turns` rows.
 - [model_gateway/turn_credits.rs](./src/model_gateway/turn_credits.rs) — `credits_allow_turn(queries, entitlements, turn, login_id, at)`, the rule of a turn's Mokly credits that the Git credential route calls.
 - [model_gateway/keys.rs](./src/model_gateway/keys.rs) — `derive_keys`, which derives the Ed25519 turn-token keys from the first two keys of `MKC_SECRET_KEYS`.
-- [model_gateway/issuer.rs](./src/model_gateway/issuer.rs) — `TurnCredentialIssuer` and its `TurnIssuer`, which signs one turn token for a `TurnLogin`, with a life of 2 hours 10 minutes and no GitHub login, starts the turn at least one microsecond after the session's newest stored start, which `AgentTurns::latest_agent_turn_start` reads, and writes its turn row, which names the starter's usable grant, in the caller's transaction. The credential names `gitCredentialUrl` only when the starter has such a grant; `mokly_credits()` says whether the gateway holds a Mokly key.
+- [model_gateway/issuer.rs](./src/model_gateway/issuer.rs) — `TurnCredentialIssuer` and its `TurnIssuer`, which signs one turn token for a `TurnLogin`, with a life of 2 hours 10 minutes from the caller's sampled start and no GitHub login, and writes its turn row, which keeps that start and names the starter's usable grant, in the caller's transaction. The credential names `gitCredentialUrl` only when the starter has such a grant; `mokly_credits()` says whether the gateway holds a Mokly key.
 - [scoped_tokens/seal.rs](./src/scoped_tokens/seal.rs) — `TokenBinding`, `seal` and `open`: the seal of a turn's scoped GitHub token, bound to its row and its turn.
 - [scoped_tokens/revoker.rs](./src/scoped_tokens/revoker.rs) — `DatabaseScopedTokenRevoker`, the `WorkerPass` of the revoke loop: one pass claims the due tokens, revokes each with `UserTokens::revoke`, and deletes or delays its row. `DatabaseScopedTokenRevoker` and its fields are `pub(super)`. `compose` takes the key ring and returns the revoker as an `Option<Arc<dyn WorkerPass>>`, built only with the GitHub settings; `model_gateway/composition.rs` calls it.
 - [scoped_tokens/outcome.rs](./src/scoped_tokens/outcome.rs) — `outcome_class`, the class name of a failed GitHub call in the warnings of the route and the revoke loop.
@@ -974,7 +978,7 @@ setting or test detection that selects the fake runner. The
 - [upload.rs](./src/upload.rs) with the [plan](./src/upload_plan.rs), [blob](./src/upload_blob.rs), [blob decoder](./src/upload_blob_decode.rs) and [completion](./src/upload_complete.rs) handlers — `UploadHandler` and `StreamingUpload`, the bearer-authenticated plan, raw or gzip Blob, and completion routes that verify bodies within the shared byte budget.
 - [viewer/service.rs](./src/viewer/service.rs) — `ViewerService` runs the six viewer reads and pages their rows. It loads the accepted catalogue index through the shared `StoredIndexReader`, then rechecks access and publication retention.
 - [session_titles/](./src/session_titles/) — the session title job: [worker.rs](./src/session_titles/worker.rs) claims, titles and writes one session, [tries.rs](./src/session_titles/tries.rs) holds the tries and their waits behind a `Sleeper`, [runtime.rs](./src/session_titles/runtime.rs) is `TitleWorkerLoop`, the loop with its 30-second poll and the wake from both starts, and [composition.rs](./src/session_titles/composition.rs) builds the job from the title key, with no model when no key is set.
-- [Agent session service](./src/agent_sessions/service.rs) checks project membership and dispatches session actions. [Session starts](./src/agent_sessions/starts.rs) create branches, sessions and first messages in one transaction. [Session writes](./src/agent_sessions/writes.rs) process sends and stops in the same transaction as their commands and log events. In [branch sandboxes](./src/agent_sessions/sandboxes.rs), `with_sandbox_step` runs the route's own write of each start and message in the sandbox step of its branch, which inserts or resumes the branch's sandbox record, and `report_reader` records reader reports. [The sandbox place](./src/agent_sessions/sandbox_place.rs) pauses the idlest unpaused sandbox or builds the `agent-sandbox-limit` refusal. [Branch names](./src/agent_sessions/names.rs) make a branch name, check a proposed name against the rule and propose a free name. [Session tabs](./src/agent_sessions/tabs.rs) hide and show a tab for the reader. [Session credits](./src/agent_sessions/credits.rs) give `AgentSessionCredits`, the credit facts of the reader's own sessions and their `pool`, `overage`, `spent` and `trial` union, which maps billing's `TeamCreditState` on Team, and `shows_credits`, which checks the starter and the newest stored turn's login. Each start wakes the title loop of its replica after its commit. The [session operation contracts](./src/contract/agent_sessions.rs), the [tab contracts](./src/contract/agent_session_tabs.rs), the [name suggestion contract](./src/contract/agent_branch_names.rs), the [reader report contract](./src/contract/agent_branch_readers.rs) and the [branch list contract](./src/contract/agent_branch_list.rs) define the thirteen routes and their reasons. [Session views](./src/agent_sessions/views.rs) give the branch view with `onGitHub`, `pullRequest` and its `sandbox` view, and the [event views](./src/agent_sessions/event_views.rs) give the tagged event union, including sandbox and turn events.
+- [Agent session service](./src/agent_sessions/service.rs) checks project membership and dispatches session actions. [Session starts](./src/agent_sessions/starts.rs) create branches, sessions and first messages in one transaction. [Session writes](./src/agent_sessions/writes.rs) process sends and stops in the same transaction as their commands and log events. In [branch sandboxes](./src/agent_sessions/sandboxes.rs), `with_sandbox_step` runs the route's own write of each start and message in the sandbox step of its branch, which inserts or resumes the branch's sandbox record, and `report_reader` records reader reports. [The sandbox place](./src/agent_sessions/sandbox_place.rs) pauses the idlest unpaused sandbox or builds the `agent-sandbox-limit` refusal. [Branch names](./src/agent_sessions/names.rs) make a branch name, check a proposed name against the rule and propose a free name. [Session tabs](./src/agent_sessions/tabs.rs) hide and show a tab for the reader. [Session credits](./src/agent_sessions/credits.rs) give `AgentSessionCredits`, the credit facts of the reader's own sessions and their `pool`, `overage`, `spent` and `trial` union, which maps billing's `TeamCreditState` on Team, and `shows_credits`, which checks the starter and the newest stored turn's login. Each start wakes the title loop of its replica after its commit. The [session operation contracts](./src/contract/agent_sessions.rs), the [tab contracts](./src/contract/agent_session_tabs.rs), the [name suggestion contract](./src/contract/agent_branch_names.rs), the [reader report contract](./src/contract/agent_branch_readers.rs) and the [branch list contract](./src/contract/agent_branch_list.rs) define the thirteen routes and their reasons. [Session views](./src/agent_sessions/views.rs) give the branch view with `onGitHub`, `pullRequest` and its `sandbox` view, and `AgentSessionView`, which takes its credits type as a parameter. [The busy session](./src/agent_sessions/busy_session.rs) gives `BusyAgentSession`, the session of each busy row of `agent-sandbox-limit`: the session fields of `AgentSession` with a `credits` that is always null. The start answers keep `AgentSession`. The [event views](./src/agent_sessions/event_views.rs) give the tagged event union, including sandbox and turn events.
 - [Agent turn service](./src/agent_turns/service.rs) selects the login, starts and steers turns, and records stops and ends. [Turn admission](./src/agent_sessions/admission.rs) checks the starter's effective project role and the locked workspace plan for every turn start. [The session composition](./src/agent_sessions/composition.rs) connects the service to the gateway issuer and runner command queue.
 - [Receipt projection](./src/agent_turns/projection/apply.rs) writes session events and advances the runner's cursor in one transaction. It uses the [runner's display copies](./src/agent_turns/projection/display.rs) for paths when available. The [batch writer](./src/agent_turns/projection/writes.rs) settles unused and refused messages.
 - [Turn dispatch](./src/agent_turns/dispatch.rs) checks current admission before it selects a login for waiting messages. If either check refuses, dispatch assigns the messages to a failed turn in the session log. [Turn workers](./src/agent_turns/runtime.rs) run these passes on each replica with a key ring.
@@ -1022,7 +1026,7 @@ setting or test detection that selects the fake runner. The
 - [Publication ingest](../../docs/protocol/cloud/publication-ingest.md) and [Publication upload exchange](../../docs/protocol/cloud/publication-upload-exchange.md)
 - [Viewer read model](../../docs/protocol/cloud/viewer-read-model.md)
 - [Retention](../../docs/protocol/cloud/retention.md) and [Authentication retention](../../docs/protocol/cloud/persistence-transactions.md#authentication-retention)
-- [Agent sessions](../../docs/protocol/cloud/agent-sessions.md), [Agent sessions: routes](../../docs/protocol/cloud/agent-sessions-routes.md) and [Agent sessions: branch sandboxes](../../docs/protocol/cloud/agent-sessions-sandbox.md)
+- [Agent sessions](../../docs/protocol/cloud/agent-sessions.md), [Agent sessions: routes](../../docs/protocol/cloud/agent-sessions-routes.md), [Agent sessions: the pull request route](../../docs/protocol/cloud/agent-sessions-pull-request-route.md) and [Agent sessions: branch sandboxes](../../docs/protocol/cloud/agent-sessions-sandbox.md)
 - [Agent logins](../../docs/protocol/cloud/agent-logins.md) and [Model gateway](../../docs/protocol/cloud/model-gateway.md)
 - [Agent usage: notices](../../docs/protocol/cloud/agent-usage-notices.md)
 - [Persistence boundaries](../../docs/protocol/cloud/persistence-boundaries.md)

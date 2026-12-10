@@ -3,7 +3,7 @@ SELECT s.id, s.project_id, s.agent_branch_id, s.agent, s.starter_id, s.starter_n
        (SELECT t.login_id
         FROM agent_turns t
         WHERE t.session_id = s.id
-        ORDER BY t.started_at DESC, t.id DESC
+        ORDER BY t.start_order DESC
         LIMIT 1) AS latest_turn_login_id,
        COALESCE(
            (SELECT CASE WHEN t.stop_cause IS NULL THEN 'running' ELSE 'stopping' END

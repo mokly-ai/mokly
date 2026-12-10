@@ -59,8 +59,7 @@ kind it does not know.
 The agent turn queries insert one row for each turn. The permit check matches
 the turn ID and the token digest, and needs no revocation and no end. A
 revocation sets its time once and only for a matching digest. An end sets its
-time once. A read gives the latest start of any stored turn of a session,
-ended turns included.
+time once.
 
 The scoped token queries read a running turn by its unique token digest with
 its login ID, its project and its kept token in one statement. The keep write locks the
@@ -177,7 +176,7 @@ the transaction. Session lists join the agent branch by name and use the
 complete newest-first key. Messages and their events commit together, and
 session row locks protect sequence allocation. The exact and the paged session
 reads take each session's activity, its last sequence and the login of its
-newest stored turn, by latest start and then greatest ID, from one statement.
+stored turn with the greatest `start_order`, from one statement.
 A name check reads whether a
 project has an agent branch of a given name. A hide keeps the first hide time
 of a tab, a show of a shown tab changes nothing, and one read returns the
@@ -374,7 +373,7 @@ and provider calls stay in the service.
 
 - [Agent session queries](./src/agent_sessions/mod.rs) store and read agent branches, page their sessions, read the start plan, and write the event log. [Branch queries](./src/agent_sessions/branches.rs) also check whether a branch name is taken, read a branch or a newest-first page of the project's branches with the same GitHub and sandbox facts through [branch_read.sql](./src/agent_sessions/branch_read.sql), read the first session, [tab queries](./src/agent_sessions/tabs.rs) hide, show and read the tabs that each reader hid, and [title queries](./src/agent_sessions/titles.rs) claim the oldest session with no title, read its first message and fill its empty title.
 - [Agent login queries](./src/agent_logins.rs) read login metadata, replace credentials under new IDs in a transaction, record the first refusal for an ID, and read one sealed login by ID for the model gateway.
-- [Agent turn queries](./src/agent_turns.rs) insert turn rows, check their tokens, lock unended turns, record the first stop cause and end, and read the latest start of a session's stored turns with `latest_agent_turn_start`. [Deadline queries](./src/agent_turn_deadlines.rs) locate turns that reached the cap or whose tokens expired.
+- [Agent turn queries](./src/agent_turns.rs) insert turn rows, check their tokens, lock unended turns, and record the first stop cause and end. [Deadline queries](./src/agent_turn_deadlines.rs) locate turns that reached the cap or whose tokens expired.
 - [Receipt projection queries](./src/runner/projection.rs) lock runner state rows for finalization, claim cursors and read receipts in order. They store child thread ownership with the original ID bytes and record the current sandbox's commit count. [Dispatch candidates](./src/agent_sessions/dispatch.sql) select the running sandboxes with waiting sessions.
 - [Session reads](./src/agent_sessions/reads.rs) give unended turns precedence when finding activity, and [read.sql](./src/agent_sessions/read.sql) gives the exact and the paged read the activity, the last sequence and the newest stored turn's login in one statement. The [session lock](./src/agent_sessions/mod.rs) returns an existence result from one statement. [Message queries](./src/agent_sessions/messages.rs) read, assign and drop waiting messages. One settlement write handles unused assignments and late refusals. [Session event queries](./src/agent_sessions/events.rs) give each event a sequence and store the typed turn payloads.
 - [Sandbox record queries](./src/agent_sandboxes/mod.rs) — [records.rs](./src/agent_sandboxes/records.rs) implements `AgentSandboxes`, [jobs.rs](./src/agent_sandboxes/jobs.rs) with [passes.rs](./src/agent_sandboxes/passes.rs) implements `AgentSandboxJobs`, [intervals.rs](./src/agent_sandboxes/intervals.rs) implements `AgentSandboxIntervals`, [activity.rs](./src/agent_sandboxes/activity.rs) and [activity.sql](./src/agent_sandboxes/activity.sql) give the busy and idle facts of the limit and the idle pass, and [columns.rs](./src/agent_sandboxes/columns.rs) maps the text columns, the event cause included.

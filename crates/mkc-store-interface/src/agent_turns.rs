@@ -117,8 +117,6 @@ pub trait AgentTurns {
         session: Uuid,
         at: DateTime<Utc>,
     ) -> Result<Option<RunningAgentTurn>>;
-    /// Read the latest start time of any stored turn of the session, including ended turns.
-    fn latest_agent_turn_start(&mut self, session: Uuid) -> Result<Option<DateTime<Utc>>>;
     /// Lock the named turn, returning it while it remains unended and unexpired.
     fn lock_running_agent_turn(
         &mut self,

@@ -5939,7 +5939,8 @@ implementors that set behaviour, under rule 185. Cal can reverse each one.
   typed name from the Start from list.
 
 My calls of 2026-12-10 from the build of Milestones 60 and 61, under rule 185,
-numbered for Cal from 2910. Cal can reverse each one.
+numbered for Cal from 2910. Cal can reverse each one. Calls 2920 and 2921 come
+from the second review of the same day.
 
 - 2910: the branch list pages with `cursor` and `limit`, newest first by
   `createdAt` and then by `id`, as the session list does. Reason: the list
@@ -5964,6 +5965,19 @@ numbered for Cal from 2910. Cal can reverse each one.
   each new turn at least one microsecond after the newest start of its
   session, so that the stored order of the starts is the order in which the
   turns started (item 2902).
+- 2920, replacing the second half of 2915 on the same day: each turn row gets
+  a start order that the database sets at its insert, and the newest turn is
+  the turn with the greatest start order, so the issuer keeps the sampled
+  start time. Reason: the shift of 2915 moved a turn's two-hour cap, token
+  expiry and duration after a clock step (item 2910), and the start order of
+  a session's turns needs no clock, because each start path takes the
+  sandbox lock first.
+- 2921: the busy rows of `agent-sandbox-limit` carry a session type whose
+  `credits` can only be null, while the start answers keep the general
+  session type. Reason: the app parses the busy rows from error data and
+  drops a row with credit facts, and a null-only type in the start answers
+  would vanish from the app's typed client (item 2912; the start answers are
+  the follow-up item `plans/follow-ups/start-answers-publish-unsent-credit-types.md`).
 - 2916: the API picks the case of `credits` from the exact amounts, by the
   rules that charge and refuse requests: `pool` while any credit of the Team
   pool is left, `overage` with overage room left, `spent` with none, and
@@ -6743,12 +6757,16 @@ read, and no read says which login pays for a turn (call 2710).
       spent and its limit, and the starter's trial credit, unless Milestone 11
       already gives them. State the read in `agent-usage-notices.md`. Branch:
       `calummoore/agents-panel-m60-and-m61-branch-list-and-groo` (calls 2913
-      to 2919).
+      to 2921).
 
 The review of 2026-12-10 of Milestones 60 and 61 found items 2900 to 2906,
 and the cloud Rust gate found 2907. The finding checks removed 2903. The fix
 round fixed the other items, and the wider fix of 2900 is the follow-up item
-`plans/follow-ups/agent-handler-choice-kept-in-two-lists.md`.
+`plans/follow-ups/agent-handler-choice-kept-in-two-lists.md`. The second
+review found items 2908 to 2912. Its checks removed 2911, a repeat of 2903,
+and the last fix round fixed the others. The wider fix of 2908 is
+`plans/follow-ups/test-pools-built-outside-billing.md`, and the start-answer
+half of 2912 is `plans/follow-ups/start-answers-publish-unsent-credit-types.md`.
 
 ## Milestone 62: Agent branches in the selector, and the credit line
 

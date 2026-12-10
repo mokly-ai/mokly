@@ -17,7 +17,7 @@ use super::service::ProjectMember;
 /// Current Mokly credit facts for a session's starter.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, ToSchema)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
-pub(super) enum AgentSessionCredits {
+pub(crate) enum AgentSessionCredits {
     /// The Team pool has included credits left.
     Pool {
         /// Included credits left, rounded down to whole cents.

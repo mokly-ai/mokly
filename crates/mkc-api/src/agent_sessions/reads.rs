@@ -3,7 +3,8 @@
 use std::slice;
 
 use mkc_domain::ids::{ProjectId, UserId};
-use mkc_store_interface::agent_sessions::{AgentBranchRead, AgentSession};
+use mkc_store_interface::agent_branch_list::AgentBranchRead;
+use mkc_store_interface::agent_sessions::AgentSession;
 use mkc_store_interface::store::Queries;
 use uuid::Uuid;
 

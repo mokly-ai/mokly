@@ -7,10 +7,10 @@ use diesel::prelude::*;
 use mkc_db::schema::agent_sessions::agent_sessions;
 use mkc_domain::ids::{OrganizationId, ProjectId, UserId};
 use mkc_domain::values::Plan;
-use mkc_store_interface::agent_branch_list::AgentBranchKey;
+use mkc_store_interface::agent_branch_list::{AgentBranchKey, AgentBranchRead};
 use mkc_store_interface::agent_sessions::{
-    AgentBranch, AgentBranchRead, AgentSession, AgentSessions, FirstSession, SessionEvent,
-    SessionEventKind, SessionKey, SessionStart,
+    AgentBranch, AgentSession, AgentSessions, FirstSession, SessionEvent, SessionEventKind,
+    SessionKey, SessionStart,
 };
 use mkc_store_interface::error::{ErrorResultExt, Result};
 use uuid::Uuid;

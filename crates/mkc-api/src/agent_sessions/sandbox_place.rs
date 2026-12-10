@@ -14,10 +14,10 @@ use crate::error_data::{AgentSandboxLimit, BusyAgentBranch};
 use crate::platform::error::Error;
 use crate::platform::project_access::{ProjectAccess, ProjectReader};
 
+use super::busy_session::BusyAgentSession;
 use super::reads::{branch_read, session};
 use super::sandboxes::{LockedRecord, SandboxTrigger};
 use super::service::ProjectMember;
-use super::views::AgentSessionView;
 
 /// The most unpaused branch sandboxes of one workspace.
 const LIMIT: usize = 2;
@@ -76,7 +76,7 @@ fn limit_refusal(
             .hidden_agent_session_tabs(reader, &[sandbox.session_id])
             .context("read the reader's hidden session tab")?
             .contains(&sandbox.session_id);
-        rows.push((branch, AgentSessionView::new(running, hidden, None)));
+        rows.push((branch, BusyAgentSession::new(running, hidden)));
     }
     rows.sort_by_key(|(branch, _)| (branch.branch.created_at, branch.branch.id));
     let branches = rows

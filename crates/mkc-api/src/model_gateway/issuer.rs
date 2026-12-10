@@ -27,8 +27,6 @@ const TURN_TOKEN_LIFETIME: TimeDelta = TimeDelta::minutes(2 * 60 + 10);
 enum IssueError {
     #[error("[mkc-api/model_gateway/issuer] invalid turn ID")]
     TurnId,
-    #[error("[mkc-api/model_gateway/issuer] cannot represent a start time after the latest turn")]
-    StartTime,
     #[error("[mkc-api/model_gateway/issuer] invalid turn-token expiry")]
     Expiry,
     #[error("[mkc-api/model_gateway/issuer] cannot sign the turn token")]
@@ -64,9 +62,8 @@ pub(crate) trait TurnCredentialIssuer: Send + Sync {
     /// token's digest. The caller queues the commands before the turn
     /// insert takes the turn and session locks.
     ///
-    /// The stored start time is at least one microsecond after any earlier turn
-    /// of the session. The token expires `TURN_TOKEN_LIFETIME` after that time
-    /// and names no GitHub login. When `starter` has a grant with no refusal mark, the
+    /// The token expires `TURN_TOKEN_LIFETIME` after `started_at` and names
+    /// no GitHub login. When `starter` has a grant with no refusal mark, the
     /// turn's row names it and the credential names the Git credential route.
     /// A turn on Mokly credits fails while the gateway holds no Mokly key.
     fn issue(
@@ -131,16 +128,7 @@ impl TurnCredentialIssuer for TurnIssuer {
         let Ok(turn_id) = TurnId::new(turn.id.to_string()) else {
             return Err(Error::internal(IssueError::TurnId));
         };
-        let started_at = match queries.latest_agent_turn_start(turn.session_id)? {
-            Some(latest) => {
-                let next = latest
-                    .checked_add_signed(TimeDelta::microseconds(1))
-                    .ok_or_else(|| Error::internal(IssueError::StartTime))?;
-                turn.started_at.max(next)
-            }
-            None => turn.started_at,
-        };
-        let Some(expires_at) = started_at.checked_add_signed(TURN_TOKEN_LIFETIME) else {
+        let Some(expires_at) = turn.started_at.checked_add_signed(TURN_TOKEN_LIFETIME) else {
             return Err(Error::internal(IssueError::Expiry));
         };
         let Ok(exp) = Timestamp::from_millis(expires_at.timestamp_millis()) else {
@@ -176,7 +164,7 @@ impl TurnCredentialIssuer for TurnIssuer {
             stop_cause: None,
             login_id: claims.login_id,
             token_digest: token_digest(credential.token.expose()),
-            started_at,
+            started_at: turn.started_at,
             expires_at,
             github_grant_id: grant,
         })?;

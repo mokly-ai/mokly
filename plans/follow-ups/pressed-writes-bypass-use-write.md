@@ -46,5 +46,6 @@
   - `plans/follow-ups/write-done-runs-after-unmount.md`, same file: it changes `run` in `settings/write.ts`. H changes the signature of the work that `run` takes. One branch rebases on the other.
   - `plans/follow-ups/retry-removes-the-refusal.md`, same file: it changes how `run` clears a refusal in `settings/write.ts`. They do not conflict.
   - `plans/follow-ups/write-failure-survives-changed-input.md`, same file: its option B changes every `useWrite` call. H changes the same calls, so do them in one branch, or rebase one on the other.
+  - `plans/follow-ups/start-answers-publish-unsent-credit-types.md`: the same app code. Its options change the type of the start answers that `createAgentBranch` and `createAgentBranchSession` return. Neither item waits for the other.
 - **Recommendation:** H. It is the structural fix that is not blocked, so the outcome rules rank it above the lint F, and it needs no list of names. F also catches a new write, but its lint needs the user.
 - **Action:** fix after merge, apply H, because it changes every pressed write of the data layer and its controls, outside the branch that found it.
