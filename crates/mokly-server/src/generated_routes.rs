@@ -61,7 +61,7 @@ pub(crate) async fn route(
     match result {
         Ok(Some(file)) => response::bytes(StatusCode::OK, &file.content_type, file.bytes),
         Ok(None) => response::missing(),
-        Err(error) => document_failed(app, &error),
+        Err(error) => view_failed(app, snapshot, &error),
     }
 }
 
@@ -94,12 +94,29 @@ pub(crate) async fn element_map(
                 .await
         }
         Ok(None) => response::missing(),
-        Err(error) => document_failed(app, &error),
+        Err(error) => view_failed(app, snapshot, &error),
     }
+}
+
+fn view_failed(app: &Application, snapshot: &Snapshot, error: &ServerError) -> Response {
+    if matches!(error, ServerError::FrameProbe { .. })
+        && snapshot
+            .documents
+            .probe_completions()
+            .and_then(|probe| probe.diagnostics())
+            .is_some()
+    {
+        return failed_response();
+    }
+    document_failed(app, error)
 }
 
 fn document_failed(app: &Application, error: &ServerError) -> Response {
     app.diagnostics.failed(error);
+    failed_response()
+}
+
+fn failed_response() -> Response {
     response::error(
         StatusCode::INTERNAL_SERVER_ERROR,
         "render-failed",

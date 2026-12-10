@@ -110,7 +110,7 @@ enum Step<'a> {
 fn publish([product, full]: Chains, step: &Step<'_>) -> Chains {
     match step {
         Step::Usage(updates) => [
-            evidence::complete(&product, updates, &EncodedDetails)
+            evidence::complete(&product, *updates, &EncodedDetails)
                 .unwrap()
                 .unwrap_or(product),
             reference::complete(&full, updates).unwrap().unwrap_or(full),
