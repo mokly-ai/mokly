@@ -247,15 +247,21 @@
   - On 2026-12-10 a review of pull request #820, branch
     `calummoore/smaller-json-milestone-14-index-types-hk0o`, found a case in
     `guides-cannot-link-protocol-rules.md`:
-    - Commit `81c384cea` of that branch added the record position bullet of
-      the index 11 section of `docs/guides/start/upgrade.md` to the
-      **Location**, a previous example and a **Related** entry of that item.
+    - That item asks how a guide links the protocol rule that a step names.
+      Its size bullet names the `detail-size` warning in the index 11 section
+      of `docs/guides/start/upgrade.md`. Its record position bullet, in the
+      same section, names a position that names no record. Its option D links
+      a protocol page that the package ships by its relative path.
+    - Commit `81c384cea` of that branch added the record position bullet to
+      the **Location**, a previous example and a **Related** entry of that item.
     - The item kept its **Problem**, its options D, F and G and their costs
       for the size bullet only. It did not say that B and E link the size
       bullet only, or that the tag `v0.27.0` has no section "Encoded Records"
-      for the link of D.
-    - `upgrade-guide-passes-300-lines.md` also kept a line that said that the
-      item cites only the size bullet.
+      for the link of D to the record position bullet.
+    - `upgrade-guide-passes-300-lines.md` also kept two lines that said that
+      the item cites only the size bullet: the line of its inventory, and its
+      **Related** entry for the item, which left out the link of D, F and G to
+      the record position bullet.
     - The fix round of the same review named both bullets in each of those
       places.
     - Option B here holds this case: a writer who adds a fact re-checks every
