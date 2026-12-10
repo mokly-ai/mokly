@@ -37,5 +37,7 @@
   - [canvas-frame-hold-tied-to-mount.md](./canvas-frame-hold-tied-to-mount.md): the same `inert` hold, whose wiring that item ties to the mount. Neither answer depends on the other.
   - [pinch-over-failed-frame-zooms-page.md](./pinch-over-failed-frame-zooms-page.md): its options A, B, and C put the same `inert` hold on more frames.
   - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md): its third Background bullet needs an `inert` frame to pass touches to the canvas, which no test checks outside Chromium.
+  - [canvas-frame-hold-drops-focus.md](./canvas-frame-hold-drops-focus.md): its option B depends on when each engine moves focus off an `inert` element.
+  - [reloaded-pages-lack-inspect-until-load.md](./reloaded-pages-lack-inspect-until-load.md): its option C puts the same `inert` hold on reloading frames.
 - **Recommendation:** C, for the hold spec and the wheel part of the loading-frame test at first. They guard the rules that rest on `inert`: the hold in Inspect, and the hold of a loading frame in every tab.
 - **Action:** ask the user, because C adds browser engines to the gate, which is a new check.

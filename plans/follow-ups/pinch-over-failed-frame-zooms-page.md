@@ -5,7 +5,7 @@
 - **Added:** 2026-12-10, from the branch `calummoore/zoom-performance-g5ml`, round 1 of its review: the first problem outside the scope, with the new problem that the check of finding 2 found.
 - **Location:**
   - `docs/protocol/mokly-shell-canvas-stage.md`, section "Pan, Zoom And Fit": ⌘ or Ctrl with the wheel and a pinch zoom the canvas over every frame, and the wheel over an inactive frame pans the canvas. Its status line names this gap and links this item.
-  - `docs/protocol/mokly-shell-canvas-active-frame.md`, sections "Which Frame Is Active" and "Page Without Input".
+  - `docs/protocol/mokly-shell-canvas-active-frame.md`, sections "Which Frame Is Active" and "Page Without Input". Its status line names the press gap and links this item.
   - `docs/protocol/mokly-viewer-selection-canvas.md`, section "Clicks By Tab": the Inspect hold, and the paragraph that holds every canvas frame while its mount loads, in every tab, with Cal's decision of 2026-12-09.
   - `docs/protocol/mokly-frame-mount-lifecycle.md`, section "Later Loads": an ended frame's page stays usable outside Inspect.
   - `packages/viewer/src/shell/frame_inspect_state.ts`, `useFrameHold`, which holds a frame outside Inspect only while its status is `loading`, and `useHeldFrameRetry`, which offers a frame to its Try again focus only while it is not held.
@@ -27,7 +27,7 @@
   - Outside Inspect, a failed, an outdated, or an ended frame is not held, and its document forwards no canvas input, because it has no ready mount.
   - The viewer tells a failed frame by its status `error` and an outdated frame by its status `outdated`. An ended frame keeps the status `ready`, and `disposeSession` clears its session, so `useFrameHold` must read the session, as the Inspect hold does, to hold it.
   - The branch `calummoore/zoom-performance-g5ml` reproduced the loading case in Chromium: before its fix, a synthesized trackpad pinch over a loading frame set `visualViewport.scale` to 2, and the canvas zoom did not change.
-- **Problem:** In the Browse tab and in Changes, a trackpad pinch, or ⌘ or Ctrl with the wheel, over the page of a failed, an outdated, or an ended frame zooms the whole browser page. The plain wheel over such an inactive frame scrolls its page and does not pan the canvas, and a press in the page does not make the frame active.
+- **Problem:** In the Browse tab and in Changes, a trackpad pinch, or ⌘ or Ctrl with the wheel, over the page of a failed, an outdated, or an ended frame zooms the whole browser page. The plain wheel over such an inactive frame scrolls its page and does not pan the canvas, and a press or a move of focus by Tab into the page does not make the frame active, because only the runtime's `canvas-press` and visible `canvas-focus` events activate a frame (`packages/viewer/src/shell/canvas_frame_input.tsx`).
 - **Impact if no action:** A reader who pinches over such a frame gets a zoomed page with both side panels cut off at the edges, and must zoom the browser back out. The stage contract promises a canvas zoom over every frame.
 - **Root question:** How does a pinch over a frame without a ready mount zoom the canvas outside Inspect, while its page stays usable where the contracts say so?
 - **Options:** The letters follow the check of the source finding, so the effort order is not kept.
@@ -37,7 +37,7 @@
   - **D.** For a same-origin frame of these kinds, forward its canvas input from the host, as `packages/viewer/src/previews/canvas_input.ts` does for a previous version's frame. A cross-origin frame takes the hold of A, B, or C. It adds a second code path and a browser spec for each kind of frame. Effort: Large.
   - **E.** Change the stage contract, so that a pinch over a frame without a ready mount keeps the browser's page zoom outside Inspect. Effort: Small.
 - **Left out:** A frame that catches the pinch from the start of its page, because Cal rejected it on 2026-12-09: it leaves a blank or a slow frame open to the page zoom, and catalogues that are already published keep the problem.
-- **Wider fix:** A. It holds every frame whose document forwards no canvas input, so no such frame can leave the pinch to the browser. It is not the recommendation, because it takes the page of an ended frame from the reader.
+- **Wider fix:** A. It holds every frame without a ready mount, so no failed, outdated, or ended frame can leave the pinch to the browser. A frame whose page reloads itself keeps its ready mount, so `reloaded-pages-lack-inspect-until-load.md` covers that case. A is not the recommendation, because it takes the page of an ended frame from the reader.
 - **Previous examples:** The loading case, fixed by the branch `calummoore/zoom-performance-g5ml` under Cal's decision of 2026-12-09. [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md) records the touch pinch over a frame on Android.
 - **Related:**
   - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md): the same promise of the stage contract, for a two-finger touch pinch. Neither answer depends on the other.
@@ -49,6 +49,9 @@
   - [cross-origin-frames-stay-unmounted-after-back.md](./cross-origin-frames-stay-unmounted-after-back.md): the same ended Mokly Cloud frame, which has no mount after Back. Under A its page takes no input in any tab.
   - [canvas-frame-hold-tied-to-mount.md](./canvas-frame-hold-tied-to-mount.md): the same `useFrameHold`. The branch that lands second adapts its change.
   - [inert-frame-hold-chromium-only.md](./inert-frame-hold-chromium-only.md): A, B, and C put the same `inert` hold on more frames.
+  - [reloaded-pages-lack-inspect-until-load.md](./reloaded-pages-lack-inspect-until-load.md): the same canvas input rules, for a page that reloads itself and keeps its ready mount. Both items share the status lines. Neither answer depends on the other.
+  - [canvas-escape-skips-checkbox-inputs.md](./canvas-escape-skips-checkbox-inputs.md) and [canvas-note-frames-skip-dimming.md](./canvas-note-frames-skip-dimming.md) also share the status line in `docs/protocol/mokly-shell-canvas-active-frame.md`. Their fixes can land in any order with this one.
+  - [canvas-frame-hold-drops-focus.md](./canvas-frame-hold-drops-focus.md): A, B, and C hold more frames, and each hold drops the focus of a focused frame as that item describes.
 - **Recommendation:** B. A failed or an outdated frame shows no page that the reader needs, and an ended frame keeps the page that the reader chose. The ended frame stays on the status line until a later answer closes it.
 - **Action:** decide after merge, because two requirements conflict for these frames: the stage contract's canvas zoom over every frame, and the every-tab hold of Cal's decision of 2026-12-09, which holds only a loading frame, together with "Later Loads", which keeps an ended frame's page usable.
-- **Done when:** a pinch over each kind of frame that the answer covers zooms the canvas outside Inspect, or the contract changes under E, and the status line of `docs/protocol/mokly-shell-canvas-stage.md` no longer names that kind.
+- **Done when:** outside Inspect, a pinch over each kind of frame that the answer covers zooms the canvas, the wheel over it pans the canvas while it is inactive, and a press makes it active, or, for a frame that the answer holds, the press rule of "Page Without Input" applies, or the contract changes under E, and the status lines of `docs/protocol/mokly-shell-canvas-stage.md` and `docs/protocol/mokly-shell-canvas-active-frame.md` no longer name that kind.

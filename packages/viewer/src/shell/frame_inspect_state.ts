@@ -152,10 +152,9 @@ export function useFrameHold(
 
 /**
  * Try again of a frame whose `<iframe>` shows both the load and the content.
- * The pressed button leaves the page, and the frame takes no focus while it
- * is held, such as while it loads again. So focus moves to the frame once
- * its page takes input, or once the load fails again, while focus is still
- * on nothing.
+ * The pressed button leaves the page, and a held `<iframe>` is inert, so it
+ * takes no focus. After the press, the frame takes focus at the first commit
+ * in which it is not held, while focus is still on nothing.
  */
 export function useHeldFrameRetry(frame: {
   frameRef: RefObject<HTMLIFrameElement | null>;

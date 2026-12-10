@@ -1,10 +1,15 @@
 # Shell Canvas Stage
 
 Status: Outside Inspect, a pinch over a failed, an outdated, or an ended frame
-still zooms the page, until
+still zooms the page, and the wheel over such an inactive frame scrolls its
+page, until
 [the failed-frame pinch item](../../plans/follow-ups/pinch-over-failed-frame-zooms-page.md)
-decides which frames take that input. A two-finger touch pinch over a frame on
-Android and on touch-screen Windows still zooms the page, until
+decides which frames take that input. In every tab, a pinch over a frame whose
+page reloads itself still zooms the page until the new page's load, and the
+wheel over it scrolls the page while it is inactive, until
+[the reloaded page item](../../plans/follow-ups/reloaded-pages-lack-inspect-until-load.md)
+closes that window. A two-finger touch pinch
+over a frame on Android and on touch-screen Windows still zooms the page, until
 [the touch pinch item](../../plans/follow-ups/canvas-touch-pinch-over-frames.md)
 forwards it.
 
