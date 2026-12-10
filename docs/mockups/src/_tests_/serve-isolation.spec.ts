@@ -11,6 +11,7 @@ import {
 } from "../../../../apps/mockups/src/_tests_/served-files";
 
 import { catalogueEntries } from "./catalogue-index";
+import { cloudPart } from "./catalogue-part";
 import { indexPath } from "./catalogue-paths";
 
 /** The catalogue index that Serve answers, read by the viewer's reader. */
@@ -33,7 +34,7 @@ test("Serve over a missing base keeps the build output and serves the complete i
   expect(served.base).toBe(missingBase);
   expect(served.comparisonUrl).toBeNull();
   expect(
-    catalogueEntries(served)
+    catalogueEntries(cloudPart(served))
       .map(({ path }) => path)
       .sort(),
   ).toEqual(
