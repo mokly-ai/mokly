@@ -1,0 +1,197 @@
+export const FUNCTIONS = [
+  "reset",
+  "set",
+  "range",
+  "numberError",
+  "wholeNumberError",
+  "textError",
+] as const;
+export const COPY_EXAMPLES = [
+  [
+    ["Default"],
+    [
+      "Reset to Default",
+      "Set Default",
+      "Default or more",
+      "Enter a number of Default or more.",
+      "Enter a whole number of Default or more.",
+      "Enter an allowed value.",
+    ],
+  ],
+  [
+    ["Welcome"],
+    [
+      "Reset to Welcome",
+      "Set Welcome",
+      "Welcome or more",
+      "Enter a number of Welcome or more.",
+      "Enter a whole number of Welcome or more.",
+      "Enter an allowed value.",
+    ],
+  ],
+  [
+    [0, 24],
+    [
+      "Reset to 0",
+      "Set 0",
+      "0–24",
+      "Enter a number from 0 to 24.",
+      "Enter a whole number from 0 to 24.",
+      "Enter up to 24 characters.",
+    ],
+  ],
+  [
+    [0],
+    [
+      "Reset to 0",
+      "Set 0",
+      "0 or more",
+      "Enter a number of 0 or more.",
+      "Enter a whole number of 0 or more.",
+      "Enter an allowed value.",
+    ],
+  ],
+  [
+    [undefined, 24],
+    [
+      "Reset to undefined",
+      "Set undefined",
+      "24 or less",
+      "Enter a number of 24 or less.",
+      "Enter a whole number of 24 or less.",
+      "Enter up to 24 characters.",
+    ],
+  ],
+  [
+    [],
+    [
+      "Reset to undefined",
+      "Set undefined",
+      "",
+      "Enter a number.",
+      "Enter a whole number.",
+      "Enter an allowed value.",
+    ],
+  ],
+  [
+    [0, 24, 1],
+    [
+      "Reset to 0",
+      "Set 0",
+      "0–24",
+      "Enter a number from 0 to 24.",
+      "Enter a whole number from 0 to 24.",
+      "Enter up to 24 characters.",
+    ],
+  ],
+  [
+    [2, 8, 2],
+    [
+      "Reset to 2",
+      "Set 2",
+      "2–8 in steps of 2",
+      "Enter a number from 2 to 8 in steps of 2.",
+      "Enter a whole number from 2 to 8.",
+      "Enter 2 to 8 characters.",
+    ],
+  ],
+  [
+    [undefined, 24, 0.5],
+    [
+      "Reset to undefined",
+      "Set undefined",
+      "24 or less in steps of 0.5",
+      "Enter a number of 24 or less in steps of 0.5.",
+      "Enter a whole number of 24 or less.",
+      "Enter up to 24 characters.",
+    ],
+  ],
+  [
+    [undefined, undefined, 0.1],
+    [
+      "Reset to undefined",
+      "Set undefined",
+      "In steps of 0.1",
+      "Enter a number in steps of 0.1.",
+      "Enter a whole number.",
+      "Enter an allowed value.",
+    ],
+  ],
+  [
+    [-10, -1],
+    [
+      "Reset to -10",
+      "Set -10",
+      "-10 to -1",
+      "Enter a number from -10 to -1.",
+      "Enter a whole number from -10 to -1.",
+      "Enter up to -1 characters.",
+    ],
+  ],
+  [
+    [-5, 5, 2],
+    [
+      "Reset to -5",
+      "Set -5",
+      "-5 to 5 in steps of 2",
+      "Enter a number from -5 to 5 in steps of 2.",
+      "Enter a whole number from -5 to 5.",
+      "Enter up to 5 characters.",
+    ],
+  ],
+  [
+    [1, 1],
+    [
+      "Reset to 1",
+      "Set 1",
+      "1–1",
+      "Enter a number from 1 to 1.",
+      "Enter a whole number from 1 to 1.",
+      "Enter 1 character.",
+    ],
+  ],
+  [
+    [2, 2],
+    [
+      "Reset to 2",
+      "Set 2",
+      "2–2",
+      "Enter a number from 2 to 2.",
+      "Enter a whole number from 2 to 2.",
+      "Enter 2 characters.",
+    ],
+  ],
+  [
+    [2, 5],
+    [
+      "Reset to 2",
+      "Set 2",
+      "2–5",
+      "Enter a number from 2 to 5.",
+      "Enter a whole number from 2 to 5.",
+      "Enter 2 to 5 characters.",
+    ],
+  ],
+  [
+    [1],
+    [
+      "Reset to 1",
+      "Set 1",
+      "1 or more",
+      "Enter a number of 1 or more.",
+      "Enter a whole number of 1 or more.",
+      "Enter at least 1 character.",
+    ],
+  ],
+  [
+    [undefined, 1],
+    [
+      "Reset to undefined",
+      "Set undefined",
+      "1 or less",
+      "Enter a number of 1 or less.",
+      "Enter a whole number of 1 or less.",
+      "Enter up to 1 character.",
+    ],
+  ],
+] as const;

@@ -54,7 +54,7 @@ test("every worker starts through the exact shim command before readiness settle
         "packages/mokly/bin/mokly.mjs",
         "serve",
         "--config",
-        "examples/basic/mokly.config.json",
+        "tests/fixtures/example-catalogue.json",
         "--base",
         EXAMPLE_BASE,
         "--port",

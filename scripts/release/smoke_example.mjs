@@ -2,7 +2,7 @@
  * Pack the UI, model, and frame packages, the viewer, CLI, and host native;
  * install the archives into a scratch copy of the example outside the
  * repository; serve it through the installed shim from a nested directory
- * and open a React, a design, and an HTML screen and a Markdown document in
+ * and open two React screens, an HTML screen, and a Markdown document in
  * headless Chrome; build it with `--strict` and open the same entries in the
  * built site; then build it again through npx with an empty npm cache.
  */
@@ -20,7 +20,7 @@ import { npxBuild } from "./smoke_example_npx.mjs";
 import { NATIVE_TARGETS } from "./targets.mjs";
 
 const repositoryRoot = path.resolve(import.meta.dirname, "../..");
-const CONFIG = ["--config", "examples/basic/mokly.config.json"];
+const CONFIG = "examples/basic/mokly.config.json";
 /** Serve starts here and discovers the configuration three directories up. */
 const NESTED = "examples/basic/specs/example/team";
 
@@ -85,29 +85,47 @@ async function installedVersion(name) {
 }
 
 /**
- * Copy the example with the UI package sources its design mockups import by
- * repository path and the repository pages its documents link to, and install
- * the archives, not the workspace links. The copy keeps the repository layout,
- * so the configuration's `repoRoot`, the example's asset outside its catalogue
- * root, and those imports and links resolve as they do here.
+ * Copy the demo inputs with their repository paths so the configuration and
+ * the image outside its roots resolve in the packed consumer.
  */
 async function install(consumer, packages) {
-  for (const directory of [
-    "examples",
-    "packages/ui/src",
-    "packages/model/src",
-    "docs",
-    "plans",
+  for (const source of [
+    "examples/basic/.browserslistrc",
+    "examples/basic/README.md",
+    "examples/basic/example-components.css",
+    "examples/basic/notes.md",
+    "examples/basic/postcss.config.mjs",
+    "examples/basic/specs/catalogue.tsx",
+    "examples/basic/specs/document.tsx",
+    "examples/basic/specs/example",
+    "examples/basic/src/components",
+    "examples/basic/styles-dark.css",
+    "examples/basic/styles.css",
+    "examples/basic/theme.ts",
+    "examples/basic/workspace-components.css",
+    "examples/basic/workspace-dark.css",
+    "examples/basic/workspace.css",
+    "examples/imported-assets",
   ])
     await fs.cp(
-      path.join(repositoryRoot, directory),
-      path.join(consumer, directory),
-      {
-        recursive: true,
-        filter: (source) =>
-          !/(^|[\\/])(node_modules|mokly-generated)$/u.test(source),
-      },
+      path.join(repositoryRoot, source),
+      path.join(consumer, source),
+      { recursive: true },
     );
+  const {
+    parts: [demo],
+    ...options
+  } = JSON.parse(
+    await fs.readFile(
+      path.join(repositoryRoot, "tests/fixtures/example-catalogue.json"),
+      "utf8",
+    ),
+  );
+  // The consumer discovers this flat config from a nested working directory.
+  await fs.writeFile(
+    path.join(consumer, CONFIG),
+    JSON.stringify({ ...options, ...demo, dir: undefined }),
+  );
   await fs.writeFile(
     path.join(consumer, "package.json"),
     JSON.stringify(
@@ -206,7 +224,8 @@ async function buildAndBrowse(consumer, shim) {
     [
       shim,
       "build",
-      ...CONFIG,
+      "--config",
+      CONFIG,
       "--strict",
       "--no-changes",
       "--sidecars",

@@ -1,7 +1,5 @@
 # Developer Browser Commands
 
-Status: The design library specs still save the full-page screenshot of each saved sample when `MOKLY_BROWSER_CAPTURES=1` is set. [Milestone 2 of the one mockup catalogue plan](../../plans/one-mockup-catalogue.md#milestone-2-tests-stop-using-the-design-mockups) deletes these specs.
-
 Continuation of [Developer Test Commands](./developer-test-commands.md).
 
 ## Browser Selection

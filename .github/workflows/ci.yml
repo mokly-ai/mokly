@@ -512,7 +512,7 @@ jobs:
       - name: Build native and JavaScript packages
         run: npm run build
       - *chromium-install-wait
-      - name: Check example delivery
+      - name: Check demo catalogue delivery
         env:
           DELIVERY_MODE: ${{ matrix.mode }}
         run: npm run test:delivery:prepared -- --mode "$DELIVERY_MODE"

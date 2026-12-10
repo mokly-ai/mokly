@@ -246,7 +246,7 @@
       "--test css_engine_tests": 1,
       "--test deep_tree_tests": 34,
       "--test dependencies_tests": 1,
-      "--test design_behaviour_tests": 30,
+      "--test design_behaviour_tests": 7,
       "--test diagnostic_drain_tests": 0,
       "--test durability_tests": 0,
       "--test edge_cases_tests": 2,

@@ -146,7 +146,7 @@ test("in Inspect a frame whose mount a later load ended passes the wheel to the 
     .getByRole("textbox", { name: "Workspace name" });
   const before = page
     .frameLocator(BEFORE)
-    .getByRole("link", { name: "See the Mokly shell design" });
+    .getByRole("link", { name: "Read the workspace guide" });
   // Another resource in the frame, Welcome's dark document, ends the mount.
   const frame = page.locator(HELD);
   await untilFrameLoads(frame, () =>

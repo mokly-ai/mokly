@@ -159,66 +159,66 @@ from a read of every test on 2026-12-10, saved in
 `.context/merge-catalogues/design-tests.md`. That file is not in the
 repository, so each TODO below names its files.
 
-- [ ] Delete the tests whose subject is a design mockup, under decision 11,
+- [x] Delete the tests whose subject is a design mockup, under decision 11,
       with their helpers and frozen inventories:
-  - [ ] The browser specs and cases `comparison_design`, `component_design`,
+  - [x] The browser specs and cases `comparison_design`, `component_design`,
         `component_design_inspection`, `component_design_selection`,
         `component_controls`, `component_evidence`, `component_workspace`,
         `design_canvas_cases`, `design_highlight`, `design_library`,
         `design_library_mobile`, `design_portable`, `design_scroll_together`,
         and `design_stylesheet_evidence`.
-  - [ ] `tests/design_catalogue.test.ts`, `tests/design_appearance.test.ts`,
+  - [x] `tests/design_catalogue.test.ts`, `tests/design_appearance.test.ts`,
         `tests/design_boundaries.test.ts`, and the `tests/helpers/design_*`
         and `served_design.ts` helpers that only they use.
-  - [ ] `tests/fixtures/design/` and `tests/fixtures/design-library/`, and
+  - [x] `tests/fixtures/design/` and `tests/fixtures/design-library/`, and
         the design browser helpers that only the deleted tests use. Keep
         `design_fixture.ts` and `design_test_helpers.ts`, which
         `example_links` uses.
-- [ ] Before each deletion, move each check of Mokly behaviour that a deleted
+- [x] Before each deletion, move each check of Mokly behaviour that a deleted
       file holds to a test on the demo screens, with its assertions: the
       owner chains, the per-render stylesheet links, and the documents
       without scripts of `design_catalogue.test.ts`; the portable links
       without JavaScript and the resources in the output of
       `design_portable_cases.ts` and `design_library_cases.ts`; and the
       native controls in a sandboxed frame of `component_workspace_cases.ts`.
-- [ ] Move each test of Mokly behaviour that uses the design mockups as
+- [x] Move each test of Mokly behaviour that uses the design mockups as
       input to the demo screens, with its assertions. Add the demo entries
       that a test needs, such as a light-only entry, an optional prop, or a
       nested component with its own stylesheet:
-  - [ ] `component_design_navigation`, `design_appearance_toggle`,
+  - [x] `component_design_navigation`, `design_appearance_toggle`,
         `design_library_props`, `design_library_runtime` and
         `static_design_library_runtime`, `design_links` and
         `static_design_links`, `shell_example_components`, and
         `shell_props_delivery`.
-  - [ ] `comparison_outside_evidence` and `comparison_page_evidence` keep
+  - [x] `comparison_outside_evidence` and `comparison_page_evidence` keep
         their own fixture and drop only the steps that compare with a design
         artboard.
-  - [ ] `document_typography` writes its expected values into the test.
-  - [ ] `client_entry_wording`, `client_page_evidence`,
+  - [x] `document_typography` writes its expected values into the test.
+  - [x] `client_entry_wording`, `client_page_evidence`,
         `client_stylesheet_evidence_markup`, and `viewer_controls_copy`
         write the expected copy into the test.
-  - [ ] `crates/mokly-cli/tests/design_behaviour/own_props.rs` uses the
+  - [x] `crates/mokly-cli/tests/design_behaviour/own_props.rs` uses the
         demo Action or Toolbar.
-  - [ ] The `reference_tests.rs` fixture `reference-documents.json` uses a
+  - [x] The `reference_tests.rs` fixture `reference-documents.json` uses a
         short synthetic README.
-  - [ ] The release smoke opens a small `.tsx` demo screen in place of
+  - [x] The release smoke opens a small `.tsx` demo screen in place of
         `design/canvas/overview`.
-- [ ] Move the design attribution matrix,
+- [x] Move the design attribution matrix,
       `crates/mokly-cli/tests/design_attribution_tests.rs` and
       `design_support/`, to a new small fixture under `tests/fixtures/` with a
       nested component chain, route-scoped shared sheets, a declared
       component sheet, a CSS `@import`, and a stylesheet that JavaScript
       imports. Update `.github/workflows/design-attribution.yml`.
-- [ ] Move the component checks to the browser harness of `@mokly/ui`
+- [x] Move the component checks to the browser harness of `@mokly/ui`
       components, such as `tests/browser/shell_styles_page.ts`: the
       ComparisonPanes stacks of `design_comparison_stacks`,
       `design_component_stacks`, and `design_behaviour/stacks.rs`, and the
       TopBar and TagPicker layout of `design_top_bar`.
-- [ ] Update the static-delivery job, `playwright.delivery.config.ts`, and
+- [x] Update the static-delivery job, `playwright.delivery.config.ts`, and
       `scripts/verification/static-delivery.mjs` for the moved specs.
-- [ ] Update the test weights and the timing data that name removed tests,
+- [x] Update the test weights and the timing data that name removed tests,
       and `crates/mokly-cli/tests/README.md` and `tests/browser/README.md`.
-- [ ] Run the targeted tests of each moved test, and
+- [x] Run the targeted tests of each moved test, and
       `cargo xtask check --suite repository`.
 
 ## Milestone 3: Move the design mockups

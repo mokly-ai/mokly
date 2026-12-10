@@ -1,0 +1,47 @@
+{
+  "repoRoot": "../..",
+  "colorSchemes": ["light", "dark"],
+  "moduleResolution": {
+    "aliases": {
+      "react-native": "react-native-web"
+    },
+    "conditions": ["react-native", "import", "module", "default"],
+    "loaders": {
+      ".js": "jsx"
+    },
+    "mainFields": ["react-native", "module", "main"],
+    "resolveExtensions": [
+      ".web.tsx",
+      ".web.ts",
+      ".web.js",
+      ".tsx",
+      ".ts",
+      ".js",
+      ".jsx",
+      ".json"
+    ]
+  },
+  "parts": [
+    {
+      "dir": "../../examples/basic",
+      "roots": [
+        { "dir": "specs/example", "path": "example" },
+        { "dir": "src/components", "path": "example/components" }
+      ],
+      "postcss": "postcss.config.mjs",
+      "renderer": "src/components/demo_renderer.tsx",
+      "stylesheets": [
+        {
+          "match": "example/{team,components/workspace-*}/**",
+          "stylesheets": ["workspace.css", "workspace-components.css"],
+          "darkStylesheets": ["workspace-dark.css"]
+        },
+        {
+          "match": "**/*.html",
+          "stylesheets": ["styles.css"],
+          "darkStylesheets": ["styles-dark.css"]
+        }
+      ]
+    }
+  ]
+}

@@ -12,16 +12,12 @@ use super::native::Session;
 use super::scopes::{self, SHEETS, Scopes};
 use super::{edit, matrix, text};
 
-const TOP: &str = "design/library/chrome/top-bar";
+use super::matrix::TOP;
 
 pub fn run(root: &Path, session: &Session, scopes: &Scopes) {
-    let paths: Vec<_> = SHEETS
-        .iter()
-        .map(|sheet| format!("examples/basic/{sheet}"))
-        .collect();
-    let edits: Vec<_> = paths.iter().map(|path| {
-        (path.as_str(), format!(
-            "{}\n.m9-absent {{ outline-color: rgb(1, 2, 3); }}\nbody {{ outline-color: rgb(4, 5, 6); }}\n.mbk-topbar {{ outline-color: rgb(7, 8, 9); }}\n",
+    let edits: Vec<_> = SHEETS.iter().map(|&path| {
+        (path, format!(
+            "{}\n.m9-absent {{ outline-color: rgb(1, 2, 3); }}\nbody {{ outline-color: rgb(4, 5, 6); }}\n.fixture-search-bar {{ outline-color: rgb(7, 8, 9); }}\n",
             text(root, path)
         ))
     }).collect();
@@ -32,7 +28,7 @@ pub fn run(root: &Path, session: &Session, scopes: &Scopes) {
         &edits,
         &|result| check(result, scopes),
     );
-    let path = "examples/basic/design.css";
+    let path = "styles/tokens.css";
     edit(
         root,
         session,
@@ -52,7 +48,7 @@ pub fn run(root: &Path, session: &Session, scopes: &Scopes) {
             for entry in &result.entries {
                 let rules = if !scopes[&entry.path].is_empty() {
                     vec![RuleEvidence {
-                        stylesheet: scopes::route("design.css"),
+                        stylesheet: scopes::route("styles/tokens.css"),
                         selector: ":root".into(),
                         status: RuleStatus::Unresolved,
                         owner: EvidenceOwner::Entry,
@@ -68,7 +64,7 @@ pub fn run(root: &Path, session: &Session, scopes: &Scopes) {
                     assert_eq!(
                         entry.reasons,
                         vec![EntryChangeReason::Dependency {
-                            path: scopes::route("design.css")
+                            path: scopes::route("styles/tokens.css")
                         }]
                     );
                 }
@@ -127,7 +123,7 @@ fn check(result: &ComparisonResult, scopes: &Scopes) {
                     (".m9-absent", RuleStatus::Excluded, EvidenceOwner::Entry),
                     ("body", RuleStatus::Unresolved, EvidenceOwner::Entry),
                     (
-                        ".mbk-topbar",
+                        ".fixture-search-bar",
                         RuleStatus::Matched,
                         EvidenceOwner::Component { path: TOP.into() },
                     ),

@@ -1,4 +1,4 @@
-//! Copy the authored catalogue; optional mutations touch only the temporary copy.
+//! Copy the example inputs; optional mutations touch only the temporary copy.
 
 use std::env;
 use std::fs;
@@ -11,14 +11,14 @@ use std::process::Command;
 
 use tempfile::TempDir;
 
+const ACTION_SOURCE: &str = "examples/basic/src/components/action/action.mokly.tsx";
+
 /// Workspace containing the built packages and authored example.
 pub(super) fn workspace() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// Isolate actual sources, including the `@mokly/ui` and `@mokly/model`
-/// sources that the design mockups import by repository path, and make the
-/// optional defect injection local to one run.
+/// Isolate the demo sources and keep optional defect injection local to one run.
 pub(super) fn copy() -> TempDir {
     let directory = TempDir::new().unwrap();
     let workspace = workspace();
@@ -26,13 +26,25 @@ pub(super) fn copy() -> TempDir {
         .args([
             "ls-files",
             "-z",
+            "--cached",
+            "--others",
+            "--exclude-standard",
             "--",
             ".gitignore",
-            "examples",
-            "packages/ui/src",
-            "packages/model/src",
-            "docs/protocol",
-            "plans/rust-rebuild.md",
+            "tests/fixtures/example-catalogue.json",
+            "examples/basic/.browserslistrc",
+            "examples/basic/README.md",
+            "examples/basic/notes.md",
+            "examples/basic/postcss.config.mjs",
+            "examples/basic/theme.ts",
+            "examples/basic/specs/catalogue.tsx",
+            "examples/basic/specs/document.tsx",
+            "examples/basic/specs/example",
+            "examples/basic/src/components",
+            "examples/imported-assets",
+            ":(glob)examples/basic/styles*.css",
+            ":(glob)examples/basic/workspace*.css",
+            "examples/basic/example-components.css",
         ])
         .current_dir(&workspace)
         .output()
@@ -65,33 +77,27 @@ pub(super) fn copy() -> TempDir {
         directory.path().join("node_modules"),
     )
     .unwrap();
-    if let Ok(mutation) = env::var("MOKLY_TEST_DESIGN_MUTATION") {
-        mutate(directory.path(), &mutation);
-    }
+    seed_action(directory.path());
     directory
 }
 
-fn mutate(root: &Path, mutation: &str) {
-    let (file, before, after) = match mutation {
-        "own-props" => (
-            "library/controls/tag-chip.tsx",
-            "render: TagChipView,",
-            "render: props => TagChipView({...props, destination: CANVAS_PAGES.tagForms}),",
-        ),
-        "stack" => (
-            "library/canvas/frame_compare.tsx",
-            "<ComparisonLayer side=\"after\">",
-            "<ComparisonLayer side=\"before\">",
-        ),
-        "stack-swap" => (
-            "library/canvas/frame_compare.tsx",
-            "<ComparisonSurface>{before}</ComparisonSurface>\n      </ComparisonLayer>\n      <ComparisonLayer side=\"after\">\n        <ComparisonSurface>{current}</ComparisonSurface>",
-            "<ComparisonSurface>{current}</ComparisonSurface>\n      </ComparisonLayer>\n      <ComparisonLayer side=\"after\">\n        <ComparisonSurface>{before}</ComparisonSurface>",
-        ),
-        _ => panic!("unknown design mutation {mutation}"),
-    };
-    let path = root.join("examples/basic/specs/design").join(file);
+fn seed_action(root: &Path) {
+    let path = root.join(ACTION_SOURCE);
     let original = fs::read_to_string(&path).unwrap();
-    assert_eq!(original.matches(before).count(), 1, "{mutation}");
-    fs::write(path, original.replace(before, after)).unwrap();
+    let saved = "const defaults = { ...base, hint:";
+    assert_eq!(original.matches(saved).count(), 1);
+    let mut source = original.replace(
+        saved,
+        "const defaults = { ...base, destination: \"details\", hint:",
+    );
+    if let Ok(mutation) = env::var("MOKLY_TEST_DESIGN_MUTATION") {
+        assert_eq!(mutation, "own-props", "unknown example mutation");
+        let destination = "const destination = props.destination;";
+        assert_eq!(source.matches(destination).count(), 1);
+        source = source.replace(
+            destination,
+            "const destination = props.destination ?? \"details\";",
+        );
+    }
+    fs::write(path, source).unwrap();
 }

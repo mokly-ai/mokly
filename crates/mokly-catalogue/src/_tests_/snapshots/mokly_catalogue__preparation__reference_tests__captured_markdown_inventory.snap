@@ -5,12 +5,6 @@ expression: "serde_json::to_string_pretty(&actual).unwrap()"
 [
   {
     "kind": "document",
-    "path": "design/library",
-    "title": "Shared Design Components",
-    "tags": []
-  },
-  {
-    "kind": "document",
     "path": "example",
     "title": "Example",
     "tags": [
@@ -24,5 +18,11 @@ expression: "serde_json::to_string_pretty(&actual).unwrap()"
     "tags": [
       "guide"
     ]
+  },
+  {
+    "kind": "document",
+    "path": "handbook",
+    "title": "Reference handbook",
+    "tags": []
   }
 ]
