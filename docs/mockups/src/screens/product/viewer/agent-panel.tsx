@@ -39,10 +39,10 @@ export function SessionLog({ children }: { children: ReactNode }) {
 
 /**
  * The agents panel, on the cloud's Agent tab, the host tab of the viewer's
- * right panel, after Inspect and Changes: over the canvas's right edge on
- * desktop, at the tab's width, and in the panel's bottom sheet on a phone,
- * whose grabber and close control the package draws. The tab has no close
- * control of its own. Its content is the package's tab column: its head is
+ * right panel, after Browse, Inspect and Changes: over the canvas's right
+ * edge on desktop, at the tab's width, and in the panel's bottom sheet on a
+ * phone, whose grabber and close control the package draws. The tab has no
+ * close control of its own. Its content is the package's tab column: its head is
  * the tab row and the branch line of an agent branch, and a branch that
  * Mokly did not make has none. Its body scrolls between that head and what
  * stays under it, `under`, whose kind decides whether a phone's sheet opens
