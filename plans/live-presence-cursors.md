@@ -1,6 +1,6 @@
 # Live presence and cursors
 
-Status: Active. In progress on the branch `calummoore/live-presence-cursors-implementation-degj`. No pull request yet. The element inspection work merged into `main` as #808 on 2026-12-09, and Milestone 9 adds `canvas-pointer` to its frame wire version 6. The pull request cannot merge until Cal answers the follow-up item [frame-wire-release-rule-conflicts-with-presence-order](./follow-ups/frame-wire-release-rule-conflicts-with-presence-order.md). If Cal chooses its option A, `canvas-pointer` moves to frame wire version 7, after a release ships version 6. The live channel foundation merged into `main` as #704, so no milestone waits for it. Its contract is [Live channel](../docs/protocol/cloud/live-channel.md). The pull request that completes the work deletes this plan, as the `plans` skill says.
+Status: Active. In progress on the branch `calummoore/live-presence-cursors-implementation-degj`, pull request #824 into `main`, opened on 2026-12-10 at Cal's request before the work is complete, so the plan stays until its last milestone TODOs are done. The merge into `main` waits for the items under "Needs an answer before merge" in the pull request description. The element inspection work merged into `main` as #808 on 2026-12-09, and Milestone 9 adds `canvas-pointer` to its frame wire version 6. The pull request cannot merge until Cal answers the follow-up item [frame-wire-release-rule-conflicts-with-presence-order](./follow-ups/frame-wire-release-rule-conflicts-with-presence-order.md). If Cal chooses its option A, `canvas-pointer` moves to frame wire version 7, after a release ships version 6. The live channel foundation merged into `main` as #704, so no milestone waits for it. Its contract is [Live channel](../docs/protocol/cloud/live-channel.md). The pull request that completes the work deletes this plan, as the `plans` skill says.
 
 The viewer shows nobody else who looks at the same project. The Canvas
 redesign of the site draws avatars in the viewer bar, live cursors with name
@@ -493,9 +493,12 @@ Depends on: every other milestone
       for the pull request, which opens a preview environment.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
-- [ ] Open the pull request. Its description gives the decisions and the
+- [x] Open the pull request. Its description gives the decisions and the
       design calls of this plan with their dates, a permalink to this plan,
       and the follow-up items that the change adds.
+      Evidence: #824, opened ready on 2026-12-10. The plan stays, because
+      the preview smoke test above and the gate TODO of Milestone 9 are
+      open.
 
 ## Milestone 9: Frame pointer input on the element inspection wire
 
