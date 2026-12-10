@@ -1,5 +1,6 @@
 //! Usage and Changes updates share the rebuild publication fence.
 
+use std::borrow::Cow;
 use std::cell::Cell;
 use std::sync::Arc;
 
@@ -27,25 +28,6 @@ impl Publications for SharedPublication {
 
     fn completed_many(&self, origin: &Snapshot, routes: &[String]) -> Result<()> {
         let _build = self.build.lock().unwrap_or_else(|error| error.into_inner());
-        {
-            let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-            if state.closed || !Arc::ptr_eq(&state.delivery.snapshot.documents, &origin.documents) {
-                return Ok(());
-            }
-        }
-        let recorded = self.current();
-        let updates: Vec<_> = routes
-            .iter()
-            .filter(|route| {
-                origin.views.contains_key(*route) && !recorded.completed.contains_key(*route)
-            })
-            .filter_map(|route| {
-                origin
-                    .documents
-                    .usage(route)
-                    .map(|usage| (route.clone(), usage))
-            })
-            .collect();
         loop {
             let current = {
                 let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
@@ -56,7 +38,20 @@ impl Publications for SharedPublication {
                 }
                 state.delivery.snapshot.clone()
             };
-            let Some(next) = evidence::complete(&current, &updates, self.encoder.as_ref())? else {
+            let updates = routes.iter().filter_map(|route| {
+                if !origin.views.contains_key(route) {
+                    return None;
+                }
+                let value = match current.documents.probe_usage(route) {
+                    Some(usage) => evidence::UsageValue::Probe(usage),
+                    None if current.completed.contains_key(route) => return None,
+                    None => {
+                        evidence::UsageValue::First(Cow::Owned(current.documents.usage(route)?))
+                    }
+                };
+                Some(evidence::UsageUpdate { route, value })
+            });
+            let Some(next) = evidence::complete(&current, updates, self.encoder.as_ref())? else {
                 return Ok(());
             };
             let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());

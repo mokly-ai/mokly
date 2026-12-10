@@ -27,7 +27,9 @@ completed.
 A completion that changes no detail publishes nothing, but its route still
 counts as completed. Its current revision and live render validity stay intact.
 After a rebuild, ready usage reused for an equal `documentKey` is already
-recorded as complete. Its later completion publishes no revision.
+recorded as complete. Its later completion publishes no revision, unless a
+frame probe verdict of a host origin changes its usage under the
+[on-demand usage rules](./mokly-on-demand.md#startup-and-completeness).
 
 A reconnecting shell catches up at once through the message that the event
 stream writes on every new connection. The stream exists only in Serve.

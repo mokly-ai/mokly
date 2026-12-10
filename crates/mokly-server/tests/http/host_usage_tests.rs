@@ -17,6 +17,9 @@ use super::support::Harness;
 use super::support::host_fixture::{add_reserved_attribute, build_state, hosted, refused_view};
 use super::support::host_output::Event;
 
+#[path = "host_verdict_tests.rs"]
+mod host_verdict_tests;
+
 fn refused_path(path: &str) -> bool {
     matches!(path, "home" | "home/hidden")
 }

@@ -40,7 +40,7 @@ pub struct Snapshot {
     pub details: BTreeMap<String, Arc<EntryDetailV4>>,
     /// Bounded shared detail records copied when a candidate is projected.
     pub recent_details: RecentDetails,
-    /// Completed visual usage; a recorded route is never published twice.
+    /// Completed visual usage in this publication, including proven reuse.
     pub completed: BTreeMap<String, Completion>,
     /// Validity of live work admitted under this revision.
     pub lease: Arc<dyn RenderLease>,

@@ -9,8 +9,12 @@ use mokly_cli::build::BuildError;
 use mokly_cli::cancellation::ServeCancellation;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
+use mokly_model::build_state::BuildDiagnostic;
 use mokly_model::catalogue::SourceLocation;
+use mokly_server::diagnostics::{Diagnostics, FailureText};
 use mokly_server::error::ServerError;
+use mokly_static::error::Error;
+use mokly_static::frame_probe_error::FrameProbeFailure;
 use mokly_watch::event::Batch;
 use unimock::{MockFn, Unimock, matching};
 
@@ -18,6 +22,59 @@ use crate::serve_rebuild::{self, RebuildReporter};
 use crate::terminal::TerminalMock;
 
 use super::ServeLines;
+
+#[test]
+fn a_hosted_probe_refusal_records_the_plain_stderr_line_in_both_modes() {
+    let error = ServerError::FrameProbe {
+        source: Box::new(Error::FrameProbe {
+            route: "home/index.mobile.html".into(),
+            reason: FrameProbeFailure::Reserved {
+                attribute: "data-mokly-frame-probe-link",
+            },
+        }),
+        warnings: vec![],
+    };
+    let expected = "[mokly/build-invalid] home/index.mobile.html: data-mokly-frame-probe-link is reserved for Mokly.";
+    for mode in [Mode::Plain, Mode::Rich] {
+        let captured = Arc::new(Mutex::new(String::new()));
+        let terminal = if mode == Mode::Plain {
+            let written = captured.clone();
+            Unimock::new(
+                TerminalMock::stderr
+                    .next_call(matching!(_))
+                    .answers_arc(Arc::new(move |_, text| {
+                        *written.lock().unwrap() = text.to_string()
+                    })),
+            )
+        } else {
+            Unimock::new(())
+        };
+        let reporter = ServeLines {
+            rebuild: None,
+            cwd: PathBuf::from("/repo"),
+            cancellation: Arc::new(ServeCancellation::default()),
+            terminal: Arc::new(terminal),
+            style: Style {
+                mode,
+                color: false,
+                ascii: false,
+                columns: 200,
+            },
+            redactor: Arc::new(Redactor::default()),
+        };
+        if mode == Mode::Plain {
+            Diagnostics::failed(&reporter, &error);
+            assert_eq!(*captured.lock().unwrap(), format!("{expected}\n"));
+        }
+        assert_eq!(
+            FailureText::diagnostics(&reporter, &error),
+            [BuildDiagnostic {
+                code: "build-invalid".into(),
+                text: expected.into()
+            }]
+        );
+    }
+}
 
 #[test]
 fn server_failures_keep_the_prepared_warning_scope_and_failure_layout() {

@@ -144,7 +144,7 @@ async fn the_probe_is_only_in_hosted_current_documents_and_previews() {
     );
     harness.close().await;
 
-    let harness = Harness::new().await;
+    let harness = Harness::with_edit(add_reserved_attribute).await;
     for response in [
         preview(&harness, &harness.url).await,
         get(&harness, &doc).await,
@@ -153,6 +153,7 @@ async fn the_probe_is_only_in_hosted_current_documents_and_previews() {
         let html = response.text().await.unwrap();
         assert!(!html.contains(PROBE));
         assert!(!html.contains(PROBE_SCRIPT));
+        assert!(html.contains(r#"data-mokly-frame-probe-link="0""#));
     }
     harness.close().await;
 }

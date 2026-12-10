@@ -51,8 +51,8 @@ publications.
 
 Evidence revisions share the generation's assets, routes, backend, and shell.
 Unchanged detail payloads and index bytes also stay shared. Source
-replacements retain ready usage when its document key is equal. Public
-membership reads that document's shared closure records with the
+replacements retain published ready usage when its document key is equal.
+Public membership reads that document's shared closure records with the
 replacement's own policy. This includes a render that completes after the
 replacement is prepared. `Snapshot::detail` supplies the matching revision to
 typed consumers.
@@ -153,15 +153,21 @@ that record in memory. `Rebuilds::requested` counts a rebuild request at its
 sender: it starts a waiting rebuild when no rebuild waits or runs, and it
 marks a running rebuild, so that the end of that rebuild starts the next
 waiting rebuild. Each
-`GraphDocuments` keeps the newest render result of each declared document in
-its `Renders`. `Renders::settle` is the only writer of the usage and the
-result of a route. A document request, an element map request, a background
-lookup, and a background miss each call it under the route's lock, before any
+`GraphDocuments` keeps one `RenderSlot` for each declared document. The slot
+holds the render gate of the route and one record: the usage, the source of
+that usage, and the newest render result. `Renders::settle` is the only writer
+of the record. A document request, an element map request, a background
+lookup, and a background miss each call it under the render gate, before any
 delivery step, so the usage and the result of a route change together. With a
 host origin, it first runs `frame_probe::check` of `mokly-static`, and a
-refusal is a failed render. It fills the route's usage once: with the
-document's usage after a render that passes, or with `unavailable` after a
-failure. It records the newest result each time. A
+refusal is a failed render. The first render that ends fills the usage: with
+the document's usage after a render that passes, or with `unavailable` after a
+failure. A later render keeps that usage, with two exceptions for a host
+origin. A probe refusal always writes `unavailable`. A render that passes after
+a probe refusal writes the document's usage again. `Documents::probe_usage`
+gives the usage of such a refusal or recovery to the publisher, which
+publishes the route again when its published usage differs. It records the
+newest result each time. A
 failure keeps the plain errors that the injected `dyn FailureText` gives for
 it. `NoFailureText` keeps none, for library consumers without a reporter.
 `build_state::project` lists a route as pending while no render of it has
@@ -255,11 +261,14 @@ immutable generation files and the `no-store` root and selection.
 - [`src/snapshot.rs`](./src/snapshot.rs) defines `Snapshot`,
   `SnapshotFactory`, and `Projector`, the canonical bytes of one revision.
 - [`src/replacement.rs`](./src/replacement.rs) provides `reuse_usage` and
-  `encode_details`, which retain ready usage and reuse equal details when a
-  rebuild projects a new snapshot.
+  `encode_details`, which retain published ready usage and reuse equal
+  details when a rebuild projects a new snapshot.
 - [`src/evidence.rs`](./src/evidence.rs) and
   [`src/changes.rs`](./src/changes.rs) provide `complete` and `project`, which
   publish usage completion and Changes from the current snapshot.
+  [`src/evidence/workspace.rs`](./src/evidence/workspace.rs) withdraws every
+  consumer list when a probe verdict makes a view leave `ready`, and projects
+  the lists again when every view is `ready`.
   [`src/changes_detail.rs`](./src/changes_detail.rs) projects and publishes
   the entry details of one Changes publication.
 - [`src/detail_encoding.rs`](./src/detail_encoding.rs) defines
@@ -274,9 +283,9 @@ immutable generation files and the `no-store` root and selection.
   and `project` builds the `BuildStateV1` of `mokly-model` from the rebuild
   record and one snapshot. [`src/rebuilds.rs`](./src/rebuilds.rs) defines
   `Rebuilds`, `MemoryRebuilds`, and `RebuildRecord`.
-  [`src/backend_render.rs`](./src/backend_render.rs) defines `RenderState`
-  and `Renders::settle`, the only writer of the usage and the render result
-  of a route.
+  [`src/backend_render.rs`](./src/backend_render.rs) defines `RenderState`,
+  `RenderSlot`, and `Renders::settle`, the only writer of the usage and the
+  render result of a route.
 
 See [Serve modules](./code.md) for more entry points.
 

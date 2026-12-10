@@ -177,10 +177,11 @@
     the same kind of wait. Under its option D, a validation worker waits for
     the read of another worker for the same key. Neither item waits for the
     other.
-  - No item, the same lock: the route lock that `GraphDocuments::render`
-    holds across the graph render also holds the usage slot of the route.
-    `Renders::settle` in `crates/mokly-server/src/backend_render.rs` is the
-    only writer of that slot and of the render result of the route.
+  - No item, the same lock: the route lock is the render gate of the
+    route's `RenderSlot` in `crates/mokly-server/src/backend_render.rs`.
+    `GraphDocuments::render` holds it across the graph render. The slot also
+    holds the record of the route: its usage and its render result.
+    `Renders::settle` is the only writer of that record.
     `GraphDocuments::render`, `GraphDocuments::read_background`, and
     `BackgroundMiss::complete` call it while they hold that lock. A change
     that moves the wait for the lock before the worker permit must keep each

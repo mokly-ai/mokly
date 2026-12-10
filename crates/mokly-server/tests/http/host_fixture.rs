@@ -88,7 +88,24 @@ pub(crate) fn install_comparison(
         publications.clone(),
         Arc::new(TracingDiagnostics),
     ));
-    let accepted = Arc::new(Accepted {
+    store
+        .install(
+            accepted_comparison(generation),
+            [(
+                snapshot_file(),
+                File {
+                    bytes: SNAPSHOT_BODY.into(),
+                    content_type: "TeXt/HTmL; charset=utf-8".into(),
+                },
+            )]
+            .into(),
+        )
+        .unwrap();
+    store
+}
+
+pub(crate) fn accepted_comparison(generation: &Arc<dyn RenderGeneration>) -> Arc<Accepted> {
+    Arc::new(Accepted {
         source: None,
         cancel: Arc::new(ChangeToken::default()),
         id: COMPARISON_ID.into(),
@@ -117,21 +134,7 @@ pub(crate) fn install_comparison(
             resource_work: Default::default(),
             affected_lookups: 0,
         },
-    });
-    store
-        .install(
-            accepted,
-            [(
-                snapshot_file(),
-                File {
-                    bytes: SNAPSHOT_BODY.into(),
-                    content_type: "TeXt/HTmL; charset=utf-8".into(),
-                },
-            )]
-            .into(),
-        )
-        .unwrap();
-    store
+    })
 }
 
 pub(crate) fn url(harness: &Harness, path: &str) -> String {

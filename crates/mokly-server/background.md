@@ -26,26 +26,27 @@ sidecar calls of that view go after the other waiting head calls.
 
 `UsagePass::fill_window` starts each view with its own `Dispatch`, through
 `Window::start_dispatched` and `Work::background`. A view start reads no
-capacity, takes no claim, and does not lock the per-route usage state.
+capacity, takes no claim, and does not take the render gate of its route.
 `Workers::background_render` takes one `WriteActivity` lease and one worker
 permit, and then runs the lookup in a blocking job through
 `Documents::background_read`. `GraphDocuments::read_background` holds the
-route's usage lock during the graph lookup, and it does no work when that
-usage is already settled. A complete result goes to `Renders::settle`, which
-writes the usage and the render result. With a host origin, `Renders::settle`
-first checks the frame probe, so a complete result can end as a refusal. The
-view then ends with a failed render, as for any other failure. Otherwise the
-view ends with its warnings.
+render gate of the route's `RenderSlot` during the graph lookup, and it does
+no work when the record of that slot already holds usage. A complete result
+goes to `Renders::settle`, which writes the record of the slot: the usage and
+the render result. With a host origin, `Renders::settle` first checks the
+frame probe, so a complete result can end as a refusal. The view then ends
+with a failed render, as for any other failure. Otherwise the view ends with
+its warnings.
 
-A miss releases the worker permit and the usage lock. It keeps a handle to the
-route's usage lock, not the lock, and it keeps its window place. A declined
+A miss releases the worker permit and the render gate. It keeps a handle to the
+route's `RenderSlot`, not the gate, and it keeps its window place. A declined
 lookup, the `Ok(None)` default of `Documents::background_read`, becomes a miss
 that renders through `Documents::background`. The miss waits for a batch place
 from `Stages`, and then for a worker permit again under the same foreground
 priority. Each miss gets its own root eligibility. An eligible miss gets a
 `Stage`, which takes its worker permit and its batch place. Any other miss
 keeps both until it ends. The resumed blocking job calls
-`BackgroundMiss::complete`, which takes the usage lock again. When foreground
+`BackgroundMiss::complete`, which takes the render gate again. When foreground
 work settled that usage in the meantime, ready or unavailable, it returns no
 warnings and renders nothing. Otherwise it completes the miss, with the `Stage`
 as the `Completion` of an eligible miss, and gives the result to
@@ -95,23 +96,27 @@ failure, cancellation, or a panic.
 
 ## Ready state and Changes
 
-Ready state installs the generation root, the base commit, Changes
-membership, moved paths, removed records, and per-view states, ignore ids, and
-evidence in one revision. Included details carry
-classification reasons and their base side even without a workspace.
-Workspace lists stay absent until all
-consumer usage is proven. One unavailable view keeps every Used by list absent
-until the next generation. Failed views publish unavailable usage without
+Ready state installs the generation root, the base commit, Changes membership,
+moved paths, removed records, and per-view states, ignore ids, and evidence in
+one revision. Included details carry classification reasons and their base side
+even without a workspace. Workspace lists stay absent until all consumer usage
+is proven. One unavailable view keeps every Used by list absent until the next
+generation, unless a probe verdict changes its usage. With a host origin, a
+probe refusal of a view that Serve already published withdraws every Used by
+list in the revision that publishes its `unavailable` usage. A later render of
+that view that passes the probe publishes its usage again. When every view is
+then `ready`, the same revision restores the lists, with the comparison fields
+of an accepted Changes result. Failed views publish unavailable usage without
 inventing empty consumers. `mokly-model` projects every status from retained
-model inputs. `mokly-compare` owns Changes membership, eligibility,
-workspaces, input changes, and removed metadata. Serve uses those shared
-functions and the shared snapshot route builders. Watched Serve polls `HEAD`
-and the base ref once per second. `ChangesPass` takes the render store's
-`WriteActivity`. Each reference probe takes its lease before its blocking job
-is queued, and the blocking job owns it, also after a cancellation of the
-async owner. A probe that finds moved refs keeps its lease through the queued
-refresh until the refreshed classification ends. An unchanged probe releases
-its lease before the next idle wait. A changed merge base reuses the accepted
-current graph. A tip change with the same merge base keeps the published
-state. HTTP worker leases keep foreground priority for the whole request, and
-the CLI shares those leases with base-side sidecar admission.
+model inputs. `mokly-compare` owns Changes membership, eligibility, workspaces,
+input changes, and removed metadata. Serve uses those shared functions and the
+shared snapshot route builders. Watched Serve polls `HEAD` and the base ref
+once per second. `ChangesPass` takes the render store's `WriteActivity`. Each
+reference probe takes its lease before its blocking job is queued, and the
+blocking job owns it, also after a cancellation of the async owner. A probe
+that finds moved refs keeps its lease through the queued refresh until the
+refreshed classification ends. An unchanged probe releases its lease before the
+next idle wait. A changed merge base reuses the accepted current graph. A tip
+change with the same merge base keeps the published state. HTTP worker leases
+keep foreground priority for the whole request, and the CLI shares those leases
+with base-side sidecar admission.

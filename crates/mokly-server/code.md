@@ -17,13 +17,16 @@ The [crate README](./README.md) describes the public entry points and usage.
   on the ordinary path. `GraphDocuments::with_host_origin` gives a backend the
   host origin, which turns on the frame probe in its documents and previews
   and the probe check in `Renders::settle`.
-- [`src/backend_render.rs`](./src/backend_render.rs) defines `Renders::settle`,
-  the only writer of the usage and the render result of a route. With a host
-  origin, it runs `frame_probe::check` of `mokly-static` first, and a refusal
-  is a failed render with `unavailable` usage. `GraphDocuments::render` renders
-  a declared document, settles it, and then delivers it, all under the route's
-  lock. `GraphDocuments::background_document` renders one background view on
-  the same path. `Documents::render_state` reads the result of a route.
+- [`src/backend_render.rs`](./src/backend_render.rs) defines `RenderSlot`,
+  the render gate and the record of one route, and `Renders::settle`, the only
+  writer of that record: the usage, its source, and the newest render result.
+  With a host origin, it runs `frame_probe::check` of `mokly-static` first,
+  and a refusal is a failed render with `unavailable` usage. A later render
+  that passes the probe replaces that usage with the document's usage.
+  `GraphDocuments::render` renders a declared document, settles it, and then
+  delivers it, all under the render gate of the route.
+  `GraphDocuments::background_document` renders one background view on the
+  same path. `Documents::render_state` reads the result of a route.
 - [`src/backend_document.rs`](./src/backend_document.rs) defines
   `GraphDocuments::document_file`, which gives the response bytes of a current
   document or a preview document. Without a host origin, it shares the
@@ -32,10 +35,10 @@ The [crate README](./README.md) describes the public entry points and usage.
 - [`src/background_read.rs`](./src/background_read.rs) defines
   `BackgroundRead` and `BackgroundMiss`, the result of one lookup and the
   single-use miss that `GraphDocuments::read_background` returns.
-  `BackgroundMiss::complete` takes the route's usage lock again and renders
-  nothing when that usage is already settled. `read_background` and
-  `BackgroundMiss::complete` give each completed lookup or render to
-  `Renders::settle`.
+  `BackgroundMiss::complete` takes the render gate of the route's
+  `RenderSlot` again and renders nothing when the slot already holds usage.
+  `read_background` and `BackgroundMiss::complete` give each completed lookup
+  or render to `Renders::settle`.
 - [`src/public_read.rs`](./src/public_read.rs) defines `ConfinedReader`, which
   opens authored files without following symlinks.
 - [`src/authored_assets.rs`](./src/authored_assets.rs) defines

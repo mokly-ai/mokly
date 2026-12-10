@@ -1,6 +1,5 @@
 //! Declared document renders and the newest render result of each document.
 
-use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use mokly_catalogue::diagnostic::Warning;
@@ -26,48 +25,135 @@ pub enum RenderState {
     Failed(Arc<[BuildDiagnostic]>),
 }
 
-/// The newest render result of each document of one generation whose render has ended.
+/// A route's render gate and its record, readable while another render runs.
+#[derive(Default)]
+pub(crate) struct RenderSlot {
+    pub(crate) gate: Mutex<()>,
+    record: Mutex<Option<RenderRecord>>,
+}
+
+struct RenderRecord {
+    usage: SettledUsage,
+    failure: Option<Arc<[BuildDiagnostic]>>,
+}
+
+#[derive(Clone)]
+struct SettledUsage {
+    value: Arc<CatalogueUsage>,
+    source: UsageSource,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum UsageSource {
+    First,
+    ProbeRefusal,
+    ProbeRecovery,
+}
+
+impl RenderSlot {
+    pub(crate) fn lock(&self) -> MutexGuard<'_, ()> {
+        self.gate.lock().unwrap_or_else(|error| error.into_inner())
+    }
+
+    fn record(&self) -> MutexGuard<'_, Option<RenderRecord>> {
+        self.record
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+    }
+
+    pub(crate) fn has_usage(&self) -> bool {
+        self.record().is_some()
+    }
+
+    pub(crate) fn usage(&self) -> Option<CatalogueUsage> {
+        let _route = self.lock();
+        let usage = self.record().as_ref()?.usage.value.clone();
+        Some(usage.as_ref().clone())
+    }
+
+    pub(crate) fn probe_usage(&self) -> Option<Arc<CatalogueUsage>> {
+        let record = self.record();
+        let usage = &record.as_ref()?.usage;
+        (usage.source != UsageSource::First).then(|| usage.value.clone())
+    }
+
+    pub(crate) fn state(&self) -> RenderState {
+        match self.record().as_ref() {
+            None => RenderState::Pending,
+            Some(RenderRecord { failure: None, .. }) => RenderState::Rendered,
+            Some(RenderRecord {
+                failure: Some(diagnostics),
+                ..
+            }) => RenderState::Failed(diagnostics.clone()),
+        }
+    }
+}
+
+/// Render settlement settings shared by the backend and its deferred misses.
 #[derive(Clone)]
 pub(crate) struct Renders {
     /// Whether current documents must accept the hosted frame probe.
     pub(crate) hosted: bool,
     text: Arc<dyn FailureText>,
-    results: Arc<Mutex<RenderResults>>,
 }
-
-type RenderResults = BTreeMap<String, Option<Arc<[BuildDiagnostic]>>>;
 
 impl Renders {
     pub(crate) fn new(text: Arc<dyn FailureText>, hosted: bool) -> Self {
-        Self {
-            hosted,
-            text,
-            results: Arc::default(),
-        }
+        Self { hosted, text }
     }
 
-    /// Check the render, fill the route's usage once, and record its newest result.
+    /// Check and record the newest render under the route gate held by the caller.
     pub(crate) fn settle(
         &self,
         route: &str,
-        usage: &mut MutexGuard<'_, Option<CatalogueUsage>>,
+        slot: &RenderSlot,
         outcome: std::result::Result<Arc<Artifact>, GraphError>,
     ) -> Result<Arc<Artifact>> {
         let result = match outcome {
             Ok(artifact) => self.check_artifact(route, artifact),
             Err(source) => Err(ServerError::Render { source }),
         };
-        usage.get_or_insert_with(|| {
-            result
-                .as_ref()
-                .ok()
-                .and_then(|artifact| artifact.document.as_ref())
-                .map_or(CatalogueUsage::Unavailable, |document| {
-                    document.usage.clone()
-                })
-        });
-        self.record(route, &result);
+        let previous = slot.record().as_ref().map(|record| record.usage.clone());
+        let usage = self.settled_usage(previous, &result);
+        let failure = result
+            .as_ref()
+            .err()
+            .map(|error| Arc::from(self.text.diagnostics(error)));
+        let _previous = slot.record().replace(RenderRecord { usage, failure });
         result
+    }
+
+    fn settled_usage(
+        &self,
+        previous: Option<SettledUsage>,
+        result: &Result<Arc<Artifact>>,
+    ) -> SettledUsage {
+        if matches!(result, Err(ServerError::FrameProbe { .. })) {
+            return SettledUsage {
+                value: Arc::new(CatalogueUsage::Unavailable),
+                source: UsageSource::ProbeRefusal,
+            };
+        }
+        let source = match previous {
+            Some(old)
+                if self.hosted && old.source == UsageSource::ProbeRefusal && result.is_ok() =>
+            {
+                UsageSource::ProbeRecovery
+            }
+            Some(old) => return old,
+            None => UsageSource::First,
+        };
+        let value = result
+            .as_ref()
+            .ok()
+            .and_then(|artifact| artifact.document.as_ref())
+            .map_or(CatalogueUsage::Unavailable, |document| {
+                document.usage.clone()
+            });
+        SettledUsage {
+            value: Arc::new(value),
+            source,
+        }
     }
 
     fn check_artifact(&self, route: &str, artifact: Arc<Artifact>) -> Result<Arc<Artifact>> {
@@ -88,36 +174,6 @@ impl Renders {
         }
         Ok(artifact)
     }
-
-    fn record(&self, route: &str, result: &Result<Arc<Artifact>>) {
-        let failure = result
-            .as_ref()
-            .err()
-            .map(|error| Arc::from(self.text.diagnostics(error)));
-        let mut results = self
-            .results
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        if let Some(slot) = results.get_mut(route) {
-            *slot = failure;
-        } else {
-            results.insert(route.to_owned(), failure);
-        }
-    }
-
-    /// The render state of `route`.
-    pub(crate) fn state(&self, route: &str) -> RenderState {
-        match self
-            .results
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .get(route)
-        {
-            None => RenderState::Pending,
-            Some(None) => RenderState::Rendered,
-            Some(Some(diagnostics)) => RenderState::Failed(diagnostics.clone()),
-        }
-    }
 }
 
 impl GraphDocuments {
@@ -129,13 +185,13 @@ impl GraphDocuments {
         report: bool,
         deliver: impl FnOnce(Arc<Artifact>) -> Result<T>,
     ) -> Result<Option<T>> {
-        let Some(lock) = self.locks.get(route) else {
+        let Some(slot) = self.slots.get(route) else {
             return Ok(None);
         };
-        let mut usage = lock.lock().unwrap_or_else(|error| error.into_inner());
+        let _render = slot.lock();
         match self
             .renders
-            .settle(route, &mut usage, self.generation.render(route))
+            .settle(route, slot, self.generation.render(route))
         {
             Ok(artifact) => {
                 if let Some(document) = &artifact.document
@@ -157,11 +213,9 @@ impl GraphDocuments {
     /// Render one background document unless its usage is already settled, and return its
     /// warnings unreported.
     pub(crate) fn background_document(&self, route: &str) -> Result<Vec<Warning>> {
-        if self.locks.get(route).is_some_and(|state| {
-            state
-                .lock()
-                .unwrap_or_else(|error| error.into_inner())
-                .is_some()
+        if self.slots.get(route).is_some_and(|slot| {
+            let _render = slot.lock();
+            slot.has_usage()
         }) {
             return Ok(Vec::new());
         }

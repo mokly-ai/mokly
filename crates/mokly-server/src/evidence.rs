@@ -1,21 +1,26 @@
 //! Completion records publish only changed details and keep document keys intact.
 //! A detail that only gains its settled workspace shares the usage record that equals it.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::borrow::Cow;
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::namespace::viewer;
-use mokly_model::public_detail::{EntryDetailV4, Workspace};
+use mokly_model::projection;
+use mokly_model::public_detail::EntryDetailV4;
 use mokly_model::usage::CatalogueUsage;
-use mokly_model::{projection, projection_usage};
 
 use crate::detail_encoding::DetailEncoder;
-use crate::detail_publication::{PublicationKind, equivalent_with};
+use crate::detail_publication::PublicationKind;
 use crate::error::Result;
 use crate::revision::RevisionLease;
 use crate::revision_file::RevisionFile;
 use crate::snapshot::{Snapshot, encode_index};
+
+use self::workspace::{SharedWorkspaces, update_workspaces};
+
+mod workspace;
 
 /// A document's position and detail context in one immutable graph generation.
 #[derive(Clone)]
@@ -39,24 +44,69 @@ pub enum Completion {
     Unavailable,
 }
 
-pub(crate) fn complete(
+/// Usage to publish, with the provenance that can replace a completion.
+pub(crate) struct UsageUpdate<'a> {
+    pub(crate) route: &'a str,
+    pub(crate) value: UsageValue<'a>,
+}
+
+pub(crate) enum UsageValue<'a> {
+    First(Cow<'a, CatalogueUsage>),
+    Probe(Arc<CatalogueUsage>),
+}
+
+impl UsageValue<'_> {
+    fn usage(&self) -> &CatalogueUsage {
+        match self {
+            Self::First(usage) => usage,
+            Self::Probe(usage) => usage,
+        }
+    }
+}
+
+#[cfg(test)]
+impl<'a> From<&'a (String, CatalogueUsage)> for UsageUpdate<'a> {
+    fn from((route, usage): &'a (String, CatalogueUsage)) -> Self {
+        Self {
+            route,
+            value: UsageValue::First(Cow::Borrowed(usage)),
+        }
+    }
+}
+
+pub(crate) fn complete<'a>(
     current: &Snapshot,
-    updates: &[(String, CatalogueUsage)],
+    updates: impl IntoIterator<Item = impl Into<UsageUpdate<'a>>>,
     encoder: &dyn DetailEncoder,
 ) -> Result<Option<Arc<Snapshot>>> {
     let changed: Vec<_> = updates
-        .iter()
-        .filter_map(|(route, usage)| {
+        .into_iter()
+        .filter_map(|update| {
+            let UsageUpdate { route, value } = update.into();
             let view = current.views.get(route)?;
-            (!current.completed.contains_key(route)).then_some((view, usage))
+            if current.completed.contains_key(route) {
+                let UsageValue::Probe(usage) = &value else {
+                    return None;
+                };
+                let detail = current.details.get(&view.path)?;
+                let index = view_index(detail, view)?;
+                if detail.views[index].usage == **usage {
+                    return None;
+                }
+            }
+            Some((view, value))
         })
         .collect();
     if changed.is_empty() {
         return Ok(None);
     }
+    let probe_update = changed
+        .iter()
+        .any(|(_, value)| matches!(value, UsageValue::Probe(_)));
     let mut next = current.clone();
     let mut written = BTreeSet::new();
-    for (view, usage) in changed {
+    for (view, value) in changed {
+        let usage = value.usage();
         if write_usage(&mut next, view, usage) {
             written.insert(view.path.clone());
         }
@@ -67,26 +117,7 @@ pub(crate) fn complete(
         };
         next.completed.insert(view.route.clone(), completion);
     }
-    let mut shared = BTreeMap::new();
-    if next.changes.is_none()
-        && next.completed.len() == next.views.len()
-        && next
-            .completed
-            .values()
-            .all(|value| *value == Completion::Ready)
-    {
-        let details = next
-            .details
-            .iter()
-            .map(|(path, detail)| (path.clone(), detail.as_ref()))
-            .collect();
-        for (path, workspace) in projection_usage::workspaces(&details, &next.index) {
-            if let Some(record) = write_workspace(&mut next, current, &path, workspace) {
-                shared.insert(path.clone(), record);
-            }
-            written.insert(path);
-        }
-    }
+    let mut shared = update_workspaces(&mut next, current, &mut written, probe_update);
     let dirty = changed_paths(&mut next, current, written, &shared);
     if dirty.is_empty() {
         return Ok(Some(Arc::new(next)));
@@ -120,15 +151,19 @@ pub(crate) fn complete(
     Ok(Some(Arc::new(next)))
 }
 
+fn view_index(detail: &EntryDetailV4, view: &RenderRoute) -> Option<usize> {
+    detail.views.iter().position(|candidate| {
+        Some(candidate.viewport) == view.viewport && candidate.color_scheme == view.color_scheme
+    })
+}
+
 /// Write one view's usage, and copy the detail only when the value changes.
 /// Return whether the detail has the view.
 fn write_usage(next: &mut Snapshot, view: &RenderRoute, usage: &CatalogueUsage) -> bool {
     let Some(detail) = next.details.get_mut(&view.path) else {
         return false;
     };
-    let Some(index) = detail.views.iter().position(|candidate| {
-        Some(candidate.viewport) == view.viewport && candidate.color_scheme == view.color_scheme
-    }) else {
+    let Some(index) = view_index(detail, view) else {
         return false;
     };
     if detail.views[index].usage != *usage {
@@ -137,42 +172,13 @@ fn write_usage(next: &mut Snapshot, view: &RenderRoute, usage: &CatalogueUsage) 
     true
 }
 
-/// Write a settled workspace, and copy the detail only when the value changes.
-/// A detail that still holds its origin's value instead returns the usage record of its path
-/// when that record equals the detail with this workspace.
-fn write_workspace(
-    next: &mut Snapshot,
-    current: &Snapshot,
-    path: &str,
-    workspace: Workspace,
-) -> Option<(Arc<EntryDetailV4>, RevisionFile)> {
-    let detail = next.details.get_mut(path)?;
-    if detail.workspace.as_ref() == Some(&workspace) {
-        return None;
-    }
-    let origin = current
-        .details
-        .get(path)
-        .is_some_and(|previous| Arc::ptr_eq(previous, detail));
-    if origin
-        && let Some((record, file)) = next
-            .recent_details
-            .record(&detail.entry.path, PublicationKind::Usage)
-        && equivalent_with(detail, Some(&workspace), record)
-    {
-        return Some((record.clone(), file.clone()));
-    }
-    Arc::make_mut(detail).workspace = Some(workspace);
-    None
-}
-
 /// Keep the written paths whose detail changed, and restore the origin's value where the
 /// written values left the detail equal to it. A shared record always changes its path.
 fn changed_paths(
     next: &mut Snapshot,
     current: &Snapshot,
     written: BTreeSet<String>,
-    shared: &BTreeMap<String, (Arc<EntryDetailV4>, RevisionFile)>,
+    shared: &SharedWorkspaces,
 ) -> BTreeSet<String> {
     written
         .into_iter()

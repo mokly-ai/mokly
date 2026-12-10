@@ -14,7 +14,7 @@ use crate::assets::{File, Stylesheet};
 use crate::authored_assets::AuthoredAssets;
 pub use crate::authored_assets::AuthoredRequest;
 pub use crate::backend_render::RenderState;
-use crate::backend_render::Renders;
+use crate::backend_render::{RenderSlot, Renders};
 use crate::backend_stylesheets::StylesheetSlot;
 use crate::background_read::BackgroundRead;
 use crate::diagnostics::{FailureText, NoFailureText};
@@ -58,6 +58,11 @@ pub trait Documents: Send + Sync {
     fn report(&self, warnings: &[Warning], failed: bool);
     /// Completed usage, retained separately from evictable document trees.
     fn usage(&self, route: &str) -> Option<CatalogueUsage>;
+    /// Usage from a probe refusal or recovery that can replace a published completion.
+    /// Read the settled record without waiting for a render of this route.
+    fn probe_usage(&self, _route: &str) -> Option<Arc<CatalogueUsage>> {
+        None
+    }
     /// The render state of a declared document, absent when this backend keeps none.
     fn render_state(&self, _route: &str) -> Option<RenderState> {
         None
@@ -77,8 +82,8 @@ pub struct GraphDocuments {
     /// Verified-capture boundary used after foreground admission.
     pub(crate) streams: Arc<dyn AssetStreams>,
     pub(crate) warnings: Arc<dyn RenderWarnings>,
-    pub(crate) locks: BTreeMap<String, Arc<Mutex<Option<CatalogueUsage>>>>,
-    /// The newest render result of each declared document.
+    pub(crate) slots: BTreeMap<String, Arc<RenderSlot>>,
+    /// Settings for settling the newest render result of each declared document.
     pub(crate) renders: Renders,
     /// Only live requests and responses own the capture and its temporary file.
     pub(crate) asset_copies: Mutex<BTreeMap<String, Weak<Capture>>>,
@@ -94,17 +99,17 @@ impl GraphDocuments {
         warnings: Arc<dyn RenderWarnings>,
         streams: Arc<dyn AssetStreams>,
     ) -> Self {
-        let locks = generation
+        let slots = generation
             .plans()
             .keys()
-            .map(|route| (route.clone(), Arc::new(Mutex::new(None))))
+            .map(|route| (route.clone(), Arc::default()))
             .collect();
         Self {
             generation,
             public,
             streams,
             warnings,
-            locks,
+            slots,
             renders: Renders::new(Arc::new(NoFailureText), false),
             asset_copies: Mutex::new(BTreeMap::new()),
             stylesheets: Mutex::default(),
@@ -154,16 +159,17 @@ impl Documents for GraphDocuments {
         self.warnings.report(warnings, failed);
     }
     fn usage(&self, route: &str) -> Option<CatalogueUsage> {
-        self.locks
-            .get(route)?
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .clone()
+        self.slots.get(route)?.usage()
+    }
+    fn probe_usage(&self, route: &str) -> Option<Arc<CatalogueUsage>> {
+        if self.renders.hosted {
+            self.slots.get(route)?.probe_usage()
+        } else {
+            None
+        }
     }
     fn render_state(&self, route: &str) -> Option<RenderState> {
-        self.locks
-            .contains_key(route)
-            .then(|| self.renders.state(route))
+        Some(self.slots.get(route)?.state())
     }
     fn authored_request(&self, path: String) -> Option<AuthoredRequest> {
         if !self.generation.contains_public_file(&path) {

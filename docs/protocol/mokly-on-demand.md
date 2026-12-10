@@ -18,8 +18,21 @@ A view's usage in its entry detail is `pending` until that view has rendered,
 shows a pending view as zero consumers. With a host origin, a render whose
 document Serve refuses under the
 [frame probe rules](./mokly-serve-host.md#frame-probe) is a failed render, so
-its view is `unavailable`. `build` is exhaustive: it renders every view before
-it writes the entry details, so a built detail never carries a `pending` view.
+its view is `unavailable`. A later render of the same view can get the
+opposite probe verdict. A refusal makes the view `unavailable`, also when
+Serve already published it as `ready`. A render that passes the probe after a
+refusal gives the view the usage of its document again. Serve publishes each
+such change under the
+[Serve update rules](./mokly-shell-delivery.md#updates-in-serve). A refusal
+withdraws every published consumer list, because pending or unavailable usage
+cannot prove a list. Serve gives the lists back when every view is `ready`
+again. When Changes is ready, those lists also carry the comparison fields of
+its accepted result. Decision: the newer probe verdict replaces published
+usage. Keeping the first usage was rejected, because the detail could then
+show a view as `ready` while its document and its element map answer 500.
+
+`build` is exhaustive: it renders every view before it writes the entry
+details, so a built detail never carries a `pending` view.
 
 The scale target is command start to searchable navigation and a real selected
 preview visible in under five seconds, cold and warm, on the large fixture of
