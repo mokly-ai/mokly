@@ -42,5 +42,6 @@
   - The deleted item [`build-spec-comments-name-old-doc.md`](https://github.com/mokly-ai/mokly-cloud/blob/10834d30c83cb54b5bdfdb719b99b98febf56fd0/plans/follow-ups/build-spec-comments-name-old-doc.md), same class. Its stale comments named a document that a split moved, which this audit would find. The comment issue is resolved: the branch `conductor/follow-ups-app-test-fixes` fixed both comments on 2026-11-03.
   - `plans/follow-ups/active-plans-pass-300-lines.md`: its option B moves the longest section of two plans into linked pages, which is such a move.
   - `plans/follow-ups/store-pg-readme-passes-300-lines.md`: a README split that must account for each rule that it moves.
+  - `plans/follow-ups/store-interface-readme-passes-300-lines.md`: a split of the store interface README that must keep every fact it moves.
 - **Recommendation:** B. It puts the audit where reviewers already look, with the text that the user approved on 2026-10-12. C best protects the codebase, because every repository then gets the rule.
 - **Action:** ask the user, because condition 6 holds: the item is about process, and each option that adds the rule changes agent rules.

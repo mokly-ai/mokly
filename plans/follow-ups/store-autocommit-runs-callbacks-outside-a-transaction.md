@@ -19,5 +19,6 @@
 - **Left out:** A rollback test at the store boundary only, because it passes when a route bypasses the transaction.
 - **Wider fix:** A. It removes the only path that runs store calls without a transaction.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/store-interface-readme-passes-300-lines.md`: the same file. Its option C moves line 114 of `crates/mkc-store-interface/README.md`, which names `Store::autocommit`, into a topic page. Neither item waits for the other.
 - **Recommendation:** A. It removes the case for every store write at the smallest cost.
 - **Action:** fix after merge, apply A, because it changes the shared store trait and the auth crate.
