@@ -37,6 +37,9 @@ pub(crate) struct ProjectView {
     pub(crate) builds_available: bool,
     /// Builds are available, publishing is allowed, and the caller is an effective project admin or member.
     pub(crate) can_request_builds: bool,
+    /// The reader's effective project role allows starting agent branches and adding sessions.
+    /// This role check is independent of deployment, plan and repository access.
+    pub(crate) can_start_agents: bool,
     /// Spent session minutes on a project detail read for a reader who can start sessions.
     /// Null when sandbox time is available or the read does not disclose the pool.
     #[schema(required)]

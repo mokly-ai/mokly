@@ -70,21 +70,19 @@ export function agentAccess(input: {
   }
 
   // A private project read proves member access. On a public project a direct
-  // reviewer and a direct member without build access can look like any
-  // reader, so the member-only session list of the shown branch tells.
+  // reviewer needs the member-only session list to prove member access.
   if (needsProbe(session, project)) {
     if (input.probe === "pending") return { kind: "probing" };
     if (input.probe === "none") return { kind: "hidden" };
   }
-  const canStartByProject = project.canAdmin || project.canRequestBuilds;
 
   if (workspace.status === "loading") return { kind: "loading" };
   if (workspace.status === "error" && workspace.error.reason !== "not-found") {
     return { kind: "workspace-error", error: workspace.error };
   }
 
-  const role = workspace.status === "ready" ? workspace.value.role : undefined;
-  const owner = role === "owner";
+  const owner =
+    workspace.status === "ready" && workspace.value.role === "owner";
   const planAllows =
     workspace.status === "ready"
       ? workspace.value.plan !== "free"
@@ -93,9 +91,7 @@ export function agentAccess(input: {
     return { kind: "team-required", owner };
   }
 
-  // A grant can raise a workspace reviewer's role. Only offer writes when a
-  // read proves that the reader is a member or admin of the project.
-  if (!canStartByProject && (!role || role === "reviewer")) {
+  if (!project.canStartAgents) {
     return { kind: "read-only" };
   }
 

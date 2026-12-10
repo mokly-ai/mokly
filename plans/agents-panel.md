@@ -5855,14 +5855,19 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48
       2305, 2310 and 2311). The no-login notice is built, and its refusal
       reason comes with Milestone 11. Branch:
       `calummoore/agents-panel-m13-agents-panel-aae3`.
-- [ ] Build decision 2741 A: the project read's agent-start capability,
-      from `can_start`, which `memberAccess` counts and the Agent tab's start
-      rule reads, with a test with builds off and branch sandboxes on for a
-      member by a direct grant and for a workspace reviewer that a grant
-      raises to member (review finding 2741).
+- [x] Build decision 2741 A: the project read's agent-start capability,
+      `canStartAgents`, from `can_start`, which `memberAccess` counts and the
+      Agent tab's start rule reads, with a test with builds off and branch
+      sandboxes on for a member by a direct grant and for a workspace
+      reviewer that a grant raises to member (review finding 2741). Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
 - [ ] Propose, as one decision, how the live stage shows that serve's newest
       rebuild failed. The stage then still says Live and shows the last good
       screens. The options check of decision 2200 found this on 2026-12-09.
+      Serve answers its build state at `/mokly-viewer/build.json`
+      ([build state](../docs/protocol/mokly-serve-build-state.md), on `main`
+      since #813), which the proposal can read once Milestone 12's live stage
+      lands.
 - [x] Read the agent branch again on each `connect-link` notice, as the
       notices of `agent-sessions-notices.md` say. Propose, as one decision,
       what the pill and the stage show while the link of a running sandbox is
@@ -5883,7 +5888,12 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48
       types and to the live stage: the turn events, `activity`, `commits`,
       the model and effort of each send, the data of `agent-login-required`,
       and the phone sheet that `showPanel()` opens after a start once the new
-      branch shows its screens.
+      branch shows its screens. A failed turn's line then says the cause of
+      its `error.code` from `agent-sessions-turns.md`: `login-required`,
+      `end-refused`, and, since Milestone 11's commit `9ffdc9390`,
+      `permission-denied` and `plan-required`, with Try again only where a
+      new send can help. The tab shows each turn's changed files by the
+      paths that the event gives, which can be the runner's masked copies.
 
 On 2026-12-09 the TODOs of the branch selector's agent branches and of the
 credit notices moved to Milestone 62, because no route gives their data

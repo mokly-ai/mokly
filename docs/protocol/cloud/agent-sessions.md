@@ -85,9 +85,11 @@ of any role. Public visibility alone never grants it.
 
 - Each reader with member access can read every agent branch and session of
   the project: the log, the state and the screens.
-- Owners, admins and members start agent branches, and they add sessions to
-  every agent branch of the project. A reviewer starts nothing, because the
-  role is read-only.
+- Owners, admins and members can start agent branches and add sessions to
+  every agent branch of the project. The project read reports this right as
+  `canStartAgents` from the reader's effective project role. The app also
+  checks configuration, publishing permission and repository access.
+  Reviewers have read-only access.
 - Only a session's starter sends its messages and stops its turns. Another
   reader's tab shows the same log, with "{starter} runs this session." in the
   composer's place.

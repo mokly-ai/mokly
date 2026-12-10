@@ -10314,6 +10314,7 @@
           "repositoryConnected",
           "buildsAvailable",
           "canRequestBuilds",
+          "canStartAgents",
           "agentMinutesSpent",
           "version"
         ],
@@ -10375,6 +10376,10 @@
           "canRequestBuilds": {
             "type": "boolean",
             "description": "Builds are available, publishing is allowed, and the caller is an effective project admin or member."
+          },
+          "canStartAgents": {
+            "type": "boolean",
+            "description": "The reader's effective project role allows starting agent branches and adding sessions.\nThis role check is independent of deployment, plan and repository access."
           },
           "agentMinutesSpent": {
             "oneOf": [
@@ -10498,6 +10503,7 @@
           "repositoryConnected",
           "buildsAvailable",
           "canRequestBuilds",
+          "canStartAgents",
           "agentMinutesSpent",
           "version",
           "canonicalSlug",
@@ -10561,6 +10567,10 @@
           "canRequestBuilds": {
             "type": "boolean",
             "description": "Builds are available, publishing is allowed, and the caller is an effective project admin or member."
+          },
+          "canStartAgents": {
+            "type": "boolean",
+            "description": "The reader's effective project role allows starting agent branches and adding sessions.\nThis role check is independent of deployment, plan and repository access."
           },
           "agentMinutesSpent": {
             "oneOf": [

@@ -9,11 +9,11 @@ readers with member access.
 The [navigation contract](./viewer-build-navigation.md) owns the build route,
 requests, history, switcher, setting and mockup verification.
 
-The project read does not name the reader's role, so the application treats a
-reader as having member access when the project reports `canRequestBuilds` or
-`canAdmin`, or when the session's `workspaceIds` names the project's
-workspace. A reviewer with only a direct project grant is the one member
-this cannot see; that reader gets the cards of a reader without member access.
+The application treats a reader as having member access when the project
+reports `canStartAgents`, `canRequestBuilds` or `canAdmin`, or when the
+session's `workspaceIds` names the project's workspace. A reviewer with only
+a direct project grant gets the build cards of a reader without member
+access.
 
 ## Build Card
 

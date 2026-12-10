@@ -7,8 +7,10 @@ import type { AgentFollowState } from "../../data/agent-follow-state";
 import {
   agentAccess,
   followsAgentBranch,
+  needsProbe,
   probeAnswer,
 } from "../../viewer/agent-access";
+import { memberAccess } from "../../viewer/member-access";
 import { configuration } from "../data/agent-fixtures";
 
 type Input = Parameters<typeof agentAccess>[0];
@@ -40,6 +42,7 @@ const project: Project = {
   repositoryConnected: true,
   buildsAvailable: false,
   canRequestBuilds: false,
+  canStartAgents: true,
   agentMinutesSpent: null,
   version: 1,
 };
@@ -72,6 +75,33 @@ const notFound = new ApiError({
   requestId: "ref",
 });
 
+const directSession = { ...session, workspaceIds: [] };
+const directReviewer = { ...project, canStartAgents: false };
+
+test("a direct member can start without builds and a direct reviewer can only read", () => {
+  const direct: Partial<Input> = {
+    session: directSession,
+    workspace: { status: "error", error: notFound },
+    probe: "member",
+  };
+  assert.deepEqual(access(direct), {
+    kind: "can-start",
+    owner: false,
+    signInRequired: false,
+    spent: null,
+  });
+  assert.deepEqual(access({ ...direct, project: directReviewer }), {
+    kind: "read-only",
+  });
+});
+
+test("the agent-start capability proves member access without builds or a workspace role", () => {
+  assert.equal(memberAccess(directSession, project), true);
+  assert.equal(needsProbe(directSession, project), false);
+  assert.equal(memberAccess(directSession, directReviewer), false);
+  assert.equal(needsProbe(directSession, directReviewer), true);
+});
+
 test("each missing prerequisite independently hides the agent controls", () => {
   const cases: Record<string, Partial<Input>> = {
     "configuration pending": { configuration: { status: "loading" } },
@@ -96,14 +126,14 @@ test("each missing prerequisite independently hides the agent controls", () => {
     "repository disconnected": {
       project: { ...project, repositoryConnected: false },
     },
-    "public read only": { session: { ...session, workspaceIds: [] } },
+    "public read only": { session: directSession, project: directReviewer },
   };
   for (const [name, over] of Object.entries(cases)) {
     assert.deepEqual(access(over), { kind: "hidden" }, name);
   }
 });
 
-test("the workspace read decides start rights and the private Free limit", () => {
+test("the project read decides start rights and the workspace read decides the private Free limit", () => {
   assert.deepEqual(access({ workspace: { status: "loading" } }), {
     kind: "loading",
   });
@@ -115,14 +145,14 @@ test("the workspace read decides start rights and the private Free limit", () =>
   });
   const reviewer = { ...workspace, role: "reviewer" as const };
   assert.deepEqual(
-    access({ workspace: { status: "ready", value: reviewer } }),
+    access({
+      project: directReviewer,
+      workspace: { status: "ready", value: reviewer },
+    }),
     { kind: "read-only" },
   );
   assert.deepEqual(
-    access({
-      project: { ...project, buildsAvailable: true, canRequestBuilds: true },
-      workspace: { status: "ready", value: reviewer },
-    }),
+    access({ workspace: { status: "ready", value: reviewer } }),
     { kind: "can-start", owner: false, signInRequired: false, spent: null },
   );
   assert.deepEqual(
@@ -157,20 +187,17 @@ test("an owner keeps the controls, the sign-in notice and the spent minutes fact
 });
 
 test("a direct grant needs evidence for writes and preserves the private plan gate", () => {
-  const error = new ApiError({
-    code: "not-found",
-    reason: "not-found",
-    message: "Missing",
-    status: 404,
-    requestId: "ref",
-  });
   const direct: Partial<Input> = {
-    session: { ...session, workspaceIds: [] },
-    workspace: { status: "error", error },
+    session: directSession,
+    project: directReviewer,
+    workspace: { status: "error", error: notFound },
   };
   assert.deepEqual(access(direct), { kind: "hidden" });
   assert.deepEqual(
-    access({ ...direct, project: { ...project, visibility: "private" } }),
+    access({
+      ...direct,
+      project: { ...directReviewer, visibility: "private" },
+    }),
     { kind: "read-only" },
   );
   assert.deepEqual(
@@ -199,7 +226,8 @@ test("a direct grant needs evidence for writes and preserves the private plan ga
 
 test("a reader of a public project whose reads prove no member access waits for the session list, which then gives the read-only tab", () => {
   const direct: Partial<Input> = {
-    session: { ...session, workspaceIds: [] },
+    session: directSession,
+    project: directReviewer,
     workspace: { status: "error", error: notFound },
   };
   assert.deepEqual(access({ ...direct, probe: "pending" }), {
@@ -244,11 +272,14 @@ test("every member follows the shown agent branch for the pill", () => {
   );
   // A reader without member access, and a deployment without branch
   // sandboxes or with its configuration still unread, read nothing.
-  assert.equal(follows({ session: { ...session, workspaceIds: [] } }), false);
+  assert.equal(
+    follows({ session: directSession, project: directReviewer }),
+    false,
+  );
   // The member-only session list probes the access that no read proves.
   for (const probe of ["pending", "member"] as const)
     assert.equal(
-      follows({ session: { ...session, workspaceIds: [] }, probe }),
+      follows({ session: directSession, project: directReviewer, probe }),
       true,
       probe,
     );
