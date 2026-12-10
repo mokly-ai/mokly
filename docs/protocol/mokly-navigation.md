@@ -14,8 +14,8 @@ this contract for portable output and for the Browse presentation of marked
 links.
 
 Mokly owns navigation between catalogue entries. Consumers own their product's
-application routes and the behaviour of ordinary document, asset, external,
-download, and same-document links.
+application routes and the behaviour of ordinary document, asset, download,
+and same-document links.
 
 Folder rows, folder pages, and breadcrumbs follow the
 [folder contract](./mokly-folders.md#rows-and-clicks), and every row uses its
@@ -174,9 +174,10 @@ Consumer scripts are disabled in default Browse. It permits same-origin
 inspection but does not grant script, form, popup, download, or either
 top-navigation capability to consumer documents. Comparison panes are
 viewer-owned, script-disabled documents under the
-[pane contract](./mokly-comparison-panes.md). External, raw relative,
-download, same-document hash, metadata-only, and unmarked links keep their
-frame-owned behaviour subject to the sandbox. Consumer-authored targets stay
+[pane contract](./mokly-comparison-panes.md). Every link that is neither a
+marked catalogue link nor an
+[external link](./mokly-frame-link-navigation.md#external-links), which opens
+in a new tab, keeps its frame-owned behaviour subject to the sandbox. Consumer-authored targets stay
 byte-preserved, but the sandbox denies their access to the outer shell and to
 popups. Mokly must not infer product navigation from URLs, `data-nav-href`, or
 visible labels. The [frame link contract](./mokly-frame-link-navigation.md)

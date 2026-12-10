@@ -23,6 +23,8 @@ export function probeFrameEvent(message: Message): FrameEvent | undefined {
       return { type: "pick-end", reason: message.reason };
     case "navigation":
       return { type: "navigation", navigation: message.navigation };
+    case "external-link":
+      return { type: "external-link", url: message.url };
     case "canvas-wheel":
       return {
         type: message.type,

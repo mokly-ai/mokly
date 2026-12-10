@@ -121,6 +121,9 @@ test("modified and explicit targets open only canonical parent-owned contexts", 
 
   await stubWindowOpen(page);
   await test.step("Control-click", async () => {
+    // A scripted click gives no reader action, and a new tab needs a recent
+    // one, so a real click on the page's heading comes first.
+    await page.locator("#mb-main h2").click();
     await page
       .frameLocator(canvasFrame("mobile"))
       .locator("#mock-link")
@@ -227,18 +230,28 @@ test("sandboxed direct and nested content cannot escape or invoke parent enhance
         );
     }
   }
-  await frame.locator("#external-self").click();
-  await expect
-    .poll(() =>
-      page
-        .frames()
-        .some(
-          (candidate) =>
-            candidate.url() === "https://cross-origin.example.test/nested.html",
-        ),
-    )
-    .toBe(true);
   expect(page.url()).toBe(original);
   expect(page.context().pages()).toHaveLength(pageCount);
   await expect(page.locator("#mb-main h2")).toHaveText("Home");
+});
+
+test("an external link opens in a new tab and the mockup stays in its frame", async ({
+  page,
+}) => {
+  const external = "https://cross-origin.example.test/nested.html";
+  await page.context().route(external, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: '<!doctype html><html><head><link rel="icon" href="data:,"><title>External</title></head><body>External</body></html>',
+    }),
+  );
+  await page.goto(`${suiteState.navigation.url}/view/fixture/nested/home/`);
+  const frame = page.frameLocator(canvasFrame("mobile"));
+  const opened = page.context().waitForEvent("page");
+  await frame.locator("#external-self").click();
+  const tab = await opened;
+  await expect(tab).toHaveURL(external);
+  expect(await tab.evaluate(() => window.opener)).toBeNull();
+  await expect(page).toHaveURL(/\/view\/fixture\/nested\/home\/$/);
+  await expect(frame.locator("#home")).toBeVisible();
 });

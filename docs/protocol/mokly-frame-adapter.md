@@ -71,6 +71,7 @@ type FrameEvent =
       element?: number;
     }
   | { type: "navigation"; navigation: FrameNavigation }
+  | { type: "external-link"; url: string }
   | { type: "pick-end"; reason: "escape" }
   | { type: "geometry" }
   | CanvasInputEvent

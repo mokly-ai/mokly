@@ -3,6 +3,7 @@ import type {
   FrameEvent,
   MountedFrame,
 } from "../frame_adapter.js";
+import { externalUrl } from "../navigation/external.js";
 import { hostOrigin, origin } from "../probe/values.js";
 
 import { earlierHandshake, earlierReady } from "./earlier_probe.js";
@@ -42,7 +43,8 @@ export function postMessageAdapter(options: {
       const { canvasInput } = view;
       let canvasScroll = view.canvasScroll;
       // The events that the mount asks for, of those that the session's
-      // wire version knows. A version 4 page keeps its own scroll.
+      // wire version knows. A version 4 page keeps its own scroll, and a
+      // page of version 5 or 4 keeps its own external links.
       const permitted = () =>
         wireEvents(
           frameEvents(usage, canvasInput, canvasScroll),
@@ -249,6 +251,14 @@ export function postMessageAdapter(options: {
           (message.type === "hover" || message.type === "click") &&
           message.key !== null &&
           !knownKey(usage, message.key)
+        ) {
+          notify({ type: "error", code: "invalid-message" });
+          return;
+        }
+        // A link to the frame's own origin is no external link.
+        if (
+          message.type === "external-link" &&
+          !externalUrl(message.url, frameOrigin)
         ) {
           notify({ type: "error", code: "invalid-message" });
           return;

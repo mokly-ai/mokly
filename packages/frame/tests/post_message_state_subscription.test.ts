@@ -11,6 +11,7 @@ const names = [
   "hover",
   "click",
   "navigation",
+  "external-link",
   "pick-end",
   "geometry",
   "canvas-wheel",
