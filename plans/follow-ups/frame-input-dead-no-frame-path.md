@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from branch `calummoore/zoom-on-keypad-rjji`, the finding check of review round 2, finding 6.
-- **Location:** `packages/viewer/src/shell/canvas_frame_input.tsx:22` and `:27` (the `| null` of `Focused` and of `focusChange`), `:41-44` (the doc comment of the no-frame case), `:63` and `:73` (the optional `frame` of the listener of `useCanvasFrameInput`), `:74` (`frame ?? null`) and `:88` (`frame ?? control?.canvas.current`); `packages/viewer/src/shell/canvas_input.ts:134-136` (the doc comment of `routeFrameInput`), `:141` (its `frame: HTMLIFrameElement | null` parameter) and `:169-172` (its no-frame branch); `packages/viewer/tests/canvas_input.test.ts:135-198` (`canvasWithoutFrame` and its two tests).
+- **Location:** `packages/viewer/src/shell/canvas_frame_input.tsx:24` and `:29` (the `| null` of `Focused` and of `focusChange`), `:43-46` (the doc comment of the no-frame case), `:68` and `:82` (the optional `frame` of the listener of `useCanvasFrameInput`), `:83` (`frame ?? null`) and `:97` (`frame ?? control?.canvas.current`); `packages/viewer/src/shell/canvas_input.ts:134-136` (the doc comment of `routeFrameInput`), `:141` (its `frame: HTMLIFrameElement | null` parameter) and `:169-172` (its no-frame branch); `packages/viewer/tests/canvas_input.test.ts:135-198` (`canvasWithoutFrame` and its two tests).
 - **Reason:** The optional frame and the shell-key fallback were on `origin/main` before the branch that found them, and that branch only needed the no-frame zoom to call the new handle method.
 
 - **Terms:**
@@ -23,5 +23,6 @@
 - **Related:**
   - `plans/follow-ups/shell-input-target-repeated.md`: the same code. Its hooks hear the shell keys that `sendShellKey` sends; option A here removes the canvas as a sender, so the frame element is the only one.
   - `plans/follow-ups/tag-picker-ignores-frame-input.md`: a weak link. Its fix hears the same `mokly-shell-key` event from the frame element.
+  - `plans/follow-ups/canvas-note-frames-skip-dimming.md`: the same hook, `useCanvasFrameInput`. Its option D removes the `show` effect and the `dimmed` result of the hook (`canvas_frame_input.tsx:74-77`), which this item does not touch. Neither waits for the other.
 - **Recommendation:** A. The type then states what every caller already does, and the dead branch and its tests go.
 - **Action:** fix after merge, apply A, because the dead code was on `origin/main` before the branch that found it.

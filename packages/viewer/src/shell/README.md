@@ -641,7 +641,16 @@ selection that the canvas draws on a live frame make the frame active, so a
 selection that the Browse tab keeps without a drawing makes its frame active
 once Inspect shows it again. The hook's `forwardScroll`
 tells the frame's mount, or `forwardCanvasInput` for a frame without an
-adapter, to forward the plain wheel while the frame is not active.
+adapter, to forward the plain wheel while the frame is not active. The
+hook's `dimmed`, from the context's `dimmed(key)`, is true while another
+frame of the canvas is active, and each caller passes it to its
+`CanvasFrame`. `CanvasEntryStage` wraps each frame of its section with
+`withFrameShown` of `canvas_frame_shown.tsx`, and the hook records its key
+with the context's `show` while its frame is not hidden, so `dimmed` is false
+while the active frame is hidden: by the Frames filter, or as a live frame
+while the canvas compares. It is also false while no frame is active and in the
+compact layout, and the panes of Side by side share the active key, so both
+stay clear.
 `canvas_input.ts` turns a forwarded `canvas-scroll` into the handle's `panBy`.
 A click on the empty canvas, the Escape of `canvas_escape.ts`, and a change
 of layout end the active frame, and in the compact layout every frame is

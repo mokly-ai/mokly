@@ -187,7 +187,7 @@ together by default. Each version keeps the size of its frame, so full-height
 sections, fixed bars, and sticky headers look just as they do in Current; a
 component's frame takes the larger width and height of its two versions. The
 wheel over a compared frame pans the canvas until you click in either
-version. Both versions then scroll. The wheel, touch, scroll keys, and anchors
+version. Both versions then scroll, and the page of every other frame dims. The wheel, touch, scroll keys, and anchors
 use the panel you are working in before moving the whole page.
 
 Every mode other than Current adds **Scroll together** and Refresh to the

@@ -21,64 +21,64 @@ holds both versions in the shipped stacked layers, or names its version in a
 tag in Side by side; a use case's step frame leads its label with the step
 number, links its title to the step's screen, and reads its description below
 the label; a frame that keeps its light view under Dark adds `Light only`
-after its name; `canvas/zoom-pill`, zoom out, the zoom level, zoom in
-and Fit, whose Fit-only form the dock holds; `canvas/selection`, the
-selected instance's or element's outline with eight handles, its name and
-size tags, and the redline of its padding from inside its border to its
-content, where an element's name tag reads its tag and first class, a
-selected frame's outline with a handle at each corner and its size, or,
-under the pointer, the thin outline and soft name tag of what the next
-click selects, whose marks keep their size at every zoom; `canvas/pointer`,
-the reader's pointer over a frame, which an artboard draws where its state
-depends on it, the hand of a mouse with its fingertip on the point or the
-ring of a tap on a phone, and which the viewer itself never draws;
-`canvas/swipe-divider`,
-Swipe's divider over a frame, with its grip and the Before and Current tags;
+after its name; while another frame is active, a frame dims, with a veil of
+the canvas colour over its document that takes no input, at 40% over a frame
+of the canvas's own scheme and at 25% over a frame of the other scheme,
+while its label stays clear and its overlay stays above the veil;
+`canvas/zoom-pill`, zoom out, the zoom level, zoom in and Fit, whose
+Fit-only form the dock holds; `canvas/selection`, the selected instance's or
+element's outline with eight handles, its name and size tags, and the
+redline of its padding from inside its border to its content, where an
+element's name tag reads its tag and first class, a selected frame's outline
+with a handle at each corner and its size, or, under the pointer, the thin
+outline and soft name tag of what the next click selects, whose marks keep
+their size at every zoom; `canvas/pointer`, the reader's pointer over a
+frame, which an artboard draws where its state depends on it, the hand of a
+mouse with its fingertip on the point or the ring of a tap on a phone, and
+which the viewer itself never draws; `canvas/swipe-divider`, Swipe's divider
+over a frame, with its grip and the Before and Current tags;
 `panels/floating-panel`, the floating catalogue and right panel, and their
 bottom sheets with a grabber and a close control; `panels/panel-tabs`, the
-right panel's text tabs, which also set what a click on a frame does: Browse,
-Inspect on an entry that a reader can inspect, a screen or a component, and,
-on an entry that the branch changed or that a changed component affects,
-Changes; `panels/phone-dock`, the phone's dock with Catalogue, the current
-tab, Browse with its eye, Inspect, or Changes, and Fit while the canvas holds
-a section; `panels/change-stepper`, the entry's
-place among the branch's changes
-with Previous change and Next change; `panels/compare-modes`, the compare
-modes as tiles with their keys, the compared frame's chips in Side by side,
-which name a screen's four frames or a variant set's frames as their labels
-do, and Scroll together and Refresh; `inspector/frames-filter`, the
-viewport and scheme toggles with the Highlight components switch,
-which a use case draws as two pairs of radio buttons, one viewport and one
-scheme; and
-`inspector/box-model`, the selected instance's padding on each side around
-its content size inside the border and the padding; and
-`inspector/layers-tree`, the shipped `@mokly/ui` Layers tree of one frame's
-page, drawn as a static depiction: its head with the label `Layers`, the
-frame's label, and the count line, or the line of a view whose usage waits or
-cannot be inspected, and the line of a frame without element details, or the
-polite status of a frame whose element details load; then one row for each
-element, component, and slot under an open row, in a region of its own that
-scrolls both ways, each row indented 12px for each level from an 8px root
-inset with one faint guide for each ancestor level, a name that never wraps,
-and a hover or selected fill across the region's whole scroll width; and
-under the tree the separator, a picture of its grip in the control edge,
-which a phone's panel sheet does not draw. The part wraps the tree in the
-tree's part of the mockups' own split of Inspect: where the reader dragged
-the separator, the tree takes up to that share of the panel's height.
-One prop holds the tree's state: waiting or unavailable with nothing to
-count, or listed, with the rows and the counts of the same tree: element rows,
-or component rows alone while the frame's element details load or where it
-gives none. The view turns that
-state into the package tree's head and rows. With nothing selected, the head
-holds the label of each frame that the compact frame picker offers, also in a
-desktop render, which turns compact below the shell's breakpoint: the wide
-canvas names the first one, the first shown frame, and in the compact form
-the frame's own picker rule shows the picked frame's label with the frame.
-The part draws these labels itself, because the shipped head names one
-frame. The
-`CANVAS_SAMPLES` set of `metadata.ts` names them, and `LibraryHost` gives
-their sample root the Canvas palette scope that a Canvas artboard's root
-carries. A static artboard runs no script, so each control links to the
+right panel's text tabs, which also set what a click on a frame does:
+Browse, Inspect on an entry that a reader can inspect, a screen or a
+component, and, on an entry that the branch changed or that a changed
+component affects, Changes; `panels/phone-dock`, the phone's dock with
+Catalogue, the current tab, Browse with its eye, Inspect, or Changes, and
+Fit while the canvas holds a section; `panels/change-stepper`, the entry's
+place among the branch's changes with Previous change and Next change;
+`panels/compare-modes`, the compare modes as tiles with their keys, the
+compared frame's chips in Side by side, which name a screen's four frames or
+a variant set's frames as their labels do, and Scroll together and Refresh;
+`inspector/frames-filter`, the viewport and scheme toggles with the
+Highlight components switch, which a use case draws as two pairs of radio
+buttons, one viewport and one scheme; and `inspector/box-model`, the
+selected instance's padding on each side around its content size inside the
+border and the padding; and `inspector/layers-tree`, the shipped `@mokly/ui`
+Layers tree of one frame's page, drawn as a static depiction: its head with
+the label `Layers`, the frame's label, and the count line, or the line of a
+view whose usage waits or cannot be inspected, and the line of a frame
+without element details, or the polite status of a frame whose element
+details load; then one row for each element, component, and slot under an
+open row, in a region of its own that scrolls both ways, each row indented
+12px for each level from an 8px root inset with one faint guide for each
+ancestor level, a name that never wraps, and a hover or selected fill across
+the region's whole scroll width; and under the tree the separator, a picture
+of its grip in the control edge, which a phone's panel sheet does not draw.
+The part wraps the tree in the tree's part of the mockups' own split of
+Inspect: where the reader dragged the separator, the tree takes up to that
+share of the panel's height. One prop holds the tree's state: waiting or
+unavailable with nothing to count, or listed, with the rows and the counts
+of the same tree: element rows, or component rows alone while the frame's
+element details load or where it gives none. The view turns that state into
+the package tree's head and rows. With nothing selected, the head holds the
+label of each frame that the compact frame picker offers, also in a desktop
+render, which turns compact below the shell's breakpoint: the wide canvas
+names the first one, the first shown frame, and in the compact form the
+frame's own picker rule shows the picked frame's label with the frame. The
+part draws these labels itself, because the shipped head names one frame.
+The `CANVAS_SAMPLES` set of `metadata.ts` names them, and `LibraryHost`
+gives their sample root the Canvas palette scope that a Canvas artboard's
+root carries. A static artboard runs no script, so each control links to the
 Canvas artboard that shows its outcome, a control without one is a picture
 of itself, and the toggles, the switch, and the compact frame picker are
 native controls that the Canvas stylesheets read in place.
@@ -198,6 +198,12 @@ and scheme, so the filter keeps one row per scheme when it hides a
 viewport. They take the destination, the viewport, the catalogue's
 filter and row, the entry's title, path, and status, a render of each
 frame's sketch by viewport and scheme, and the body of the selected tab.
+While one frame is active, `CanvasStage` dims every other frame. The active
+frame is the frame that holds a drawn selection, or the frame that a state
+names: a selection that Browse or Changes keeps without drawing it, or a press
+in a frame's page. Both versions of a Side by side pair stay clear. Nothing
+dims in the compact form, where every frame is active, or while the Frames
+filter hides the active frame.
 `CanvasStage` draws the selection that a state gives it over the frame that
 holds it, and lights that frame's label: an instance's selection, as Inspect
 draws it, an element's, or a whole frame's. That frame's highlight draws no

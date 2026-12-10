@@ -135,6 +135,7 @@
   - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md):
     it records older text problems of this item, in lines that the branch of
     its **Added** line did not change. Neither item waits for the other.
+  - [canvas-note-frames-skip-dimming.md](./canvas-note-frames-skip-dimming.md): a weak link. Its option D rewrites the paragraph of this README at lines 638-646, on `withFrameShown`, `show`, and `dimmed`, so whichever item lands second edits the other's text. Neither item waits for the other.
 - **Recommendation:** D. Module comments keep mechanics beside their owners and
   leave the README as an entry-point index, as the documentation rules require.
 - **Action:** fix after merge, apply D, because the documentation rules move

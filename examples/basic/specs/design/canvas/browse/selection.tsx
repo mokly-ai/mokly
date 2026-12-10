@@ -26,7 +26,7 @@ function Selection({ viewport }: { viewport: ArtboardViewport }) {
 export const browseSelectionScreen = defineScreen({
   ...browseMetadata,
   description:
-    "Welcome on Browse after the View details Action was selected on Inspect: the selection stays, but only Inspect draws it, so the canvas, still zoomed onto Mobile · Light, draws no outline, and the Inspect tab shows the selection again. On a phone, the dock names Browse, and no pill stands above it.",
+    "Welcome on Browse after the View details Action was selected on Inspect: the selection stays, but only Inspect draws it, so the canvas, still zoomed onto Mobile · Light, draws no outline, and the Inspect tab shows the selection again. Mobile · Light stays the active frame, so the other frames dim. On a phone, the dock names Browse, and no pill stands above it.",
   ...artboards({
     desktop: <Selection viewport="desktop" />,
     mobile: <Selection viewport="mobile" />,
