@@ -41,6 +41,7 @@ pub const EXPLICIT_SITE_FIRST_SEGMENTS: &[&str] = &[".well-known"];
 /// Current static top-level Expo route names, checked against the route tree.
 pub const EXPO_STATIC_FIRST_SEGMENTS: &[&str] = &[
     "_sitemap",
+    "admin",
     "auth",
     "connect",
     "dashboard",
@@ -60,6 +61,7 @@ pub const APP_FIRST_SEGMENTS: &[&str] = &[
     "_health",
     "_router-health",
     "_sitemap",
+    "admin",
     "assets",
     "auth",
     "connect",
