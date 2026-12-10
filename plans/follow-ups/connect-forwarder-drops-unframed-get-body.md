@@ -37,7 +37,7 @@
 - **Wider fix:** B. One helper holds the framing rule for every HTTP/1.1 hop that forwards a `LinkBody`, so a later hop cannot drop a body again.
 - **Previous examples:** None found.
 - **Related:**
-  - `plans/follow-ups/link-dependency-licences-lack-a-decision.md` records the licences of two dependencies that option B would restore to the catalogue build.
+  - `plans/follow-ups/link-dependency-licences-lack-a-decision.md` records the licences of two dependencies. Option B would restore `webpki-root-certs` to the catalogue build, which already builds `borrow-or-share` through `mkc-config`.
   - `plans/follow-ups/connect-screen-request-keeps-connection-fields.md`: the same class. Both break an HTTP forwarding rule on the way to Serve, and option B of each is one shared forwarding helper in `mokly-link`. One helper can hold both rules.
   - `plans/follow-ups/connect-replica-hop-header-line-limit.md`: the same cause for its `GET` and `HEAD` case at exactly 99 field lines. Options A and B here add `Transfer-Encoding: chunked` on the machine's hop, so both paths then have the same count, and that case goes.
 - **Recommendation:** B. It keeps both hops on one rule. Account for the 48 packages it brings back to the catalogue build.

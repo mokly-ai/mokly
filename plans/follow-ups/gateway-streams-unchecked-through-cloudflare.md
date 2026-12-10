@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Small. **Confidence:** Low. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the branch `calummoore/agents-panel-m8-model-gateway-hf2i`, a problem outside the scope of review round 1.
-- **Location:** `infra/terraform/modules/dns/main.tf:39-46` (`cloudflare_dns_record`, `proxied = true`), `infra/helm/mokly-cloud/templates/ingress.yaml:42-47` (the GCE path `/gateway/*` to `api-gateway`) and `:85-106` (the ingress-nginx path of branch previews), and `infra/helm/mokly-cloud/templates/services.yaml:37` (`timeoutSec: 3600`).
+- **Location:** `infra/terraform/modules/dns/main.tf:39-46` (`cloudflare_dns_record`, `proxied = true`), `infra/helm/mokly-cloud/templates/ingress.yaml:45-50` (the GCE path `/gateway/*` to `api-gateway`) and `:98-121` (the ingress-nginx path of branch previews), and `infra/helm/mokly-cloud/templates/services.yaml:37` (`timeoutSec: 3600`).
 - **Reason:** The check needs turns that run through the deployed gateway, and no production code starts a turn yet.
 
 - **Terms:**
@@ -14,7 +14,7 @@
 - **Background:**
   - Cloudflare proxies each API host: the DNS records of `infra/terraform/modules/dns/main.tf` set `proxied = true`.
   - On production and `main-preview`, a sandbox on E2B reaches the gateway through Cloudflare, the GCE ingress, and the `api-gateway` Service, whose BackendConfig lets a request run for 3,600 seconds.
-  - On a branch preview, the path is Cloudflare (`infra/terraform/foundation/preview.tf:53-60`), a TCP load balancer and ingress-nginx, with read and send timeouts of 3,600 seconds and a body limit of 100m (`ingress.yaml:85-106`). No BackendConfig exists there.
+  - On a branch preview, the path is Cloudflare (`infra/terraform/foundation/preview.tf:53-60`), a TCP load balancer and ingress-nginx, with read and send timeouts of 3,600 seconds and a body limit of 100m (`ingress.yaml:98-121`). No BackendConfig exists there.
   - By Cloudflare's documentation, its proxy answers HTTP 524 when the origin sends nothing for 100 seconds, and only an Enterprise plan can raise that. It refuses a request body above 100 MB on Free and Pro, 200 MB on Business and 500 MB on Enterprise, with HTTP 413. The repository does not record the plan of the zone.
   - The gateway takes request bodies of up to 100,000,000 bytes (`crates/runner-sidecar/src/upload.rs:13` at agent-runner `30e0f6b`), and a model answer can stream for many minutes.
   - The Browser Integrity Check of Cloudflare answers 403 to requests that look like a bot, and a sandbox's model requests are not from a browser. The operators keep it off, as `docs/ops/environment.md:110-111` requires, but only the dashboard holds that setting.
@@ -30,6 +30,6 @@
 - **Left out:** Change nothing, because the first failure would reach members.
 - **Wider fix:** D, a detection fix, because a later change of the Cloudflare zone, such as the Browser Integrity Check of 2026-09-19, breaks the path with no repository change. It waits for the user.
 - **Previous examples:** `plans/follow-ups/live-builds-unchecked-on-main-preview.md` and `plans/follow-ups/browser-integrity-check-unmanaged.md`.
-- **Related:** `plans/follow-ups/live-builds-unchecked-on-main-preview.md`, the same path through Cloudflare for a long-lived connection: both checks can run in one session on `main-preview`. `plans/follow-ups/api-pod-stop-cuts-model-answers.md`, the same BackendConfig and the same long answers. `plans/follow-ups/browser-integrity-check-unmanaged.md`, a Cloudflare setting that would answer 403 to a sandbox's model requests: A catches it, and C avoids it. `plans/follow-ups/cloud-gzip-listing-rollout.md`, which records that no probe covered the GCE load balancer between Cloudflare and the API.
+- **Related:** `plans/follow-ups/preview-connect-ingresses-omit-request-settings.md`, the same preview nginx settings: its option C builds the preview gateway Ingress from the shared set of the main preview Ingress. `plans/follow-ups/live-builds-unchecked-on-main-preview.md`, the same path through Cloudflare for a long-lived connection: both checks can run in one session on `main-preview`. `plans/follow-ups/api-pod-stop-cuts-model-answers.md`, the same BackendConfig and the same long answers. `plans/follow-ups/browser-integrity-check-unmanaged.md`, a Cloudflare setting that would answer 403 to a sandbox's model requests: A catches it, and C avoids it. `plans/follow-ups/cloud-gzip-listing-rollout.md`, which records that no probe covered the GCE load balancer between Cloudflare and the API.
 - **Recommendation:** A. One run on `main-preview` answers the question before members meet it, and B or C waits for a failure that A shows.
 - **Action:** fix after merge, apply A, because the run needs turns on a deployed `main-preview`, which the code of the change does not start.

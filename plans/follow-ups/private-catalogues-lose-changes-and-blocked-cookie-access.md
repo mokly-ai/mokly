@@ -64,5 +64,6 @@
   - `plans/follow-ups/app-policy-blocks-comparison-media.md`, same sections: both name the sections "Private Artifact Limit" and "Catalogue Isolation" of `docs/protocol/cloud/viewer.md`. Neither answer depends on the other.
   - `plans/follow-ups/preview-sample-project-needs-log-access.md`, same cause: a reviewer in Safari or iOS cannot open its private sample project until this item's fix.
   - [cloud-comparison-check-after-deploy.md](./cloud-comparison-check-after-deploy.md): that item uses a public project to check comparisons and previous versions after deployment. Neither item waits for the other.
+  - `plans/follow-ups/direct-fetch-readers-leave-bodies-open.md`, same code: the confirmation read at `access.ts:85-86` leaves the body of the catalogue root unread, and that item cancels it or sends HEAD. A HEAD keeps the check of a refused cookie. Neither answer depends on the other.
 - **Recommendation:** A. A partitioned cookie restores private catalogues inside the app in every current browser with no token in a URL. D protects the codebase best.
 - **Action:** ask the user, because the recommended option changes the cookie rule of `docs/protocol/cloud/catalogue-hosting.md`, and the user deferred this choice on 2026-11-01.

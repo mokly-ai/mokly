@@ -23,6 +23,8 @@
 - **Left out:** A shared Postgres of the machine in place of the throwaway cluster: the test checks the role contracts of a new cluster, so a shared server fails the goal.
 - **Wider fix:** B. It removes the cause, the disk sync, instead of a larger allowance for it.
 - **Previous examples:** `plans/follow-ups/preview-plan-smoke-start-wait-too-short.md`: on the same day, the same slow disk made the API start of the running-API smokes take longer than its 15-second wait.
-- **Related:** `plans/follow-ups/preview-plan-smoke-start-wait-too-short.md`: the same cause on the same machine. The fixes are separate: that item concerns the start wait of the API smokes.
+- **Related:**
+  - `plans/follow-ups/preview-plan-smoke-start-wait-too-short.md`: the same cause on the same machine. The fixes are separate: that item concerns the start wait of the API smokes.
+  - `plans/follow-ups/catalogue-role-writes-lack-a-grant-test.md`: a weak link, the same harness of `test_database_reset.py`, which its option B could extend. Neither answer depends on the other.
 - **Recommendation:** B. It keeps the timeout as a hang guard and makes the test fast on every disk.
 - **Action:** fix after merge, apply B, because the test is outside the scope of the branch that found it, and its fix needs no other change.

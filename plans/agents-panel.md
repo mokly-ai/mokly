@@ -5559,7 +5559,12 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48
       of Milestone 36. It reads again on each `agent-branch`,
       `agent-session` and `agent-event` notice of Milestone 5. State in
       `agent-sessions.md` how it polls these kinds while it has no open live
-      socket, as the live channel requires and as the build reads do.
+      socket, as the live channel requires and as the build reads do. It
+      reads only while the page is visible, because a read records session
+      activity when the last record is older than five minutes, and a hidden
+      tab must not extend the seven-day idle sign-in. A visible tab still
+      does, as `plans/follow-ups/latest-publication-poll-extends-idle-sessions.md`
+      records for every automatic read.
 - [ ] Show the + and the Agent tab only to a reader with a connected GitHub
       account, on a project that Mokly can push to (decision 152 A).
 - [ ] Add the pill's Starting, Live and Paused states.

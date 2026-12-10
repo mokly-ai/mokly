@@ -1,0 +1,33 @@
+# Preview live and connect Ingresses omit request settings
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m12-session-screens-nx6b`: the check of finding 2615 of its review round 2 found it outside the scope. The same chart is on `origin/main`.
+- **Location:** `infra/helm/mokly-cloud/templates/ingress.yaml:75-97`, the `mokly-cloud-live` and `mokly-cloud-connect` Ingresses of a PR preview. The preview gateway Ingress at `ingress.yaml:98-121`, with its own copy of the settings at `:104-108`. The shared preview settings `$previewAnnotations` at `ingress.yaml:3-6`, which the main preview Ingress uses at `:12-13`. The Helm check that pins the connect annotations to the two timeouts, `infra/helm/tests/namespace_contract.py:211-215`, the event route check in `infra/helm/tests/catalogue_contract.py`, and the golden `infra/helm/tests/golden/preview-pr.yaml`. The preview routing paragraphs of `infra/helm/mokly-cloud/README.md:100-102` and `:151-153`.
+- **Reason:** The branch that found them kept the two Ingresses as `origin/main` renders them, and no current request of these routes reaches the limit.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Ingress:** the Kubernetes configuration that sends the requests of a host and a path to a service. In PR previews, the ingress-nginx controller of the class `mkc-preview` serves it.
+  - **PR preview:** a short-lived environment of a pull request, with the database mode `namespace`.
+  - **Stable environments:** production and `main-preview`, which use Cloud SQL and the GCE Ingress.
+- **Background:**
+  - The main preview Ingress takes `$previewAnnotations`: a body limit of `100m`, a read timeout of 300 seconds, and request buffering off. Since commit `e38e41df5` of 2026-12-10, the preview event Ingress of the catalogue takes the same set with three streaming overrides. The preview gateway Ingress keeps its own copy of the body limit and the request buffering.
+  - The `mokly-cloud-live` and `mokly-cloud-connect` Ingresses send `/v1/live/` and `/v1/connect/` on the API host to the `api` Service. They set only the read and send timeouts, 3,600 seconds. So they take the controller defaults: a body limit of `1m` and request buffering on.
+  - `/v1/live/projects/{projectId}` is a WebSocket upgrade with no body. `/v1/connect/exchange` takes a small JSON body, and the API answers an oversized body with `payload-too-large`. `/v1/connect/link` is a WebSocket upgrade.
+  - In stable environments, the GCE Ingress sends these paths to the `api-live` and `api-connect` Services, with no such proxy limit.
+- **Problem:** In a PR preview, a request to `/v1/live/` or `/v1/connect/` with a body over 1 MiB gets the proxy's HTML 413, not the API's own answer, and every body is buffered by the proxy first. The main preview Ingress and the stable environments do not do this.
+- **Impact if no action:** A preview answers an oversized connect exchange differently from production, and a later route under these prefixes that takes a large body fails only in previews.
+- **Root question:** How does a request to the preview live and connect routes get the same proxy answer as a request to the main preview route?
+- **Options:**
+  - **A.** Merge `$previewAnnotations` into the annotations of both Ingresses, and keep their 3,600-second timeouts as overrides. Change `namespace_contract.py:211-215` to expect the merged set, and regenerate the golden with `python3 infra/helm/tests/check.py --update`. Effort: Small.
+  - **B.** Change nothing, and state in `infra/helm/mokly-cloud/README.md` that these preview routes keep the controller defaults. Effort: Small.
+  - **C.** A, and build the preview gateway Ingress from the same set with its own overrides, so that no preview Ingress keeps a copy. Effort: Small.
+- **Left out:** Changing the controller defaults, because it would change every preview route, those of other charts included.
+- **Wider fix:** C, because every preview Ingress then starts from the one shared set, as the event Ingress does since 2026-12-10.
+- **Previous examples:** On 2026-12-10 a review found that the new preview event Ingress omitted the same two settings, and commit `e38e41df5` shared them. When commit `44629e040` split the preview gateway into its own Ingress, it copied both settings.
+- **Related:**
+  - `plans/follow-ups/gateway-streams-unchecked-through-cloudflare.md`: the same preview nginx settings and the same file. It cites the gateway Ingress, which C here rebuilds from the shared set. Neither answer depends on the other.
+- **Recommendation:** C. It makes every preview route behave like the main preview route, with one set to change, at the cost of a few chart lines.
+- **Action:** fix after merge, apply C, because the defect is a Rare one of Low severity that no current request reaches, and the fix costs the same later.

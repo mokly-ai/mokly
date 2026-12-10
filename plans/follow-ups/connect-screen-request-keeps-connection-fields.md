@@ -38,7 +38,7 @@
 - **Previous examples:** Commit `fcde587e1` removed the fields that `Connection` names in the original screen forwarder. `strip_hop_headers` at `crates/mokly-cli/src/connect/forward.rs:98-121`, from commit `f1036e3d3`, applies the same rule to the requests of the loopback origin of `mokly connect`.
 - **Related:**
   - `plans/follow-ups/desktop-live-screens-refuse-prop-edits.md` also changes how the session hop handles the `Origin` field.
-  - `plans/follow-ups/link-dependency-licences-lack-a-decision.md` records the licences of two dependencies that option B would bring back into the catalogue build.
+  - `plans/follow-ups/link-dependency-licences-lack-a-decision.md` records the licences of two dependencies. Option B would bring `webpki-root-certs` back into the catalogue build, which already builds `borrow-or-share` through `mkc-config`.
   - `plans/follow-ups/connect-screen-uses-previous-owner-socket.md`: the same code path, `screen` and `screen_local`. The two fixes do not conflict.
   - `plans/follow-ups/connect-forwarder-drops-unframed-get-body.md`: the same class. Both break an HTTP forwarding rule on the way to Serve, and option B of each is one shared forwarding helper in `mokly-link`. One helper can hold both rules.
   - `plans/follow-ups/connect-replica-hop-header-line-limit.md`: the same code. Option A here and option D there both change the field loop of `ScreenRequest::new` at `screen_request.rs:91-95`. The two changes do not conflict.

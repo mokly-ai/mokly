@@ -33,5 +33,6 @@
   - `plans/follow-ups/billing-wait-limit-ignores-pending-read.md`: a weak link, the same hook. Its option C adds a bounded wait to `useResource`. One change can carry both. Neither item waits for the other.
   - `plans/follow-ups/read-cleanup-guard-has-no-probe-case.md`: a weak link, the same read effect. Its probe of `useResource` can drive the failed refresh of B. Neither item waits for the other.
   - `plans/follow-ups/latest-publication-poll-extends-idle-sessions.md`: a weak link. B adds automatic reads while a tab is visible, and that item says that such reads extend an idle session. Its answer limits the backoff of B. Neither item waits for the other.
+  - `plans/follow-ups/notice-readers-lack-socket-down-reads.md`: the same `useAgentStage` schedule. Its option B moves the stage's socket-down read into the live client. Neither answer depends on the other.
 - **Recommendation:** B. It keeps the shipped behaviour of `reload`, invalidations and first reads, and gives each screen a background refresh that survives a failure.
 - **Action:** decide after merge, because two options have real trade-offs: B gives every screen one shared retry but adds a timer to a hook that 25 files use, while A keeps each retry beside the one screen whose rule names it.

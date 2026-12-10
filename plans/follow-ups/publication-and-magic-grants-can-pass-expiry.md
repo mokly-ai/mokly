@@ -2,8 +2,8 @@
 
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-09, from review round 1 of `calummoore/agents-panel-m12-session-screens-nx6b`, wider fix of 2604.
-- **Location:** `crates/mkc-publications/src/access.rs:125-137`, `crates/mkc-store-pg/src/publication_event.rs:228-245`, `crates/mkc-auth/src/links.rs:69-91`, and `crates/mkc-store-pg/src/magic_link.rs:58-83`.
+- **Added:** 2026-12-09, from review round 1 of `calummoore/agents-panel-m12-session-screens-nx6b`, wider fix of 2604. Updated on 2026-12-10 on the same branch: option C from option B of finding 2614 of its review round 2, and the screen grant function in **Previous examples**.
+- **Location:** `crates/mkc-publications/src/access.rs:125-137`, `crates/mkc-store-pg/src/publication_event.rs:228-245`, `crates/mkc-auth/src/links.rs:69-91`, and `crates/mkc-store-pg/src/magic_link.rs:58-83`. For option C: the screen grant function `consume_screen_grant` in `crates/mkc-db/migrations/202612101000_screen_grants/up.sql:9-24`, its caller in `crates/mkc-store-pg/src/screen_grants.rs:45-50`, and its lock-wait test `screen_grant_expires_while_consumption_waits_for_its_row_lock` in `crates/mkc-store-pg/tests/connect/session_screen_tests.rs:77`.
 - **Reason:** These are existing publication and sign-in flows. Fixing the deadline changes which exchanges those flows accept during a database wait.
 - **Category:** Product bug.
 
@@ -15,8 +15,13 @@
 - **Options:**
   - **A.** Read the clock at the start of each transaction attempt. This covers connection waits and retries, while a wait inside the transaction can still cross the deadline. Effort: Small.
   - **B.** For publication grants, read the live clock in DELETE RETURNING and roll back an expired exchange. For magic links, lock the link row before reading the live clock. Keep the used-link check before the expiry check, then mark a valid link used before creating the session. Test both exchanges with a credential that expires while it waits. Effort: Medium.
+  - **C.** B for magic links, and one shared consumption routine for the grants that a store consumes by deletion: the publication grants of `catalogue_grants` and the screen grants of `screen_grants`. The routine deletes the row and returns it only when its deadline is later than `clock_timestamp()`, read after the delete locks the row, as `consume_screen_grant` does since 2026-12-10. One lock-wait test proves the order for both grants. It changes the publication exchange that `origin/main` ships. If the routine becomes a `SECURITY DEFINER` function as for screen grants, three places that grant or test the direct delete of `catalogue_grants` change too: `infra/helm/mokly-cloud/templates/database-reset.yaml:88`, the image smoke's copy at `infra/scripts/smoke-images.py:180`, and the reset test at `infra/tests/test_database_reset.py:106`. Effort: Large.
 - **Left out:** Accept until the exchange starts. That would move the deadline before consumption and change both expiry rules.
-- **Wider fix:** B. It checks the deadline at the operation that spends each credential.
-- **Previous examples:** Screen grants check `clock_timestamp()` in DELETE RETURNING at `crates/mkc-store-pg/src/screen_grants.rs:42-53`. The build grant query takes its row lock before it reads the clock at `crates/mkc-store-pg/src/build_grant.rs:109-112`. The Connect exchange regression at `crates/mkc-api/tests/connect/expiry_lock_tests.rs:18` covers expiry during a lock wait.
-- **Recommendation:** B. Both transactions enforce the deadline after the last wait for the credential row.
-- **Action:** decide after merge, because the timing defect is rare and the fix changes accepted requests in two shipped exchanges.
+- **Wider fix:** C. One routine then holds the deadline rule of every grant consumed by deletion, so a later grant of that kind cannot read the clock too early.
+- **Previous examples:** Screen grants check `clock_timestamp()` in the DELETE RETURNING of the function `consume_screen_grant` (`up.sql:18-21`), and the test `screen_grant_expires_while_consumption_waits_for_its_row_lock` of 2026-12-10 holds the row lock, expires the grant during the wait, and sees the store return no reader and remove the row. The build grant query takes its row lock before it reads the clock at `crates/mkc-store-pg/src/build_grant.rs:109-112`. The Connect exchange regression at `crates/mkc-api/tests/connect/expiry_lock_tests.rs:18` covers expiry during a lock wait.
+- **Related:**
+  - `plans/follow-ups/transaction-callbacks-keep-outer-state.md`: the same exchange. It cites `crates/mkc-publications/src/access.rs:128-130`, inside the publication exchange that B and C change. Do them in one change, or in order. Neither answer depends on the other.
+  - `plans/follow-ups/lease-clock-order-lacks-lock-tests.md`: a weak link, the same class: when the clock is read relative to a row lock, with lock-wait tests. Neither answer depends on the other.
+  - `plans/follow-ups/catalogue-role-writes-lack-a-grant-test.md`: the same writes. The catalogue server consumes both grants of option C, and that item's option B runs those writes on the rights of the catalogue role. Neither answer depends on the other.
+- **Recommendation:** B. It enforces the deadline after the last wait in each exchange without a change of the catalogue role's rights, which C can need. C protects the codebase best.
+- **Action:** decide after merge, because two options have real trade-offs: B fixes each exchange in its own store, and C shares one routine for every grant consumed by deletion but can change the rights of the catalogue role.

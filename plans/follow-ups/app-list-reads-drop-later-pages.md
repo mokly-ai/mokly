@@ -32,6 +32,7 @@
   - `plans/follow-ups/reference-search-stops-at-the-cap.md`, same class for references.
   - `plans/follow-ups/latest-publication-poll-extends-idle-sessions.md`: the same poll, `latest.ts`. A and B move its read to `newestReadyPublication`, and that item changes how often the poll reads. Neither answer depends on the other.
   - `plans/follow-ups/paged-lists-repeat-moved-rows.md`: the same helper. Its D makes `followPages` keep one row for each key, so each read that A here moves onto `followPages` names its row key.
+  - `plans/follow-ups/publication-view-latest-press-untested.md`: the same poll. Its test of **View latest** on an ordinary publication also covers the read of the poll that A and B move. Neither answer depends on the other.
 - **Recommendation:** B. Each caller then gets the cursor and must follow it or state its cap, so no later list read can drop the later pages in silence.
 - **Action:** ask the user, because A and B have real trade-offs: A keeps the item lists and adds a flag to each read, and B changes the return type of every list read and its callers.
 

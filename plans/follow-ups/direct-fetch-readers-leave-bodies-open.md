@@ -1,41 +1,45 @@
-# Direct Fetch readers leave rejected bodies open
+# Direct Fetch readers leave unused bodies open
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-05, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: a problem outside the scope that the check of finding 3 of review round 1 found.
-- **Location:** `packages/viewer/src/catalogue/sources.ts:71-88` (`fetchJson`, which throws at line 84). `packages/viewer/src/shell/comparison_request.ts:55-62` (`requestComparison`, which throws at line 60). `packages/app/src/viewer/catalogue-source.web.ts:100-113` (`readJson`, which throws at lines 109-110) and lines 200-210 (`viewerTransport`, which repeats a read after a 401 at line 204). `packages/viewer/src/catalogue/catalogue_response.ts` (`readCatalogueResponse`).
+- **Added:** 2026-12-05, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: a problem outside the scope that the check of finding 3 of review round 1 found. Updated on 2026-12-10 from the branch `calummoore/agents-panel-m12-session-screens-nx6b`: the private publication confirmation that the check of its round 2 finding 2679 found, and the moved pointers.
+- **Location:** `packages/viewer/src/catalogue/sources.ts:72-98` (`fetchJson` and `readJsonResponse`, which throws at line 94). `packages/viewer/src/shell/comparison_request.ts:56-77` (`requestComparison`, whose standalone path throws at line 57 without a cancel). `packages/app/src/viewer/catalogue-source.web.ts:101-114` (`readJson`, which throws at lines 110-111) and lines 181-195 (`viewerTransport`, which repeats a read after a 401 at line 189). `packages/app/src/viewer/access.ts:54-65` (`exchangeGrant`, which reads only the status of the exchange answer, and which `renewCatalogueAccess` at `:94-100` reuses) and `:85-86` (the confirmation read of `exchange`, which reads only the status of the catalogue root). `packages/viewer/src/catalogue/catalogue_response.ts` (`readCatalogueResponse` and `readLiveResponse`, which cancel an unread body at line 83).
 - **Reason:** The code predates the branch that found it, outside the files of that branch, whose fix covered only the readers of `readCatalogueResponse`.
 
 - **Source:** Review.
 - **Category:** Performance.
 - **Terms:**
-  - **Rejected answer:** a response that a reader does not use, such as one with a status that is not OK, another origin, or another content type.
+  - **Unused answer:** a response whose body a reader does not use: one with a status that is not OK, another origin, or another content type, or one whose status alone the reader reads.
   - **Host transport:** the optional function that a host gives the viewer to fetch the files that the viewer reads itself.
 - **Background:**
   - A `Response` holds its body as a stream. Until a reader reads the stream to its end or cancels it, the stream can keep its connection or its producer active.
   - The branch that found this problem fixes it, in the same pull request, for the readers of `readCatalogueResponse` in `packages/viewer/src/catalogue/catalogue_response.ts`. Under its call of 2026-12-05, that function takes the reader's consumer, and it cancels an unread body when the consumer returns or throws. The element map read, the snapshot read, and the preview metadata read move onto it.
-  - `readCatalogueResponse` sends each read to the host transport by its read kind, when the host gives a transport (`catalogue_response.ts:13-31`, and the kinds of `ViewerRead` at `packages/viewer/src/host/types.ts:142-146`). `fetchJson` also reads the index, the details, and the deployment file (`sources.ts:97`, line 143, and line 158). These reads have no read kind, and they must not go to the transport.
-  - Four readers call Fetch directly and leave the body of a rejected answer open:
-    - `fetchJson` throws `DeliveryFetchError` for a status that is not OK, another origin, or another content type (`sources.ts:79-84`).
-    - `requestComparison` throws for a status that is not OK (`comparison_request.ts:60`). It reads the empty body only for an OK answer (line 62).
-    - The cloud app's `readJson` throws for another origin or a status that is not OK (`catalogue-source.web.ts:109-110`).
-    - The cloud app's `viewerTransport` drops the body of a 401 and repeats the read after the renewal (`catalogue-source.web.ts:204`).
-- **Problem:** A rejected answer of these readers keeps its body stream open.
-- **Impact if no action:** A rejected response can keep its connection or its stream producer active while the viewer or the app starts another read.
+  - `readCatalogueResponse` sends each read to the host transport by its read kind, when the host gives a transport (`catalogue_response.ts:26-39`, and the kinds of `ViewerRead` at `packages/viewer/src/host/types.ts:186`). Without a live source, `fetchJson` reads the index (`sources.ts:152`), the details (`:167`), and the deployment file (`:107`). These reads have no `ViewerRead` kind, and they stay off the transport. With a live source, the viewer reads them through `readLiveResponse`, which already cancels an unread body.
+  - Six readers call Fetch directly and leave the body of an answer open:
+    - `fetchJson` throws `DeliveryFetchError` in `readJsonResponse` for a status that is not OK, another origin, or another content type (`sources.ts:88-94`).
+    - `requestComparison` throws for a status that is not OK (`comparison_request.ts:57`). It reads the empty body only for an OK answer (line 59). Its live path goes through `readCatalogueResponse` and cancels; its standalone path at lines 73-76 does not.
+    - The cloud app's `readJson` throws for another origin or a status that is not OK (`catalogue-source.web.ts:110-111`).
+    - The cloud app's `viewerTransport` drops the body of a 401 and repeats the read after the renewal (`catalogue-source.web.ts:189`).
+    - The cloud app's `exchangeGrant` posts the grant of a private publication to `/_access` and reads only the status of the answer (`access.ts:54-65`). It never cancels the body, OK or not. `renewCatalogueAccess` reuses it for each renewal (`:98`).
+    - The cloud app's private access step `exchange` reads the catalogue root of a private publication with the cookie after the access exchange, and uses only its status (`access.ts:85-86`). It never reads or cancels the body, OK or not, so the root document transfers for nothing. The live screens confirm with a credentialed HEAD since commit `f74a05dc8` of 2026-12-10, which fixed the same waste there. The same commit cancels the body of a failed screen grant exchange (`packages/app/src/viewer/live-screen-access.ts:73-74`).
+- **Problem:** An unused answer of these readers keeps its body stream open.
+- **Impact if no action:** An unused response can keep its connection or its stream producer active while the viewer or the app starts another read.
 - **Root question:** How does every reader of a catalogue file release a response that it does not use?
 - **Options:**
-  - **A.** Cancel the body at each early exit of the four readers, and add a test with a stream that records its cancellation. A later reader can miss the step again. Effort: Small.
-  - **B.** Split the owner of a response out of `readCatalogueResponse`: one helper owns each response until its consumer finishes, and `readCatalogueResponse` keeps only its choice between Fetch and the host transport. Move `fetchJson` and `requestComparison` onto that owner with Fetch, so that the reads without a read kind stay off the transport. Give the cloud app one helper with the same rule for `readJson` and `viewerTransport`, because the app may not import the viewer's internals. Effort: Medium.
+  - **A.** Cancel the body at each early exit of the six readers, and after each status-only read, and add a test with a stream that records its cancellation. The private confirmation can send HEAD instead, as the live confirmation does: the publication host answers HEAD as it answers GET (`crates/mkc-catalogue-server/src/http.rs:66` and `:87`). The rule of `docs/protocol/cloud/viewer.md:162-163`, "reading the catalogue root", then needs the word HEAD. A later reader can miss the step again. Effort: Small.
+  - **B.** Split the owner of a response out of `readCatalogueResponse`: one helper owns each response until its consumer finishes, and `readCatalogueResponse` keeps only its choice between Fetch and the host transport. Move `fetchJson` and `requestComparison` onto that owner with Fetch, so that the reads without a read kind stay off the transport. Give the cloud app one helper with the same rule for `readJson`, `viewerTransport`, `exchangeGrant`, and the confirmation read of `exchange`, because the app may not import the viewer's internals. Effort: Medium.
   - **C.** A lint that rejects a `Response` that a function drops without reading or cancelling its body. A new lint needs Cal, and a lint cannot see each path of a stream. Effort: Medium.
 - **Left out:**
   - Read each rejected body to its end, because the transfer then continues for data that no reader uses.
   - Abort the request alone, because a host transport can return a stream that an abort does not close.
 - **Wider fix:** B. Every viewer read then goes through the one owner of a response, and the app follows the same rule.
-- **Previous examples:** Commit `f23c37696` added an early return for rejected historical HTML that left its body open. The branch that found this problem fixed that reader with the same owner.
+- **Previous examples:** Commit `f23c37696` added an early return for rejected historical HTML that left its body open. The branch that found this problem fixed that reader with the same owner. Commit `f74a05dc8` of 2026-12-10 fixed the same waste in the confirmation and the exchange of the live screens.
 - **Related:**
-  - [private-reads-renew-twice-after-a-late-401.md](./private-reads-renew-twice-after-a-late-401.md): the same code, the 401 path of `viewerTransport` in `packages/app/src/viewer/catalogue-source.web.ts:200-210`. Do the two in one change, or in order.
+  - [private-reads-renew-twice-after-a-late-401.md](./private-reads-renew-twice-after-a-late-401.md): the same code, the 401 path of `viewerTransport` in `packages/app/src/viewer/catalogue-source.web.ts:181-195`, at line 189. Do the two in one change, or in order.
+  - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`: the same confirmation read at `access.ts:85-86`, which finds a refused cookie there. A HEAD confirmation keeps that check. Neither answer depends on the other.
   - [transport-test-per-read-kind.md](./transport-test-per-read-kind.md): the same code. Its tests cover the 401 path of `viewerTransport` that B changes. Run them after B.
   - [catalogue-read-waits-for-body-cancel.md](./catalogue-read-waits-for-body-cancel.md): the same code, and the order of two changes. `readCatalogueResponse` waits for the body cancel, so a host stream whose cancel never finishes holds a read forever. That item starts the cancel without a wait. B here splits the release into the new owner, so do that item first, or both in one change, and keep the release without a wait.
   - `plans/follow-ups/transport-metadata-skips-final-url-check.md`: the same helper, `readCatalogueResponse`. That item gives every transport read one final URL check. The later change rebases on the earlier one. Neither answer depends on the other.
+  - `plans/follow-ups/viewer-read-path-chosen-at-each-call.md`: the same readers. Its option B gives each mounted source one read environment, and B here gives each read one owner of its response. Both can share one change. Neither answer depends on the other.
 - **Recommendation:** B. It puts every viewer read under the owner that the branch added, so no later reader can skip the cleanup. A is the Small direct fix.
-- **Action:** fix after merge, apply B, because the readers predate the branch that found them and lie outside its files.
+- **Action:** fix after merge, apply B, because the readers predate the branch that found them, and the later branches that changed these files kept their unused bodies.

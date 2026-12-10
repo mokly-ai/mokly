@@ -39,5 +39,6 @@
   - [build-shutdown-loses-stop-work-at-exit.md](./build-shutdown-loses-stop-work-at-exit.md): its option D tracks the claim task, which runs the callback that option B here moves.
   - `plans/follow-ups/flaky-mkc-api-build-request-refusals.md`: the same claim callback in `crates/mkc-publications/src/build_worker/claim.rs`. That item suspects that the claim conflicts with a build request that supersedes the same build. A change to the claim for one item must keep the fix of the other. Neither item waits for the other.
   - `plans/follow-ups/superseding-build-request-can-answer-500.md`: the same code. Its option D can change the claim callback at `crates/mkc-publications/src/build_worker/claim.rs:51-168`, which option B here moves. Do the two in one branch, or rebase the second onto the first.
+  - `plans/follow-ups/publication-and-magic-grants-can-pass-expiry.md`: the same exchange in `crates/mkc-publications/src/access.rs`. Its options B and C change when that exchange reads the clock. Do them in one change, or in order. Neither answer depends on the other.
 - **Recommendation:** B. It removes the class, and the existing rerun tests keep guarding it.
 - **Action:** fix after merge, apply B, because it changes the shared transaction seam outside the branch that found it.
