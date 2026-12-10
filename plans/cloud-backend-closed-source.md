@@ -89,9 +89,14 @@ Calls of 2026-12-10, by the agent:
   data types, the error reasons, and the document writer. The error mapping
   from internal errors stays in `mkc-api`.
 - The public crates are `mkc-api-contract`, `mkc-domain`,
-  `mkc-live-interface`, `mkc-mokly-contract`, `mkc-upload-memory`, and
-  `mkc-upload-memory-interface`. Each of them uses only the others. The other
-  25 `mkc-` crates go private.
+  `mkc-email-templates`, `mkc-live-interface`, `mkc-mokly-contract`,
+  `mkc-upload-memory`, and `mkc-upload-memory-interface`. Each of them uses
+  only the others. The other 24 `mkc-` crates go private.
+- Every mockup stays public: `examples/basic`, `docs/mockups` with its
+  email definitions, `apps/mockups`, and `mokly.config.json`.
+- `mkc-email-templates` goes public under MIT with the email definitions
+  that generate it, as item 7 applies to the embedded email HTML. The
+  mockup generator writes it, and a mockup spec reads it.
 - `apps/worker`, the origin router, goes private. It is operations, not a
   frontend.
 - The desktop release and site workflows stay public, because they build only
@@ -174,6 +179,9 @@ Depends on: 1
       script that stays with the dev stack.
 - [ ] Move the 72 app browser specs and their server helpers into
       `apps/app-browser-tests`. The 30 logic tests stay in `packages/app`.
+- [ ] Move the smoke fixture `scripts/cloud/fixtures/publication-smoke-v0.14`
+      that `docs/mockups/src/_tests_/output-tracking.test.ts` reads, or give
+      the test its own copy.
 - [ ] Find each other public file that reads a private path, and move it.
 
 ## Milestone 4: Split xtask and CI
