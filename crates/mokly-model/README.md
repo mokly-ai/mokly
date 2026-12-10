@@ -115,9 +115,9 @@ screen and component entry. It checks the props of each screen and of a
 component parent against the head schema. A
 [position that names no record](../../docs/protocol/mokly-component-usage-records.md#encoded-records),
 in a record or in a view, fails: with `ReadError::Invalid` when it is not a
-whole number from 0 to 9,007,199,254,740,991, and with
-`ContractViolation::UsageReference` when it is such a whole number outside its
-table. A cycle of
+JSON number whose nearest binary64 value is a whole number from 0 to 9,007,199,254,740,991, and with
+`ContractViolation::UsageReference` when it is such a number outside its
+table, on a 64-bit host. On a 32-bit host, such a number above 4,294,967,295 also fails with `ReadError::Invalid`. A cycle of
 key inputs fails with `ContractViolation::UsageCycle`. The key walk keeps its
 own stack, so a deep owner chain does not overflow the call stack.
 The optional `reasons` of each entry, under the

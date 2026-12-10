@@ -84,7 +84,7 @@ were about a third of the gzip bytes of the details, and no reader of a detail
 uses `source`. Stored keys, also a list that holds each key once, were
 rejected, because every reader already has the hash code.
 
-A record position is a whole JSON number from 0 to one below the length of
+A reader reads each JSON number as the nearest IEEE 754 binary64 value, as `JSON.parse` does, by the [integer rule of the element maps](./mokly-element-map-validity.md#file-and-json), whose decision gives the reason. A record position is a JSON number whose value is a whole number from 0 to one below the length of
 the list that it names: `records.instances`, `records.slots` or
 `records.ranges`. Each spelling of such a number names the same record: `0`,
 `0.0`, `0e0` and `-0` all name the first record. Any other value names no
