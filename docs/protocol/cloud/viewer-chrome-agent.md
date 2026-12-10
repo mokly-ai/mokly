@@ -100,9 +100,10 @@ owns what the panel shows and does.
   opens the pull request with the token.
 - The tab's head is the tab row: one tab for each session that the reader has
   not hidden, with a chat icon and the session's title or "Untitled". Only the
-  shown tab draws its ×. At the row's end stand + ("New session") and the
-  session history ("Session history").
-- The + of the row opens a draft tab, "Untitled", on the same branch. Its body
+  shown tab draws its ×, but not a draft that is the row's only tab. At the
+  row's end stand + ("New session") and the session history ("Session history").
+- The + of the row opens a draft tab, "Untitled", on the same branch, or moves
+  the focus to the draft's field while the draft tab shows. The draft's body
   says "New session" and "Claude works on {branch}, in the same sandbox as the
   other sessions of this branch." Its first message starts the session.
 - The session history lists every session of the branch, newest first, with

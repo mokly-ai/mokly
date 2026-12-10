@@ -10,7 +10,7 @@ import type { AgentSession } from "../../data/agent-sessions";
 import type { Write } from "../../settings/write";
 
 import { agentCopy } from "./copy";
-import type { RowTab } from "./state";
+import type { RowTab } from "./row-tabs";
 import { sessionActivity } from "./turn-shapes";
 
 /**
@@ -90,14 +90,16 @@ function SessionHistory({
 }
 
 /**
- * The tab row: the reader's tabs, the shown one with its ×, then + ("New
- * session"), which opens a draft tab on the same branch, for a reader who
- * can add a session, and the session history. The × and the history share
- * the row's one write: the × works busy and refuses a second press.
+ * The tab row: the reader's tabs, the shown one with its × where a close
+ * changes the row, then + ("New session"), for a reader who can add a
+ * session, and the session history. The × and the history share the row's
+ * one write: each works busy only while its own write runs, and waits
+ * disabled while the other's runs.
  */
 export function TabRow({
   tabs,
   current,
+  closable,
   sessions,
   canAdd,
   write,
@@ -108,6 +110,8 @@ export function TabRow({
 }: {
   tabs: readonly RowTab[];
   current: RowTab | undefined;
+  /** Whether the shown tab draws its ×: only when its close changes the row. */
+  closable: boolean;
   /** Every session of the branch, newest first, hidden ones included. */
   sessions: readonly AgentSession[];
   canAdd: boolean;
@@ -132,15 +136,17 @@ export function TabRow({
         glyph: <AgentIcon name={running(tab) ? "running" : "chat"} size={14} />,
       }))}
       close={
-        current && (
+        current &&
+        closable && (
           <Action
             label={agentCopy.close(title(current))}
             icon="close"
             iconOnly
             tone="quiet"
             size="sm"
-            write={write.write}
-            operation={agentCopy.hidingHeard}
+            {...(write.acting === "hide"
+              ? { write: write.write, operation: agentCopy.hidingHeard }
+              : { disabled: write.write.working })}
             onPress={() => onClose(current)}
           />
         )

@@ -13,8 +13,10 @@ import type { Write } from "../../settings/write";
 import { defaultModelChoice } from "./model";
 import type { ModelChoice } from "./model";
 import { noteSpent, sendRefusal } from "./refusals";
-import { draftKey, placeKey } from "./state";
-import type { FootPlace, PlacedRefusal, Spent, TabChoice } from "./state";
+import { draftKey, noChoice } from "./row-tabs";
+import type { TabChoice } from "./row-tabs";
+import { placeKey } from "./state";
+import type { FootPlace, PlacedRefusal, Spent } from "./state";
 
 /**
  * The reader's own state of the Agent tab: the tab that they chose and the
@@ -53,7 +55,7 @@ interface BranchTab {
 function cleanTab(scope: string): BranchTab {
   return {
     scope,
-    choice: { selected: undefined, draft: false },
+    choice: noChoice,
     texts: {},
     sentKey: undefined,
   };
@@ -192,10 +194,7 @@ export function useAgentTab(input: {
       [change, scope],
     ),
     closeDraft: useCallback(
-      () =>
-        change(scope, () => ({
-          choice: { selected: undefined, draft: false },
-        })),
+      () => change(scope, () => ({ choice: noChoice })),
       [change, scope],
     ),
     text: (place) => texts[placeKey(place)] ?? "",

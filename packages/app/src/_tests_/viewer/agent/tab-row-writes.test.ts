@@ -221,6 +221,32 @@ test("a refused show from the session history stands above the row", async (t) =
   ]);
 });
 
+test("while a show from the session history runs, the × waits disabled and a screen reader hears only the show", async (t) => {
+  const held = heldApi(t);
+  await drawPanel();
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Session history" }));
+    await setImmediate();
+  });
+  fireEvent.click(historyEntry(hidden));
+  assert.equal(held.requests.length, 1);
+  const close = screen.getByRole("button", { name: "Close Hero" });
+  assert.deepEqual(
+    [close.getAttribute("aria-disabled"), close.getAttribute("aria-busy")],
+    ["true", null],
+  );
+  assert.equal(
+    screen
+      .getByRole("button", { name: "Session history" })
+      .getAttribute("aria-busy"),
+    "true",
+  );
+  assert.deepEqual(
+    screen.queryAllByRole("status").map((status) => status.textContent),
+    ["Showing the tab…"],
+  );
+});
+
 test("a reader who cannot start and has hidden every tab sees an empty body under the tab row", async () => {
   await drawPanel([hidden]);
   // The text, not the element, so a failure prints what the body says.

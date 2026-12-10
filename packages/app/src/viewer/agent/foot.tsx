@@ -1,4 +1,6 @@
 import { useCallback } from "react";
+import type { Ref } from "react";
+import type { TextInput } from "react-native";
 
 import { AgentAside, AgentRefusal } from "@mokly/ui/agent-notices";
 
@@ -48,12 +50,14 @@ function OwnComposer({
   foot,
   tab,
   apply,
+  field,
 }: {
   projectId: string;
   place: FootPlace;
   foot: Extract<AgentFoot, { kind: "composer" }>;
   tab: AgentTabState;
   apply: (write: AgentFollowWrite) => void;
+  field: Ref<TextInput> | undefined;
 }) {
   const stop = useWrite(nothingToDo, alwaysSendable);
   const session = place.kind === "session" ? place.session : undefined;
@@ -120,6 +124,7 @@ function OwnComposer({
               stop={{ write: stop, onStop }}
               choice={tab.model}
               onChoose={tab.setModel}
+              field={field}
             />,
           )}
         </div>
@@ -136,6 +141,7 @@ export function Foot({
   tab,
   apply,
   exits,
+  field,
 }: {
   projectId: string;
   place: FootPlace;
@@ -143,6 +149,8 @@ export function Foot({
   tab: AgentTabState;
   apply: (write: AgentFollowWrite) => void;
   exits: FootExits;
+  /** The composer's message field's handle, where the foot is a composer. */
+  field?: Ref<TextInput>;
 }) {
   switch (foot.kind) {
     case "none":
@@ -184,6 +192,7 @@ export function Foot({
           foot={foot}
           tab={tab}
           apply={apply}
+          field={field}
         />
       );
   }

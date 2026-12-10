@@ -1,3 +1,6 @@
+import type { Ref } from "react";
+import type { TextInput } from "react-native";
+
 import { AgentComposer } from "@mokly/ui/agent-composer";
 import type { AgentComposerFrame } from "@mokly/ui/agent-composer";
 
@@ -34,6 +37,7 @@ export function Composer({
   choice,
   onChoose,
   frame = "panel",
+  field,
 }: {
   value: string;
   onChange: (next: string) => void;
@@ -45,6 +49,8 @@ export function Composer({
   choice: ModelChoice;
   onChoose: (choice: ModelChoice) => void;
   frame?: AgentComposerFrame;
+  /** The message field's handle, which the tab row's + focuses. */
+  field?: Ref<TextInput>;
 }) {
   const attach = useAttachClip();
   return (
@@ -57,6 +63,7 @@ export function Composer({
           onChange={onChange}
           rows={2}
           disabled={send.write.working}
+          field={field}
           testID="agent-message"
         />
       }

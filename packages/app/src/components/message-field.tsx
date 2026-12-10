@@ -1,4 +1,6 @@
 import { Textarea } from "@firna/ui/input";
+import type { Ref } from "react";
+import type { TextInput } from "react-native";
 
 import { useCompact } from "../layout/viewport";
 
@@ -15,6 +17,7 @@ export function MessageField({
   onChange,
   rows,
   disabled,
+  field,
   testID,
 }: {
   /** The words that name the field, which its placeholder shows. */
@@ -25,6 +28,8 @@ export function MessageField({
   rows: number;
   /** Hold the text still while the write that sends it works. */
   disabled?: boolean;
+  /** The field's handle, through which another control gives it the focus. */
+  field?: Ref<TextInput>;
   testID?: string;
 }) {
   const compact = useCompact();
@@ -39,6 +44,7 @@ export function MessageField({
       numberOfLines={rows}
       maxLines={8}
       editable={!disabled}
+      inputRef={field}
       testID={testID}
     />
   );

@@ -1,5 +1,7 @@
 # Agent Sessions: Routes
 
+Status: A search of the start branches does not yet list the exact name first. The [exact start branch milestone](../../../plans/agents-panel.md#milestone-65-the-exact-start-branch-first-in-a-search) adds it.
+
 This is the routes sub-contract of [Agent sessions](./agent-sessions.md),
 which owns the agent branches, the sessions, the roles and the turns. This
 page owns the REST routes of agent branches, their sessions and their start
@@ -72,8 +74,10 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
 - `committedAt` is null when the API has no date for the branch, such as for
   a default branch that the API never saw.
 - An optional `search` keeps the names that contain its text, ignoring case.
-  `search` holds 1 to 2048 UTF-8 bytes after one URL decode, with no control
-  characters. Another value gets `validation-failed`.
+  The branch whose name equals the text comes directly after the default
+  branch, so the first page of a search holds it. `search` holds 1 to 2048
+  UTF-8 bytes after one URL decode, with no control characters. Another value
+  gets `validation-failed`.
 - A project with no linked repository gets an empty page.
 - `GET /v1/projects/{projectId}/agent-branches/{branchId}` reads an agent
   branch.

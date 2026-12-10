@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import type { TextInput } from "react-native";
 
 import { AgentTab } from "@mokly/ui/agent-tab";
 
@@ -21,10 +22,11 @@ import { noticeCopy } from "./agent/copy";
 import { Foot } from "./agent/foot";
 import type { FootExits } from "./agent/foot";
 import { SessionLog } from "./agent/log";
+import { draftKey } from "./agent/row-tabs";
+import type { RowTab } from "./agent/row-tabs";
 import { SandboxStart } from "./agent/sandbox-start";
 import { startSteps } from "./agent/start-steps";
-import { draftKey } from "./agent/state";
-import type { AgentView, FootPlace, RowTab, TabAccess } from "./agent/state";
+import type { AgentView, FootPlace, TabAccess } from "./agent/state";
 import {
   DraftState,
   NoSessions,
@@ -74,6 +76,9 @@ export function AgentPanel(props: AgentPanelProps) {
   // never reads the hidden flag of a session whose hide still runs.
   const rowWrite = useWrite(nothingToDo, alwaysSendable);
   const [acting, setActing] = useState<RowWrite["acting"]>();
+  // The composer's message field, which the row's + focuses while the draft
+  // tab shows, since the draft is then already open.
+  const field = useRef<TextInput>(null);
 
   const hide = useCallback(
     (row: RowTab) => {
@@ -207,12 +212,17 @@ export function AgentPanel(props: AgentPanelProps) {
               <TabRow
                 tabs={view.tabs}
                 current={current}
+                closable={view.closable}
                 sessions={sessions}
                 canAdd={canAdd}
                 write={{ write: rowWrite, acting }}
                 onSelect={select}
                 onClose={hide}
-                onNewSession={tab.openDraft}
+                onNewSession={
+                  current?.key === draftKey
+                    ? () => field.current?.focus()
+                    : tab.openDraft
+                }
                 onShow={show}
               />,
             )}
@@ -239,6 +249,7 @@ export function AgentPanel(props: AgentPanelProps) {
             tab={tab}
             apply={apply}
             exits={exits}
+            field={field}
           />
         )
       }

@@ -2,7 +2,7 @@ import { listStartBranches } from "../../data/agent-branches";
 import { useResource } from "../../data/use-resource";
 import type { Resource } from "../../data/use-resource";
 
-import { lookUpShown } from "./start-from";
+import { listsName, lookUpShown } from "./start-from";
 import type { StartPage } from "./start-from";
 
 /** Where a start begins, from the bar's branch and the route's facts. */
@@ -17,9 +17,10 @@ export interface StartFrom {
  * The one resolver of the start branch, for the New branch dialog and for
  * the Agent tab's draft on a branch that Mokly did not make: the branch that
  * the bar names, kept only when the start branches route lists that exact
- * name, else the default branch. It reads the name with a search when the
- * route's first page, which the caller reads, does not list it. A start waits
- * for its answer, and `reload` repeats the read that failed.
+ * name, else the default branch. When the route's first page, which the
+ * caller reads, does not list it, it walks the route's search for the name
+ * through `listsName`. A start waits for its answer, and `reload` repeats the
+ * read that failed.
  */
 export function useStartFrom(input: {
   projectId: string;
@@ -34,7 +35,7 @@ export function useStartFrom(input: {
   const lookup = page && lookUpShown(named, page, undefined);
   const name = lookup?.status === "search" ? lookup.name : undefined;
   const found = useResource(
-    () => listStartBranches(projectId, { search: name ?? "" }),
+    () => listsName((query) => listStartBranches(projectId, query), name ?? ""),
     "start-branch-name:" + projectId + ":" + (name ?? ""),
     name !== undefined,
   );

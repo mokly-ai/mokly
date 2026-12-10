@@ -2,16 +2,14 @@ import { resolve } from "node:path";
 
 import type { Page } from "@playwright/test";
 
-import type { Session } from "../../api/types";
 import { projectName } from "../../screens/account/project-name";
-import { agentBranch, agentSession } from "../data/agent-fixtures";
+import { branchPathFor } from "../addresses";
+import { agentSession } from "../data/agent-fixtures";
 import { installedRepository } from "../database-fixture";
 import { expect, open, test } from "../harness";
-import { apiOrigin } from "../origins";
 import { repositoryRoot } from "../root";
 
-import { routeAgent } from "./agent-routes";
-import type { AgentDouble, StartDouble } from "./agent-routes";
+import { minutesAgo, startDouble } from "./new-branch-doubles";
 import { publishedProject, publishedViewerReady } from "./support";
 
 /*
@@ -23,76 +21,13 @@ import { publishedProject, publishedViewerReady } from "./support";
 
 const screenshots = resolve(repositoryRoot, ".context/agents-panel/m13/b3");
 
-/** A time this many minutes before the test runs, as a commit date. */
-function minutesAgo(minutes: number): string {
-  return new Date(Date.now() - minutes * 60_000).toISOString();
-}
-
-/** The reader's account, whose ID the start's session names as its starter. */
-async function reader(page: Page): Promise<{ id: string; name: string }> {
-  const answer = await page.request.get(apiOrigin + "/v1/session");
-  const session = (await answer.json()) as Session;
-  return { id: session.user.id, name: session.user.name };
-}
-
 /** The agent routes of a reader on `main`, whose agent branch runs live. */
-async function startingDouble(page: Page, projectId: string) {
-  const me = await reader(page);
-  const branch = agentBranch({
-    id: "agent-branch",
-    projectId,
-    name: "main",
-    onGitHub: true,
-    sandbox: { state: "running", step: null, link: { id: "l", online: true } },
-  });
-  const made = agentBranch({
-    id: "made",
-    projectId,
-    name: "octocat/lisbon-7k2q",
-    startBranch: "feature/cards",
-    creator: me,
-  });
-  const start: StartDouble = {
-    suggestion: "octocat/lisbon-7k2q",
-    branches: [
-      { name: "main", default: true, committedAt: minutesAgo(3 * 24 * 60) },
-      { name: "feature/cards", default: false, committedAt: minutesAgo(40) },
-      { name: "alex/copy", default: false, committedAt: minutesAgo(125) },
-    ],
-    searches: [],
-    created: {
-      branch: made,
-      session: agentSession({
-        id: "made-session",
-        projectId,
-        agentBranchId: made.id,
-        branch: made.name,
-        starter: me,
-      }),
-    },
-    bodies: [],
-  };
-  // The pill finds the shown branch's agent branch through its sessions.
-  const double: AgentDouble = {
-    branch,
-    sessions: [
-      agentSession({
-        id: "live-session",
-        projectId,
-        agentBranchId: branch.id,
-        branch: branch.name,
-        starter: me,
-      }),
-    ],
-    events: {},
-    tokenUsable: true,
-    pullRequest: { number: 5, state: "open", url: "https://github.com/x/5" },
-    readerReports: 0,
-    sent: [],
-    start,
-  };
-  await routeAgent(page, projectId, double);
-  return { double, start };
+function startingDouble(page: Page, projectId: string) {
+  return startDouble(page, projectId, "main", [
+    { name: "main", default: true, committedAt: minutesAgo(3 * 24 * 60) },
+    { name: "feature/cards", default: false, committedAt: minutesAgo(40) },
+    { name: "alex/copy", default: false, committedAt: minutesAgo(125) },
+  ]);
 }
 
 test("New branch's + opens the dialog, whose Start from list picks the start branch and whose Create starts the branch, on desktop and on a phone", async ({
@@ -211,4 +146,92 @@ test("the dialog shows the sign-in notice in place of its field and its foot whi
     dialog.getByRole("textbox", { name: "Message Claude" }),
   ).toHaveCount(0);
   await page.screenshot({ path: resolve(screenshots, "dialog-sign-in.png") });
+});
+
+test("a keyboard reader retries a failed Start from list, starts from the bar's branch on the search's second page, and Back leaves the dialog behind", async ({
+  page,
+}) => {
+  const made = await publishedProject(page, "new-branch-keys");
+  // 120 newer branches hold the bar's name, so a search of it with 100 names
+  // a page lists `release/2` itself on its second page.
+  const newer = Array.from({ length: 120 }, (_, index) => ({
+    name: `release/2-fix-${String(120 - index).padStart(3, "0")}`,
+    default: false,
+    committedAt: minutesAgo(10 + index),
+  }));
+  const { start } = await startDouble(page, made.projectId, "release/2", [
+    { name: "main", default: true, committedAt: minutesAgo(3 * 24 * 60) },
+    ...newer,
+    { name: "release/2", default: false, committedAt: minutesAgo(9_000) },
+  ]);
+  start.refuseReads = 1;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const releasePage = await branchPathFor(page, made.projectId, "release/2");
+  await open(page, releasePage);
+  const plus = page.getByRole("button", { name: "New branch" });
+  const dialog = page.getByRole("dialog", { name: "New branch" });
+  const list = page.getByRole("listbox", { name: "Start from" });
+  const search = page.getByRole("combobox", { name: "Search branches" });
+  const field = dialog.getByRole("textbox", { name: "Message Claude" });
+
+  await test.step("the first read of Start from fails, and the reader retries it from the keyboard alone", async () => {
+    await plus.click();
+    const control = dialog.getByRole("button", {
+      name: "Start from",
+      exact: true,
+    });
+    await control.focus();
+    await page.keyboard.press("Enter");
+    await expect(search).toBeFocused();
+    await expect(list.getByRole("option", { name: "Try again" })).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(list.getByRole("option", { name: /^main/ })).toBeVisible();
+  });
+
+  const control = (branch: string) =>
+    dialog.getByRole("button", { name: "Start from " + branch });
+  await test.step("the bar's branch, whose exact name the search lists on its second page, is the start branch", async () => {
+    await expect(list.getByRole("option").first()).toHaveText(
+      /^release\/2\s*This branch/,
+    );
+    await expect(control("release/2")).toBeVisible();
+  });
+
+  await test.step("Escape and a pick from the keyboard give the focus back to the branch control", async () => {
+    await page.keyboard.press("Escape");
+    await expect(list).toHaveCount(0);
+    await expect(control("release/2")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(search).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect(list).toHaveCount(0);
+    await expect(control("main")).toBeFocused();
+  });
+
+  await test.step("Tab leaves the list closed, so Enter in the message field picks no row", async () => {
+    await page.keyboard.press("Enter");
+    await expect(search).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Tab");
+    await expect(list).toHaveCount(0);
+    await field.focus();
+    await page.keyboard.type("Keep the start branch");
+    await page.keyboard.press("Enter");
+    await expect(field).toHaveValue("Keep the start branch\n");
+    await expect(control("main")).toBeVisible();
+  });
+
+  await test.step("Back from the dialog on the next branch leaves the dialog behind", async () => {
+    await dialog.getByRole("button", { name: "Create" }).click();
+    await expect(page).toHaveURL(/\/branches\?branch=octocat%2Flisbon-7k2q$/);
+    await plus.click();
+    await expect(dialog).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/branches\?branch=release%2F2$/);
+    // The + waits until the page has read what it needs, and an open dialog
+    // keeps it from the accessibility tree.
+    await expect(plus).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+  });
 });

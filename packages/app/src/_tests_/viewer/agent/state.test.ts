@@ -3,11 +3,11 @@ import { test } from "node:test";
 
 import { ApiError } from "../../../api/errors";
 import type { AgentFollowState } from "../../../data/agent-follow-state";
+import { draftKey } from "../../../viewer/agent/row-tabs";
 import {
   agentFoot,
   agentView,
   composerLines,
-  draftKey,
   sheetHeight,
 } from "../../../viewer/agent/state";
 import type {
@@ -114,7 +114,11 @@ test("the row lists the shown sessions oldest first, then the draft, and shows t
 
 test("a reader who can start gets the draft when every session is hidden, and a reviewer gets no tab", () => {
   const hidden = [agentSession({ id: "a", hidden: true })];
-  assert.equal(branchView({ follow: follow(hidden) }).current?.key, draftKey);
+  const lone = branchView({ follow: follow(hidden) });
+  assert.equal(lone.current?.key, draftKey);
+  // A close of the lone draft would leave the row as it is, so it has no ×.
+  assert.equal(lone.closable, false);
+  assert.equal(branchView().closable, true);
   const reviewer = branchView({
     follow: follow(hidden),
     access: { kind: "read-only" },

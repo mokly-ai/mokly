@@ -139,25 +139,38 @@ export interface ReferenceReads {
   listPullRequests: typeof listPullRequests;
 }
 
+/**
+ * Follow one list's cursor for the first row that `match` accepts, and stop
+ * at the page that holds it, at the last page or at the cap. It answers the
+ * row, or nothing when the list or the cap ended first, so a row past the
+ * cap counts as not found.
+ */
+export async function findRow<T>(
+  read: (cursor?: string) => Promise<Page<T>>,
+  match: (row: T) => boolean,
+): Promise<T | undefined> {
+  for await (const page of referencePages(read)) {
+    const row = page.items.find(match);
+    if (row !== undefined) return row;
+  }
+  return undefined;
+}
+
 /** Read one reference's row, stopping at its page or the unchanged list cap. */
-export async function readReferenceRow(
+export function readReferenceRow(
   projectId: string,
   ref: PublicationRef,
   reads: ReferenceReads = { listBranches, listPullRequests },
 ): Promise<Branch | PullRequest | undefined> {
-  const read =
-    ref.kind === "branch"
-      ? (cursor?: string) => reads.listBranches(projectId, cursor)
-      : (cursor?: string) => reads.listPullRequests(projectId, cursor);
-  for await (const page of referencePages<Branch | PullRequest>(read)) {
-    const row = page.items.find((entry) =>
-      ref.kind === "branch"
-        ? "name" in entry && entry.name === ref.name
-        : "number" in entry && entry.number === ref.number,
+  if (ref.kind === "branch")
+    return findRow(
+      (cursor) => reads.listBranches(projectId, cursor),
+      (branch) => branch.name === ref.name,
     );
-    if (row) return row;
-  }
-  return undefined;
+  return findRow(
+    (cursor) => reads.listPullRequests(projectId, cursor),
+    (pullRequest) => pullRequest.number === ref.number,
+  );
 }
 
 /** One immutable publication, scoped to the project that owns it. */

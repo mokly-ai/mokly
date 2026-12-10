@@ -6,62 +6,18 @@ import type { Resource } from "../../data/use-resource";
 import type { AgentAccess } from "../agent-access";
 import type { StartFrom } from "../panels/use-start-from";
 
+import { closeChangesRow, currentTab, draftKey, rowTabs } from "./row-tabs";
+import type { RowTab, TabChoice } from "./row-tabs";
+
 /**
- * The rules of the Agent tab: which tabs the row holds and which one shows,
- * what the body shows, and what stands under the log. They read the access
- * rule, the followed branch, the reader's choice and the last refusal of a
- * send, and they hold no state of their own.
+ * The rules of the Agent tab: what the body shows and what stands under the
+ * log, over the row's rules of `row-tabs.ts`. They read the access rule, the
+ * followed branch, the reader's choice and the last refusal of a send, and
+ * they hold no state of their own.
  */
-
-/** The key of the draft tab of the row's +. */
-export const draftKey = "draft";
-
-/** One tab of the row: a session's, or the draft's. */
-export type RowTab =
-  { key: string; session: AgentSession } | { key: typeof draftKey };
 
 /** The access of a reader who has the tab: everything but hidden or probing. */
 export type TabAccess = Exclude<AgentAccess, { kind: "hidden" | "probing" }>;
-
-/** What the reader has asked for in the tab. */
-export interface TabChoice {
-  /** The tab that the reader chose, or nothing for the rule's choice. */
-  selected: string | undefined;
-  /** Whether the reader opened the draft tab of the row's +. */
-  draft: boolean;
-}
-
-/**
- * The tabs of the row: one for each session that the reader has not hidden,
- * oldest first, then the draft. A reader who can start gets the draft also
- * when every session is hidden, so the tab always holds a way to start.
- */
-export function rowTabs(
-  sessions: readonly AgentSession[],
-  choice: TabChoice,
-  canStart: boolean,
-): RowTab[] {
-  const shown: RowTab[] = sessions
-    .filter((session) => !session.hidden)
-    .reverse()
-    .map((session) => ({ key: session.id, session }));
-  const draft = canStart && (choice.draft || shown.length === 0);
-  return draft ? [...shown, { key: draftKey }] : shown;
-}
-
-/**
- * The tab that shows: the reader's choice while the row holds it, else the
- * newest session's tab, else the draft.
- */
-export function currentTab(
-  tabs: readonly RowTab[],
-  selected: string | undefined,
-): RowTab | undefined {
-  const chosen = tabs.find((tab) => tab.key === selected);
-  if (chosen) return chosen;
-  const sessions = tabs.filter((tab) => "session" in tab);
-  return sessions.at(-1) ?? tabs.at(-1);
-}
 
 /** The spent fact of the project read, which a spent refusal writes into. */
 export interface Spent {
@@ -205,6 +161,8 @@ export type AgentView =
       branch: AgentBranch;
       tabs: readonly RowTab[];
       current: RowTab | undefined;
+      /** Whether the shown tab draws its ×: only when its close changes the row. */
+      closable: boolean;
       foot: AgentFoot;
     };
 
@@ -260,17 +218,22 @@ export function agentView(input: {
   if (sessions.status === "loading") return { kind: "wait" };
   if (sessions.status === "error")
     return { kind: "error", error: sessions.error, read: "branch" };
-  const tabs = rowTabs(
-    sessions.value,
-    input.choice,
-    access.kind === "can-start",
-  );
+  const canStart = access.kind === "can-start";
+  const tabs = rowTabs(sessions.value, input.choice, canStart);
   const current = currentTab(tabs, input.choice.selected);
   return {
     kind: "agent-branch",
     branch: branch.value,
     tabs,
     current,
+    closable:
+      current !== undefined &&
+      closeChangesRow({
+        sessions: sessions.value,
+        choice: input.choice,
+        canStart,
+        shown: current,
+      }),
     foot:
       current === undefined
         ? { kind: "none" }

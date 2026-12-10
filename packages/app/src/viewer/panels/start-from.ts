@@ -1,6 +1,8 @@
 import type { components } from "../../api/generated/schema";
 import type { Build, Publication, PullRequest } from "../../api/types";
-import type { PublicationRef } from "../../data/publications";
+import type { StartBranchesQuery } from "../../data/agent-branches";
+import { findRow } from "../../data/publications";
+import type { Page, PublicationRef } from "../../data/publications";
 
 import { newBranchCopy } from "./new-branch-copy";
 
@@ -128,22 +130,44 @@ function lists(page: StartPage, name: string): boolean {
   return page.items.some((branch) => branch.name === name);
 }
 
+/** How many names one read of the search for the bar's branch asks for. */
+const nameSearchLimit = 100;
+
+/**
+ * Whether the start branches route lists this exact branch name: a walk of
+ * the route's search for the name, 100 names a page, under the page cap of
+ * the reference reads. The search matches every name that holds the text,
+ * so the exact name can stand on a later page. A walk that the cap stops
+ * counts as not listed, so a start from that name begins at the default
+ * branch.
+ */
+export async function listsName(
+  read: (query: StartBranchesQuery) => Promise<Page<StartBranch>>,
+  name: string,
+): Promise<boolean> {
+  const row = await findRow(
+    (cursor) => read({ search: name, limit: nameSearchLimit, cursor }),
+    (branch) => branch.name === name,
+  );
+  return row !== undefined;
+}
+
 /**
  * Whether the bar's branch is a branch that a start can begin from: only
  * when the start branches route lists that exact name, on its first page or
  * in a search for the name. An agent branch that is not on GitHub, a branch
  * that GitHub deleted and a branch that only an upload named are not listed,
  * so a start from them begins at the default branch. `search` asks for the
- * search read of the name; `found` is its answer.
+ * search of the name; `listed` is its answer, from `listsName`.
  */
 export function lookUpShown(
   named: string | undefined,
   first: StartPage,
-  found: StartPage | undefined,
+  listed: boolean | undefined,
 ): ShownLookup {
   if (named === undefined || lists(first, named))
     return { status: "known", shown: named };
   if (first.nextCursor === null) return { status: "known", shown: undefined };
-  if (found === undefined) return { status: "search", name: named };
-  return { status: "known", shown: lists(found, named) ? named : undefined };
+  if (listed === undefined) return { status: "search", name: named };
+  return { status: "known", shown: listed ? named : undefined };
 }

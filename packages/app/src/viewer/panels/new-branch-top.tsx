@@ -7,6 +7,7 @@ import {
 } from "@firna/ui/dropdown";
 import type { DropdownListEntry } from "@firna/ui/dropdown";
 import { InputFrame } from "@firna/ui/input";
+import type { InputFrameProps } from "@firna/ui/input";
 import { Search } from "lucide-react-native";
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
@@ -32,16 +33,33 @@ const listWidth = 330;
 /** The tallest the Start from list grows before its rows scroll, in px. */
 const listHeight = 320;
 
-/** The rows of the list as the package's dropdown list takes them. */
+/** A key press in the search, as the package's field hands it over. */
+type KeyPress = Parameters<NonNullable<InputFrameProps["onKeyPress"]>>[0];
+
+/**
+ * The rows of the list as the package's dropdown list takes them. After a
+ * failed read, Try again is the list's footer row, its one row and so the
+ * active one, so the search's own keys reach it: Enter reads again, as a
+ * press does.
+ */
 function listEntries(
   rows: Resource<readonly StartRow[]>,
   start: string | undefined,
   onPick: (name: string) => void,
+  onRetry: () => void,
 ): DropdownListEntry[] {
   if (rows.status === "loading")
     return [{ id: "reading", label: newBranchCopy.reading, type: "section" }];
   if (rows.status === "error")
-    return [{ id: "failed", label: newBranchCopy.readFailed, type: "section" }];
+    return [
+      { id: "failed", label: newBranchCopy.readFailed, type: "section" },
+      {
+        id: "retry",
+        label: newBranchCopy.retry,
+        type: "footer",
+        onPress: onRetry,
+      },
+    ];
   if (rows.value.length === 0)
     return [{ id: "none", label: newBranchCopy.noMatches, type: "section" }];
   return rows.value.map((row) => ({
@@ -57,13 +75,16 @@ function listEntries(
 /**
  * The Start from list, open beneath the branch control in the package's
  * dropdown surface: its search field, which searches through the start
- * branches route, then the rows, the picked one checked. A read that failed
- * offers Try again beneath the list.
+ * branches route and keeps the focus, then the rows, the picked one checked.
+ * A read that failed offers Try again as the list's footer row. The list
+ * takes keys from the whole document while it is open, so Tab or Shift+Tab
+ * out of the search closes it, and the dialog's own trap moves the focus.
  */
 function StartFromList({
   anchor,
   open,
   onClose,
+  onLeave,
   rows,
   start,
   onPick,
@@ -73,7 +94,10 @@ function StartFromList({
 }: {
   anchor: RefObject<View | null>;
   open: boolean;
+  /** Escape or a press outside the list. */
   onClose: () => void;
+  /** Tab or Shift+Tab out of the search. */
+  onLeave: () => void;
   rows: Resource<readonly StartRow[]>;
   start: string | undefined;
   onPick: (name: string) => void;
@@ -83,9 +107,12 @@ function StartFromList({
 }) {
   const listId = useId();
   const entries = useMemo(
-    () => listEntries(rows, start, onPick),
-    [rows, start, onPick],
+    () => listEntries(rows, start, onPick, onRetry),
+    [rows, start, onPick, onRetry],
   );
+  const onKeyPress = (event: KeyPress) => {
+    if (event.nativeEvent.key === "Tab") onLeave();
+  };
   const navigation = useComboboxNavigation({
     entries,
     onClose,
@@ -119,6 +146,7 @@ function StartFromList({
               size="sm"
               value={query}
               onChangeText={onQuery}
+              onKeyPress={onKeyPress}
               autoFocus
               {...comboboxInputA11y({
                 activeDescendant: dropdownRowDomId(listId, navigation.activeId),
@@ -126,16 +154,6 @@ function StartFromList({
                 open,
               })}
             />
-          }
-          footer={
-            rows.status === "error" ? (
-              <Action
-                label={newBranchCopy.retry}
-                tone="quiet"
-                size="sm"
-                onPress={onRetry}
-              />
-            ) : undefined
           }
         />
       )}
@@ -222,12 +240,18 @@ export function NewBranchTop({
     setOpen(false);
     onQuery("");
   }, [onQuery]);
+  // Escape and a pick end the list where it began, on the branch control,
+  // because the search that held the focus goes with the list.
+  const dismiss = useCallback(() => {
+    close();
+    anchor.current?.focus();
+  }, [close]);
   const pick = useCallback(
     (picked: string) => {
       onPick(picked);
-      close();
+      dismiss();
     },
-    [onPick, close],
+    [onPick, dismiss],
   );
   return (
     <div className="fo-new-branch-top">
@@ -242,7 +266,8 @@ export function NewBranchTop({
         <StartFromList
           anchor={anchor}
           open={open}
-          onClose={close}
+          onClose={dismiss}
+          onLeave={close}
           rows={rows}
           start={start}
           onPick={pick}

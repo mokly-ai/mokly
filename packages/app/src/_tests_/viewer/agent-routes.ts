@@ -9,6 +9,7 @@ import type {
 } from "../../data/agent-branches";
 import type { AgentSession } from "../../data/agent-sessions";
 import { liveProjectUrl } from "../../data/live-client";
+import { defaultPageSize } from "../../data/publications";
 import type { StartBranch } from "../../viewer/panels/start-from";
 import { failureFor } from "../failures";
 import { apiOrigin } from "../origins";
@@ -38,9 +39,12 @@ export interface AgentDouble {
 /** The New branch dialog's routes: the name, the start branches and the start. */
 export interface StartDouble {
   suggestion: string;
+  /** Every start branch in the route's order, which it answers in pages. */
   branches: StartBranch[];
   /** Each `search` that the start branches route took, in order. */
   searches: (string | null)[];
+  /** How many of the next reads of the start branches the route refuses. */
+  refuseReads?: number;
   /** The answer of a start, and the refusal of the next start, if any. */
   created: AgentBranchCreated;
   refuse?: { reason: ApiReason; data?: unknown };
@@ -90,12 +94,23 @@ function agentAnswer(double: AgentDouble, route: Route, path: string[]) {
   if (start && kind === "start-branches") {
     const search = url.searchParams.get("search");
     start.searches.push(search);
+    if (start.refuseReads) {
+      start.refuseReads -= 1;
+      return route.fulfill(envelope("unavailable"));
+    }
     const items = start.branches.filter(
       (branch) =>
         search === null ||
         branch.name.toLowerCase().includes(search.toLowerCase()),
     );
-    return json({ items, nextCursor: null });
+    // A page holds the read's `limit` of branches, else the route's default,
+    // and its cursor is the place of the next page in the list.
+    const from = Number(url.searchParams.get("cursor") ?? "0");
+    const to = from + Number(url.searchParams.get("limit") ?? defaultPageSize);
+    return json({
+      items: items.slice(from, to),
+      nextCursor: to < items.length ? String(to) : null,
+    });
   }
   if (start && kind === "agent-branches" && id === "name-suggestion")
     return json({ name: start.suggestion });
@@ -133,6 +148,15 @@ function agentAnswer(double: AgentDouble, route: Route, path: string[]) {
     };
     events.push(event);
     return json(event, 201);
+  }
+  if (kind === "agent-sessions" && tail === "hidden") {
+    // The reader's hide is a PUT and their show a DELETE, which later session
+    // reads keep.
+    const hidden = request.method() === "PUT";
+    double.sessions = double.sessions.map((session) =>
+      session.id === id ? { ...session, hidden } : session,
+    );
+    return route.fulfill({ status: 204 });
   }
   if (kind === "agent-sessions" && id !== undefined) {
     return json(double.sessions.find((session) => session.id === id));

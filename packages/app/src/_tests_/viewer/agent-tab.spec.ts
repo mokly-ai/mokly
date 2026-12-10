@@ -264,4 +264,19 @@ test("the Agent tab shows the branch's sessions, opens the pull request and answ
       path: resolve(screenshots, "agent-tab-phone.png"),
     });
   });
+
+  await test.step("with every tab hidden, the lone draft draws no ×, and + moves the focus to its field", async () => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const row = panel.getByRole("navigation", { name: "Sessions" });
+    await row
+      .getByRole("button", { name: "Close Primary hero button" })
+      .click();
+    await row.getByRole("button", { name: "Close Dark mode check" }).click();
+    await expect(
+      row.getByRole("button", { name: "Untitled", exact: true }),
+    ).toBeVisible();
+    await expect(row.getByRole("button", { name: /^Close / })).toHaveCount(0);
+    await row.getByRole("button", { name: "New session" }).click();
+    await expect(field).toBeFocused();
+  });
 });

@@ -4,6 +4,7 @@ import type { TestContext } from "node:test";
 import { setImmediate } from "node:timers/promises";
 
 import type { AgentBranch } from "../../data/agent-branches";
+import type { AgentFollowState } from "../../data/agent-follow-state";
 import { watchAgentBranch } from "../../data/agent-watch";
 import type { LiveSubscription } from "../../data/live-client";
 
@@ -14,14 +15,22 @@ import {
   agentStart,
 } from "./agent-fixtures";
 
-function watcher(t: TestContext, initialRead?: Promise<AgentBranch>) {
+/**
+ * A watch of the start's branch with its first session open. The n-th branch
+ * read answers with the n-th of `heldBranches`, so a test can hold it.
+ */
+function watcher(t: TestContext, ...heldBranches: Promise<AgentBranch>[]) {
   const clock = agentSchedule();
   const starts = agentStart();
   const { branch, session } = starts;
+  const second = agentSession({ id: "session-2" });
   let branchAnswer = branch;
   let subscription: LiveSubscription = {};
   const lookup: string[] = [];
-  const calls = { branch: 0, list: 0, events: 0, reports: 0, lookup };
+  // The session of each log read, in order.
+  const logs: string[] = [];
+  const calls = { branch: 0, list: 0, events: 0, reports: 0, lookup, logs };
+  let shown: AgentFollowState | undefined;
   let left = false;
   const watch = watchAgentBranch({
     projectId: branch.projectId,
@@ -40,14 +49,15 @@ function watcher(t: TestContext, initialRead?: Promise<AgentBranch>) {
     reads: {
       getAgentBranch: async () => {
         calls.branch += 1;
-        return calls.branch === 1 && initialRead ? initialRead : branchAnswer;
+        return heldBranches[calls.branch - 1] ?? branchAnswer;
       },
       listAgentSessions: async () => {
         calls.list += 1;
-        return { items: [session], nextCursor: null };
+        return { items: [second, session], nextCursor: null };
       },
-      listAgentSessionEvents: async () => {
+      listAgentSessionEvents: async (_projectId, sessionId) => {
         calls.events += 1;
+        logs.push(sessionId);
         return { items: [], nextCursor: null };
       },
       getAgentSession: async (_projectId, id) => {
@@ -64,7 +74,9 @@ function watcher(t: TestContext, initialRead?: Promise<AgentBranch>) {
     report: async () => {
       calls.reports += 1;
     },
-    show: () => {},
+    show: (state) => {
+      shown = state;
+    },
   });
   t.after(watch.stop);
   return {
@@ -72,6 +84,7 @@ function watcher(t: TestContext, initialRead?: Promise<AgentBranch>) {
     clock,
     subscription,
     calls,
+    shown: () => shown,
     count: () => [calls.branch, calls.list, calls.events, calls.reports],
     left: () => left,
     nextBranch: (answer: AgentBranch) => {
@@ -170,4 +183,61 @@ test("live wakes and a stop answer share one catch-up read after an in-flight re
   subject.watch.apply({ kind: "stop", sessionId: "session-1" });
   await setImmediate();
   assert.deepEqual(subject.count(), [3, 3, 3, 1]);
+});
+
+test("a select while a read runs reads the newly selected session at once, and covers the notice that waited", async (t) => {
+  const held = Promise.withResolvers<AgentBranch>();
+  const subject = watcher(t, held.promise);
+  await setImmediate();
+  assert.deepEqual(subject.calls.logs, ["session-1"]);
+  subject.notice("agent-event", "session-1");
+  subject.watch.select({ kind: "open", sessionId: "session-2" });
+  await setImmediate();
+  assert.deepEqual(subject.calls.logs, ["session-1", "session-2"]);
+  assert.deepEqual(subject.shown()?.events, {
+    sessionId: "session-2",
+    state: { status: "ready", value: [] },
+  });
+  held.resolve(agentBranch());
+  await setImmediate();
+  assert.equal(subject.calls.branch, 2);
+});
+
+test("the end of an older read frees no slot of the newer read, and a notice waits for the newer read", async (t) => {
+  const older = Promise.withResolvers<AgentBranch>();
+  const newer = Promise.withResolvers<AgentBranch>();
+  const subject = watcher(t, older.promise, newer.promise);
+  await setImmediate();
+  subject.watch.select({ kind: "open", sessionId: "session-2" });
+  await setImmediate();
+  assert.equal(subject.calls.branch, 2);
+  subject.notice("agent-event", "session-1");
+  older.resolve(agentBranch());
+  await setImmediate();
+  assert.equal(subject.calls.branch, 2);
+  newer.resolve(agentBranch());
+  await setImmediate();
+  assert.equal(subject.calls.branch, 3);
+  await setImmediate();
+  assert.equal(subject.calls.branch, 3);
+});
+
+test("the return to a visible tab reads at once, and the older read's late answer does not replace the newer one", async (t) => {
+  const older = Promise.withResolvers<AgentBranch>();
+  const subject = watcher(t, older.promise);
+  await setImmediate();
+  const live = agentBranch({
+    sandbox: { state: "running", step: null, link: { id: "l", online: true } },
+  });
+  subject.nextBranch(live);
+  subject.clock.show(false);
+  subject.clock.show(true);
+  await setImmediate();
+  assert.equal(subject.calls.branch, 2);
+  assert.deepEqual(subject.shown()?.branch, { status: "ready", value: live });
+  older.resolve(
+    agentBranch({ sandbox: { state: "paused", step: null, link: null } }),
+  );
+  await setImmediate();
+  assert.deepEqual(subject.shown()?.branch, { status: "ready", value: live });
 });

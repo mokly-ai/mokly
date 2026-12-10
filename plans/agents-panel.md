@@ -2542,6 +2542,81 @@ and the mockup disk suite fails on the Agent tab pages.
   changes the wording of a requirement that `origin/main` ships, while no
   shipped output changes.
 
+### 2741. The start right of a member by grant: A, a design call
+
+Decided 2026-12-10 by the plan's orchestrator: **A**, as a design call under
+rule 185, which Cal can reverse. Reason: A adds one capability field to the
+project read and changes nothing that the read already returns, so no shipped
+output, refusal or stored format changes. Conditions: the server takes the
+capability from `can_start`, its name follows the other capabilities, such as
+`canStartAgents`, `memberAccess` counts it so that a member by grant skips the
+probe, `rest-api.md`, `agent-sessions.md` ("Roles") and the OpenAPI document
+state it, and a test with builds off and branch sandboxes on covers a member
+by a direct grant and a workspace reviewer that a grant raises to member. Not
+chosen: **B**, **C** and **E**. **D** goes further: its member-access
+capability changes which build controls a reviewer with a direct grant sees,
+which is shipped behaviour, so its remainder stays `decide after merge` in
+the follow-up item `project-read-hides-role-from-grant-readers.md`. The item
+below stays as the record.
+
+Asked 2026-12-10 by Milestone 13, from finding 2741 of its second review
+round.
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium.
+- **Source:** Review.
+- **Category:** Product bug.
+- **Location:** `packages/app/src/viewer/agent-access.ts` (the start rule),
+  `packages/app/src/viewer/member-access.ts` (`memberAccess`),
+  `crates/mkc-api/src/platform/projection.rs` (the project read's
+  capabilities) and `crates/mkc-api/src/agent_sessions/admission.rs`
+  (`can_start`).
+- **Terms:**
+  - **Direct project grant:** a role on one project that a reader holds
+    without a role in its workspace.
+  - **Effective project role:** the role that the API applies: the higher of
+    the workspace role and the project grant.
+  - **Probe:** the read of the member-only session list of the shown branch,
+    which the app makes when no other read proves that the reader has member
+    access.
+- **Background:**
+  - The API lets a reader with the effective role member or above start
+    agent work.
+  - The app offered a start only when `canAdmin` or `canRequestBuilds` was
+    true, or when the workspace role was above reviewer.
+  - `canRequestBuilds` is false for every reader when cloud builds are off.
+  - A deployment configures cloud builds and branch sandboxes separately.
+- **Problem:** With cloud builds off and branch sandboxes on, a member by a
+  direct project grant got the read-only Agent tab and no +, although the API
+  accepts the start of that reader.
+- **Impact if no action:** That member cannot start a branch, add a
+  session, or use their own composer in the viewer while builds are off.
+- **Root question:** How does the viewer learn what the API lets a reader do
+  in the project, without guessing it from build rights or the workspace
+  role: read agent branches and builds, or also start agent work?
+- **Options:**
+  - **A.** Add an agent-start capability to the project read, from
+    `can_start`. `memberAccess` counts it. Effort: Medium.
+  - **B.** Return the effective project role in the project read, and use it
+    for every role-based viewer control. Effort: Large.
+  - **C.** Add a separate agent-access read with the read and write rights.
+    Effort: Large.
+  - **D.** Add two capabilities to the project read: member access, true for
+    any effective role, and the agent start. A is the first half of D.
+    Effort: Large.
+  - **E.** Keep the read-only tab, and state the limit in
+    `agent-sessions.md` ("Roles"). Effort: Small.
+- **Left out:** A successful probe as write access, and write controls with
+  a fallback on `permission-denied`, because both offer writes to reviewers.
+  A refusal of branch sandboxes without builds, because it adds a rejection.
+  C, because A is better on every point.
+- **Wider fix:** D.
+- **Previous examples:** Finding 2732 of the same branch, which the probe
+  fixed, and `plans/follow-ups/project-read-hides-role-from-grant-readers.md`.
+- **Recommendation:** A. One server fact gives the exact start right at
+  Medium effort.
+- **Action:** ask the user, because the severity is High and A adds a field
+  to the project read, an API on `origin/main`.
+
 ### Answers of 2026-12-06 recorded in other places
 
 - **552 B** (Milestone 19): one shared definition of a correct Stripe meter
@@ -5152,6 +5227,14 @@ implementors that set behaviour, under rule 185. Cal can reverse each one.
   rows' placeholder form. Implementation found this gap, so the new mockup
   Milestone 63 draws the waits first, and Milestone 64 then gives the app the
   drawn forms, as the `plans` skill asks for a mockup gap.
+- 2729, from review finding 2740 on 2026-12-10: during a search, the start
+  branches route lists the branch whose name equals the search text directly
+  after the default branch, so the first page of a search always holds the
+  exact name. Milestone 65 builds it. Until then, the app finds the bar's
+  branch with a walk of the search's pages under the reference cap of 20
+  pages. Reason: a substring search that 50 newer names match pushes the
+  exact name to a later page, which hid the bar's branch from Create and a
+  typed name from the Start from list.
 
 **Replaced design calls**
 
@@ -5772,6 +5855,11 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48
       2305, 2310 and 2311). The no-login notice is built, and its refusal
       reason comes with Milestone 11. Branch:
       `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [ ] Build decision 2741 A: the project read's agent-start capability,
+      from `can_start`, which `memberAccess` counts and the Agent tab's start
+      rule reads, with a test with builds off and branch sandboxes on for a
+      member by a direct grant and for a workspace reviewer that a grant
+      raises to member (review finding 2741).
 - [ ] Propose, as one decision, how the live stage shows that serve's newest
       rebuild failed. The stage then still says Live and shows the last good
       screens. The options check of decision 2200 found this on 2026-12-09.
@@ -5852,7 +5940,8 @@ dialog that no drawing shows (calls 2726 and 2727).
 - [ ] Draw the New branch dialog while it reads: the proposed name as a bar,
       the branch control in its placeholder form, and the Start from list
       with its rows in their placeholder form. Draw the list's failed read
-      with Try again, and Create while its write runs, "Creating…".
+      with Try again as the list's active row, as the search keeps the focus
+      (review finding 2744), and Create while its write runs, "Creating…".
 - [ ] Draw the dialog's start that the limit of two refuses, by the Write
       failure rule around its field and foot, with the running branches'
       rows above, as call 2726 says. This replaces the follow-up item
@@ -5860,7 +5949,9 @@ dialog that no drawing shows (calls 2726 and 2727).
 - [ ] Draw the refusal of a hide or a show of a session's tab, above the tab
       row by the Write failure rule, with Details below it (review finding
       2735), and the Agent tab of a reader who cannot start and hid every
-      tab, whose body stays empty under the tab row.
+      tab, whose body stays empty under the tab row. Draw also a reader who
+      can start and hid every tab: the draft is the row's only tab and draws
+      no × (review finding 2745).
 - [ ] List the new drawings in `product-mockups-viewer-agent.md`, run the
       mockup checks of `docs/mockups/README.md`, and smoke-test the pages.
 
@@ -5875,6 +5966,20 @@ Depends on: 63
       the parts of `src/components/placeholders.tsx`, as
       `packages/app/README.md` asks, and give the drawings' owners the app's
       files, so the parity tests compare each name.
+
+## Milestone 65: The exact start branch first in a search
+
+Depends on: 32
+
+A substring search of the start branches route can push the branch whose name
+equals the text past the first page (call 2729).
+
+- [ ] During a search, list the branch whose name equals the search text
+      directly after the default branch, in the order and the keyset of
+      `crates/mkc-store-pg/src/start_branch.rs`, with store tests against
+      Postgres. Remove the status line of `agent-sessions-routes.md`. Then let
+      the app's lookup of the bar's branch read one search page again, and
+      show a typed exact name in the Start from list.
 
 ## Milestone 14: Publish to the branch
 
