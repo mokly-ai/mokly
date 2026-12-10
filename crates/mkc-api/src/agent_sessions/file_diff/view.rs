@@ -28,16 +28,7 @@ pub(crate) enum AgentFileDiffView {
     /// The runner could not read the file or its diff.
     FileUnavailable,
     /// The file diff exceeded the runner's byte limit.
-    FileTooLarge {
-        /// Size of the data in bytes.
-        #[serde(rename = "sizeBytes")]
-        #[schema(minimum = 0)]
-        size_bytes: u64,
-        /// The byte limit that applied to the read.
-        #[serde(rename = "limitBytes")]
-        #[schema(minimum = 0)]
-        limit_bytes: u64,
-    },
+    FileTooLarge,
 }
 
 impl From<FileDiffOutcome> for AgentFileDiffView {
@@ -54,14 +45,7 @@ impl From<FileDiffOutcome> for AgentFileDiffView {
             FileDiffOutcome::Failure { error, .. } => match error {
                 FileError::NotFound { .. } => Self::FileNotFound,
                 FileError::Unavailable { .. } => Self::FileUnavailable,
-                FileError::TooLarge {
-                    size_bytes,
-                    limit_bytes,
-                    ..
-                } => Self::FileTooLarge {
-                    size_bytes: size_bytes.get(),
-                    limit_bytes: limit_bytes.get(),
-                },
+                FileError::TooLarge { .. } => Self::FileTooLarge,
             },
         }
     }

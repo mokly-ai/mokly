@@ -1,3 +1,4 @@
-DROP INDEX agent_runner_receipts_ended_turn;
-
-ALTER TABLE agent_runner_receipts DROP COLUMN ended_turn_id;
+ALTER TABLE agent_turns
+    DROP CONSTRAINT agent_turns_end_receipt_pair,
+    DROP COLUMN end_runner_id,
+    DROP COLUMN end_receipt_id;

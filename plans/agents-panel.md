@@ -6137,6 +6137,40 @@ connect`, during setup, so every turn of a record ran under one link and one
   access, the session, and the turn. It replaces the check order of call 3102. Reason: finding 3114. The diffs page restated the shared rules in its
   own words, and that copy drifted.
 
+From review round 2 of Milestone 50, on 2026-12-10. They replace parts of the
+calls above, which stay as the record:
+
+- 3118 B: the turn row names the stored runner end that gave its `turn-end`
+  event, by the runner and the number of the receipt, and the projector
+  writes it in the transaction that publishes the end. The read takes the
+  file only from that receipt, so a turn that Mokly ended itself gets
+  `not-found`, also when the runner's end comes later. It replaces the
+  receipt column of call 3101, and it reverses that call's "Not chosen: the
+  receipt's ID on the turn row". Reason: finding 3118. After an end by Mokly,
+  a late runner end with files kept its receipt key, so the read served files
+  that the log never listed. This branch's migration changes before its
+  merge, so no environment keeps the receipt column. Not chosen: a key that
+  the runner store writes only while the turn is open, because a stored end
+  that a failed catch-up did not project would keep it; publishing the late
+  files in the log, because it changes the turns page and adds an event kind;
+  a private copy of the real paths, because it stores the paths twice.
+- 3119 C: the header of `agent-sessions-routes.md` states that a route that
+  needs an optional configuration answers `operation-unavailable` without it,
+  before the sign-in checks, and the diffs page drops its sentence on what the
+  read answers without the branch sandbox settings. It replaces the second
+  sentence of call 3103. Reason: finding 3119. The read can still reach a
+  runner without the settings, and the Refusals section already gives the
+  answer of each state of the sandbox.
+- 3120 D: `file-too-large` gives no size. It replaces the counts of call 3104.
+  Reason: finding 3120. The runner's counts measure a version of the file, the
+  patch up to its limit plus one byte, or the whole reply with both versions,
+  and no screen shows a size. Accepted cost, now recorded: the runner's reply
+  holds both versions and the patch inside its 8 MiB message limit, so a text
+  file of more than about 4 MiB gets `file-too-large`.
+- 3117 was removed by its check: only the create job of a record issues a
+  connect code, during its setup, so no product path gives a record a second
+  link after its turns can run, and call 3111 D holds.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their
@@ -7956,11 +7990,13 @@ Milestone 12 have.
       Branch: `calummoore/agents-panel-m50-diffs-of-the-changed-u4vm`.
 - [x] Test a diff through a second replica, and the answer of a runner that
       is offline. Branch: `calummoore/agents-panel-m50-diffs-of-the-changed-u4vm`.
-- [ ] Review the branch with the `implementation-review` skill, one round,
+- [x] Review the branch with the `implementation-review` skill, one round,
       and apply its fix rule. A second round runs only after a fix of a High
       finding. Number its findings from 3111. Round 1 found 3111 to 3116: it
       fixed 3111, 3114, 3115 and 3116, and deferred 3112 and 3113 to
-      follow-up items. Its High fix of 3111 allows a second round.
+      follow-up items. Its High fix of 3111 allowed a second round, which
+      found 3117 to 3121: the check of 3117 removed it, and the round fixed
+      3118 to 3121.
       Branch: `calummoore/agents-panel-m50-diffs-of-the-changed-u4vm`.
 
 The briefs, the reports, the failure proofs and the repeat runs are in

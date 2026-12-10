@@ -1566,16 +1566,6 @@ export interface components {
             /** @enum {string} */
             result: "file-unavailable";
         } | {
-            /**
-             * Format: int64
-             * @description Size of the data in bytes.
-             */
-            sizeBytes: number;
-            /**
-             * Format: int64
-             * @description The byte limit that applied to the read.
-             */
-            limitBytes: number;
             /** @enum {string} */
             result: "file-too-large";
         };

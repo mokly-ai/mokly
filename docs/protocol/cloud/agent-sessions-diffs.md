@@ -43,8 +43,8 @@ path of the read between the API replicas.
 - A `turnId` that is not a UUID, an `index` that is not a whole number from 0
   to 2^53 − 1, a query, or a body inside the body limit gets
   `validation-failed`.
-- The turn must be a turn of the session with a stored end from the runner.
-  That end must list a file at `index`.
+- The turn must be a turn of the session whose `turn-end` event the
+  runner's own end gave, and that end must list a file at `index`.
 - Without member access, and for an unknown session, turn or file, the read
   answers `not-found`.
 - Then the read checks the sandbox that ran the turn, and then the runner, as
@@ -52,9 +52,10 @@ path of the read between the API replicas.
 
 ## The File
 
-- The read finds the file in the runner's own end of the turn. This is the
-  first end of the turn that Mokly stored from a runner of the turn's sandbox
-  record.
+- The read finds the file in the runner's own end of the turn: the end that
+  gave the turn's `turn-end` event in the log. A turn that Mokly ended
+  itself, such as at the expiry of its turn token, has no such end, so its
+  read answers `not-found`, also when the runner's end comes later.
 - The read takes the file at the same place in the `files` of that end. It
   asks the runner for that file by its root and its real path.
 - The read never finds the file from the shown path, and it never sends the
@@ -77,11 +78,15 @@ path of the read between the API replicas.
   three failures, as its
   [reads and diffs](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/files-and-stats.md#reads-and-diffs)
   define them.
-- `file-not-found` and `file-unavailable` give nothing more.
-- `file-too-large` gives `sizeBytes` and `limitBytes`: the size of the data
-  that passed a limit of the runner, and that limit, as the runner gives
-  them. The data can be a version of the file, the patch, or the whole reply
-  with both versions, so `sizeBytes` can be near twice the size of the file.
+- `file-not-found`, `file-unavailable` and `file-too-large` give nothing
+  more.
+- Decision: `file-too-large` gives no size, rather than the runner's
+  `sizeBytes` and `limitBytes`. Reason: the runner's counts measure different
+  data, a version of the file, the patch up to its limit, or the whole reply,
+  and no screen shows a size.
+- Accepted cost: the runner's reply holds both versions of the file and the
+  patch inside its message limit of 8 MiB, so a text file of more than about
+  4 MiB gets `file-too-large`, although the answer leaves the versions out.
 - The answer leaves out the two versions of the file and the runner's error
   text. Reason: the panel draws the lines of the patch, and each version can
   hold 5 MiB. The error text is the runner's own words.
@@ -132,5 +137,7 @@ path of the read between the API replicas.
   rather than `deadline-exceeded` 504. Reason: an offline runner gets the same
   refusal at once, and the same retry helps both.
 - The branch sandbox settings do not gate the read, as they do not gate the
-  reader and screen grant routes. Without them no sandbox starts, so the read
-  gets `agent-sandbox-lost` or `agent-runner-unavailable`.
+  reader and screen grant routes.
+- Decision: no gate, rather than the gate of the starts. Reason: the read
+  starts no sandbox, and its refusals already cover a sandbox that does not
+  run.

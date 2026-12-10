@@ -7609,23 +7609,9 @@
             "type": "object",
             "description": "The file diff exceeded the runner's byte limit.",
             "required": [
-              "sizeBytes",
-              "limitBytes",
               "result"
             ],
             "properties": {
-              "sizeBytes": {
-                "type": "integer",
-                "format": "int64",
-                "description": "Size of the data in bytes.",
-                "minimum": 0
-              },
-              "limitBytes": {
-                "type": "integer",
-                "format": "int64",
-                "description": "The byte limit that applied to the read.",
-                "minimum": 0
-              },
               "result": {
                 "type": "string",
                 "enum": [

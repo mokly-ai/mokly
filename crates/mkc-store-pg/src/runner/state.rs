@@ -5,7 +5,7 @@
 //! the record filter applies to the one row of the runner ID.
 
 use diesel::prelude::*;
-use diesel::sql_types::{self, BigInt, Bytea, Nullable, Text};
+use diesel::sql_types::{self, BigInt, Bytea, Text};
 use mkc_store_interface::error::{Error, ErrorResultExt, Result};
 use runner_receiver::{RunnerState, StoredReceipt};
 use uuid::Uuid;
@@ -141,16 +141,14 @@ pub(super) fn write(
     .execute(connection)
     .context("update runner state")?;
     if let Some(receipt) = &write.receipt {
-        let ended_turn = write.ended_turn.as_deref().and_then(canonical_turn_id);
         diesel::sql_query(
-            "INSERT INTO agent_runner_receipts (runner_id, stream_id, event_number, receipt, ended_turn_id)
-             VALUES ($1, $2, $3, $4::json, $5)",
+            "INSERT INTO agent_runner_receipts (runner_id, stream_id, event_number, receipt)
+             VALUES ($1, $2, $3, $4::json)",
         )
         .bind::<Bytea, _>(runner)
         .bind::<Bytea, _>(&receipt.stream_id)
         .bind::<BigInt, _>(receipt.number)
         .bind::<Text, _>(&receipt.json)
-        .bind::<Nullable<sql_types::Uuid>, _>(ended_turn)
         .execute(connection)
         .context("insert runner receipt")?;
     }
@@ -158,11 +156,4 @@ pub(super) fn write(
         agent_runner_commands::delete_turn(connection, sandbox, turn)?;
     }
     Ok(())
-}
-
-/// Only the canonical UUID spelling can identify a Mokly turn row.
-fn canonical_turn_id(id: &str) -> Option<Uuid> {
-    Uuid::parse_str(id)
-        .ok()
-        .filter(|uuid| uuid.to_string() == id)
 }

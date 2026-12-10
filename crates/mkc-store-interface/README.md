@@ -374,7 +374,7 @@ service.
 - [agent_sandbox_jobs.rs](./src/agent_sandbox_jobs.rs) — `AgentSandboxJobs`, the worker's job claims, job writes, record end, `sandbox` events and pass reads, with `SandboxCandidate` and `SandboxRenewal`.
 - [agent_sandbox_intervals.rs](./src/agent_sandbox_intervals.rs) — `AgentSandboxIntervals` and `SandboxInterval`, the meter's due intervals, interval lock and charge mark.
 - [agent_runner_commands.rs](./src/agent_runner_commands.rs) defines how to queue sealed commands, read them in ID order, and delete one refused command.
-- [agent_turns.rs](./src/agent_turns.rs) defines `AgentTurns`. Its `agent_turn_end_receipt` reads the first stored runner end of a session turn with the ID and ended state of the sandbox that ran it.
+- [agent_turns.rs](./src/agent_turns.rs) defines `AgentTurns`. Its `record_agent_turn_end_receipt` records the receipt when the caller publishes a main turn's runner end. Its `agent_turn_end_receipt` reads that published receipt with the ID and ended state of the sandbox that ran the turn.
 - [scoped_tokens.rs](./src/scoped_tokens.rs) — `ScopedTokens`, the sealed scoped GitHub tokens of the turns: the running turn of a token digest, the keep write, and the retire, claim, `delete_scoped_token` and delay of the revoke loop, with `RunningTurn`, `KeptScopedToken`, `ScopedTokenWrite`, `ScopedTokenKeep` and `ClaimedScopedToken`.
 - [github_token.rs](./src/github_token.rs) — `GitHubTokens`, the members' sealed GitHub grants, their refusal marks and their rotation leases, with `StoredGitHubToken`, `GitHubTokenWrite` and `GitHubTokenRotation`.
 - [start_branch.rs](./src/start_branch.rs) — `StartBranches` and `StartBranch`, the Start from list of a project's linked repository and its ordering key.

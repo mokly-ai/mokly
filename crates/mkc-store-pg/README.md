@@ -230,11 +230,12 @@ no session lock is needed. A commit that fails with a serialization or
 uniqueness error is retried, and the retry reuses the computed transition only
 while the locked state is unchanged. The transaction that stores the first end
 of a turn also deletes the waiting runner commands of that turn of the record.
-The receipt's `ended_turn_id` keeps the canonical UUID of the first turn
-end when it has one. Older receipts and other turn IDs keep a null key.
-The turn end query matches a session's turn with the receipts of its
-sandbox's runners and returns the first match in receipt identity order.
-The same query returns the sandbox record ID and whether that record ended.
+When the projector publishes a main turn's runner end, it records
+`end_runner_id` and `end_receipt_id` on the turn in the same transaction.
+The turn end query uses that pair to find the published receipt through
+`agent_runner_receipts_position`. It also returns the sandbox record ID
+and whether that record ended. A turn with a null reference has no receipt
+for the diff read.
 
 The runner command queue stores sealed commands with an identity ID that gives
 the queue order. An insert whose command ID the record already has inserts

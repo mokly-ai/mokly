@@ -2,17 +2,20 @@
 
 use axum::body::Body;
 use axum::http::{Method, header};
-use chrono::TimeDelta;
+use chrono::{DateTime, TimeDelta, Utc};
 use mkc_store_interface::agent_sandboxes::BranchSandboxState;
+use mkc_store_interface::agent_session_events::TurnEndCause;
 use mkc_store_interface::agent_turns::NewAgentTurn;
 use mkc_store_interface::connect_link::{ConnectLink, ConnectPlatform};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
+use crate::agent_turns::runtime::project_receipts;
+
 use super::fixture_records::{id, now};
 use super::support::{Fixture, PROJECT, Reader, get, request, sessions};
-use super::turn_receipt_support::ReceiptFeed;
-use super::turn_stop_support::{seed_turn, write};
+use super::turn_receipt_support::{RUNNER, ReceiptFeed};
+use super::turn_stop_support::{TurnPasses, assert_end, seed_turn, write};
 
 #[tokio::test]
 async fn file_diff_hides_inaccessible_sessions_turns_and_files() {
@@ -154,6 +157,33 @@ async fn file_diff_reports_the_sandbox_refusal_to_a_reviewer() {
     );
 }
 
+#[tokio::test]
+async fn file_diff_hides_files_from_a_late_completion_after_expiry() {
+    let fixture = Fixture::new().expect("diff read test requires Postgres");
+    let session = fixture.start(Reader::Owner).await;
+    fixture.finish_sandbox_starts();
+    let expires_at = now() + TimeDelta::hours(1);
+    let turn = seed_turn(&fixture, &session, 41, expires_at, None);
+    TurnPasses::new(&fixture, expires_at).time_limits(&fixture);
+
+    project_completion(&fixture, &turn, expires_at + TimeDelta::seconds(1)).await;
+    assert_end(
+        &fixture,
+        &turn,
+        expires_at,
+        3_600_000,
+        TurnEndCause::TimeLimit,
+        &[],
+    );
+
+    let path = diff_path(turn.session_id, turn.id, "0");
+    let (status, answer) = fixture.exchange(get(Some(Reader::Reviewer), &path)).await;
+    assert_eq!(
+        (status, &answer["error"]["reason"]),
+        (404, &json!("not-found"))
+    );
+}
+
 fn diff_path(session: Uuid, turn: Uuid, index: &str) -> String {
     format!(
         "{}/{session}/turns/{turn}/files/{index}/diff",
@@ -164,6 +194,11 @@ fn diff_path(session: Uuid, turn: Uuid, index: &str) -> String {
 async fn ended_turn(fixture: &Fixture, session: &Value) -> NewAgentTurn {
     fixture.finish_sandbox_starts();
     let turn = seed_turn(fixture, session, 41, now() + TimeDelta::hours(1), None);
+    project_completion(fixture, &turn, now()).await;
+    turn
+}
+
+async fn project_completion(fixture: &Fixture, turn: &NewAgentTurn, at: DateTime<Utc>) {
     let mut feed = ReceiptFeed::open(fixture, turn.sandbox_id, turn.session_id, turn.id).await;
     feed.confirm(json!({
         "type": "turn.completed", "threadId": turn.session_id, "turnId": turn.id,
@@ -172,7 +207,7 @@ async fn ended_turn(fixture: &Fixture, session: &Value) -> NewAgentTurn {
                     "change": "modified", "added": 1, "removed": 0 }]
     }))
     .await;
-    turn
+    project_receipts(fixture.store.as_ref(), RUNNER.as_bytes(), at).unwrap();
 }
 
 fn insert_offline_link(fixture: &Fixture, session: &Value, turn: &NewAgentTurn) {

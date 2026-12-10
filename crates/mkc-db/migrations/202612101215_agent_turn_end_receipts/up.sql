@@ -1,5 +1,5 @@
-ALTER TABLE agent_runner_receipts ADD COLUMN ended_turn_id uuid;
-
-CREATE INDEX agent_runner_receipts_ended_turn
-    ON agent_runner_receipts (runner_id, ended_turn_id)
-    WHERE ended_turn_id IS NOT NULL;
+ALTER TABLE agent_turns
+    ADD COLUMN end_runner_id bytea,
+    ADD COLUMN end_receipt_id bigint,
+    ADD CONSTRAINT agent_turns_end_receipt_pair
+        CHECK ((end_runner_id IS NULL) = (end_receipt_id IS NULL));

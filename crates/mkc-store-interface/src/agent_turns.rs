@@ -74,7 +74,7 @@ pub struct EndedAgentTurn {
     pub stop_cause: Option<TurnStopCause>,
 }
 
-/// The first runner end receipt of a turn and the state of the sandbox that ran it.
+/// The receipt of the turn end that the log published, with the turn's sandbox facts.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AgentTurnEndReceipt {
     /// The full receipt, as stored by the runner receiver.
@@ -151,7 +151,14 @@ pub trait AgentTurns {
     fn set_agent_turn_stop_cause(&mut self, id: Uuid, cause: TurnStopCause) -> Result<bool>;
     /// Mark a turn ended once, returning its facts when this write ended it.
     fn end_agent_turn(&mut self, id: Uuid, at: DateTime<Utc>) -> Result<Option<EndedAgentTurn>>;
-    /// Read the first runner receipt that ends this session turn, with its sandbox facts.
+    /// Record the receipt in the transaction that publishes a main turn's runner end.
+    fn record_agent_turn_end_receipt(
+        &mut self,
+        turn: Uuid,
+        runner: &[u8],
+        receipt_id: i64,
+    ) -> Result<()>;
+    /// Read the receipt of the published runner end of this session turn, with its sandbox facts.
     fn agent_turn_end_receipt(
         &mut self,
         session: Uuid,

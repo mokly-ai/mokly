@@ -262,25 +262,33 @@ impl AgentTurns for PgQueries<'_> {
         .transpose()
     }
 
+    fn record_agent_turn_end_receipt(
+        &mut self,
+        turn: Uuid,
+        runner: &[u8],
+        receipt_id: i64,
+    ) -> Result<()> {
+        diesel::update(agent_turns::table.find(turn))
+            .set((
+                agent_turns::end_runner_id.eq(runner),
+                agent_turns::end_receipt_id.eq(receipt_id),
+            ))
+            .execute(self.connection)
+            .context("record published agent turn end receipt")?;
+        Ok(())
+    }
+
     fn agent_turn_end_receipt(
         &mut self,
         session: Uuid,
         turn: Uuid,
     ) -> Result<Option<AgentTurnEndReceipt>> {
-        let row = diesel::sql_query(
-            "SELECT r.receipt::text AS receipt, t.sandbox_id, b.state = 'ended' AS sandbox_ended
-             FROM agent_turns t
-             JOIN agent_branch_sandboxes b ON b.id = t.sandbox_id
-             JOIN agent_runner_states s ON s.sandbox_id = t.sandbox_id
-             JOIN agent_runner_receipts r ON r.runner_id = s.runner_id AND r.ended_turn_id = t.id
-             WHERE t.id = $1 AND t.session_id = $2
-             ORDER BY r.id LIMIT 1",
-        )
-        .bind::<sql_types::Uuid, _>(turn)
-        .bind::<sql_types::Uuid, _>(session)
-        .get_result::<EndReceiptRow>(self.connection)
-        .optional()
-        .context("read agent turn end receipt")?;
+        let row = diesel::sql_query(include_str!("agent_turn_end_receipt.sql"))
+            .bind::<sql_types::Uuid, _>(turn)
+            .bind::<sql_types::Uuid, _>(session)
+            .get_result::<EndReceiptRow>(self.connection)
+            .optional()
+            .context("read agent turn end receipt")?;
         Ok(row.map(|row| AgentTurnEndReceipt {
             receipt: RunnerReceiptJson(row.receipt),
             sandbox_id: row.sandbox_id,

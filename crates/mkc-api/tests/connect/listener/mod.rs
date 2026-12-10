@@ -1,6 +1,7 @@
 //! Postgres-backed host and machine roles over loopback.
 
 mod application_tests;
+mod file_diff_fixture;
 mod file_diff_tests;
 mod fixture;
 mod lifecycle;

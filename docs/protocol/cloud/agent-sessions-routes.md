@@ -11,8 +11,11 @@ branches.
 owns the route of Open pull request.
 
 Every route of this page follows [REST transport](./rest-transport.md) for
-bodies, cursors, CSRF, cache headers and error envelopes. A read with no
-session gets `not-found`, and a write with no session gets `unauthenticated`.
+bodies, cursors, CSRF, cache headers and error envelopes. A route that needs
+an optional configuration answers `operation-unavailable` without it, before
+these checks, as [REST API surface](./rest-api-surface.md#implemented-surface)
+says. A read with no session gets `not-found`, and a write with no session
+gets `unauthenticated`.
 A supplied invalid or expired session keeps the normal authentication error
 of [Sessions](./auth-sessions.md#sessions). Every route needs
 [member access](./agent-sessions.md#roles). Without it, the route answers
