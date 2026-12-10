@@ -83,7 +83,7 @@ interface Entry {
 const idle: SourceState = { read: { status: "idle" } };
 
 /** Renewals that arrive together share the one exchange in flight. */
-function shared(run: () => Promise<void>): () => Promise<void> {
+export function shareRenewal(run: () => Promise<void>): () => Promise<void> {
   let running: Promise<void> | undefined;
   return () => {
     running ??= run().finally(() => {
@@ -103,7 +103,7 @@ async function settle(
     if ("failure" in answer) {
       return { read: { status: "failed" }, failure: answer.failure };
     }
-    const renew = shared(() => reads.renew(request));
+    const renew = shareRenewal(() => reads.renew(request));
     const detail = reads.detail(request, answer.index, renew);
     const transport = request.credentialed
       ? reads.viewerTransport(renew)

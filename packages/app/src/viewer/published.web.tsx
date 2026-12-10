@@ -13,7 +13,6 @@ import { packageSlots } from "./bar";
 import {
   catalogueArtifactOrigin,
   catalogueIndexUrl,
-  liveDetailSource,
 } from "./catalogue-source.web";
 import type { ViewerHostProps } from "./host";
 import { fromPackageSelection, toPackageSelection } from "./package-selection";
@@ -50,18 +49,17 @@ export function ViewerHost(props: ViewerHostProps) {
     () => (origin === undefined ? undefined : catalogueArtifactOrigin(origin)),
     [origin],
   );
-  const isLive = live !== undefined;
+  const liveTransport = live?.transport;
   const liveSources = useMemo(
     () =>
-      root && isLive
+      root && liveTransport
         ? {
             index: catalogueIndexUrl(root),
-            credentials: "include" as const,
             live: serveLiveSource({ origin: root.origin }),
-            detail: liveDetailSource(root),
+            transport: liveTransport,
           }
         : undefined,
-    [root, isLive],
+    [root, liveTransport],
   );
   const frameOrigin = root?.origin;
   const frameAdapter = useMemo(

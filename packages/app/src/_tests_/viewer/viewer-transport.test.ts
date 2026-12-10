@@ -106,6 +106,36 @@ test("a second 401 ends a private viewer read after one renewal", async () => {
   assert.deepEqual(calls, [request, request]);
 });
 
+test("the viewer transport keeps the render POST, headers and body on a retry", async () => {
+  const { answers, calls, read, transport } = host(
+    {
+      kind: "render",
+      url: new URL("/mokly-viewer/components/render", generation),
+    },
+    [401, 200],
+  );
+  const headers = new Headers({
+    "content-type": "application/json",
+    "x-mokly-render-token": "render-token",
+  });
+  const body = '{"entryPath":"components/action/default","revision":1}';
+  assert.equal(
+    await transport({ ...read, method: "POST", headers, body }),
+    answers[1],
+  );
+  const request = {
+    url: read.url.href,
+    init: {
+      credentials: "include",
+      signal: read.signal,
+      method: "POST",
+      headers,
+      body,
+    },
+  };
+  assert.deepEqual(calls, [request, request]);
+});
+
 test("a refused viewer renewal fails the read without fetching again", async () => {
   const refusal = new Error("access refused");
   const { calls, read, transport, exchanges } = host(

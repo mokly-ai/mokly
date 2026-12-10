@@ -84,6 +84,7 @@ interface HostedPublication {
 interface HostedLiveScreens {
   kind: "live";
   origin: string;
+  transport: ViewerTransport;
   mountKey: number;
   onError: (error: ViewerError) => void;
 }

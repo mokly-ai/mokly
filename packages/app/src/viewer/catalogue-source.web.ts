@@ -1,7 +1,7 @@
 import type {
   CatalogueReadModel,
-  DetailSource,
   EntryDetailV4,
+  ViewerTransport,
 } from "@mokly/viewer";
 
 import { renewCatalogueAccess } from "./access";
@@ -178,16 +178,19 @@ export function detailSource(reads: DetailReads): DetailRead {
   };
 }
 
-/** A removed entry's detail URL uses the current live comparison generation. */
-export function liveDetailSource(
-  root: URL,
+/** Carry viewer reads with the host's cookie and repeat a 401 after renewal. */
+export function viewerTransport(
+  renew: () => Promise<void>,
   transport: CatalogueTransport = browserTransport,
-): DetailSource {
-  return (path, snapshotId) => {
-    if (snapshotId === undefined) return detailUrl(root, null, path);
-    return readIndex(root, true, transport).then((index) =>
-      detailUrl(root, index.comparisonUrl, path, snapshotId),
-    );
+): ViewerTransport {
+  return async ({ url, kind: _kind, ...request }) => {
+    const init: RequestInit = { ...request, credentials: "include" };
+    const response = await transport(url, init);
+    if (response.status !== 401) return response;
+    request.signal.throwIfAborted();
+    await renew();
+    request.signal.throwIfAborted();
+    return transport(url, init);
   };
 }
 
@@ -222,15 +225,7 @@ export function catalogueReads(
       });
     },
     viewerTransport(renew) {
-      return async ({ url, signal }) => {
-        const init: RequestInit = { credentials: "include", signal };
-        const response = await transport(url, init);
-        if (response.status !== 401) return response;
-        signal.throwIfAborted();
-        await renew();
-        signal.throwIfAborted();
-        return transport(url, init);
-      };
+      return viewerTransport(renew, transport);
     },
     renew(request) {
       return renewCatalogueAccess(request.projectId, request.publicationId);

@@ -87,7 +87,13 @@ export function useViewerCatalogue(
     liveOrigin: "origin" in state ? state.origin : undefined,
     hosted:
       state.status === "granted" && failure === undefined
-        ? { kind: "live", origin: state.origin, mountKey, onError: report }
+        ? {
+            kind: "live",
+            origin: state.origin,
+            transport: state.transport,
+            mountKey,
+            onError: report,
+          }
         : undefined,
   };
 }

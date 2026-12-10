@@ -51,28 +51,26 @@ export function useLiveScreenAccess(
     return () => controller.abort();
   }, [attempt]);
 
-  const showing = state.status === "granted" && !failure && !holdReady;
+  const renew =
+    state.status === "granted" && !failure && !holdReady
+      ? state.renew
+      : undefined;
   useEffect(() => {
-    if (attempt === undefined || !showing) return;
-    return watchScreenRenewal(attempt.request, (state) => {
+    if (attempt === undefined || renew === undefined) return;
+    return watchScreenRenewal(renew, (state) => {
       setSettled({ attempt, state });
     });
-  }, [attempt, showing]);
+  }, [attempt, renew]);
 
   const retry = useCallback(() => setMountKey((key) => key + 1), []);
   const report = useCallback(
     (error: ViewerError) => {
-      if (!attempt) return;
-      if (error.code === "catalogue") {
-        setMountKey((key) => (key === attempt.mountKey ? key + 1 : key));
-      }
-      if (error.code === "version") {
-        const failure =
-          error.details === undefined ? {} : { details: error.details };
-        setVersion((current) =>
-          current?.attempt === attempt ? current : { attempt, failure },
-        );
-      }
+      if (!attempt || error.code !== "version") return;
+      const failure =
+        error.details === undefined ? {} : { details: error.details };
+      setVersion((current) =>
+        current?.attempt === attempt ? current : { attempt, failure },
+      );
     },
     [attempt],
   );

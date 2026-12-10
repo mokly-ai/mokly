@@ -1,3 +1,5 @@
+import type { ViewerTransport } from "@mokly/viewer";
+
 import { asApiError, unexpectedError } from "../api/errors";
 import type { ScreenGrant } from "../api/types";
 import { issueScreenGrant } from "../data/agent-branches";
@@ -6,8 +8,10 @@ import type { AccessState } from "./access";
 import {
   catalogueArtifactOrigin,
   catalogueIndexUrl,
+  viewerTransport,
 } from "./catalogue-source.web";
 import type { CatalogueTransport } from "./catalogue-source.web";
+import { shareRenewal } from "./source-store";
 
 type RefusedAccess = Extract<AccessState, { status: "refused" }>;
 
@@ -15,7 +19,12 @@ export type LiveScreenAccess =
   | { status: "granting" }
   | RefusedAccess
   | { status: "blocked"; origin: string }
-  | { status: "granted"; origin: string };
+  | {
+      status: "granted";
+      origin: string;
+      renew: () => Promise<void>;
+      transport: ViewerTransport;
+    };
 
 export interface LiveScreenRequest {
   projectId: string;
@@ -31,19 +40,9 @@ export interface LiveScreenReads {
   fetch: CatalogueTransport;
 }
 
-export type ScreenRenewalTimer = (
-  run: () => Promise<void>,
-  interval: number,
-) => () => void;
-
 const browser: LiveScreenReads = {
   issue: issueScreenGrant,
   fetch: (url, init) => fetch(url, init),
-};
-
-const browserTimer: ScreenRenewalTimer = (run, interval) => {
-  const timer = setInterval(run, interval);
-  return () => clearInterval(timer);
 };
 
 function refused(caught: unknown): RefusedAccess {
@@ -55,6 +54,7 @@ async function exchange(
   reads: LiveScreenReads,
   signal?: AbortSignal,
 ): Promise<URL> {
+  signal?.throwIfAborted();
   const grant = await reads.issue(request.projectId, request.branchId, signal);
   signal?.throwIfAborted();
   const root = catalogueArtifactOrigin(grant.screensUrl);
@@ -90,7 +90,16 @@ export async function confirmScreenAccess(
     if (response.status === 401)
       return { status: "blocked", origin: root.origin };
     if (!response.ok) throw unexpectedError();
-    return { status: "granted", origin: root.origin };
+    // The visit's signal lets an exchange outlive any one viewer read.
+    const renew = shareRenewal(async () => {
+      await exchange(request, reads, signal);
+    });
+    return {
+      status: "granted",
+      origin: root.origin,
+      renew,
+      transport: viewerTransport(renew, reads.fetch),
+    };
   } catch (caught) {
     return refused(caught);
   }
@@ -98,27 +107,25 @@ export async function confirmScreenAccess(
 
 /** Keep the cookie fresh while the live stage is mounted. */
 export function watchScreenRenewal(
-  request: LiveScreenRequest,
+  renew: () => Promise<void>,
   onRefused: (state: RefusedAccess) => void,
-  reads: LiveScreenReads = browser,
-  every: ScreenRenewalTimer = browserTimer,
 ): () => void {
-  const controller = new AbortController();
-  const { signal } = controller;
-  let pending = false;
-  const stop = every(async () => {
-    if (pending || signal.aborted) return;
-    pending = true;
+  let active = true;
+  const refresh = async () => {
     try {
-      await exchange(request, reads, signal);
+      await renew();
     } catch (caught) {
-      if (!signal.aborted) onRefused(refused(caught));
-    } finally {
-      pending = false;
+      if (active) onRefused(refused(caught));
     }
-  }, 4 * 60_000);
+  };
+  const timer = setInterval(refresh, 4 * 60_000);
+  const wake = () => {
+    if (document.visibilityState === "visible") void refresh();
+  };
+  document.addEventListener("visibilitychange", wake);
   return () => {
-    controller.abort();
-    stop();
+    active = false;
+    clearInterval(timer);
+    document.removeEventListener("visibilitychange", wake);
   };
 }
