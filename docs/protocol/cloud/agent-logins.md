@@ -223,3 +223,18 @@ cache headers and error envelopes. `{agent}` is `claude`.
   Decision: Open billing for owners only, rather than Connect alone, or Open
   billing with a further line for everyone else, because only an owner can
   raise the limit.
+- The notice comes from the refusal of a send or a start. When the settings
+  dialog closes over the Agent tab's notice, the composer comes back with the
+  reader's message, and its field takes the focus. The next send asks Mokly
+  again. A send that no login can run brings the notice back, with the
+  message kept.
+- Decision: the composer comes back when the settings dialog closes, rather
+  than when a read says that a login can run the next turn, because no read
+  says so, and the refusal at the send stays the check. The accepted cost:
+  after the dialog closes with no change, the composer shows until the next
+  send.
+- In the New branch dialog, each way on of this notice and of the spent
+  notice closes the dialog and keeps its message, its model and the start
+  branch that the reader picked, while the viewer stays open under the
+  settings dialog. The next opening of the dialog shows them once. The
+  dialog's own close drops them.

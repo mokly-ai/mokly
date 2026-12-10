@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RefCallback } from "react";
+import type { TextInput } from "react-native";
 
 import type { MoklyViewerHandle, ViewerHostTab } from "@mokly/viewer";
 
@@ -11,6 +12,7 @@ import type { PublicationRef } from "../../data/publications";
 import type { Resource } from "../../data/use-resource";
 import { currentSearch, useAddressSearch } from "../../navigation/address";
 import { branchPath } from "../../navigation/paths";
+import { readQuery } from "../../navigation/query";
 import type { ProjectRead } from "../../screens/app/project-route";
 import type { SurfaceId } from "../../settings/panes";
 import type { SettingsSection } from "../../settings/routes";
@@ -22,6 +24,7 @@ import { startedQuery } from "../selection";
 import { agentCopy } from "./copy";
 import { newBranchShows } from "./new-branch-access";
 import type { NewBranchShows } from "./new-branch-access";
+import { useNoLoginReturn } from "./no-login-return";
 import { agentsPaneOpen, ownFailedTurn } from "./skipped-login";
 import { handOffStart, takeStart } from "./start-handoff";
 import { agentView, sheetHeight } from "./state";
@@ -188,14 +191,25 @@ export function useViewerAgent(input: {
   useEffect(() => setWatched(currentSession), [currentSession]);
   // The line of a skipped login stands over the reader's own composer.
   const search = useAddressSearch();
+  const foot =
+    view?.kind === "agent-branch" || view?.kind === "branch-draft"
+      ? view.foot.kind
+      : undefined;
   const skipped = useSkippedLogin({
     workspaceId: project.workspaceId,
-    composer:
-      open &&
-      (view?.kind === "agent-branch" || view?.kind === "branch-draft") &&
-      view.foot.kind === "composer",
+    composer: open && foot === "composer",
     failedTurn: ownFailedTurn(view, watch.state, session.user.id),
     agentsPane: agentsPaneOpen(search),
+  });
+  // The settings that the no-login notice opened give the composer back when
+  // they close, with its field focused.
+  const field = useRef<TextInput>(null);
+  const focusField = useCallback(() => field.current?.focus(), []);
+  useNoLoginReturn({
+    settingsOpen: readQuery(search).settings !== undefined,
+    foot,
+    clear: tab.send.clearError,
+    focus: focusField,
   });
 
   const hostTab: ViewerHostTab | undefined =
@@ -224,6 +238,7 @@ export function useViewerAgent(input: {
               onRetryWorkspace={input.onRetryWorkspace}
               onRetryStart={start.reload}
               tab={tab}
+              field={field}
               exits={{
                 openBilling: (section) =>
                   openSettings("billing", "stage-open-billing", section),

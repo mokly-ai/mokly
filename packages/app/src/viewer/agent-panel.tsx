@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
+import type { RefObject } from "react";
 import type { TextInput } from "react-native";
 
 import { AgentTab } from "@mokly/ui/agent-tab";
@@ -54,6 +55,12 @@ export interface AgentPanelProps {
   /** Repeat the read of the draft's start branch that failed. */
   onRetryStart: () => void;
   tab: AgentTabState;
+  /**
+   * The composer's message field, which the row's + focuses while the draft
+   * tab shows, since the draft is then already open, and which takes the
+   * focus when the settings give the composer back.
+   */
+  field: RefObject<TextInput | null>;
   exits: FootExits;
 }
 
@@ -72,16 +79,13 @@ function tabPlace(tab: RowTab): FootPlace {
  * shows a draft, or "No sessions on this branch" to a reviewer.
  */
 export function AgentPanel(props: AgentPanelProps) {
-  const { project, view, follow, apply, refresh, tab, exits } = props;
+  const { project, view, follow, apply, refresh, tab, field, exits } = props;
   const select = tab.select;
   const closeDraft = tab.closeDraft;
   // The × and the session history share the tab row's one write, so a show
   // never reads the hidden flag of a session whose hide still runs.
   const rowWrite = useWrite(nothingToDo, alwaysSendable);
   const [acting, setActing] = useState<RowWrite["acting"]>();
-  // The composer's message field, which the row's + focuses while the draft
-  // tab shows, since the draft is then already open.
-  const field = useRef<TextInput>(null);
 
   const hide = useCallback(
     (row: RowTab) => {
@@ -161,6 +165,7 @@ export function AgentPanel(props: AgentPanelProps) {
               apply={apply}
               exits={exits}
               skipped={props.skipped}
+              field={field}
             />
           }
         >
@@ -178,10 +183,13 @@ export function AgentPanel(props: AgentPanelProps) {
     follow?.sessions.status === "ready" ? follow.sessions.value : [];
   const events = follow?.events?.state;
   const steps = startSteps(branch, project.repository);
+  // Try again under a failed turn is the session starter's own.
   const own =
     current &&
     "session" in current &&
-    current.session.starter.id === props.readerId;
+    current.session.starter.id === props.readerId
+      ? current.session
+      : undefined;
   // Only a reader who cannot start has no tab, after hiding every tab: an
   // empty body, and the session history brings a tab back.
   const body =
@@ -196,9 +204,7 @@ export function AgentPanel(props: AgentPanelProps) {
         events={events.value}
         readerId={props.readerId}
         onRetry={
-          own && canAdd
-            ? (message) => tab.sendFrom(tabPlace(current), message)
-            : undefined
+          own && canAdd ? (messages) => tab.sendAgain(own, messages) : undefined
         }
       >
         {steps && <SandboxStart steps={steps} />}

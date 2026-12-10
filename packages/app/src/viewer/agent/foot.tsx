@@ -95,6 +95,10 @@ function OwnComposer({
     composerCopy.sending,
     composerCopy.retry,
   );
+  // A refused send of a failed turn's messages stands here too, and Try
+  // again sends the refused message and those after it, not the field's text.
+  const again =
+    session && shown !== undefined && retryable ? tab.again : undefined;
   // The credit line waits for the credit facts of a turn, which no route
   // gives yet.
   const lines = composerLines({
@@ -126,9 +130,13 @@ function OwnComposer({
               send={{
                 write: send,
                 label,
-                onSend: () => tab.sendFrom(place),
+                onSend: () =>
+                  session && again
+                    ? tab.sendAgain(session, again)
+                    : tab.sendFrom(place),
                 // A draft that no start branch is known for sends nothing.
                 held: place.kind === "branch-draft" && place.branch === "",
+                repeats: again !== undefined,
               }}
               stop={{ write: stop, onStop }}
               choice={tab.model}

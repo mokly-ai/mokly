@@ -8,12 +8,12 @@ import {
   sessions,
   start,
   turn,
+  turnError,
 } from "../../../fixtures/agent-session";
 import type {
   FinishedTurnFacts,
   WorkSteps,
 } from "../../../fixtures/agent-session";
-import { failureReference } from "../../../fixtures/product-states";
 import { Action } from "../page-parts";
 
 import { TurnFoot } from "./agent-files";
@@ -128,7 +128,10 @@ export function StoppedTurn({ by }: { by: TurnStop }) {
   );
 }
 
-/** A turn that failed after its reads, with the one way to try again. */
+/**
+ * A turn that failed after its reads, with the one way to try again and the
+ * runner's message in Details.
+ */
 export function FailedTurn() {
   return (
     <>
@@ -136,7 +139,7 @@ export function FailedTurn() {
       <TurnWork steps={readSteps} open={false} />
       <TurnFailure
         title={agentCopy.failed.title}
-        reference={failureReference}
+        error={turnError}
         action={
           <Action
             instance="agent-try-again"

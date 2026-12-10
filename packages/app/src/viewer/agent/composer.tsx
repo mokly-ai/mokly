@@ -26,6 +26,11 @@ export interface ComposerSend {
   onSend: () => void;
   /** Whether Send waits for something else than the message. */
   held?: boolean;
+  /**
+   * Whether Send, as Try again, repeats a refused send of a failed turn's
+   * messages, which takes no text from the field.
+   */
+  repeats?: boolean;
 }
 
 export function Composer({
@@ -96,7 +101,10 @@ export function Composer({
             size="sm"
             write={send.write}
             operation={composerCopy.sendingHeard}
-            disabled={value.trim().length === 0 || send.held === true}
+            disabled={
+              (value.trim().length === 0 && send.repeats !== true) ||
+              send.held === true
+            }
             onPress={send.onSend}
             testID="agent-send"
           />

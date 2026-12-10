@@ -115,6 +115,8 @@ function tabState(): AgentTabState {
       around: (control) => control,
     },
     sendFrom: nothing,
+    sendAgain: nothing,
+    again: undefined,
     refusal: undefined,
     sentKey: undefined,
   };
@@ -148,6 +150,7 @@ async function drawPanel(sessions = [hidden, shown]): Promise<void> {
     onRetryWorkspace: () => undefined,
     onRetryStart: () => undefined,
     tab,
+    field: { current: null },
     exits: {
       openBilling: () => undefined,
       openAgents: () => undefined,

@@ -132,22 +132,22 @@ export function StartSteps({
 
 /**
  * A turn that failed: what failed, the one way to try it again, and the
- * reference Mokly answered with in a closed disclosure.
+ * message of its error, which the turn's end gives, in a closed disclosure.
  */
 export function TurnFailure({
   title,
   action,
-  reference,
+  error,
 }: {
   title: string;
   action: ReactNode;
-  reference?: string;
+  error?: string;
 }) {
   return (
     <AgentFailure
       title={title}
       action={action}
-      details={<ErrorDetails reference={reference} />}
+      details={<ErrorDetails details={error} />}
     />
   );
 }

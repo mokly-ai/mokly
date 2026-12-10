@@ -172,12 +172,19 @@ A turn shows the line of its cause:
 | `credits`    | "This turn stopped when the Mokly credits ran out."       |
 | `sandbox`    | The line of the sandbox's end, which the next event gives |
 
-- A failed turn with no cause says "Claude couldn’t finish this turn". It
-  offers **Try again**, which sends its message again, unless its error code
-  is `login-required`, `permission-denied` or `plan-required`.
+- A failed turn with no cause says "Claude couldn’t finish this turn", with
+  its error's `message` in a closed **Details**. It offers **Try again**
+  unless its error code is `login-required`, `permission-denied` or
+  `plan-required`, or a message that started it is not in the log.
 - Decision: no Try again after those codes, rather than after every failed
   turn, because the same message then meets the same refusal: no login can
   run it, or its starter lost the right to start a turn (call 2750).
+- **Try again** sends each message that started the turn again, oldest first,
+  each after the answer to the one before: the first starts a turn or waits,
+  and each later one steers that turn or waits with it. A refusal stands at
+  the composer, as for its own message, and its **Try again** sends the
+  refused message and those after it (call 2772). Decision: one send for
+  each, rather than one joined message, which can pass the body limit.
 - A stopped turn keeps the reply as far as it went.
 - After the end of a turn, the composer is ready again.
 - Mokly ends a turn itself when its runner cannot report the end: when its

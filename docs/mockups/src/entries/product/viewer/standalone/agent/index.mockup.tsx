@@ -65,7 +65,7 @@ export default defineScreen({
       slug: "error",
       title: "Agent · Turn failed",
       description:
-        "Agent — the first turn failed after its reads. The log says so, with Try again and the reference in Details.",
+        "Agent — the first turn failed after its reads. The log says so, with Try again and the runner's message in Details.",
       tags: ["product", "canvas", "viewer", "agent", "error"],
       props: { state: "error" },
     },

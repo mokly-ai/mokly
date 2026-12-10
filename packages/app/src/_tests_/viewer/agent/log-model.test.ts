@@ -129,7 +129,7 @@ test("a running turn folds its steps, keeps what Claude said first above them an
     ["home:done", "hero:running"],
   );
   assert.equal(turn.turn.reply, "Done so");
-  assert.equal(turn.turn.prompt, "Message 1");
+  assert.deepEqual(turn.turn.messages, ["Message 1"]);
   assert.equal(turn.turn.startedAt, createdAt);
   assert.equal(turn.turn.end, undefined);
 });

@@ -8,6 +8,8 @@ import type {
   AgentTurnState,
 } from "../../data/agent-sessions";
 
+import { turnMessages } from "./turn-retry";
+
 /** The events of a turn: its start, its replies, its steps and its end. */
 type TurnEvent = Extract<
   AgentSessionEvent,
@@ -38,28 +40,14 @@ export interface TurnEnd {
   error: AgentTurnError | null;
 }
 
-/**
- * The error codes of a failed turn after which a new message cannot help:
- * no login can run it, which the no-login notice says in the composer's
- * place, or its starter lost the right to start a turn, by the role or by
- * the Free rule, which refuses the message again.
- */
-const settledFailures: ReadonlySet<string> = new Set([
-  "login-required",
-  "permission-denied",
-  "plan-required",
-]);
-
-/** Whether a failed turn offers Try again: only where a new message can help. */
-export function offersRetry(end: TurnEnd): boolean {
-  return end.error === null || !settledFailures.has(end.error.code);
-}
-
 /** One turn as the log draws it. */
 export interface TurnView {
   turnId: string;
-  /** The member's message before the turn, which Try again sends again. */
-  prompt: string | undefined;
+  /**
+   * The messages that started the turn, oldest first, which Try again sends
+   * again, or nothing while one of them is not in the log.
+   */
+  messages: readonly string[] | undefined;
   /** When the turn started, for the time of a running turn. */
   startedAt: string | undefined;
   /** What Claude said before its first step, drawn above the work. */
@@ -84,7 +72,8 @@ export type LogEntry =
 /** A turn while its events arrive. */
 interface TurnDraft {
   turnId: string;
-  prompt: string | undefined;
+  /** The IDs of the messages that started the turn, from its `turn` event. */
+  messageIds: readonly string[];
   startedAt: string | undefined;
   items: TurnStep[];
   end: TurnEnd | undefined;
@@ -97,12 +86,9 @@ function turnOf(
 ): TurnDraft {
   const held = turns.get(turnId);
   if (held) return held;
-  const before = entries.findLast(
-    (entry) => "kind" in entry && entry.kind === "prompt",
-  );
   const turn: TurnDraft = {
     turnId,
-    prompt: before && "body" in before ? before.body : undefined,
+    messageIds: [],
     startedAt: undefined,
     items: [],
     end: undefined,
@@ -116,6 +102,7 @@ function turnOf(
 function addTurnEvent(turn: TurnDraft, event: TurnEvent): void {
   if (event.kind === "turn") {
     turn.startedAt = event.createdAt;
+    turn.messageIds = event.messageIds;
     return;
   }
   if (event.kind === "turn-end") {
@@ -163,14 +150,18 @@ function addTurnEvent(turn: TurnDraft, event: TurnEvent): void {
  * The parts of one turn as the drawings draw them. An ended turn folds every
  * step but a last message, which is its reply. A running turn draws what
  * Claude said before its first step above the work, and a message after its
- * last step under it, as the reply that streams.
+ * last step under it, as the reply that streams. `bodies` holds the log's
+ * messages by their IDs.
  */
-export function turnView(turn: TurnDraft): TurnView {
+export function turnView(
+  turn: TurnDraft,
+  bodies: ReadonlyMap<string, string>,
+): TurnView {
   const items = turn.items;
   const last = items.at(-1);
   const base = {
     turnId: turn.turnId,
-    prompt: turn.prompt,
+    messages: turnMessages(turn.messageIds, bodies),
     startedAt: turn.startedAt,
     end: turn.end,
   };
@@ -219,9 +210,10 @@ function ownTurnEvent(event: AgentSessionEvent): TurnEvent | undefined {
 /**
  * The log's entries from a session's events in sequence order. A member's
  * message is a prompt, a sandbox's end its line, and the events of a turn
- * one turn. A turn's end line says who stopped it, so a `stop` event draws
- * no line of its own. The events of a subagent's own thread and a kind that
- * this build does not know draw nothing.
+ * one turn, which holds the messages that its `turn` event names. A turn's
+ * end line says who stopped it, so a `stop` event draws no line of its own.
+ * The events of a subagent's own thread and a kind that this build does not
+ * know draw nothing.
  */
 export function logEntries(
   events: readonly AgentSessionEvent[],
@@ -229,9 +221,11 @@ export function logEntries(
 ): LogEntry[] {
   const entries: (LogEntry | TurnDraft)[] = [];
   const turns = new Map<string, TurnDraft>();
+  const bodies = new Map<string, string>();
   for (const event of events) {
     const key = String(event.sequence);
     if (event.kind === "message") {
+      bodies.set(event.messageId, event.body);
       entries.push({
         kind: "prompt",
         key,
@@ -250,7 +244,11 @@ export function logEntries(
   }
   return entries.map((entry) =>
     "items" in entry
-      ? { kind: "turn", key: "turn-" + entry.turnId, turn: turnView(entry) }
+      ? {
+          kind: "turn",
+          key: "turn-" + entry.turnId,
+          turn: turnView(entry, bodies),
+        }
       : entry,
   );
 }

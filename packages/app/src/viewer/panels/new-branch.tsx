@@ -24,7 +24,7 @@ import { ViewerPanel } from "../panel";
 
 import { newBranchCopy } from "./new-branch-copy";
 import { useNewBranch } from "./new-branch-state";
-import type { NewBranchState } from "./new-branch-state";
+import type { NewBranchDraft, NewBranchState } from "./new-branch-state";
 import { NewBranchTop } from "./new-branch-top";
 
 /**
@@ -37,11 +37,21 @@ import { NewBranchTop } from "./new-branch-top";
  * `agent-new-branch.tsx` draws it.
  */
 
-/** The panes that the dialog's notices open, each after the dialog closes. */
+/**
+ * The panes that the dialog's notices open, each after the dialog closes and
+ * keeps its draft for the next opening.
+ */
 export interface NewBranchExits {
+  openBilling: (draft: NewBranchDraft) => void;
+  openAgents: (draft: NewBranchDraft) => void;
+  /** Read the project again while the spent notice shows. */
+  recheckSpent: () => void;
+}
+
+/** The ways on of the dialog's notices, with the dialog's draft bound. */
+interface NoticeExits {
   openBilling: () => void;
   openAgents: () => void;
-  /** Read the project again while the spent notice shows. */
   recheckSpent: () => void;
 }
 
@@ -144,7 +154,7 @@ function DialogBody({
 }: {
   foot: AgentFoot;
   state: NewBranchState;
-  exits: NewBranchExits;
+  exits: NoticeExits;
 }) {
   switch (foot.kind) {
     case "spent":
@@ -180,13 +190,16 @@ function DialogBody({
  * The dialog over the viewer, for a reader who can start an agent branch.
  * `named` is the branch that the bar names, which the dialog starts from
  * until the reader picks another, when the start branches route lists it.
- * After Create, the viewer shows the new branch with the Agent tab current.
+ * `kept` is the draft that a notice's way on kept, which this opening starts
+ * from. After Create, the viewer shows the new branch with the Agent tab
+ * current.
  */
 export function NewBranchDialog({
   project,
   access,
   readerId,
   named,
+  kept,
   onClose,
   onStarted,
   onSpent,
@@ -196,6 +209,7 @@ export function NewBranchDialog({
   access: Extract<TabAccess, { kind: "can-start" }>;
   readerId: string;
   named: string | undefined;
+  kept: NewBranchDraft | undefined;
   onClose: () => void;
   onStarted: (created: AgentBranchCreated) => void;
   onSpent: (spent: Spent) => void;
@@ -206,7 +220,14 @@ export function NewBranchDialog({
     named,
     onStarted,
     onSpent,
+    kept,
   });
+  const draft = state.draft;
+  const noticeExits: NoticeExits = {
+    openBilling: () => exits.openBilling(draft),
+    openAgents: () => exits.openAgents(draft),
+    recheckSpent: exits.recheckSpent,
+  };
   const foot = agentFoot({
     access,
     readerId,
@@ -235,7 +256,7 @@ export function NewBranchDialog({
       onClose={onClose}
     >
       <div className="fo-new-branch-body">
-        <DialogBody foot={foot} state={state} exits={exits} />
+        <DialogBody foot={foot} state={state} exits={noticeExits} />
       </div>
     </ViewerPanel>
   );

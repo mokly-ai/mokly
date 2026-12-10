@@ -12,27 +12,63 @@ import { overlayOpening } from "../../viewer/focus";
 import type { OverlayOpener } from "../../viewer/focus";
 import type { NewBranchPlace } from "../../viewer/new-branch-trigger";
 import { NewBranchDialog } from "../../viewer/panels/new-branch";
+import type { NewBranchDraft } from "../../viewer/panels/new-branch-state";
 import { shownStartBranch } from "../../viewer/panels/start-from";
 
 /**
  * Whether the New branch dialog is open. It is an overlay of the page that
  * opened it, held outside the address, so a reader who leaves that page, such
- * as with Back, leaves the dialog behind.
+ * as with Back, leaves the dialog behind. A notice's way on closes it with
+ * `keep`, which keeps its draft for the next opening, once; the reader's own
+ * close and a start drop the draft.
  */
 export interface NewBranchDialogState {
   open: boolean;
+  /** The draft that this opening starts from, which a way on kept. */
+  kept: NewBranchDraft | undefined;
   show: () => void;
   close: () => void;
+  keep: (draft: NewBranchDraft) => void;
 }
 
+/** Where the dialog is open, and the draft kept for an opening. */
+interface DialogHold {
+  openOn: string | undefined;
+  /** The draft that the next opening takes. */
+  saved: NewBranchDraft | undefined;
+  /** The draft that the open dialog started from. */
+  opening: NewBranchDraft | undefined;
+}
+
+const closed: DialogHold = {
+  openOn: undefined,
+  saved: undefined,
+  opening: undefined,
+};
+
 export function useNewBranchDialog(pathname: string): NewBranchDialogState {
-  const [openOn, setOpenOn] = useState<string>();
+  const [hold, setHold] = useState(closed);
   const show = useCallback(() => {
     overlayOpening("newBranch");
-    setOpenOn(pathname);
+    setHold((current) => ({
+      openOn: pathname,
+      saved: undefined,
+      opening: current.saved,
+    }));
   }, [pathname]);
-  const close = useCallback(() => setOpenOn(undefined), []);
-  return { open: openOn === pathname, show, close };
+  const close = useCallback(() => setHold(closed), []);
+  const keep = useCallback(
+    (draft: NewBranchDraft) => setHold({ ...closed, saved: draft }),
+    [],
+  );
+  const open = hold.openOn === pathname;
+  return {
+    open,
+    kept: open ? hold.opening : undefined,
+    show,
+    close,
+    keep,
+  };
 }
 
 /** What the bar draws of New branch's +, and what a press on it does. */
@@ -48,8 +84,8 @@ export function newBranchPlace(
 /**
  * The New branch dialog over the viewer, while it is open for a reader who
  * can start an agent branch. Create closes it and shows the new branch with
- * the Agent tab current; a notice's way on closes it and opens its pane, from
- * which focus comes back to the +.
+ * the Agent tab current; a notice's way on keeps its draft, closes it and
+ * opens its pane, from which focus comes back to the +.
  */
 export function NewBranchHost({
   dialog,
@@ -77,7 +113,7 @@ export function NewBranchHost({
     section?: SettingsSection,
   ) => void;
 }) {
-  const { close } = dialog;
+  const { close, keep } = dialog;
   const { onStarted } = agent;
   const started = useCallback(
     (created: AgentBranchCreated) => {
@@ -98,17 +134,18 @@ export function NewBranchHost({
         pullRequest,
         build,
       })}
+      kept={dialog.kept}
       onClose={close}
       onStarted={started}
       onSpent={agent.onSpent}
       exits={{
         recheckSpent: agent.recheckSpent,
-        openBilling: () => {
-          close();
+        openBilling: (draft) => {
+          keep(draft);
           openSettings("billing", "newBranch", "pool");
         },
-        openAgents: () => {
-          close();
+        openAgents: (draft) => {
+          keep(draft);
           openSettings("agents", "newBranch");
         },
       }}

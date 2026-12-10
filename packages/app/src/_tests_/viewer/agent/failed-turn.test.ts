@@ -6,16 +6,24 @@ import { test } from "node:test";
 
 import { SharedUiThemeProvider } from "@firna/ui/theme";
 import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
-import { cleanup, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { createElement } from "react";
 
-import type { AgentSessionEvent } from "../../../data/agent-sessions";
+import { failedTurn, reader, runnerError } from "./failed-turn-fixture";
 
 /*
  * A failed turn in the log of the reader's own session, in a DOM: its line
- * stays, and Try again, which sends its message again, stands only where a
- * new message can help. Expo Router resolves to the press doubles, and
- * `@mokly/ui`, which exports only its ES modules, to them.
+ * stays, with its error's message in a closed Details, and Try again, which
+ * sends every message that started the turn again, oldest first, stands only
+ * where a new message can help and each of those messages is in the log.
+ * Expo Router resolves to the press doubles, and `@mokly/ui`, which exports
+ * only its ES modules, to them.
  */
 const pressDoubles = new URL("../../press-doubles.ts", import.meta.url).href;
 registerHooks({
@@ -31,82 +39,61 @@ registerHooks({
   },
 });
 
-const createdAt = "2026-12-09T12:00:00Z";
-const reader = { id: "reader", name: "Jo" };
-
-/** The reader's message and a turn of it that failed with `code`, if any. */
-function failedTurn(code: string | null): AgentSessionEvent[] {
-  return [
-    {
-      kind: "message",
-      sequence: 1,
-      createdAt,
-      actor: reader,
-      messageId: "m1",
-      body: "Make the hero primary",
-    },
-    {
-      kind: "turn",
-      sequence: 2,
-      createdAt,
-      turnId: "t1",
-      model: "opus",
-      effort: "high",
-      messageIds: ["m1"],
-    },
-    {
-      kind: "turn-end",
-      sequence: 3,
-      createdAt,
-      turnId: "t1",
-      thread: null,
-      state: "failed",
-      cause: null,
-      durationMs: 4_000,
-      files: [],
-      omittedFileCount: 0,
-      filesUnavailable: true,
-      error: code === null ? null : { code, message: "The runner's words." },
-      endReason: null,
-    },
-  ];
-}
-
-/** Draw the log of one failed turn, and say what its end offers. */
-async function failure(code: string | null) {
+/**
+ * Draw the log of the failed turn, press its Try again if it offers one, and
+ * say what its end draws and what the press sends.
+ */
+async function failure(code: string | null, messageIds?: string[]) {
   const { SessionLog } = await import("../../../viewer/agent/log");
-  const resent: string[] = [];
+  const resent: (readonly string[])[] = [];
   render(
     createElement(SharedUiThemeProvider, {
       theme: paletteUiTheme("light"),
       children: createElement(SessionLog, {
-        events: failedTurn(code),
+        events: failedTurn(code, messageIds),
         readerId: reader.id,
-        onRetry: (message: string) => resent.push(message),
+        onRetry: (messages: readonly string[]) => resent.push(messages),
       }),
     }),
   );
-  const offered = {
-    line: screen.queryByText("Claude couldn’t finish this turn") !== null,
-    tryAgain: screen.queryByRole("button", { name: "Try again" }) !== null,
+  const end = screen.getByRole("alert");
+  const tryAgain = within(end).queryByRole("button", { name: "Try again" });
+  if (tryAgain) fireEvent.click(tryAgain);
+  const details = within(end).queryByRole("group");
+  const drawn = {
+    line: within(end).queryByText("Claude couldn’t finish this turn") !== null,
+    details: details && {
+      open: details.hasAttribute("open"),
+      text: details.textContent,
+    },
+    resent,
   };
   cleanup();
-  return offered;
+  return drawn;
 }
 
-test("a failed turn keeps its line and offers Try again only where a new message can help", async () => {
-  const cases: [string | null, boolean][] = [
-    [null, true],
-    ["end-refused", true],
-    ["runner-error", true],
-    ["login-required", false],
-    ["permission-denied", false],
-    ["plan-required", false],
+/** Both messages of the turn, oldest first, as one press sends them. */
+const both = ["Change the hero button", "Also update the footer"];
+/** The runner's message in the closed Details under the line. */
+const closedDetails = { open: false, text: "Details" + runnerError };
+
+test("a failed turn keeps its line, shows its error's message in a closed Details, and offers Try again, which sends both of its messages oldest first, only where a new message can help", async () => {
+  const cases: [string | null, Awaited<ReturnType<typeof failure>>][] = [
+    [null, { line: true, details: null, resent: [both] }],
+    ["end-refused", { line: true, details: closedDetails, resent: [both] }],
+    ["agent_failed", { line: true, details: closedDetails, resent: [both] }],
+    ["login-required", { line: true, details: closedDetails, resent: [] }],
+    ["permission-denied", { line: true, details: closedDetails, resent: [] }],
+    ["plan-required", { line: true, details: closedDetails, resent: [] }],
   ];
-  for (const [code, tryAgain] of cases)
-    assert.deepEqual(
-      await failure(code),
-      { line: true, tryAgain },
-      "error code " + String(code),
-    );
+  for (const [code, drawn] of cases)
+    assert.deepEqual(await failure(code), drawn, "error code " + String(code));
+});
+
+test("a failed turn offers no Try again while a message that started it is not in the log", async () => {
+  assert.deepEqual(await failure("agent_failed", ["m1", "gone"]), {
+    line: true,
+    details: closedDetails,
+    resent: [],
+  });
 });

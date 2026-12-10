@@ -128,6 +128,13 @@ export const runningTurn = {
   time: "24s",
 } as const satisfies { said: string; steps: WorkSteps; time: string };
 
+/**
+ * The runner's message of the turn that fails after its reads, which its
+ * closed Details shows: what the pinned runner says of every failed run of
+ * Claude Code.
+ */
+export const turnError = "The agent process failed.";
+
 /** What every finished turn of these fixtures holds. */
 interface TurnRecord {
   prompt: string;

@@ -6021,6 +6021,23 @@ Milestone 12, under rule 185. Cal can reverse each one.
   `mokly connect` reports it in the branch read, each a larger change of a
   shipped part.
 
+My calls of 2026-12-10 from the review fixes of parts 2 and 3, under rule
+number 185. Cal can reverse each one.
+
+- 2772: a refused retry of a failed turn shows at the composer, and the
+  composer's Try again then sends the refused message and the ones after it,
+  also with an empty field, while the field keeps the reader's own text.
+  Reason: the one send reports every refusal at the composer, and a message
+  that already went must not go twice.
+- 2773: a failed turn's Details shows the error message of its `turn-end`
+  event for every code, Mokly's own codes too, because the event gives one
+  error with no source.
+- 2774: New branch keeps the reader's own Start from pick through Settings,
+  not the branch that the reads found, because the pick is the reader's
+  choice.
+- 2775: the log's Try again does nothing while another send runs, so the
+  press never changes the state of the running send.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their

@@ -15,13 +15,15 @@ import type { AgentWorkStep } from "@mokly/ui/agent-work";
 
 import { Action } from "../../components/action";
 import { AgentIcon } from "../../components/agent-icons";
+import { ErrorDetails } from "../../components/error-details";
 import type { AgentSessionEvent } from "../../data/agent-sessions";
 
 import { agentCopy, agentName, sandboxLines, stopLines } from "./copy";
-import { fileName, logEntries, offersRetry, turnTime } from "./log-model";
+import { fileName, logEntries, turnTime } from "./log-model";
 import type { LogEntry, TurnStep, TurnView } from "./log-model";
 import { replyBlocks } from "./reply-blocks";
 import { stepVerb } from "./steps";
+import { offersRetry } from "./turn-retry";
 
 /**
  * A session's log: the member's messages, the line of each end of the
@@ -66,8 +68,9 @@ function RunningTime({ since }: { since: string | undefined }) {
 }
 
 /**
- * A turn's end: its time and files, its stop line, or its failure, with Try
- * again only where a new message can help.
+ * A turn's end: its time and files, its stop line, or its failure, with the
+ * error's message in a closed Details, and Try again only where a new
+ * message can help.
  */
 function TurnEnd({
   turn,
@@ -97,6 +100,7 @@ function TurnEnd({
             />
           )
         }
+        details={<ErrorDetails details={end.error?.message} />}
       />
     );
   return (
@@ -153,7 +157,7 @@ function Entry({
   onRetry,
 }: {
   entry: LogEntry;
-  onRetry: ((message: string) => void) | undefined;
+  onRetry: ((messages: readonly string[]) => void) | undefined;
 }) {
   switch (entry.kind) {
     case "prompt":
@@ -164,23 +168,26 @@ function Entry({
       );
     case "sandbox":
       return <AgentNote>{sandboxLines[entry.event.cause]}</AgentNote>;
-    case "turn":
+    case "turn": {
+      // A turn whose messages are not all in the log offers no Try again.
+      const messages = entry.turn.messages;
       return (
         <Turn
           turn={entry.turn}
           onRetry={
-            onRetry && entry.turn.prompt !== undefined
-              ? () => onRetry(entry.turn.prompt ?? "")
+            onRetry && messages !== undefined
+              ? () => onRetry(messages)
               : undefined
           }
         />
       );
+    }
   }
 }
 
 /**
- * The log of one session. `onRetry` sends the message of a failed turn
- * again, for the session's starter only.
+ * The log of one session. `onRetry` sends the messages that started a failed
+ * turn again, oldest first, for the session's starter only.
  */
 export function SessionLog({
   events,
@@ -190,7 +197,7 @@ export function SessionLog({
 }: {
   events: readonly AgentSessionEvent[];
   readerId: string;
-  onRetry: ((message: string) => void) | undefined;
+  onRetry: ((messages: readonly string[]) => void) | undefined;
   /** What follows the events, such as the start of the sandbox. */
   children?: ReactNode;
 }) {

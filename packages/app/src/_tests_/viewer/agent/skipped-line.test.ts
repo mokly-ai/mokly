@@ -64,6 +64,8 @@ function tabState(selected: string): AgentTabState {
       around: (control) => control,
     },
     sendFrom: nothing,
+    sendAgain: nothing,
+    again: undefined,
     refusal: undefined,
     sentKey: undefined,
   };
@@ -112,6 +114,7 @@ async function drawn(selected: "own" | "draft", skipped: SkippedLogin) {
         onRetryWorkspace: nothing,
         onRetryStart: nothing,
         tab,
+        field: { current: null },
         exits: {
           openBilling: () => opened.push("billing"),
           openAgents: () => opened.push("agents"),

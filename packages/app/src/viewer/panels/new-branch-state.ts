@@ -26,6 +26,17 @@ interface BranchesRead {
 }
 
 /**
+ * What the dialog keeps for its next opening when a notice's way on closes
+ * it: the first message, the model choice and the branch that the reader
+ * picked in the Start from list, if any.
+ */
+export interface NewBranchDraft {
+  message: string;
+  model: ModelChoice;
+  picked: string | undefined;
+}
+
+/**
  * The New branch dialog's own state: the first message, the model choice, the
  * branch that the reader picks in the Start from list and its search, the
  * proposed name of the new branch, and the one write that starts the branch.
@@ -49,6 +60,8 @@ export interface NewBranchState {
   send: () => void;
   /** A refusal of the start that the dialog answers in its own way. */
   refusal: SendRefusal | undefined;
+  /** What a notice's way on keeps for the next opening. */
+  draft: NewBranchDraft;
 }
 
 /** Read the start branches for one search, with the time of the answer. */
@@ -68,11 +81,14 @@ export function useNewBranch(input: {
   onStarted: (created: AgentBranchCreated) => void;
   /** Write a spent refusal's fact into the viewer's project read. */
   onSpent: (spent: Spent) => void;
+  /** What a notice's way on kept for this opening, if anything. */
+  kept: NewBranchDraft | undefined;
 }): NewBranchState {
-  const { projectId, named, onStarted, onSpent } = input;
-  const [message, setMessage] = useState("");
-  const [model, setModel] = useState(defaultModelChoice);
-  const [picked, setPicked] = useState<string>();
+  const { projectId, named, onStarted, onSpent, kept } = input;
+  // The dialog mounts when it opens, so a kept draft fills it once.
+  const [message, setMessage] = useState(kept?.message ?? "");
+  const [model, setModel] = useState(kept?.model ?? defaultModelChoice);
+  const [picked, setPicked] = useState(kept?.picked);
   const [query, setQuery] = useState("");
   const search = query.trim();
   // The dialog mounts when it opens, so each opening reads a new name.
@@ -159,5 +175,6 @@ export function useNewBranch(input: {
     create,
     send,
     refusal: create.error && sendRefusal(create.error),
+    draft: { message, model, picked },
   };
 }
