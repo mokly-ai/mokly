@@ -115,6 +115,11 @@ Calls of 2026-12-10, by the agent:
 - The Google Cloud trust already has a second entry for the name
   `mokly-ai/mokly-cloud`. Setting it to the ID of this repository trusts both
   names, so the deploys go on through the rename.
+- Hold the task of `plans/follow-ups/repository-cutover-after-merge.md` that
+  removes the legacy repository input of the Google Cloud trust. The cut
+  reuses that input, so the task waits until the split ends.
+- The archived `mokly-ai/mokly-cloud` is deleted on the day of the cut, after
+  a mirror backup. Until then, GitHub can still restore it.
 
 ## Milestone 1: Documentation and protocol
 
