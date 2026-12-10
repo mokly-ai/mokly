@@ -209,11 +209,18 @@ export async function resolveEntry(
     }
   }
   if (ref !== undefined) {
-    if (ref.kind === "branch") {
-      const agent = await readAgentBranchByName(projectId, ref.name, reads);
+    const agentRead =
+      ref.kind === "branch"
+        ? readAgentBranchByName(projectId, ref.name, reads)
+        : undefined;
+    const rowRead = referenceRow(projectId, ref, reads, routePulls);
+    if (agentRead) {
+      // The ordinary read can fail before discovery tells us if we need it.
+      void rowRead.catch(() => undefined);
+      const agent = await agentRead;
       if (agent) return resolveAgentEntry(address, agent, reads);
     }
-    const row = await referenceRow(projectId, ref, reads, routePulls);
+    const row = await rowRead;
     if (row && row.latestPublicationId !== null) {
       return { kind: "redirect", publicationId: row.latestPublicationId };
     }

@@ -20,7 +20,7 @@ test("the agent stage finds a ready publication past the branch and history page
     kind: "publication",
     publication: target,
   });
-  assert.equal(app.state.referenceReads, 0);
+  assert.equal(app.state.referenceReads, 20);
   assert.equal(app.state.exactPublicationReads, 0);
   assert.deepEqual(
     app.state.publicationReads.filter(
@@ -95,7 +95,9 @@ test("notices and resync offer newer publications and switch the stage when live
   assert.deepEqual(stageOf(viewer.current.entry), { kind: "live" });
   assert.equal(viewer.current.onLatest, undefined);
   const liveReads = app.state.publicationReads.length;
+  const liveBranchReads = app.state.branchReads;
   await app.tick(60_000);
+  assert.equal(app.state.branchReads, liveBranchReads);
   assert.equal(app.state.publicationReads.length, liveReads);
 
   app.state.branch = paused;
@@ -105,6 +107,31 @@ test("notices and resync offer newer publications and switch the stage when live
     publication: third,
   });
   assert.equal(viewer.current.onLatest, undefined);
+});
+
+test("a live stage polls after five failed socket opens and resumes notices after a read", async (t) => {
+  const app = agentEntryFixture(t);
+  const paused = app.state.branch;
+  app.state.branch = liveSandbox(paused);
+  const viewer = await app.mount();
+  assert.deepEqual(stageOf(viewer.current.entry), { kind: "live" });
+
+  for (const delay of [500, 1_000, 2_000, 4_000, 8_000]) {
+    await app.failOpen();
+    await app.tick(delay);
+  }
+  assert.equal(app.sockets.length, 5);
+  const ready = app.save("after-pause");
+  app.state.branch = paused;
+  await app.tick(44_499);
+  assert.equal(app.state.branchReads, 1);
+  await app.tick(1);
+  assert.deepEqual(stageOf(viewer.current.entry), {
+    kind: "publication",
+    publication: ready,
+  });
+  assert.equal(app.state.branchReads, 2);
+  assert.equal(app.sockets.length, 6);
 });
 
 test("a failed background read keeps the stage and watch until a visible retry recovers", async (t) => {

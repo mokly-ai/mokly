@@ -4,7 +4,6 @@ import {
   expectBody,
   mutationHeaders,
 } from "../api/client";
-import { asApiError } from "../api/errors";
 import type { AgentBranch, AgentSessionPage, ScreenGrant } from "../api/types";
 
 export function listAgentSessions(
@@ -61,12 +60,14 @@ export async function readAgentBranchByName(
   name: string,
   reads: AgentBranchReads,
 ): Promise<AgentBranch | undefined> {
-  const sessions = await reads
-    .listAgentSessions(projectId, name)
-    .catch((caught: unknown) => {
-      if (asApiError(caught)?.reason === "not-found") return undefined;
-      throw caught;
-    });
-  const first = sessions?.items[0];
-  return first && reads.getAgentBranch(projectId, first.agentBranchId);
+  let branchId: string | undefined;
+  try {
+    const sessions = await reads.listAgentSessions(projectId, name);
+    branchId = sessions.items[0]?.agentBranchId;
+  } catch {
+    return undefined;
+  }
+  return branchId === undefined
+    ? undefined
+    : reads.getAgentBranch(projectId, branchId);
 }

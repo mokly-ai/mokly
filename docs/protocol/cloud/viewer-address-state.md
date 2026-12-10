@@ -30,10 +30,13 @@ card, as [Viewer builds](./viewer-builds.md#references-without-a-ready-publicati
 orders them; a project that
 cannot build keeps Set up publishing. An alias that shows its running build
 resolves again once that build has published, which replaces it with the new
-publication like any alias that gains a ready target. A branch alias of an
-agent branch never resolves to a publication: it stays on the branch, and its
-stage follows [The live stage](./viewer-chrome-agent.md#the-live-stage). A current or retired
-slug is only a lookup key; authorization still uses the resolved UUID project.
+publication like any alias that gains a ready target. An agent branch alias
+stays on the branch and follows [The live stage](./viewer-chrome-agent.md#the-live-stage)
+when the session list names an agent branch for the reader. The list requires
+[member access](./agent-sessions.md#roles). Otherwise the ordinary branch alias
+rules apply. If the list names an agent branch and its branch read fails, the
+app shows the error at the branch address. Authorization uses the resolved
+project UUID for both current and retired slugs.
 
 Build details are `/:workspaceSlug/:projectSlug/builds/:buildId`; that
 address names no publication and carries no viewer selection keys: the route

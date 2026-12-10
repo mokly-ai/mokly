@@ -58,13 +58,17 @@ export function useAgentStage(
     let acceptLatest = false;
     let retryDelay: number | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let connected = false;
     const visible = () => document.visibilityState === "visible";
 
     function schedule() {
+      clearTimeout(timer);
       if (stopped || reading || !visible()) return;
       const delay =
         retryDelay ??
-        (shown.stage.kind === "live" ? undefined : latestPollIntervalMs);
+        (shown.stage.kind === "live" && connected
+          ? undefined
+          : latestPollIntervalMs);
       if (delay !== undefined) timer = setTimeout(wake, delay);
     }
 
@@ -121,9 +125,16 @@ export function useAgentStage(
         wake();
       },
     };
-    const unsubscribe = watchAgentBranch(projectId, () => shown.branch, wake);
+    const unsubscribe = watchAgentBranch(
+      projectId,
+      () => shown.branch,
+      wake,
+      (state) => {
+        connected = state === "up";
+        schedule();
+      },
+    );
     document.addEventListener("visibilitychange", visibilityChanged);
-    schedule();
     return () => {
       stopped = true;
       clearTimeout(timer);

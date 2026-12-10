@@ -212,8 +212,9 @@ owns what the panel shows and does.
   [Viewer builds order](./viewer-builds.md#references-without-a-ready-publication).
   A queued or running build shows its build card. When it publishes, the
   stage resolves again at the same branch address.
-- While the tab is visible and live screens are absent, refresh the
-  publication candidates every 60 seconds. If a poll, notice, or resync
+- While the tab is visible, read the agent branch every 60 seconds when the
+  notice socket is down or live screens are absent. Resolve the publication
+  candidates when live screens are absent. If a poll, notice, or resync
   finds a newer publication, keep the current publication and selection
   and offer **View latest**, as
   [Viewer address state](./viewer-address-state.md#panels-settings-and-history)

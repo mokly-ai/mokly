@@ -23,6 +23,7 @@ function fixture(branch: AgentBranch) {
     branch.projectId,
     () => branch,
     () => reads.push(branch.id),
+    () => undefined,
     client,
   );
   socket.dispatchEvent(new Event("open"));

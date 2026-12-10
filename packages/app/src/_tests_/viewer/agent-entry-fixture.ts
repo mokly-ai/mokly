@@ -64,18 +64,22 @@ export function agentEntryFixture(
           return page([agentSession(branch, "session")]);
         case "/v1/projects/{projectId}/agent-branches/{branchId}":
           state.branchReads += 1;
-          return state.readFails
-            ? Response.json(
-                {
-                  error: {
-                    code: "unavailable",
-                    reason: "unavailable",
-                    message: "Try again shortly.",
-                  },
+          if (state.readFails) {
+            return Response.json(
+              {
+                error: {
+                  code: "unavailable",
+                  reason: "unavailable",
+                  message: "Try again shortly.",
                 },
-                { status: 503 },
-              )
-            : Response.json(state.branch);
+              },
+              { status: 503 },
+            );
+          }
+          // Fetch a local response so the project read runs the response middleware.
+          return new Request(
+            `data:application/json,${encodeURIComponent(JSON.stringify(state.branch))}`,
+          );
         case "/v1/projects/{projectId}/branches":
           state.referenceReads += 1;
           if (offset < olderPages * 50) {
@@ -146,6 +150,7 @@ export function agentEntryFixture(
         id,
         branch: name,
         projectId: branch.projectId,
+        catalogueUrl: `https://p-${id}.catalogues.example`,
       });
       saved.set(name, row);
       return row;
@@ -168,6 +173,11 @@ export function agentEntryFixture(
     async open() {
       assert.equal(sockets.length, 1);
       await act(async () => sockets[0].dispatchEvent(new Event("open")));
+    },
+    async failOpen() {
+      const socket = sockets.at(-1);
+      assert.ok(socket);
+      await act(async () => socket.dispatchEvent(new CloseEvent("close")));
     },
     async notice(kind: string, id: string) {
       const data = JSON.stringify({ type: "notice", kind, id, sequence: 0 });
