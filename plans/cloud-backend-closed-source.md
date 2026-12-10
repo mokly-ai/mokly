@@ -70,53 +70,16 @@ workspace. The notes are in `.context/cloud-closed-source/brainstorm.md`.
   about the public parts stay public. Pages about the server, storage,
   billing internals, builds, previews, and operations go private. Rejected:
   all docs private, and all docs public.
-
-### 7. Licence of the public code that the server links
-
-Open. It blocks Milestone 6 only. The options check report is
-`.context/cloud-backend-closed-source/options-check-item-7.md`. The check
-added options D and E and widened option A to the email sources.
-
-- **Severity:** High. **Effort:** Small, for option A.
-- **Source:** Design.
-- **Category:** Process.
-- **Location:** `LICENSE`, the manifests of the linked crates, and the
-  licence scope of `docs/protocol/repository-layout.md`.
-- **Background:** The private server will link six public crates:
+- **Licence of the linked public code (item 7, A, 2026-12-10):** MIT for
   `mkc-api-contract`, `mkc-domain`, `mkc-live-interface`,
-  `mkc-mokly-contract`, `mkc-upload-memory`, and
-  `mkc-upload-memory-interface`. It also embeds email HTML that
-  `mkc-email-templates` generates from `docs/mockups/src/emails` and
-  `packages/tokens`. All of these are AGPL-3.0-only now. On the FSF reading,
-  a server that links AGPL code is covered by the AGPL. The copyright holder
-  is not bound by their own licence. `LICENSE` names Firna, and the privacy
-  policy names Calum Moore Consulting Limited.
-- **Problem:** A contribution under the AGPL to this code would oblige the
-  private server to offer its source to its users. The repository has no
-  contributor agreement.
-- **Impact if no action:** The first outside contribution to this code can
-  force the server source open, or force its removal.
-- **Root question:** How can the private server use the public code that it
-  links without an obligation to publish its own source?
-- **Options:**
-  - **A.** MIT for the six crates, the email definitions, and the tokens.
-    Anyone can reuse them in closed code. `openapi.json` already publishes
-    the contract. Effort: Small.
-  - **B.** Keep the AGPL, and require a contributor licence agreement.
-    Effort: Medium.
-  - **C.** Keep the AGPL, and accept no outside contributions to this code.
-    One accepted change binds the server. Effort: Small.
-  - **D.** Keep the AGPL with an added linking permission under its
-    section 7. Changes to the crates stay copyleft. Effort: Medium.
-  - **E.** Keep the AGPL, and take contributions under MIT through a
-    `CONTRIBUTING.md` clause with a sign-off. The assent is weaker than an
-    agreement. Effort: Small.
-- **Left out:** None.
-- **Wider fix:** A, because it works whoever contributes or runs the server.
-- **Previous examples:** The licence decision of 2026-11-17 in PR #350.
-- **Recommendation:** A. It removes the risk without a process, and the
-  contract is already public through `openapi.json`.
-- **Action:** Ask the user, because a licence change is the owner's choice.
+  `mkc-mokly-contract`, `mkc-upload-memory`, `mkc-upload-memory-interface`,
+  the email definitions under `docs/mockups/src/emails`, and
+  `packages/tokens`. The private server links or embeds them, and an
+  outside AGPL contribution would oblige it to publish its source. Rejected:
+  AGPL with a contributor licence agreement, AGPL with no outside
+  contributions, AGPL with a linking permission, and AGPL with MIT
+  contributions through a sign-off. The options check report is
+  `.context/cloud-backend-closed-source/options-check-item-7.md`.
 
 ## Design calls
 
@@ -196,7 +159,7 @@ and the server behaviour do not change.
 
 ## Milestone 3: Public paths read no private file
 
-Depends on: 2
+Depends on: 1
 
 - [ ] Move `infra/docker/app-build-config.mjs` and
       `infra/docker/app-server.mjs` into `packages/app` or
@@ -210,7 +173,7 @@ Depends on: 2
 
 ## Milestone 4: Split xtask and CI
 
-Depends on: 3
+Depends on: 2, 3
 
 - [ ] Create `mkc-xtask` with the cloud suites that need private crates: the
       cloud Rust, migrations, database, images, preview, and smoke suites.
@@ -234,10 +197,10 @@ Depends on: 1
 
 ## Milestone 6: Licences
 
-Depends on: 2, and the answer to item 7
+Depends on: 2
 
-- [ ] Apply the answer to item 7 to the manifests, `LICENSE`, and the layout
-      page.
+- [ ] Set MIT on the code that item 7 names: the manifests, `LICENSE`, and
+      the licence scope of the layout page.
 
 ## Milestone 7: Dry run of the split
 
@@ -269,7 +232,9 @@ Depends on: every other milestone
 
 ## Post-merge follow-up (non-blocking)
 
-The split runbook of Milestone 1 gives each step with its check.
+The split runbook of Milestone 1 gives each step with its check. Do the steps
+in this order. Between the rename and the public import commit, no Mokly
+change merges anywhere, so that no code flows from private to public.
 
 - [ ] Set `MKC_LEGACY_REPOSITORY_ID` to the ID of this repository and apply
       the trust change, so that Google Cloud trusts both names.
