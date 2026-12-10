@@ -1,4 +1,9 @@
-import type { ViewerRead, ViewerTransport } from "../host/types.js";
+import type {
+  ViewerLiveRead,
+  ViewerLiveTransport,
+  ViewerRead,
+  ViewerTransport,
+} from "../host/types.js";
 
 import { DeliveryFetchError } from "./sources.js";
 
@@ -9,36 +14,71 @@ export interface CatalogueReadEnvironment {
   getTransport?(): ViewerTransport | undefined;
 }
 
+/** An environment that can also dispatch reads exclusive to a live source. */
+export interface LiveReadEnvironment extends CatalogueReadEnvironment {
+  getTransport?(): ViewerLiveTransport | undefined;
+}
+
+type ReadInit = RequestInit & { signal: AbortSignal };
+type Consumer<T> = (response: Response) => Promise<T> | T;
+
 /** Dispatch a catalogue-origin read, then release any unread response body. */
-export async function readCatalogueResponse<T>(
+export function readCatalogueResponse<T>(
   environment: CatalogueReadEnvironment,
   kind: ViewerRead["kind"],
   url: URL,
-  init: RequestInit & { signal: AbortSignal },
-  consume: (response: Response, transported: boolean) => Promise<T> | T,
+  init: ReadInit,
+  consume: Consumer<T>,
+): Promise<T> {
+  return readResponse(environment.baseUrl, url, init.signal, consume, () => {
+    const transport = environment.getTransport?.();
+    return transport
+      ? transport({ url: new URL(url), kind, signal: init.signal })
+      : environment.fetch(url, init);
+  });
+}
+
+/** Dispatch a live-only read. Only a render forwards request fields. */
+export function readLiveResponse<T>(
+  environment: LiveReadEnvironment,
+  kind: Exclude<ViewerLiveRead["kind"], ViewerRead["kind"]>,
+  url: URL,
+  init: ReadInit,
+  consume: Consumer<T>,
+): Promise<T> {
+  const { signal, method, headers, body } = init;
+  return readResponse(environment.baseUrl, url, signal, consume, () => {
+    const transport = environment.getTransport?.();
+    if (!transport) return environment.fetch(url, init);
+    return transport({
+      url: new URL(url),
+      kind,
+      signal,
+      ...(kind === "render" && method !== undefined ? { method } : {}),
+      ...(kind === "render" && headers !== undefined ? { headers } : {}),
+      ...(kind === "render" && body !== undefined ? { body } : {}),
+    });
+  });
+}
+
+async function readResponse<T>(
+  baseUrl: string | URL,
+  url: URL,
+  signal: AbortSignal,
+  consume: Consumer<T>,
+  read: () => Promise<Response>,
 ): Promise<T> {
   if (
     !["http:", "https:"].includes(url.protocol) ||
-    url.origin !== new URL(environment.baseUrl).origin ||
+    url.origin !== new URL(baseUrl).origin ||
     url.username ||
     url.password
   )
     throw new DeliveryFetchError();
-  const transport = environment.getTransport?.();
-  const { signal, method, headers, body } = init;
   signal.throwIfAborted();
-  const response = transport
-    ? await transport({
-        url: new URL(url),
-        kind,
-        signal,
-        ...(kind === "render" && method !== undefined ? { method } : {}),
-        ...(kind === "render" && headers !== undefined ? { headers } : {}),
-        ...(kind === "render" && body !== undefined ? { body } : {}),
-      })
-    : await environment.fetch(url, init);
+  const response = await read();
   try {
-    return await consume(response, transport !== undefined);
+    return await consume(response);
   } finally {
     await cancelResponseBody(response);
   }

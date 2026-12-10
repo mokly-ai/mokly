@@ -5,11 +5,14 @@ import {
   DEPLOYMENT_PATH,
   INDEX_PATH,
 } from "../src/catalogue/delivery_paths.js";
+import { serveLiveSource, type ViewerError } from "../src/index.js";
 
 import {
   DETAILS_PATH,
   fakeEmbeddedServe,
   HOME_PATH,
+  json,
+  reply,
   SERVE_ORIGIN,
 } from "./embedded_serve.js";
 import { renderEmbeddedServe } from "./embedded_serve_view.js";
@@ -40,4 +43,40 @@ test("a published URL viewer uses ordinary fetch for index, detail, deployment a
     ]),
   );
   assert.deepEqual(serve.reads, []);
+});
+
+test("a live source checks a redirected deployment file on pinned navigation", async (t) => {
+  const serve = fakeEmbeddedServe();
+  const deployment = new URL(DEPLOYMENT_PATH, SERVE_ORIGIN);
+  const final = new URL("/deployment.json", SERVE_ORIGIN);
+  const detail = serve.detailUrl(DETAILS_PATH);
+  const errors: ViewerError[] = [];
+  const view = await renderEmbeddedServe(t, serve, {
+    live: serveLiveSource({ origin: SERVE_ORIGIN }),
+    transport: serve.transport,
+    defaultSelection: { screenPath: HOME_PATH },
+    onError: (error) => errors.push(error),
+  });
+  serve.responses.set(deployment.href, () =>
+    reply(deployment, 302, undefined, "text/plain", { location: final.href }),
+  );
+  serve.responses.set(final.href, () =>
+    json(final, { schemaVersion: 1, deploymentId: "4".repeat(64) }),
+  );
+  serve.responses.set(detail.href, () => reply(detail, 500));
+  await view.select({ screenPath: DETAILS_PATH });
+  assert.deepEqual(
+    serve.reads
+      .filter(({ kind }) => kind === "deployment")
+      .map(({ url }) => url.href),
+    [deployment.href],
+  );
+  assert.deepEqual(errors, [
+    {
+      code: "catalogue",
+      message: "The catalogue changed. Reload it to see the new version.",
+    },
+  ]);
+  assert.equal(serve.reads.filter(({ kind }) => kind === "index").length, 1);
+  assert.equal(serve.streams.length, 0);
 });

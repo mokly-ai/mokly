@@ -45,9 +45,13 @@ commits. A viewer [following Serve](./mokly-viewer-live.md#following-serve)
 checks new host selections against its installed index. An opening or new
 host selection can name a well-formed snapshot absent from that index. The
 viewer reports one selection error and shows the missing entry with its shell
-and stream active. A revision can remove a selected entry. The viewer keeps
-its path and snapshot through filter and axis changes without another error.
-When a revision lists the entry again, the viewer shows it.
+and stream active. A new selection binds to the path or the exact snapshot
+it selected. An accepted reader proposal can set a new binding for the same
+path. Filters, axes, revisions, and a Serve restart keep the binding. A
+path-based binding shows the current entry when present, the removed record
+while only that record exists, and the missing state when neither exists.
+The historical preview uses its snapshot on the route. An exact snapshot
+binding shows only that snapshot, and recovers when the index lists it again.
 
 A partial selection that explicitly supplies
 `screenPath` without `snapshotId` returns to current content and clears a

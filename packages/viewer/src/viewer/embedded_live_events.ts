@@ -1,8 +1,8 @@
 import {
   mimeEssence,
-  readCatalogueResponse,
+  readLiveResponse,
   sameResponseUrl,
-  type CatalogueReadEnvironment,
+  type LiveReadEnvironment,
 } from "../catalogue/catalogue_response.js";
 import { EVENTS_PATH } from "../catalogue/delivery_paths.js";
 import { DeliveryFetchError } from "../catalogue/sources.js";
@@ -13,7 +13,7 @@ const MAX_RECONNECT_MS = 30_000;
 
 /** Own the streaming request and every retry for an embedded live source. */
 export function subscribeLiveEvents(
-  environment: CatalogueReadEnvironment,
+  environment: LiveReadEnvironment,
   listener: LiveListener,
 ): () => void {
   const url = new URL(EVENTS_PATH, environment.baseUrl);
@@ -26,7 +26,7 @@ export function subscribeLiveEvents(
   async function connect(): Promise<void> {
     if (signal.aborted) return;
     try {
-      await readCatalogueResponse(
+      await readLiveResponse(
         environment,
         "events",
         url,

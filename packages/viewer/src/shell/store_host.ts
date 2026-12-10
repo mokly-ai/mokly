@@ -10,18 +10,24 @@ import { folderTitleLookup } from "../registry/folder_titles.js";
 
 import type { Catalogue } from "./catalogue.js";
 import type { ShellContext } from "./context.js";
+import {
+  liveRouteLocation,
+  selectedEntry,
+  type LiveViewerResume,
+  type SelectedEntry,
+} from "./live_selection.js";
 import type { NavSectionNode } from "./nav_tree.js";
 import { useShellRoot } from "./root_context.js";
 import { routeFromUrl, type ShellRoute } from "./routes.js";
 import { mergeSelection, sameSelection } from "./selection.js";
 import type { ShellBrowserActions } from "./store_browser.js";
+import { sameShellRoute } from "./store_browser_routes.js";
 import { withFilterSelection } from "./store_filters.js";
 import {
   announceNavigation,
+  committedHostRoute,
   frameMissState,
   hostClick,
-  hostRoute,
-  hostSelectionRouteChanged,
   type PendingNavigation,
   withHostRoute,
 } from "./store_host_routes.js";
@@ -35,7 +41,7 @@ export interface EmbeddedShellEnvironment {
   controlled: boolean;
   events(): ViewerEvents;
   live?: true;
-  retainedSelection?: ViewerSelection | undefined;
+  retained?: LiveViewerResume | undefined;
   onNavigation(): void;
   open(url: string, target: string, features: string): unknown;
   selection: ViewerSelection;
@@ -74,6 +80,7 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
       selection: ViewerSelection,
       rawQuery?: string,
       pending?: PendingNavigation,
+      request?: SelectedEntry,
     ) => {
       const environment = environmentRef.current;
       if (!environment) return;
@@ -85,37 +92,22 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
         routeChanged ||
         current.selection.viewport !== selection.viewport ||
         current.selection.colorScheme !== selection.colorScheme;
-      const routeAligned = !hostSelectionRouteChanged(
+      const route = committedHostRoute(
         input.catalogue,
         current,
         selection,
-        current.route.fragment,
-        environment.live,
+        pending,
+        environment.live === true,
       );
-      const fragment =
-        pending?.fragment ??
-        (current.selection.screenPath === selection.screenPath &&
-        current.selection.snapshotId === selection.snapshotId &&
-        routeAligned
-          ? current.route.fragment
-          : undefined);
-      const displayChanged = hostSelectionRouteChanged(
-        input.catalogue,
-        current,
-        selection,
-        fragment,
-        environment.live,
-      );
+      const displayChanged = !sameShellRoute(current.route, route);
       let next = withFilterSelection(current, selection);
-      if (displayChanged) {
-        const route = hostRoute(
-          input.catalogue,
-          selection,
-          fragment,
-          environment.live,
-        );
+      if (environment.live && (request || !environment.controlled))
+        next = {
+          ...next,
+          liveSelectionRequest: request ?? selectedEntry(selection),
+        };
+      if (displayChanged)
         next = withHostRoute(next, route, input.sections, input.catalogue);
-      }
       if (rawQuery !== undefined) next = { ...next, query: rawQuery };
       stateRef.current = next;
       input.setState(next);
@@ -125,7 +117,7 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
           environment,
           input.catalogue,
           selection,
-          fragment,
+          route.fragment,
           pending,
         );
       }
@@ -150,12 +142,15 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
       if (sameSelection(current, next)) {
         if (
           !environment.controlled &&
-          hostSelectionRouteChanged(
-            catalogue,
-            stateRef.current,
-            next,
-            undefined,
-            environment.live,
+          !sameShellRoute(
+            stateRef.current.route,
+            committedHostRoute(
+              catalogue,
+              stateRef.current,
+              next,
+              undefined,
+              environment.live === true,
+            ),
           )
         ) {
           commit(next, rawQuery);
@@ -211,6 +206,7 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
       const pending: PendingNavigation = {
         selection: next,
         ...(route.fragment ? { fragment: route.fragment } : {}),
+        ...(environment.live ? { location: liveRouteLocation(route) } : {}),
         ...(navigation ? { navigation } : {}),
       };
       pendingNavigation.current = pending;

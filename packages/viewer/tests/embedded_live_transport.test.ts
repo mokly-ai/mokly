@@ -4,23 +4,74 @@ import { test } from "node:test";
 import { EVENTS_PATH, LIVE_PATH } from "../src/catalogue/delivery_paths.js";
 import {
   serveLiveSource,
-  type ViewerRead,
-  type ViewerTransport,
+  type ViewerLiveRead,
+  type ViewerLiveTransport,
 } from "../src/index.js";
+import { loadLiveIndex } from "../src/viewer/embedded_live_reads.js";
 import { embeddedDataSource } from "../src/viewer/index_source.js";
 
 import { flush } from "./data_fakes.js";
 import {
   fakeEmbeddedServe,
   INDEX_URL,
+  json,
   PREVIEW_PATH,
   reply,
   SERVE_ORIGIN,
 } from "./embedded_serve.js";
 
+for (const path of ["fetch", "transport"] as const) {
+  test(`live JSON follows a same-origin index redirect through ${path}`, async () => {
+    const serve = fakeEmbeddedServe();
+    const final = new URL("/live-catalogue.json", SERVE_ORIGIN);
+    serve.responses.set(INDEX_URL, () =>
+      reply(new URL(INDEX_URL), 302, undefined, "text/plain", {
+        location: final.pathname,
+      }),
+    );
+    serve.responses.set(final.href, () => json(final, serve.index));
+    const { index, root } = await loadLiveIndex(
+      {
+        baseUrl: SERVE_ORIGIN,
+        fetch: serve.fetch,
+        ...(path === "transport"
+          ? { getTransport: () => serve.transport }
+          : {}),
+      },
+      INDEX_URL,
+      new AbortController().signal,
+    );
+    assert.equal(index.deploymentId, serve.index.deploymentId);
+    assert.equal(root.href, `${SERVE_ORIGIN}/`);
+    assert.deepEqual(
+      serve.requests.map(({ url }) => url.href),
+      [INDEX_URL, final.href],
+    );
+  });
+}
+
+test("live JSON refuses a response with no final URL", async () => {
+  const serve = fakeEmbeddedServe();
+  const noUrl = () => Promise.resolve(Response.json(serve.index));
+  for (const getTransport of [() => noUrl, undefined]) {
+    await assert.rejects(
+      loadLiveIndex(
+        {
+          baseUrl: SERVE_ORIGIN,
+          fetch: noUrl,
+          ...(getTransport ? { getTransport } : {}),
+        },
+        INDEX_URL,
+        new AbortController().signal,
+      ),
+      { name: "DeliveryFetchError" },
+    );
+  }
+});
+
 function liveSource(
   serve: ReturnType<typeof fakeEmbeddedServe>,
-  transport?: ViewerTransport,
+  transport?: ViewerLiveTransport,
 ) {
   const root = new URL(SERVE_ORIGIN);
   const { live } = embeddedDataSource(
@@ -38,7 +89,7 @@ test("the live preview expiry check uses the transport and refuses another origi
   const serve = fakeEmbeddedServe();
   serve.goLive();
   t.after(serve.install());
-  const reads: ViewerRead[] = [];
+  const reads: ViewerLiveRead[] = [];
   const url = new URL(PREVIEW_PATH, SERVE_ORIGIN);
   const live = liveSource(serve, async (read) => {
     reads.push(read);
@@ -63,7 +114,7 @@ test("one streaming fetch owner backs off, resets on open, and cancels on close"
   serve.goLive();
   t.after(serve.install());
   const url = new URL(EVENTS_PATH, SERVE_ORIGIN);
-  const reads: ViewerRead[] = [];
+  const reads: ViewerLiveRead[] = [];
   let accepting = false;
   const live = liveSource(serve, async (read) => {
     reads.push(read);
@@ -127,7 +178,7 @@ test("one streaming fetch owner backs off, resets on open, and cancels on close"
   assert.equal(reads.length, count + 1);
 });
 
-test("a live transport response must match the requested stream and descriptor URLs", async (t) => {
+test("the live transport refuses stream and descriptor responses from another origin", async (t) => {
   const serve = fakeEmbeddedServe();
   serve.goLive();
   t.after(serve.install());

@@ -167,21 +167,12 @@ export type PanelTabProps =
     };
 /**
  * The catalogue index v10 as an object with its artifact origin, or its
- * absolute HTTP(S) URL. A live source needs a URL index on its origin.
+ * absolute HTTP(S) URL; and the detail source of every entry.
  */
-export type SourceProps =
-  | {
-      index: CatalogueReadModel;
-      baseUrl: string | URL;
-      detail: DetailSource;
-    }
-  | ({
-      index: Exclude<IndexSource, CatalogueReadModel>;
-      baseUrl?: never;
-    } & (
-      | { detail: DetailSource; live?: never }
-      | { live: ViewerLiveSource; detail?: never }
-    ));
+export type SourceProps = { detail: DetailSource } & (
+  | { index: CatalogueReadModel; baseUrl: string | URL }
+  | { index: Exclude<IndexSource, CatalogueReadModel>; baseUrl?: never }
+);
 
 /**
  * Appearance of the interface around previews. `auto` follows the reader's
@@ -192,10 +183,15 @@ export type ViewerTheme = "auto" | "dark" | "light";
 /** A read that the viewer makes itself, which a host transport carries. */
 export interface ViewerRead {
   url: URL;
+  kind: "element-map" | "comparison" | "previous-version";
+  signal: AbortSignal;
+}
+export type ViewerTransport = (read: ViewerRead) => Promise<Response>;
+
+/** A viewer-owned read of a live source's origin. */
+export interface ViewerLiveRead extends Omit<ViewerRead, "kind"> {
   kind:
-    | "element-map"
-    | "comparison"
-    | "previous-version"
+    | ViewerRead["kind"]
     | "index"
     | "detail"
     | "deployment"
@@ -205,23 +201,31 @@ export interface ViewerRead {
     | "preview"
     | "stylesheet"
     | "font";
-  signal: AbortSignal;
   /** Only render reads set request fields. */
   method?: string;
   headers?: HeadersInit;
   body?: BodyInit | null;
 }
-export type ViewerTransport = (read: ViewerRead) => Promise<Response>;
+export type ViewerLiveTransport = (read: ViewerLiveRead) => Promise<Response>;
 
-export type MoklyViewerProps = SourceProps &
-  SelectionProps &
+type ViewerCommonProps = SelectionProps &
   PanelTabProps &
   ViewerEvents & {
     /** Interface appearance; omission means `auto`. */
     theme?: ViewerTheme;
     frameAdapter?: FrameAdapter;
-    transport?: ViewerTransport;
     markers?: readonly ViewerMarker[];
     slots?: ViewerSlots;
     ref?: Ref<MoklyViewerHandle>;
   };
+
+export type MoklyViewerProps = SourceProps &
+  ViewerCommonProps & { transport?: ViewerTransport };
+
+export type MoklyLiveViewerProps = ViewerCommonProps & {
+  index: Exclude<IndexSource, CatalogueReadModel>;
+  live: ViewerLiveSource;
+  baseUrl?: never;
+  detail?: never;
+  transport?: ViewerLiveTransport;
+};

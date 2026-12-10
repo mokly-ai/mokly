@@ -37,7 +37,7 @@ import { workspaceKey } from "./workspace_entry.js";
 /** One renderable Mokly shell state. */
 export type ShellView =
   | { kind: "home" }
-  | { kind: "missing"; requested: string; entryPath?: string }
+  | { kind: "missing"; requested: string }
   | { kind: "target"; target: RouteTarget };
 
 function TargetView(props: {

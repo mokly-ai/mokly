@@ -1,13 +1,15 @@
 import {
   mimeEssence,
   readBoundedBody,
-  readCatalogueResponse,
+  readLiveResponse,
   sameResponseUrl,
-  type CatalogueReadEnvironment,
+  type LiveReadEnvironment,
 } from "../catalogue/catalogue_response.js";
 
-import { cssAddresses } from "./presentation_css.js";
+import { cssUrlAddresses } from "./presentation_css.js";
+import { stylesheetImports } from "./presentation_css_imports.js";
 import { isQuote, readString } from "./presentation_css_tokens.js";
+import { activeStylesheets } from "./presentation_stylesheets.js";
 import { resolvedAddress } from "./presentation_url.js";
 
 const MAX_RESOURCE_BYTES = 64 * 1024 * 1024;
@@ -24,7 +26,7 @@ export interface SnapshotFont {
 export async function loadSnapshotFonts(
   doc: Document,
   base: string,
-  environment: CatalogueReadEnvironment,
+  environment: LiveReadEnvironment,
   signal: AbortSignal,
 ): Promise<SnapshotFont[]> {
   const sheets = new Map<
@@ -49,7 +51,7 @@ export async function loadSnapshotFonts(
     const cache = kind === "stylesheet" ? sheets : bytes;
     const cached = cache.get(url.href);
     if (cached) return cached;
-    const request = readCatalogueResponse(
+    const request = readLiveResponse(
       environment,
       kind,
       url,
@@ -82,7 +84,7 @@ export async function loadSnapshotFonts(
       ? readString(declaredFamily, 0).value
       : declaredFamily;
     if (!family) return;
-    for (const address of cssAddresses(style.getPropertyValue("src"), "url")) {
+    for (const address of cssUrlAddresses(style.getPropertyValue("src"))) {
       const source = await read(address, base, "font");
       if (!source) continue;
       try {
@@ -152,8 +154,12 @@ export async function loadSnapshotFonts(
     // A constructed stylesheet parses local rules but does not fetch imports.
     sheet.replaceSync(css);
     const faces = await Promise.all([
-      ...cssAddresses(css, "import").map((href) =>
-        fromSheet(href, base, parents, conditions),
+      ...stylesheetImports(css).map(({ href, media, supports }) =>
+        fromSheet(href, base, parents, [
+          ...conditions,
+          ...(media ? [mediaCondition(media)] : []),
+          ...(supports ? [supportsCondition(supports)] : []),
+        ]),
       ),
       fromRules(sheet.cssRules, base, conditions),
     ]);
@@ -167,17 +173,14 @@ export async function loadSnapshotFonts(
   )
     return [];
   const faces = await Promise.all(
-    Array.from(
-      doc.querySelectorAll("style, link[rel~='stylesheet'][href]"),
-      (element) => {
-        const media = element.getAttribute("media");
-        const conditions = media ? [mediaCondition(media)] : [];
-        const href = element.getAttribute("href");
-        return element.localName === "link" && href !== null
-          ? fromSheet(href, base, new Set(), conditions)
-          : fromCss(element.textContent ?? "", base, new Set(), conditions);
-      },
-    ),
+    Array.from(activeStylesheets(doc), (element) => {
+      const media = element.getAttribute("media");
+      const conditions = media ? [mediaCondition(media)] : [];
+      const href = element.getAttribute("href");
+      return element.localName === "link" && href !== null
+        ? fromSheet(href, base, new Set(), conditions)
+        : fromCss(element.textContent ?? "", base, new Set(), conditions);
+    }),
   );
   signal.throwIfAborted();
   return faces.flat();
@@ -187,10 +190,14 @@ function mediaCondition(query: string): FaceCondition {
   return (view) => view.matchMedia(query).matches;
 }
 
+function supportsCondition(query: string): FaceCondition {
+  return (view) => view.CSS.supports(query);
+}
+
 function ruleCondition(rule: CSSGroupingRule): FaceCondition | undefined {
   if (rule instanceof CSSMediaRule) return mediaCondition(rule.conditionText);
   if (rule instanceof CSSSupportsRule)
-    return (view) => view.CSS.supports(rule.conditionText);
+    return supportsCondition(rule.conditionText);
 }
 
 function fontMime(value: string | undefined): boolean {

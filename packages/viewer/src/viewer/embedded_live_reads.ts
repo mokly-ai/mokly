@@ -1,7 +1,6 @@
 import {
-  readCatalogueResponse,
-  sameResponseUrl,
-  type CatalogueReadEnvironment,
+  readLiveResponse,
+  type LiveReadEnvironment,
 } from "../catalogue/catalogue_response.js";
 import {
   DEPLOYMENT_PATH,
@@ -19,26 +18,19 @@ import {
 import type { ShellDataSource } from "../shell/data_source.js";
 
 export function readLiveJson(
-  environment: CatalogueReadEnvironment,
+  environment: LiveReadEnvironment,
   kind: "index" | "detail" | "deployment" | "live",
   url: URL,
   signal: AbortSignal,
 ) {
-  return readCatalogueResponse(
-    environment,
-    kind,
-    url,
-    { signal },
-    (response, transported) => {
-      if (transported && !sameResponseUrl(response.url, url))
-        throw new DeliveryFetchError();
-      return readJsonResponse(url, signal, response);
-    },
-  );
+  return readLiveResponse(environment, kind, url, { signal }, (response) => {
+    if (!response.url) throw new DeliveryFetchError();
+    return readJsonResponse(url, signal, response);
+  });
 }
 
 export async function loadLiveIndex(
-  environment: CatalogueReadEnvironment,
+  environment: LiveReadEnvironment,
   source: string | URL,
   signal: AbortSignal,
 ) {
@@ -52,7 +44,7 @@ export async function loadLiveIndex(
 }
 
 export function liveDetailLoader(
-  environment: CatalogueReadEnvironment,
+  environment: LiveReadEnvironment,
 ): ShellDataSource["loadDetail"] {
   return async ({ path, snapshotId }, index, signal) => {
     if (snapshotId !== undefined && index.comparisonUrl === null)
@@ -72,7 +64,7 @@ export function liveDetailLoader(
 }
 
 export async function loadLiveDeployment(
-  environment: CatalogueReadEnvironment,
+  environment: LiveReadEnvironment,
   signal: AbortSignal,
 ) {
   try {

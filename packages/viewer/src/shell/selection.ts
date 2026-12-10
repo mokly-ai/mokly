@@ -82,7 +82,6 @@ export function readSelection(value: ViewerSelection): ViewerSelection {
 export function normalizeSelection(
   model: ShellCatalogueReadModel,
   value: ViewerSelection,
-  keepMissingSnapshot = false,
 ): ViewerSelection {
   const selection = readSelection(value);
   const resolved =
@@ -93,7 +92,7 @@ export function normalizeSelection(
           selection.snapshotId,
         )
       : undefined;
-  if (!keepMissingSnapshot && selection.snapshotId !== undefined && !resolved)
+  if (selection.snapshotId !== undefined && !resolved)
     throw new UnavailableSelectionError();
   return resolved?.snapshotId
     ? { ...selection, snapshotId: resolved.snapshotId }
@@ -133,11 +132,10 @@ export function mergeSelection(
     (snapshotSupplied && partial.snapshotId === undefined)
   )
     delete candidate.snapshotId;
-  const next = normalizeSelection(
-    model,
-    candidate,
-    keepSelectedEntry && sameSelectedEntry(current, candidate),
-  );
+  const next =
+    keepSelectedEntry && !screenSupplied && !snapshotSupplied
+      ? readSelection(candidate)
+      : normalizeSelection(model, candidate);
   return screenSupplied || snapshotSupplied
     ? revealSelection(model, folderTitles, sections, next)
     : next;

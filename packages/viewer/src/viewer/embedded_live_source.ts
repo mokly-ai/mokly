@@ -2,9 +2,9 @@ import { VIEWER_DIRECTORY } from "@mokly/model";
 
 import {
   mimeEssence,
-  readCatalogueResponse,
+  readLiveResponse,
   sameResponseUrl,
-  type CatalogueReadEnvironment,
+  type LiveReadEnvironment,
 } from "../catalogue/catalogue_response.js";
 import { LIVE_PATH } from "../catalogue/delivery_paths.js";
 import { readLiveDescriptor } from "../catalogue/live_reader.js";
@@ -22,7 +22,7 @@ import { readLiveJson } from "./embedded_live_reads.js";
 
 /** Read Serve's private routes from an embedded live viewer. */
 export function embeddedLiveSource(
-  environment: CatalogueReadEnvironment,
+  environment: LiveReadEnvironment,
 ): ShellLiveSource {
   return {
     async loadDescriptor(signal) {
@@ -40,7 +40,7 @@ export function embeddedLiveSource(
         `${VIEWER_DIRECTORY}/components/render`,
         environment.baseUrl,
       );
-      return readCatalogueResponse(
+      return readLiveResponse(
         environment,
         "render",
         url,
@@ -76,7 +76,7 @@ export function embeddedLiveSource(
     async previewExpired(previewUrl, signal) {
       const url = new URL(previewUrl, environment.baseUrl);
       if (url.origin !== new URL(environment.baseUrl).origin) return false;
-      return readCatalogueResponse(
+      return readLiveResponse(
         environment,
         "preview",
         url,

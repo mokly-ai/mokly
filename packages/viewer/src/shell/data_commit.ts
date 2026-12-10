@@ -23,7 +23,7 @@ import {
   shareNavSections,
 } from "./nav_model.js";
 import { routeFromUrl, type ShellRoute } from "./routes.js";
-import { hostRoute, withHostSnapshot } from "./store_host_routes.js";
+import { hostRoute } from "./store_host_routes.js";
 import type { ShellState } from "./store_state.js";
 import { toRouteTarget } from "./target.js";
 
@@ -139,10 +139,9 @@ export function withIndex(
 export function shellStateWithCatalogue(
   state: ShellState,
   catalogue: Catalogue,
-  liveHost = false,
 ): ShellState {
-  const route = liveHost
-    ? reboundHostRoute(state.route, catalogue)
+  const route = state.liveSelectionRequest
+    ? reboundHostRoute(state, catalogue)
     : reboundRoute(state.route, catalogue);
   const sections = catalogueNavSections(catalogue);
   const activeId =
@@ -174,45 +173,29 @@ export function shellStateWithCatalogue(
   return {
     ...state,
     route,
-    selection: liveHost
-      ? withHostSnapshot(state.selection, route.snapshot)
-      : state.selection,
     disclosures,
     filterBaseline,
     changesStatus,
   };
 }
 
-function reboundHostRoute(route: ShellRoute, catalogue: Catalogue): ShellRoute {
+function reboundHostRoute(state: ShellState, catalogue: Catalogue): ShellRoute {
+  const { route } = state;
   const previous = route.view;
-  const screenPath =
-    previous.kind === "target"
-      ? previous.target.entry.path
-      : previous.kind === "missing"
-        ? previous.entryPath
-        : undefined;
-  if (screenPath === undefined) return reboundRoute(route, catalogue);
-  const resolved = hostRoute(
-    catalogue,
-    {
-      screenPath,
-      ...(route.snapshot === undefined ? {} : { snapshotId: route.snapshot }),
-    },
-    route.fragment,
-    true,
-  );
+  const resolved = hostRoute(catalogue, state.selection, route.fragment, true);
   if (
-    (previous.kind === "missing" && resolved.view.kind === "missing") ||
-    (previous.kind === "target" &&
-      resolved.view.kind === "target" &&
-      previous.target.entry === resolved.view.target.entry)
+    route.snapshot === resolved.snapshot &&
+    ((previous.kind === "home" && resolved.view.kind === "home") ||
+      (previous.kind === "missing" &&
+        resolved.view.kind === "missing" &&
+        previous.requested === resolved.view.requested) ||
+      (previous.kind === "target" &&
+        resolved.view.kind === "target" &&
+        previous.target.entry === resolved.view.target.entry))
   )
     return route;
-  return {
-    ...route,
-    view: resolved.view,
-    ...(resolved.snapshot ? { snapshot: resolved.snapshot } : {}),
-  };
+  const { snapshot: _oldSnapshot, ...location } = route;
+  return { ...location, ...resolved };
 }
 
 function reboundRoute(route: ShellRoute, catalogue: Catalogue): ShellRoute {

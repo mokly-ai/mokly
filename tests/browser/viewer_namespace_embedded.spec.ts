@@ -30,10 +30,7 @@ for (const source of ["object", "url"] as const)
       const catalogue = { schemaVersion: 3 } as unknown as CatalogueReadModel;
       if (source === "object")
         host.props = {
-          ...(host.props as Extract<
-            MoklyViewerProps,
-            { index: CatalogueReadModel }
-          >),
+          ...host.props,
           index: catalogue,
           baseUrl: location.origin,
         };

@@ -7,6 +7,7 @@ import {
   readCatalogueResponse,
   sameResponseUrl,
   type CatalogueReadEnvironment,
+  type LiveReadEnvironment,
 } from "../catalogue/catalogue_response.js";
 import { removedEntryDetailPath } from "../catalogue/delivery_paths.js";
 import { historicalSnapshotId } from "../catalogue/snapshot_identity.js";
@@ -66,7 +67,7 @@ export interface PreviewDelivery {
 /** Fetch boundary supplied by the shell that owns the preview. */
 export interface PreviewRequestEnvironment extends CatalogueReadEnvironment {
   deploymentCheck?: DeploymentCheck;
-  embeddedLive?: true;
+  embeddedLive?: LiveReadEnvironment;
 }
 
 /**

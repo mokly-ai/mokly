@@ -100,9 +100,11 @@ inspection, geometry, marker, or navigation message exists for them, and the
 only privileges a pane gains are same-origin measurement, programmatic
 scrolling, key forwarding, and the guard. With a live source, the viewer
 also registers the loaded font faces of each version in its pane document
-before the pane reports ready. The viewer reads the same-origin stylesheets
-and binary fonts through its read environment and preserves the pane's
-stylesheets and script-disabled sandbox.
+before the pane reports ready, including a pinned pane of a live source.
+The viewer reads the same-origin stylesheets and binary fonts through its
+read environment. It follows the preferred style set, skips disabled links
+and late imports, and applies the import's media and support conditions in
+the pane. The pane keeps its stylesheets and script-disabled sandbox.
 
 Captured snapshot files, the details, packaged artifacts, and served bytes
 stay byte-identical. The edits above exist only in the in-memory presentation.

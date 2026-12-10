@@ -18,10 +18,11 @@ inspect documents and call the render route.
 
 ## Host Transport
 
-The [host transport](./mokly-shell-fences.md#host-transport) carries each
-viewer read of the live origin when the host supplies it. Otherwise the
-embedded viewer's fetch uses `credentials: "omit"`. Frames navigate to
-their documents using the browser and their frame adapter.
+The optional `ViewerLiveTransport` takes a `ViewerLiveRead` for each viewer
+read of the live origin. The embedded viewer uses `credentials: "omit"`
+when it makes its own requests. Frames navigate to their documents using the
+browser and their frame adapter.
+[Host transport rules](./mokly-shell-fences.md#host-transport)
 
 ## Following Serve
 
@@ -42,9 +43,9 @@ stop updates after a proxy close, a Serve restart, or a credential renewal.
 
 A stream message, index refresh, or detail fence can show that another
 Serve deployment answers. The viewer then reads the index again and mounts
-the new catalogue with the same selection. It reports no catalogue error
-for the replacement. If a revision temporarily omits a selected historical
-record, the shell keeps the selection until that record returns.
+the new catalogue with the same bound record and route fragment or instance.
+It restores a comparison mode when the entry still supports it. It reports
+no catalogue error for the replacement.
 [Selection rules](./mokly-viewer-selection.md#selection-events-and-imperative-use)
 
 Decision: the viewer mounts the replacement deployment itself. Requiring the

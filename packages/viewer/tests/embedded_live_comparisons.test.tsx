@@ -3,14 +3,18 @@ import { test } from "node:test";
 
 import { act, fireEvent, within } from "@testing-library/react";
 
+import { currentDocumentPath } from "@mokly/model";
+
+import { DEPLOYMENT_PATH } from "../src/catalogue/delivery_paths.js";
 import { serveLiveSource } from "../src/index.js";
-import { snapshotViewPath } from "../src/navigation/routes.js";
+import { snapshotViewPath, viewRoute } from "../src/navigation/routes.js";
 
 import { flush } from "./data_fakes.js";
 import {
   COMPONENT_PATH,
   fakeEmbeddedServe,
   HOME_PATH,
+  reply,
   SELECTION_PATH,
   SERVE_ORIGIN,
 } from "./embedded_serve.js";
@@ -143,4 +147,112 @@ test("a URL viewer without a live source keeps Props read-only and comparisons p
     false,
   );
   assert.deepEqual(serve.streams, []);
+});
+
+test("a live source with a pinned index checks deployment and reads Side by side through its transport", async (t) => {
+  const serve = fakeEmbeddedServe();
+  assert.ok(serve.index.comparisonUrl);
+  const generation = new URL(serve.index.comparisonUrl, SERVE_ORIGIN);
+  const before = new URL(
+    snapshotViewPath("before", HOME_PATH, "desktop", "light"),
+    generation,
+  );
+  const current = new URL(
+    currentDocumentPath(viewRoute(HOME_PATH, "desktop", "light")),
+    SERVE_ORIGIN,
+  );
+  const font = new URL("/story.woff2", SERVE_ORIGIN);
+  serve.responses.set(before.href, () =>
+    reply(
+      before,
+      200,
+      `<!doctype html><style>@font-face{font-family:Story;src:url(${font.href})}</style><p>Before</p>`,
+      "text/html",
+    ),
+  );
+  serve.responses.set(font.href, () =>
+    reply(font, 200, "a font", "font/woff2"),
+  );
+  const view = await renderEmbeddedServe(t, serve, {
+    defaultSelection: { screenPath: HOME_PATH, viewport: "desktop" },
+    live: serveLiveSource({ origin: SERVE_ORIGIN }),
+    panelTab: "changes",
+    onPanelTabChange() {},
+    transport: serve.transport,
+  });
+  Object.defineProperty(globalThis, "FontFace", {
+    configurable: true,
+    value: class {
+      async load() {
+        return this;
+      }
+    },
+  });
+  t.after(() => Reflect.deleteProperty(globalThis, "FontFace"));
+  serve.reads.length = 0;
+  await act(async () => {
+    fireEvent.click(
+      within(view.container).getByRole("button", { name: "Side by side" }),
+    );
+    await flush();
+  });
+  assert.deepEqual(
+    serve.reads
+      .filter(({ kind }) => kind === "deployment")
+      .map(({ url }) => url.href),
+    [new URL(DEPLOYMENT_PATH, SERVE_ORIGIN).href],
+  );
+  assert.deepEqual(
+    serve.reads
+      .filter(({ kind }) => kind === "comparison")
+      .map(({ url }) => url.href)
+      .sort(),
+    [before.href, current.href].sort(),
+  );
+  assert.equal(
+    serve.requests.some(({ url }) => url.pathname === SELECTION_PATH),
+    false,
+  );
+  assert.equal(serve.streams.length, 0);
+  assert.deepEqual(
+    serve.reads
+      .filter(({ kind }) => kind === "font")
+      .map(({ url }) => url.href),
+    [font.href],
+  );
+  assert.equal(
+    view.container.querySelectorAll("iframe[data-mokly-comparison-frame]")
+      .length,
+    2,
+  );
+});
+
+test("a replaced live deployment reopens the active comparison mode", async (t) => {
+  const serve = fakeEmbeddedServe();
+  serve.goLive();
+  const view = await renderEmbeddedServe(t, serve, {
+    defaultSelection: { screenPath: HOME_PATH, viewport: "desktop" },
+    live: serveLiveSource({ origin: SERVE_ORIGIN }),
+  });
+  const viewer = within(view.container);
+  const overlay = () => viewer.getByRole("button", { name: "Overlay" });
+  act(() => fireEvent.click(viewer.getByRole("tab", { name: "Changes" })));
+  await act(async () => {
+    fireEvent.click(overlay());
+    await flush();
+  });
+  assert.equal(overlay().getAttribute("aria-pressed"), "true");
+  serve.index.deploymentId = "9".repeat(64);
+  await view.publish();
+  assert.equal(
+    viewer
+      .queryByRole("button", { name: "Overlay" })
+      ?.getAttribute("aria-pressed"),
+    "true",
+  );
+  assert.equal(
+    view.container.querySelectorAll("iframe[data-mokly-comparison-frame]")
+      .length,
+    2,
+  );
 });

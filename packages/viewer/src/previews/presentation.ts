@@ -8,6 +8,7 @@ import {
   readCatalogueResponse,
   sameResponseUrl,
   type CatalogueReadEnvironment,
+  type LiveReadEnvironment,
 } from "../catalogue/catalogue_response.js";
 import type { ViewerRead } from "../host/types.js";
 import { snapshotSidePath } from "../navigation/routes.js";
@@ -37,7 +38,7 @@ export interface SnapshotPresentation {
 
 /** Browser boundaries injected into the presentation pipeline. */
 export interface SnapshotPresentationEnvironment extends CatalogueReadEnvironment {
-  embeddedLive?: true;
+  embeddedLive?: LiveReadEnvironment;
   /** Parse HTML into an inert document. */
   parse(source: string): Document;
 }
@@ -168,7 +169,7 @@ async function loadPresentation(
       ? await loadSnapshotFonts(
           doc,
           snapshotDocumentBase(doc, address),
-          environment,
+          environment.embeddedLive,
           signal,
         )
       : [];

@@ -11,7 +11,7 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 | `baseUrl`                            | Required origin root for an object `index`; invalid for a URL `index`                                                                                         |
 | `live`                               | `ViewerLiveSource` for following Serve. Requires a URL `index` on the same origin and excludes `detail`                                                       |
 | `frameAdapter`                       | Preview transport; defaults to `sameOriginAdapter()`                                                                                                          |
-| `transport`                          | Optional `ViewerTransport` for viewer-owned reads. With `live`, it carries every viewer read of the source origin                                             |
+| `transport`                          | Optional `ViewerTransport` for a publication or `ViewerLiveTransport` for a live source                                                                       |
 | `theme`                              | Interface appearance, independent of preview selection; defaults to `"auto"`                                                                                  |
 | `defaultSelection`                   | Partial initial selection for uncontrolled mode                                                                                                               |
 | `selection`                          | Complete host-owned `ViewerSelection`                                                                                                                         |
@@ -74,7 +74,9 @@ Import `ViewerRead` and `ViewerTransport` from `@mokly/viewer`. A transport
 takes a `ViewerRead` and returns a `Promise<Response>`. Each read has a copy of
 the requested `url`, an abort `signal`, and a `kind`. Element maps use
 `"element-map"`. Comparison documents use `"comparison"`. Previous-version
-metadata and documents use `"previous-version"`. Live sources add kinds
+metadata and documents use `"previous-version"`.
+
+A live source uses `ViewerLiveTransport` and `ViewerLiveRead`. It adds kinds
 for the index, details, deployment file, descriptor, events, render, preview
 expiry, stylesheets, and fonts. The [host transport rules](../../../../docs/protocol/mokly-shell-fences.md#host-transport)
 list their names.
@@ -84,16 +86,18 @@ fields to Fetch. Only a render supplies `method`, `headers`, and `body`.
 Return the event response with its body still streaming.
 
 ```ts
-import type { ViewerTransport } from "@mokly/viewer";
+import type { ViewerLiveTransport } from "@mokly/viewer";
 
-const transport: ViewerTransport = ({ url, kind: _kind, ...request }) =>
+const transport: ViewerLiveTransport = ({ url, kind: _kind, ...request }) =>
   fetch(url, { ...request, credentials: "include" });
 ```
 
 The viewer applies the same response checks to transport reads and its own
-requests. An element map response must have the requested URL as its final
-URL, an OK status, and the `application/json` content type. The viewer checks
-the map's size limit and validates the map before use.
+requests. If a host builds a `Response`, supply its final `url`. Live JSON
+reads accept a final URL on the source origin. An element map response must
+have the requested URL as its final URL, an OK status, and the
+`application/json` content type. The viewer checks the map's size limit and
+validates the map before use.
 See the [host transport rules](../../../../docs/protocol/mokly-shell-fences.md#host-transport)
 and [Deployment and security](../deployment/README.md).
 
@@ -104,7 +108,9 @@ The root entry exports the `ViewerLiveSource` type. Create a live source with
 `URL` and throws `TypeError` for a path, query, fragment, userinfo, or another
 scheme.
 
-Pass a URL index from the same origin. Live sources read their own details.
+Use `MoklyLiveViewerProps` for a live mount and `MoklyViewerProps` for a
+publication. Pass a live URL index from the same origin. Live sources read
+their own details.
 An object index or an index URL on a different origin triggers the failed
 catalogue state and `onError` with code `catalogue`. When the index advertises live delivery,
 the viewer follows revisions and keeps the selection if Serve restarts.

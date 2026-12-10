@@ -9,7 +9,7 @@ import {
   removedEntryDetailPath,
 } from "../src/catalogue/delivery_paths.js";
 import { encodeProps } from "../src/components/codec.js";
-import type { ViewerRead, ViewerTransport } from "../src/host/types.js";
+import type { ViewerLiveRead, ViewerLiveTransport } from "../src/host/types.js";
 
 import { rawDetailFixtures, rawIndexFixture } from "./catalogue_v10_fixture.js";
 import { liveDescriptor } from "./data_fakes.js";
@@ -73,7 +73,7 @@ export function fakeEmbeddedServe() {
   );
   const streams: ServeFetchStream[] = [];
   const requests: ServeRequest[] = [];
-  const reads: ViewerRead[] = [];
+  const reads: ViewerLiveRead[] = [];
   const responses = new Map<string, () => Response | Promise<Response>>();
   const detailUrl = (path: string, snapshotId?: string) =>
     new URL(
@@ -142,7 +142,7 @@ export function fakeEmbeddedServe() {
     const url = new URL(input instanceof Request ? input.url : input);
     return followServeRedirects(url, init, respond);
   };
-  const transport: ViewerTransport = (read) => {
+  const transport: ViewerLiveTransport = (read) => {
     reads.push(read);
     const { url, kind: _kind, ...init } = read;
     return fetch(url, { ...init, credentials: "include" });

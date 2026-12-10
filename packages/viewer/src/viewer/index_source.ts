@@ -17,8 +17,9 @@ import {
   type LoadedIndex,
 } from "../catalogue/sources.js";
 import type { ViewerLiveSource } from "../host/live_source.js";
-import type { ViewerSelection, ViewerTransport } from "../host/types.js";
+import type { ViewerLiveTransport } from "../host/types.js";
 import type { ShellDataSource } from "../shell/data_source.js";
+import type { LiveViewerResume } from "../shell/live_selection.js";
 
 import {
   liveDetailLoader,
@@ -47,18 +48,18 @@ export function useIndexSource(
   source: IndexSource,
   baseUrl: string | URL | undefined,
   live: ViewerLiveSource | undefined,
-  getTransport: () => ViewerTransport | undefined,
+  getTransport: () => ViewerLiveTransport | undefined,
 ) {
   const [first, second] = sourceIdentity(source, baseUrl);
   const liveOrigin = live?.origin;
   const identity = useMemo(() => ({}), [first, second, liveOrigin]);
   const [attempt, setAttempt] = useState<{
     identity: object;
-    selection?: ViewerSelection;
+    resume?: LiveViewerResume;
   }>();
   const activeAttempt = attempt?.identity === identity ? attempt : undefined;
   const key = activeAttempt ?? identity;
-  const selection = activeAttempt?.selection;
+  const resume = activeAttempt?.resume;
   const immediate = useMemo(() => {
     try {
       if (
@@ -112,9 +113,9 @@ export function useIndexSource(
     key,
     ...(current?.loaded ? { loaded: current.loaded } : {}),
     ...(current?.error ? { error: current.error } : {}),
-    selection,
-    retry: () => setAttempt({ identity, ...(selection ? { selection } : {}) }),
-    reload: (selection: ViewerSelection) => setAttempt({ identity, selection }),
+    resume,
+    retry: () => setAttempt({ identity, ...(resume ? { resume } : {}) }),
+    reload: (resume: LiveViewerResume) => setAttempt({ identity, resume }),
   };
 }
 
@@ -129,7 +130,7 @@ export function embeddedDataSource(
     getTransport,
   }: {
     live?: ViewerLiveSource;
-    getTransport?: () => ViewerTransport | undefined;
+    getTransport?: () => ViewerLiveTransport | undefined;
   } = {},
 ): ShellDataSource {
   const reads = live && embeddedReads(loaded.root, getTransport);

@@ -54,9 +54,10 @@ presentation by pane address and shares in-flight reads by source address.
 It removes failures for Retry. The guard
 scrolls a same-document anchor into view by default. Comparison panes pass a
 `reveal` hook, which moves their shared viewport.
-For embedded live delivery, `presentation_fonts.ts` loads binary faces from
-the document's stylesheets. The read-only guard registers the faces when
-the frame's document commits.
+For an embedded live source, `presentation_fonts.ts` loads binary faces from
+the document's active stylesheets. This includes pinned panes. The read-only
+guard registers the faces whose conditions match when the frame's document
+commits.
 
 The Frames And Lifecycle section of the
 [removed previews contract](../../../../docs/protocol/mokly-removed-previews.md)

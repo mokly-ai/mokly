@@ -10,16 +10,19 @@ import type { ViewerSelection } from "../host/types.js";
 
 import type { Catalogue } from "./catalogue.js";
 import {
+  bindLiveSelection,
+  resumedSelection,
+  selectedEntry,
+  withSelectedEntry,
+  type SelectedEntry,
+} from "./live_selection.js";
+import {
   sameSelectedEntry,
   sameSelection,
   selectionQuery,
 } from "./selection.js";
 import type { EmbeddedShellEnvironment } from "./store_host.js";
-import {
-  hostRoute,
-  withHostSnapshot,
-  type PendingNavigation,
-} from "./store_host_routes.js";
+import { hostRoute, type PendingNavigation } from "./store_host_routes.js";
 import type { ShellState } from "./store_state.js";
 
 export interface PendingQuery {
@@ -43,6 +46,7 @@ export function useHostSelection({
     selection: ViewerSelection,
     raw?: string,
     pending?: PendingNavigation,
+    request?: SelectedEntry,
   ): void;
   environment: EmbeddedShellEnvironment | undefined;
   interactive: boolean;
@@ -51,43 +55,51 @@ export function useHostSelection({
   setState: Dispatch<SetStateAction<ShellState>>;
   state: RefObject<ShellState>;
 }): void {
-  const judged = useRef<{
-    requested: ViewerSelection;
-    snapshot: string | undefined;
-  }>(undefined);
+  const observed = useRef<ViewerSelection>(undefined);
 
   useLayoutEffect(() => {
     if (!environment || !interactive) return;
     const current = state.current.selection;
     const requested = environment.selection;
+    const previous = observed.current;
+    observed.current = requested;
+    const navigation = pendingNavigation.current;
+    const acceptedLiveNavigation =
+      environment.live &&
+      previous !== requested &&
+      navigation &&
+      sameSelection(navigation.selection, requested)
+        ? navigation
+        : undefined;
     let selection = requested;
+    let request: SelectedEntry | undefined;
     if (environment.live) {
-      const previous = judged.current;
-      if (!previous || !sameSelectedEntry(previous.requested, requested)) {
-        const route = hostRoute(catalogue, requested, undefined, true);
-        judged.current = { requested, snapshot: route.snapshot };
-        const retained =
-          previous === undefined ? environment.retainedSelection : undefined;
-        if (
-          requested.snapshotId !== undefined &&
-          route.view.kind === "missing" &&
-          (!retained || !sameSelectedEntry(retained, requested))
-        )
-          environment.events().onError?.({
-            code: "selection",
-            message: "The requested catalogue selection is unavailable.",
-          });
-      }
-      const snapshot =
-        judged.current?.snapshot ??
-        (previous === judged.current &&
-        current.screenPath === requested.screenPath
-          ? current.snapshotId
-          : undefined);
-      selection = withHostSnapshot(requested, snapshot);
+      const lastRequest = state.current.liveSelectionRequest;
+      if (
+        environment.controlled &&
+        (acceptedLiveNavigation ||
+          (lastRequest && !sameSelectedEntry(lastRequest, requested)))
+      ) {
+        request = selectedEntry(requested);
+        selection = bindLiveSelection(catalogue, requested);
+      } else selection = withSelectedEntry(requested, current);
+
+      const shouldReport =
+        previous === undefined
+          ? !resumedSelection(requested, environment.retained)
+          : request !== undefined && !sameSelectedEntry(current, selection);
+      if (
+        shouldReport &&
+        requested.snapshotId !== undefined &&
+        hostRoute(catalogue, selection, undefined, true).view.kind === "missing"
+      )
+        environment.events().onError?.({
+          code: "selection",
+          message: "The requested catalogue selection is unavailable.",
+        });
     }
     if (!environment.controlled) return;
-    if (sameSelection(current, selection)) {
+    if (sameSelection(current, selection) && request === undefined) {
       const rejected = pendingQuery.current;
       if (rejected && !sameSelection(rejected.selection, current)) {
         pendingNavigation.current = undefined;
@@ -96,9 +108,9 @@ export function useHostSelection({
       }
       return;
     }
-    const navigation = pendingNavigation.current;
-    const acceptedNavigation =
-      navigation && sameSelection(navigation.selection, selection)
+    const acceptedNavigation = environment.live
+      ? acceptedLiveNavigation
+      : navigation && sameSelection(navigation.selection, selection)
         ? navigation
         : undefined;
     const query = pendingQuery.current;
@@ -108,7 +120,7 @@ export function useHostSelection({
         : undefined;
     pendingNavigation.current = undefined;
     pendingQuery.current = undefined;
-    commit(selection, acceptedRaw, acceptedNavigation);
+    commit(selection, acceptedRaw, acceptedNavigation, request);
   }, [
     catalogue,
     commit,

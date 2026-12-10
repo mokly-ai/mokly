@@ -4,10 +4,11 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { act, cleanup, render } from "@testing-library/react";
 import { createRef } from "react";
 
-import type { FrameAdapter } from "@mokly/frame";
+import type { FrameAdapter, FrameMount } from "@mokly/frame";
 
 import {
   MoklyViewer,
+  type MoklyLiveViewerProps,
   type MoklyViewerProps,
   type MoklyViewerHandle,
   type ViewerSelection,
@@ -30,8 +31,12 @@ const frameAdapter: FrameAdapter = {
 };
 
 type UrlProps = Extract<MoklyViewerProps, { index: string | URL }>;
-type ServeProps<T> = T extends UrlProps ? Omit<T, "detail" | "index"> : never;
-type Options = ServeProps<UrlProps> & { index?: string | URL };
+type ServeProps<T> = T extends UrlProps | MoklyLiveViewerProps
+  ? Omit<T, "detail" | "index">
+  : never;
+type Options = (
+  ServeProps<UrlProps & { live?: never }> | ServeProps<MoklyLiveViewerProps>
+) & { index?: string | URL };
 
 /** Mount a URL-backed viewer on the page that Serve allows to read it. */
 export async function renderEmbeddedServe(
@@ -88,11 +93,18 @@ export async function renderEmbeddedServe(
     await unregisterDom();
   });
   const ref = createRef<MoklyViewerHandle>();
+  const mounts: FrameMount[] = [];
+  const adapter: FrameAdapter = {
+    mount(frame, view) {
+      mounts.push(view);
+      return frameAdapter.mount(frame, view);
+    },
+  };
   const element = (props: Options) =>
     props.live ? (
       <MoklyViewer
         index={INDEX_URL}
-        frameAdapter={frameAdapter}
+        frameAdapter={adapter}
         ref={ref}
         {...props}
       />
@@ -100,7 +112,7 @@ export async function renderEmbeddedServe(
       <MoklyViewer
         index={INDEX_URL}
         detail={serve.detailUrl}
-        frameAdapter={frameAdapter}
+        frameAdapter={adapter}
         ref={ref}
         {...props}
       />
@@ -109,6 +121,7 @@ export async function renderEmbeddedServe(
   await act(flush);
   return {
     container: view.container,
+    mounts,
     async publish(
       revision = ++serve.index.revision,
       deployment = serve.index.deploymentId,

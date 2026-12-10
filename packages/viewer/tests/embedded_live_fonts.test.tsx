@@ -28,6 +28,137 @@ class BinaryFontFace {
   }
 }
 
+const sheet = '<link rel="stylesheet" href="/face.css"';
+const sheetRules =
+  '@font-face { font-family: Imported; src: url("/face.woff2"); }';
+for (const { scenario, markup, css, read, applied } of [
+  {
+    scenario: "print-only import",
+    markup: `${sheet}>`,
+    css: '@import "/import.css" print;',
+    read: true,
+    applied: false,
+  },
+  {
+    scenario: "narrow import",
+    markup: `${sheet}>`,
+    css: '@import url("/import.css") (max-width: 1px);',
+    read: true,
+    applied: false,
+  },
+  {
+    scenario: "unsupported import",
+    markup: `${sheet}>`,
+    css: '@import "/import.css" supports(not (display: grid));',
+    read: true,
+    applied: false,
+  },
+  {
+    scenario: "matching conditions",
+    markup: `${sheet}>`,
+    css: '@layer defaults; @import "/import.css" layer(defaults) supports(display: grid) screen;',
+    read: true,
+    applied: true,
+  },
+  {
+    scenario: "import after a rule",
+    markup: `${sheet}>`,
+    css: 'p { color: red } @import "/import.css";',
+    read: false,
+    applied: false,
+  },
+  {
+    scenario: "nested import",
+    markup: `${sheet}>`,
+    css: '@media screen { @import "/import.css"; }',
+    read: false,
+    applied: false,
+  },
+  {
+    scenario: "disabled link",
+    markup: `${sheet} disabled>`,
+    css: sheetRules,
+    read: false,
+    applied: false,
+  },
+  {
+    scenario: "sheet outside the preferred set",
+    markup: `<style title="Preferred">p{color:red}</style>${sheet} title="Other">`,
+    css: sheetRules,
+    read: false,
+    applied: false,
+  },
+  {
+    scenario: "alternate sheet outside the preferred set",
+    markup: '<link rel="alternate stylesheet" title="Other" href="/face.css">',
+    css: sheetRules,
+    read: false,
+    applied: false,
+  },
+]) {
+  test(`live panes use the applicable fonts with ${scenario}`, async (t) => {
+    const serve = fakeEmbeddedServe();
+    serve.goLive();
+    const before = new URL(
+      snapshotViewPath("before", HOME_PATH, "desktop", "light"),
+      serve.generation,
+    );
+    const cssUrl = new URL("/face.css", SERVE_ORIGIN);
+    const imported = new URL("/import.css", SERVE_ORIGIN);
+    const font = new URL("/face.woff2", SERVE_ORIGIN);
+    for (const [url, body, type] of [
+      [
+        before,
+        `<!doctype html><head>${markup}</head><p>Before</p>`,
+        "text/html",
+      ],
+      [cssUrl, css, "text/css"],
+      [imported, sheetRules, "text/css"],
+      [font, "face", "font/woff2"],
+    ] as const)
+      serve.responses.set(url.href, () => reply(url, 200, body, type));
+    const view = await renderEmbeddedServe(t, serve, {
+      defaultSelection: { screenPath: HOME_PATH, viewport: "desktop" },
+      live: serveLiveSource({ origin: SERVE_ORIGIN }),
+      panelTab: "changes",
+      onPanelTabChange() {},
+      transport: serve.transport,
+    });
+    Object.defineProperty(globalThis, "FontFace", {
+      configurable: true,
+      value: BinaryFontFace,
+    });
+    t.after(() => Reflect.deleteProperty(globalThis, "FontFace"));
+    t.mock.method(
+      Object.getPrototypeOf(CSS),
+      "supports",
+      (condition: string) => condition === "(display: grid)",
+    );
+    await act(async () => {
+      fireEvent.click(
+        within(view.container).getByRole("button", { name: "Side by side" }),
+      );
+      await flush();
+    });
+    const pane = [
+      ...view.container.querySelectorAll<HTMLIFrameElement>(
+        "iframe[data-mokly-comparison-frame]",
+      ),
+    ].find((frame) => frame.dataset.moklyPreviewSource === before.href);
+    assert.ok(pane?.contentDocument);
+    assert.deepEqual(
+      [...pane.contentDocument.fonts.values()].map(({ family }) => family),
+      applied ? ["Imported"] : [],
+    );
+    assert.equal(
+      serve.reads.some(
+        ({ kind, url }) => kind === "font" && url.href === font.href,
+      ),
+      read,
+    );
+  });
+}
+
 test("each embedded live pane registers its version's transported fonts before it is ready", async (t) => {
   const serve = fakeEmbeddedServe();
   serve.goLive();

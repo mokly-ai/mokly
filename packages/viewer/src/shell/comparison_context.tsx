@@ -3,7 +3,10 @@
 import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
 
-import type { CatalogueReadEnvironment } from "../catalogue/catalogue_response.js";
+import type {
+  CatalogueReadEnvironment,
+  LiveReadEnvironment,
+} from "../catalogue/catalogue_response.js";
 import type { DeploymentCheck } from "../catalogue/sources.js";
 import type { SnapshotPresentationEnvironment } from "../previews/presentation.js";
 
@@ -17,7 +20,7 @@ export type ComparisonDelivery =
 export interface ComparisonEnvironment extends CatalogueReadEnvironment {
   delivery(): ComparisonDelivery;
   /** Serve reads performed by an embedded live viewer. */
-  embeddedLive?: true;
+  embeddedLive?: LiveReadEnvironment;
   /** Check the static deployment before opening or renewing a comparison. */
   deploymentCheck?: DeploymentCheck;
   reportError?(error: unknown): void;
@@ -60,7 +63,9 @@ export function snapshotPresentationEnvironment(
     baseUrl: environment.baseUrl,
     fetch: (input, init) => environment.fetch(input, init),
     getTransport: () => environment.getTransport?.(),
-    ...(environment.embeddedLive ? { embeddedLive: true } : {}),
+    ...(environment.embeddedLive
+      ? { embeddedLive: environment.embeddedLive }
+      : {}),
     parse: (source) => new DOMParser().parseFromString(source, "text/html"),
   };
 }

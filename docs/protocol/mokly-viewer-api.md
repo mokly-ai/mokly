@@ -8,7 +8,7 @@ the host tab of the right panel. The
 `serveLiveSource`.
 
 ```ts
-import type { CSSProperties, ReactNode, Ref } from "react";
+import type { CSSProperties, JSX, ReactNode, Ref } from "react";
 import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/viewer";
 import type { FrameAdapter, Box, FrameNavigation } from "@mokly/viewer";
 import type { InstanceRef, ElementRef } from "@mokly/viewer";
@@ -62,10 +62,13 @@ type PickEnd =
 /** A read that the viewer makes itself, which a host transport carries. */
 interface ViewerRead {
   url: URL;
+  kind: "element-map" | "comparison" | "previous-version";
+  signal: AbortSignal;
+}
+type ViewerTransport = (read: ViewerRead) => Promise<Response>;
+interface ViewerLiveRead extends Omit<ViewerRead, "kind"> {
   kind:
-    | "element-map"
-    | "comparison"
-    | "previous-version"
+    | ViewerRead["kind"]
     | "index"
     | "detail"
     | "deployment"
@@ -75,12 +78,11 @@ interface ViewerRead {
     | "preview"
     | "stylesheet"
     | "font";
-  signal: AbortSignal;
   method?: string;
   headers?: HeadersInit;
   body?: BodyInit | null;
 }
-type ViewerTransport = (read: ViewerRead) => Promise<Response>;
+type ViewerLiveTransport = (read: ViewerLiveRead) => Promise<Response>;
 type ViewerError = import("@mokly/viewer").ViewerError;
 /** An opaque Serve on another origin; only `serveLiveSource` makes one. */
 type ViewerLiveSource = import("@mokly/viewer").ViewerLiveSource;
@@ -119,15 +121,12 @@ interface MoklyViewerHandle {
   startPick(target?: PickTarget): Promise<void>;
   cancelPick(): void;
 }
-type SourceProps =
-  | { index: CatalogueReadModel; baseUrl: string | URL; detail: DetailSource }
-  | ({ index: string | URL; baseUrl?: never } & (
-      | { detail: DetailSource; live?: never }
-      | { live: ViewerLiveSource; detail?: never }
-    ));
-type MoklyViewerProps = SourceProps & {
+type SourceProps = { detail: DetailSource } & (
+  | { index: CatalogueReadModel; baseUrl: string | URL }
+  | { index: string | URL; baseUrl?: never }
+);
+type ViewerCommonProps = {
   frameAdapter?: FrameAdapter;
-  transport?: ViewerTransport;
   defaultSelection?: Partial<ViewerSelection>;
   selection?: ViewerSelection;
   theme?: ViewerTheme;
@@ -145,6 +144,22 @@ type MoklyViewerProps = SourceProps & {
   onError?: (error: ViewerError) => void;
   ref?: Ref<MoklyViewerHandle>;
 };
+type MoklyViewerProps = SourceProps &
+  ViewerCommonProps & {
+    transport?: ViewerTransport;
+  };
+type MoklyLiveViewerProps = ViewerCommonProps & {
+  live: ViewerLiveSource;
+  index: string | URL;
+  baseUrl?: never;
+  detail?: never;
+  transport?: ViewerLiveTransport;
+};
+declare function MoklyViewer(props: MoklyLiveViewerProps): JSX.Element | null;
+declare function MoklyViewer(
+  props: MoklyLiveViewerProps | MoklyViewerProps,
+): JSX.Element | null;
+declare function MoklyViewer(props: MoklyViewerProps): JSX.Element | null;
 ```
 
 `startPick()` without a target picks an instance. The

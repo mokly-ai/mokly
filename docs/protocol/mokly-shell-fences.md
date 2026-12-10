@@ -68,7 +68,8 @@ The shell keeps the index and the details for the page's lifetime.
 ## Host Transport
 
 A React host can give the viewer one optional `transport`, which the
-[viewer API](./mokly-viewer-api.md) types. With a transport, the viewer passes
+[viewer API](./mokly-viewer-api.md) types. A viewer without `live` uses
+`ViewerTransport` and `ViewerRead`. With a transport, the viewer passes
 each of these reads to it, with the read's URL, its abort signal, and its
 kind:
 
@@ -77,8 +78,9 @@ kind:
 - a previous version: the preview metadata of a removed page or document and
   the historical documents, kind `previous-version`.
 
-With a [live source](./mokly-viewer-live.md), the transport also carries
-the viewer's other reads of the source origin:
+With a [live source](./mokly-viewer-live.md), `ViewerLiveTransport` takes
+`ViewerLiveRead` and carries both the reads above and the viewer's other
+reads of the source origin:
 
 - the catalogue index and its refreshes, kind `index`;
 - the current and removed entry details, kind `detail`;
@@ -105,7 +107,11 @@ the standalone shell, which takes no transport, keeps
 
 The viewer checks a response from the transport as it checks the response of
 its own fetch: the final URL, the status, the content type, and the size
-limit of the read's contract. A response that fails a check fails the read.
+limit of the read's contract. Live index, detail, deployment file, and
+descriptor reads require a final URL on the source origin and accept
+redirects within that origin. An absent or invalid final URL fails the read.
+Events and render responses require the requested URL. A response that fails
+a check fails the read.
 Decision: the checks stay in the viewer, so that a transport cannot weaken
 them.
 

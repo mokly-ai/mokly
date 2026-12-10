@@ -1,11 +1,15 @@
 /** Explicit browser boundaries for application-owned shell roots. */
 
-import type { CatalogueReadEnvironment } from "../catalogue/catalogue_response.js";
+import type {
+  CatalogueReadEnvironment,
+  LiveReadEnvironment,
+} from "../catalogue/catalogue_response.js";
 import { deploymentCheck, type LoadedIndex } from "../catalogue/sources.js";
 import type { ViewerEvents, ViewerSelection } from "../host/types.js";
 import type { ComparisonEnvironment } from "../shell/comparison_context.js";
 import type { ScrollTogetherPreference } from "../shell/comparison_scroll_preference.js";
 import type { ShellDataSource } from "../shell/data_source.js";
+import type { LiveViewerResume } from "../shell/live_selection.js";
 import type { EmbeddedShellEnvironment } from "../shell/store_host.js";
 
 /** Fetch an embedded viewer's artifacts when the host does not carry the read. */
@@ -14,8 +18,8 @@ export const embeddedFetch: CatalogueReadEnvironment["fetch"] = (input, init) =>
 
 export function embeddedReads(
   baseUrl: string | URL,
-  getTransport: CatalogueReadEnvironment["getTransport"],
-): CatalogueReadEnvironment {
+  getTransport: LiveReadEnvironment["getTransport"],
+): LiveReadEnvironment {
   return {
     baseUrl,
     fetch: embeddedFetch,
@@ -31,13 +35,13 @@ export function viewerShellEnvironment(
   events: () => ViewerEvents,
   onNavigation: () => void,
   live = false,
-  retainedSelection?: ViewerSelection,
+  retained?: LiveViewerResume,
 ): EmbeddedShellEnvironment {
   return {
     baseUrl: loaded.root,
     controlled,
     events,
-    ...(live ? { live: true, retainedSelection } : {}),
+    ...(live ? { live: true, retained } : {}),
     onNavigation,
     open(url, target, features) {
       return typeof window === "undefined"
@@ -57,6 +61,7 @@ export function viewerComparisonEnvironment(
   options: {
     loadDeployment: ShellDataSource["loadDeployment"];
     live: boolean;
+    liveReads?: LiveReadEnvironment | undefined;
     reportError?(error: unknown): void;
     scrollTogether?: ScrollTogetherPreference;
     deploymentChanged(): void;
@@ -64,14 +69,16 @@ export function viewerComparisonEnvironment(
   },
 ): ComparisonEnvironment {
   return {
-    baseUrl: loaded.root,
-    fetch: options.live ? embeddedFetch : (input, init) => fetch(input, init),
-    ...(options.getTransport ? { getTransport: options.getTransport } : {}),
+    ...(options.liveReads ?? {
+      baseUrl: loaded.root,
+      fetch: (input, init) => fetch(input, init),
+      ...(options.getTransport ? { getTransport: options.getTransport } : {}),
+    }),
     delivery: () =>
       options.live
         ? { kind: "live" }
         : { kind: "pinned", comparisonUrl: loaded.index.comparisonUrl },
-    ...(options.live ? { embeddedLive: true } : {}),
+    ...(options.liveReads ? { embeddedLive: options.liveReads } : {}),
     ...(options.loadDeployment
       ? {
           deploymentCheck: deploymentCheck(
