@@ -243,8 +243,7 @@ Mokly stops a turn for these causes:
 - `filesUnavailable` is true when the runner could not read the changed files
   of the turn, or when Mokly took no end of the turn from the runner. The list
   is then empty.
-- Each changed file has its diff in the log, from the
-  [diff read](./agent-sessions-diffs.md) of that file.
+- The log shows each changed file's [diff](./agent-sessions-diffs.md).
 - Mokly stores no file list of the branch. The branch read gives the count of
   the branch's commits, as
   [Agent sessions: routes](./agent-sessions-routes.md) says.
