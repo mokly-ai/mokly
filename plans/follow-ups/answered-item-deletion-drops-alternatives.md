@@ -1,0 +1,39 @@
+# Deleting an answered item drops its alternatives
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from the review of pull request #820, branch `calummoore/smaller-json-milestone-14-index-types-hk0o`: a wider fix that needs the user.
+- **Location:** In the shared skills repository `Firna-AI/skills`, at commit `11bfdef`:
+  - `skills/plans/references/follow-up-items.md:190-197`, the bullets on an answered item and on a decision item in the section "Working on an item".
+  - `skills/plans/SKILL.md:42-46`, the bullet "The plan is the dated record of each decision".
+- **Reason:** The fix changes the shared `plans` skill that every repository follows, and no work of this repository waits for it.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Answered item:** a follow-up item of the kind Needs decision whose question the user answered.
+  - **Dated record:** the record of a decision in a plan: the choice, the alternatives, the reason and the date.
+- **Background:**
+  - "Working on an item" of `skills/plans/references/follow-up-items.md:190-191` says: "When the user answers an item that needs a decision, apply the answer in a branch, and delete the item in that branch."
+  - For a decision item, `:194-197` of the same file asks the branch to record the choice and its date in the parent item. It asks for no alternatives and no reason.
+  - `skills/plans/SKILL.md:42-46` says that the plan is the dated record of each decision, with the choice, the alternatives, the reason and the date. When the change deletes the plan, its pull request description keeps the dated record.
+  - An answered item holds the options that the user did not choose, with their costs. After the branch deletes the item, only the Git history of that branch holds them. `main` takes squash merges, so a reader of `main` cannot open that history.
+- **Problem:** The step that deletes an answered item names no record of its alternatives or its reason. So the plan of the smaller catalogue JSON work names two deleted items and holds none of their alternatives.
+- **Impact if no action:** The plan, and the pull request description into `main` that copies it, can lose the rejected approaches of a user's answer. A later agent can then propose a rejected approach again.
+- **Root question:** How does the record of a user's answer keep its choice, alternatives, reason and date after the branch deletes the answered item?
+- **Options:**
+  - **A.** Change nothing. An orchestrator or a review adds the record by hand, as the primary orchestrator of the smaller catalogue JSON plan does for the answers of 2026-12-09. Cost: a branch that forgets loses the alternatives, as for the two answers of 2026-12-05. Effort: Small.
+  - **B.** Change "Working on an item" of `skills/plans/references/follow-up-items.md`. Before the branch that applies a user's answer deletes the item, the plan records the choice, the alternatives, the reason and the date. When the change has no plan, the pull request description records them. Cost: it changes the shared skills of every repository, which the user owns. The `writing-skills` skill asks for the recorded cases and a walk-through of each. Effort: Medium.
+- **Left out:**
+  - Keep each answered item until the plan is deleted. It breaks the rule that the branch that applies an answer deletes the item, and the follow-up list then shows answered work as open.
+  - A link to the deleted item at its last commit, with no copied record. It leaves the alternatives outside the plan, against `skills/plans/SKILL.md:42-46`. After a squash merge into `main`, the link also opens only through the head of the plan's pull request.
+  - A check that flags a plan line that names a deleted item. The `testing` skill gives plans no test apart from the link check. The check also finds the path, not the missing alternatives.
+- **Wider fix:** B. It puts the record into the step that deletes an answered item, for every plan and every repository.
+- **Previous examples:**
+  - On 2026-12-08 commits `29c8dd012` and `f4b1e4ff9` deleted `detail-readers-copy-shared-records.md` and `fence-page-omits-path-and-kind.md`. The user had chosen option C of each on 2026-12-05. `plans/smaller-catalogue-json.md:628`, `:640`, `:679` and `:680` name both items and give none of their other options.
+  - On 2026-12-09 commit `da414cea9` deleted four answered items: `index-carries-unused-order-fields.md`, `index-types-allow-mixed-records.md`, `record-position-text-rule.md` and `record-positions-share-one-number-type.md`. The checked task lines at `plans/smaller-catalogue-json.md:951-954` name the deleted items for the option details. The orchestrator of the primary branch adds their alternatives to the plan by hand when it merges that branch.
+- **Related:**
+  - [workspace-plan-edits-have-no-owner.md](./workspace-plan-edits-have-no-owner.md): the same plan file and the same shared skills. Its option C says who edits the shared plan for a workspace branch, and B here says what the plan records when a branch deletes an answered item. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same case. It records the plan lines that name the two deleted items of 2026-12-05, a case that B here would prevent. Neither item waits for the other.
+- **Recommendation:** B. It keeps the alternatives of each answer in the plan that the final pull request copies, with one sentence in the step that deletes the item.
+- **Action:** decide after merge, because B changes the shared `plans` skill on the `main` branch of `Firna-AI/skills`, which the user merged.
