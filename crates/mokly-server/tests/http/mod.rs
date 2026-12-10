@@ -1,9 +1,11 @@
 //! Real HTTP delivery contracts.
 
+mod build_state_tests;
 mod evidence_tests;
 mod host_access_tests;
 mod host_documents_tests;
 mod host_render_tests;
+mod host_usage_tests;
 mod lifecycle_tests;
 mod live_tests;
 mod publication_tests;

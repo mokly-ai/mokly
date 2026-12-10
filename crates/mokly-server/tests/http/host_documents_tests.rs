@@ -7,13 +7,17 @@ use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_html::parse;
 use mokly_html::tree::{self, Node};
 use mokly_model::namespace::{generated, viewer};
+use mokly_model::routes::element_map;
+use mokly_model::usage::CatalogueUsage;
 use reqwest::Response;
 use serde_json::{Value, json};
 
 use super::support::Harness;
 use super::support::host_fixture::{
-    DOCUMENT, SNAPSHOT_BODY, get, hosted, preview, render, snapshot,
+    DOCUMENT, SNAPSHOT_BODY, add_reserved_attribute, build_state, get, hosted, preview,
+    refused_view, render, snapshot,
 };
+use super::support::host_output::Event;
 
 const PROBE: &str = "<template data-mokly-frame-probe=\"\">";
 const PROBE_SCRIPT: &str = "<script src=\"/mokly-viewer/client/frame-probe.js\"></script>";
@@ -141,7 +145,7 @@ async fn the_probe_is_only_in_hosted_current_documents_and_previews() {
     );
     harness.close().await;
 
-    let harness = Harness::new().await;
+    let harness = Harness::with_edit(add_reserved_attribute).await;
     for response in [
         preview(&harness, &harness.url).await,
         get(&harness, &doc).await,
@@ -150,18 +154,9 @@ async fn the_probe_is_only_in_hosted_current_documents_and_previews() {
         let html = response.text().await.unwrap();
         assert!(!html.contains(PROBE));
         assert!(!html.contains(PROBE_SCRIPT));
+        assert!(html.contains(r#"data-mokly-frame-probe-link="0""#));
     }
     harness.close().await;
-}
-
-fn add_reserved_attribute(root: &Path) {
-    let path = root.join("specs/home.screen.html");
-    let html = fs::read_to_string(&path).unwrap();
-    fs::write(
-        &path,
-        html.replace("<main>", "<main data-mokly-frame-probe-link=\"0\">"),
-    )
-    .unwrap();
 }
 
 #[tokio::test]
@@ -180,5 +175,55 @@ async fn a_reserved_probe_attribute_fails_hosted_document_and_preview_requests()
     assert_eq!(current.status(), 500, "current document");
     let body: Value = current.json().await.unwrap();
     assert_eq!(body["code"], "render-failed");
+    assert_refused_document(&harness).await;
     harness.close().await;
+}
+
+async fn assert_refused_document(harness: &Harness) {
+    let completed = harness.wait_revision(2).await;
+    let route = &completed.views[DOCUMENT];
+    let view = completed.details[&route.path]
+        .views
+        .iter()
+        .find(|view| {
+            Some(view.viewport) == route.viewport && view.color_scheme == route.color_scheme
+        })
+        .unwrap();
+    assert_eq!(view.usage, CatalogueUsage::Unavailable);
+    assert_eq!(
+        build_state(harness).await.failed_views,
+        [refused_view(route)]
+    );
+}
+
+#[tokio::test]
+async fn a_hosted_map_request_rejects_a_refused_view_and_keeps_its_failure() {
+    let harness = hosted(add_reserved_attribute).await;
+    let map = element_map(&harness.snapshot.document_keys[DOCUMENT]);
+    let paths = [map.clone(), generated(DOCUMENT), map];
+    for path in &paths {
+        let response = get(&harness, path).await;
+        assert_eq!(response.status(), 500, "{path}");
+        let body: Value = response.json().await.unwrap();
+        assert_eq!(body["code"], "render-failed", "{path}");
+        assert_refused_document(&harness).await;
+    }
+    let output = harness.host_output.clone();
+    harness.close().await;
+    let failures: Vec<_> = output
+        .events()
+        .into_iter()
+        .filter_map(|event| match event {
+            Event::Failure(text) => Some(text),
+            Event::Warnings { .. } => None,
+        })
+        .collect();
+    let refusal = format!(
+        "[mokly-server/frame_probe] [mokly-static] {DOCUMENT}: [mokly-static/frame_probe] data-mokly-frame-probe-link is reserved for Mokly."
+    );
+    assert_eq!(
+        failures,
+        vec![refusal; paths.len()],
+        "each refused request prints its refusal once"
+    );
 }

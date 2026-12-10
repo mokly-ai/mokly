@@ -44,7 +44,10 @@ The `design/canvas/**` route links the Canvas viewer's shared sheets in this
 order: `design.css`, `design-preview.css`, `design-shots.css` with the mini
 screen sketches and the component documents that a frame holds, and
 `design-canvas.css`, which holds the roles that the Canvas palette lacks and
-the stage.
+the stage. It imports `design-canvas-active.css`, which keeps every frame of
+the compact form clear, because every frame is active there, and every frame
+clear while the Frames filter hides the active frame, which the stage marks
+on its slot.
 
 `design-canvas-inspect.css` styles the right panel's sections.
 `design-canvas-sections.css` splits Inspect between the Layers tree and the

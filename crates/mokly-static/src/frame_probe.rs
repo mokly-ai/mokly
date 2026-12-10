@@ -40,8 +40,41 @@ enum Target {
     },
 }
 
+/// The attributes that only the frame probe writes.
+const RESERVED: [&str; 2] = ["data-mokly-frame-probe", "data-mokly-frame-probe-link"];
+
+/// Check that a document can take the frame probe, without building the hosted copy:
+/// its markup holds no reserved probe attribute, and it has a head. [`inject`] runs this
+/// check first, so a document that passes it takes the probe.
+pub fn check(document: &Composed, route: &str) -> Result<()> {
+    let mut head = false;
+    for node in tree::walk(&document.tree) {
+        if let Node::Element(element) = node {
+            if let Some(attribute) = RESERVED
+                .into_iter()
+                .find(|attribute| element.get(attribute).is_some())
+            {
+                return Err(Error::FrameProbe {
+                    route: route.into(),
+                    reason: FrameProbeFailure::Reserved { attribute },
+                });
+            }
+            head |= element.is_html() && element.name == "head";
+        }
+    }
+    if head {
+        Ok(())
+    } else {
+        Err(Error::FrameProbe {
+            route: route.into(),
+            reason: FrameProbeFailure::Head,
+        })
+    }
+}
+
 /// Add bounded inert metadata and the packaged script without changing body positions.
 pub fn inject(document: &Composed, route: &str) -> Result<Vec<u8>> {
+    check(document, route)?;
     let mut nodes = document.tree.clone();
     let mut metadata = Metadata {
         ranges: Vec::new(),
@@ -74,7 +107,7 @@ pub fn inject(document: &Composed, route: &str) -> Result<Vec<u8>> {
         }
         _ => metadata.error = Some("unavailable"),
     }
-    links(&mut nodes, &mut metadata.links, &mut BTreeMap::new(), route)?;
+    links(&mut nodes, &mut metadata.links, &mut BTreeMap::new());
     if metadata.links.len() > 1024 {
         metadata.error = Some("limit");
     }
@@ -119,20 +152,11 @@ fn links(
     nodes: &mut [Node],
     output: &mut Vec<Navigation>,
     indices: &mut BTreeMap<Navigation, usize>,
-    route: &str,
-) -> Result<()> {
+) {
     let mut pending: Vec<_> = nodes.iter_mut().rev().collect();
     while let Some(node) = pending.pop() {
         match node {
             Node::Element(element) => {
-                for attribute in ["data-mokly-frame-probe", "data-mokly-frame-probe-link"] {
-                    if element.get(attribute).is_some() {
-                        return Err(Error::FrameProbe {
-                            route: route.into(),
-                            reason: FrameProbeFailure::Reserved { attribute },
-                        });
-                    }
-                }
                 if let Some(reference) = &element.navigation
                     && element.get("data-mokly-link").is_some()
                 {
@@ -164,7 +188,6 @@ fn links(
             _ => {}
         }
     }
-    Ok(())
 }
 
 fn clear_links(nodes: &mut [Node]) {

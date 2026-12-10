@@ -41,7 +41,7 @@ function Variant({ viewport }: { viewport: ArtboardViewport }) {
 export const browseVariantScreen = defineScreen({
   ...browseMetadata,
   description:
-    "The Toolbar's set on Browse with Default chosen in Variants: Default · Light is selected, with its corners and its size, and Variants checks Default, while Highlight components stays available, because the Toolbar renders two Actions. On a phone, Default's frame of the appearance's scheme is selected, the frame picker shows it, and the Browse sheet is open with Default checked. The canvas pans the selected frame, its label, and its size above the sheet.",
+    "The Toolbar's set on Browse with Default chosen in Variants: Default · Light is selected, with its corners and its size, so it is the active frame and the other frames dim, and Variants checks Default, while Highlight components stays available, because the Toolbar renders two Actions. On a phone, Default's frame of the appearance's scheme is selected, the frame picker shows it, and the Browse sheet is open with Default checked. The canvas pans the selected frame, its label, and its size above the sheet.",
   ...artboards({
     desktop: <Variant viewport="desktop" />,
     mobile: <Variant viewport="mobile" />,

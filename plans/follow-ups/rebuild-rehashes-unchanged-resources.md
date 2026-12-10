@@ -358,6 +358,10 @@
     each asset `ETag`. A tag then stops being the SHA-256 of the sent bytes,
     which the shared assumptions here name. Choose E there and the options
     here together.
+  - `plans/follow-ups/rebuild-misses-verdict-after-install.md`: the same
+    kind of fix. Its option A keeps the render record of a reused view across
+    a rebuild, as options B and D here keep records of the replaced
+    generation. Neither item waits for the other.
 - **Recommendation:** B. It gives Serve, build, and comparison one source of
   the bytes and the digest of each stylesheet version, and it keeps each tag
   across a rebuild, so each tag is computed once for each version. D is the

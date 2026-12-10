@@ -46,6 +46,7 @@ function HistoricalReadingFrame({
   const input = useCanvasFrameInput(READING_KEY);
   return (
     <CanvasFrame
+      dimmed={input.dimmed}
       focusVisible={input.focusVisible}
       kind="document"
       label={label}

@@ -14,7 +14,7 @@ impl GraphDocuments {
     /// Add the hosted frame probe or share the original artifact bytes.
     pub(crate) fn document_file(&self, route: &str, artifact: Arc<Artifact>) -> Result<File> {
         let content_type = artifact.content_type.clone();
-        let bytes = if self.host_origin.is_some() {
+        let bytes = if self.renders.hosted {
             let document =
                 artifact
                     .document
@@ -27,6 +27,7 @@ impl GraphDocuments {
                 Err(source) => {
                     return Err(ServerError::FrameProbe {
                         source: Box::new(source),
+                        warnings: document.warnings.clone(),
                     });
                 }
             }

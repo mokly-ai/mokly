@@ -9,6 +9,13 @@ import type { CanvasFrameSpec } from "./frames.js";
 import { SelectionMarks, type DrawnSelection } from "./selection.js";
 
 /**
+ * A frame's part in the stage's active frame: the active frame, a frame that
+ * dims while another frame is active, or `undefined` while no frame is
+ * active.
+ */
+export type FrameActiveState = "active" | "dimmed" | undefined;
+
+/**
  * What lies over a frame: the marks of its drawn selection, under the other
  * marks that the stage gives the frame.
  */
@@ -36,9 +43,12 @@ function frameOverlay(
  * instance whose selection the frame draws has no label, because the
  * selection's name tag takes its place. The Frames filter hides the slot, so
  * a frame that the filter turns off stays hidden whatever rule shows the
- * frame, such as the compact frame picker's.
+ * frame, such as the compact frame picker's. While another frame of the
+ * stage is active, the frame dims. The slot of the active frame is marked,
+ * so the stage's sheet clears the dimming while the filter hides it.
  */
 export function StageFrame({
+  active,
   entry,
   frame,
   frames,
@@ -46,6 +56,8 @@ export function StageFrame({
   selection,
   zoom,
 }: {
+  /** The frame's part in the stage's active frame. */
+  active: FrameActiveState;
   entry: CanvasEntry;
   frame: CanvasFrameSpec;
   /** The stage's frames, which the highlight labels' targets read. */
@@ -62,6 +74,7 @@ export function StageFrame({
   return (
     <div
       className="cv-frame-slot"
+      data-cv-active={active === "active" ? "" : undefined}
       data-cv-scheme={frame.scheme}
       data-cv-viewport={viewport}
     >
@@ -80,6 +93,7 @@ export function StageFrame({
         {...optional("variant", frame.variant)}
         {...(frame.lightOnly ? { lightOnly: true } : {})}
         {...(selection === undefined ? {} : { selected: true })}
+        {...(active === "dimmed" ? { dimmed: true } : {})}
         {...optional("overlay", frameOverlay(selection, overlay) ?? undefined)}
       >
         <FrameLabels

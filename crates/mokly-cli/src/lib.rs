@@ -14,6 +14,7 @@ pub mod computed_labels;
 pub mod computed_values;
 #[cfg(unix)]
 pub mod connect;
+pub mod error_blocks;
 pub mod errors;
 pub mod grammar;
 pub mod options;

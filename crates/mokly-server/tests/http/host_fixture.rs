@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use mokly_compare::comparison_types::ComparisonResult;
 use mokly_graph::types::RenderGeneration;
+use mokly_model::build_state::{BuildDiagnostic, BuildStateV1, FailedView};
 use mokly_model::namespace::{GENERATED_DIRECTORY, viewer};
 use mokly_model::review::ReviewResultV8;
 use mokly_model::review_affected::ReviewSide;
@@ -18,6 +19,7 @@ use mokly_server::comparison_capture::SnapshotCapture;
 use mokly_server::comparison_store::{Comparisons, MemoryComparisons};
 use mokly_server::diagnostics::TracingDiagnostics;
 use mokly_server::entropy::RandomEntropy;
+use mokly_server::evidence::RenderRoute;
 use mokly_server::host_origin::HostHeaders;
 use mokly_server::publication::SharedPublication;
 use mokly_server::shutdown::FixedLifecycle;
@@ -52,6 +54,14 @@ pub(crate) async fn hosted(edit: fn(&Path)) -> Harness {
     .await
 }
 
+pub(crate) fn add_reserved_attribute(root: &Path) {
+    let path = root.join("specs/home.screen.html");
+    let html = fs::read_to_string(&path).unwrap();
+    let markup = r#"<main data-mokly-frame-probe-link="0">
+      <textarea><!--mokly-ignore:start id="literal"-->Text<!--mokly-ignore:end id="literal"--></textarea>"#;
+    fs::write(path, html.replace("<main>", markup)).unwrap();
+}
+
 pub(crate) fn comparison() -> String {
     comparison_generation(COMPARISON_ID)
 }
@@ -78,7 +88,24 @@ pub(crate) fn install_comparison(
         publications.clone(),
         Arc::new(TracingDiagnostics),
     ));
-    let accepted = Arc::new(Accepted {
+    store
+        .install(
+            accepted_comparison(generation),
+            [(
+                snapshot_file(),
+                File {
+                    bytes: SNAPSHOT_BODY.into(),
+                    content_type: "TeXt/HTmL; charset=utf-8".into(),
+                },
+            )]
+            .into(),
+        )
+        .unwrap();
+    store
+}
+
+pub(crate) fn accepted_comparison(generation: &Arc<dyn RenderGeneration>) -> Arc<Accepted> {
+    Arc::new(Accepted {
         source: None,
         cancel: Arc::new(ChangeToken::default()),
         id: COMPARISON_ID.into(),
@@ -107,21 +134,7 @@ pub(crate) fn install_comparison(
             resource_work: Default::default(),
             affected_lookups: 0,
         },
-    });
-    store
-        .install(
-            accepted,
-            [(
-                snapshot_file(),
-                File {
-                    bytes: SNAPSHOT_BODY.into(),
-                    content_type: "TeXt/HTmL; charset=utf-8".into(),
-                },
-            )]
-            .into(),
-        )
-        .unwrap();
-    store
+    })
 }
 
 pub(crate) fn url(harness: &Harness, path: &str) -> String {
@@ -130,6 +143,27 @@ pub(crate) fn url(harness: &Harness, path: &str) -> String {
 
 pub(crate) async fn get(harness: &Harness, path: &str) -> Response {
     harness.client.get(url(harness, path)).send().await.unwrap()
+}
+
+pub(crate) async fn build_state(harness: &Harness) -> BuildStateV1 {
+    let response = get(harness, &viewer("build.json")).await;
+    assert_eq!(response.status(), 200);
+    response.json().await.unwrap()
+}
+
+pub(crate) fn refused_view(route: &RenderRoute) -> FailedView {
+    FailedView {
+        path: route.path.clone(),
+        viewport: route.viewport,
+        color_scheme: route.color_scheme,
+        diagnostics: vec![BuildDiagnostic {
+            code: "build-invalid".into(),
+            text: format!(
+                "[mokly/build-invalid] {}: data-mokly-frame-probe-link is reserved for Mokly.",
+                route.route,
+            ),
+        }],
+    }
 }
 
 pub(crate) fn render(harness: &Harness) -> RequestBuilder {
