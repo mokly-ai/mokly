@@ -1,16 +1,15 @@
 /**
  * The entry's head: the routed entry's title, its `Component` tag, its
  * change status and its description, then its Details rows from
- * `inspect_head_rows.tsx`. The rationale follows in its own section. The
- * index gives the title, the status and the rows at once; the description,
- * the rationale and the related docs wait for every route detail. This
- * container reads the catalogue and the route's delivery, and
- * `@mokly/ui/inspect-panel` draws the parts.
+ * `inspect_head_rows.tsx`. The index gives the title, the status and its
+ * Details rows at once. The description and related docs wait for every
+ * route detail. This container reads the catalogue and the route's delivery.
+ * `@mokly/ui/inspect-panel` draws the head.
  */
 
 import type { ReactNode } from "react";
 
-import { InspectHead, InspectRationale } from "@mokly/ui/inspect-panel";
+import { InspectHead } from "@mokly/ui/inspect-panel";
 
 import type { ShellCatalogueRoutedEntry } from "../catalogue/scoped_types.js";
 
@@ -36,7 +35,7 @@ function pendingText(
 }
 
 /**
- * The Browse tab's head of the routed entry, with its rationale after it.
+ * The Browse tab's head of the routed entry.
  * `aside` holds what the head adds at its end, such as an embedded root's
  * Dark preview control of a document.
  */
@@ -64,36 +63,26 @@ export function EntryInspectHead({
       ? entry.details.value
       : undefined;
   return (
-    <>
-      <InspectHead
-        component={entry.kind === "component"}
-        contentRef={focus.content}
-        description={text?.description}
-        focusRef={focus.status}
-        onRetry={
-          delivery?.status === "failed"
-            ? focus.retry(delivery.retry)
-            : undefined
-        }
-        pending={pending}
-        status={status}
-        title={head.title}
-      >
-        <EntryDetailRows
-          catalogue={catalogue}
-          changedViews={changedViews}
-          crumbs={head.crumbs}
-          entry={entry}
-          relatedDocs={text?.relatedDocs ?? []}
-        />
-        {aside}
-      </InspectHead>
-      {text?.rationale ? (
-        <InspectRationale
-          noun={entry.kind === "use-case" ? "flow" : entry.kind}
-          text={text.rationale}
-        />
-      ) : null}
-    </>
+    <InspectHead
+      component={entry.kind === "component"}
+      contentRef={focus.content}
+      description={text?.description}
+      focusRef={focus.status}
+      onRetry={
+        delivery?.status === "failed" ? focus.retry(delivery.retry) : undefined
+      }
+      pending={pending}
+      status={status}
+      title={head.title}
+    >
+      <EntryDetailRows
+        catalogue={catalogue}
+        changedViews={changedViews}
+        crumbs={head.crumbs}
+        entry={entry}
+        relatedDocs={text?.relatedDocs ?? []}
+      />
+      {aside}
+    </InspectHead>
   );
 }

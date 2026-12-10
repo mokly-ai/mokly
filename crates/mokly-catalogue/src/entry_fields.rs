@@ -4,9 +4,39 @@ use serde_json::{Value, json};
 
 use crate::diagnostic::{Code, Issue};
 use crate::discovery::SourceKind;
+use crate::input::RemovedRationale;
 use crate::parsing::issue;
 use crate::yaml::Document;
 use crate::yaml_value::discard;
+
+pub(crate) fn remove_rationale(value: &mut Value, kind: SourceKind) -> RemovedRationale {
+    let entry = take_rationale(value);
+    let mut removed = RemovedRationale {
+        entry,
+        ..RemovedRationale::default()
+    };
+    if kind == SourceKind::Screen
+        && let Some(variants) = value.get_mut("variants").and_then(Value::as_array_mut)
+    {
+        for (index, variant) in variants.iter_mut().enumerate() {
+            if take_rationale(variant) {
+                removed.variants.insert(index);
+            }
+        }
+    }
+    removed
+}
+
+fn take_rationale(value: &mut Value) -> bool {
+    let Some(value) = value
+        .as_object_mut()
+        .and_then(|object| object.shift_remove("rationale"))
+    else {
+        return false;
+    };
+    discard(value);
+    true
+}
 
 pub(crate) fn validate(
     value: &mut Value,
@@ -26,7 +56,7 @@ pub(crate) fn validate(
     for key in object.keys() {
         let common = matches!(
             key.as_str(),
-            "title" | "description" | "tags" | "path" | "movedFrom" | "rationale" | "relatedDocs"
+            "title" | "description" | "tags" | "path" | "movedFrom" | "relatedDocs"
         );
         let specific = match kind {
             SourceKind::Screen => matches!(
@@ -56,7 +86,6 @@ pub(crate) fn validate(
         "description",
         "path",
         "movedFrom",
-        "rationale",
         "address",
         "element",
     ] {

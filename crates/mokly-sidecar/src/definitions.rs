@@ -74,10 +74,10 @@ pub struct Variant {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub address: Option<String>,
-    /// Rationale override.
+    /// The screen variant declares the removed `rationale` field.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub rationale: Option<String>,
+    pub removed_rationale: Option<bool>,
     /// Related document override.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -112,6 +112,10 @@ pub struct Definition {
     /// Shared entry metadata.
     #[serde(flatten)]
     pub metadata: EntryMetadata,
+    /// The entry declares the removed `rationale` field.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub removed_rationale: Option<bool>,
     /// Authored schema JSON; only the core's PropValidator interprets it.
     #[serde(
         default,

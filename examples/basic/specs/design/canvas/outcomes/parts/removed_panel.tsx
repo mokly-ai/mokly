@@ -5,11 +5,7 @@ import { TagChips } from "../../../parts/tag_filter.js";
 import type { PendingDetails } from "../../loading/parts/details.js";
 import { ChangesCompared, ChangesEvidence } from "../../parts/changes.js";
 import type { CanvasDestination } from "../../parts/destinations.js";
-import {
-  InspectFrames,
-  InspectHead,
-  InspectRationale,
-} from "../../parts/inspect.js";
+import { InspectFrames, InspectHead } from "../../parts/inspect.js";
 import {
   InspectVariants,
   type InspectVariant,
@@ -113,14 +109,13 @@ export function RemovedDocumentBrowse({
 }
 
 /**
- * A removed screen's Browse: its head, its rationale, its variants, and the
- * Frames filter of its historical frames, whose Highlight components switch
- * is unavailable, because no current preview exists to inspect. A previous
+ * A removed screen's Browse: its head, its variants, and the Frames filter
+ * of its historical frames, whose Highlight components switch is
+ * unavailable, because no current preview exists to inspect. A previous
  * version has no current bindings, props or usage, so its panel has no
  * Inspect tab. A screen whose views are light only disables the Dark toggle,
  * which reads Light only. Until the removed entry's detail arrives, the head
- * holds its state in place of the description, and the rationale waits for
- * it.
+ * holds its state in place of the description.
  */
 export function RemovedScreenBrowse({
   details,
@@ -138,9 +133,6 @@ export function RemovedScreenBrowse({
   return (
     <>
       <RemovedHead details={details} record={record} />
-      {record.rationale === undefined || details !== undefined ? null : (
-        <InspectRationale noun="screen" text={record.rationale} />
-      )}
       <InspectVariants variants={variants} />
       <InspectFrames
         count={frames.count}

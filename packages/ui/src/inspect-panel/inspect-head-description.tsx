@@ -1,10 +1,8 @@
 /**
- * The line of Inspect's head where the description goes. The description,
- * the rationale, and the related docs come with the entry's detail, so until
- * it arrives one line stands for the three: `Loading description…` while it
- * loads, or after a failed load `Description couldn’t be loaded.` with Try
- * again. A static depiction that runs no script gives Try again an address,
- * which draws it as a link.
+ * The description in the Browse head comes with the entry's detail. While
+ * the detail loads, the head shows `Loading description…`. After a failed
+ * load it shows `Description couldn’t be loaded.` with Try again. A static
+ * depiction gives Try again an address, which draws it as a link.
  *
  * The line and the description are different elements, each with its own
  * key, so the description mounts as a new element when it replaces the line.

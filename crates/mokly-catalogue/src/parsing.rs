@@ -16,7 +16,7 @@ use crate::yaml::{self, Document};
 use crate::yaml_value::{Owned, copy};
 
 pub(crate) fn parse(text: String, path: &str, kind: SourceKind) -> Result<ParsedEntry, Issue> {
-    let (document, body, body_offset) = if kind == SourceKind::UseCase {
+    let (mut document, body, body_offset) = if kind == SourceKind::UseCase {
         (
             yaml::parse(text.strip_prefix('\u{feff}').unwrap_or(&text), path, 1)?,
             String::new(),
@@ -27,6 +27,7 @@ pub(crate) fn parse(text: String, path: &str, kind: SourceKind) -> Result<Parsed
         let document = yaml::parse(block.header.unwrap_or(""), path, 2)?;
         (document, block.body.to_owned(), block.body_offset)
     };
+    let removed_rationale = entry_fields::remove_rationale(&mut document.value, kind);
     let mut value = Owned(copy(&document.value));
     let issues = entry_fields::validate(&mut value.0, &document, path, kind)?;
     let mut input = match EntryInput::deserialize(&value.0) {
@@ -35,6 +36,7 @@ pub(crate) fn parse(text: String, path: &str, kind: SourceKind) -> Result<Parsed
             return Err(Issue::new(Code::HtmlFrontMatter, error.to_string()).at(at(path, &text, 0)));
         }
     };
+    input.removed_rationale = removed_rationale;
     input.control_order = control_order::from_value(&value.0);
     validate_metadata(&input, &document, path)?;
     Ok(ParsedEntry {

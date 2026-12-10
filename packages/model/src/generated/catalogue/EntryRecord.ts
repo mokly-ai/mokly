@@ -28,10 +28,6 @@ title: string,
  */
 description: string,
 /**
- * Historical rationale.
- */
-rationale?: string,
-/**
  * Authored earlier path, not an inferred move.
  */
 movedFrom?: string,
@@ -92,10 +88,6 @@ title: string,
  */
 description: string,
 /**
- * Historical rationale.
- */
-rationale?: string,
-/**
  * Authored earlier path, not an inferred move.
  */
 movedFrom?: string,
@@ -144,10 +136,6 @@ title: string,
  */
 description: string,
 /**
- * Historical rationale.
- */
-rationale?: string,
-/**
  * Authored earlier path, not an inferred move.
  */
 movedFrom?: string,
@@ -183,10 +171,6 @@ title: string,
  * Historical description.
  */
 description: string,
-/**
- * Historical rationale.
- */
-rationale?: string,
 /**
  * Authored earlier path, not an inferred move.
  */

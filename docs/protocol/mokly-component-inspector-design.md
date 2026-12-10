@@ -74,30 +74,27 @@ when the entry has it:
    status, its description, and the Details rows that the
    [shell design](./mokly-shell-design.md#layout) lists, with its path and its
    source first. The folder segments of the path are the entry's breadcrumbs.
-2. The rationale, in a section named for the entry's kind, such as
-   `Why this screen`.
-3. The comparison evidence of an entry without Changes, under
+2. The comparison evidence of an entry without Changes, under
    [Changes And Evidence](#changes-and-evidence).
-4. Variants: a radio list that names the entry itself first and then its saved
+3. Variants: a radio list that names the entry itself first and then its saved
    variants, with their count. Each changed row carries the
    [changed mark](./mokly-variant-navigation.md#navigation-rows), because the
    catalogue tree lists no variants.
-5. Frames: the count of the shown frames, the
+4. Frames: the count of the shown frames, the
    [Frames filter](./mokly-shell-canvas-stage.md#frames-filter), and the
    [Highlight components](./mokly-component-explorer.md#highlight-components)
    switch.
 
 The Browse tab's head shows the title, the change status and the Details rows
-that the catalogue index gives at once. The description, the rationale and the
-related docs come with the routed entry's
+that the catalogue index gives at once. The description and the related docs
+come with the routed entry's
 [detail](./mokly-entry-details.md#entries-and-views). While the detail loads,
 one line stands where the description goes: `Loading description…`. After
 the detail failed to load, the line reads `Description couldn’t be loaded.`,
-with an action that loads the route's details again. The rationale section
-and the Related docs row show only when the detail arrives. Decision: one line
-stands for the three fields, because the index cannot say whether an entry
-has a rationale or related docs, so a waiting section could stand for
-nothing.
+with an action that loads the route's details again. The Related docs row
+shows only when the detail arrives and has related docs. Decision: one line
+in the head shows the detail status, because the index cannot say whether
+the entry has related docs.
 
 A document's Browse tab holds its head alone.
 
@@ -219,7 +216,7 @@ ellipsis on the chip was rejected, because it hides the component's name.
 The [Changes tab](./mokly-changes-controls.md#changes-tab) holds the change
 stepper, the host slot, the compared versions, the compare modes and the
 comparison details. An entry without Changes shows its comparison evidence in
-the Browse tab, after the head and the rationale. Decision: that evidence sits
+the Browse tab, after the head. Decision: that evidence sits
 in the Browse tab, not in a Changes tab of its own, because the entry has no
 change and no comparison to show there. Evidence availability,
 comparison-mode eligibility, and the tab and the section that a state opens

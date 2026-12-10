@@ -173,7 +173,5 @@ export const canvasPropsReadOnlyScreen = defineScreen({
     ],
   ),
   slug: "read-only",
-  rationale:
-    "Saved props stay readable where they cannot be edited, so a reader still compares variants in a static build; the one secondary line says where editing works.",
   title: "Read-only props",
 });

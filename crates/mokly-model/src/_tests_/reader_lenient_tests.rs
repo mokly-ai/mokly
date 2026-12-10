@@ -74,6 +74,12 @@ fn lenient_details_ignore_additive_fields_in_current_and_historical_records() {
             "schemaVersion",
             json!(6),
         ),
+        (
+            "product/browse/home",
+            "/entries/0/details",
+            "rationale",
+            json!("It opens the product."),
+        ),
     ] {
         let mut value = reader_fixtures::detail(path);
         let expected = readers::detail(&value.to_string()).unwrap();

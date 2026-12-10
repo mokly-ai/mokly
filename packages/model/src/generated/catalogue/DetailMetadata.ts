@@ -7,10 +7,6 @@ export type DetailMetadata = {
  */
 description: string,
 /**
- * Optional rationale.
- */
-rationale?: string,
-/**
  * Validated document references or display labels.
  */
 relatedDocs: Array<string>, };

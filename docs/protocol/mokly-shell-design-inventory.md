@@ -26,7 +26,7 @@ the depicted Appearance selector, because the standalone shell always offers
 that setting. The selector names the scheme its file was rendered for.
 
 Every screen renders one mobile and one desktop view. Mockup implementation
-notes live in entry descriptions, rationale, and related docs — never inside
+notes live in entry descriptions and related docs — never inside
 the rendered screen area.
 
 Navigation inside these design artboards uses native `MockLink` anchors. The

@@ -40,7 +40,6 @@ export function definitionShapes(
     "path",
     "title",
     "description",
-    "rationale",
     "movedFrom",
     "address",
   ])

@@ -95,7 +95,5 @@ export const canvasEvidenceUnchangedScreen = defineScreen({
     ],
   ),
   slug: "unchanged",
-  rationale:
-    "An entry without Changes has no comparison to show, so its evidence stays in Browse, after the head. A changed stylesheet whose changed styles apply nowhere never adds a Changes row or a comparison, yet the evidence still names it, so a reader can see that it was examined, and the last line confirms that the entry did not change.",
   title: "Evidence in Browse",
 });

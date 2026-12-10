@@ -24,7 +24,6 @@ rules. Keys:
 | `tags`         | string list      | kebab-case tags                                                     |
 | `path`         | string           | declared complete path                                              |
 | `movedFrom`    | string           | previous complete path                                              |
-| `rationale`    | string           | design rationale                                                    |
 | `relatedDocs`  | string list      | related document links                                              |
 | `colorSchemes` | string list      | non-empty subset including `light`                                  |
 | `propSchema`   | map, required    | a JSON Schema object under the prop schema profile; see Props       |

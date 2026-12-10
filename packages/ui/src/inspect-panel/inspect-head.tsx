@@ -1,6 +1,5 @@
 /**
- * The entry's head and the section of the entry's rationale. The head
- * names the entry: its title, the `Component` kind tag of a component, and
+ * The entry's head shows its title, the `Component` kind tag of a component, and
  * its change status, then its description and its Details rows, which the
  * host draws with `@mokly/ui/metadata-row`. Until the entry's detail, which
  * carries the description, arrives, a waiting line or a failed line with
@@ -91,31 +90,6 @@ export function InspectHead({
         retryHref={retryHref}
       />
       <div className="mbk-inspect-rows mbk-reset">{children}</div>
-    </section>
-  );
-}
-
-/**
- * Why the entry exists, in a quiet section named for the entry's kind, such
- * as `Why this screen`.
- */
-export function InspectRationale({
-  noun,
-  text,
-}: {
-  /** The entry's kind in lower case, such as `screen`. */
-  noun: string;
-  text: string;
-}) {
-  const label = `Why this ${noun}`;
-  return (
-    <section
-      aria-label={label}
-      className="mbk-inspect-section mbk-reset"
-      data-inspect-section="rationale"
-    >
-      <h3 className="mbk-inspect-section-head mbk-reset">{label}</h3>
-      <p className="mbk-inspect-rationale mbk-reset">{text}</p>
     </section>
   );
 }

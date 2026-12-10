@@ -42,7 +42,5 @@ export const canvasMissingScreen = defineScreen({
     mobile: <Missing viewport="mobile" />,
   }),
   slug: "missing",
-  rationale:
-    "The message covers the whole catalogue, so it names no kind of entry, and both ways forward stay in view: another item from the catalogue, or the catalogue home.",
   title: "Item not found",
 });

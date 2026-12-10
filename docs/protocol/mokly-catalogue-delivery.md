@@ -57,7 +57,7 @@ removed entry.
   rendered-resource paths, selectors, statuses, and owners. No match node, source path, declaration, or offset enters it. A
   root boundary creates no instance.
 - The index's `details` keeps `sourcePath`, and the detail file carries the
-  description, the rationale and the related docs that the inspector shows.
+  description and the related docs that the inspector shows.
   `sourcePath` and the related-document paths are repository-relative
   metadata and never become source-serving URLs. Matched `relatedDocs` use
   validated `mock:<path>` references to current documents under the

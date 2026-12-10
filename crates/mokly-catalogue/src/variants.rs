@@ -65,7 +65,7 @@ fn variant(
         let specific = if kind == EntryKind::Screen {
             matches!(
                 key.as_str(),
-                "colorSchemes" | "address" | "rationale" | "relatedDocs" | "useCasePaths"
+                "colorSchemes" | "address" | "relatedDocs" | "useCasePaths"
             )
         } else {
             key == "slots"
@@ -78,7 +78,7 @@ fn variant(
             ));
         }
     }
-    for key in ["description", "movedFrom", "address", "rationale"] {
+    for key in ["description", "movedFrom", "address"] {
         if object.get(key).is_some_and(|value| !value.is_string()) {
             return Err(failure(
                 key,

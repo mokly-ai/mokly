@@ -44,8 +44,8 @@ Each file has a head, a record table and its entries:
 
 ## Entries And Views
 
-Each entry carries its `path` and its `details`: the description, the
-rationale and the related docs, which the
+Each entry carries its `path` and its `details`: the description and the
+related docs, which the
 [index records](./mokly-catalogue.md#index-records) do not carry. A screen or
 component entry also carries its [complete props](./mokly-entry-props.md#one-model)
 as `props`, in the shape of the

@@ -49,7 +49,5 @@ export const browsePageScreen = defineScreen({
     mobile: <Page viewport="mobile" />,
   }),
   slug: "page",
-  rationale:
-    "A page is read, not inspected, so its panel keeps one tab, and a reader never meets a tab that would show nothing.",
   title: "Browse alone",
 });

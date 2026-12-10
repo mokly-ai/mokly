@@ -105,7 +105,5 @@ export const elementHoverScreen = defineScreen({
     ],
   ),
   slug: "hover",
-  rationale:
-    "Hover outlines what the next click selects, so a reader sees in advance whether a click picks a component or an element, and never guesses, also where components nest.",
   title: "Element under the pointer",
 });

@@ -30,7 +30,7 @@ The [package README](./README.md) describes the public entry points and usage.
   right panel of a page, a document, a use case, or a removed page
 - [`src/shell/inspect_head.tsx`](./src/shell/inspect_head.tsx) and
   [`src/shell/inspect_head_rows.tsx`](./src/shell/inspect_head_rows.tsx) — the
-  entry's head and its rationale, and the head's Details rows, from Path to
+  entry's head and its Details rows, from Path to
   Used by, whose catalogue lookups live in `details_rows.tsx`;
   `story_rows.tsx` draws the Story and Storybook rows of a stories entry, and
   `inspect_variants.ts` builds the rows of Variants

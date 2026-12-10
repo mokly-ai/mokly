@@ -5,32 +5,32 @@ expression: position_table(&nodes)
 html -
   head -
   body -
-    ada 22:11
-      main 38:1
-        h1 39:3
+    ada 21:11
+      main 37:1
+        h1 38:3
+        p 39:3
         p 40:3
         p 41:3
-        p 42:3
-        input 43:3
+        input 42:3
+        p 43:3
         p 44:3
         p 45:3
-        p 46:3
-        mokly-ignore-scope 47:3
-          ui-panel 48:5
-            div 57:7
-              strong 58:9
-              ui-leaf 59:10
-            mokly-ignore 61:7
-              time 61:37
-            a 62:7
-          mokly-ignore 64:5
-            span 64:35
-          mokly-ignore-scope 65:5
-            mokly-ignore 66:8
-              time 67:10
-        ui-multi 71:3
-        ui-empty 72:3
-        ui-leaf 73:3
+        mokly-ignore-scope 46:3
+          ui-panel 47:5
+            div 56:7
+              strong 57:9
+              ui-leaf 58:10
+            mokly-ignore 60:7
+              time 60:37
+            a 61:7
+          mokly-ignore 63:5
+            span 63:35
+          mokly-ignore-scope 64:5
+            mokly-ignore 65:8
+              time 66:10
+        ui-multi 70:3
+        ui-empty 71:3
+        ui-leaf 72:3
+        a 78:3
         a 79:3
-        a 80:3
-        img 81:3
+        img 80:3

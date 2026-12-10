@@ -103,6 +103,11 @@ operating system's cache directory.
   route to `static/{repository path}`.
 - Keep fixture data in your own source tree. Do not import fixture files from
   the installed package.
+- Move each useful reason from the removed `rationale` field into the
+  description, and delete the field. On an entry or a screen variant, Mokly
+  ignores a remaining `rationale` and gives a `removed-field` warning, so
+  `mokly build --strict` fails until you delete it. On a component variant,
+  the build fails with `unknown field rationale`.
 - Remove each backslash (`\`) and each colon (`:`) from the repository paths
   of your sources. Rename the file or the directory that has one. The build
   fails with `invalid-source-path` for each file that a root matches, also a
@@ -199,6 +204,8 @@ subpaths and exports:
 - The subpath `@mokly/ui/instance-tree`, with `InstanceTree`, `InstanceNode`,
   `InstanceViewport`, and `InstanceTreeUsage`. Inspect lists a frame's
   component instances in the Layers tree of `@mokly/ui/layers-tree` instead.
+- `InspectRationale` of `@mokly/ui/inspect-panel`, because entries have no
+  rationale.
 
 Handle the new value `"browse"` of `PanelTab` from `@mokly/ui/panel-tabs` in
 each `switch` or `Record` that covers every tab.
@@ -484,8 +491,10 @@ one.
 - If you read the index, read the moved fields from the detail file of the
   entry: the file of its family, or the historical file of a removed entry.
   Index records no longer carry `propSchema`, `props`, `controls`,
-  `details.description`, `details.rationale`, or `details.relatedDocs`.
+  `details.description`, or `details.relatedDocs`.
   Views and pages no longer carry `documentKey`, and documents no longer carry `documentKeys`.
+- Remove reads of `details.rationale`. Use the entry description to show the
+  design reason.
 - A folder node of `tree` has no `order`, and the index has no top-level
   `treeOrder`. Take the folder order from `tree`: the top-level nodes and the
   children of each folder node come in their authored order. The folder record

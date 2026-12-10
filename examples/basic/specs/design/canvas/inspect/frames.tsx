@@ -63,7 +63,5 @@ export const canvasFramesScreen = defineScreen({
     mobile: <Frames viewport="mobile" />,
   }),
   slug: "frames",
-  rationale:
-    "The Frames filter replaces the viewport dropdown: a reader keeps the frames they compare on the canvas, and the switch that highlights the components sits beside them in Browse.",
   title: "Frames filter",
 });

@@ -168,7 +168,7 @@ fn a_reference_to_a_key_that_no_family_record_holds_is_not_encoded() {
 /// read. Only the parent owns the schema, the controls and the usage lists of the head.
 fn distinguish(parent: &mut EntryDetail, variant: &mut EntryDetail) {
     parent.details.description = "A card.".into();
-    parent.details.rationale = Some("It groups one action.".into());
+    parent.details.related_docs = vec!["Card guidelines".into()];
     variant.details.description = "A compact card.".into();
     parent.reasons = Some(vec![EntryChangeReason::Material]);
     variant.reasons = Some(vec![EntryChangeReason::Inputs]);

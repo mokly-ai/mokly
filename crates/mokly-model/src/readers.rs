@@ -57,6 +57,10 @@ pub enum ReadError {
 }
 
 /// Decode a catalogue index after its version gate.
+///
+/// This strict reader checks the current writer's output and rejects unknown
+/// fields, such as an optional field that a later release removed under the
+/// same version. Read published bytes with [`index_lenient`].
 pub fn index(text: &str) -> Result<CatalogueReadModel, ReadError> {
     index_with_mode(text, Mode::Strict)
 }
@@ -89,6 +93,9 @@ pub fn deployment(text: &str) -> Result<DeploymentFileV1, ReadError> {
 }
 
 /// Decode and check a detail file. The read keeps its head, record table and entries once.
+///
+/// This strict reader checks the current writer's output and rejects unknown
+/// fields. Read published bytes with [`detail_lenient`].
 pub fn detail(text: &str) -> Result<DetailFileRead, ReadError> {
     detail_decode::read(detail_wire(text, Mode::Strict)?)
 }

@@ -124,7 +124,5 @@ export const canvasComponentSetScreen = defineScreen({
     [...ACTION_STATES, ...TOOLBAR_STATES],
   ),
   slug: "component-set",
-  rationale:
-    "Props edits one saved variant at a time, so a variant set asks for one: a variant in Browse opens its own page with its Light frame selected, and a click selects any frame.",
   title: "Component set",
 });

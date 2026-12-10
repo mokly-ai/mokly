@@ -33,6 +33,7 @@
 - **Previous examples:** The element map reader kept the whole parsed map before the call of 2026-12-05 of the branch that found this problem.
 - **Related:**
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md): the same input. That item asks Mokly Cloud to check uploads with the lenient readers, which accept unknown fields. Neither answer depends on the other.
+  - The [version rule](../../docs/protocol/mokly-catalogue-serialization.md#versions) lets a writer remove an ignored optional field without a new format number. The viewer can retain that field when it reads files from an earlier writer of the same version.
   - [kept-file-rule-misstated.md](./kept-file-rule-misstated.md): a weak link, the same sentence. Lines 6 and 18 here cite "The shell keeps the index and the details for the page's lifetime" at `docs/protocol/mokly-shell-fences.md:74` for the memory cost, and each option of that item replaces that sentence. The branch that lands second updates the citation. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): a weak link, the same file at other lines. Its entry from the review of #816 corrects the doc comment of `readCatalogueIndex` at `packages/viewer/src/catalogue/index_reader.ts:13`, directly above the readers at `:14-30` that the **Location** here names. Neither item waits for the other.
 - **Recommendation:** A. Mokly's own writer adds no unknown field, and each kept file stays under its 64 MiB limit. B best protects the codebase, at Large effort.

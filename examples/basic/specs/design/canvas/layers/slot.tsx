@@ -48,7 +48,5 @@ export const layersSlotScreen = defineScreen({
     mobile: <Slot viewport="mobile" />,
   }),
   slug: "slot",
-  rationale:
-    "The holding component names slot content everywhere, so a click, the chip, and the pill agree with what a reader sees on the page, and the slot's row still says which region wrote it.",
   title: "Slot content selected",
 });

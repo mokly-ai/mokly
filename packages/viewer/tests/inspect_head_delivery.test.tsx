@@ -3,8 +3,7 @@
  * another deployment answered, and once they arrive, in the standalone shell
  * over a data source whose every detail request waits for the test. The head
  * shows the title and the Details rows of the index at once; the
- * description, the rationale and the related docs wait for every route
- * detail.
+ * description and the related docs wait for every route detail.
  */
 
 import assert from "node:assert/strict";
@@ -39,7 +38,7 @@ function pathAndSource(head: ReturnType<typeof inspectHead>) {
   return { path: value("Path"), source: value("Source") };
 }
 
-test("a screen's head waits for its family file, then shows its description, rationale and related docs", async (t) => {
+test("a screen's head waits for its family file, then shows its description and related docs", async (t) => {
   registerShellDocument(t, HOME_URL);
   const shell = await renderPublicationShell(indexFixture(), []);
   const head = inspectHead(shell);
@@ -49,13 +48,8 @@ test("a screen's head waits for its family file, then shows its description, rat
   assert.deepEqual(pathAndSource(head), { path: HOME, source: HOME_SOURCE });
   assert.equal(head.queryByText("The landing screen.")?.textContent, undefined);
   assert.equal(head.queryByText("Related docs")?.textContent, undefined);
-  assert.equal(
-    shell.view.queryByRole("region", { name: "Why this screen" })?.textContent,
-    undefined,
-  );
 
   const detail = detailFileFixture({ path: HOME });
-  detail.entries[0]!.details.rationale = "It opens the product.";
   detail.entries[0]!.details.relatedDocs = ["docs/notes.md"];
   await act(async () => {
     shell.source.detail(HOME).resolve(detail);
@@ -64,10 +58,6 @@ test("a screen's head waits for its family file, then shows its description, rat
   assert.equal(head.queryByRole("status")?.textContent, undefined);
   assert.equal(head.getByText("The landing screen.").tagName, "P");
   assert.equal(head.getByText("Related docs").textContent, "Related docs");
-  assert.equal(
-    shell.view.getByRole("region", { name: "Why this screen" }).textContent,
-    "Why this screenIt opens the product.",
-  );
 });
 
 test("after the route's detail failed, the head's Try again loads it again", async (t) => {

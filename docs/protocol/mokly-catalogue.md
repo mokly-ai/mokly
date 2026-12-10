@@ -65,7 +65,7 @@ Each current and removed record keeps `kind`, `path`, `title`, `tags`,
 fields of its kind, such as `colorSchemes`, `views`, a component's slots, or a
 use case's `steps`. Each view keeps `viewport`, `colorScheme` and
 `comparison`. The prop schema, the props, the controls, the description, the
-rationale, the related docs and every document key travel in the
+related docs and every document key travel in the
 [entry details](./mokly-entry-details.md#entries-and-views), under the
 [index decision](./mokly-shell-delivery.md#routes). The record of a current
 parent, of an entry without variants and of a removed entry carries the

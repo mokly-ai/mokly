@@ -125,7 +125,7 @@ export const canvasRemovedVariantScreen = defineScreen({
         },
         {
           loading:
-            "Save failed on Browse while its previous version loads: the canvas holds the status line in place of the section. Browse shows the record of the branch point that the catalogue index gives at once, its title, status, path, source, schemes, folders and tags, and Loading description… where the description stands. The rationale waits too. On a phone, the panel sheet is open.",
+            "Save failed on Browse while its previous version loads: the canvas holds the status line in place of the section. Browse shows the record of the branch point that the catalogue index gives at once, its title, status, path, source, schemes, folders and tags, and Loading description… where the description stands. On a phone, the panel sheet is open.",
           unavailable:
             "Save failed on Browse after its previous version could not be loaded: the canvas says so, and the head reads Description couldn’t be loaded. Each Try again loads the previous version again, which shows it loading.",
         },
@@ -133,7 +133,5 @@ export const canvasRemovedVariantScreen = defineScreen({
     ],
   ),
   slug: "removed-variant",
-  rationale:
-    "A removed variant is its own Removed entry and leaves its parent in place, so it keeps its row under the parent that still exists and opens like a screen, as its historical frames.",
   title: "Removed screen variant",
 });

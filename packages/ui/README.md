@@ -228,10 +228,9 @@ failed load `Description couldn’t be loaded.` as an alert, with Try again,
 which calls `onRetry`, or opens `retryHref` in a static depiction. Once the
 text shows, `contentRef` receives the description, or the title of an entry
 without one, so that the host can focus it after Try again.
-`InspectRationale` draws the rationale, and `InspectVariants` the list of an
-entry's variants, whose rows are links, or buttons where the host handles the
-choice. `MetadataPath`
-draws a path in a code chip whose folder segments are breadcrumbs: a link to
+`InspectVariants` draws the list of an entry's variants. Its rows are links,
+or buttons where the host handles the choice. `MetadataPath` draws a path in
+a code chip whose folder segments are breadcrumbs: a link to
 a folder's own page, or a button that reveals the folder. `FramesFilter` draws
 the Frames filter: the Mobile, Desktop, Light, and Dark toggles, or with
 `single` the radio pairs of one viewport and one scheme, the note of a
@@ -759,9 +758,8 @@ override the desktop layout rules.
   — `InspectPanel`, `InspectSection`, and `InspectFold`: the sections of the
   Browse tab and Inspect, and the folded sections with their counts
 - [`src/inspect-panel/inspect-head.tsx`](./src/inspect-panel/inspect-head.tsx)
-  — `InspectHead` and `InspectRationale`: the head with the title, the tag,
-  and the status, and the rationale, with the description or its waiting or
-  failed line of `inspect-head-description.tsx`
+  — `InspectHead`, the title, tag, status, and description. The component in
+  `inspect-head-description.tsx` shows the description or its load status.
 - [`src/inspect-panel/inspect-variants.tsx`](./src/inspect-panel/inspect-variants.tsx)
   — `InspectVariants`: the list of an entry's variants
 - [`src/frames-filter/frames-filter.tsx`](./src/frames-filter/frames-filter.tsx)

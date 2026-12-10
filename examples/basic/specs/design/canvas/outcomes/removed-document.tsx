@@ -222,7 +222,5 @@ export const canvasRemovedDocumentScreen = defineScreen({
     ],
   ),
   slug: "removed-document",
-  rationale:
-    "Deleting a page or a document should not hide what it said. Its previous version is the one readable copy left, so it opens as one reading frame, read-only, under the label that names it.",
   title: "Removed document",
 });

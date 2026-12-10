@@ -133,14 +133,10 @@ function stylesState(
   state: Exclude<StylesState, "matched">,
   title: string,
   description: string,
-  rationale: string,
 ) {
-  return {
-    ...evidenceState(state, title, description, (viewport) => (
-      <Styles state={state} viewport={viewport} />
-    )),
-    rationale,
-  };
+  return evidenceState(state, title, description, (viewport) => (
+    <Styles state={state} viewport={viewport} />
+  ));
 }
 
 export const canvasEvidenceStylesScreen = defineScreen({
@@ -159,24 +155,19 @@ export const canvasEvidenceStylesScreen = defineScreen({
         "unresolved",
         "Unresolved styles",
         "Welcome on a branch that changed generated/styles.css in a way that can apply anywhere on the screen. Welcome stays in Changes, in Side by side, and its comparison details name the stylesheet with the style that the change can reach.",
-        "No match proves where the change applies, so the details do not call it a match: they say that it can apply anywhere, and that this keeps the screen in Changes.",
       ),
       stylesState(
         "unnamed",
         "Unnamed styles",
         "The same reach on a branch whose changed rule names no style, such as a font or an animation rule. The sentence ends with a full stop, and no list follows it.",
-        "A changed rule without a style name still keeps the screen in Changes, with nothing to list, so the same sentence carries both cases and only its last mark differs.",
       ),
       stylesState(
         "excluded",
         "Excluded styles",
-        "The branch of Matched styles with the catalogue in All, where Welcome carries the changed mark and Details carries none. Welcome's Changes tab starts in Current and shows the same comparison details as Side by side. The Details row opens Details, which links only the excluded stylesheet.",
-        "An excluded stylesheet never removes the changes that another stylesheet causes, so Welcome keeps its status and its comparison. Current shows the same files and sentences as a loaded comparison.",
+        "The branch of Matched styles with the catalogue in All, where Welcome carries the changed mark and Details carries none. Welcome's Changes tab starts in Current and shows the same comparison details as Side by side. The Details row opens Details, which links only the excluded stylesheet. An excluded stylesheet never removes the changes that another stylesheet causes.",
       ),
     ],
   ),
   slug: "styles",
-  rationale:
-    "Each changed file leads its own item with its outcomes under it, so no list mixes two stylesheets, and an examined stylesheet stays visible without adding a change.",
   title: "Changed styles",
 });

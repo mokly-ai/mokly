@@ -132,7 +132,5 @@ export const layersDefaultScreen = defineScreen({
     ],
   ),
   slug: "default",
-  rationale:
-    "The default depth shows a page's outermost components with few open rows, and keeps every other element one row away.",
   title: "Default depth",
 });

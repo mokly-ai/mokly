@@ -36,11 +36,10 @@ const ACTION_VARIANTS = [
  * Browse for Welcome while its stage waits for the entry's detail, or after
  * that detail failed. The catalogue index gives the title, the status, the
  * Details rows, the variants, and the frames, so they show at once. The
- * detail carries the description, the rationale, and the related docs, so
- * the head holds its state in place of the description, and the rationale
- * and the Related docs row wait for it. Once it failed, the head says so,
- * and its Try again loads the detail again, as the stage's does: it opens
- * the loading stage. The view's usage comes with the detail and no frame
+ * detail carries the description and the related docs. The head shows the
+ * detail's status in place of the description. The Related docs row waits
+ * for the detail. After a failure, Try again opens the loading stage.
+ * The view's usage comes with the detail and no frame
  * mounts without it, so Highlight components waits for the component
  * preview in both states, as the shell's does.
  */

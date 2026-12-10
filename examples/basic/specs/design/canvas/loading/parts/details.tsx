@@ -30,11 +30,9 @@ const DESCRIPTION_COPY = {
 
 /**
  * The head's line in place of the description until the route's details,
- * which carry the description, the rationale, and the related docs, arrive:
- * one quiet status line while they load, or after a failed load the failure
- * with Try again, which loads the details again. The rationale and the
- * related docs show only once the details arrive, because only the details
- * say whether the entry has them.
+ * which carry the description and the related docs, arrive. It shows a
+ * status while they load, or an error with Try again after a failed load.
+ * The Related docs row also waits for the details.
  */
 export function PendingDescription({ details }: { details: PendingDetails }) {
   if (details.status === "loading")

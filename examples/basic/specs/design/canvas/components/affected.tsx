@@ -183,13 +183,9 @@ export const canvasExplorerAffectedScreen = defineScreen({
           "Welcome on a branch where the Action changed and Welcome also changed the label that it gives its own Action, from Continue to View details. Welcome keeps its own Changes row beside the Action and its three saved variants, five in all, and its Changes tab, Change 1 of 5, compares Desktop · Light in Side by side. Its comparison details read its two reasons, name its Action instance in each view with the props Before and Current, and link the changed Action. On a phone, the Changes sheet opens at the comparison details.",
           (viewport) => <DirectChange viewport={viewport} />,
         ),
-        rationale:
-          "A screen that changes the props that it supplies keeps its own Changes row, also where a changed component that it uses affects it. Its comparison details pair those props in each view, so a reader sees which instance changed and how without comparing the frames.",
       },
     ],
   ),
   slug: "affected",
-  rationale:
-    "A screen that only a changed component affects keeps no Changes row of its own, so it has no place among the branch's changes, yet its comparison is eligible and lives in its Changes tab, which ends with the sentence that says why it renders differently.",
   title: "Affected screen",
 });

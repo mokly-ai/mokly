@@ -16,7 +16,7 @@ documents under `/static/mokly-generated/`. It reads the index at
 The build writes one current detail file for each family at
 `/mokly-viewer/entries/{parent path}.json`. A family contains a parent entry and
 its variants. Each screen family file holds its prop schema. The detail files
-hold descriptions, rationales, related docs, and document keys. Each family
+hold descriptions, related docs, and document keys. Each family
 file must be at most 64 MiB before compression. The build warns above 32 MiB.
 Above 64 MiB, the build fails. The error names the family and tells you how to
 reduce the file size.

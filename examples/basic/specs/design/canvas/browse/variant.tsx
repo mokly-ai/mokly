@@ -47,7 +47,5 @@ export const browseVariantScreen = defineScreen({
     mobile: <Variant viewport="mobile" />,
   }),
   slug: "variant",
-  rationale:
-    "Choosing a variant selects its frame and keeps Browse, so a reader compares the variants on the canvas before opening Inspect to edit one.",
   title: "Variant chosen",
 });

@@ -6,10 +6,7 @@ import { test } from "node:test";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import {
-  InspectHead,
-  InspectRationale,
-} from "../src/inspect-panel/inspect-head.js";
+import { InspectHead } from "../src/inspect-panel/inspect-head.js";
 import {
   InspectFold,
   InspectPanel,
@@ -165,18 +162,13 @@ test("once the text arrives, the description takes the content ref, or the title
   );
 });
 
-test("a section names itself with its count, and the rationale names the entry's kind", () => {
+test("a section names itself with its count", () => {
   render(
     <InspectPanel>
-      <InspectRationale noun="screen" text="It anchors the catalogue." />
       <InspectSection count={4} label="Frames">
         <p>Filter</p>
       </InspectSection>
     </InspectPanel>,
-  );
-  assert.equal(
-    screen.getByRole("region", { name: "Why this screen" }).textContent,
-    "Why this screenIt anchors the catalogue.",
   );
   assert.equal(screen.getByRole("heading", { name: "Frames 4" }).tagName, "H3");
 });

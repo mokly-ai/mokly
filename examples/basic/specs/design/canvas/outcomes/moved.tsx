@@ -96,7 +96,7 @@ export const canvasMovedScreen = defineScreen({
     "docs/protocol/mokly-moves.md",
   ],
   description:
-    "Invoice, which the branch moved under Account with edits: its Changes row reads Moved, and Overlay compares its Light frames with the version at its previous path. On a phone, the one frame shows the overlay.",
+    "Invoice, which the branch moved under Account with edits: its Changes row reads Moved, and Overlay compares its Light frames with the version at its previous path. On a phone, the one frame shows the overlay. Its variant and the document beside it move with it, each with one Changes row at its new place.",
   ...artboardStates(
     {
       state: "changes",
@@ -117,7 +117,5 @@ export const canvasMovedScreen = defineScreen({
     ],
   ),
   slug: "moved",
-  rationale:
-    "Moving a folder should not read as deleting one screen and adding another. Each moved entry keeps one Changes row at its new place, its variant and the document beside it move with it, and the comparison still starts from the version at its previous path.",
   title: "Moved entry",
 });

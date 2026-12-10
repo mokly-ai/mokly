@@ -75,7 +75,5 @@ export const canvasEvidencePageScreen = defineScreen({
     ],
   ),
   slug: "page",
-  rationale:
-    "A page is read whole and never compared, so its comparison details are the only place that says why it is in Changes. Its sentences say page, so the evidence reads as a screen's does without suggesting a comparison.",
   title: "Changed page",
 });

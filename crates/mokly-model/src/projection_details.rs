@@ -103,7 +103,6 @@ fn detail(
         },
         details: DetailMetadata {
             description: entry.metadata.description.clone(),
-            rationale: entry.metadata.rationale.clone(),
             related_docs,
         },
         views,

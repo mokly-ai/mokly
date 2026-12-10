@@ -99,16 +99,11 @@
   font-size: 12px;
 }
 
-.cv-why > p,
 .cv-hint {
-  color: var(--cv-text-secondary);
+  color: var(--cv-text-muted);
   font-size: 12px;
   line-height: 1.5;
   margin: 0;
-}
-
-.cv-hint {
-  color: var(--cv-text-muted);
 }
 
 /* The saved variants: a radio list whose shown variant is checked. A variant

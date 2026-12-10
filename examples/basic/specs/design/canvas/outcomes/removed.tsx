@@ -203,7 +203,7 @@ export const canvasRemovedScreen = defineScreen({
         },
         {
           loading:
-            "Farewell on Browse while its previous version loads: the canvas holds the status line in place of the section. Browse shows the record of the branch point that the catalogue index gives at once, its title, status, path, source, schemes and folders, and Loading description… where the description stands. The rationale waits too. On a phone, the panel sheet is open.",
+            "Farewell on Browse while its previous version loads: the canvas holds the status line in place of the section. Browse shows the record of the branch point that the catalogue index gives at once, its title, status, path, source, schemes and folders, and Loading description… where the description stands. On a phone, the panel sheet is open.",
           unavailable:
             "Farewell on Browse after its previous version could not be loaded: the canvas says so, and the head reads Description couldn’t be loaded. Each Try again loads the previous version again, which shows it loading.",
         },
@@ -211,7 +211,5 @@ export const canvasRemovedScreen = defineScreen({
     ],
   ),
   slug: "removed",
-  rationale:
-    "A removed screen has nothing current to compare, so it opens as every other screen does, as its frames on the canvas, and the section head says that they show the previous version.",
   title: "Removed screen",
 });

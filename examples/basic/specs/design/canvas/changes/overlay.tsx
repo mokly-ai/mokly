@@ -19,7 +19,5 @@ export const canvasChangesOverlayScreen = defineScreen({
     mobile: <WelcomeChangesArtboard mode="overlay" viewport="mobile" />,
   }),
   slug: "overlay",
-  rationale:
-    "Both versions share each frame, so a change reads where the versions part, in every viewport and scheme at once.",
   title: "Overlay",
 });

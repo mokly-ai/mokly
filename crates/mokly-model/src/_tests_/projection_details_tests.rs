@@ -26,7 +26,6 @@ fn component(path: &str, variant_of: Option<&str>, label: &str) -> ModelEntry {
             title: path.into(),
             description: String::new(),
             tags: vec![],
-            rationale: None,
             related_docs: vec![],
             moved_from: None,
             moved_from_source: None,

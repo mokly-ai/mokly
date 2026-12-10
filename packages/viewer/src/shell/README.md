@@ -428,8 +428,8 @@ shows the loading state, or the unavailable state with retry, which
 the title and the Details rows of the index at once, and it reads the routed
 delivery with `useRouteDelivery()`: until every route detail arrives, its
 description's place holds `Loading description…`, or after a failure
-`Description couldn’t be loaded.` with Try again, and the rationale and the
-Related docs row wait too. A route without details, such as a removed entry
+`Description couldn’t be loaded.` with Try again. The Related docs row waits
+for the detail too. A route without details, such as a removed entry
 without a comparison generation, shows no such line. A use case
 shows the unavailable state, also after a failed publication refresh, only
 after each of its details has arrived, failed, or been replaced, because a

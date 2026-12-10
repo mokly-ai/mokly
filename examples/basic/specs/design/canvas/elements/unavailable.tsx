@@ -45,7 +45,5 @@ export const elementUnavailableScreen = defineScreen({
     mobile: <Unavailable viewport="mobile" />,
   }),
   slug: "unavailable",
-  rationale:
-    "Component inspection keeps working where element details are missing, so a reader still sees the component, and one short line explains why no element is selected.",
   title: "Element details unavailable",
 });

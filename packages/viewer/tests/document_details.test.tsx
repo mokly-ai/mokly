@@ -82,7 +82,6 @@ test("a document's head shows its tags and Markdown source, and no empty descrip
       "u",
     ),
   );
-  assert.doesNotMatch(html, /Why this document/u);
 });
 
 /** The Guide folder, which holds the current Payment terms document. */

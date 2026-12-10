@@ -47,7 +47,6 @@ async fn removed_documents_use_base_plans_without_classified_document_records() 
                 path: "sample".into(),
                 title: "Sample".into(),
                 description: String::new(),
-                rationale: None,
                 moved_from: None,
                 related_docs: Vec::new(),
                 source_path: "sample.page.html".into(),

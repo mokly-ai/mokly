@@ -38,7 +38,5 @@ export const browseLinkScreen = defineScreen({
     mobile: <Link viewport="mobile" />,
   }),
   slug: "link",
-  rationale:
-    "Browse lets a reader use the page as it ships, so nothing on the canvas stands between the pointer and the link.",
   title: "Pointer on a link",
 });

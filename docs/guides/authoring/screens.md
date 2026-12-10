@@ -95,7 +95,7 @@ The example's overdue state has path `account/invoice/overdue` and keeps
 `lines: 3`. It is a full screen entry with its own views and links.
 
 A screen variant can override `description`, `tags`, `colorSchemes`,
-`address`, `rationale`, `relatedDocs`, `useCasePaths`, and `movedFrom`.
+`address`, `relatedDocs`, `useCasePaths`, and `movedFrom`.
 An omitted list inherits from the parent, except `useCasePaths`, which defaults
 to an empty list. A variant has no `path`, no render, and no nested variants.
 The helper returns one definition that carries the saved states.
@@ -107,7 +107,6 @@ The helper returns one definition that carries the saved states.
 | `title`, `description`, `relatedDocs` | Explain the screen.                                 |
 | `tags`                                | Classify it with unique lowercase kebab-case names. |
 | `address`                             | Show an address in the Browse tab's Address row.    |
-| `rationale`                           | Explain a design choice.                            |
 | `useCasePaths`                        | Name flows that include this screen.                |
 | `colorSchemes`                        | Restrict the enabled schemes; include `light`.      |
 | `controls`                            | Replace the controls derived from the schema.       |
@@ -184,7 +183,6 @@ matter can also contain these fields:
 | `tags`                            | Unique lowercase kebab-case tags                        |
 | `path`                            | A complete path that replaces the file-derived path     |
 | `movedFrom`                       | The complete path before a move                         |
-| `rationale`                       | The reason for the design                               |
 | `relatedDocs`                     | Related document paths or labels                        |
 | `address`                         | The address shown in the Browse tab's Address row       |
 | `useCasePaths`                    | Flows whose steps use this screen                       |

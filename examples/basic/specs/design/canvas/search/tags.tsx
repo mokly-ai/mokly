@@ -30,7 +30,7 @@ function filtered(
 export const canvasTagSearchScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "Welcome with the search field's tag picker open, an empty query, and the whole catalogue: the picker lists every tag that the catalogue declares. On a phone, the picker drops as a sheet under the bar.",
+    "Welcome with the search field's tag picker open, an empty query, and the whole catalogue: the picker lists every tag that the catalogue declares. On a phone, the picker drops as a sheet under the bar. Selecting a chip writes its tag into the search field, and selecting it again clears it.",
   ...artboardStates(
     {
       state: "picker",
@@ -66,7 +66,5 @@ export const canvasTagSearchScreen = defineScreen({
     ],
   ),
   slug: "tags",
-  rationale:
-    "Tags are a secondary way to narrow a catalogue, so they get no permanent room in the catalogue: the picker hangs off the search field. Selecting a chip writes its tag into the field as a search term, so the filter stays visible and clearable where a reader looks for one; selecting it again clears it. Rows without the tag and the folders they leave empty drop out, and every chip of the entered tag reads active, so the picker, Inspect's chips, the query, and the catalogue describe one state.",
   title: "Tag search",
 });

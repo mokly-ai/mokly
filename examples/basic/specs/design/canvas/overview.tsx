@@ -41,13 +41,11 @@ function Overview({ viewport }: { viewport: ArtboardViewport }) {
 export const canvasOverviewScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "The Canvas viewer: a screen opens as four frames on a dot-grid canvas, between the floating catalogue and the right panel, which opens on Browse. On a phone, one frame with the dock, which names Browse.",
+    "The Canvas viewer: a screen opens as four frames on a dot-grid canvas, between the floating catalogue and the right panel, which opens on Browse. On a phone, one frame with the dock, which names Browse. The panel's tab sets what a click on a frame does: Browse uses the page, Inspect selects, and Changes compares.",
   ...artboards({
     desktop: <Overview viewport="desktop" />,
     mobile: <Overview viewport="mobile" />,
   }),
   slug: "overview",
-  rationale:
-    "A reader sees every viewport and scheme of a screen at once, as frames in a design file, and keeps the catalogue and the right panel beside them. The panel's tabs set what a click on a frame does: Browse uses the page, Inspect selects, and Changes, which shows only for an entry that the branch changed, compares.",
   title: "Canvas viewer",
 });

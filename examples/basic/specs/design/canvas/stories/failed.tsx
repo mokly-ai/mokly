@@ -131,7 +131,5 @@ export const canvasStoryFailedScreen = defineScreen({
     ],
   ),
   slug: "failed",
-  rationale:
-    "The document loaded, so the shell around it stays as it is: the Changed badge, the Changes tab, and Highlight components unavailable, because the document renders no registered component. Expanded is a changed story, so Details keep its Storybook link. On Inspect, Props still edits the story's args, so a reader can try args that render.",
   title: "Failed story",
 });

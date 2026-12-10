@@ -62,7 +62,7 @@ function Loading({
 export const canvasPropsLoadingScreen = defineScreen({
   ...propsDesignMetadata,
   description:
-    "Default chosen while the route's details load: the stage holds Loading preview… in place of the frames, Props shows Loading props… and no fields, and Usage waits too, both without a count. The Layers tree waits for the component preview.",
+    "Default chosen while the route's details load: the stage holds Loading preview… in place of the frames, Props shows Loading props… and no fields, and Usage waits too, both without a count. The Layers tree waits for the component preview. The fields wait for the details, which carry their declared order, so they never move after they show.",
   ...artboardStates(
     {
       state: "loading",
@@ -80,7 +80,5 @@ export const canvasPropsLoadingScreen = defineScreen({
     ],
   ),
   slug: "loading",
-  rationale:
-    "Only the details carry the declared order of the fields, so the fields appear once, in that order, and never move after they show. The stage waits for the same details, so the frames and the fields arrive together.",
   title: "Loading props",
 });

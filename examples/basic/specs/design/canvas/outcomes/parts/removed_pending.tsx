@@ -38,10 +38,10 @@ export interface PendingRemoved {
  * A removed screen or variant on Browse while its previous version loads,
  * or after its request failed. The previous version of a screen comes from
  * the removed entry's detail, the historical file that also carries the
- * description and the rationale, so the stage and the head wait and fail
+ * description, so the stage and the head wait and fail
  * together. The canvas holds the state in place of the section, and Browse
- * keeps the record that the catalogue index gives while the description and
- * the rationale wait. The Try again of the stage and of the head both load
+ * keeps the record that the catalogue index gives while the description
+ * waits. Try again in the stage and in the head both load
  * that file again, which shows it loading. On a phone, the panel sheet is
  * open, so the stage's state shows above it.
  */

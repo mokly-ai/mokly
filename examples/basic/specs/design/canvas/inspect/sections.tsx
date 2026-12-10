@@ -65,7 +65,5 @@ export const canvasSectionsScreen = defineScreen({
     mobile: <Sections viewport="mobile" />,
   }),
   slug: "sections",
-  rationale:
-    "Usage is a section of Inspect below the selection, so one right panel holds every part of the inspector: the layers, the selection, the props, and the usage.",
   title: "Usage",
 });

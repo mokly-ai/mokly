@@ -1,6 +1,6 @@
 //! Typed entry definitions produced by Rust parsing or a future sidecar provider.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_model::axes::ColorScheme;
 use mokly_model::catalogue::UseCaseStep;
@@ -30,8 +30,6 @@ pub struct EntryInput {
     pub path: Option<String>,
     /// Complete previous path.
     pub moved_from: Option<String>,
-    /// Design rationale.
-    pub rationale: Option<String>,
     /// Related repository documents.
     #[serde(default)]
     pub related_docs: Vec<String>,
@@ -66,6 +64,18 @@ pub struct EntryInput {
     /// Stories infer a component schema from their args.
     #[serde(skip)]
     pub infer_component_schema: bool,
+    /// Declarations of the removed field, before entry paths resolve.
+    #[serde(skip)]
+    pub removed_rationale: RemovedRationale,
+}
+
+/// Where an input declared the removed `rationale` field.
+#[derive(Clone, Debug, Default)]
+pub struct RemovedRationale {
+    /// The entry declares the removed field.
+    pub entry: bool,
+    /// Positions of screen variants that declare the removed field.
+    pub variants: BTreeSet<usize>,
 }
 
 /// One saved props and metadata override.
@@ -81,7 +91,6 @@ pub(crate) struct VariantInput {
     pub(crate) moved_from: Option<String>,
     pub(crate) color_schemes: Option<Vec<ColorScheme>>,
     pub(crate) address: Option<String>,
-    pub(crate) rationale: Option<String>,
     pub(crate) related_docs: Option<Vec<String>>,
     #[serde(default)]
     pub(crate) use_case_paths: Vec<String>,

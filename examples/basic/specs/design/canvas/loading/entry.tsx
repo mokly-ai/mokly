@@ -113,7 +113,7 @@ function EntryStage({
 export const canvasEntryLoadingScreen = defineScreen({
   ...entryLoadingMetadata,
   description:
-    "The canvas while the selected entry's detail loads: the catalogue and Browse stay, and the stage holds one status line in place of the frames, with no zoom controls until a section arrives. Browse's head shows Welcome's title, status, and Details rows at once, and Loading description… where the description stands. The same stage covers a replaced catalogue: after another deployment answers, it keeps loading until the new catalogue arrives.",
+    "The canvas while the selected entry's detail loads: the catalogue and Browse stay, and the stage holds one status line in place of the frames, with no zoom controls until a section arrives. Browse's head shows Welcome's title, status, and Details rows from the index at once. It shows Loading description… while the description and Related docs wait for the detail. After another deployment answers, the stage keeps loading until the new catalogue arrives.",
   ...artboardStates(
     {
       state: "loading",
@@ -127,8 +127,6 @@ export const canvasEntryLoadingScreen = defineScreen({
           "The entry's detail could not be loaded. The catalogue and Browse stay in place, the stage holds no zoom controls, and Try again loads the detail again, which shows the loading stage. In Browse, the head reads Description couldn’t be loaded. with the same Try again, and Highlight components keeps waiting for the component preview.",
         desktop: <EntryStage state="failed" viewport="desktop" />,
         mobile: <EntryStage state="failed" viewport="mobile" />,
-        rationale:
-          "Recovery states are reached by readers who are already lost, so they keep the chosen appearance, the catalogue, and the right panel instead of resetting to a bare page.",
         slug: "failed",
         title: "Entry unavailable",
       },
@@ -151,7 +149,5 @@ export const canvasEntryLoadingScreen = defineScreen({
     ],
   ),
   slug: "entry",
-  rationale:
-    "The catalogue index names the entry, its views, and the Details rows that it holds, so the catalogue row, Browse's title, status, and those rows, and the compact entry bar with its frame picker show at once. The entry's detail carries the description, the rationale, and the related docs, as it carries the frames and the view's usage, so they and Highlight components all wait for it. The zoom controls act only on a section, so they wait with the frames.",
   title: "Entry loading",
 });

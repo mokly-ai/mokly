@@ -1,11 +1,7 @@
 import { ComparisonEvidence } from "../../../../../../../packages/ui/src/comparison-evidence/comparison-evidence.js";
 import { SUBJECTS, type ScreenSubject } from "../../../parts/subjects.js";
 import type { CanvasEntry } from "../../parts/entries.js";
-import {
-  InspectFrames,
-  InspectHead,
-  InspectRationale,
-} from "../../parts/inspect.js";
+import { InspectFrames, InspectHead } from "../../parts/inspect.js";
 import { SubjectRows } from "../../parts/inspect_entries.js";
 import { InspectVariants } from "../../parts/inspect_variants.js";
 
@@ -47,7 +43,7 @@ const SCREEN_FRAMES = {
 
 /**
  * Browse for a screen without Changes: its head, then the comparison
- * evidence that it keeps, then its rationale, its variants, and its frames.
+ * evidence that it keeps, then its variants and its frames.
  */
 function ScreenEvidenceBrowse({
   entry,
@@ -71,7 +67,6 @@ function ScreenEvidenceBrowse({
         source={subject.source}
       />
       <InspectEvidence facts={facts} />
-      <InspectRationale noun="screen" text={subject.rationale} />
       <InspectVariants
         variants={variants.map((label, index) => ({
           label,

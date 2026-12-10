@@ -13,8 +13,7 @@ canonical states in both viewport variants.
 The `Design` navigation group holds the approved mockups for Mokly's own
 catalogue shell and Changes controls: the Canvas viewer family under
 `specs/design/canvas/`. Implementation notes for those mockups live here and
-in each entry's description and rationale, never inside the rendered
-screens:
+in each entry's description, never inside the rendered screens:
 
 - The depicted catalogue content is this example's own Welcome, Details, and
   Example tour entries, so no product data appears in any shell design.

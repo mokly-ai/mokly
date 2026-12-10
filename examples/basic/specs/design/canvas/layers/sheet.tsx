@@ -51,7 +51,5 @@ export const layersSheetScreen = defineScreen({
     mobile: <Sheet viewport="mobile" />,
   }),
   slug: "sheet",
-  rationale:
-    "One panel holds the tree and the details, so a reader keeps the catalogue in view on a desktop and needs no second sheet on a phone, and the separator gives the tree more room when its rows need it.",
   title: "Inspect split",
 });

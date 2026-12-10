@@ -64,3 +64,7 @@ pub struct RemovedPagePreview {
     /// Selected historical entry.
     pub path: String,
 }
+
+#[cfg(test)]
+#[path = "_tests_/snapshot_tests.rs"]
+mod snapshot_tests;
