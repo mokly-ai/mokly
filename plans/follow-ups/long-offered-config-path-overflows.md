@@ -51,5 +51,8 @@
 - **Related:**
   - `plans/follow-ups/cloud-config-path-grammar-incomplete.md`: the same 512-byte limit of a config path, at `validation.rs:41-50`, which gives the longest path here. Neither fix depends on the other.
   - `plans/follow-ups/control-rows-lack-visible-word-names.md`: the same row. It moves the group name of the "Found:" row into a shared helper. Options D, F, G and H here change or replace the buttons inside that group.
+  - `plans/follow-ups/one-found-path-hidden-beside-typed-path.md`: the same row. Its recommended option B shows the row whenever the read finds a path, so a long path can overflow with one configuration too, not only with two or more. If the user chooses B, grade the likelihood here again, and apply this fix with that answer.
+  - `plans/follow-ups/config-path-branch-left-stale-pointers.md`: it corrects the stale pointers and facts of this item that the config path branch left. Read it before you work on this item.
+  - `plans/follow-ups/pressed-check-glyph-untested.md`: the same pressed button and check glyph. E here changes the box of `Action`. The wrapper tests there count glyphs and do not depend on the box.
 - **Recommendation:** E. It is the only option that keeps a path of any valid length inside the panel and inside its own control, in any container, with no change of a protocol rule. The finding check changed the recommendation from B, which covers only `.review-inline` rows and one-line labels.
 - **Action:** fix after merge, apply E, because the bug is Rare and E changes the shared `Action` outside the diff of the branch that found it.

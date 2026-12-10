@@ -26,6 +26,8 @@
 - **Related:** The list below gives the links.
   - `plans/follow-ups/cli-form-create-project-lacks-undo-row.md` adds a row to the same `undoable-writes.ts` table.
   - The confirmation rows in `packages/app/src/_tests_/settings/undoable-writes.ts:257-293` assert the undo rule that this fix changes. `writes.spec.ts:15-43` runs them.
+  - `plans/follow-ups/config-path-branch-left-stale-pointers.md`: it corrects the stale pointers and facts of this item that the config path branch left. Read it before you work on this item.
+  - `plans/follow-ups/create-project-sends-unseen-found-path.md`: the same read gate of **Create project**. Its option B extends that gate, which must stay out of the new key of B here.
 - **Recommendation:** B. It fixes the property where it lives.
 - **Action:** ask the user, because condition 3 holds: B changes the `useWrite` calls in 25 files, which is Large. No requirement says when a failure leaves after its input changes to another valid value.
 

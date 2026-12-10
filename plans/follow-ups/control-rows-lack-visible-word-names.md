@@ -52,5 +52,7 @@
   - `plans/follow-ups/long-offered-config-path-overflows.md`: the same row. Its options D, F, G and H change or replace the buttons inside the group that the helper names.
   - `plans/follow-ups/member-rows-end-in-manage-control.md`: the same "Manage" control. Its recommended option A makes each member row one button named by the person's name, which removes "Manage". Then B here has no member row to name. Check the two fixes together.
   - `plans/follow-ups/member-row-role-on-phones.md`: the same row markup. Its phone grid selects the role through the `.review-inline` span. B here adds attributes to that span and keeps its place, so the grid does not change.
+  - `plans/follow-ups/config-path-branch-left-stale-pointers.md`: it corrects the stale pointers and facts of this item that the config path branch left. Read it before you work on this item.
+  - `plans/follow-ups/one-found-path-hidden-beside-typed-path.md`: the same "Found:" row. Its options show the row in more cases, so the group that B here names shows for one path too.
 - **Recommendation:** B. It fixes the class with one helper and one `Facts` mark, and needs no protocol change. The finding check chose it as the wider fix in place of the offered-values part of `design/input`, which covers fields only.
 - **Action:** fix after merge, apply B, because it changes settings rows and the shared `Facts` component outside the diff of the branch that found the problem.
