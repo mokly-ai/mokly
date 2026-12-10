@@ -2,16 +2,52 @@
 
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
+use diesel::sql_types::{self, Timestamptz};
 use mkc_db::schema::agent_sessions::{
     agent_session_events, agent_session_messages, agent_sessions,
 };
-use mkc_store_interface::agent_session_messages::{AgentSessionMessages, SessionMessage};
+use mkc_store_interface::agent_session_messages::{
+    AgentDispatchCandidate, AgentSessionMessages, SessionMessage,
+};
 use mkc_store_interface::error::{ErrorResultExt, Result};
 use uuid::Uuid;
 
 use crate::queries::PgQueries;
 
+#[derive(QueryableByName)]
+struct DispatchRow {
+    #[diesel(sql_type = sql_types::Uuid)]
+    organization_id: Uuid,
+    #[diesel(sql_type = sql_types::Uuid)]
+    project_id: Uuid,
+    #[diesel(sql_type = sql_types::Uuid)]
+    branch_id: Uuid,
+    #[diesel(sql_type = sql_types::Uuid)]
+    sandbox_id: Uuid,
+    #[diesel(sql_type = sql_types::Uuid)]
+    session_id: Uuid,
+}
+
 impl AgentSessionMessages for PgQueries<'_> {
+    fn agent_dispatch_candidates(
+        &mut self,
+        at: DateTime<Utc>,
+    ) -> Result<Vec<AgentDispatchCandidate>> {
+        Ok(diesel::sql_query(include_str!("dispatch.sql"))
+            .bind::<Timestamptz, _>(at)
+            .load::<DispatchRow>(self.connection)
+            .context("read sessions ready to dispatch")?
+            .into_iter()
+            .map(|row| AgentDispatchCandidate {
+                workspace: row.organization_id.into(),
+                project: row.project_id.into(),
+                branch: row.branch_id,
+                sandbox: row.sandbox_id,
+                session: row.session_id,
+            })
+            .collect())
+    }
+
     fn waiting_agent_session_messages(&mut self, session: Uuid) -> Result<Vec<SessionMessage>> {
         agent_session_messages::table
             .inner_join(

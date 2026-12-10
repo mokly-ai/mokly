@@ -78,14 +78,7 @@ impl DatabaseAgentTurns {
                 },
             )
             .context("issue the turn credential and queue its commands")?;
-        Ok(TurnEvent {
-            turn_id: start.id,
-            model: start.first.model,
-            effort: start.first.effort,
-            message_ids: once(start.first.id)
-                .chain(start.later.iter().map(|message| message.id))
-                .collect(),
-        })
+        Ok(turn_event(start.id, start.first, start.later))
     }
 
     pub(super) fn queue_steer(
@@ -145,40 +138,61 @@ impl DatabaseAgentTurns {
     }
 }
 
+pub(super) fn turn_event(id: Uuid, first: &SessionMessage, later: &[SessionMessage]) -> TurnEvent {
+    TurnEvent {
+        turn_id: id,
+        model: first.model,
+        effort: first.effort,
+        message_ids: once(first.id)
+            .chain(later.iter().map(|message| message.id))
+            .collect(),
+    }
+}
+
 pub(super) fn end(
     queries: &mut dyn Queries,
     turn: Uuid,
     cause: TurnEndCause,
     at: DateTime<Utc>,
 ) -> Result<bool> {
+    end_with(queries, turn, at, |started_at| {
+        let duration_ms = at
+            .signed_duration_since(started_at)
+            .num_milliseconds()
+            .max(0) as u64;
+        TurnEndEvent {
+            turn_id: turn.to_string(),
+            thread: None,
+            state: TurnEndState::Stopped,
+            cause: Some(cause),
+            duration_ms,
+            files: Vec::new(),
+            omitted_file_count: 0,
+            files_unavailable: true,
+            error: None,
+            end_reason: None,
+        }
+    })
+}
+
+/// Record the end and its event once. The turn's first stop cause takes precedence.
+pub(super) fn end_with(
+    queries: &mut dyn Queries,
+    turn: Uuid,
+    at: DateTime<Utc>,
+    event: impl FnOnce(DateTime<Utc>) -> TurnEndEvent,
+) -> Result<bool> {
     let Some(ended) = queries
         .end_agent_turn(turn, at)
-        .context("record API turn end")?
+        .context("record agent turn end")?
     else {
         return Ok(false);
     };
-    let duration_ms = at
-        .signed_duration_since(ended.started_at)
-        .num_milliseconds()
-        .max(0) as u64;
+    let mut event = event(ended.started_at);
+    event.cause = ended.stop_cause.map(TurnEndCause::from).or(event.cause);
     queries
-        .append_agent_session_event(
-            ended.session_id,
-            at,
-            &SessionEventKind::TurnEnd(TurnEndEvent {
-                turn_id: turn.to_string(),
-                thread: None,
-                state: TurnEndState::Stopped,
-                cause: Some(cause),
-                duration_ms,
-                files: Vec::new(),
-                omitted_file_count: 0,
-                files_unavailable: true,
-                error: None,
-                end_reason: None,
-            }),
-        )
-        .context("store the API turn end event")?;
+        .append_agent_session_event(ended.session_id, at, &SessionEventKind::TurnEnd(event))
+        .context("store the agent turn end event")?;
     Ok(true)
 }
 

@@ -46,6 +46,7 @@ async fn editors_start_sessions_and_only_members_read_them() {
             .response(get(Some(starter), &one(OTHER, &session)), 404)
             .await;
         assert_eq!(cross_project["error"]["reason"], "not-found");
+        fixture.discard_waiting_message(&session);
     }
     for (reader, status, reason) in [
         (Reader::Reviewer, 403, "permission-denied"),

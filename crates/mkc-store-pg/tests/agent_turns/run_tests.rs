@@ -90,12 +90,15 @@ fn earlier_turn_waits_for_runner_while_its_command_remains() {
         queries.queue_agent_runner_command(&command)?;
         assert!(!queries.agent_session_turn_awaits_end(SESSION)?);
         command.turn_id = RUNNING.to_string();
-        command.command_id = "turn-command".into();
+        command.command_id = format!("message-{MISSING}-{RUNNING}");
+        queries.queue_agent_runner_command(&command)?;
+        assert!(!queries.agent_session_turn_awaits_end(SESSION)?);
+        command.command_id = format!("turn-{RUNNING}");
         queries.queue_agent_runner_command(&command)?;
         assert_eq!(queries.running_agent_turn(SESSION, time(2))?, None);
         assert!(queries.agent_session_turn_awaits_end(SESSION)?);
         let queued = queries.waiting_agent_runner_commands(SANDBOX)?;
-        queries.delete_waiting_agent_runner_command(SANDBOX, queued[1].id)?;
+        queries.delete_waiting_agent_runner_command(SANDBOX, queued[2].id)?;
         assert!(!queries.agent_session_turn_awaits_end(SESSION)?);
         Ok(())
     });

@@ -102,7 +102,11 @@ pub(super) fn list(
 ) -> Result<Vec<SessionEvent>> {
     diesel::sql_query(
         "SELECT e.sequence, e.created_at, e.kind, e.actor_id, e.actor_name, e.message_id, m.body,
-                e.sandbox_cause, m.model, m.effort, e.data::text AS data
+                e.sandbox_cause, m.model, m.effort,
+                CASE jsonb_typeof(e.data)
+                    WHEN 'string' THEN e.data #>> '{}'
+                    ELSE e.data::text
+                END AS data
          FROM agent_session_events e
          LEFT JOIN agent_session_messages m ON m.session_id = e.session_id AND m.id = e.message_id
          WHERE e.session_id = $1 AND e.sequence > $2

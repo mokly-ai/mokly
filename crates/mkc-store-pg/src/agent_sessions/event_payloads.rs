@@ -1,4 +1,5 @@
-//! Convert typed turn event payloads at the JSONB boundary.
+//! Convert typed turn event payloads at the JSONB boundary. PostgreSQL rejects
+//! NUL escapes in JSONB. Store those payloads as encoded JSON strings.
 
 use mkc_store_interface::agent_sessions::SessionEventKind;
 use mkc_store_interface::error::{Error, ErrorResultExt, Result};
@@ -15,7 +16,11 @@ pub(super) fn encode(kind: &SessionEventKind) -> Result<(&'static str, String)> 
         SessionEventKind::TurnEnd(payload) => ("turn-end", serde_json::to_string(payload)),
         _ => return Err(Error::internal(InvalidRecord)),
     };
-    Ok((tag, data.context("encode agent turn event data")?))
+    let mut data = data.context("encode agent turn event data")?;
+    if data.contains(r"\u0000") {
+        data = serde_json::to_string(&data).context("preserve NUL in agent turn event data")?;
+    }
+    Ok((tag, data))
 }
 
 pub(super) fn decode(kind: &str, data: &str) -> Result<SessionEventKind> {

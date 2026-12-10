@@ -8,6 +8,9 @@ mod support;
 #[path = "agent_sandboxes/activity_tests.rs"]
 mod activity_tests;
 
+#[path = "agent_sandboxes/receipt_projection_tests.rs"]
+mod receipt_projection_tests;
+
 #[path = "agent_sandboxes/commands_tests.rs"]
 mod commands_tests;
 

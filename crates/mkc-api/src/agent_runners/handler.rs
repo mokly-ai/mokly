@@ -9,6 +9,7 @@ use runner_protocol::events::BuiltinEvent;
 use runner_protocol::ids::CommandId;
 use runner_receiver::transport::stdio;
 use runner_receiver::{Error, Received, Receiver, StoredEvent};
+use tokio::sync::Notify;
 use uuid::Uuid;
 
 use crate::connect::link::{HeldLink, RunnerHandler};
@@ -26,6 +27,7 @@ pub(super) struct LinkRunnerHandler {
     pub(super) queue: Arc<dyn CommandQueue>,
     pub(super) seal: Arc<dyn CommandSeal>,
     pub(super) wakes: Arc<RunnerWakes>,
+    pub(super) receipt_wake: Arc<Notify>,
 }
 
 impl RunnerHandler for LinkRunnerHandler {
@@ -64,7 +66,7 @@ impl LinkRunnerHandler {
             sender: sender.clone(),
         };
         tokio::select! {
-            result = receive(&mut receiver, sender.as_ref()) => {
+            result = receive(&mut receiver, sender.as_ref(), &self.receipt_wake) => {
                 if let Err(error) = result {
                     tracing::warn!(%link_id, %sandbox_id, %error, "runner channel receive failed");
                 }
@@ -74,11 +76,16 @@ impl LinkRunnerHandler {
     }
 }
 
-async fn receive(receiver: &mut Receiver, sender: &dyn RunnerSender) -> Result<(), Error> {
+async fn receive(
+    receiver: &mut Receiver,
+    sender: &dyn RunnerSender,
+    receipt_wake: &Notify,
+) -> Result<(), Error> {
     while let Some(received) = receiver.next().await {
         let Received::Event(delivery) = received? else {
             continue;
         };
+        receipt_wake.notify_one();
         let StoredEvent::Builtin(envelope) = delivery.event else {
             continue;
         };

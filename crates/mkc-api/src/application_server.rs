@@ -150,8 +150,13 @@ impl ApiApplication {
             shutdown: shutdown.clone(),
         };
         let sandboxes: &dyn WorkerLoop = &sandboxes;
+        let turn_shutdown = shutdown.clone();
         let handoff = async {
-            tokio::join!(builds.run(), sandboxes.run());
+            tokio::join!(builds.run(), sandboxes.run(), async {
+                if let Some(workers) = &self.turn_workers {
+                    workers.run(turn_shutdown).await;
+                }
+            });
         };
         let reconciliation = BuildReconciliationLoop {
             reconciler: self.build_reconciler.clone(),

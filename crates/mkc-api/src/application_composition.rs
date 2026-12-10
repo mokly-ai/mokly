@@ -64,11 +64,9 @@ impl ConfiguredApplicationFactory {
         let key_ring = KeyRing::new(key_parts.iter().cloned())
             .context("initialize stored secret keys")?
             .map(Arc::new);
-        let (runner_handler, runner_wakes, runner_commands) =
-            key_ring.as_ref().map_or((None, None, None), |keys| {
-                let parts = from_key_ring(store.clone(), runners, keys.clone(), runtime.clone());
-                (Some(parts.handler), Some(parts.wakes), Some(parts.commands))
-            });
+        let runner = key_ring
+            .as_ref()
+            .map(|keys| from_key_ring(store.clone(), runners, keys.clone(), runtime.clone()));
         let mailer: Arc<dyn Mailer> = match &settings.mail {
             Mail::Log => Arc::new(LogMailer),
             Mail::Postmark {
@@ -207,7 +205,7 @@ impl ConfiguredApplicationFactory {
                 timings: Default::default(),
                 links_per_process: settings.connect.links_per_process,
             },
-            runner_handler,
+            runner.as_ref().map(|parts| parts.handler.clone()),
         ));
         let preview_seed = SystemSeedComposer.compose(
             auth.clone(),
@@ -221,6 +219,14 @@ impl ConfiguredApplicationFactory {
             app_origin: settings.app_origin.clone(),
             api_origin: settings.api_origin.clone(),
         });
+        let sessions = agent_sessions::composition::compose(
+            store.clone(),
+            runtime.clone(),
+            billing.entitlements.clone(),
+            titles.wake.clone(),
+            runner.as_ref(),
+            model_gateway.as_deref(),
+        );
         let sandbox_worker = sandbox_runtime::compose(SandboxComposition {
             settings: settings.branch_sandboxes.as_ref(),
             providers: self.branch_sandboxes.as_ref(),
@@ -229,17 +235,10 @@ impl ConfiguredApplicationFactory {
             runtime: runtime.clone(),
             codes: connect.clone(),
             entitlements: billing.entitlements.clone(),
+            turns: sessions.sandbox_turns,
             api_origin: &settings.api_origin,
         })?;
         let branch_sandboxes = settings.branch_sandboxes.is_some() && model_gateway.is_some();
-        let agent_sessions = agent_sessions::composition::compose(
-            store.clone(),
-            runtime.clone(),
-            billing.entitlements,
-            titles.wake.clone(),
-            runner_commands,
-            model_gateway.as_deref(),
-        );
         Ok(ApiApplication {
             preview_seed,
             settings,
@@ -247,7 +246,7 @@ impl ConfiguredApplicationFactory {
             dispatcher: Arc::new(ApiDispatcher {
                 builds,
                 agent_logins,
-                agent_sessions,
+                agent_sessions: sessions.api,
                 branch_sandboxes,
                 pull_requests,
                 auth: auth.clone(),
@@ -270,7 +269,8 @@ impl ConfiguredApplicationFactory {
             overage_verifier: billing.overage_verifier,
             seat_worker: billing.seat_worker,
             link_listener,
-            runner_wakes,
+            runner_wakes: runner.map(|parts| parts.wakes),
+            turn_workers: sessions.workers,
             upload: publishing.upload,
             intervals: self.intervals,
             live: LiveComposition {

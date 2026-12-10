@@ -53,10 +53,6 @@ pub enum SendTarget {
 #[cfg_attr(test, unimock::unimock(api = AgentTurnServiceMock))]
 pub(crate) trait AgentTurnService: Send + Sync {
     /// Pick the login at the start of waiting work. No Mokly key means no login.
-    #[expect(
-        dead_code,
-        reason = "The waiting-message dispatcher uses this boundary."
-    )]
     fn select_login(
         &self,
         queries: &mut dyn Queries,

@@ -5,6 +5,7 @@ use std::sync::Arc;
 use mkc_auth::runtime::Runtime;
 use mkc_store_interface::store::Store;
 use mkc_store_pg::runner::RunnerStores;
+use tokio::sync::Notify;
 
 use crate::connect::link::RunnerHandler;
 use crate::error::{ApiErrorResultExt, Result};
@@ -24,6 +25,8 @@ pub struct RunnerComposition {
     pub wakes: Arc<RunnerWakes>,
     /// The writer that queues commands in a caller's transaction.
     pub commands: Arc<dyn RunnerCommands>,
+    /// Signals once a committed event is available for projection.
+    pub receipt_wake: Arc<Notify>,
 }
 
 /// Build runner services with the ordered parts of `MKC_SECRET_KEYS`.
@@ -46,6 +49,7 @@ pub(crate) fn from_key_ring(
     runtime: Arc<dyn Runtime>,
 ) -> RunnerComposition {
     let wakes = Arc::new(RunnerWakes::default());
+    let receipt_wake = Arc::new(Notify::new());
     let seal: Arc<dyn CommandSeal> = Arc::new(KeyRingCommandSeal::new(keys));
     RunnerComposition {
         handler: Arc::new(LinkRunnerHandler {
@@ -53,8 +57,10 @@ pub(crate) fn from_key_ring(
             queue: Arc::new(StoreCommandQueue(store)),
             seal: seal.clone(),
             wakes: wakes.clone(),
+            receipt_wake: receipt_wake.clone(),
         }),
         wakes,
         commands: Arc::new(SealedRunnerCommands { seal, runtime }),
+        receipt_wake,
     }
 }

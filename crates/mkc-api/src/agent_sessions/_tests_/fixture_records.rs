@@ -83,6 +83,17 @@ impl Fixture {
         });
     }
 
+    /// Discard the session's waiting message so it no longer keeps the sandbox busy.
+    pub(super) fn discard_waiting_message(&self, session: &Value) {
+        self.write(|queries| {
+            assert_eq!(
+                queries.drop_waiting_agent_session_messages(id(&session["id"]), now())?,
+                1
+            );
+            Ok(())
+        });
+    }
+
     /// Pause the branch's sandbox as the idle pass of the worker does.
     pub(super) fn pause_sandbox(&self, branch: Uuid) {
         let record = self.sandbox(branch).unwrap();

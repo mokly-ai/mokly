@@ -22,6 +22,8 @@ async fn a_start_at_the_limit_pauses_the_idlest_sandbox_then_the_oldest() {
         .create_branch(PROJECT, Reader::Admin, "main", "Second task")
         .await;
     fixture.finish_sandbox_starts();
+    fixture.discard_waiting_message(&first["session"]);
+    fixture.discard_waiting_message(&second["session"]);
     let third = fixture
         .create_branch(PROJECT, Reader::Member, "main", "Third task")
         .await;
@@ -32,6 +34,7 @@ async fn a_start_at_the_limit_pauses_the_idlest_sandbox_then_the_oldest() {
     );
 
     fixture.finish_sandbox_starts();
+    fixture.discard_waiting_message(&third["session"]);
     let later = now() + Duration::minutes(1);
     fixture.read_branch_at(id(&second["branch"]["id"]), later);
     let fourth = fixture

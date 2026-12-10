@@ -7,6 +7,7 @@
 //! the index on the sandbox and the turn ID serves the delete of a turn.
 
 use diesel::prelude::*;
+use diesel::sql_types::{self, Array, Text};
 use mkc_db::schema::agent_runner_commands::agent_runner_commands;
 use mkc_store_interface::agent_runner_commands::{
     AgentRunnerCommands, NewRunnerCommand, QueuedRunnerCommand,
@@ -88,13 +89,28 @@ impl AgentRunnerCommands for PgQueries<'_> {
 /// Delete the waiting commands of one turn of a sandbox, in the transaction that stores the first
 /// end of the turn.
 pub(crate) fn delete_turn(connection: &mut PgConnection, sandbox: Uuid, turn: &str) -> Result<()> {
-    diesel::delete(
-        agent_runner_commands::table
-            .filter(agent_runner_commands::sandbox_id.eq(sandbox))
-            .filter(agent_runner_commands::turn_id.eq(turn)),
+    delete_matched(connection, sandbox, &[turn.to_owned()], &[])
+}
+
+/// Delete commands of ended turns and refused messages, locking queue rows in ID order.
+pub(crate) fn delete_matched(
+    connection: &mut PgConnection,
+    sandbox: Uuid,
+    ended_turns: &[String],
+    refused_commands: &[String],
+) -> Result<()> {
+    diesel::sql_query(
+        "DELETE FROM agent_runner_commands WHERE id IN (
+             SELECT id FROM agent_runner_commands
+             WHERE sandbox_id = $1 AND (turn_id = ANY($2) OR command_id = ANY($3))
+             ORDER BY id FOR UPDATE
+         )",
     )
+    .bind::<sql_types::Uuid, _>(sandbox)
+    .bind::<Array<Text>, _>(ended_turns)
+    .bind::<Array<Text>, _>(refused_commands)
     .execute(connection)
-    .context("delete the runner commands of an ended turn")?;
+    .context("delete runner commands settled by receipts")?;
     Ok(())
 }
 

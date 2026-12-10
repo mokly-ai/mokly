@@ -44,8 +44,11 @@ helper reaches the clone's own configuration. Every check out process gets
 its exit 2 means that GitHub does not have it. A first start removes an earlier
 `/workspace/repo`, clones the start branch with `--no-tags --single-branch`, and
 runs `git switch --create` for the agent branch. A start after a loss
-(`prefer_pushed`) clones the agent branch when GitHub has it, and else starts as
-a first start. The step deletes the token file with `rm -f` before it returns,
+fetches a pushed agent branch into `FETCH_HEAD` from a single-branch clone of
+the start branch. It then creates the local agent branch at that commit.
+When GitHub no longer has the start branch, the checkout clones a pushed agent
+branch directly. Git's merge-base setting names the branch that the checkout
+cloned. The step deletes the token file with `rm -f` before it returns,
 also after a failure. A failed delete fails the check out. The token reaches no
 argument, environment variable, log line or error.
 
@@ -156,8 +159,9 @@ test sends a provider request.
   [errors](./src/error.rs).
 - [Lifecycle](./src/lifecycle.rs): the create request and its recovery, resume,
   pause, inspection, destruction and the inventory.
-- [Check out](./src/checkout.rs), [connect start](./src/connect.rs) with its
-  [launcher](./src/connect_launcher.mjs), and [install](./src/install.rs).
+- [Check out](./src/checkout.rs) clones or restores the agent branch and sets its merge base.
+- [Connect start](./src/connect.rs) with its [launcher](./src/connect_launcher.mjs),
+  and [install](./src/install.rs) prepare the checkout to run.
 - [Process runner](./src/process.rs) and the
   [fixed sandbox paths](./src/paths.rs).
 - [Unit tests](./src/_tests_/sandbox/) and

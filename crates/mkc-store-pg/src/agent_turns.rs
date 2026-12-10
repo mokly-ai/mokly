@@ -177,7 +177,7 @@ impl AgentTurns for PgQueries<'_> {
             "SELECT EXISTS(
                 SELECT 1 FROM agent_turns t
                 JOIN agent_runner_commands c ON c.sandbox_id = t.sandbox_id AND c.turn_id = t.id::text
-                WHERE t.session_id = $1
+                WHERE t.session_id = $1 AND c.command_id = 'turn-' || t.id::text
             ) AS present",
         )
         .bind::<sql_types::Uuid, _>(session)

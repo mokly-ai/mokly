@@ -82,7 +82,7 @@ pub(super) fn lock(connection: &mut PgConnection, sandbox: Uuid, runner: &[u8]) 
     .context("reserve runner state row")?;
     let row = diesel::sql_query(
         "SELECT state::text AS checkpoint FROM agent_runner_states
-         WHERE runner_id = $1 AND sandbox_id = $2 FOR UPDATE",
+         WHERE runner_id = $1 AND sandbox_id = $2 FOR NO KEY UPDATE",
     )
     .bind::<Bytea, _>(runner)
     .bind::<sql_types::Uuid, _>(sandbox)

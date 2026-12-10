@@ -11,11 +11,12 @@ use super::support::{
     Call, Harness, Reply, TOKEN, ended, exit, gone, process, provider, provider_ref, unavailable,
 };
 
-const HELPER: &str = "credential.helper=store --file=/home/user/.mokly-clone-credentials";
+pub(super) const HELPER: &str =
+    "credential.helper=store --file=/home/user/.mokly-clone-credentials";
 const REMOTE: &str = "https://github.com/owner/repo.git";
-const PROMPT_OFF: &[(&str, &str)] = &[("GIT_TERMINAL_PROMPT", "0")];
+pub(super) const PROMPT_OFF: &[(&str, &str)] = &[("GIT_TERMINAL_PROMPT", "0")];
 
-fn request(prefer_pushed: bool) -> CheckoutRequest {
+pub(super) fn request(prefer_pushed: bool) -> CheckoutRequest {
     CheckoutRequest {
         repository: "owner/repo".into(),
         start_branch: "main".into(),
@@ -25,7 +26,7 @@ fn request(prefer_pushed: bool) -> CheckoutRequest {
     }
 }
 
-fn token_write(token: &str) -> Call {
+pub(super) fn token_write(token: &str) -> Call {
     Call::Write {
         root: "/home/user".into(),
         path: ".mokly-clone-credentials".into(),
@@ -33,7 +34,7 @@ fn token_write(token: &str) -> Call {
     }
 }
 
-fn find(branch: &str) -> Call {
+pub(super) fn find(branch: &str) -> Call {
     let pattern = format!("refs/heads/{branch}");
     let args = [
         "-c",
@@ -49,12 +50,12 @@ fn find(branch: &str) -> Call {
     process("git", &args, "/home/user", PROMPT_OFF, 120)
 }
 
-fn remove() -> Call {
+pub(super) fn remove() -> Call {
     let args = ["-rf", "--", "/workspace/repo"];
     process("rm", &args, "/home/user", PROMPT_OFF, 120)
 }
 
-fn clone(branch: &str) -> Call {
+pub(super) fn clone(branch: &str) -> Call {
     let args = [
         "-c",
         "credential.helper=",
@@ -71,17 +72,32 @@ fn clone(branch: &str) -> Call {
     process("git", &args, "/home/user", PROMPT_OFF, 600)
 }
 
-fn agent_branch() -> Call {
+pub(super) fn agent_branch() -> Call {
     let args = ["switch", "--create", "mokly/fix-header"];
     process("git", &args, "/workspace/repo", PROMPT_OFF, 120)
 }
 
-fn delete() -> Call {
+pub(super) fn merge_base(branch: &str) -> Call {
+    process(
+        "git",
+        &[
+            "config",
+            "--local",
+            "branch.mokly/fix-header.gh-merge-base",
+            branch,
+        ],
+        "/workspace/repo",
+        PROMPT_OFF,
+        120,
+    )
+}
+
+pub(super) fn delete() -> Call {
     let args = ["-f", "--", "/home/user/.mokly-clone-credentials"];
     process("rm", &args, "/home/user", PROMPT_OFF, 120)
 }
 
-async fn check_out(
+pub(super) async fn check_out(
     request: CheckoutRequest,
     replies: Vec<Reply>,
 ) -> (Result<CheckoutOutcome, Error>, Vec<Call>) {
@@ -92,7 +108,7 @@ async fn check_out(
 
 #[tokio::test]
 async fn a_first_start_clones_the_start_branch_and_makes_the_agent_branch_there() {
-    let replies = vec![exit(0), exit(0), exit(0), exit(0), exit(0)];
+    let replies = (0..6).map(|_| exit(0)).collect();
     let (outcome, calls) = check_out(request(false), replies).await;
     assert_eq!(
         outcome.unwrap(),
@@ -106,6 +122,7 @@ async fn a_first_start_clones_the_start_branch_and_makes_the_agent_branch_there(
         remove(),
         clone("main"),
         agent_branch(),
+        merge_base("main"),
         delete(),
     ];
     assert_eq!(calls, expected);
@@ -125,48 +142,6 @@ async fn a_missing_start_branch_clones_nothing_and_deletes_the_token() {
         assert_eq!(outcome.unwrap(), CheckoutOutcome::StartBranchMissing);
         assert_eq!(calls, expected, "prefer_pushed {prefer_pushed}");
     }
-}
-
-#[tokio::test]
-async fn a_start_after_a_loss_clones_the_agent_branch_that_github_has() {
-    let replies = vec![exit(0), exit(0), exit(0), exit(0)];
-    let (outcome, calls) = check_out(request(true), replies).await;
-    assert_eq!(
-        outcome.unwrap(),
-        CheckoutOutcome::CheckedOut {
-            source: CheckoutSource::AgentBranch
-        }
-    );
-    let expected = [
-        token_write(TOKEN),
-        find("mokly/fix-header"),
-        remove(),
-        clone("mokly/fix-header"),
-        delete(),
-    ];
-    assert_eq!(calls, expected);
-}
-
-#[tokio::test]
-async fn a_start_after_a_loss_without_a_pushed_agent_branch_starts_from_the_start_branch() {
-    let replies = vec![exit(2), exit(0), exit(0), exit(0), exit(0), exit(0)];
-    let (outcome, calls) = check_out(request(true), replies).await;
-    assert_eq!(
-        outcome.unwrap(),
-        CheckoutOutcome::CheckedOut {
-            source: CheckoutSource::StartBranch
-        }
-    );
-    let expected = [
-        token_write(TOKEN),
-        find("mokly/fix-header"),
-        find("main"),
-        remove(),
-        clone("main"),
-        agent_branch(),
-        delete(),
-    ];
-    assert_eq!(calls, expected);
 }
 
 /// One failed step: its name, the replies before the token delete, the
@@ -214,6 +189,19 @@ async fn a_failed_step_stops_the_check_out_and_still_deletes_the_token() {
             CheckoutStep::AgentBranch,
             Some(128),
         ),
+        (
+            "merge base",
+            vec![exit(0), exit(0), exit(0), exit(0), exit(128)],
+            vec![
+                find("main"),
+                remove(),
+                clone("main"),
+                agent_branch(),
+                merge_base("main"),
+            ],
+            CheckoutStep::MergeBase,
+            Some(128),
+        ),
     ];
     for (name, mut replies, steps, step, exit_code) in cases {
         replies.push(exit(0));
@@ -250,7 +238,7 @@ async fn a_failed_token_write_runs_no_git_and_still_deletes_the_token() {
 async fn a_failed_token_delete_fails_the_check_out() {
     let failures = [(exit(1), Some(1)), (Reply::Error(unavailable()), None)];
     for (deletion, exit_code) in failures {
-        let replies = vec![exit(0), exit(0), exit(0), exit(0), deletion];
+        let replies = vec![exit(0), exit(0), exit(0), exit(0), exit(0), deletion];
         let (outcome, _) = check_out(request(false), replies).await;
         let step = CheckoutStep::DeleteCredentials;
         assert_eq!(

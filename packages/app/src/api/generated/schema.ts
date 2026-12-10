@@ -1447,6 +1447,11 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             /**
+             * Format: int64
+             * @description Commits of this branch that its start branch lacks.
+             */
+            commits: number;
+            /**
              * @description Whether the newest tip that GitHub reported for the branch's name, in
              *     the project's linked repository, names a commit.
              */
@@ -1936,13 +1941,13 @@ export interface components {
             createdAt: string;
             headSha: string;
         };
-        /** @description A branch whose sandbox runs a turn or starts, with the session of that turn or start. */
+        /** @description A branch whose sandbox starts, runs a turn, or has a message that waits for a turn. */
         BusyAgentBranch: {
             /** @description The branch, as its read gives it. */
             branch: components["schemas"]["AgentBranch"];
             /**
-             * @description The session that runs the turn, or, while the sandbox starts, the session whose
-             *     message started it, as its read gives it to the caller.
+             * @description The session that runs the turn, has the oldest waiting message, or started the sandbox,
+             *     in that order.
              */
             session: components["schemas"]["AgentSession"];
         };

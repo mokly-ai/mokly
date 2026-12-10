@@ -202,12 +202,12 @@ pub struct UnpausedSandbox {
     pub agent_branch_id: Uuid,
     /// `Starting` or `Running`.
     pub state: BranchSandboxState,
-    /// True while the record starts, or while a turn of the branch runs.
+    /// True while the record starts, runs a turn, or has a message waiting for a turn.
     pub busy: bool,
     /// The latest of the start or resume, the newest reader report, the newest event of a session
     /// of the branch, and the newest turn end of the branch.
     pub idle_since: DateTime<Utc>,
-    /// The session of the newest running turn of the branch, else the trigger session.
+    /// The session of the newest running turn, oldest waiting message, or trigger, in that order.
     pub session_id: Uuid,
 }
 

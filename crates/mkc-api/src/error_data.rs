@@ -81,14 +81,14 @@ pub struct AgentSandboxLimit {
     pub(crate) branches: Vec<BusyAgentBranch>,
 }
 
-/// A branch whose sandbox runs a turn or starts, with the session of that turn or start.
+/// A branch whose sandbox starts, runs a turn, or has a message that waits for a turn.
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct BusyAgentBranch {
     /// The branch, as its read gives it.
     pub(crate) branch: AgentBranchView,
-    /// The session that runs the turn, or, while the sandbox starts, the session whose
-    /// message started it, as its read gives it to the caller.
+    /// The session that runs the turn, has the oldest waiting message, or started the sandbox,
+    /// in that order.
     pub(crate) session: AgentSessionView,
 }
 

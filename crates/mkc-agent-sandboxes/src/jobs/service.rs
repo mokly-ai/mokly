@@ -10,6 +10,7 @@ use mkc_store_interface::store::Store;
 
 use crate::clock::Clock;
 use crate::codes::ConnectCodeIssuer;
+use crate::turns::SandboxTurns;
 use crate::worker::Stop;
 
 use super::claims;
@@ -38,6 +39,8 @@ pub struct JobParts {
     pub tokens: Arc<dyn Tokens>,
     /// The connect codes of `mokly connect`.
     pub codes: Arc<dyn ConnectCodeIssuer>,
+    /// The API's turn work after a sandbox starts running.
+    pub turns: Option<Arc<dyn SandboxTurns>>,
     /// The jobs that one process runs at once.
     pub per_process: usize,
     /// The API origin, whose `/v1/connect/exchange` route `mokly connect` calls.

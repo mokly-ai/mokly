@@ -7,6 +7,7 @@ use internal_error::ErrorContract;
 use crate::agent_credit_holds::AgentCreditHolds;
 use crate::agent_logins::AgentLogins;
 use crate::agent_overage_delivery::AgentOverageDelivery;
+use crate::agent_receipt_projection::AgentReceiptProjection;
 use crate::agent_runner_commands::AgentRunnerCommands;
 use crate::agent_sandbox_intervals::AgentSandboxIntervals;
 use crate::agent_sandbox_jobs::AgentSandboxJobs;
@@ -108,6 +109,7 @@ pub trait Queries:
     + AgentSandboxJobs
     + AgentSandboxIntervals
     + AgentRunnerCommands
+    + AgentReceiptProjection
     + AgentUsageQueries
     + AgentCreditHolds
     + AgentOverageDelivery

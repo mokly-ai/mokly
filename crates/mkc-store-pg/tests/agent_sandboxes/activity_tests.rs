@@ -22,7 +22,12 @@ fn id(number: u128) -> Uuid {
 }
 
 /// Insert record `number` of `seeded` at `start`, and make it run.
-fn running(queries: &mut dyn Queries, number: u128, seeded: Seeded, start: i64) -> Result<()> {
+pub(super) fn running(
+    queries: &mut dyn Queries,
+    number: u128,
+    seeded: Seeded,
+    start: i64,
+) -> Result<()> {
     let record = new_sandbox(number, seeded, time(start));
     assert!(queries.insert_agent_branch_sandbox(&record)?);
     assert!(queries.set_agent_sandbox_setup(record.id, record.job_id, BranchSandboxSetup::Done)?);
@@ -30,7 +35,12 @@ fn running(queries: &mut dyn Queries, number: u128, seeded: Seeded, start: i64) 
     Ok(())
 }
 
-fn message(queries: &mut dyn Queries, session: Uuid, number: u128, at: i64) -> Result<()> {
+pub(super) fn message(
+    queries: &mut dyn Queries,
+    session: Uuid,
+    number: u128,
+    at: i64,
+) -> Result<()> {
     let kind = SessionEventKind::Message {
         actor: starter(),
         message_id: id(number),
@@ -43,7 +53,7 @@ fn message(queries: &mut dyn Queries, session: Uuid, number: u128, at: i64) -> R
 }
 
 /// A turn of `session` that started at `start` and whose token expires at `expires`.
-fn turn(
+pub(super) fn turn(
     queries: &mut dyn Queries,
     number: u128,
     session: Uuid,
@@ -124,7 +134,7 @@ fn unpaused_records_report_busy_idle_and_session_facts() {
             queries.lock_unpaused_agent_sandboxes(WORKSPACE, time(100))?,
             vec![
                 unpaused(1, one, true, true, 45, SECOND_SESSION),
-                unpaused(2, two, true, false, 70, two.session),
+                unpaused(2, two, true, true, 70, two.session),
                 unpaused(3, three, false, true, 14, three.session),
                 unpaused(4, four, true, false, 80, four.session),
             ]
@@ -157,16 +167,19 @@ fn unpaused_records_report_busy_idle_and_session_facts() {
     db.write(|queries| {
         assert_eq!(
             queries.idle_agent_sandboxes(time(100), time(75))?,
-            vec![candidate(7, elsewhere), candidate(2, two)]
+            vec![candidate(7, elsewhere)]
         );
         assert_eq!(
             queries.idle_agent_sandboxes(time(100), time(80))?,
-            vec![
-                candidate(7, elsewhere),
-                candidate(2, two),
-                candidate(4, four)
-            ]
+            vec![candidate(7, elsewhere), candidate(4, four)]
         );
+        Ok(())
+    });
+    db.write(|queries| {
+        queries.end_agent_turn(id(602), time(102))?;
+        queries.drop_waiting_agent_session_messages(one.session, time(103))?;
+        let facts = queries.lock_unpaused_agent_sandboxes(WORKSPACE, time(104))?;
+        assert_eq!(facts[0], unpaused(1, one, true, true, 102, SECOND_SESSION));
         Ok(())
     });
 }

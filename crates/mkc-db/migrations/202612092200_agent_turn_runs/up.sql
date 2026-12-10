@@ -19,20 +19,12 @@ ALTER TABLE agent_session_messages
     ADD COLUMN turn_id uuid,
     ADD COLUMN dropped_at timestamptz;
 
-WITH next_stop AS (
-    SELECT session_id, message_id,
-           min(sequence) FILTER (WHERE kind = 'stop') OVER (
-               PARTITION BY session_id ORDER BY sequence DESC
-               ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-           ) AS stop_sequence
-    FROM agent_session_events
-)
 UPDATE agent_session_messages AS message
-SET dropped_at = stop.created_at
-FROM next_stop
-JOIN agent_session_events AS stop
-    ON stop.session_id = next_stop.session_id AND stop.sequence = next_stop.stop_sequence
-WHERE message.session_id = next_stop.session_id AND message.id = next_stop.message_id;
+SET dropped_at = COALESCE(
+    (SELECT event.created_at FROM agent_session_events AS event
+     WHERE event.session_id = message.session_id AND event.message_id = message.id),
+    CURRENT_TIMESTAMP
+);
 
 CREATE INDEX agent_session_messages_waiting ON agent_session_messages (session_id, id)
     WHERE turn_id IS NULL AND dropped_at IS NULL;

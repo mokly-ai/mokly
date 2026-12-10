@@ -85,6 +85,7 @@ async fn denies_a_committed_secret_request_with_a_stable_id() {
         )),
         seal: Arc::new(Unimock::new(())),
         wakes: Arc::new(RunnerWakes::default()),
+        receipt_wake: Arc::new(tokio::sync::Notify::new()),
     };
     let (backend, runner) = duplex(4096);
     let (reader, writer) = split(backend);

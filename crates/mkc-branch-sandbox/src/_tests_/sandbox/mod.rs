@@ -2,6 +2,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+mod checkout_restart_tests;
 mod checkout_tests;
 mod connect_tests;
 mod create_tests;

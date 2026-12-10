@@ -41,6 +41,7 @@ async fn a_message_to_a_paused_branch_resumes_it_once_a_place_is_free() {
 
     fixture.finish_sandbox_starts();
     fixture.run_turn(&busy["session"]);
+    fixture.discard_waiting_message(&idle["session"]);
     fixture.response(send(), 201).await;
     let record = fixture.sandbox(branch_id).unwrap();
     assert_eq!(

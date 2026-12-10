@@ -86,6 +86,9 @@ pub(crate) struct AgentBranchView {
     start_branch: String,
     creator: Actor,
     created_at: DateTime<Utc>,
+    /// Commits of this branch that its start branch lacks.
+    #[schema(minimum = 0, maximum = 9007199254740991.0)]
+    commits: i64,
     /// Whether the newest tip that GitHub reported for the branch's name, in
     /// the project's linked repository, names a commit.
     #[serde(rename = "onGitHub")]
@@ -101,6 +104,7 @@ impl From<AgentBranchRead> for AgentBranchView {
     fn from(read: AgentBranchRead) -> Self {
         let AgentBranchRead {
             branch,
+            commits,
             on_github,
             pull_request,
             sandbox,
@@ -113,6 +117,7 @@ impl From<AgentBranchRead> for AgentBranchView {
             start_branch: branch.start_branch,
             creator: branch.creator.into(),
             created_at: branch.created_at,
+            commits,
             on_github,
             pull_request: pull_request.map(|pull| {
                 AgentBranchPullRequestView::new(

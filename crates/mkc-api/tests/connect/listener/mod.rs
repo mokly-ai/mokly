@@ -12,6 +12,9 @@ mod runner_replica_fixture;
 mod runner_restart_tests;
 mod runner_turns;
 mod traffic;
+mod turn_projection_fixture;
+mod turn_projection_tests;
+mod turn_projection_warning_tests;
 
 use crate::fixture::Harness;
 

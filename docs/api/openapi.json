@@ -7105,6 +7105,7 @@
           "startBranch",
           "creator",
           "createdAt",
+          "commits",
           "onGitHub",
           "pullRequest",
           "sandbox"
@@ -7131,6 +7132,13 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "commits": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Commits of this branch that its start branch lacks.",
+            "maximum": 9007199254740991,
+            "minimum": 0
           },
           "onGitHub": {
             "type": "boolean",
@@ -8820,7 +8828,7 @@
       },
       "BusyAgentBranch": {
         "type": "object",
-        "description": "A branch whose sandbox runs a turn or starts, with the session of that turn or start.",
+        "description": "A branch whose sandbox starts, runs a turn, or has a message that waits for a turn.",
         "required": [
           "branch",
           "session"
@@ -8832,7 +8840,7 @@
           },
           "session": {
             "$ref": "#/components/schemas/AgentSession",
-            "description": "The session that runs the turn, or, while the sandbox starts, the session whose\nmessage started it, as its read gives it to the caller."
+            "description": "The session that runs the turn, has the oldest waiting message, or started the sandbox,\nin that order."
           }
         },
         "additionalProperties": false

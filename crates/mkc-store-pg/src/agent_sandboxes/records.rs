@@ -7,6 +7,7 @@ use diesel::sql_types::{self, Bool, Nullable, Text, Timestamptz};
 use diesel::upsert::DecoratableTarget;
 use mkc_db::schema::agent_sandboxes::agent_branch_sandboxes;
 use mkc_domain::ids::OrganizationId;
+use mkc_store_interface::agent_receipt_projection::AgentReceiptProjection;
 use mkc_store_interface::agent_sandboxes::{
     AgentSandboxes, BranchSandbox, NewBranchSandbox, SandboxBinding, SandboxResume, UnpausedSandbox,
 };
@@ -70,6 +71,7 @@ impl AgentSandboxes for PgQueries<'_> {
             return Ok(false);
         }
         intervals::open(self, sandbox.interval_id, sandbox.id, sandbox.at)?;
+        self.set_agent_branch_commits(sandbox.agent_branch_id, sandbox.id, 0)?;
         Ok(true)
     }
 

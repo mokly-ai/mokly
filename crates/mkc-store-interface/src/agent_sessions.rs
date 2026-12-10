@@ -46,6 +46,8 @@ pub struct AgentBranch {
 pub struct AgentBranchRead {
     /// The stored branch.
     pub branch: AgentBranch,
+    /// Commits of the agent branch that its start branch lacks.
+    pub commits: i64,
     /// Whether the newest tip that GitHub reported for the branch's name, in
     /// the project's linked repository, names a commit.
     pub on_github: bool,

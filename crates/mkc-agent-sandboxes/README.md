@@ -98,6 +98,7 @@ async fn run(
         provider,
         tokens,
         codes,
+        turns: None,
         entitlements,
         per_process: 4,
         api_origin: "https://api.mokly.dev".into(),
@@ -138,6 +139,7 @@ duration. The unit test of the worker's loops uses mocks only.
 - [Job loop](./src/jobs/service.rs): `SandboxJobs`, `JobRunner` and
   `JobParts`; [claims](./src/jobs/claims.rs) and
   [one job's task](./src/jobs/task.rs).
+- [Sandbox turn hook](./src/turns.rs) signals the API's turn dispatcher after a sandbox starts running.
 - [Create job](./src/jobs/create.rs) with its [clone step](./src/jobs/clone.rs);
   [resume job](./src/jobs/resume.rs);
   [pause and destroy jobs](./src/jobs/stop.rs);

@@ -20,8 +20,8 @@ use uuid::Uuid;
 
 use super::notice_cases::{
     Case, RollbackSession, agent_branch_notice, agent_event_notice, agent_session_notice,
-    assert_cases, collect_notices, record_case, record_title_cases, records, send_fence, time,
-    user_row,
+    assert_cases, collect_notices, record_case, record_commit_count_cases, record_title_cases,
+    records, send_fence, time, user_row,
 };
 use super::sandbox_notice_cases::record_sandbox_cases;
 
@@ -208,6 +208,8 @@ fn committed_agent_writes_send_live_notices_and_rollback_sends_none() {
             vec![agent_branch_notice(branch.id)],
             &mut cases,
         );
+
+        record_commit_count_cases(&mut connection, &branch, &mut cases);
 
         let second_branch = AgentBranch {
             id: Uuid::now_v7(),

@@ -205,6 +205,9 @@ DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   diesel print-schema --config-file /dev/null --with-docs --only-tables agent_runner_commands \
   | sed '1s@^// @//! @' > crates/mkc-db/src/schema/agent_runner_commands.rs
 DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
+  diesel print-schema --config-file /dev/null --with-docs --only-tables agent_runner_child_threads agent_runner_cursors \
+  | sed '1s@^// @//! @' > crates/mkc-db/src/schema/agent_runner_projection.rs
+DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   diesel print-schema --config-file /dev/null --with-docs \
   --only-tables connect_codes connect_links connect_replicas \
   | sed '1s@^// @//! @' > crates/mkc-db/src/schema/connect.rs
@@ -245,7 +248,7 @@ the existing rows are preserved.
 - [Agent login migration](./migrations/202612041523_agent_logins/) and [schema](./src/schema/agent_logins.rs) define encrypted credentials and owner deletion.
 - The [agent login refusal migration](./migrations/202612042313_agent_login_refusals/) adds the refusal time and reason, which must be set together.
 - The [agent turn migration](./migrations/202612061539_agent_turns/) adds the `agent_turns` rows of the model gateway and their session index. Their schema is in the [agent turn schema](./src/schema/agent_turns.rs) group.
-- The [turn runs migration](./migrations/202612092200_agent_turn_runs/) binds each turn to its sandbox, stores the composer choice, preserves earlier Stops and adds the turn event payload column.
+- The [turn runs migration](./migrations/202612092200_agent_turn_runs/) binds each turn to its sandbox, stores the composer choice and adds the turn event payload column. It marks every existing message as dropped at the time of its message event, or at migration time when the message has no event.
 - The [credit hold migration](./migrations/202612082140_agent_credit_holds/) adds the `agent_credit_holds` rows with their workspace index and the partial index of trial holds by payer; its rollback drops the table. Their schema is in the [credit hold schema](./src/schema/agent_credit_holds.rs) group.
 - The [held credits migration](./migrations/202612090500_agent_held_credits/) drops the workspace foreign key of `agent_credit_holds`, so that a hold outlives a delete of its workspace, deletes the pool holds that record no period, adds the nullable Team period, pool credits and overage limit of a pool hold, which a check sets on each pool hold and on no trial hold, and replaces the partial payer index with one on every hold by payer; its rollback restores the partial index, drops the columns, deletes the holds of deleted workspaces and restores the foreign key.
 - [Agent usage migration](./migrations/202612081200_agent_usage/) adds the workspace limit, the subscription period start and the metered Checkout and subscription identities. The [usage schema](./src/schema/agent_usage.rs) holds the ledger with sandbox interval IDs, the pool periods with their Stripe origin and the trial credits. The [overage outbox schema](./src/schema/agent_overage.rs) holds queued reports and their delivery state.
@@ -255,6 +258,7 @@ the existing rows are preserved.
 - [Hidden tab migration](./migrations/202612081342_agent_hidden_tabs/) and [schema](./src/schema/agent_hidden_tabs.rs) define the tabs that each reader hid, keyed by reader and session, with the session index for deletion.
 - [Branch sandbox migration](./migrations/202612091200_agent_branch_sandboxes/) and [schema](./src/schema/agent_sandboxes.rs) define the sandbox records of agent branches with their checks and indexes, their unpaused intervals, the record notice trigger, and the `sandbox` session event kind with its `sandbox_cause` column; the schema of the event columns is in the [agent session schema](./src/schema/agent_sessions.rs) group. The independent sandbox group is generated with its separate `diesel print-schema` command above.
 - [Runner receipt migration](./migrations/202612041411_agent_runner_receipts/) and [schema](./src/schema/agent_runner.rs) define the runner checkpoints and receipts.
+- The [receipt projection migration](./migrations/202612092300_agent_turn_receipts/) numbers receipts and sets each cursor past the receipts already stored. It adds child thread ownership and the branch commit count. The [projection schema](./src/schema/agent_runner_projection.rs) holds the cursor and child thread tables.
 - The [runner command migration](./migrations/202612091300_agent_runner_commands/) binds each runner checkpoint to its sandbox record in place of the session's `runner_id`, and adds the `agent_runner_commands` queue with its turn index and its `mkc_runner_command` insert trigger; its rollback reverses each step. The queue's schema is in the [runner command schema](./src/schema/agent_runner_commands.rs) group, generated with the separate `diesel print-schema` command above.
 - [migrations/202611061200_desktop_grants](./migrations/202611061200_desktop_grants/) — desktop sign-in digests, verifier challenges, destinations, inherited session deadlines and retained consumption times, with expiry and user indexes and a reversing table drop.
 - Creates and drops the shared `mkc_live_notice` function. [Live notice migration](./migrations/202612031200_live_notice/)

@@ -1,6 +1,7 @@
 //! The composer choice and assignment of messages in a session.
 
 use chrono::{DateTime, Utc};
+use mkc_domain::ids::{OrganizationId, ProjectId};
 use mkc_domain::values::{AgentEffort, AgentModel};
 use uuid::Uuid;
 
@@ -19,9 +20,29 @@ pub struct SessionMessage {
     pub effort: AgentEffort,
 }
 
+/// A session with waiting messages on a sandbox that can start a turn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AgentDispatchCandidate {
+    /// Workspace that the dispatcher locks first.
+    pub workspace: OrganizationId,
+    /// Project of the session.
+    pub project: ProjectId,
+    /// Agent branch of the waiting session.
+    pub branch: Uuid,
+    /// Current running sandbox record.
+    pub sandbox: Uuid,
+    /// Session with waiting work.
+    pub session: Uuid,
+}
+
 /// Queued message queries used inside the caller's transaction.
 #[unimock::unimock(api = AgentSessionMessagesMock)]
 pub trait AgentSessionMessages {
+    /// Sessions eligible to start a turn, oldest waiting message first.
+    fn agent_dispatch_candidates(
+        &mut self,
+        at: DateTime<Utc>,
+    ) -> Result<Vec<AgentDispatchCandidate>>;
     /// Read the messages whose turn and drop time are absent, in session event order.
     fn waiting_agent_session_messages(&mut self, session: Uuid) -> Result<Vec<SessionMessage>>;
     /// Assign the given waiting messages to the turn. Return how many were assigned.

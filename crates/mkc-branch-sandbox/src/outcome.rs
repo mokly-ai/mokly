@@ -8,7 +8,7 @@ use uuid::Uuid;
 pub enum CheckoutOutcome {
     /// The work tree at `/workspace/repo` is on the agent branch.
     CheckedOut {
-        /// The branch that the clone took.
+        /// The branch whose tip the check out used.
         source: CheckoutSource,
     },
     /// GitHub does not have the start branch. Nothing was cloned.
@@ -22,7 +22,7 @@ pub enum CheckoutOutcome {
     },
 }
 
-/// The branch that a check out cloned.
+/// The source of the checked out commit.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CheckoutSource {
     /// The start branch, on which the check out made the agent branch.
@@ -40,8 +40,12 @@ pub enum CheckoutStep {
     FindBranch,
     /// The removal of an earlier work tree and the clone.
     Clone,
+    /// The fetch of the agent branch into FETCH_HEAD.
+    FetchAgentBranch,
     /// The creation of the agent branch.
     AgentBranch,
+    /// The Git setting of the agent branch's merge base.
+    MergeBase,
     /// The removal of the clone token file.
     DeleteCredentials,
 }

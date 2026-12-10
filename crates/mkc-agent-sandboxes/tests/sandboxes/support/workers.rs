@@ -41,6 +41,7 @@ pub(crate) fn start_jobs(fixture: &Fixture, mocks: &Unimock, per_process: usize)
         provider: Arc::new(mocks.clone()),
         tokens: Arc::new(mocks.clone()),
         codes: Arc::new(mocks.clone()),
+        turns: None,
         per_process,
         api_origin: API_ORIGIN.into(),
     });
