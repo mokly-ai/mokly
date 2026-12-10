@@ -21,7 +21,8 @@ const framesToggle = (page: Page, frames: string) =>
  * screen's Mobile frames first; a Dark phone picks a screen's Mobile · Dark
  * and a chosen variant's Dark frame; a frame below 60% draws no highlight
  * labels; the head of a phone's Layers tree names the picked frame, and a
- * pick of another frame clears a selection, which Serve alone checks; and a
+ * pick of another frame clears a selection, which Serve alone checks; no
+ * frame dims while the Frames filter hides the active frame; and a
  * selection's box model and padding redline follow the selected element's
  * own box.
  */
@@ -164,6 +165,52 @@ export function registerCanvasCases(
     const dark = (await stageFrame(page, "desktop-dark").boundingBox())!;
     expect(dark.y).toBeGreaterThan(light.y + light.height);
     expect(dark.x).toBeCloseTo(light.x, 0);
+  });
+
+  test("desktop: no Canvas frame dims while the Frames filter hides the active frame", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    /** The opacity of the veil over each named frame's document. */
+    const veils = (ids: readonly string[]) =>
+      Promise.all(
+        ids.map(async (id) => [
+          id,
+          await stageFrame(page, id)
+            .locator(".cv-frame-clip")
+            .evaluate((clip) => getComputedStyle(clip, "::after").opacity),
+        ]),
+      ).then(Object.fromEntries);
+    for (const [entry, toggle, expected] of [
+      // Default · Light is the active frame.
+      [
+        "design/canvas/browse/variant",
+        "light",
+        { "toolbar-dark": "0", "default-dark": "0" },
+      ],
+      // Mobile · Light is the active frame.
+      [
+        "design/canvas/browse/selection",
+        "mobile",
+        { "desktop-light": "0", "desktop-dark": "0" },
+      ],
+      // The active frame stays shown, so the Toolbar's own Light frame
+      // keeps the 40% veil of a frame of the canvas's own scheme.
+      [
+        "design/canvas/browse/variant",
+        "dark",
+        { "toolbar-light": "0.4", "default-light": "0" },
+      ],
+    ] as const) {
+      await page.goto(design(entry, "desktop"));
+      await framesToggle(page, toggle).uncheck();
+      await expect
+        .poll(
+          () => veils(Object.keys(expected)),
+          `${entry} with ${toggle} turned off`,
+        )
+        .toEqual(expected);
+    }
   });
 
   test("desktop: a Canvas selection's box model and redline follow the selected element's box", async ({

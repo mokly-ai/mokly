@@ -96,12 +96,15 @@ function veils(page: Page): Locator {
   return page.locator("[data-mokly-stage] .mbk-canvas-frame-veil");
 }
 
-/** Whether the veil of each frame shows, in the canvas's order. */
-async function shownVeils(page: Page): Promise<boolean[]> {
-  const opacities = await veils(page).evaluateAll((elements) =>
+/**
+ * The opacity of each frame's veil, in the canvas's order: `"1"` over a
+ * dimmed frame, whose veil's colour holds the strength, and `"0"` over a
+ * clear frame.
+ */
+function veilOpacities(page: Page): Promise<string[]> {
+  return veils(page).evaluateAll((elements) =>
     elements.map((element) => getComputedStyle(element).opacity),
   );
-  return opacities.map((opacity) => opacity === "1");
 }
 
 /** The order of a frame's veil among the canvas's veils. */
@@ -136,14 +139,14 @@ test("a press in a frame dims every other frame, a press on a dimmed frame moves
   const count = await veils(page).count();
   expect(count).toBeGreaterThan(2);
   const dimmedBut = (clear: number) =>
-    Array.from({ length: count }, (_, at) => at !== clear);
-  const none = Array.from({ length: count }, () => false);
+    Array.from({ length: count }, (_, at) => (at === clear ? "0" : "1"));
+  const none = Array.from({ length: count }, () => "0");
   // No frame is active on arrival, so no frame dims.
-  await expect.poll(() => shownVeils(page)).toEqual(none);
+  await expect.poll(() => veilOpacities(page)).toEqual(none);
   const first = await pressPoint(light);
   await page.mouse.click(first.x, first.y);
   await expect
-    .poll(() => shownVeils(page))
+    .poll(() => veilOpacities(page))
     .toEqual(dimmedBut(await veilIndex(light)));
   // The veil of a dimmed frame takes no input: the point over it hits the
   // frame's document, so a press there reaches the page and activates it.
@@ -156,22 +159,22 @@ test("a press in a frame dims every other frame, a press on a dimmed frame moves
   ).toBe("iframe");
   await page.mouse.click(second.x, second.y);
   await expect
-    .poll(() => shownVeils(page))
+    .poll(() => veilOpacities(page))
     .toEqual(dimmedBut(await veilIndex(dark)));
   // Escape ends the active frame, so no frame dims.
   await page.keyboard.press("Escape");
-  await expect.poll(() => shownVeils(page)).toEqual(none);
+  await expect.poll(() => veilOpacities(page)).toEqual(none);
   // The Frames filter hides the active frame, which stays active: no frame
   // dims while it is hidden, and the others dim again when it shows.
   await page.mouse.click(second.x, second.y);
   await expect
-    .poll(() => shownVeils(page))
+    .poll(() => veilOpacities(page))
     .toEqual(dimmedBut(await veilIndex(dark)));
   const darkToggle = page.locator('input[data-frames-toggle="dark"]');
   await darkToggle.click();
-  await expect.poll(() => shownVeils(page)).toEqual(none);
+  await expect.poll(() => veilOpacities(page)).toEqual(none);
   await darkToggle.click();
   await expect
-    .poll(() => shownVeils(page))
+    .poll(() => veilOpacities(page))
     .toEqual(dimmedBut(await veilIndex(dark)));
 });

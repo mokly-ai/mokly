@@ -106,9 +106,9 @@ export function CanvasFrame({
   description?: string | undefined;
   /**
    * Whether the frame dims, such as while another frame of the canvas is
-   * active: a veil of the canvas colour lies over its document, and its
-   * label and its description fade. The frame still takes every input, and its overlay and its
-   * marks stay clear.
+   * active: a veil of the canvas colour lies over its document. Its label,
+   * its description, its overlay, and its marks stay clear, and the frame
+   * still takes every input.
    */
   dimmed?: boolean;
   /** Whether the frame's document failed to load. */

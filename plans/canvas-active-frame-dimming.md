@@ -58,9 +58,21 @@ Design calls (agent, 2026-12-10):
   a light frame's text further and adds little on the dark canvas.
 - The veil and the label fade in and out in 150 ms, and switch at once under
   reduced motion.
+- Design call of 2026-12-10, from the review, which replaces "A dimmed
+  frame's label dims with it" and the label's 50% opacity above: labels stay
+  clear, because a 50% fade gives 2.0:1 text and a 1.7:1 focus ring in Light,
+  below the 4.5:1 and 3:1 floors of `docs/protocol/mokly-viewer-appearance.md`,
+  and the Light palette leaves no room for a visible fade. Only the veil dims
+  a frame, and a use case step's description stays clear with the label.
 - A selection that the Browse tab or Changes keeps without drawing it keeps
   its frame active, and so clear, because a change of tab does not end the
   active frame.
+- Design call of 2026-12-10, from the review, which replaces "so a press on
+  a dimmed frame still reaches its page and makes it active" above: the
+  dimming changes no input, and the protocol links the rules of activation
+  and of a page without input instead of a second copy of them. A press on a
+  held page that dims reaches nothing and keeps the current frame active, so
+  the press promise did not hold for every frame.
 - A hover over a dimmed frame changes nothing, because the pointer crosses
   frames all the time while the reader pans.
 - Design call of 2026-12-10, from Milestone 3: no frame dims while the

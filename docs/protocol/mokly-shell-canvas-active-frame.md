@@ -94,14 +94,15 @@ dims, in every tab. The active frame stays clear.
 - The dimming follows the active frame only. A frame whose page Inspect keeps
   from input, under [Page Without Input](#page-without-input), stays clear
   when it is the active frame, and dims when another frame is active.
-- A dimmed frame fades toward the canvas background. A dark frame still reads
-  as dark, and a light frame still reads as light.
-- The label of a dimmed frame dims with it. The entry bar and the section
-  head do not dim.
+- The document of a dimmed frame fades toward the canvas background. A dark
+  frame still reads as dark, and a light frame still reads as light.
+- The label of a dimmed frame stays clear, and so does a use case step's
+  description. The entry bar and the section head do not dim.
 - The marks over a frame do not dim: the canvas selection, the hover outline,
   and the Swipe divider.
-- A dimmed frame takes clicks, hover and keys as every frame does. A press in
-  its document reaches the page and makes the frame active.
+- The dimming changes no input. A dimmed frame takes input as
+  [Which Frame Is Active](#which-frame-is-active) and
+  [Page Without Input](#page-without-input) say.
 - A pointer over a dimmed frame does not change the dimming.
 - The dimming fades in and out. Under reduced motion it changes at once.
 
@@ -114,6 +115,13 @@ frame. A dimmed frame shows changed colours while another frame is active.
 Decision: the dimming holds in every tab, because one active frame holds in
 every tab. In Inspect, a selection makes its frame active, so the frames
 other than the selected one stay dim while a selection shows.
+
+Decision: the label of a dimmed frame stays clear, because a fade takes its
+text and its focus ring below the contrast floors of
+[Palette And Ownership](./mokly-viewer-appearance.md#palette-and-ownership).
+A label at half opacity and a label that fades to a weaker colour were
+rejected: in Light, the label's muted colour rests close to the text floor, so
+no visible fade keeps it readable.
 
 Decision: a pointer over a dimmed frame does not lift the dimming, because
 the pointer crosses frames all the time while the reader pans.

@@ -1,9 +1,22 @@
 /* The active frame on the stage. While one frame is active, every other
-   frame dims, as the frame's own sheet draws it. Every frame of the compact
-   form is active, so nothing dims there. */
+   frame dims, as the frame's own sheet draws it, and the stage marks the
+   slot of each frame that stays clear. Every frame of the compact form is
+   active, so nothing dims there. Nothing dims either while the Frames
+   filter hides the active frame, by its viewport or its scheme, because no
+   shown frame is then active. */
 @container cv (width < 56.25rem) {
   .cv-frames {
-    --cv-frame-label-fade: 1;
     --cv-frame-veil: 0;
   }
+}
+
+.cv:has([data-cv-frames="mobile"]:not(:checked))
+  .cv-frames:has(> .cv-frame-slot[data-cv-active][data-cv-viewport="mobile"]),
+.cv:has([data-cv-frames="desktop"]:not(:checked))
+  .cv-frames:has(> .cv-frame-slot[data-cv-active][data-cv-viewport="desktop"]),
+.cv:has([data-cv-frames="light"]:not(:checked))
+  .cv-frames:has(> .cv-frame-slot[data-cv-active][data-cv-scheme="light"]),
+.cv:has([data-cv-frames="dark"]:not(:checked))
+  .cv-frames:has(> .cv-frame-slot[data-cv-active][data-cv-scheme="dark"]) {
+  --cv-frame-veil: 0;
 }

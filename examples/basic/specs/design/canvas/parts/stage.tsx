@@ -15,7 +15,7 @@ import { stageTags, type CanvasFrameSpec } from "./frames.js";
 import { openingFrame, pickerFrames } from "./picked_frames.js";
 import { drawnFrame, type DrawnSelection } from "./selection.js";
 import { useSheetPan, type SheetPan } from "./sheet_pan.js";
-import { StageFrame } from "./stage_frame.js";
+import { StageFrame, type FrameActiveState } from "./stage_frame.js";
 
 /** A compare mode of the Changes tab. */
 type CompareMode = CompareModesProps["mode"];
@@ -175,12 +175,19 @@ interface CanvasStageProps {
 }
 
 /**
- * Whether a frame dims: another frame of the stage is active. Both versions
- * of a Side by side pair belong to the one compared frame.
+ * A frame's part in the stage's active frame: active, dimmed while another
+ * frame is active, or neither while no frame is active. Both versions of a
+ * Side by side pair belong to the one compared frame.
  */
-function isDimmed(frame: CanvasFrameSpec, active: string | undefined) {
-  if (active === undefined || frame.id === active) return false;
-  return frame.side === undefined || frame.id !== `${active}-${frame.side}`;
+function activeState(
+  frame: CanvasFrameSpec,
+  active: string | undefined,
+): FrameActiveState {
+  if (active === undefined) return undefined;
+  if (frame.id === active) return "active";
+  return frame.side !== undefined && frame.id === `${active}-${frame.side}`
+    ? "active"
+    : "dimmed";
 }
 
 /**
@@ -237,7 +244,7 @@ export function CanvasStage({
       >
         {frames.map((frame) => (
           <StageFrame
-            dimmed={isDimmed(frame, active)}
+            active={activeState(frame, active)}
             entry={entry}
             frame={frame}
             frames={frames}
