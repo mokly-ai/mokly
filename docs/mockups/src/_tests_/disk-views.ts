@@ -6,9 +6,9 @@ import { defaultTreeAdapter, parse, serialize } from "parse5";
 import type { DefaultTreeAdapterMap } from "parse5";
 
 import type { CatalogueScreen } from "@mokly/viewer";
-import { VIEWER_DIRECTORY } from "@mokly/viewer/data";
+import { VIEWER_DIRECTORY, currentDocumentPath } from "@mokly/viewer/data";
 
-import { catalogueIndex } from "./catalogue-index";
+import { catalogueIndex, otherPartEntryPaths } from "./catalogue-index";
 import { outputRoot, repositoryFilePath, screenView } from "./catalogue-paths";
 import type { Scheme, Viewport } from "./catalogue-paths";
 import {
@@ -57,14 +57,21 @@ export function generatedViews(
   return { views, missingIndexViews };
 }
 
-/** Every HTML file in the public tree, including authored resources. */
+/**
+ * Every HTML file in the public tree, including authored resources, except
+ * the documents of the entries of the other parts of the catalogue.
+ */
 export function generatedHtmlFiles(): string[] {
+  const otherParts = new Set(
+    otherPartEntryPaths().map((path) => currentDocumentPath(`${path}/`)),
+  );
   return readdirSync(resolve(outputRoot, repositoryFilePath("")), {
     recursive: true,
     encoding: "utf8",
   })
     .filter((path) => path.endsWith(".html"))
     .map((path) => repositoryFilePath(path.split(sep).join("/")))
+    .filter((file) => !otherParts.has(file.slice(0, file.lastIndexOf("/") + 1)))
     .sort();
 }
 

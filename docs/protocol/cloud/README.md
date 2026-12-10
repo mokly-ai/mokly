@@ -187,8 +187,8 @@ Change a doc only when a requirement or a decision changes.
   owns the avatar trigger, the account menu with Theme, Settings, Docs,
   Changelog and Sign out, and More's account rows,
   [check slot](./viewer-chrome-check.md) owns the check in the Changes tab,
-  [switcher search](./viewer-chrome-switcher.md) the switcher's search, rows
-  and keys, and [agents panel](./viewer-chrome-agent.md) the
+  [switcher](./viewer-chrome-switcher.md) owns the search, the rows and the keys
+  of the publication switcher, and [agents panel](./viewer-chrome-agent.md) the
   [+ beside the branch selector and the New branch dialog](./viewer-chrome-new-branch.md),
   the Agent tab of the right panel and the [live stage](./viewer-chrome-live-stage.md).
 - [Viewer address state](./viewer-address-state.md) — controlled selection,
@@ -212,7 +212,7 @@ Change a doc only when a requirement or a decision changes.
   owns the delta exchange and build uploads;
   [blob durability](./publication-blob-durability.md) owns durability markers
   and parallel storage writes.
-- [Catalogue hosting](./catalogue-hosting.md) — isolated origins, private access and static delivery, with the [session host](./catalogue-session-host.md) for the live screens of agent branches.
+- [Catalogue hosting](./catalogue-hosting.md) — isolated origins, private access and static delivery, with the [session host](./catalogue-session-host.md) for the live screens of agent branches and the [storage boundary](./catalogue-hosting-storage.md).
 - [Catalogue delivery](./catalogue-delivery.md) — headers, ranges, compression and cache.
 - [Changes check](./changes-check.md) — immutable check results and rerequests,
   and [build checks](./changes-check-builds.md) the check of each cloud build.

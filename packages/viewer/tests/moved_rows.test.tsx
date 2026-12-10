@@ -10,11 +10,12 @@ import type { NavLeafNode, NavNode } from "../src/shell/nav_tree.js";
 
 import {
   movedEntry,
-  publishedCatalogue,
   publishedDocument,
   publishedScreen,
+  publishedScreenVariant,
   removedScreenVariant,
 } from "./published_entries_fixture.js";
+import { publishedCatalogue } from "./published_model_fixture.js";
 import { storeMarkup } from "./shell_markup.js";
 
 /**
@@ -42,7 +43,7 @@ const catalogue = publishedCatalogue({
       "billing/invoice",
     ),
     movedEntry(
-      publishedScreen(
+      publishedScreenVariant(
         "account/billing/invoice/overdue",
         "Overdue",
         "unmodified",

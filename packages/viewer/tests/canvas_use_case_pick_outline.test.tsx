@@ -21,7 +21,7 @@ import {
 } from "../src/shell/frame_registry.js";
 
 import { ORIGIN, registerDom, renderInShell } from "./canvas_frame_fixture.js";
-import { indexFixture, shellModelFixture } from "./catalogue_v10_fixture.js";
+import { indexFixture, shellModelFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
 import { layout } from "./element_canvas_fixture.js";
 import { atMapUrl, elementMount, map } from "./frame_elements_fixture.js";

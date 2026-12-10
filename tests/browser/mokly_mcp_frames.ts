@@ -14,7 +14,7 @@ const hash = (number: number): string => number.toString(16).padStart(64, "0");
 
 /** A valid catalogue index of one light screen, while Changes is pending. */
 const INDEX: CatalogueReadModel = {
-  schemaVersion: 10,
+  schemaVersion: 11,
   identity: { id: hash(1), title: "Mokly" },
   deploymentId: hash(2),
   revision: 1,
@@ -36,32 +36,20 @@ const INDEX: CatalogueReadModel = {
       title: "Scripted frames",
       tags: [],
       details: {
-        description: "",
-        relatedDocs: [],
         sourcePath: "specs/frames/scripted.screen.html",
       },
       changes: { status: "pending" },
       colorSchemes: ["light"],
-      propSchema: {
-        type: "object",
-        additionalProperties: false,
-        properties: {},
-        required: [],
-      },
-      props: {},
-      controls: {},
       views: [
         {
           viewport: "mobile",
           colorScheme: "light",
           comparison: { status: "pending" },
-          documentKey: hash(4),
         },
         {
           viewport: "desktop",
           colorScheme: "light",
           comparison: { status: "pending" },
-          documentKey: hash(5),
         },
       ],
       useCasePaths: [],

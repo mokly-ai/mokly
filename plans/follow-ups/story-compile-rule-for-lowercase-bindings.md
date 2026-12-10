@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, found by the docs agent of fix round 2.
 - **Location:** `packages/mokly/src/sidecar/story-body-transform.ts:37`, the `componentName` check, `:39-75`, the `exportedComponents` function, and `:103`, the `include` check in `transformStoryBodies`, with its uses at `:196`, `:206`, and `:219`, `packages/mokly/src/sidecar/story-body-values.ts:54-73`, the `componentValue` function, `packages/mokly/src/sidecar/story-use-bindings.ts:66-87`, the `binding` method of `BodyBindings`, `docs/protocol/mokly-story-component-uses.md`, section "Rendering", which states design call I13 of track I, `docs/guides/authoring/storybook.md`, section "Keep React element types", and the entry of `story-body-transform.ts` in `packages/mokly/src/sidecar/README.md`, section "Story Component Uses".
-- **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option changes the section "Rendering" and design call I13, and no recorded user decision covers the uppercase condition.
+- **Reason:** The recommended option changes the section "Rendering" and design call I13, and no recorded user decision covers the uppercase condition.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -130,10 +130,21 @@
     identity gaps of that item. Its option B keeps the original object of
     each function that a repository-owned module creates, so it also closes
     those gaps for such a value.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): a weak link, the same
+    file. Its options B and C move or rewrite the text of
+    `packages/mokly/src/sidecar/README.md` that the **Location** here names, so
+    a line pointer here can move. Neither item waits for the other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    the same file, `docs/guides/authoring/storybook.md`. That item splits the
+    guide into pages by concept. Its options A and B move the section "Keep
+    React element types", which the **Location** here names, to a new page, such
+    as `authoring/story-uses.md`. Option A here changes the text of that
+    section, and that text then goes to the page that takes the section. The
+    branch that lands second updates the path. Neither item waits for the other.
 - **Recommendation:** A. The narrower rule loses only rare aliases, and the
   rule then predicts compilation. B protects the codebase best, because the
   code then follows the rule, but it instruments functions that are not
   components.
-- **Action:** ask the user, because A changes the section "Rendering", which
-  holds design call I13. B and C change which functions Mokly instruments, and
-  no recorded decision covers the uppercase condition.
+- **Action:** decide after merge, because A narrows the section "Rendering" of
+  `docs/protocol/mokly-story-component-uses.md`, and no recorded user decision
+  covers the uppercase condition.

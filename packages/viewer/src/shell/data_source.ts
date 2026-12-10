@@ -3,7 +3,7 @@
 import type {
   CatalogueReadModel,
   DeploymentFileV1,
-  EntryDetailV4,
+  EntryDetailV5,
   LiveDescriptorV3,
 } from "@mokly/model";
 
@@ -17,12 +17,12 @@ import type {
 export interface ShellDataSource {
   /** Request the index again; an object source answers with its one object. */
   loadIndex(signal: AbortSignal): Promise<CatalogueReadModel>;
-  /** Request one entry's detail for the installed index. */
+  /** Request one family or historical file for the installed index. */
   loadDetail(
     request: DetailRequest,
     index: CatalogueReadModel,
     signal: AbortSignal,
-  ): Promise<EntryDetailV4>;
+  ): Promise<EntryDetailV5>;
   /** Request the optional static deployment file. */
   loadDeployment?(signal: AbortSignal): Promise<DeploymentFileV1 | undefined>;
   /**

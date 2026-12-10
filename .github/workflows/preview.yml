@@ -68,7 +68,7 @@ jobs:
       - name: Build Mokly preview
         run: |
           npm run build
-          node packages/mokly/bin/mokly.mjs build --config examples/basic/mokly.config.json --strict --out ../../.context/mokly-preview --no-changes
+          node packages/mokly/bin/mokly.mjs build --config mokly.config.json --strict --out .context/mokly-preview --no-changes
           node scripts/preview/hosting.mjs .context/mokly-preview .context/mokly-preview-deploy
       - name: Deploy main preview
         run: npx --no-install wrangler pages deploy .context/mokly-preview-deploy --project-name "${CLOUDFLARE_PROJECT_NAME}" --branch main
@@ -133,7 +133,7 @@ jobs:
       - name: Build Mokly preview
         run: |
           npm run build
-          node packages/mokly/bin/mokly.mjs build --config examples/basic/mokly.config.json --strict --out ../../.context/mokly-preview --base origin/main
+          node packages/mokly/bin/mokly.mjs build --config mokly.config.json --strict --out .context/mokly-preview --base origin/main
           node scripts/preview/hosting.mjs .context/mokly-preview .context/mokly-preview-deploy
       - name: Deploy Mokly preview
         id: deploy

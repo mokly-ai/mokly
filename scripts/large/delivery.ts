@@ -2,7 +2,11 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import type { CatalogueReadModel } from "../../packages/model/dist/index.js";
+import type {
+  CatalogueReadModel,
+  CatalogueRecord,
+  RemovedCatalogueRecord,
+} from "../../packages/model/dist/index.js";
 import { readCatalogueIndex } from "../../packages/viewer/src/catalogue/index_reader.js";
 
 export type Publication = Pick<
@@ -126,7 +130,9 @@ export async function delivered(
   };
 }
 
-export function changedEntries(index: CatalogueReadModel) {
+export function changedEntries(
+  index: CatalogueReadModel,
+): (CatalogueRecord | RemovedCatalogueRecord)[] {
   return [
     ...index.screens,
     ...index.components,

@@ -6,13 +6,14 @@ import { postMessageAdapter, sameOriginAdapter } from "@mokly/frame";
 import type {
   CatalogueReadModel,
   CatalogueUsage,
-  EntryDetailV4,
+  EntryDetailV5,
 } from "@mokly/model";
 
 import {
   detailKey,
   type DetailRequest,
 } from "../src/catalogue/detail_fences.js";
+import { holdDetail } from "../src/catalogue/held_details.js";
 import type { ShellCatalogueView } from "../src/catalogue/scoped_types.js";
 import { shellCatalogueModel } from "../src/catalogue/shell_model.js";
 import type { LoadedIndex } from "../src/catalogue/sources.js";
@@ -33,6 +34,7 @@ import { viewerShellEnvironment } from "../src/viewer/environment.js";
 
 import { evidenceAdapter } from "./evidence_frame_adapter.js";
 import { EvidenceRuntime } from "./evidence_runtime.js";
+import { heldDocumentKey } from "./held_document_key.js";
 
 export type EvidenceStatus = "ready" | "empty" | "pending" | "unavailable";
 
@@ -78,7 +80,7 @@ export interface EvidenceRuntimeProbe extends EvidenceProbe {
 /** Mount the new registry owners with the same observable fixture controls. */
 export function startEvidenceHarness(
   index: CatalogueReadModel,
-  details: readonly (readonly [DetailRequest, EntryDetailV4])[],
+  details: readonly (readonly [DetailRequest, EntryDetailV5])[],
   origin: string,
   cross: boolean,
   sibling: "ready" | "pending" | "unavailable",
@@ -87,7 +89,12 @@ export function startEvidenceHarness(
   document.body.replaceChildren(root);
   const model = shellCatalogueModel(
     index,
-    new Map(details.map(([request, detail]) => [detailKey(request), detail])),
+    new Map(
+      details.map(([request, detail]) => [
+        detailKey(request),
+        holdDetail(request, detail),
+      ]),
+    ),
   );
   const home = model.screens[0]!;
   const original = home.views.map((view) => ({ ...view }));
@@ -111,7 +118,7 @@ export function startEvidenceHarness(
   const documentKeys = Object.fromEntries(
     original
       .filter((view) => view.colorScheme === "light")
-      .map((view) => [view.viewport, view.documentKey]),
+      .map((view) => [view.viewport, heldDocumentKey(view)]),
   ) as Record<EvidenceViewport, string>;
   const probe: EvidenceRuntimeProbe = {
     frames: emptyFrames,

@@ -40,6 +40,13 @@ async fn recover(harness: &Harness, before: &Snapshot, refuse: &AtomicBool) -> A
     recovered
 }
 
+/// Returns the workspace of the family entry at `path` in a detail file.
+fn entry_workspace<'a>(family: &'a Value, path: &str) -> &'a Value {
+    let entries = family["entries"].as_array().unwrap();
+    let entry = entries.iter().find(|entry| entry["path"] == path);
+    &entry.unwrap_or_else(|| panic!("no entry {path}"))["workspace"]
+}
+
 #[tokio::test]
 async fn a_later_hosted_pass_restores_usage_and_consumer_lists_with_ready_changes() {
     let (harness, _generation, refuse) = switching_host(true).await;
@@ -66,7 +73,7 @@ async fn a_later_hosted_pass_restores_usage_and_consumer_lists_with_ready_change
     let revision = json!(recovered.index.revision);
     assert_eq!(home["revision"], revision);
     assert_eq!(component["revision"], revision);
-    let workspace = &home["workspace"];
+    let workspace = entry_workspace(&home, "home");
     assert_eq!(workspace["comparisonEligible"], true);
     assert_eq!(
         workspace["relatedComponents"],
@@ -80,7 +87,7 @@ async fn a_later_hosted_pass_restores_usage_and_consumer_lists_with_ready_change
         inputs[0]["after"]["label"],
         json!(["string", "<Save & \"go\">"])
     );
-    let affected = component["workspace"]["affected"].as_array().unwrap();
+    let affected = component["affected"].as_array().unwrap();
     assert_eq!(affected.len(), 1);
     assert_eq!(affected[0]["entryPath"], "home");
     assert_eq!(affected[0]["comparisonEligible"], true);

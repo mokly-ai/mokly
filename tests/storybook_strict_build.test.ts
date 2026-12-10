@@ -8,6 +8,7 @@ import { readCatalogueIndex } from "../packages/viewer/src/catalogue/index_reade
 import { decodeProps } from "../packages/viewer/src/components/codec.js";
 
 import { consumer } from "./helpers/mokly_serve.js";
+import { builtDetail } from "./helpers/static_changes.js";
 import { command } from "./helpers/static_publication.js";
 
 async function strictBuild(context: TestContext, root: string) {
@@ -65,16 +66,17 @@ test("Storybook Button template and excluded stories build with strict mode", as
   );
   await context.test(
     "Button variants keep their own args and only the shared label is required",
-    () => {
+    async () => {
+      const parent = await builtDetail(root, "Button");
+      assert.deepEqual(parent.propSchema?.required, ["label"]);
       for (const [entryPath, props] of [
         ["Button/Secondary", { label: "Button" }],
         ["Button/Large", { label: "Button", size: "large" }],
         ["Button/Small", { label: "Button", size: "small" }],
       ] as const) {
-        const entry = index.components.find(({ path }) => path === entryPath);
-        assert.ok(entry, entryPath);
+        const entry = await builtDetail(root, entryPath, "Button");
+        assert.ok(entry.props, entryPath);
         assert.deepEqual(decodeProps(entry.props), props, entryPath);
-        assert.deepEqual(entry.propSchema.required, ["label"], entryPath);
       }
     },
   );
@@ -93,15 +95,19 @@ export const Alternate = { args: { name: "Ada" } };
 `,
   });
   const index = await strictBuild(context, root);
+  const parent = await builtDetail(root, "Avatar");
+  assert.deepEqual(parent.propSchema?.required, ["name"]);
   assert.deepEqual(
-    index.components.map(({ path, props, propSchema }) => ({
-      path,
-      props: decodeProps(props),
-      required: propSchema.required,
-    })),
+    await Promise.all(
+      index.components.map(async ({ path: entryPath }) => {
+        const { props } = await builtDetail(root, entryPath, "Avatar");
+        assert.ok(props, entryPath);
+        return { path: entryPath, props: decodeProps(props) };
+      }),
+    ),
     [
-      { path: "Avatar", props: { name: "Zoe" }, required: ["name"] },
-      { path: "Avatar/Alternate", props: { name: "Ada" }, required: ["name"] },
+      { path: "Avatar", props: { name: "Zoe" } },
+      { path: "Avatar/Alternate", props: { name: "Ada" } },
     ],
   );
   const document = await fs.readFile(

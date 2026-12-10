@@ -1,25 +1,18 @@
-/** Published catalogues of plain entries, built through the index reader. */
+/** Records of current and removed entries for published catalogue fixtures. */
 
 import { createHash } from "node:crypto";
 
 import type {
-  CatalogueComponent,
+  CatalogueComponentParent,
   CatalogueDocument,
-  CatalogueNode,
   CataloguePage,
   CatalogueRecord,
-  CatalogueScreen,
+  CatalogueScreenParent,
+  CatalogueScreenVariant,
   CatalogueUseCase,
+  RemovedCatalogueRecord,
   RemovedEntry,
 } from "@mokly/model";
-
-import { readCatalogueIndex } from "../src/catalogue/index_reader.js";
-import type { ShellCatalogueReadModel } from "../src/catalogue/scoped_types.js";
-import { shellCatalogueModel } from "../src/catalogue/shell_model.js";
-import type { Catalogue } from "../src/shell/catalogue.js";
-import { createCatalogue } from "../src/shell/catalogue.js";
-
-import { rawIndexFixture } from "./catalogue_v10_fixture.js";
 
 /** The Changes state of one published entry. */
 export type ScreenChange = "changed" | "removed" | "unmodified";
@@ -38,13 +31,8 @@ function readyChanges(change: ScreenChange) {
   };
 }
 
-/** The authored details of one entry, with no related documents. */
-function entryDetails(title: string, sourcePath: string) {
-  return { description: title, relatedDocs: [] as string[], sourcePath };
-}
-
 /** A light mobile and desktop view; only a changed one offers a comparison. */
-function lightViews(path: string, change: ScreenChange) {
+function lightViews(change: ScreenChange) {
   return (["mobile", "desktop"] as const).map((viewport) => ({
     colorScheme: "light" as const,
     comparison: {
@@ -52,37 +40,42 @@ function lightViews(path: string, change: ScreenChange) {
       kind: change,
       status: "ready" as const,
     },
-    documentKey: hash(`${path}:${viewport}`),
     viewport,
   }));
 }
 
-/**
- * One screen record with a light mobile and desktop view. Changes includes a
- * changed or removed screen, and only a changed one offers a comparison.
- */
+/** One screen parent with light mobile and desktop views. */
 export function publishedScreen(
   path: string,
   title: string,
   change: ScreenChange = "unmodified",
-  variantOf?: string,
-): CatalogueScreen {
+): CatalogueScreenParent {
   return {
     changes: readyChanges(change),
     colorSchemes: ["light"],
-    controls: {},
-    details: entryDetails(title, `specs/${path}.mockup.tsx`),
+    details: { sourcePath: `specs/${path}.mockup.tsx` },
     detailId: hash(`detail:${path}`),
     kind: "screen",
     path,
-    propSchema: { additionalProperties: false, type: "object" },
-    props: {},
     tags: [],
     title,
     useCasePaths: [],
-    ...(variantOf ? { variantOf } : {}),
-    views: lightViews(path, change),
+    views: lightViews(change),
   };
+}
+
+export function publishedScreenVariant(
+  path: string,
+  title: string,
+  change: ScreenChange,
+  variantOf: string,
+): CatalogueScreenVariant {
+  const { detailId: _detailId, ...screen } = publishedScreen(
+    path,
+    title,
+    change,
+  );
+  return { ...screen, variantOf };
 }
 
 /** One Markdown document record with a light render. */
@@ -94,11 +87,8 @@ export function publishedDocument(
   return {
     changes: readyChanges(change),
     colorSchemes: ["light"],
-    details: entryDetails(title, `specs/${path}.md`),
+    details: { sourcePath: `specs/${path}.md` },
     detailId: hash(`detail:${path}`),
-    documentKeys: [
-      { colorScheme: "light", documentKey: hash(`${path}:light`) },
-    ],
     kind: "document",
     path,
     tags: [],
@@ -114,9 +104,8 @@ export function publishedPage(
 ): CataloguePage {
   return {
     changes: readyChanges(change),
-    details: entryDetails(title, `specs/${path}.mockup.tsx`),
+    details: { sourcePath: `specs/${path}.mockup.tsx` },
     detailId: hash(`detail:${path}`),
-    documentKey: hash(path),
     kind: "page",
     path,
     tags: [],
@@ -135,7 +124,7 @@ export function publishedUseCase(
 ): CatalogueUseCase {
   return {
     changes: readyChanges("unmodified"),
-    details: entryDetails(title, `specs/${path}.mockup.tsx`),
+    details: { sourcePath: `specs/${path}.mockup.tsx` },
     detailId: hash(`detail:${path}`),
     kind: "use-case",
     path,
@@ -150,7 +139,7 @@ export function publishedComponent(
   path: string,
   title: string,
   change: ScreenChange = "unmodified",
-): CatalogueComponent {
+): CatalogueComponentParent {
   return {
     changes: readyChanges(change),
     colorSchemes: ["light"],
@@ -159,18 +148,15 @@ export function publishedComponent(
       kind: change,
       status: "ready",
     },
-    controls: {},
-    details: entryDetails(title, `specs/${path}.mockup.tsx`),
+    details: { sourcePath: `specs/${path}.mockup.tsx` },
     detailId: hash(`detail:${path}`),
     kind: "component",
     path,
-    propSchema: { additionalProperties: false, properties: {}, type: "object" },
-    props: {},
     slots: [],
     suppliedSlots: [],
     tags: [],
     title,
-    views: lightViews(path, change),
+    views: lightViews(change),
   };
 }
 
@@ -192,12 +178,9 @@ export function movedEntry<T extends CatalogueRecord>(
   };
 }
 
-/**
- * A removed entry from a record with removed Changes, its base folder titles,
- * and, for a variant, its parent's title.
- */
+/** A removed record with its base folder titles and optional parent title. */
 export function removedEntry(
-  record: CatalogueRecord,
+  record: RemovedCatalogueRecord,
   folderTitles: readonly string[],
   parentTitle?: string,
 ): RemovedEntry {
@@ -222,42 +205,8 @@ export function removedScreenVariant(
   folderTitles: readonly string[],
 ): RemovedEntry {
   return removedEntry(
-    publishedScreen(path, title, "removed", parent.path),
+    { ...publishedScreen(path, title, "removed"), variantOf: parent.path },
     folderTitles,
     parent.title,
   );
-}
-
-/** The entries, removed entries, and tree of one published index. */
-export interface PublishedEntries {
-  components?: readonly CatalogueComponent[];
-  documents?: readonly CatalogueDocument[];
-  pages?: readonly CataloguePage[];
-  removedEntries?: readonly RemovedEntry[];
-  screens?: readonly CatalogueScreen[];
-  tree: readonly CatalogueNode[];
-  useCases?: readonly CatalogueUseCase[];
-}
-
-/**
- * The validated shell model of one index that holds only these entries,
- * removed entries, and tree, with Changes ready and no held details.
- */
-export function publishedModel(
-  input: PublishedEntries,
-): ShellCatalogueReadModel {
-  const raw = rawIndexFixture();
-  raw.components = [...(input.components ?? [])];
-  raw.documents = [...(input.documents ?? [])];
-  raw.pages = [...(input.pages ?? [])];
-  raw.screens = [...(input.screens ?? [])];
-  raw.useCases = [...(input.useCases ?? [])];
-  raw.removedEntries = [...(input.removedEntries ?? [])];
-  raw.tree = [...input.tree];
-  return shellCatalogueModel(readCatalogueIndex(raw), new Map());
-}
-
-/** The shell catalogue that a delivery builds from those published entries. */
-export function publishedCatalogue(input: PublishedEntries): Catalogue {
-  return createCatalogue(publishedModel(input));
 }

@@ -5,7 +5,7 @@ import type { CatalogueReadModel } from "@mokly/model";
 
 import { examinedFiles } from "../../../tests/helpers/evidence_card_markup.js";
 
-import { indexFixture, rawIndexFixture } from "./catalogue_v10_fixture.js";
+import { indexFixture, rawIndexFixture } from "./catalogue_reader_fixture.js";
 import {
   CHANGED,
   CHANGED_REASONS,

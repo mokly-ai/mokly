@@ -117,13 +117,13 @@ Every panel is total over the states the route can be in: a panel that needs a
 publication the address does not have says so in its own body — share offers
 Set up publishing, history offers the switcher — rather than opening over an
 empty one, and `panel=share` on a reference with nothing published is an
-invalid optional value the route corrects away. A panel whose read fails
-replaces the body of that read with the failed operation and one Try again,
-which is what a settings pane already does; the panel and the chrome stay where
-they are. A panel that makes more than one read answers for each separately and
-keeps the sections that succeeded: share reads the link and, for a publication
-with a comparison, its screens, so a failed link leaves the screen choice
-standing and a failed screen list leaves the link.
+invalid optional value the route corrects away. A panel whose read fails, except
+in the Share case below, replaces the body of that read with the failed
+operation and one Try again, which is what a settings pane already does; the
+panel and the chrome stay where they are. A panel that makes more than one read
+answers for each separately and keeps the sections that succeeded: share reads
+the link and, for a publication with a comparison, its screens, so a failed link
+leaves the screen choice standing and a failed screen list leaves the link.
 
 Share waits while the route resolves the address. When the address names a
 screen of a publication with a comparison, Share also waits for the screen
@@ -133,7 +133,13 @@ requests no link, shows **Preparing the publication link** and offers no link
 to copy. When the screen list fails, Share offers the publication-level link.
 Decision: Share waits rather than showing the publication-level link first,
 because a reader who copies at once would share the publication instead of the
-screen.
+screen. When [`listScreens`](./viewer-read-model.md#screens--listscreens)
+answers `operation-unavailable`, Share hides its Screen group, as for a
+publication without a comparison, and offers no Try again for it. Every other
+failure of the list keeps its failed state and Try again. Decision: Share hides
+the group rather than offering Try again, because this answer says that the
+publication has no screen list to offer, as a publication without a comparison
+has none.
 
 ### Workspace Role
 
@@ -197,8 +203,8 @@ changing the publication. The live app makes the screen behind an overlay inert,
 traps focus and returns it to the trigger. The exact geometry is the viewer top
 bar and panel compositions in [Viewer compositions](./folio-viewer.md).
 
-The switcher's search, its rows and its keys are in [Viewer chrome: switcher
-search](./viewer-chrome-switcher.md).
+The search, the rows and the keys of the switcher are in [Viewer chrome:
+switcher](./viewer-chrome-switcher.md).
 
 ## Mockup Representation
 

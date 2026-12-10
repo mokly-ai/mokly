@@ -85,7 +85,7 @@
   `plans/follow-ups/changed-files-have-no-length-check.md`, which waits for
   the user.
 - **Previous examples:** `plans/follow-ups/shell-readme-length.md`,
-  `plans/follow-ups/example-readme-passes-300-lines.md`, and
+  the example README, which the one mockup catalogue change fixed,, and
   `plans/follow-ups/sidecar-readme-split.md` record READMEs of the same
   class. The same branch grew `crates/mokly-server/README.md` to 307 lines,
   and then cut it to 297 lines by moving its settlement rules into the doc

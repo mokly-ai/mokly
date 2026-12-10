@@ -9,7 +9,7 @@ use mokly_graph::types::RenderGeneration;
 use mokly_model::canonical;
 use mokly_model::namespace::viewer;
 use mokly_model::projection::{self, Publication};
-use mokly_model::public_detail::EntryDetailV4;
+use mokly_model::public_detail::EntryDetail;
 use mokly_model::public_detail::{LiveDescriptorV3, RenderCapability};
 use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::public_metadata::ChangesStatus;
@@ -38,7 +38,7 @@ pub struct Snapshot {
     /// Shared routes, assets, and backend for this generation.
     pub generation: Arc<Generation>,
     /// Typed payloads; their wire revision is supplied by this snapshot.
-    pub details: BTreeMap<String, Arc<EntryDetailV4>>,
+    pub details: BTreeMap<String, Arc<EntryDetail>>,
     /// Bounded shared detail records copied when a candidate is projected.
     pub recent_details: RecentDetails,
     /// Completed visual usage in this publication, including proven reuse.
@@ -101,7 +101,7 @@ impl Snapshot {
     }
 
     /// Materialize one detail with this publication's revision for typed consumers.
-    pub fn detail(&self, path: &str) -> Option<EntryDetailV4> {
+    pub fn detail(&self, path: &str) -> Option<EntryDetail> {
         self.details.get(path).map(|detail| {
             let mut detail = detail.as_ref().clone();
             detail.revision = Some(self.index.revision);
@@ -207,6 +207,7 @@ impl Projector {
             &mut recent_details,
             &mut files,
             &EncodedDetails,
+            &input.documents,
         )?;
         files.insert(
             viewer("index.json"),

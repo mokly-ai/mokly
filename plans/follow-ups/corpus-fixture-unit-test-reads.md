@@ -104,12 +104,10 @@
     which ran both section readers. That is the pattern of option A. A
     later change removed both differential tests and the feature, because
     they were one-time equivalence proofs.
-- **Related:** `plans/follow-ups/renamed-tags-lose-their-source.md`: the
-  same file. That item cites `html5lib_corpus_tests.rs`, and its option A
-  makes the alias branch of `names_own_start_tag` at line 97 run. Option A
-  here moves the file to `crates/mokly-html/tests/`, so the lines that the
-  other item cites move with it. No option of either item depends on the
-  other.
+- **Related:**
+  - [gate-feature-unification-hides-test-features.md](./gate-feature-unification-hides-test-features.md): the same cause. Option A here puts tests behind the `mock` feature of `mokly-html`, which the gate turns on through `crates/mokly-graph/Cargo.toml:38` and `cargo nextest run -p mokly-html` does not. That item adds a check for it. Neither item waits for the other.
+  - [rust-test-only-items.md](./rust-test-only-items.md): the same rule. Option A here adds a test entry behind a feature of `mokly-html`, and the lint of option B there must accept or reject such an entry in a product file. Neither item waits for the other.
+  - `plans/follow-ups/renamed-tags-lose-their-source.md`: the same file. That item cites `html5lib_corpus_tests.rs`, and its option A makes the alias branch of `names_own_start_tag` at line 97 run. Option A here moves the file to `crates/mokly-html/tests/`, so the lines that the other item cites move with it. No option of either item depends on the other.
 - **Recommendation:** A. It applies both rules: every corpus test becomes an
   integration test, and one loader serves all three.
 - **Action:** fix after merge, apply A, because the two older tests came to

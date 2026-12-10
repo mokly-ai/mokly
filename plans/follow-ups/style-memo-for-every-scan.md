@@ -34,5 +34,6 @@
 - **Previous examples:** `MemoryParsedCss` in `crates/mokly-css/src/parsed_cache.rs` shares parsed sheets by digest across paths and sides.
 - **Related:**
   - [mixed-case-public-html.md](./mixed-case-public-html.md): the same `urls` of `crates/mokly-graph/src/resource_edges.rs`. Each of its options except A changes which files `urls` parses. Neither item waits for the other.
+  - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md): a weak link, the same file. Its option D changes the resource seeds at `crates/mokly-graph/src/resource_keys.rs:30-36`, so that they take the parent's schema. Neither item waits for the other.
 - **Recommendation:** B after A shows a gain. The orchestrator's call needs the measurement, and the parse path is the only site with a profile share. D best protects the codebase.
 - **Action:** fix after merge, apply B, because the orchestrator's call of 2026-11-18 needs a measured gain first, and these sites lie outside the files of that branch.

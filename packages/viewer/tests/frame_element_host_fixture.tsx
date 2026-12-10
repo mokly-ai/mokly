@@ -22,25 +22,30 @@ import type {
 import { MoklyViewer } from "../src/viewer/component.js";
 
 import { ORIGIN, registerDom } from "./canvas_frame_fixture.js";
-import { rawDetailFixtures, rawIndexFixture } from "./catalogue_v10_fixture.js";
+import {
+  decodedDetailFixtures,
+  rawIndexFixture,
+} from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
+import { fixtureDetailFiles } from "./detail_file_fixture.js";
+import { entryInstanceKey, expectedPropsKey } from "./expected_keys.js";
 import {
   atMapUrl,
   elementMount,
   map,
   readyUsage,
 } from "./frame_elements_fixture.js";
-import { instanceKey } from "./frame_inspection_fixture.js";
 
 export const screenPath = "product/browse/home";
 const component = {
   componentId: "components/action",
   id: "action",
-  key: instanceKey("action"),
+  // The keys that the viewer computes when it reads the family file.
+  key: entryInstanceKey("action"),
   order: 0,
   owner: { kind: "entry" },
   props: {},
-  propsKey: "props",
+  propsKey: expectedPropsKey([]),
 } as const;
 /** The home screen's ready usage: one Action instance with one range. */
 export const usage = {
@@ -91,14 +96,17 @@ export async function elementHost(
   registerDom(t);
   fakeLayout(t);
   const index = rawIndexFixture();
-  const details = rawDetailFixtures().current;
-  const home = details[screenPath]!;
+  const decoded = decodedDetailFixtures();
+  const home = decoded.current[screenPath]!;
   home.views = home.views.map((view) => ({ ...view, usage: page.usage }));
-  const screens = index.screens.find(({ path }) => path === screenPath)!;
-  const view = screens.views.find(({ viewport }) => viewport === "desktop")!;
-  const mobileView = screens.views.find(
-    ({ viewport }) => viewport === "mobile",
-  )!;
+  // The family files of the edited details, by parent path.
+  const details = new Map(
+    fixtureDetailFiles(index, decoded)
+      .filter(([request]) => request.snapshotId === undefined)
+      .map(([request, file]) => [request.path, file]),
+  );
+  const view = home.views.find(({ viewport }) => viewport === "desktop")!;
+  const mobileView = home.views.find(({ viewport }) => viewport === "mobile")!;
   const instance: InstanceRef = {
     screenPath,
     viewport: "desktop",
@@ -136,7 +144,7 @@ export async function elementHost(
   const picks: ("start" | PickEnd)[] = [];
   const markerStates: (readonly MarkerState[])[] = [];
   const ref = createRef<MoklyViewerHandle>();
-  const detail = (path: string) => details[path]!;
+  const detail = (path: string) => details.get(path)!;
   const viewer = (markers?: readonly ViewerMarker[], listens = false) => (
     <MoklyViewer
       baseUrl={ORIGIN}

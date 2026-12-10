@@ -1,8 +1,8 @@
-//! Installed CLI minimum for upload envelope 3 and catalogue index 10.
+//! Minimum release for selecting an installed CLI.
 
 use semver::Version;
 
-/// First release that produces upload envelope 3 with catalogue index 10.
+/// First release that produced index 10. Raise this when an index 11 release ships.
 pub const MIN_MOKLY_VERSION: &str = "0.25.0";
 
 pub(crate) fn supported(output: &[u8]) -> bool {

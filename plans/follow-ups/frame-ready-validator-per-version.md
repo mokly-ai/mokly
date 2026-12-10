@@ -16,6 +16,10 @@
 - **Wider fix:** A.
 - **Previous examples:** None found.
 - **Related:**
-  - [unused-frame-probe-wire-constant.md](./unused-frame-probe-wire-constant.md): the same wire version check in `packages/frame/src/probe/schema.ts`. Its option C reads the current version from a constant that `@mokly/model` generates, and option A here shares the envelope check. One branch can do both. Neither item waits for the other.
+  - [static-tabs-mix-held-details.md](./static-tabs-mix-held-details.md): the same reply, under its option C only. That option adds a document key to the `ready` reply and raises the wire version of the frame probe, so one more version shares the envelope check that A here builds. The change that lands second adapts.
+  - Main's #667 review found a stale Rust frame wire constant on 2026-12-02.
+    The index 11 branch had already removed that constant on 2026-12-01,
+    when it moved the per-entry fields from index 10 to entry detail 5.
+    `@mokly/frame` still owns the envelope version that this item checks.
 - **Recommendation:** A.
 - **Action:** fix after merge, apply A, because it touches the current wire schema.

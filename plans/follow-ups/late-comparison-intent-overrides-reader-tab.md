@@ -7,13 +7,13 @@
   record it before that pull request merges. Rewritten on 2026-11-23 on the
   branch `calummoore/canvas-redesign-m12-right-panel-and-fo8u`, because the
   Canvas viewer removed the tabbed inspector and its late Props opening.
-- **Location:** `packages/viewer/src/shell/comparison_intent.ts:37-55`, the
+- **Location:** `packages/viewer/src/shell/comparison_intent.ts:37-56`, the
   effect that selects Changes once the eligibility is known, and lines 16-26
   of that file, which wait for the route's details.
   `packages/viewer/src/shell/right_panel.tsx:113` and
   `packages/viewer/src/shell/store_actions.ts:173-177`, which carry a
   reader's tab pick to the store.
-  `packages/viewer/src/shell/workspace_usage.tsx:33-34`, which adds the
+  `packages/viewer/src/shell/workspace_usage.tsx:36-37`, which adds the
   intent to a usage link. `docs/protocol/mokly-component-inspector-design.md:41-59`,
   the tab rule.
 - **Reason:** The tab rule does not say which tab wins over a pick that the
@@ -40,13 +40,13 @@
     A changed component's Usage section lists Affected links.
   - `usageHref` adds `comparison=side` to an Affected link, or to the link of
     a removed consumer, when the consumer can be compared, at
-    `workspace_usage.tsx:33-34`. No other link of the shell adds it.
+    `workspace_usage.tsx:36-37`. No other link of the shell adds it.
   - The store sets the intent for each route installation, at
     `packages/viewer/src/shell/store_initial.ts:54` and
     `packages/viewer/src/shell/store_routes.ts:34`. An embedded host's route
-    carries none, as `packages/viewer/tests/comparison_intent.test.ts:148-158`
+    carries none, as `packages/viewer/tests/comparison_intent.test.ts:149-159`
     checks. So only the standalone shell applies it.
-  - `useComparisonIntent`, at `comparison_intent.ts:37-55`, waits until the
+  - `useComparisonIntent`, at `comparison_intent.ts:37-56`, waits until the
     destination's eligibility is known. `comparisonEligibilityKnown`, at lines
     16-26, needs a complete index classification and route details that
     arrived or failed.
@@ -67,12 +67,12 @@
     comparison. The rule does not say which tab wins over a pick that the
     reader makes before the details arrive.
   - Not reproduced. No test or trace shows a reader's pick that the late
-    selection replaced. The unit test at `comparison_intent.test.ts:111-146`
+    selection replaced. The unit test at `comparison_intent.test.ts:112-147`
     checks the tab after an honoured intent, with no reader's pick.
   - On 2026-11-20, two traces of an Affected link in the static build, for
     PR #378, showed the destination's details about 109 ms and 257 ms after
     the click. Nobody measured that time on a slow network or a busy Serve.
-  - Confidence is Medium, because a read of `comparison_intent.ts:37-55` shows
+  - Confidence is Medium, because a read of `comparison_intent.ts:37-56` shows
     the missing check, but nobody ran the order.
   - Likelihood is Rare. A usage link is in Inspect, so the reader starts on
     Inspect. The late selection replaces a pick only when the reader picks
@@ -157,7 +157,7 @@
     which applies only the newest answer through
     `packages/app/src/data/request-sequence.ts`. That case and this item share
     a class, a late answer that replaces newer state, but no code.
-  - `docs/protocol/mokly-changes-controls.md:69` says that navigation must
+  - `docs/protocol/mokly-changes-controls.md:97` says that navigation must
     never let a late comparison response replace another screen. No such rule
     covers the panel tab.
 - **Related:**
@@ -166,10 +166,25 @@
     before the entry's details arrive. The answer here decides which tab such a
     reader sees, and that item's option B checks it.
   - `plans/follow-ups/live-screens-reset-the-right-panel.md`, same code: its option B makes the cloud control the tab, which turns off the comparison intent's tab rule for that host.
+- **Related:**
+  - [route-delivery-mapped-in-each-consumer.md](./route-delivery-mapped-in-each-consumer.md):
+    the same code. Its option C removes the `replaced` check of
+    `comparisonEligibilityKnown` at `comparison_intent.ts:24`, the function
+    whose answer the effect here waits for. Neither item waits for the other.
+  - `plans/follow-ups/embedded-entry-links-open-missing-page.md`:
+    the same code. That item asks for the address of each entry link in an
+    embedded viewer. The app address of its option B has no key for the
+    `comparison` key that usage links add at `workspace_usage.tsx:36-37`.
+  - [enclosing-component-rows-borrow-other-uses.md](./enclosing-component-rows-borrow-other-uses.md):
+    a weak link, the same function. Its options C and D change the fields of
+    the usage rows that `usageHref` reads, and `usageHref` adds the
+    comparison intent at `workspace_usage.tsx:36-37`. Neither item waits for
+    the other.
 - **Recommendation:** B. It keeps the reader's newest pick, and the
   comparison that the link asked for is still ready on Changes.
-- **Action:** ask the user, because each option adds a tab precedence that the
-  tab rule does not state, and no recorded user decision chooses one.
+- **Action:** decide after merge, because B adds a tab precedence that the tab
+  rule of `docs/protocol/mokly-component-inspector-design.md` does not state,
+  and no recorded user decision chooses one.
 
 History: [PR #378](https://github.com/mokly-ai/mokly/pull/378),
 [CI run 44596520325](https://github.com/mokly-ai/mokly/actions/runs/44596520325)

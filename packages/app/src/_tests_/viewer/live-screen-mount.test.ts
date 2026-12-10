@@ -92,14 +92,17 @@ test("a persistent live detail failure keeps the viewer and its Try again in pla
   assert.equal(host.grants(), 1);
   const shell = stage.shell();
   assert.ok(shell);
-  const retry = stage.getByRole("button", { name: "Try again" });
+  // The stage's preview state and the Browse tab's head each offer Try again.
+  const retries = stage.getAllByRole("button", { name: "Try again" });
+  assert.equal(retries.length, 2);
+  const retry = retries[0]!;
   assert.equal(host.order.filter((path) => path === detail).length, 1);
   await act(async () => fireEvent.click(retry));
   assert.equal(host.order.filter((path) => path === detail).length, 2);
   assert.equal(host.order.filter((path) => path === events).length, 1);
   assert.equal(host.grants(), 1);
   assert.ok(stage.shell() === shell, "The same viewer shell remains mounted");
-  stage.getByRole("button", { name: "Try again" });
+  assert.equal(stage.getAllByRole("button", { name: "Try again" }).length, 2);
 });
 
 test("a live detail 401 renews the cookie and repeats the read once", async (t) => {

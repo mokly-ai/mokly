@@ -37,6 +37,8 @@ test("control availability and usage URLs explain the active product state", () 
       direct: true,
       removed: true,
       comparisonEligible: true,
+      instances: 1,
+      views: 1,
     }),
     `/view/home/?viewport=mobile&scheme=dark&instance=${"a".repeat(64)}&comparison=side`,
   );

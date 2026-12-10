@@ -41,12 +41,14 @@ depiction.
 
 Added Details shows its current version with Current alone. Removed Farewell,
 Survey, Invite, Archive, and Timeline show their previous version, its loading
-wait, its unavailable state with Retry, or the note in the place of a missing
+wait, its unavailable state with Try again, or the note in the place of a missing
 view, with no compare mode and no live product destination; links inside a
 previous version do nothing. The removed pages, the light-only document, the
-removed variant and the removed consumer follow the same rules. Retry of an
-unavailable previous version is a depiction, because no artboard shows that
-entry while its previous version loads again. The Example tour offers no
+removed variant and the removed consumer follow the same rules. The Try again
+of an unavailable previous version opens the artboard that shows the same entry
+while its previous version loads again, as the [loading-state
+retries](./mokly-shell-design-inventory.md#loading-state-retries) say, and it is
+a depiction where no artboard shows that. The Example tour offers no
 compare mode. On its Browse tab, the links inside its step frames open the
 artboards of the screens that they name, as each step's title does. On its
 Changes tab, these links do nothing. In the comparison details of its Changes

@@ -1,12 +1,8 @@
-import path from "node:path";
-
 import { expect } from "@playwright/test";
 
-import { repositoryRoot } from "../helpers/fixture.js";
-
 import { test } from "./browser_test.js";
-import { designFileUrl } from "./design_fixture.js";
-import { focusDesignLink } from "./design_test_helpers.js";
+import { catalogueFileUrl } from "./design_fixture.js";
+import { focusDocumentLink } from "./design_test_helpers.js";
 import { documentFavicon } from "./document_error_allowance.js";
 import { useCaseStepFrame } from "./use_case_steps.js";
 import {
@@ -89,12 +85,7 @@ export function registerExampleLinks() {
         );
 
         await page.goto(
-          designFileUrl(
-            path.join(
-              repositoryRoot,
-              `examples/basic/mokly-generated/example/screens/welcome/index.${suffix}`,
-            ),
-          ).href,
+          catalogueFileUrl(`example/screens/welcome/index.${suffix}`).href,
         );
         await page
           .getByRole("link", { name: "View details", exact: true })
@@ -108,7 +99,7 @@ export function registerExampleLinks() {
           .locator('a[data-mokly-link-control="button"]')
           .filter({ hasText: "Return to welcome" });
         await page.waitForLoadState("load");
-        await focusDesignLink(back);
+        await focusDocumentLink(back);
         await expect(back).toBeFocused();
         await expect(back).toHaveCSS("outline-style", "solid");
         await page.keyboard.press("Enter");
@@ -136,7 +127,7 @@ export function registerExampleLinks() {
           });
         if (step === 0) await button.click();
         else {
-          await focusDesignLink(button);
+          await focusDocumentLink(button);
           await page.keyboard.press("Enter");
         }
         await expect(page).toHaveURL(

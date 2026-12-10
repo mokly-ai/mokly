@@ -18,7 +18,7 @@ use crate::BoxFuture;
 use crate::serve::{ServeError, ServeOrigin, ServeReaderMock};
 use crate::tools::{Content, McpTools, ToolName, ToolOutput, Tools};
 
-/// A small index of version 10 that serve can give.
+/// A small index of version 11 that serve can give.
 const FIXTURE: &str = include_str!("fixtures/index.json");
 
 /// The index fixture, after the strict index reader of the model accepts it.

@@ -38,5 +38,8 @@
 - **Related:**
   - `plans/follow-ups/connect-port-change-cuts-old-replicas.md`: the same request. The manual commands of its option D hold another hand copy of the probe's request, and the live proof of its option D is this probe. A request file of option A here can also serve those commands.
   - `plans/follow-ups/catalogue-role-writes-lack-a-grant-test.md`: the same smoke. Its option C also extends `smoke-images.py`. One change can carry both. Neither answer depends on the other.
+  - [connect-deploy-checks-never-ran-on-main-preview.md](./connect-deploy-checks-never-ran-on-main-preview.md): the same probe. Its first main-preview run of the connect checks is the first real test of the probe's request against the internal route. Neither item waits for the other.
+  - [connect-link-unproven-through-connect-service.md](./connect-link-unproven-through-connect-service.md): the same request form. Its task sends the probe's form of request to the real internal route, with a real link. Neither item waits for the other.
+  - [test-copy-source-check-rule.md](./test-copy-source-check-rule.md): the same class. Its option C adds a rule to the shared `testing` skill: one test compares each test copy with its source, or a generator writes the copy. The hand copy of the request at `infra/tests/test_connect_probe.py:18-19` is one of its cases. Neither item waits for the other.
 - **Recommendation:** A. It lets the real API check the probe's exact bytes, and it removes the hand copy of the request.
 - **Action:** fix after merge, apply A, because it adds a shared file and a Rust test in files outside the diff of the branch that found it, at Medium effort.

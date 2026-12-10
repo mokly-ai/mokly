@@ -86,9 +86,14 @@
     a weak link, the same `entryTitle` function. Under its option A, a meta
     that only inherits its `title` and its `component` also gets the file
     fallback here. Neither item waits for the other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    a weak link, the same page, `docs/guides/authoring/storybook.md`. That item
+    splits the guide into pages by concept. Its option A keeps the section "Add
+    a stories file", which the **Location** here names, on that page. Its option
+    B moves the page to a new path under `docs/guides/storybook/`. Options A and
+    B here change the text of that section. Neither item waits for the other.
 - **Recommendation:** A. It names the folder as Storybook's sidebar does, and
   it keeps the first-dot rule of other file names, which the guide states.
-- **Action:** ask the user, because A changes the title rule of
-  `docs/protocol/mokly-storybook.md`, and no recorded user decision covers
-  that change. The decision at lines 173-174 supports A, but the title rule
-  names the slug.
+- **Action:** decide after merge, because A changes the title rule of
+  `docs/protocol/mokly-storybook.md`, and no recorded user decision covers that
+  change.

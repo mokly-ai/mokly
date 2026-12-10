@@ -6,13 +6,11 @@
 //! different, replacing one.
 
 use chrono::{DateTime, Utc};
-use mkc_mokly_contract::index::CatalogueIndex;
 use mkc_store_interface::publication::{Publication, PublicationFailure, PublicationState};
 use mkc_store_interface::store::Queries;
 
 use crate::error::{Error, ErrorResultExt, Result};
 use crate::ingest::{Ingested, UploadAuthorization};
-use crate::stored_index::LoadedIndex;
 
 /// What a completion does for one upload.
 #[derive(Debug)]
@@ -29,29 +27,6 @@ pub(crate) enum Outcome {
     /// The upload is unfinished, before its deadline, and nothing is ready for
     /// its identity: publish it.
     Publish,
-}
-
-/// The mandatory index the plan stored, as completion read it before the
-/// ready transaction.
-#[derive(Debug)]
-pub(crate) enum StoredIndex {
-    /// The stored index, decoded.
-    Loaded(Box<LoadedIndex>),
-    /// The index's file reference or stored bytes were gone. Closing an
-    /// upload releases its references, so only the ready transaction decides
-    /// whether this fails the completion: it does when the upload is still to
-    /// be published.
-    Missing,
-}
-
-impl StoredIndex {
-    /// The decoded index, when completion loaded one.
-    pub(crate) fn index(&self) -> Option<&CatalogueIndex> {
-        match self {
-            Self::Loaded(index) => Some(index.index()),
-            Self::Missing => None,
-        }
-    }
 }
 
 /// Whether the decision needs the publication currently ready for the upload's

@@ -4,10 +4,10 @@
 
 | Boundary                                | Version                   | Reason and reader                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | --------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public catalogue index                  | 10                        | The read model without per-view usage and resource evidence, with `baseCommit`, the generation root, and each record's `detailId`, and entry nodes that hold only their variants under the [tree shape](./mokly-catalogue-tree.md#shape); the reader requires 10.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Entry detail                            | 4                         | Per-view evidence, reasons, control order, workspace lists under the [placement rule](./mokly-shell-delivery.md#entry-detail), and content `detailId`; current details carry `revision`, removed details carry `snapshotId`; the reader requires 4.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Public catalogue index                  | 11                        | The read model without per-view usage, resource evidence, prop schemas, props, controls, display text, and document keys, with `baseCommit`, the generation root and the `detailId` of each family and removed record. Entry nodes hold only their variants under the [tree shape](./mokly-catalogue-tree.md#shape). The reader requires 11.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Entry detail                            | 5                         | One family file for each current family and one historical file for each removed entry, each with a head, a record table, and entries: per-view evidence, reasons, the family's prop schema, controls, and control order, the usage rows under the [placement rule](./mokly-entry-details.md#usage-lists), and content `detailId`; family files carry `revision`, historical files carry `snapshotId`; the reader requires 5.                                                                                                                                                                                                                                                                                                                                                     |
 | Static deployment file                  | 1                         | `{deploymentId,schemaVersion}` at `mokly-viewer/deployment.json`; written by `build`, never by Serve.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Element map                             | 1                         | One [element map](./mokly-element-map.md) for each screen and component view at `mokly-viewer/elements/<document key>.json`, from Serve and `build`. The viewer requires 1; another version makes element details unavailable and is not a version failure.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Element map                             | 1                         | One [element map](./mokly-element-map.md) for each screen and component view at `mokly-viewer/elements/<document key>.json`, from Serve and `build`; the document key is in the view of the family file. The viewer requires 1; another version makes element details unavailable and is not a version failure.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Review result                           | 8                         | In memory only: tree materiality, owner-attributed rule and resource evidence, moves; never written or read from a file.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Catalogue change snapshot               | 4                         | In memory only: current private path/move/removal evidence paired with review v8 and the base commit.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Live descriptor                         | 3                         | A Serve JSON route with the render capability only; the index carries the one revision and the render generation.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -33,9 +33,15 @@ Before 1.0.0, a format takes at most one new number between two releases. The
 first change after a release that needs a new number raises it. A later change
 in the same release window keeps that number and adds its shape. A separate
 raise for each change was rejected, because merge order would then set the
-numbers, and each raise renames types, fixtures, and docs for numbers that no
-release ships. Static output includes its matching viewer, and a new Serve
+numbers, and each raise renames types and changes readers and docs for numbers
+that no release ships. Static output includes its matching viewer, and a new Serve
 process forces a page load.
+
+The index and entry detail fixtures, such as `docs/protocol/fixtures/catalogue.json`
+and `docs/protocol/fixtures/entry-details.json`, carry no format number in their
+names, so a raise renames none of them. Decision: names without a number,
+because each earlier raise renamed these fixtures by hand, and a reader that a
+rename missed then broke.
 
 The frame probe wire narrows this rule. In a release window, every change of
 the frame messages merges into `main` together with the change that takes the
@@ -47,8 +53,8 @@ deploy. See [Screen Frames](./cloud/desktop-app.md#screen-frames).
 
 The catalogue model has no version, because Mokly never writes it. The index
 carries the deployment id, the revision, the base commit, the comparison
-generation's root, and each record's detail id. A detail never carries the
-deployment id. The review result and the change snapshot live in memory. A
+generation's root, and the detail id of each detail file. A detail file never
+carries the deployment id. The review result and the change snapshot live in memory. A
 page embeds no state. Both sides of a comparison render from sources.
 Lock-holder files keep their PID/token identities; do not confuse tokens,
 generation hashes, event revisions or package versions with format versions.
@@ -65,15 +71,15 @@ components and variants, including the HTML and YAML file kinds of the
 [HTML screens contract](./mokly-html-screens.md). Usage records
 derive their instance, slot and root regions from the composed trees under the
 [comparison contract](./mokly-comparison.md) and carry no text offsets.
-Resource owners exclude CSS. The read model v10 is the model's public form. The
+Resource owners exclude CSS. The read model, the index with its detail files, is the model's public form. The
 [generated TypeScript types](../../packages/model/src/generated/catalogue/)
 are the normative shapes.
 
 ## Rejection Before Interpretation
 
 Reject versions before reading identity, route, resource or nested payload
-fields. The index reader rejects catalogue v9 and below; no manifest and no
-review file is read. Unknown newer versions are invalid.
+fields. The index reader rejects catalogue v10 and below, and the detail
+reader entry detail v4 and below; no manifest and no review file is read. Unknown newer versions are invalid.
 
 Index, detail, and live descriptor readers use `MoklyVersionError` at their
 version gates. An unreadable deployment file, including one with another
@@ -91,9 +97,9 @@ cached.
 A receiver that does not support these versions answers HTTP 426, and the CLI
 sends no Blob or Complete request and does not downgrade. The ownership and upload readers check their own
 fields and namespace; catalogue readers independently enforce their payload
-versions. Mokly Cloud reads upload metadata v3 and catalogue v10, and reads
+versions. Mokly Cloud reads upload metadata v3 and catalogue v11, and reads
 Changes from the index. Its receiver parses no static deployment file, and
-its embedded viewer reads entry detail v4 and element map v1.
+its embedded viewer reads entry detail v5 and element map v1.
 
 ## Comparison Generation Layout
 

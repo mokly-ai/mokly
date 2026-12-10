@@ -89,6 +89,18 @@ when the entry has it:
    [Highlight components](./mokly-component-explorer.md#highlight-components)
    switch.
 
+The Browse tab's head shows the title, the change status and the Details rows
+that the catalogue index gives at once. The description, the rationale and the
+related docs come with the routed entry's
+[detail](./mokly-entry-details.md#entries-and-views). While the detail loads,
+one line stands where the description goes: `Loading description…`. After
+the detail failed to load, the line reads `Description couldn’t be loaded.`,
+with an action that loads the route's details again. The rationale section
+and the Related docs row show only when the detail arrives. Decision: one line
+stands for the three fields, because the index cannot say whether an entry
+has a rationale or related docs, so a waiting section could stand for
+nothing.
+
 A document's Browse tab holds its head alone.
 
 On a screen, the list checks the shown variant, and choosing a variant opens

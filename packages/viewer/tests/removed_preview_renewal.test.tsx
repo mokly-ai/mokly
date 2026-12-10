@@ -11,7 +11,7 @@ import { routeFromUrl } from "../src/shell/routes.js";
 import { ShellStoreProvider } from "../src/shell/store.js";
 import { useRemovedPreview } from "../src/shell/use_removed_preview.js";
 
-import { detailFixture, indexFixture } from "./catalogue_v10_fixture.js";
+import { detailFileFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import { FakeDataSource, flush } from "./data_fakes.js";
 import { unregisterDom } from "./dom_teardown.js";
 
@@ -22,7 +22,7 @@ test("a failed live preview renewal waits for a fenced route detail before new d
   );
   assert.ok(record?.snapshotId);
   const request = { path: record.entry.path, snapshotId: record.snapshotId };
-  const detail = detailFixture(request);
+  const detail = detailFileFixture(request);
   const origin = "https://catalogue.test";
   const routeUrl = `${origin}/view/${request.path}/?snapshot=${request.snapshotId}`;
   const generation = new URL(index.comparisonUrl!, origin);

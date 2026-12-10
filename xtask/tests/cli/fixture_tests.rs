@@ -163,14 +163,14 @@ fn fixture_generation_is_identical_from_different_absolute_roots() {
         "cli-errors.json",
         "mokly-upload.json",
         "inventory.json",
-        "index-v10.json",
+        "index.json",
         "dogfood.tar.gz",
         "plan.tar.gz",
         "checksums.json",
         "export-ownership-v3.json",
         "upload-plan-v1.json",
-        "catalogue-v10.json",
-        "moves-index-v10.json",
+        "catalogue.json",
+        "moves-index.json",
         "moves-inventory.json",
         "moves-mokly-upload.json",
         "moves-plan.tar.gz",
@@ -243,7 +243,7 @@ fn exports_carry_the_frozen_client_and_only_a_complete_refresh_replaces_it() {
 #[test]
 fn fixture_check_refuses_counts_the_public_reader_disagrees_with() {
     let fixture = with_output(&repository());
-    let path = &format!("{FIXTURES}/index-v10-cases.json");
+    let path = &format!("{FIXTURES}/index-cases.json");
     let original = fs::read_to_string(fixture.root().join(path)).unwrap();
     let mut corpus: Value = serde_json::from_str(&original).unwrap();
     corpus["cases"][0]["counts"]["changed"] = json!(999);
@@ -254,7 +254,7 @@ fn fixture_check_refuses_counts_the_public_reader_disagrees_with() {
 #[test]
 fn fixture_check_refuses_cloud_acceptance_of_viewer_invalid_input() {
     let fixture = with_output(&repository());
-    let path = &format!("{FIXTURES}/index-v10-cases.json");
+    let path = &format!("{FIXTURES}/index-cases.json");
     let mut corpus: Value =
         serde_json::from_str(&fs::read_to_string(fixture.root().join(path)).unwrap()).unwrap();
     corpus["cases"][0]["patch"] = json!([{ "op": "set", "path": "/schemaVersion", "value": 8 }]);

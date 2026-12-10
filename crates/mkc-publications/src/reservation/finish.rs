@@ -1,6 +1,7 @@
 //! Atomic ready transition, decided from the upload's own row.
 
 use mkc_domain::ids::ProjectId;
+use mkc_mokly_contract::error::ArtifactKind;
 use mkc_store_interface::publication::{
     Publication, PublicationFailure, PublicationMetadata, PublicationState,
 };
@@ -9,12 +10,13 @@ use mkc_store_interface::publication_event::{EventKind, PublicationEvent};
 use mkc_store_interface::publication_screens::ScreenViews;
 use mkc_store_interface::store::Queries;
 
-use crate::completion_outcome::{self, Outcome, StoredIndex};
+use crate::completion_outcome::{self, Outcome};
 use crate::error::{DurabilityFailure, Error, ErrorResultExt, Result};
 use crate::ingest::{Ingested, PublicationIngest, UploadAuthorization};
 use crate::lifecycle::close_unfinished;
 use crate::locations::branch_alias;
 use crate::screen_observation;
+use crate::stored_index::StoredIndex;
 use crate::upload_authorization::{Credential, UploadCommit, UploadPolicy};
 
 use super::Completion;
@@ -88,10 +90,28 @@ impl Completion for PublicationIngest {
                     completion_outcome::ingested(authorization, ready, true)
                 }
                 Outcome::Publish => {
-                    if let StoredIndex::Missing = index {
-                        return Err(Error::internal(DurabilityFailure::StoredIndexMissing {
-                            publication: attempt.id,
-                        }));
+                    match index {
+                        StoredIndex::Missing => {
+                            return Err(Error::internal(DurabilityFailure::StoredIndexMissing {
+                                publication: attempt.id,
+                            }));
+                        }
+                        StoredIndex::OlderVersion(version) => {
+                            if !close_unfinished(
+                                queries,
+                                attempt.id,
+                                PublicationFailure::UnsupportedVersion,
+                                &failed,
+                            )? {
+                                return Err(Error::Expired);
+                            }
+                            result = Some(Err(Error::UnsupportedVersion {
+                                artifact: ArtifactKind::Index,
+                                version: Some(*version),
+                            }));
+                            return Ok(());
+                        }
+                        StoredIndex::Loaded(_) => {}
                     }
                     finish_ready(
                         queries,
@@ -109,10 +129,10 @@ impl Completion for PublicationIngest {
             if changes_state {
                 authorized.touch_token(queries, now)?;
             }
-            result = Some(answer);
+            result = Some(Ok(answer));
             Ok(())
         })?;
-        result.ok_or(Error::Expired)
+        result.unwrap_or(Err(Error::Expired))
     }
 }
 

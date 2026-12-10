@@ -3,9 +3,10 @@
 - **Severity:** Low (estimate). **Effort:** Small (estimate). **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from the review of the branch `calummoore/reland-follow-ups`, finding 7. The closed PR #39 approved the rule as part of its finding D2.
-- **Location:** `docs/protocol/cloud/README.md:1-16` and the review focus of `AGENTS.md`, lines 208-231, which hold no such rule.
-- **Reason:** The user's answer of 2026-10-26 re-landed only the code fixes of PR #39, and an `AGENTS.md` change needs the user's approval.
+- **Location:** `docs/protocol/cloud/README.md:1-16` and the review focus of `AGENTS.md`, lines 227-255, which hold no such rule.
+- **Reason:** The rule changes only how a review checks a move of text between documents, so it costs the same after a later merge as now.
 - **Checked:** 2026-11-17, in this repository after the cloud moved in. The decision is still open. Neither `docs/protocol/README.md`, `docs/protocol/cloud/README.md`, `docs/implementation-review-prompt.md` nor the review focus of the merged `AGENTS.md` holds a split audit.
+- **Source:** Review.
 - **Category:** Process.
 
 - **Terms:**
@@ -43,5 +44,13 @@
   - `plans/follow-ups/active-plans-pass-300-lines.md`: its option B moves the longest section of two plans into linked pages, which is such a move.
   - `plans/follow-ups/store-pg-readme-passes-300-lines.md`: a README split that must account for each rule that it moves.
   - `plans/follow-ups/store-interface-readme-passes-300-lines.md`: a split of the store interface README that must keep every fact it moves.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same kind of change. Its options split `crates/mokly-model/README.md` by moving text word for word into sibling pages, a move between documents that must keep every rule. Neither item waits for the other.
+  - [merge-audit-misses-lost-main-text.md](./merge-audit-misses-lost-main-text.md): the same class in merges of `main`. Its recommended option makes the merge audit script of the shared `git-merge` skill print the prose and doc comment lines of `main` that a merge removed or undid. It is a report that a person judges, so it keeps the reason of the Left out here. One answer can cover both, if the user wants one audit for merges and document moves. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): it records text problems of this item that a later branch fixes. Neither item waits for the other.
+  - [upgrade-guide-passes-300-lines.md](./upgrade-guide-passes-300-lines.md) and [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): the same kind of change. Options B and E of the upgrade guide item and options A and B of the Storybook guide item move guide text word for word into new guides, a move between documents that must keep every rule. Neither item waits for this one.
+  - [skills-repository-name.md](./skills-repository-name.md): the same fix. Its option A corrects the name of the skills repository in follow-up items, and option B of `follow-up-text-errors-2026-12-03.md` adds the name in option C here to that list. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md): it records the wrong name of the skills repository in option C here, which a later branch fixes. Neither item waits for the other.
+  - [agent-rules-pass-their-length-target.md](./agent-rules-pass-their-length-target.md): options that interact. Its option B moves rules out of `AGENTS.md`, which has 260 lines on 2026-12-09, and option B here adds a rule to its review focus. The branch that lands second places the rule where the first leaves the review focus. Neither item waits for the other.
+  - [no-check-flags-breaking-migration-sql.md](./no-check-flags-breaking-migration-sql.md): a weak link, the same section. Its option A adds a rule to the review focus of `AGENTS.md`, where B here adds one too. Neither item waits for the other.
 - **Recommendation:** B. It puts the audit where reviewers already look, with the text that the user approved on 2026-10-12. C best protects the codebase, because every repository then gets the rule.
-- **Action:** ask the user, because condition 6 holds: the item is about process, and each option that adds the rule changes agent rules.
+- **Action:** decide after merge, because B adds a rule to `AGENTS.md`, content that the user merged, and no answer of the user covers that rule now: the answer of 2026-10-26 re-landed only the code fixes of PR #39.

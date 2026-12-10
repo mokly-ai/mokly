@@ -6,12 +6,15 @@
   review round 1: the wider fix of finding 2. Updated on 2026-12-02 on the
   branch `calummoore/element-inspection-answered-follow-ups-b9o4`: the
   **Left out** field names the link check of follow-up paths that Cal approved
-  that day.
-- **Location:** `skills/plans/references/follow-up-items.md`, section "Keeping
-  an item current", in the `Firna-AI/skills` repository.
-- **Reason:** The fix is a new rule in the shared `plans` skill, which changes
-  the instructions of every repository that uses the skills, so the user
-  decides.
+  that day. Updated on 2026-12-09 from the branch
+  `calummoore/smaller-json-milestone-14-comparison-e5pq`, pull request #816:
+  the case of `contract-violation-table-test.md` under **Previous examples**.
+- **Location:** `skills/plans/references/follow-up-items.md:160-174`, section
+  "Keeping an item current", in the `Firna-AI/skills` repository at commit
+  `435da4b` of 2026-12-08.
+- **Reason:** The fix is a new rule in the shared `plans` skill, which lives
+  in another repository, so no merge of this repository waits for the
+  answer.
 
 - **Source:** Review.
 - **Category:** Process.
@@ -54,8 +57,36 @@
   a **Related** or **Previous examples** field must name a file that exists.
   It reads no code place.
 - **Wider fix:** B. It lets each reader find the current places.
-- **Previous examples:** `plans/follow-ups/sidecar-boot-and-encoding.md`
-  missed `pnp-json.ts:3` after #413.
+- **Previous examples:**
+  - `plans/follow-ups/sidecar-boot-and-encoding.md` missed `pnp-json.ts:3`
+    after #413.
+  - On 2026-12-08 the branch
+    `calummoore/smaller-json-milestones-12-and-4-removed-0l99`, pull request
+    #767, added the failed line of Inspect's head in
+    `packages/ui/src/inspect-panel/inspect-head-description.tsx`. It writes
+    the plain text "Try again". Two lists then missed it: the writers of the
+    recovery label in `recovery-label-owned-by-ui.md`, lines 26 to 31 on that
+    day, and the failed states in `retry-focus-repeated-failure.md`, line 6
+    and option B at line 25. Only the review found them.
+  - On 2026-12-09 the branch
+    `calummoore/smaller-json-milestone-14-comparison-e5pq`, pull request
+    #816, rewrote `crates/mokly-model/src/_tests_/comparison_eligibility_tests.rs`
+    when it set the comparison flags to what a reader can select. Its two tests now assert the typed variants
+    `ContractViolation::ComparisonEligibility` and
+    `ContractViolation::ComponentComparisonEligibility`. The list of the
+    variants that no test names in
+    [contract-violation-table-test.md](./contract-violation-table-test.md)
+    then held these two names too: 25 names, where 23 were right after that
+    branch first merged the primary branch
+    `calummoore/json-optimisation-plan-4bg8` with `main` at `c11dea03e` the
+    same day. The item gave its count command next to its list, as B
+    here asks, and the list still went stale, because no rule asked the
+    branch to run the command again. The review of that pull request found
+    it, and its fix replaced the copied list with a command that prints the
+    names.
+    [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md)
+    records the same case under **Previous examples**, as a case for its
+    options D, E and H.
 - **Related:**
   - `plans/follow-ups/follow-up-effort-grade-mismatch.md`: another rule for the
     shared `plans` skill from the same review. The two can change the skill in
@@ -63,6 +94,9 @@
   - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md):
     its earlier item-field proposal covered changes that add facts. Cal
     declined that proposal on 2026-12-03. Its status-line question stays open.
+  - [plan-template-lacks-status-line-slot.md](./plan-template-lacks-status-line-slot.md):
+    another change to the shared `plans` skill: a status-line slot in the
+    plan template. One skills pull request can carry both.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
     the same code, the section "Keeping an item current" of the shared
     `plans` skill. Its option D adds a rule there for line pointers into
@@ -77,7 +111,39 @@
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
     the same class, item text that a later change makes stale. One pull
     request can change "Keeping an item current" for both items.
-  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same page, `skills/plans/references/follow-up-items.md`. Its option C changes "Writing an item" and "Checking new items" for copied claims that lose their conditions.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
+    the same page, `skills/plans/references/follow-up-items.md`. Its option C
+    changes "Writing an item" and "Checking new items" for copied claims
+    that lose their conditions.
+  - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md):
+    the same page. Its option C adds a rule to "Keeping an item current" that
+    re-anchors the code pointers that a change moves. One pull request can
+    change that section for both items.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same page,
+    "Keeping an item current" of `skills/plans/references/follow-up-items.md`.
+    Its option B adds a rule there for the merge of a branch. One pull request
+    to the skills repository can carry both. Neither item waits for the other.
+  - [recovery-label-owned-by-ui.md](./recovery-label-owned-by-ui.md) and
+    [retry-focus-repeated-failure.md](./retry-focus-repeated-failure.md): the
+    two lists of the case of 2026-12-08 under **Previous examples**. B here
+    would give each list its pattern and its command.
+  - [hidden-labels-copy-clipping-rule.md](./hidden-labels-copy-clipping-rule.md):
+    a later case of the class. Its list of the copies of the clipping rule
+    missed three copies that came after 2026-11-29: two package copies and
+    one mockup copy. A review added them. B here would give that list its
+    pattern and its command.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): the same class. That item records stale facts and lists in follow-up items that a later branch fixes by hand, and B here keeps such lists checkable. Neither item waits for the other.
+  - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md):
+    a weak link, the same page at another section. Its option B adds five
+    points to "Checking new items" of `skills/plans/references/follow-up-items.md`,
+    and B here adds a rule to "Keeping an item current" of the same page. One
+    pull request to the skills repository can carry both. Neither item waits
+    for the other.
+  - [items-quote-moved-crate-versions.md](./items-quote-moved-crate-versions.md):
+    the same page at the same section. Its option D adds a rule to "Keeping an
+    item current" for the crate names that a lock update moves, and B here
+    adds a rule to the same section. One pull request to the skills
+    repository can carry both. Neither item waits for the other.
   - [replaced-choices-stay-in-live-plan-text.md](./replaced-choices-stay-in-live-plan-text.md): a rule for the same search. Its option A extends "Keeping an item current" in the shared `plans` skill to the live content of the plan, and its recommended option C puts the search by subject and old choice in "Removals and renames" of the shared `git-commit` skill instead. One pull request to the skills repository can carry both.
   - `plans/follow-ups/follow-up-code-pointers-go-stale.md`: a weak link, the same section "Keeping an item current", for item pointers into code that a change moves.
   - [`plans/follow-ups/active-plans-name-deleted-items.md`](https://github.com/mokly-ai/mokly/blob/f44456779a6728269a41c26433df633c8d2a1d86/plans/follow-ups/active-plans-name-deleted-items.md), which #705 resolved on 2026-12-04: options that conflicted. Its option B would have extended the follow-up path check of `tests/markdown_links.test.ts` to the live text of active plans. Cal chose its option A on 2026-12-04, which adds no check, so the conflict with **Left out** here is gone.
@@ -88,6 +154,21 @@
     same file, `skills/plans/references/follow-up-items.md`. Its option B
     asks for a symbol beside each code pointer. One pull request to the
     skills repository can carry both rules. Neither item waits for the other.
+  - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md):
+    a later case of the class. Its **Problem** says that the graph item
+    misses a reader of its hand-off that #664 added. B here keeps such lists
+    complete. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same cause. That item corrects lists of code places in other items that went stale. Neither item waits for the other.
+  - [contract-violation-table-test.md](./contract-violation-table-test.md):
+    a case of this item, which **Previous examples** here record. Its list of
+    the variants that no test names went stale on 2026-12-09, although it gave
+    its count command next to the list. Neither item waits for the other.
+  - [warning-subject-type-picked-by-hand.md](./warning-subject-type-picked-by-hand.md):
+    a weak link, the same class. Its option D ends with a step that gives the
+    pattern and the `grep` command that list every line outside the tests that
+    names an `Entry` or a `Component` warning subject: the producers, the
+    matches that read a subject, and the restore of a stored subject. That item thus applies B here to one item. Neither item
+    waits for the other.
 - **Recommendation:** B. One sentence keeps such lists checkable.
-- **Action:** ask the user, because B changes the shared skills of every
-  repository that uses them.
+- **Action:** decide after merge, because B changes a rule of the shared
+  skills that the user merged, and no answer of the user covers it.

@@ -1,10 +1,10 @@
-# Viewer Chrome: Switcher Search
+# Viewer Chrome: Switcher
 
-This is the switcher search sub-contract of [Viewer
-chrome](./viewer-chrome.md#chrome-and-publication-identity): the search of the
-`publication` switcher, its rows as a listbox, and its keys.
+This is the switcher sub-contract of
+[Viewer chrome](./viewer-chrome.md#chrome-and-publication-identity): the search
+of the publication switcher, its rows and its keys.
 
-## Switcher Search
+## Search And Keys
 
 The switcher's search is a combobox whose popup is a listbox of the rows, named
 “Branches and pull requests”. Each group of rows in it is a group named by its

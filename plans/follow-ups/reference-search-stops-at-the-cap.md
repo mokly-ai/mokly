@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from Milestones 13J and 13P of the deleted `plans/mokly-cloud-follow-ups.md`, on the branch `calummoore/plans-skill-update`.
 - **Location:** `readRefs` with its comment on `referencePageLimit` at `packages/app/src/viewer/panels/ref-rows.ts:18-51`, `matching` with its comment at `:104-112`, `capped` and `MoreReferences` at `packages/app/src/viewer/panels/switcher.tsx:21-58`, the no-match card and the capped notice at `:202-223`, `packages/app/src/data/publications.ts:44-52`, `:87-97` and `:99-134`, `docs/protocol/cloud/viewer-read-model.md:59-100` and `docs/api/openapi.json`.
-- **Reason:** The fix changes the API and the app together, which is Large, and no recorded user decision approves it.
+- **Reason:** The fix adds a search term to two API operations, new behaviour at the API boundary that no requirement covers, and only the user approves a new requirement.
 - **Checked:** 2026-10-31, at commit `f568853e`. The choice is still open. The switcher still filters only the rows of at most 20 pages, and the list operations still take no search term.
 - **Category:** Product bug.
 
@@ -36,7 +36,7 @@
   - `plans/follow-ups/switcher-pull-request-pages-untested.md`, same code: B here removes `referencePageLimit` and the capped notice, so that item's cap assertion would go with them.
   - `plans/follow-ups/capped-switcher-notice-offers-no-way-on.md`, same code and cause: it removes the address page's claim that the capped notice "offers both ways on", and B here removes the notice.
 - **Recommendation:** B. A server search reaches every reference.
-- **Action:** ask the user, because condition 3 holds: B is Large.
+- **Action:** decide after merge, because B adds a search term to `listBranches` and `listPullRequests`, new behaviour at the API boundary that no requirement covers.
 
 `packages/app/src/viewer/panels/switcher.tsx:31` names "Milestone 13J" in a comment. That name pointed into the deleted plan, so this item replaces it. Remove the comment when the work on this item lands.
 

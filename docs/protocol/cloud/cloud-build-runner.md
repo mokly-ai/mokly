@@ -137,8 +137,6 @@ to D (or R without an install). The first `node_modules/.bin/mokly` found is
 the repository's CLI. The runner first runs `<that path> --version`; a
 nonzero exit, output that is not a SemVer, or a version below
 `MIN_MOKLY_VERSION` ends the run as `UnsupportedMoklyVersion`.
-`MIN_MOKLY_VERSION` is 0.25.0, the first release that writes upload envelope 3
-with catalogue index 10, the only versions the receiver accepts.
 Otherwise it runs `<that path> publish --config
 <config_path> --repository github.com/<owner>/<name> <mode>`. When no candidate has a CLI, the runner uses the newest npm release:
 `npm exec --yes --package=@mokly/mokly@latest -- mokly publish` with the same
@@ -149,16 +147,20 @@ token) and `MOKLY_PROGRESS=redraw`. The runner never runs bare `npx mokly`,
 which can resolve the unregistered unscoped `mokly` name. A fixed release pin
 and the workspace CLI were rejected for this fallback. It must use the newest
 published release.
-Accepted risk: if npm publishes a release whose cloud deploy fails, the
-fallback CLI can be newer than the running cloud until the next deploy. The
-[build toolchain checks](./repository-layout.md#build-toolchain-checks) also
-validate the version in the failure sentence.
-In CI mode a CLI release that reads `MOKLY_PROGRESS` prints progress lines that
-redraw in place, as [CLI progress](../mokly-terminal-progress.md#redraw-mode)
-defines. Releases that predate progress ignore the variable. Each release
-keeps the counted result line, such as
-`Published Mokly catalogue. 3 files uploaded, 41 unchanged.`, and the viewer
-URL. A replay prints `Mokly catalogue already published for this commit.`
+The CLI floor is 0.25.0. Releases 0.25.0, 0.25.1, 0.26.0, and 0.27.0 write index 10, which
+the [receiver refuses](./mokly-artifact-compatibility.md#version-boundary).
+Accepted risk: if npm publishes a release whose cloud deploy fails,
+the fallback CLI can be newer than the running cloud until the next deploy.
+The [build toolchain checks](./repository-layout.md#build-toolchain-checks)
+also validate the version in the failure sentence.
+In CI mode a CLI release that reads `MOKLY_PROGRESS` prints progress lines
+that redraw in place, as
+[CLI progress](../mokly-terminal-progress.md#redraw-mode) defines.
+Releases that predate progress ignore the variable.
+Each release keeps the counted result line, such as
+`Published Mokly catalogue. 3 files uploaded, 41 unchanged.`,
+and the viewer URL.
+A replay prints `Mokly catalogue already published for this commit.`
 and the existing viewer URL.
 
 **Comparison.** With `--base origin/B`, the CLI renders both sides from
@@ -239,12 +241,10 @@ and release renderer enforce these runtime rules.
 Unit tests drive `mkc-build-sandbox` through the capability mocks, and no test
 contacts E2B without the credentialed live feature: credential write and argv,
 cwd and environment of every process; the fetch ladder; lockfile, Yarn
-generation, local CLI discovery and the version floor; every stream outcome;
-budget accounting across steps; and that no token appears in any argv, chunk,
-error or `Debug` output. The
+generation, local CLI discovery, the version floor, stream outcomes, and step
+budgets. Tests also check for token leaks in argv, output, errors and `Debug`. The
 [sandbox verification](./cloud-build-sandbox.md#verification) lists the
 sandbox and output cases of the same tests. The build template's
 assertion script and the credentialed live proof are operational checks.
-CLI-code tests cover split lines, multiple errors, unknown codes and missing
-codes. The [takeover verification](./cloud-build-takeover.md#verification)
-lists the supervised publish and resume cases.
+CLI-code tests cover split lines, multiple errors, and unknown or missing codes.
+[Takeover verification](./cloud-build-takeover.md#verification) covers publish and resume.

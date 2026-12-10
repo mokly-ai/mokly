@@ -95,12 +95,13 @@
     selected capture at `crates/mokly-server/src/comparison_capture.rs:178`.
     Its option B changes the loop at line 181 after that read, and its option
     C changes the closure walk. Neither item waits for the other.
+  - The 2026-12-01 equal-before proposal also addressed this walk. #667
+    kept both live sides and skipped equal before snapshots in static output.
   - `rebuild-rehashes-unchanged-resources.md`: the checked digest read of
     each closure edge in `FrozenResources::closure` is one of the digest-only
     reads that item lists. Neither item waits for the other.
 - **Recommendation:** B, after a later branch shows that each caller still
   catches an input change between the two walks. Otherwise keep A.
-- **Action:** ask the user, because B removes a failure path for inputs that
-  change between the two walks, and no requirement says whether a closure
-  read must report that change. The question belongs to a later branch. This
-  item makes no change to the reuse pull request.
+- **Action:** decide after merge, because B removes a failure path on
+  `origin/main` for inputs that change between the two walks, and no requirement
+  says whether a closure read must report that change.

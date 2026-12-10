@@ -189,17 +189,19 @@ for (const cross of [false, true]) {
   }) => {
     await page.setViewportSize({ width: 1280, height: 1000 });
     await openMarkerViewer(page, fixture, cross);
-    const flowRef = await page.evaluate(() => {
+    const { key } = screenInstance(fixture, "desktop", "action");
+    const flowRef = await page.evaluate((key) => {
       const host = window.viewerHarness.get("one");
       const model = structuredClone(host.props.index) as CatalogueReadModel;
-      const home = model.screens.find(({ path }) => path === "home")!;
+      const home = model.screens.find(({ path }) => path === "home");
+      if (!home || !("detailId" in home))
+        throw new Error("Missing Home parent");
       home.useCasePaths = ["tour"];
       model.useCases = [
         {
           kind: "use-case",
           path: "tour",
           detailId: home.detailId,
-
           title: "Tour",
           tags: [],
           details: home.details,
@@ -208,16 +210,12 @@ for (const cross of [false, true]) {
         },
       ];
       model.tree = [...model.tree, { kind: "entry", path: "tour" }];
-      const view = host.details["home"]!.views.find(
-        (view) => view.viewport === "desktop" && view.colorScheme === "light",
-      )!;
-      if (view.usage.status !== "ready") throw new Error("Expected usage");
       const instance: InstanceRef = {
         screenPath: "home",
         stepIndex: 1,
         viewport: "desktop",
         colorScheme: "light",
-        key: view.usage.instances.find(({ id }) => id === "action")!.key,
+        key,
       };
       host.props = {
         ...host.props,
@@ -226,7 +224,7 @@ for (const cross of [false, true]) {
       } as MoklyViewerProps;
       host.setMarkers([{ id: "flow", instance }]);
       return instance;
-    });
+    }, key);
     expect(flowRef.stepIndex).toBe(1);
     // The use case opens fitted, and the marker stands on its own step's
     // frame, the second of the row.

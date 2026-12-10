@@ -4,7 +4,7 @@ use mokly_graph::error::GraphError;
 use mokly_graph::types::{DocumentPlan, RenderGeneration};
 use mokly_model::catalogue::ModelEntry;
 use mokly_model::namespace;
-use mokly_model::public_detail::EntryDetailV4;
+use mokly_model::public_detail::EntryDetail;
 use mokly_model::public_index::True;
 use mokly_model::review_affected::ReviewSide;
 use mokly_model::routes;
@@ -68,7 +68,7 @@ pub(crate) fn generated_snapshot_path(route: &str) -> String {
 pub(crate) fn same_document(
     head: &dyn RenderGeneration,
     entry: &ModelEntry,
-    detail: Option<&mut EntryDetailV4>,
+    detail: Option<&mut EntryDetail>,
     plan: &DocumentPlan,
     equal_bytes: bool,
 ) -> bool {

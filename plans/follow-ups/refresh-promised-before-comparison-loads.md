@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: a problem outside the scope that the orchestrator of Milestone 17 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-17-documentation-of-browse-inspect-and-layers) listed after the review of pull request #697.
-- **Location:** `docs/protocol/mokly-comparison-scroll-together.md:7-9`, section "Reader Control". `docs/guides/catalogue/changes.md:193-194`. The rule in force: `docs/protocol/mokly-changes-controls.md:159-162`. The code: `packages/ui/src/compare-modes/compare-modes.tsx:168-169` and `packages/viewer/src/shell/compare_modes.tsx:111`.
+- **Location:** `docs/protocol/mokly-comparison-scroll-together.md:7-9`, section "Reader Control". `docs/guides/catalogue/changes.md:193-194`. The rule in force: `docs/protocol/mokly-changes-controls.md:187-190`. The code: `packages/ui/src/compare-modes/compare-modes.tsx:168-169` and `packages/viewer/src/shell/compare_modes.tsx:111`.
 - **Reason:** The review that found the two lines did not change them, and the shipped guide changes in the same fix as the protocol page.
 
 - **Source:** Review.
@@ -13,7 +13,7 @@
   - **Scroll together:** the switch of the Changes tab that links or unlinks the scrolling of the two versions of a comparison.
 - **Background:**
   - Every compare mode other than Current adds the Scroll together switch. Refresh loads the comparison again.
-  - The Changes tab rules give Refresh one home: "In these modes, Refresh shows while a compared row holds a loaded comparison. So Refresh is absent before the first comparison arrives and after every compared row failed." (`docs/protocol/mokly-changes-controls.md:159-162`).
+  - The Changes tab rules give Refresh one home: "In these modes, Refresh shows while a compared row holds a loaded comparison. So Refresh is absent before the first comparison arrives and after every compared row failed." (`docs/protocol/mokly-changes-controls.md:187-190`).
   - A design call of 2026-12-03 of the orchestrator of Milestone 17 set that home. Its reason: the Changes tab rules own each control of the tab. The viewer hides Refresh before the first comparison loads and after every row failed.
   - The package draws Refresh only while its prop `loaded` is true (`packages/ui/src/compare-modes/compare-modes.tsx:168-169`). The viewer passes `loaded` while a compared row has a loaded generation (`packages/viewer/src/shell/compare_modes.tsx:111`).
   - The scroll-together page places the switch "after the mode tiles and before Refresh in every compare mode other than Current, including loading or failure states" (`docs/protocol/mokly-comparison-scroll-together.md:7-9`).

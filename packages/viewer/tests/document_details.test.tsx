@@ -5,23 +5,24 @@ import type { CatalogueNode } from "@mokly/model";
 
 import { EntryInspectHead } from "../src/shell/inspect_head.js";
 
-import { catalogueFixture, indexFixture } from "./catalogue_v10_fixture.js";
 import {
-  publishedCatalogue,
+  catalogueFixture,
+  indexFixture,
+  decodedDetailFixtures,
+  heldFiles,
+} from "./catalogue_reader_fixture.js";
+import { fixtureDetailFiles } from "./detail_file_fixture.js";
+import {
   publishedDocument,
   publishedScreen,
   removedEntry,
 } from "./published_entries_fixture.js";
+import { publishedCatalogue } from "./published_model_fixture.js";
 import { storeMarkup } from "./shell_markup.js";
 
 /** The public fixture's index, with a screen that names the overview document. */
 function index() {
   return indexFixture((model) => {
-    const details = model.screens.find(
-      (entry) => entry.path === "product/browse/details",
-    );
-    assert.ok(details);
-    details.details.relatedDocs = ["mock:product", "docs/notes.md"];
     model.documents[0]!.tags = ["guide"];
   });
 }
@@ -33,7 +34,15 @@ function catalogue() {
 
 function details(path: string): string {
   const model = index();
-  const shell = catalogueFixture(model);
+  const fixtures = decodedDetailFixtures();
+  fixtures.current["product/browse/details"]!.details.relatedDocs = [
+    "mock:product",
+    "docs/notes.md",
+  ];
+  const shell = catalogueFixture(
+    model,
+    heldFiles(fixtureDetailFiles(model, fixtures)),
+  );
   const entry = shell.byPath.get(path);
   assert.ok(entry, path);
   return storeMarkup(<EntryInspectHead catalogue={shell} entry={entry} />, {
@@ -60,7 +69,10 @@ test("a document's head shows its tags and Markdown source, and no empty descrip
   const entry = shell.byPath.get("product");
   assert.ok(entry?.kind === "document");
   // The fixture's document has no description, so the head draws no line.
-  assert.equal(entry.details.description, "");
+  assert.equal(
+    entry.details.status === "ready" && entry.details.value.description,
+    "",
+  );
   assert.doesNotMatch(html, /mbk-inspect-description/u);
   assert.match(html, /data-mokly-tag="guide"/u);
   assert.match(
@@ -84,9 +96,7 @@ const GUIDE: CatalogueNode = {
 test("the catalogue record's source path links its current document", () => {
   const related = ["specs/guide/terms.md", "specs/guide/old.md", "x.md"];
   const billing = publishedScreen("billing", "Billing");
-  billing.details.relatedDocs = [...related];
   const invoices = publishedScreen("invoices", "Invoices", "removed");
-  invoices.details.relatedDocs = [...related];
   const shell = publishedCatalogue({
     documents: [publishedDocument("guide/terms", "Payment terms")],
     removedEntries: [
@@ -96,6 +106,7 @@ test("the catalogue record's source path links its current document", () => {
       removedEntry(invoices, []),
     ],
     screens: [billing],
+    relatedDocs: { billing: related, invoices: related },
     tree: [{ kind: "entry", path: "billing" }, GUIDE],
   });
   const render = (path: string) => {

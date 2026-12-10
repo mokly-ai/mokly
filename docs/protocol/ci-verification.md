@@ -130,9 +130,8 @@ define the app, mockup, and site shard contents.
 
 The fixtures suite compares bytes from the workspace Mokly CLI build and a frozen viewer client;
 `cargo xtask mokly-fixtures` regenerates them. Fixed placeholder versions keep
-release numbers out of fixture drift. Published CLI consumers use npm `latest`,
-or the workspace CLI while `latest` is below the cloud's CLI floor, which may
-name the workspace CLI's next minor release.
+release numbers out of fixture drift. The publication smoke selects its CLI
+under the [publication smoke procedure](../ops/publish-smoke.md).
 
 ## Deterministic Test Repository Inputs
 

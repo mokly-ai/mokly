@@ -220,7 +220,7 @@ The comparison classifies every entry and view into one review result v8 and
 pairs it with the base commit in the catalogue change snapshot v4. Both stay
 in memory: no host writes, serves, or uploads them. The
 [catalogue index](./mokly-catalogue.md) and the
-[entry details](./mokly-shell-delivery.md#entry-detail) are the only public
+[entry details](./mokly-entry-details.md) are the only public
 comparison records. A catalogue-wide comparison file is rejected: it would
 repeat the details' evidence and outgrow the per-file limits of static hosts.
 
@@ -233,8 +233,8 @@ reasons, views, and component variants grouped under their parent. Every
 evidence record names its owner. Serve, the static build, and publication
 project the same snapshot. The generated
 [`CatalogueReadModel`](../../packages/model/src/generated/catalogue/CatalogueReadModel.ts)
-and [`EntryDetailV4`](../../packages/model/src/generated/catalogue/EntryDetailV4.ts)
-types define the index and the detail.
+and [entry detail](../../packages/model/src/generated/catalogue/) types
+define the index and the detail files.
 
 `ignoredIds` lists the sorted unique ids of paired ignore regions removed for
 canonical equality, including equal regions in an `unchanged` view. Git

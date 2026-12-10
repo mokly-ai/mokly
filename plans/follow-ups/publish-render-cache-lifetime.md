@@ -88,6 +88,7 @@
   not measure publish.
 - **Related:**
   - `plans/follow-ups/publish-cleanup-waits-for-reads.md`: the same `command.rs` block and adapter. Both are about what the build keeps alive during the upload.
+  - [finalized-artifact-mutation.md](./finalized-artifact-mutation.md): a weak link, the same file at other lines. Its option C makes the fields of `Artifact` and `Prepared` private, so a field read in this file becomes an accessor call. Neither item waits for the other.
 - **Recommendation:** B. It uses evidence and ends ownership at
   the last consumer. C frees the memory with less code, but it changes the
   cache without a measured need.

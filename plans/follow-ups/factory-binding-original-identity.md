@@ -195,6 +195,10 @@
     `hoist-non-react-statics` until the commit
     `fix(sidecar): preserve factory call identity`. A test of the static
     fields in a copy must not bring that import back.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): a weak link, the same
+    file. Its options B and C move or rewrite the text of
+    `packages/mokly/src/sidecar/README.md` that the **Location** here names, so
+    a line pointer here can move. Neither item waits for the other.
 - **Recommendation:** B. It removes the gaps at their cause for each
   function component that a repository-owned module creates, and it needs
   no open answer. A React class keeps its stand-in until the class item has

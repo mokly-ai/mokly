@@ -49,7 +49,9 @@ function guideRevisions(serve: EmbeddedServe) {
       if (next !== snapshotId) delete serve.details.removed[snapshotId];
       serve.details.removed[next] = {
         ...detail,
-        entry: { ...detail.entry, path: GUIDE, snapshotId: next },
+        path: GUIDE,
+        snapshotId: next,
+        entries: detail.entries.map((entry) => ({ ...entry, path: GUIDE })),
       };
     },
     restore() {

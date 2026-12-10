@@ -25,8 +25,8 @@ After the view pass, the build runs its closing work in this order:
    no base side: a build without Changes, and a build whose base preparation
    makes Changes unavailable.
 5. The remaining writes: the files that need every view, such as the public
-   files, the entry details with the usage of each view, the index, and the
-   ownership marker.
+   files, the [family files and historical files](./mokly-entry-details.md#files)
+   with their usage lists, the index, and the ownership marker.
 6. The input check and installation.
 
 A failed strict check removes the private stage, so the output directory and

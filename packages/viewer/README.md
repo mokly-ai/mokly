@@ -54,8 +54,9 @@ of its navigation, branding, authentication, and collaboration UI.
   on another origin.
 - **One shell for every delivery.** The same React tree renders in your
   application, in `mokly serve`, and in the static output of `mokly build`.
-  It renders only in the browser. It reads the catalogue index, one detail per
-  entry, and element maps for element features.
+  It renders only in the browser. It reads the catalogue index, the entry
+  detail files, one for each parent entry with its variants, and element maps
+  for element features.
 - **Typed and version-checked.** The package ships TypeScript declarations
   generated from Mokly's Rust model. It rejects an index or a detail of another
   format version with a typed error. It checks each element map before element
@@ -82,19 +83,19 @@ npm install @mokly/viewer react react-dom
 
 Import the stylesheet once. Place the viewer in a container with a definite
 height. Give it the URL of the catalogue index and a `detail` function that
-names the detail of one entry:
+names one detail file:
 
 ```tsx
 import { useMemo } from "react";
 import { MoklyViewer } from "@mokly/viewer";
 import "@mokly/viewer/styles.css";
 
-/** Names the detail of one entry on the catalogue origin. */
+/** Names one detail file on the catalogue origin. */
 export function catalogueDetail(origin: string) {
   return async (entryPath: string, snapshotId?: string) => {
     if (!snapshotId) return `${origin}/mokly-viewer/entries/${entryPath}.json`;
-    // A removed entry's detail lives in the comparison generation that the
-    // index's comparisonUrl names.
+    // A removed entry's historical file lives in the comparison generation
+    // that the index's comparisonUrl names.
     const response = await fetch(`${origin}/mokly-viewer/index.json`, {
       credentials: "omit",
     });
@@ -125,12 +126,14 @@ export function CataloguePage({ origin }: { origin: string }) {
 `index` is an absolute HTTP(S) URL such as
 `https://app.example.com/mokly-viewer/index.json`, or the index object with a
 `baseUrl`. The viewer checks the index's format version, then calls `detail`
-for each entry it needs. A current entry's detail is
-`mokly-viewer/entries/<path>.json`. A removed entry's detail lives in the
-comparison generation that the index's
-`comparisonUrl` names. Every path resolves from the catalogue's origin root,
-never from the embedding page. When the catalogue files share the application's
-origin, the default frame adapter is all you need.
+for each detail file it needs. A parent entry and its variants share one
+family file, `mokly-viewer/entries/<parent path>.json`, so the viewer passes
+the parent's path for a variant. A removed entry has its own historical file
+in the comparison generation that the index's `comparisonUrl` names, and the
+viewer passes the entry's path and its `snapshotId`. Every path resolves from
+the catalogue's origin root, never from the embedding page. When the catalogue
+files share the application's origin, the default frame adapter is all you
+need.
 
 The viewer fills its container and owns scrolling within the preview stage. It
 does not grow the embedding document to match the rendered screen.
@@ -230,10 +233,11 @@ requires authentication.
 
 ## Responsibilities
 
-`@mokly/viewer` owns the readers of the catalogue index, the entry details,
-and the element maps. It also owns the delivery fences of each detail, the
-shell state, and the browser entry. It manages selection, navigation,
-comparison, inspection, instance and element matching, and preview frames.
+`@mokly/viewer` owns the readers of the catalogue index, the entry detail
+files, and the element maps, with their version gates, and the decoder of a
+detail file. It also owns the delivery fences of each file, the shell state,
+and the browser entry. It manages selection, navigation, comparison,
+inspection, instance and element matching, and preview frames.
 `@mokly/ui` owns every element and every style rule of the Browse shell.
 `@mokly/frame` owns the frame adapter types, the built-in frame adapters and
 their shared event core, and the frame probe script that runs inside published

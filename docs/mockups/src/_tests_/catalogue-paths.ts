@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 
+import type { CatalogueRecord } from "@mokly/viewer";
 import {
   VIEWER_DIRECTORY,
   currentDocumentPath,
@@ -72,7 +73,7 @@ export function componentFile(
 
 /*
  * The rules below have no public function. The pinned `@mokly/viewer` derives the
- * index and detail paths in its private `INDEX_PATH` and `entryDetailPath`,
+ * index and detail paths in its private `INDEX_PATH` and `familyDetailPath`,
  * but `@mokly/viewer/data` exports neither; `mokly-shell-delivery.md` documents
  * both routes. `mokly-imported-styles.md` and `mokly-artifact-paths.md`
  * document the stylesheet and authored-file routes, for which the package has
@@ -85,10 +86,13 @@ const staticDirectory = "static/";
 /** The output-relative catalogue index, `mokly-viewer/index.json`. */
 export const indexPath = `${VIEWER_DIRECTORY}/index.json`;
 
-/** The output-relative detail of one current entry, `mokly-viewer/entries/<path>.json`. */
-export function entryDetailPath(path: string): string {
-  if (!isEntryPath(path)) throw new Error(`Not an entry path: ${path}`);
-  return `${VIEWER_DIRECTORY}/entries/${path}.json`;
+/** The output-relative family file at the given parent path. */
+export function entryDetailPath(entry: CatalogueRecord): string {
+  const parentPath =
+    "variantOf" in entry ? (entry.variantOf ?? entry.path) : entry.path;
+  if (!isEntryPath(parentPath))
+    throw new Error(`Not an entry path: ${parentPath}`);
+  return `${VIEWER_DIRECTORY}/entries/${parentPath}.json`;
 }
 
 /**

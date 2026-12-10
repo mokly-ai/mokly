@@ -15,9 +15,8 @@ and moves are paired with their previous path.
 
 For duplicate CSS, configured-link placement or overlap, and stylesheet owners,
 continue with safe, unambiguous output and warn when an authored input is
-discarded. Confinement and source protection still apply. `build --strict` and
-`publish --strict` fail before installation or upload when a warning exists.
-Serve refuses strict mode.
+discarded. Confinement and source protection still apply.
+`build --strict` and `publish --strict` fail before installation or upload on [a counted warning](./mokly-build-warnings.md#strict-mode). Serve refuses strict mode.
 
 ## Supported Formats
 
@@ -115,6 +114,7 @@ What the shell reads: the catalogue index and entry detail, their routes, identi
 - [Element Map Checksum And Digest](./mokly-element-map-checksum.md)
 - [Element Map Routes](./mokly-element-map-routes.md)
 - [Element Map Validity](./mokly-element-map-validity.md)
+- [Entry Details](./mokly-entry-details.md)
 - [Live catalogue evidence updates](./mokly-live-evidence.md)
 - [Model Package](./mokly-model-package.md)
 - [Portable Viewer Namespace And Version Gates](./mokly-viewer-namespace.md)

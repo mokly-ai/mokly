@@ -8,6 +8,7 @@ import type {
 
 import { elementMapPath } from "../../packages/viewer/src/catalogue/delivery_paths.js";
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
+import { readDetailEntry } from "../helpers/detail_files.js";
 
 import { test } from "./browser_test.js";
 import type {} from "./viewer_harness.js";
@@ -21,7 +22,7 @@ test("Changes reports checked element references and an element pick keeps a fra
     body: '<action.Component label="Visible" /><MockLink to="action">Open Action</MockLink>',
   });
   try {
-    const home = fixture.index.screens.find(({ path }) => path === "home")!;
+    const home = readDetailEntry(fixture.details.current["home"]);
     const view = home.views.find(
       ({ viewport, colorScheme }) =>
         viewport === "desktop" && colorScheme === "light",

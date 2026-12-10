@@ -93,21 +93,24 @@ for (const [name, files, prefix, folder] of [
       }),
       ".storybook/main.ts": `export default { stories: ["../src/**/*.stories.tsx", "../src/components/${files}"] };`,
       "src/components/_folder.json": '{"title":"Components","order":["card"]}',
+      "src/components/badge.stories.tsx": story,
       "src/components/card.stories.tsx": story,
       "src/components/guide.mdx": "# Guide",
     });
     const { index } = await buildStrict(root, context.signal);
-    assert.deepEqual(
-      index.components.map(({ path }) => path),
-      [`${folder}/card`],
-    );
+    assert.deepEqual(index.components.map(({ path }) => path).sort(), [
+      `${folder}/badge`,
+      `${folder}/card`,
+    ]);
     const parent = index.tree.find((node) => node.path === prefix);
     const nodes = parent?.kind === "folder" ? parent.children : index.tree;
     assert.deepEqual(
       nodes.flatMap((node) =>
-        node.kind === "folder" ? [[node.path, node.title, node.order]] : [],
+        node.kind === "folder"
+          ? [[node.path, node.title, node.children.map(({ path }) => path)]]
+          : [],
       ),
-      [[folder, "Components", ["card"]]],
+      [[folder, "Components", [`${folder}/card`, `${folder}/badge`]]],
     );
   });
 }

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { heldEntryDetail } from "../src/catalogue/held_details.js";
 import { createSnapshotPresentationLoader } from "../src/previews/presentation.js";
 import { createComparisonDocuments } from "../src/shell/comparison_documents.js";
 import {
@@ -13,7 +14,7 @@ import {
 import { SnapshotFrame } from "../src/shell/preview_frame.js";
 import { publicComparedEntry } from "../src/shell/public_compared.js";
 
-import { shellModelFixture } from "./catalogue_v10_fixture.js";
+import { shellModelFixture } from "./catalogue_reader_fixture.js";
 import { response } from "./comparison_lifecycle_harness.js";
 import { unregisterDom } from "./dom_teardown.js";
 
@@ -30,7 +31,7 @@ test("a held same-document marker supplies a source only to a pinned before pane
   const entry = model.components.find((entry) => entry.path === PATH)!;
   const compared = publicComparedEntry(
     entry,
-    model.details.get(`current:${PATH}`),
+    heldEntryDetail(model.details, entry),
   )!;
   const selection = [
     { entry, key: "mobile-light", scheme: "light", viewport: "mobile" },

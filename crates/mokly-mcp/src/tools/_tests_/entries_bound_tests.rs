@@ -26,9 +26,8 @@ fn pages(count: usize) -> String {
                 "detailId": hash(1_000_000 + number),
                 "title": format!("Page {number:05}"),
                 "tags": [],
-                "details": {"description": "", "relatedDocs": [], "sourcePath": format!("{}.page.html", path(number))},
+                "details": {"sourcePath": format!("{}.page.html", path(number))},
                 "changes": {"status": "pending"},
-                "documentKey": hash(2_000_000 + number),
             })
         })
         .collect();
@@ -36,7 +35,7 @@ fn pages(count: usize) -> String {
         .map(|number| json!({"kind": "entry", "path": path(number)}))
         .collect();
     let body = json!({
-        "schemaVersion": 10,
+        "schemaVersion": 11,
         "identity": {"id": hash(1), "title": "Mokly"},
         "deploymentId": hash(2),
         "revision": 1,

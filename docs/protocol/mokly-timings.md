@@ -52,7 +52,7 @@ its files are installed. Its Serve duration includes queue time.
 | `render.store.identity`                          | the read of the native build identity of the render store                                                                            |
 | `render.store.initialize`                        | the render store preparation on its writer: the native build identity and the index                                                  |
 | `css.bundle`                                     | one stylesheet bundle on `lightningcss`; `css.postcss` nests inside it for the consumer module; carries `cache`                      |
-| `index.build`, `detail.build`                    | the catalogue index and one entry detail                                                                                             |
+| `index.build`, `detail.build`                    | the catalogue index and one detail file                                                                                              |
 | `serve.ready`                                    | command start to the listening URL                                                                                                   |
 | `serve.background`                               | the background pass over every view, with a `counts` record of `documents`, `fragments`, and `cacheHits`                             |
 | `watch.action`                                   | one watch action from debounce end to publication; carries `action`                                                                  |

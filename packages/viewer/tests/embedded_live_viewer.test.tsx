@@ -17,6 +17,7 @@ import {
 
 import { flush } from "./data_fakes.js";
 import {
+  COMPONENT_FAMILY,
   COMPONENT_PATH,
   DETAILS_PATH,
   editableEmbeddedServe,
@@ -40,8 +41,7 @@ test("the embedded viewer reads the live descriptor and sends edited props with 
     onPanelTabChange() {},
   });
   assert.deepEqual(reads.map(({ kind, url }) => [kind, url.href]).sort(), [
-    ["detail", serve.detailUrl("components/action").href],
-    ["detail", serve.detailUrl(COMPONENT_PATH).href],
+    ["detail", serve.detailUrl(COMPONENT_FAMILY).href],
     ["events", new URL(EVENTS_PATH, SERVE_ORIGIN).href],
     ["index", INDEX_URL],
     ["live", new URL(LIVE_PATH, SERVE_ORIGIN).href],

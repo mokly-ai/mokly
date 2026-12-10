@@ -83,6 +83,10 @@
     the same struct. Its option G adds a stylesheet digest to `ResourcePlan`
     at `crates/mokly-graph/src/types.rs:53` and changes both of its builders.
     Neither item waits for the other.
+  - [dot-route-loses-extension.md](./dot-route-loses-extension.md): a weak
+    link, the same file. Its **Location** names
+    `crates/mokly-server/src/backend_assets.rs:85`, where Serve chooses the
+    content type from the route. Neither item waits for the other.
 - **Recommendation:** B. It makes a generated JSON branch impossible to write.
 - **Action:** fix after merge, apply B, because it reaches three crates
   outside the diff of the branch and corrects no output.

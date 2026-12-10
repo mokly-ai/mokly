@@ -3,7 +3,7 @@
 import type {
   CatalogueReadModel,
   DeploymentFileV1,
-  EntryDetailV4,
+  EntryDetailV5,
 } from "@mokly/model";
 
 import { DEPLOYMENT_PATH } from "./delivery_paths.js";
@@ -14,11 +14,11 @@ import {
   readCatalogueIndex,
 } from "./index_reader.js";
 
-/** The catalogue index v10 as an object, or its absolute HTTP(S) URL. */
+/** The catalogue index v11 as an object, or its absolute HTTP(S) URL. */
 export type IndexSource = CatalogueReadModel | string | URL;
-/** One entry detail v4 as an object, or its URL on the artifact origin. */
-export type DetailResult = EntryDetailV4 | string | URL;
-/** One entry detail v4, or its URL; a removed entry names its snapshot. */
+/** One detail file v5 as an object, or its URL on the artifact origin. */
+export type DetailResult = EntryDetailV5 | string | URL;
+/** A current family by its parent path, or a removed entry by path and snapshot. */
 export type DetailSource = (
   entryPath: string,
   snapshotId?: string,
@@ -159,7 +159,7 @@ export async function loadDetailResult(
   root: URL,
   signal: AbortSignal,
   fetchImpl?: JsonFetch,
-): Promise<EntryDetailV4> {
+): Promise<EntryDetailV5> {
   if (typeof result === "object" && !(result instanceof URL))
     return readEntryDetail(result);
   const url = sourceUrl(new URL(result, root));

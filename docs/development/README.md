@@ -174,4 +174,6 @@ points; see the
   [`scripts/dev-preparation.mjs`](../../scripts/dev-preparation.mjs) — run
   `npm run dev`: install and build when needed, then start the local CLI.
 - [`examples/basic`](../../examples/basic/README.md) — is the reference
-  consumer and the design catalogue.
+  consumer, whose demo screens Mokly's product tests use.
+- [Design mockups](../design/README.md) — hold the approved designs of the
+  Browse shell and its shared design components.

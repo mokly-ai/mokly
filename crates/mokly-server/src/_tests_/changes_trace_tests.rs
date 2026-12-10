@@ -57,10 +57,10 @@ async fn classify(case: &str) {
     let publications: Arc<dyn Publications> = if case == "failed-publication" {
         Arc::new(Unimock::new((
             PublicationsMock::changes
-                .next_call(matching!(_, ChangesStatus::Pending, _, _, _))
+                .next_call(matching!(_, ChangesStatus::Pending, _, _))
                 .returns(Ok(true)),
             PublicationsMock::changes
-                .next_call(matching!(_, ChangesStatus::Unavailable, _, _, _))
+                .next_call(matching!(_, ChangesStatus::Unavailable, _, _))
                 .returns(Err(ServerError::InvalidAssets)),
         )))
     } else {

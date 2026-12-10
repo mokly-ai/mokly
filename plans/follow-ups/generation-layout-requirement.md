@@ -8,7 +8,7 @@
   fixed the finding itself with its option A.
 - **Location:** `docs/protocol/mokly-format-versions.md:96-118` (Comparison
   Generation Layout), `docs/protocol/mokly-viewer-namespace.md:86-91`
-  (Version Gates), and `docs/guides/start/upgrade.md:450-459`.
+  (Version Gates), and `docs/guides/start/upgrade.md:452-461`.
 - **Reason:** The fix adds a requirement for each later layout change, and no
   recorded user decision covers it.
 
@@ -58,12 +58,19 @@
     release. The Mokly Cloud app mounts the workspace `@mokly/viewer`, under
     `packages/app/README.md:19-20`, so it is a later viewer that reads
     earlier layouts.
+  - A build in which nothing compares and no entry is removed writes no
+    generation file, under
+    [Before Side Of A Build](../../docs/protocol/mokly-comparison-serving.md#before-side-of-a-build).
+    That rule applies first. Each exception in the next bullet applies only
+    in a generation that holds a file.
   - The branch `calummoore/comparison-copies-by-reference-nvrk` changed the
-    layout. A generation of `build` holds no after snapshot. It holds no
-    before snapshot that repeats a current page, with these exceptions:
+    layout. A generation of `build` holds no after snapshot. A generation
+    that holds a file holds no before snapshot that repeats a current page,
+    with these exceptions:
     - A snapshot that a before document or a copied public file embeds. The
       build holds the bytes of each before document that repeats its current
-      page, at `crates/mokly-static/src/comparison_pass_files.rs:64-66`.
+      page, in `BeforeFiles::write` at
+      `crates/mokly-static/src/comparison_pass_files.rs:65-67`.
       After the embed scan, it writes each held document that the scan
       selects, at `crates/mokly-static/src/comparison_deferred.rs:37-52`.
     - Every such snapshot, when the embed scan meets a local address or a
@@ -78,7 +85,7 @@
       `docs/guides/start/upgrade.md:441-445` says.
   - The first docs of that change said that an earlier viewer fails for
     every comparison. The review corrected that on 2026-12-02.
-    `docs/guides/start/upgrade.md:450-459` now ties the failure to a request
+    `docs/guides/start/upgrade.md:452-461` now ties the failure to a request
     for an omitted snapshot. It names the comparisons that still load, which
     are those of removed components and variants. It tells embedders to
     upgrade `@mokly/viewer` with the CLI.
@@ -127,13 +134,19 @@
   `calummoore/comparison-copies-by-reference-nvrk` corrected it on the same
   day.
 - **Related:**
+  - [usage-record-format-versions.md](./usage-record-format-versions.md): the
+    same class. It asks how a released reader learns that a catalogue follows
+    newer usage rules, under the rules of
+    `docs/protocol/mokly-format-versions.md`, where B here states the layout
+    rule. Neither item waits for the other.
   - [snapshot-resource-copies.md](./snapshot-resource-copies.md): its skip
     list waits for this decision. Under B, the decision on the skip list
     must accept wrong before panes in earlier viewers, or choose another
     fix.
   - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): its
     options B, C, and D each change the generation layout. Its option C also
-    omits before resources and faces, which is the case of this item. So B
+    omits the before resources that no kept document reaches, which is the
+    case of this item. So B
     here applies to each of them. Neither item waits for the other.
   - [stage-entries-before-install.md](./stage-entries-before-install.md):
     its option E deletes the write loop at
@@ -158,8 +171,8 @@
     deployment-folder form moves the documents and their resources, and the
     plan of that change asks the user which version rule an earlier viewer
     gets. Neither item waits for the other.
+  - [upgrade-guide-passes-300-lines.md](./upgrade-guide-passes-300-lines.md): the same file. Its option B moves the lines of `docs/guides/start/upgrade.md` that this item cites. The branch that lands second updates them. Neither item waits for the other.
 - **Recommendation:** B. Each later layout change then keeps earlier viewers
   correct or fails clearly, and a later decision can still accept wrong
   before panes on purpose.
-- **Action:** ask the user, because B adds a requirement for each later
-  layout change, and no recorded user decision covers it.
+- **Action:** decide after merge, because B adds a requirement for each later layout change, and no recorded user decision covers it.

@@ -2,9 +2,10 @@
 
 use mokly_model::namespace::generated;
 use mokly_model::usage::CatalogueUsage;
-use mokly_model::{canonical, canonical_view, detail_context, readers};
+use mokly_model::{canonical, canonical_view, readers};
 use mokly_server::publication::{PublicationWriter, Publications};
 
+use super::response_headers;
 use super::support;
 
 #[tokio::test]
@@ -27,7 +28,7 @@ async fn missing_shell_routes_keep_the_stub_and_documents_keep_the_graph_bytes()
             .await
             .unwrap();
             assert_eq!(response.status(), 404);
-            support::headers(&response);
+            response_headers::headers(&response);
             assert_eq!(
                 response.headers()["content-type"],
                 "text/html; charset=utf-8"
@@ -71,7 +72,7 @@ async fn every_route_has_exact_bytes_headers_and_head_parity() {
         .send()
         .await
         .unwrap();
-    support::headers(&index);
+    response_headers::headers(&index);
     let bytes = index.text().await.unwrap();
     assert!(!bytes.contains(&harness.snapshot.render_token));
     let index = readers::index(&bytes).unwrap();
@@ -79,23 +80,20 @@ async fn every_route_has_exact_bytes_headers_and_head_parity() {
     assert_eq!(canonical::to_string(&index).unwrap(), bytes);
     insta::assert_snapshot!("pending_index", canonical_view::pretty(&bytes).unwrap());
     let mut details = std::collections::BTreeMap::new();
+    let published = support::published_details(&harness.snapshot);
     for entry in &harness.generation.catalogue().model.entries {
         let path = &entry.metadata.path;
-        let response = harness
-            .client
-            .get(format!("{}/mokly-viewer/entries/{path}.json", harness.url))
-            .send()
-            .await
-            .unwrap();
-        assert_eq!(response.status(), 200);
-        support::headers(&response);
-        let text = response.text().await.unwrap();
-        assert!(!text.contains(&harness.snapshot.render_token));
-        detail_context::read(&text, &index).unwrap();
-        details.insert(
+        if let Some(family) = super::family_response::read(
+            &harness,
+            &index,
+            &published,
             path,
-            serde_json::from_str::<serde_json::Value>(&text).unwrap(),
-        );
+            entry.metadata.variant_of.is_some(),
+        )
+        .await
+        {
+            details.insert(path.clone(), family);
+        }
         for route in [
             format!("view/{path}"),
             format!("view/{path}/"),
@@ -174,7 +172,7 @@ async fn every_route_has_exact_bytes_headers_and_head_parity() {
             "{path}: {}",
             response.text().await.unwrap()
         );
-        support::headers_with_cache(&response, cache);
+        response_headers::headers_with_cache(&response, cache);
         let content_type = response.headers()["content-type"].clone();
         let length = response.bytes().await.unwrap().len();
         let head = harness
@@ -184,7 +182,7 @@ async fn every_route_has_exact_bytes_headers_and_head_parity() {
             .await
             .unwrap();
         assert_eq!(head.status(), 200, "{path}");
-        support::headers_with_cache(&head, cache);
+        response_headers::headers_with_cache(&head, cache);
         assert_eq!(head.headers()["content-type"], content_type);
         assert_eq!(head.headers()["content-length"], length.to_string());
         assert!(head.bytes().await.unwrap().is_empty());
@@ -279,7 +277,7 @@ async fn events_send_the_current_identity_at_once_and_shutdown_closes_the_stream
         .send()
         .await
         .unwrap();
-    support::headers(&response);
+    response_headers::headers(&response);
     assert_eq!(response.headers()["content-type"], "text/event-stream");
     let message = response.chunk().await.unwrap().unwrap();
     assert_eq!(

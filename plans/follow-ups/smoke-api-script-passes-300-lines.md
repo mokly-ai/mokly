@@ -29,5 +29,6 @@
 - **Related:**
   - `plans/follow-ups/changed-files-have-no-length-check.md`: the shared wider fix. Its option C is the length audit for every hand-written file, and it counts this file among the nine tracked Python files past 300 lines.
   - `plans/follow-ups/helm-check-script-passes-300-lines.md`: the same class. `infra/helm/tests/check.py` is another Python file past 300 lines that no gate reads, with one long function.
+  - `plans/follow-ups/model-readme-passes-300-lines.md`: a weak link, the same class. `crates/mokly-model/README.md` is another file past the 300-line split limit. Each item splits its own file, so neither waits for the other.
 - **Recommendation:** A. It brings the file under the limit and gives each subject of the smoke its own module, as the earlier splits did.
 - **Action:** fix after merge, apply A, because the file passed the limit before the branch that found it, and the split touches checks outside its scope.

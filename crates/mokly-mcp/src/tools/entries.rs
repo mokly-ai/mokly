@@ -73,17 +73,22 @@ pub(super) async fn list(context: &Context, arguments: Value) -> Result<ToolOutp
 /// entries whose path or title holds it, in any letter case.
 fn entries<'a>(index: &'a CatalogueReadModel, query: Option<&str>) -> Vec<EntryLine<'a>> {
     let screens = index.screens.iter().map(|screen| EntryLine {
-        variant_of: screen.variant_of.as_deref(),
+        variant_of: screen.variant_of(),
         viewports: Some(distinct(
-            screen.visual.views.iter().map(|view| view.viewport),
+            screen
+                .fields()
+                .visual
+                .views
+                .iter()
+                .map(|view| view.viewport),
         )),
-        color_schemes: Some(schemes(&screen.visual.views)),
-        ..line(&screen.entry, EntryKind::Screen)
+        color_schemes: Some(schemes(&screen.fields().visual.views)),
+        ..line(&screen.fields().entry, EntryKind::Screen)
     });
     let components = index.components.iter().map(|component| EntryLine {
-        variant_of: component.variant_of.as_deref(),
-        color_schemes: Some(schemes(&component.visual.views)),
-        ..line(&component.entry, EntryKind::Component)
+        variant_of: component.variant_of(),
+        color_schemes: Some(schemes(&component.fields().visual.views)),
+        ..line(&component.fields().entry, EntryKind::Component)
     });
     let pages = index
         .pages

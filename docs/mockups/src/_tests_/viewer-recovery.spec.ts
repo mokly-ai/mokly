@@ -89,7 +89,7 @@ for (const viewport of ["mobile", "desktop"] as const)
       await expect(stage.locator("details[open]")).toHaveCount(0);
       await stage.locator("summary").click();
       await expect(stage.locator("details")).toContainText(
-        "catalogue version 9",
+        "Unsupported Mokly catalogue version 10; this viewer supports version 11.",
       );
       await expect(stage).not.toContainText("Reference");
       expect(await page.evaluate(viewerDocumentViolations)).toEqual([]);

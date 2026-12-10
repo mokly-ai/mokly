@@ -1,41 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
 
-import {
-  workspaceDetailRequest,
-  type DetailRequest,
-} from "../src/catalogue/detail_fences.js";
-import {
-  loadRefresh,
-  routeDetailRequests,
-} from "../src/shell/data_requests.js";
+import type { DetailRequest } from "../src/catalogue/detail_fences.js";
+import { loadRefresh } from "../src/shell/data_loading.js";
+import { routeDetailRequests } from "../src/shell/data_requests.js";
 import type { ShellDataSource } from "../src/shell/data_source.js";
 import { routeFromUrl } from "../src/shell/routes.js";
 
 import {
   catalogueFixture,
-  detailFixture,
+  detailFileFixture,
   indexFixture,
-} from "./catalogue_v10_fixture.js";
+} from "./catalogue_reader_fixture.js";
 
 const OTHER = "e".repeat(64);
 const signal = new AbortController().signal;
-
-test("a removed variant without a snapshot keeps its own list detail", () => {
-  assert.deepEqual(
-    workspaceDetailRequest(
-      {
-        kind: "component",
-        path: "components/action/retired",
-        variantOf: "components/action",
-      },
-      false,
-    ),
-    { path: "components/action/retired" },
-  );
-});
 
 function route(path: string) {
   return routeFromUrl(
@@ -44,13 +25,13 @@ function route(path: string) {
   );
 }
 
-function revised(path: string, revision: number): EntryDetailV4 {
-  return { ...detailFixture({ path }), revision };
+function revised(path: string, revision: number): EntryDetailV5 {
+  return { ...detailFileFixture({ path }), revision };
 }
 
 function scripted(
   indexes: readonly CatalogueReadModel[],
-  detail: (request: DetailRequest) => EntryDetailV4,
+  detail: (request: DetailRequest) => EntryDetailV5,
 ) {
   const calls: DetailRequest[] = [];
   const source: ShellDataSource = {
@@ -66,7 +47,7 @@ function scripted(
   return { source, calls };
 }
 
-test("a variant refresh adopts its own and parent details together", async () => {
+test("a variant refresh adopts its family together", async () => {
   const installed = indexFixture();
   const index = indexFixture((raw) => (raw.revision = 3));
   const { source, calls } = scripted([index], (request) =>
@@ -80,13 +61,14 @@ test("a variant refresh adopts its own and parent details together", async () =>
     signal,
   );
   assert.equal(outcome.kind, "accepted");
-  assert.deepEqual(calls, [
-    { path: "components/action/default" },
-    { path: "components/action" },
-  ]);
+  assert.deepEqual(calls, [{ path: "components/action" }]);
+  assert.deepEqual(
+    outcome.kind === "accepted" && [...outcome.details[0]!.entries.keys()],
+    ["components/action", "components/action/default"],
+  );
   assert.deepEqual(
     outcome.kind === "accepted"
-      ? outcome.details.map(([request]) => request)
+      ? outcome.details.map(({ request }) => request)
       : [],
     routeDetailRequests(index, route("/view/components/action/default/")),
   );

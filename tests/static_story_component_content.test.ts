@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { EntryDetailV4 } from "../packages/model/dist/index.js";
-
 import { viteFixture } from "./fixtures/vite/support.js";
-import { build, git, json, write } from "./helpers/static_changes.js";
+import { currentDetail } from "./helpers/detail_files.js";
+import { build, git, write } from "./helpers/static_changes.js";
 import { storyMetas } from "./helpers/story_use_render.js";
 
 function badge(implementation: string) {
@@ -109,36 +108,32 @@ for (const vite of [false, true]) {
         kind: "changed",
       },
     );
-    const detail = (name: string) =>
-      json<EntryDetailV4>(result.output, `mokly-viewer/entries/${name}.json`);
+    const detail = (name: string) => currentDetail(result.output, name);
     const sourcePath = "usage/consumer.mockup.tsx";
     const sourceLine = edited.split("\n")[2]!;
     const column = sourceLine.lastIndexOf("<Badge") + 1;
     const usage = (await detail("consumer")).views[0]?.usage;
     assert.equal(usage?.status, "ready");
-    assert.deepEqual(
-      usage.instances.map(({ id, source }) => [id, source]).toSorted(),
-      [
-        [
-          "Badge-saved",
-          {
-            path: sourcePath,
-            line: 3,
-            column: sourceLine.indexOf("<Badge") + 1,
-          },
-        ],
-        ["Badge-saved-2", { path: sourcePath, line: 3, column }],
-      ],
-    );
+    assert.deepEqual(usage.instances.map(({ id }) => id).toSorted(), [
+      "Badge-saved",
+      "Badge-saved-2",
+    ]);
     assert.deepEqual(
       usage.slots.map(({ name }) => name),
       ["children-0", "children-0"],
     );
     assert.deepEqual(
       (await detail("Badge")).workspace?.affected
-        ?.map(({ entryPath }) => entryPath)
-        .toSorted(),
-      ["affected", "affected", "consumer", "consumer", "consumer", "consumer"],
+        ?.map(({ entryPath, instances, views }) => ({
+          entryPath,
+          instances,
+          views,
+        }))
+        .toSorted((a, b) => a.entryPath.localeCompare(b.entryPath)),
+      [
+        { entryPath: "affected", instances: 1, views: 2 },
+        { entryPath: "consumer", instances: 2, views: 2 },
+      ],
     );
     assert.deepEqual(
       result.stderr
