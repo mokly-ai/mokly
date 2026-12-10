@@ -29,7 +29,7 @@
   - A relative asset URL resolves from the stylesheet that holds it. See
     `docs/protocol/mokly-imported-styles-assets.md:18`,
     `docs/protocol/mokly-vite-adapter-styles.md:32`, and
-    `docs/guides/authoring/vite.md:110`. This rule stays. The project's own
+    `docs/guides/authoring/vite.md:223`. This rule stays. The project's own
     Vite build resolves a composed `url()` from the Vite root or leaves it
     unresolved, at `node_modules/vite/dist/node/chunks/node.js:8508` and
     `node.js:30713`. That is an upstream defect, and Vite warns about it.

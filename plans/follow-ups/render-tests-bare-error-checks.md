@@ -6,7 +6,7 @@
   of the branch `calummoore/conductive-recover-the-storybook-merge-s-7o3q`: a
   problem outside the scope.
 - **Location:** These tests of `crates/mokly-render`:
-  - `src/_tests_/stylesheet_evidence_tests.rs:283-284`, in
+  - `src/_tests_/stylesheet_evidence_tests.rs:284-285`, in
     `finding_3_failed_context_observation_remains_failed_on_a_local_hit`.
   - `src/_tests_/postcss_module_flight_tests.rs:217`, in
     `finding_7_panicked_owner_releases_waiters_and_the_next_lookup_retries`.
@@ -39,7 +39,7 @@
   - The exact `Err` of each check, from the code at the head of the branch
     above. A test file name stands for its path in **Location**. Other paths
     that start with `src/` are under `crates/mokly-render/`:
-    - `stylesheet_evidence_tests.rs:283-284`: the tree mock fails each
+    - `stylesheet_evidence_tests.rs:284-285`: the tree mock fails each
       `observe_inputs` call with `SourceError::Changed`. `observe`, which
       `CachedStylesheets::deliver` calls, returns
       `CssError::Internal(InternalError::Provider { source })`, at
@@ -82,7 +82,7 @@
   - These other `is_err()` calls of the crate test a lock or a channel, not a
     typed error, so they stay: `src/_tests_/class_maps/order_tests.rs:32`,
     `src/_tests_/runtime_serialization_tests.rs:24`, and the `recv_timeout`
-    results at `src/_tests_/postcss_lock_tests.rs:38` and `:148`. The call at
+    results at `src/_tests_/postcss_lock_tests.rs:37` and `:148`. The call at
     `src/plan_directory.rs:44` is product code.
   - On 2026-12-03 the branch above fixed the same problem in
     `a_failed_renderer_closure_keeps_its_dependency_usage`, in
@@ -151,6 +151,12 @@
     tables of `crates/mokly-model` that its options A and D rebuild as one
     table test. The branch that lands second keeps the tables of the first.
     Neither item waits for the other.
+  - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md): a weak link, the same file at other lines. Its option D changes Serve's temporary render at `crates/mokly-graph/src/temporary.rs:108-110`, so that it reads the parent's schema. Neither item waits for the other.
+  - [catalogue-diagnostics-print-location-twice.md](./catalogue-diagnostics-print-location-twice.md):
+    a weak link. A here asserts the exact `invalid-metadata` issue of
+    `crates/mokly-catalogue/src/relationships.rs:85-96`, whose text options C
+    and E of that item change. The branch that lands second updates the
+    expected text. Neither item waits for the other.
 - **Recommendation:** A. It makes each of the seven tests exact in one small
   change. C best protects the codebase, but it adds a lint, which needs the
   user.

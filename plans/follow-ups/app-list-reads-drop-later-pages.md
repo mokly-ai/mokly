@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from the follow-up for finding 10 and an outside-the-scope note of the Milestone 5 review TODO in the deleted `plans/require-the-installation.md`, on the branch `calummoore/plans-skill-update`.
 - **Location:** `packages/app/src/data/workspaces.ts:18-23`, `packages/app/src/data/workspaces.ts:30-40`, `packages/app/src/data/workspaces.ts:102-111`, `packages/app/src/data/projects.ts:16-25`, `packages/app/src/data/projects.ts:122-131` and `packages/app/src/data/publications.ts:86-96`.
-- **Reason:** The wider fix is Large, and a Large fix needs the user's approval.
+- **Reason:** Both options make the lists in settings and panels say where they stop at their cap, and no requirement covers that notice, so the user reviews the new requirement.
 - **Checked:** 2026-10-31, at commit `f568853e`. The bug is still open. The four reads still return the first page's items only. `listEveryWorkspace` stops after 20 pages and drops the `truncated` flag.
 - **Category:** Product bug.
 
@@ -24,9 +24,10 @@
 - **Related:** The list below gives the links.
   - `plans/follow-ups/reference-search-stops-at-the-cap.md`, same class for references.
   - History's first-page read, `readHistory` in `packages/app/src/data/builds.ts`: since the user's decision of 2026-12-08, History lists the publication or build that the stage shows first when its first page does not hold it. A change of that read here keeps that rule.
+  - `plans/follow-ups/screens-api-reparses-index.md`, same code: it counts the page walk of `listScreens`, which option B here changes.
   - `plans/follow-ups/paged-lists-repeat-moved-rows.md`: the same helper. Its D makes `followPages` keep one row for each key, so each read that A here moves onto `followPages` names its row key.
-- **Recommendation:** B. The review recommended the envelope as the wider fix of finding 10.
-- **Action:** ask the user, because condition 3 holds: B is Large.
+- **Recommendation:** B. Each caller then gets the cursor and must follow it or state its cap, so no new list read can drop the later pages without a notice. The review of the installation work recommended the envelope as the wider fix.
+- **Action:** decide after merge, because both options add a notice where a list in settings or a panel stops at its cap, behaviour at a boundary that no requirement covers.
 
 The review graded the follow-up Large and recorded `048b6efb` as the earlier example.
 

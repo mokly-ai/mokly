@@ -11,7 +11,7 @@ export {
 } from "./authoring/definitions.js";
 export { reviewMaterialKey } from "./authoring/data.js";
 export type * from "./authoring/types.js";
-export type * from "./authoring/config.js";
+export type * from "./generated/config/MoklyConfig.js";
 export type { MockLinkProps } from "./authoring/links.js";
 export type {
   ReviewIgnoreProps,

@@ -6,7 +6,9 @@
   branch `calummoore/storybook-track-d-finish-nkpi`: the finding check of
   finding 143 put it outside the scope.
 - **Location:** The `processCss` row of the methods table at
-  `docs/protocol/mokly-sidecar.md:70`, and
+  `docs/protocol/mokly-sidecar.md:73`
+  ([Methods](../../docs/protocol/mokly-sidecar.md#methods): the row
+  "`processCss`"), and
   `packages/mokly/src/generated/sidecar/CssResult.ts:15`.
 - **Reason:** The field came with commit `d935e6a66`, before the branch that
   found the gap.

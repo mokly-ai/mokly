@@ -10,13 +10,13 @@ import { build } from "esbuild";
 export async function smokeBrowser(root, repositoryRoot) {
   const index = JSON.parse(
     await fs.readFile(
-      path.join(repositoryRoot, "docs/protocol/fixtures/catalogue-v10.json"),
+      path.join(repositoryRoot, "docs/protocol/fixtures/catalogue.json"),
       "utf8",
     ),
   );
   const details = JSON.parse(
     await fs.readFile(
-      path.join(repositoryRoot, "docs/protocol/fixtures/entry-details-v4.json"),
+      path.join(repositoryRoot, "docs/protocol/fixtures/entry-details.json"),
       "utf8",
     ),
   );

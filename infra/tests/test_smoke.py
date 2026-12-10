@@ -9,7 +9,7 @@ from smoke_http_support import API, APP, CSP, DESKTOP, DOMAIN, REVISION, SmokeTr
 class SmokeTests(SmokeTransport):
     def test_complete_response_contract(self):
         results = self.check()
-        self.assertEqual(len(results), 12)
+        self.assertEqual(len(results), 14)
         self.assertTrue(all(item["passed"] for item in results))
 
     def test_enabled_desktop_catalogue_policy_is_accepted(self):
@@ -95,7 +95,7 @@ class SmokeTests(SmokeTransport):
     def test_production_checks_the_site_instead_of_preview_root(self):
         results = []
         smoke.checks(self.client, APP, API, DOMAIN, REVISION, False, True, results)
-        self.assertEqual(len(results), 12)
+        self.assertEqual(len(results), 14)
         self.assertEqual(results[5], {"check": "production-site", "passed": True})
         self.responses["/docs/"][0] = 404
         with self.assertRaisesRegex(ValueError, "Production site"):

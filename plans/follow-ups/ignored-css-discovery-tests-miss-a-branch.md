@@ -14,7 +14,7 @@
 - **Background:**
   - The engine test `ignored_siblings_shape_selectors_and_ignored_links_stay_ignored` links `chrome.css` only inside an ignore region. Resource collection already drops that reference (`crates/mokly-graph/src/closure_walk.rs:84`, `crates/mokly-compare/src/comparison_resources.rs:156-174`), so the test passes with or without the skip in discovery. No test puts a frame inside an ignore region.
   - `ignored_siblings_keep_positions_and_supply_no_match` checks five selector cases, and its only ownership check compares the element counts of the ownership index and the match tree. Its fixture has no component instance.
-  - `DocumentIndex::build` carries an `ignored` flag that changes only an instance or slot inside an ignore region. Composition rejects that case (`crates/mokly-html/src/regions.rs:29-38`), and every tree that `DocumentIndex::build` reads (from `crates/mokly-compare/src/owned_styles.rs:76-77`) has passed that check (`crates/mokly-html/src/composition.rs:209`, `normalization.rs:76`).
+  - `DocumentIndex::build` carries an `ignored` flag that changes only an instance or slot inside an ignore region. Composition rejects that case (`crates/mokly-html/src/regions.rs:29-38`), and every tree that `DocumentIndex::build` reads (from `crates/mokly-compare/src/owned_styles.rs:76-77`) has passed that check (`crates/mokly-html/src/composition.rs:209`, `normalization.rs:79`).
 - **Problem:** No test fails when discovery reads ignored links or frames, or when the ownership index numbers ignored content in another order. The `ignored` flag of `DocumentIndex::build` never changes a result, and its doc comment at line 26 describes a case that cannot occur.
 - **Impact if no action:** A later change can apply a stylesheet from ignored content, or give an owned-style change to the wrong component, and every test still passes.
 - **Root question:** How can the tests prove that ignored content adds no stylesheet discovery and keeps the ownership numbers aligned?
@@ -32,5 +32,6 @@
 - **Related:**
   - `plans/follow-ups/srcdoc-frames-pair-by-element-number.md`: same loop in discovery. Do both in one pass.
   - `plans/follow-ups/one-sided-ignore-region-leaves-css-matching.md`: it changes which regions carry the `ignored` mark. It leaves `DocumentIndex::build` alone, so it does not conflict with the flag removal here.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items of `crates/mokly-compare/src/owned_styles.rs` out of the product code. Neither item waits for the other.
 - **Recommendation:** A. It proves both branches of the skip and the ownership alignment at the existing test levels for a Small effort. C best protects the codebase, but it is Large and changes how comparison keeps ancestry.
 - **Action:** fix after merge, apply A, because a review found it after the branch's two fix rounds and it is not critical.

@@ -8,7 +8,7 @@
 - **Location:** `crates/mokly-source-interface/src/error.rs:96` to line 114,
   `crates/mokly-catalogue/src/config.rs:47` to line 63, in `Loader::load`,
   `crates/mokly-compare/src/git_failures.rs:15` to line 55,
-  `crates/mokly-cli/src/changes_diagnostics.rs:28` to line 33, and
+  `crates/mokly-cli/src/changes_diagnostics.rs:31` to line 36, and
   `crates/mokly-compare/tests/engine_support/mod.rs:176` to line 178, in
   `prepare`.
 - **Reason:** The code is older than the branch that found it, and the fix
@@ -40,16 +40,16 @@
     57 to line 63. So a failed base read gives "mokly.config.json: unknown".
   - The issue holds only that text, so its cause is lost.
   - More catalogue callers build the same text from `code()`:
-    - `project` at `config.rs:218-233` runs in each base load. It receives base Git failures.
-    - `validate_inputs` at `config_inputs.rs:144-149` and `confined` at `:178-182` receive base Git failures only when
+    - `project` at `config.rs:156-172` runs in each base load. It receives base Git failures.
+    - `validate_inputs` at `config_inputs.rs:157-162` and `confined`, through `confined_at` at `:211-215`, receive base Git failures only when
       the base configuration has a setting that they check.
     - The first checks `watch.rules[].paths`. The second checks `renderer`,
       `moduleResolution.packageRoots`, and each local path of a `stylesheets`
       rule. A local path is not a URL and does not start with `$`.
-    - `config_paths.rs:135-141` receives no base read. `GitTree::project` returns
+    - The error arm of `configuration_alias` at `config_paths.rs:206-212` receives no base read. `GitTree::project` returns
       its input path unchanged, so `configuration_alias` returns at
-      `config_paths.rs:124-126` before any read.
-    - `find` at `config.rs:195` runs only without an explicit file. The base `loader.load` call in
+      `config_paths.rs:195-197` before any read.
+    - `find` at `config.rs:132` runs only without an explicit file. The base `loader.load` call in
       `crates/mokly-cli/src/changes_base_sources.rs:101` passes one, so only the test
       fixture below reaches it.
     - `crates/mokly-catalogue/src/discovery_walk.rs:90` and `:124` handle
@@ -66,28 +66,32 @@
   - A conversion failure is not the stored failure. In `build` and
     `publish`, `crates/mokly-cli/src/changes_policy.rs:20` to line 25 then
     makes Changes unavailable with the reason "base validation failed".
-  - `crates/mokly-cli/src/changes_diagnostics.rs:28` to line 33 builds the
-    detail, and `crates/mokly-cli/src/changes_output.rs:115` to line 122
+  - `crates/mokly-cli/src/changes_diagnostics.rs:31` to line 36 builds the
+    detail, and `crates/mokly-cli/src/changes_output.rs:139` to line 146
     prints it: "base {commit}: [mokly/config-invalid] mokly.config.json:
     unknown". The safe conversion message is lost.
   - `build` and `publish` print that detail line with no hint, at
-    `changes_output.rs:109` to line 129. This follows
-    `docs/protocol/mokly-base-preparation.md:107-109`, which makes
+    `changes_output.rs:126` to line 155. This follows
+    `docs/protocol/mokly-base-preparation.md:108-110`
+    ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
+    "Internal failures remain comparison failures."), which makes
     base diagnostics detail lines.
   - Serve prints the same failure as a `review-invalid` error block, at
-    `crates/mokly-cli/src/serve_changes.rs:169` to line 174. Its detail holds
+    `crates/mokly-cli/src/serve_changes.rs:222` to line 235. Its detail holds
     the same "unknown" text.
   - In rich mode, that block ends with the hint "Fix the reported comparison
-    input and retry.", at `crates/mokly-cli/src/output.rs:170`.
+    input and retry.", the hint of `Code::ReviewInvalid` at
+    `crates/mokly-cli/src/codes.rs:112`.
   - Serve rich mode also prints a `! Changes unavailable` line with that
-    detail, at `crates/mokly-cli/src/serve_output.rs:187` to line 196.
+    detail, at `crates/mokly-cli/src/serve_output.rs:204` to line 212.
   - Serve gives no "base validation failed" reason. Only
-    `crates/mokly-cli/src/build_changes.rs:59` reaches
-    `changes_policy::unavailable`.
+    `crates/mokly-cli/src/build_changes.rs:79` and `:132` reach
+    `changes_policy::unavailable`, through `changes_diagnostics::unavailable`,
+    which calls it at `crates/mokly-cli/src/changes_diagnostics.rs:94`.
   - That path shows no `base-conversion` warning, because
     `base_classification.rs:230-233` adds those warnings only to a successful
     result.
-  - `crates/mokly-cli/src/build_output.rs:187-193` prints a
+  - `crates/mokly-cli/src/build_output.rs:216-222` prints a
     `config-invalid` issue of the head build. Head reads use the working tree,
     so no base read reaches that output.
   - The test fixture at `crates/mokly-compare/tests/engine_support/mod.rs:176`
@@ -106,22 +110,28 @@
   - The code is the same on `origin/main` before this branch.
     `SourceError::code` dates from the Rust rebuild `d935e6a6` of 2026-10-25.
   - The protocol rules for this case:
-    - `docs/protocol/mokly-base-preparation.md:51` to line 54: genuine Git
+    - `docs/protocol/mokly-base-preparation.md:52` to line 55
+      ([Sources](../../docs/protocol/mokly-base-preparation.md#sources): "The
+      diagnostic names the requested path or ..."): genuine Git
       command and object failures remain fatal `git-failed` errors. A failed
       conversion makes that resource unavailable with a `base-conversion`
       warning.
-    - `docs/protocol/mokly-base-preparation.md:105-108`: a fatal failure
+    - `docs/protocol/mokly-base-preparation.md:107-110`
+      ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
+      "A fatal failure inside a grouped attempt ..."): a fatal failure
       takes precedence over historical validation. Base diagnostics name the
       full base commit and the original terminal code.
-    - `docs/protocol/mokly-git.md:154-155`: a failed conversion makes
+    - `docs/protocol/mokly-git.md:158-159`: a failed conversion makes
       that resource unavailable with a `base-conversion` warning.
-    - `docs/protocol/mokly-root-discovery.md:26` to line 28: other read or
+    - `docs/protocol/mokly-root-discovery.md:30` to line 32
+      ([Traversal And Races](../../docs/protocol/mokly-root-discovery.md#traversal-and-races):
+      "Other read or projection errors fail with ..."): other read or
       projection errors of a walk fail with `config-invalid`. The text names
       the path and the error code, "`unknown` if absent".
-    - `docs/protocol/mokly-terminal-errors.md:106` to line 113: a rich error
+    - `docs/protocol/mokly-terminal-errors.md:110` to line 117: a rich error
       shows the original safe detail. `MOKLY_DIAGNOSTIC=1` appends the core
       cause chain, which an issue built from text does not have.
-    - `docs/protocol/mokly-terminal-errors.md:128`: the hint of
+    - `docs/protocol/mokly-terminal-errors.md:134`: the hint of
       `config-invalid` is "Fix the reported configuration value and retry."
 - **Problem:** A catalogue caller reduces a failed base read to "unknown".
   For a conversion failure, `build`, `publish`, and Serve then show no cause.
@@ -143,8 +153,11 @@
     - A user then sees the conversion message under `config-invalid`.
     - A Git failure in a test still shows "unknown", because the text of
       `Internal` names the private source path.
-    - It changes the text that `docs/protocol/mokly-root-discovery.md:26` to
-      line 28 specifies for a walk error.
+    - It changes the text that `docs/protocol/mokly-root-discovery.md:30` to
+      line 32
+      ([Traversal And Races](../../docs/protocol/mokly-root-discovery.md#traversal-and-races):
+      "Other read or projection errors fail with ...") specifies for a walk
+      error.
     - Effort: Medium.
   - **C.** Keep the typed `SourceError` inside the catalogue error, not only
     its code.
@@ -155,15 +168,19 @@
     - A compare test then shows the Git cause in its error.
     - It changes the code and the reason that a user sees for a failed
       conversion of a base catalogue file.
-    - It changes the walk text that `docs/protocol/mokly-root-discovery.md:26`
-      to line 28 specifies.
+    - It changes the walk text that `docs/protocol/mokly-root-discovery.md:30`
+      to line 32
+      ([Traversal And Races](../../docs/protocol/mokly-root-discovery.md#traversal-and-races):
+      "Other read or projection errors fail with ...") specifies.
     - Effort: Medium.
 - **Shared assumptions:**
   - Public JSON keeps a source-tree path private. Source: the comment at
     `crates/mokly-source-interface/src/error.rs:41`. Its reason holds, so
     every option keeps it.
   - A fatal Git failure takes precedence over historical validation. Source:
-    `docs/protocol/mokly-base-preparation.md:105-106`. Every option keeps it.
+    `docs/protocol/mokly-base-preparation.md:107-108`
+    ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
+    "A fatal failure inside a grouped attempt ..."). Every option keeps it.
 - **Left out:**
   - Print the full text of each `SourceError`. The text of `Internal` names
     the private source path and can hold Git output. B gives the safe part at
@@ -173,6 +190,14 @@
 - **Wider fix:** C. A typed source error keeps its cause across the catalogue
   boundary, so no caller can drop it.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/rich-base-diagnostics-width.md`: the same printer,
+    `changes_output::diagnostics`, which prints the detail line that loses its
+    cause here. A change of the printer for one item must keep the other item
+    true.
+  - `plans/follow-ups/library-diagnostics-reach-terminal-as-flat-text.md`: a
+    weak link. Its option A changes the message types of `CatalogueError`,
+    which option C here also changes. Plan the two changes together.
 - **Recommendation:** C. It keeps the cause for users and tests, and it
   reports a failed conversion as the base preparation page asks.
 - **Action:** ask the user, because C changes the code and the reason that a

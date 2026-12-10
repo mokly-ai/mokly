@@ -9,7 +9,9 @@ use mokly_graph::policy::FilePolicy;
 use mokly_server::asset_streams::TemporaryAssets;
 use mokly_server::assets::File;
 use mokly_server::backend::GraphDocuments;
+use mokly_server::diagnostics::FailureText;
 use mokly_server::error::{Result, ServerError};
+use mokly_server::host_origin::HostHeaders;
 use mokly_server::public_read::ConfinedReader;
 use mokly_server::snapshot::{Snapshot, SnapshotFactory, SnapshotInput};
 use mokly_source_interface::tree::SourceTree;
@@ -42,6 +44,10 @@ pub(super) struct NativeServeState {
     pub(super) projector: Arc<dyn SnapshotFactory>,
     pub(super) assets: BTreeMap<String, File>,
     pub(super) base: Option<String>,
+    /// Reused by each replacement document backend.
+    pub(super) host_origin: Option<HostHeaders>,
+    /// The text of each failed render, which every document backend keeps.
+    pub(super) failures: Arc<dyn FailureText>,
 }
 
 impl ServeStateFactory for NativeServeState {
@@ -82,15 +88,19 @@ impl NativeServeState {
             Ok(policy) => policy,
             Err(source) => return Err(ServerError::Render { source }),
         };
-        let documents = Arc::new(GraphDocuments::new(
-            prepared.generation.clone(),
-            Arc::new(ConfinedReader {
-                repo_root: config.repo_root.clone(),
-                policy: Arc::new(policy),
-            }),
-            warnings.clone(),
-            Arc::new(TemporaryAssets),
-        ));
+        let documents = Arc::new(
+            GraphDocuments::new(
+                prepared.generation.clone(),
+                Arc::new(ConfinedReader {
+                    repo_root: config.repo_root.clone(),
+                    policy: Arc::new(policy),
+                }),
+                warnings.clone(),
+                Arc::new(TemporaryAssets),
+            )
+            .with_host_origin(self.host_origin.clone())
+            .with_failure_text(self.failures.clone()),
+        );
         let base = self
             .base
             .clone()

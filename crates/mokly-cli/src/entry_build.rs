@@ -9,7 +9,7 @@ use mokly_cli::build_output;
 use mokly_cli::codes::Code;
 use mokly_cli::grammar::Build;
 use mokly_cli::output::Style;
-use mokly_cli::redaction::Redactor;
+use mokly_cli::redaction::{Message, Redactor};
 
 use crate::interrupts::Interrupts;
 use crate::one_shot::{Lines, command_output};
@@ -39,7 +39,8 @@ pub(super) fn run(
         Ok(cwd) => cwd,
         Err(error) => {
             timing.exit();
-            terminal.stderr(&style.error(Code::ConfigInvalid, &error.to_string(), &redactor));
+            let message = Message::new().input(error);
+            terminal.stderr(&style.error(Code::ConfigInvalid, message, &redactor));
             return ExitCode::FAILURE;
         }
     };
@@ -47,7 +48,8 @@ pub(super) fn run(
         Ok(value) => value,
         Err(error) => {
             timing.exit();
-            terminal.stderr(&style.error(Code::BuildInvalid, &error.to_string(), &redactor));
+            let message = Message::new().input(error);
+            terminal.stderr(&style.error(Code::BuildInvalid, message, &redactor));
             return ExitCode::FAILURE;
         }
     };

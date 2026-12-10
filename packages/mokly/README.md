@@ -29,10 +29,11 @@ dependencies. Install them only when screens or components are written in
 React. A catalogue of HTML files needs neither package. Vite is an optional
 peer dependency with no version range. Install Vite 8.1.6 or a later Vite 8
 release for the [Vite adapter](../../docs/guides/authoring/vite.md). Under the
-adapter, each Storybook folder, named by a root or the default `.storybook`
-folder, gives the Vite setup of the stories and the mockups of its roots.
-Each such folder needs a Storybook framework that builds with Vite, such as
-`@storybook/react-vite`, unless an optional setup file selects the app setup.
+adapter, the Storybook folder of each part, named by the part's `storybook`
+field or the default `.storybook` folder in the part's base folder, gives the
+Vite setup of the part's stories and mockups. Each such folder needs a
+Storybook framework that builds with Vite, such as `@storybook/react-vite`,
+unless an optional setup file selects the app setup.
 
 ## Configure
 
@@ -50,18 +51,27 @@ Create `mokly.config.json` in your repository root:
 ```
 
 Mokly searches upward for `mokly.config.json`, or reads the file that
-`--config` names. Filesystem paths, such as each root's `dir`, resolve from the
-configuration file. Each root's `files` globs resolve from that root, and
-`watch.rules` paths resolve from the repository root. Without `roots`,
-Mokly reads the `specs` directory beside the file. `$schema` gives your editor
-validation and completion from the schema that this package ships. The
+`--config` names. A configuration with one product keeps this flat shape. A
+configuration with several products lists them under `parts`, each with its
+own base folder `dir`, roots, renderer, PostCSS module, stylesheet rules, and
+Storybook folder. The other fields stay at the top level and serve every part.
+Filesystem paths of a part, such as each root's `dir`, resolve from the part's
+base folder, which is the configuration file's directory in the flat shape.
+`repoRoot`, `parts[].dir`, `compiler.config`, and
+`moduleResolution.packageRoots` resolve from the configuration file. Each
+root's `files` globs resolve from that root, and `watch.rules` paths resolve
+from the repository root. Without `roots`, Mokly reads the `specs` directory
+in the part's base folder. `$schema` gives your editor validation and
+completion from the schema that this package ships. The
 [configuration guide](../../docs/guides/authoring/config.md) describes every
 field.
 
-Under the Vite adapter, `vite.config` can name an optional setup file. Its
+Under the Vite adapter, `compiler.config` can name an optional setup file. Its
 default export comes from `defineMoklyVite` of the `@mokly/mokly/vite` entry
-point. It returns the setup to use, for example the app setup from `app()` or
-the Storybook setup from `storybook()`. The
+point. Mokly calls it once for each setup of the parts, with the
+`storybookFolder` and the `setupFolder` of that setup. It returns the setup to
+use, for example the app setup from `app()` or the Storybook setup from
+`storybook()`. The
 [optional file rules](../../docs/protocol/mokly-vite-adapter-storybook.md#the-optional-file)
 give the details.
 
@@ -120,16 +130,17 @@ lists every option.
 The Rust binary reads the configuration, composes HTML screens and Markdown
 documents, assembles every document, serves the catalogue, and writes the
 static site. JavaScript runs only in the render sidecar. The sidecar bundles
-your entry modules and your renderer module with your module resolution and
-your own React. It also runs your PostCSS module on local stylesheets. Under
-the Vite adapter, it compiles JavaScript and transforms local stylesheets
-through your Vite setup instead. With a single Storybook folder, that setup is
-the folder's merged Storybook setup, also for mockups. Without a folder, it is
-your app's Vite config. With several Storybook folders, the JavaScript of each
-root compiles with the merged setup of its root's folder. A root without a
-folder uses the folder of the first root, in configuration order, that names
-one. That first folder's setup also selects React for every folder. The
-optional setup file can select either setup for each folder. The
+your entry modules and the renderer module of each part with your module
+resolution and your own React. Each part's renderer wraps the React screens
+and components of that part. The sidecar also runs the PostCSS module of each
+part on the local stylesheets of that part. Under the Vite adapter, it
+compiles JavaScript and transforms local stylesheets through your Vite setups
+instead. Each part has one setup: the merged Storybook setup of its Storybook
+folder, also for its mockups, or else the app setup from the Vite config of
+its base folder. Parts with the same setup share it. The setup of the first
+part, in configuration order, whose files compile selects React for every
+setup. The optional setup file can select either setup for each Storybook
+folder. The
 [sidecar start rules](../../docs/protocol/mokly-sidecar-pool.md#sidecar-pool)
 say when a catalogue starts the sidecar.
 

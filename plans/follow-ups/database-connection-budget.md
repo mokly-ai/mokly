@@ -43,6 +43,7 @@
 - **Related:**
   - `plans/follow-ups/r2d2-connect-races-openssl-exit.md`: the owned-connection form of option E also removes the maintenance commands' part of that exit race.
   - `plans/follow-ups/live-relay-ignores-tls-and-libpq-url-settings.md`: a shared wider fix. Its option C gives the store and the relay one owner of the connection settings. That owner and the budget file of A here can be one file.
+  - `plans/follow-ups/connect-link-capacity-does-not-grow.md`: work that waits. Its options B and C cannot pass 6 API pods, 84 links, until this item lets the pod ceiling grow.
 - **Previous examples:** Main-preview has used this tier with the same ceilings and pools since PR #350, with no recorded incident.
 - **Recommendation:** A with E. They keep the decided tier and the ceilings, and they remove the class. D waits for the user, because it changes the promotion sequence.
 - **Action:** fix after merge, apply A and E, because they reach Terraform, the chart, and three binaries, outside the tier change.

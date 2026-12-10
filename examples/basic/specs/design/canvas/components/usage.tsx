@@ -16,6 +16,7 @@ import {
   EXPLORER_KEYS,
   actionBranchChanges,
 } from "./parts/branch.js";
+import { DefaultBrowse } from "./parts/browse.js";
 import { EXPLORER_PAGES as E } from "./parts/destinations.js";
 import {
   DefaultInspect,
@@ -38,14 +39,13 @@ const USAGE_PAGES = {
  * The Action's saved variant Default chosen on the Action branch, in
  * Current: its Light frame is selected, and on a phone its frame of the
  * appearance's scheme, Props edits Default, and Usage lists the Action's
- * consumers and the screens that its change affects. A current variant
- * waits for its own detail and its parent's, which holds the usage:
- * while the parent's detail loads, or after that load failed, the stage
- * holds the shipped state in place of the frames, with no zoom controls,
- * because the canvas holds no section, and Props and Usage wait or say that
- * they could not be loaded. On a phone, the selected frame with the Inspect
- * sheet open at its expanded height; while the details are pending, the
- * sheet opens at its first height, so the stage's state shows above it.
+ * consumers and the screens that its change affects. One family file holds
+ * the Action, its variants, and the usage: while that file loads, or after
+ * its load failed, the stage holds the shipped state in place of the
+ * frames, with no zoom controls, because the canvas holds no section, and
+ * Props and Usage wait or say that they could not be loaded. On a phone,
+ * the Inspect sheet opens at its first height, below the selected frame,
+ * or, while the file is pending, below the stage's state.
  */
 function DefaultUsage({
   state,
@@ -58,18 +58,18 @@ function DefaultUsage({
   const frame = useChosenFrame(frames, "default", viewport);
   const design = USAGE_PAGES[state];
   const catalogue = actionBranchChanges(EXPLORER_KEYS.default);
-  const panel = <DefaultInspect design={design} frame={frame} state={state} />;
+  const panel = <DefaultInspect frame={frame} state={state} />;
   return state === "usage" ? (
     <VariantSetArtboard
       catalogue={catalogue}
       design={design}
       entry={CHANGED_DEFAULT}
-      expanded
       fit={SET_FITS.action}
       frames={frames}
       panel={panel}
       selection={{ frame }}
       sheet="panel"
+      tab="inspect"
       viewport={viewport}
     />
   ) : (
@@ -79,6 +79,7 @@ function DefaultUsage({
       entry={CHANGED_DEFAULT}
       panel={panel}
       sheet="panel"
+      tab="inspect"
       viewport={viewport}
     >
       <DetailsStage
@@ -91,10 +92,35 @@ function DefaultUsage({
   );
 }
 
+/**
+ * Default chosen on the Action branch while Browse shows: its Light frame
+ * stays selected, and on a phone its frame of the appearance's scheme, and
+ * Browse names Default with its Changed status and checks it among the
+ * changed variants, in the open Browse sheet of a phone.
+ */
+function DefaultOnBrowse({ viewport }: { viewport: ArtboardViewport }) {
+  const frames = actionSetFrames();
+  const frame = useChosenFrame(frames, "default", viewport);
+  return (
+    <VariantSetArtboard
+      catalogue={actionBranchChanges(EXPLORER_KEYS.default)}
+      design={E.explorerUsageBrowse}
+      entry={CHANGED_DEFAULT}
+      fit={SET_FITS.action}
+      frames={frames}
+      panel={<DefaultBrowse />}
+      selection={{ frame }}
+      sheet="panel"
+      tab="browse"
+      viewport={viewport}
+    />
+  );
+}
+
 export const canvasExplorerUsageScreen = defineScreen({
   ...explorerMetadata,
   description:
-    "A changed component's usage: the Action's Default variant chosen in Current, with Usage listing the screens and the component that use the Action, and the screens that its change affects, each opening its own comparison.",
+    "A changed component's usage: the Action's Default variant chosen in Current, with Usage listing the screens and the component that use the Action, and the screens that its change affects, each opening its own comparison. On a phone, the Inspect sheet at its first height opens below the selected frame.",
   ...artboardStates(
     {
       state: "affected",
@@ -106,19 +132,25 @@ export const canvasExplorerUsageScreen = defineScreen({
       explorerState(
         "loading",
         "Loading usage",
-        "Default's own detail has arrived, while the parent's detail, which holds the usage, still loads. A current variant waits for both, so the stage holds Loading preview… in place of the frames, Props shows Loading props… with no fields, and Usage reads Loading usage… with no count, list, or empty state.",
+        "The family file of the Action and its variants, which holds the usage, still loads. Default's page waits for that one file, so the stage holds Loading preview… in place of the frames, Props shows Loading props… with no fields, and Usage reads Loading usage… with no count, list, or empty state.",
         (viewport) => <DefaultUsage state="loading" viewport={viewport} />,
       ),
       explorerState(
         "failed",
         "Usage failed to load",
-        "The parent's detail, which holds the usage, could not be loaded, so the variant page is unavailable: the stage says that the component could not be shown, Props reads Props couldn’t be loaded., and Usage reads Usage couldn’t be loaded. with no count, list, or empty state. Each Try again loads the details again, which opens Loading usage.",
+        "The family file, which holds the usage, could not be loaded, so the variant page is unavailable: the stage says that the component could not be shown, Props reads Props couldn’t be loaded., and Usage reads Usage couldn’t be loaded. with no count, list, or empty state. Each Try again loads the file again, which opens Loading usage.",
         (viewport) => <DefaultUsage state="failed" viewport={viewport} />,
+      ),
+      explorerState(
+        "browse",
+        "Changed variant on Browse",
+        "Default on Browse: its frame stays selected, the head names Default with its Changed status, and Variants checks Default, with the changed mark of the Action and of each saved variant. On a phone, the Browse sheet is open.",
+        (viewport) => <DefaultOnBrowse viewport={viewport} />,
       ),
     ],
   ),
   slug: "usage",
   rationale:
-    "A component changed alone: Welcome and Details render it, so its change affects them, yet they stay out of Changes. A saved variant shows its parent's lists, which arrive with the parent's detail, so Usage never shows an empty state before then, and the stage and Props wait for the same detail.",
+    "A component changed alone: Welcome and Details render it, so its change affects them, yet they stay out of Changes. A saved variant shows its parent's lists, which arrive in one family file with the variant itself, so Usage never shows an empty state before then, and the stage and Props wait for the same file.",
   title: "Component usage",
 });

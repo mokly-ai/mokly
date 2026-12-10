@@ -85,7 +85,7 @@ export function wireEvents(
   events: readonly ProbeEventType[],
   version: WireVersion,
 ): readonly ProbeEventType[] {
-  if (version === 5) return events;
+  if (version >= 5) return events;
   return events.filter(
     (type) => !VERSION_5_EVENTS.some((name) => name === type),
   );

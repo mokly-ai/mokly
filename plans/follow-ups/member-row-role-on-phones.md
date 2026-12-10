@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-20, from `calummoore/canvas-redesign-m1-cloud-viewer-mockups-1osn`.
-- **Location:** `docs/mockups/styles/product/records.css:143`
+- **Location:** `docs/mockups/styles/product/records.css:123`
 - **Reason:** The Canvas cloud viewer mockups found it, but their scope did not allow a change to the shared settings stylesheet.
 
 - **Terms:**

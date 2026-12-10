@@ -98,7 +98,7 @@ page.
 `npm run mockups:build` runs `build --strict --no-changes` and writes the
 static catalogue to the ignored `mokly-static/` at the repository root.
 The output holds the shell, the catalogue index at
-`mokly-viewer/index.json`, one entry detail per entry under
+`mokly-viewer/index.json`, the entry details under
 `mokly-viewer/entries/`, and every view at
 `static/mokly-generated/<path>/index.<viewport>[.dark].html` with its bundled
 styles and assets. Decision: the local build runs without
@@ -176,7 +176,6 @@ filename suffixes do not determine them.
 | `product/settings/tokens/create`             | `reveal`         |
 | `product/settings/tokens/create`             | `copy`           |
 | `product/settings/tokens/revoke`             | `menu`           |
-| `product/viewer/standalone/catalogue`        | `comparison`     |
 | `product/viewer/standalone/build/failed`     | `timed-out`      |
 | `product/viewer/standalone/build/failed`     | `infrastructure` |
 | `product/viewer/standalone/build/failed`     | `plan`           |

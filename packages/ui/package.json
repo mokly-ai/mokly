@@ -1,6 +1,6 @@
 {
   "name": "@mokly/ui",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "description": "Presentational components and stylesheets of the Mokly Browse shell.",
   "license": "MIT",
   "type": "module",
@@ -152,9 +152,9 @@
       "types": "./dist/inspect-selection/inspect-selection.d.ts",
       "import": "./dist/inspect-selection/inspect-selection.js"
     },
-    "./instance-tree": {
-      "types": "./dist/instance-tree/instance-tree.d.ts",
-      "import": "./dist/instance-tree/instance-tree.js"
+    "./layers-tree": {
+      "types": "./dist/layers-tree/layers-tree.d.ts",
+      "import": "./dist/layers-tree/layers-tree.js"
     },
     "./metadata-row": {
       "types": "./dist/metadata-row/metadata-row.d.ts",

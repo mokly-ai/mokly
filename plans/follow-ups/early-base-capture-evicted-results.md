@@ -98,14 +98,16 @@
     `crates/mokly-graph/src/collection_jobs.rs:191`. A result that can never
     fit that room, at its report, while it waits, or at its turn, frees its slot
     at once.
-  - `docs/protocol/mokly-base-preparation.md:72-76` require early
+  - `docs/protocol/mokly-base-preparation.md:73-77`
+    ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
+    "As soon as the fresh base preparation ...") require early
     renders to start at once, with a limit from one to the sidecar capacity. By
     lines 77-80, the capture takes each result at the view's turn and
     waits for a running early render.
   - By line 23 of that page, memory use stays bounded independently of
     repository size. By lines 195-196, each early render ends before its
     classification ends.
-  - By `docs/protocol/mokly-comparison-serving.md:50` to line 53, the base
+  - By `docs/protocol/mokly-comparison-serving.md:55` to line 57, the base
     capture has its own 256 MiB bound beside the render cache. By
     `docs/protocol/mokly-comparison-capture.md:32-36`, the capture
     window takes the smaller of the worker count and the sidecar capacity. The
@@ -203,7 +205,9 @@
       budget, such as half of the full tier's 112 MiB minimum. Charge bytes,
       not a count, because documents vary in size.
     - One early render can always start, so the limit rule at
-      `docs/protocol/mokly-base-preparation.md:75-76` holds. A hard stop at zero
+      `docs/protocol/mokly-base-preparation.md:76-77`
+      ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
+      "The limit of early renders that run ...") holds. A hard stop at zero
       would change that rule.
     - No memory leaves the cache charge, and no cache rule changes. Other cache
       pressure can still evict a result, and the compact restore serves it.
@@ -256,7 +260,9 @@
     keeps, and the window at `docs/protocol/mokly-comparison-capture.md:32-36`
     uses route order.
   - Early renders inside the capture window. The decision at
-    `docs/protocol/mokly-base-preparation.md:81-82` rejected it,
+    `docs/protocol/mokly-base-preparation.md:82-83`
+    ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
+    "Decision: early renders start when the keys ...") rejected it,
     because listed views would wait for the rest of preparation.
   - Change nothing. It keeps the re-reads that the user deferred to this item.
 - **Assumptions:** All options share these, unless a line says otherwise.
@@ -264,7 +270,9 @@
     `docs/protocol/mokly-comparison-capture.md:59-60` and `cache.md:69`.
   - Early renders start at once, and between one and the sidecar capacity run.
     The capture takes each result at the view's turn. Source:
-    `docs/protocol/mokly-base-preparation.md:72-80`.
+    `docs/protocol/mokly-base-preparation.md:73-81`
+    ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
+    "As soon as the fresh base preparation ...").
   - No early result outlives its classification. Source: lines 195-196
     of that page.
   - Memory does not grow beyond the step 1 runtime. Source: the 2% limit of the

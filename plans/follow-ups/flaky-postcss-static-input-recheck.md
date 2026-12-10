@@ -6,7 +6,7 @@
   `calummoore/fu-build-render-once-test-ekcm`.
 - **Location:** `crates/mokly-cli/tests/changes_javascript_tests.rs:74`,
   `crates/mokly-cli/tests/changes_support/mod.rs:54`, and
-  `crates/mokly-static/src/fingerprint.rs:224`.
+  `crates/mokly-static/src/fingerprint.rs:244`, the `output.recheck` span of `verify`.
 - **Reason:** On 2026-11-26 the user chose option A, and the branch
   `calummoore/ci-speed-flaky-decisions-a` applied it. The cause waits for the
   next failure, which now prints the full rejected path.
@@ -139,6 +139,8 @@
   found `ETXTBSY` when a child inherited a writable fixture handle. PR #352
   found sibling tests changed a shared fixture parent under `target/tmp`
   during capture. Neither cause was confirmed in this investigation.
+- **Related:**
+  - [flaky-windows-strict-build-hang.md](./flaky-windows-strict-build-hang.md): the same helper. That flaky Windows test also starts `mokly build` through `run_configured`. Its option B or C makes a hang of either test report its build and its live processes.
 - **Recommendation:** A. The first recommendation was B, before the
   investigation of 2026-11-20. B named no source in 90 runs. A makes a later
   failure print the full rejected path, so that the failure can name the

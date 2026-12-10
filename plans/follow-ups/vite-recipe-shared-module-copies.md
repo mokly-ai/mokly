@@ -192,8 +192,12 @@
   - `plans/follow-ups/plan-names-first-at-every-bound.md`: a weak link, the
     same function `checkRecipeSize`. Above the frame limit, that function
     drops a plan before it fails. A Vite result carries no plan
-    (`packages/mokly/src/sidecar/vite-compiler.ts:105`), so the copies here
+    (`packages/mokly/src/sidecar/vite-compiler.ts:119`), so the copies here
     reach only its failure.
+  - `plans/follow-ups/plan-record-key-omits-vite.md`: a weak link, the same
+    fact. That item relies on a Vite result that carries no plan, so the
+    Vite settings cannot change a planned import target. Neither item waits
+    for the other.
   - `plans/follow-ups/vite-virtual-module-entry-name.md`: a weak link. That
     item changes the missing-fetch message of replay, beside the replay map
     that B changes. The message names the importer of a request that has no
@@ -204,6 +208,10 @@
   - `plans/follow-ups/worker-native-load-versions.md`: a weak link, the same
     code in `vite-fetch.ts` and `vite-evaluate.ts`. Its option C compiles
     changed dependencies through Vite, so more fetch records hold code.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): a weak link, the same
+    file. Its options B and C move or rewrite the text of
+    `packages/mokly/src/sidecar/README.md` that the **Location** here names, so
+    a line pointer here can move. Neither item waits for the other.
 - **Recommendation:** B. It makes the recipe meet the limit that the page
   states and that the user accepted in decision 18e, and it changes no
   requirement. C best protects the transport, but it changes the stated

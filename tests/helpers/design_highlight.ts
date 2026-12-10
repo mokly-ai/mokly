@@ -23,6 +23,9 @@ function unavailable(title: string): HighlightSwitch {
 const REMOVED = unavailable("This preview is unavailable.");
 const LOADING = unavailable("Waiting for the component preview.");
 const EMPTY = unavailable("No registered components are used in this view.");
+const UNINSPECTED = unavailable(
+  "Component inspection is unavailable for this view.",
+);
 
 /**
  * The switch of each viewport, for an artboard whose phone draws the switch
@@ -43,6 +46,12 @@ function expectedSwitches(
 }
 
 /**
+ * The switches of an artboard on Inspect: Browse holds the Frames section, so
+ * Inspect draws no switch in either viewport.
+ */
+const INSPECT: ViewportSwitches = { desktop: undefined, mobile: undefined };
+
+/**
  * The state that the shell shows for the view that each artboard depicts, for
  * each scaffold that draws the view controls and each state that it derives.
  * The titles are the shell's own reasons.
@@ -61,11 +70,13 @@ const SHELL_STATES: Readonly<
   // The Canvas viewer's Frames filter holds the switch. Profile renders no
   // registered component, on a desktop and in a phone's panel sheet.
   "design/canvas/inspect/unchanged": EMPTY,
-  // Welcome can be highlighted: with the Frames filter's switch on, and in a
-  // phone's expanded panel sheet. A phone whose panel sheet is closed draws
-  // no switch.
+  // Welcome can be highlighted, with the Frames filter's switch on; a phone
+  // whose panel sheet is closed draws no switch. The Example tour can be
+  // highlighted too, on a desktop and in a phone's open Browse sheet.
   "design/canvas/inspect/frames": { desktop: AVAILABLE, mobile: undefined },
-  "design/canvas/inspect/sections": AVAILABLE,
+  "design/canvas/flows/tour/mobile": AVAILABLE,
+  // Welcome's selection with its usage, on Inspect.
+  "design/canvas/inspect/sections": INSPECT,
   // A variant set: the Action renders no registered component, on a desktop
   // and in a phone's open panel sheet; the Toolbar renders two Actions, so it
   // can be highlighted, and its phone, with the sheet closed, draws no switch.
@@ -74,23 +85,27 @@ const SHELL_STATES: Readonly<
     desktop: AVAILABLE,
     mobile: undefined,
   },
-  // Details without inspection metadata, on a desktop and in a phone's open
-  // panel sheet: the reason differs from an empty view's.
-  "design/canvas/components/inspection/unavailable": unavailable(
-    "Component inspection is unavailable for this view.",
-  ),
-  // Inspect of the Action's Default while Overlay stays chosen in Changes
-  // shows the current frames, so the Action, a leaf, renders no registered
-  // component, on a desktop and in a phone's open panel sheet.
-  "design/canvas/components/compare/props": EMPTY,
+  // Details without inspection metadata, and the Action's Default while
+  // Overlay stays chosen in Changes, on Inspect. On Browse, Details while
+  // its view's usage waits, and without inspection metadata, on a desktop
+  // and in a phone's open Browse sheet.
+  "design/canvas/components/inspection/unavailable": INSPECT,
+  "design/canvas/components/compare/props": INSPECT,
+  "design/canvas/components/inspection/browse": LOADING,
+  "design/canvas/components/inspection/unavailable-browse": UNINSPECTED,
+  // Welcome with the switch on, on Browse; its phone, with the sheet closed,
+  // draws no switch.
+  "design/canvas/browse/highlight": { desktop: AVAILABLE, mobile: undefined },
   // An entry whose detail loads, and one whose detail failed, which mounts
-  // no frame, so the shell keeps waiting for the preview. A phone whose
-  // panel sheet is closed draws no switch.
-  "design/canvas/loading/entry": { desktop: LOADING, mobile: undefined },
-  "design/canvas/loading/entry/failed": { desktop: LOADING, mobile: undefined },
-  // The Action's Usage while its detail loads, on a desktop and in a phone's
-  // open panel sheet.
-  "design/canvas/components/usage/loading": LOADING,
+  // no frame, so the shell keeps waiting for the preview, on a desktop and
+  // in a phone's open Browse sheet: a screen, a component's variant set, and
+  // a use case, whose step frames wait too.
+  "design/canvas/loading/entry": LOADING,
+  "design/canvas/loading/entry/failed": LOADING,
+  "design/canvas/loading/entry/component": LOADING,
+  "design/canvas/flows/tour/loading": LOADING,
+  // The Action's Usage while its detail loads, on Inspect.
+  "design/canvas/components/usage/loading": INSPECT,
 };
 
 /**

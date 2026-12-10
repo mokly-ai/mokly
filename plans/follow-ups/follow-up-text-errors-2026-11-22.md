@@ -60,10 +60,26 @@
 - **Wider fix:** None. The rule that an item stands alone and stays current is
   in force.
 - **Previous examples:** None found.
-- **Related:** [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
-  a weak link, the same file. Its option B corrects line 10 of
-  `prepare-only-describe.md`, and option A here corrects line 57 of that item.
-  Neither item waits for the other.
+- **Related:**
+  - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md):
+    the same term. This item corrects its definition of a warm edit.
+  - [follow-up-items-cite-conditions-by-number.md](./follow-up-items-cite-conditions-by-number.md):
+    the same class. Items cite decision conditions by numbers that only an
+    old version of a skill explains.
+  - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
+    a weak link, the same file. Its option B corrects line 10 of
+    `prepare-only-describe.md`, and option A here corrects line 57 of that item.
+    Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    the same class and the same files, `changes-detail-revision-copies.md` and
+    `closed-experiment-record-kind.md`, and neither item waits for the other.
+  - [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md):
+    the same class and fix, text errors in other follow-up items. One branch
+    can fix both. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md):
+    the same class, from a later item check. It records other text problems
+    of some of the items that this item names, so one branch can fix both.
+    Neither item waits for the other.
 - **Recommendation:** A.
 - **Action:** fix after merge, apply A, because the texts lie outside the
   diff of the branch that found them.

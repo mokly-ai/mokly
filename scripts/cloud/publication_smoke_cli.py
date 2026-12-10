@@ -1,5 +1,4 @@
-"""Run the exact published package, or the workspace CLI while npm `latest` is
-below the cloud's CLI floor, against live local publication services."""
+"""Run a compatible CLI against live local publication services."""
 
 import json
 from pathlib import Path
@@ -11,6 +10,7 @@ from publication_smoke_fixture import (
     _build_fixture, _prepare_isolated_checkout, _require_clean_checkout,
     cli_result, fixture_environment, require_dependencies,
 )
+from publication_artifact_versions import ENVELOPE_VERSION, INDEX_VERSION, MARKER_VERSION
 from publication_smoke_consumer import install_published_cli, minimum_cli_version, workspace_cli
 from publication_exchange import INDEX
 from publication_smoke_support import project_and_token
@@ -74,7 +74,7 @@ def _checkout_refusals(api, project, checkout, command, env, root):
 
 def _require_changed_index(index):
     """Count the changed screen using the published index's Changes membership."""
-    assert index["schemaVersion"] == 10
+    assert index["schemaVersion"] == INDEX_VERSION
     assert index["changesStatus"] == "ready"
     screens = [row for row in index["screens"] if row.get("changes", {}).get("included")]
     assert [(row["path"], row["changes"]["kind"]) for row in screens] == [("publication-smoke", "changed")], "Published index must count the changed screen"
@@ -94,7 +94,7 @@ def _served_build(api, catalogue, owner, project, publication, destination):
     _, headers = catalogue.fetch(publication, "/_access", "POST", {"grant": grant["grant"]}, origin=api.origin, expected=204)
     cookie = headers["set-cookie"].split(";")[0]
     marker = json.loads((destination / ".mokly-export-artifact").read_bytes())
-    assert marker["schemaVersion"] == 3
+    assert marker["schemaVersion"] == MARKER_VERSION
     for entry in marker["files"]:
         path = entry["path"]
         body, _ = catalogue.fetch(publication, "/" + path, cookie=cookie)
@@ -118,17 +118,19 @@ def cli_smoke(api, catalogue, owner):
     workspace, project, token = project_and_token(api, owner, "Published CLI")
     try:
         with tempfile.TemporaryDirectory(prefix="publication-smoke-", dir=temporary_root) as scratch:
-            # Until the first release at the cloud's floor ships, npm `latest`
-            # writes a format that the cloud refuses, so the workspace CLI
-            # stands in for it.
-            published_cli = install_published_cli(
-                Path(scratch), floor=minimum_cli_version(root)) or workspace_cli(root)
-            checkout = _prepare_isolated_checkout(root, Path(scratch), published_cli)
-            destination = _build_fixture(checkout, published_cli, checkout / ".context/export", "HEAD~1")
+            # The sandbox floor stays at 0.25.0 until the index 11 release.
+            floor = minimum_cli_version(root)
+            cli = (
+                install_published_cli(Path(scratch), floor=floor)
+                if floor != "0.25.0"
+                else None
+            ) or workspace_cli(root)
+            checkout = _prepare_isolated_checkout(root, Path(scratch), cli)
+            destination = _build_fixture(checkout, cli, checkout / ".context/export", "HEAD~1")
             index = json.loads((destination / INDEX).read_bytes())
             _require_changed_index(index)
             env = dict(fixture_environment(Path(scratch)), MOKLY_ENDPOINT=api.url + "/v1/projects/" + project["id"] + "/publications", MOKLY_TOKEN=token["secret"])
-            command = _publish_command(published_cli.executable)
+            command = _publish_command(cli.executable)
             output = subprocess.run(command, cwd=checkout, env=env, capture_output=True, text=True, timeout=480)
             assert output.returncode == 0, cli_result(output)
             assert "Published Mokly catalogue." in output.stdout, cli_result(output)
@@ -136,8 +138,8 @@ def cli_smoke(api, catalogue, owner):
             publication_id = api.sql("SELECT id FROM publications WHERE project_id='" + project["id"] + "' AND state='ready'")
             assert publication_id, cli_result(output)
             manifest = _stored_envelope(api, project, publication_id)
-            assert manifest["moklyVersion"] == published_cli.version, cli_result(output)
-            assert manifest["schemaVersion"] == 3, cli_result(output)
+            assert manifest["moklyVersion"] == cli.version, cli_result(output)
+            assert manifest["schemaVersion"] == ENVELOPE_VERSION, cli_result(output)
             assert "comparisonPath" not in manifest, cli_result(output)
             assert manifest["baseRef"] == "HEAD~1" and manifest["baseSha"] == index["baseCommit"], cli_result(output)
             publication = {"id": publication_id, "catalogueUrl": "http://p-" + publication_id + ".localhost:8082"}

@@ -4,8 +4,9 @@
  * section that names the routed entry. A component frame takes the size
  * that its document's content needs, measured after each load; a fitted
  * canvas refits to the measured frames. The workspace's canvas selection
- * reaches each frame as what lies over it, and a click on the empty canvas
- * or on a selectable frame's name reaches the workspace.
+ * reaches each frame as what lies over it, and a click on the empty canvas,
+ * the canvas's Escape, or a click on a selectable frame's name reaches the
+ * workspace.
  */
 
 import { useCallback, useState, type ReactNode } from "react";
@@ -35,6 +36,11 @@ export interface WorkspaceCanvas {
   status?: ChangeStatusValue | undefined;
   /** Hears of a click on the empty canvas, such as to clear the selection. */
   onEmptyClick?: (() => void) | undefined;
+  /**
+   * Hears each Escape of the canvas, such as to step the selection up, and
+   * returns whether that Escape keeps the active frame.
+   */
+  onEscape?: (() => boolean) | undefined;
   /** Makes each frame's name a button that selects the frame. */
   onFrameSelect?: ((plan: CanvasFramePlan) => void) | undefined;
   /** Hears of each measured size of a component frame. */
@@ -115,6 +121,7 @@ export function CanvasWorkspaceStage({
       })}
       kind={entry.kind}
       onEmptyClick={canvas.onEmptyClick}
+      onEscape={canvas.onEscape}
       path={head.path}
       status={canvas.status}
       title={head.title}

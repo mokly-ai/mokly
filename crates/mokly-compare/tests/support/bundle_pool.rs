@@ -80,16 +80,17 @@ pub(super) fn bundle(pool: &Pool, source: &Path) -> results::Bundle {
                 vite_inputs: None,
                 evaluation: None,
                 entry_files: vec!["entry.ts".into()],
-                renderer: None,
+                parts: vec![],
+                file_parts: Default::default(),
                 stories_files: vec![],
                 instance_name_props: None,
-                storybook_folders: Default::default(),
                 source_root: source.to_string_lossy().into_owned(),
                 configuration_directory: ".".into(),
                 repository_roots: vec![],
                 module_resolution: Default::default(),
             },
             capture: None,
+            end_service: false,
         }))
         .unwrap()
         .into_bundle();
@@ -117,15 +118,16 @@ pub(super) fn edit(
                 vite_inputs: None,
                 evaluation: None,
                 entry_files: vec!["entry.ts".into()],
-                renderer: None,
+                parts: vec![],
+                file_parts: Default::default(),
                 stories_files: vec![],
                 instance_name_props: None,
-                storybook_folders: Default::default(),
                 source_root: source.to_string_lossy().into_owned(),
                 configuration_directory: ".".into(),
                 repository_roots: vec![],
                 module_resolution: Default::default(),
             },
+            end_service: false,
         }))
         .unwrap()
         .into_bundle();

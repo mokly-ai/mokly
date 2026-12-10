@@ -86,9 +86,11 @@
     - A Vite bundle has a class map only for a top-level CSS Module of its
       root, at `crates/mokly-css/src/vite.rs:91-100`. So an entry keeps a CSS
       Module that the renderer reaches only through `@import`.
-    - `docs/protocol/mokly-vite-adapter-styles.md:68-71`,
-      `docs/guides/authoring/styles.md:35-38`, and
-      `docs/guides/authoring/vite.md:178-181` state this rule. The test at
+    - `docs/protocol/mokly-vite-adapter-styles.md:67-71`
+      ([Imports Inside Stylesheets](../../docs/protocol/mokly-vite-adapter-styles.md#imports-inside-stylesheets):
+      "Mokly removes each renderer stylesheet only from ..."),
+      `docs/guides/authoring/styles.md:43-46`, and
+      `docs/guides/authoring/vite.md:215-218` state this rule. The test at
       `tests/storybook_preview_module_styles.test.ts:103` covers it for a
       Storybook preview.
     - So the change of option A is in force. The cost of A names the cases
@@ -141,16 +143,25 @@
       `tests/vite_stylesheets.test.ts:119`. `:87`, at line 104 → the assertion
       that B reverses, at `tests/vite_stylesheets.test.ts:138`.
     - `docs/protocol/mokly-rendering.md:135`, at line 54 → the order of the
-      renderer and entry links at `docs/protocol/mokly-rendering.md:133` and
-      `:142-143`.
+      renderer and entry links at
+      `docs/protocol/mokly-renderer-stylesheets.md:24-28`
+      ([Stylesheet List](../../docs/protocol/mokly-renderer-stylesheets.md#stylesheet-list):
+      "The bundled stylesheet of the renderer of ...") and
+      `:33-34`
+      ([Stylesheet List](../../docs/protocol/mokly-renderer-stylesheets.md#stylesheet-list):
+      "The entry's bundled stylesheet, when the entry ...").
     - `docs/protocol/mokly-imported-styles.md:72`, at line 55 → the list of
-      delivery roots at `docs/protocol/mokly-imported-styles.md:125-136`.
+      delivery roots at `docs/protocol/mokly-imported-styles.md:105-119`
+      ([Roots, Collection And Deduplication](../../docs/protocol/mokly-imported-styles.md#roots-collection-and-deduplication):
+      "The delivery roots are each configured or ...").
       `:94`, at line 57 → "nothing is pruned by selector or by emitted text"
-      at `docs/protocol/mokly-imported-styles.md:158-159`.
+      at `docs/protocol/mokly-imported-styles.md:148-149`
+      ([Roots, Collection And Deduplication](../../docs/protocol/mokly-imported-styles.md#roots-collection-and-deduplication):
+      "Before a preview root or an entry ...").
     - `docs/guides/authoring/styles.md:59`, at line 50 → "The class names
-      match the delivered CSS" at `docs/guides/authoring/styles.md:74-75`.
+      match the delivered CSS" at `docs/guides/authoring/styles.md:89-90`.
     - `docs/guides/authoring/vite.md:102` to line 105, at line 108 → the
-      pruning text at `docs/guides/authoring/vite.md:171-176`.
+      pruning text at `docs/guides/authoring/vite.md:208-213`.
   - `css-bundling-global-pool.md`, the direct compile calls:
     - Lines 82 to 91 name two call sites that compile outside
       `RenderWorkers::stylesheets`. One is the class-map pass, at
@@ -236,8 +247,10 @@
     hold stale facts and line pointers of other items.
 - **Related:**
   - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
-    the same class and fix, for 16 other items that the same review and checks
-    found. One branch can fix both, and neither item waits for the other.
+    the same class and fix. It covers seventeen items, this item among them:
+    its option B also corrects the sentence on a rule for code pointers at
+    lines 235 to 236 here. One branch can fix both, and neither item waits
+    for the other.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
     a shared wider fix. `vite-renderer-pruning-css-modules.md` names the
     section "Imports Inside Stylesheets" of
@@ -264,6 +277,28 @@
     the kept compilations of `ClosureCompilations`. B here records in the
     graph item that option D there could reuse that type, which `commit`
     empties for each key that it commits. Neither item waits for the other.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same class.
+    Its options add upkeep rules to the shared `plans` skill, so that fewer
+    items need such a fix by hand. Neither item waits for the other.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a
+    weaker link of the same class. Its option B adds a rule that keeps the
+    fields of an item true when a change adds facts to it. Neither item waits
+    for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    the same class, for other items, and neither item waits for the other.
+  - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
+    the same item. Both items hold pointers in
+    `graph-preparation-compiles-roots-twice.md`, at other lines. One branch
+    can read that item once, and neither item waits for the other.
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
+    a rule for code pointers, which the **Wider fix** here says that no item
+    proposes. `follow-up-text-errors-2026-12-03.md` corrects that sentence.
+    Neither item waits for the other.
+  - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md):
+    the same class. Its option B asks an item that covers every place of a
+    code pattern to give the pattern and the command that lists the places.
+    The graph item here misses a reader that #664 added. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same class, stale facts in other items. Neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.

@@ -3,11 +3,13 @@
  * screen's view through its adapter, as a screen's frame does, under the
  * step's own frame identity, so instance events and markers name the step.
  * `@mokly/ui/canvas-frame` draws the frame with the step's number, the link
- * that opens the step's screen, and the step's description. Its document's
- * canvas input moves the canvas, as a screen's frame's does.
+ * that opens the step's screen, and the step's description, and the marks
+ * that the canvas lays over the frame, such as the hover outline of a host's
+ * element pick. Its document's canvas input moves the canvas, as a screen's
+ * frame's does.
  */
 
-import { useContext } from "react";
+import { useContext, type ReactNode } from "react";
 
 import { CanvasFrame } from "@mokly/ui/canvas-frame";
 import { PreviewIframe } from "@mokly/ui/preview-frame";
@@ -37,12 +39,15 @@ function stepLinkLabel(
 export function CanvasUseCaseFrame({
   fragment,
   hasDarkFragments,
+  marks,
   plan,
   size,
 }: {
   /** The route's fragment, which only the first step's frame opens at. */
   fragment?: string | undefined;
   hasDarkFragments: boolean;
+  /** What lies over the frame, such as the hover outline of a pick. */
+  marks?: ReactNode;
   plan: UseCaseFramePlan;
   size: CanvasFrameSize;
 }) {
@@ -82,12 +87,14 @@ export function CanvasUseCaseFrame({
       description={step.description}
       error={frame.status === "error"}
       outdated={frame.status === "outdated"}
+      dimmed={input.dimmed}
       focusVisible={input.focusVisible}
       height={size.height}
       kind={plan.kind}
       label={step.title}
       lightOnly={step.lightOnly}
       link={{ href: viewHref(entry.path), label: stepLinkLabel(step, entry) }}
+      marks={marks}
       retry={{ onClick: focusThen(frame.frameRef, frame.retry) }}
       scheme={scheme}
       step={step.number}

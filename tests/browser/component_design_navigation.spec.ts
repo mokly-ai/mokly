@@ -67,15 +67,15 @@ test("the served catalogue follows a component design's variant link with delaye
       iframe,
       desktopDocument("design/canvas/stage/component-set/disabled"),
     );
-    // The variant's own artboard: its frame is chosen, and Props edits it.
+    // The variant's own artboard: its frame is chosen, and Variants checks it.
     await expect(
       desktop.locator('.cv-frame[data-cv-frame="disabled-light"]'),
     ).toHaveAttribute("data-cv-selected", "");
     await expect(
       desktop
-        .locator('[data-cv-section="props"]')
-        .getByRole("checkbox", { name: "Disabled", exact: true }),
-    ).toBeChecked();
+        .getByRole("region", { name: "Variants", exact: true })
+        .getByRole("link", { name: "Disabled", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
     expect(delayedRequests).toBeGreaterThan(0);
   } finally {
     release();

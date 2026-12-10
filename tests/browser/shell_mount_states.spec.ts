@@ -8,6 +8,9 @@
 
 import { expect } from "@playwright/test";
 
+import { ENTRY_DETAIL_VERSION } from "../../packages/viewer/src/catalogue/detail_reader.js";
+import { CATALOGUE_INDEX_VERSION } from "../../packages/viewer/src/catalogue/index_reader.js";
+
 import { test } from "./browser_test.js";
 import { networkFailure, versionFailure } from "./shell_error_allowances.js";
 import {
@@ -55,8 +58,8 @@ test("a failed catalogue read shows its failure state, and Try again installs th
 });
 
 for (const [boundary, path, version, supported] of [
-  ["catalogue", "/mokly-viewer/index.json", 9, 10],
-  ["detail", `/mokly-viewer/entries/${WELCOME}.json`, 2, 4],
+  ["catalogue", "/mokly-viewer/index.json", 10, CATALOGUE_INDEX_VERSION],
+  ["detail", `/mokly-viewer/entries/${WELCOME}.json`, 2, ENTRY_DETAIL_VERSION],
 ] as const)
   test(`an unsupported ${boundary} version shows the compatible-viewer headline`, async ({
     page,

@@ -43,7 +43,12 @@ boundary, which this crate implements. `mokly-render` renders both sides. `mokly
 `GitSources::new` pins a commit with explicit file and metadata-node bounds.
 It indexes configured roots and exact requested paths and retains every tree
 mode. `GitTree` implements `dyn SourceTree` over that index, so the catalogue
-applies its roots, globs, and source rules to base files. Exact projections use
+applies its roots, globs, and source rules to base files. On Windows,
+`GitTree::children` leaves out each name with a `\` or a drive prefix such as
+`c:`, because the host cannot hold it as one native path component.
+`GitTree::non_native_paths` then lists each regular file below the directory
+whose path holds such a name, in its Git spelling, so that discovery checks
+it. On Linux and macOS, `GitTree` lists no such path. Exact projections use
 cached metadata and bounded path queries. `SourceTree::hint_projections` loads
 the metadata of many exact paths with one query, and leaves out a path that has
 a descendant in the set; a failed hint loads nothing, so each projection runs
@@ -79,8 +84,8 @@ without a Windows verbatim drive or network prefix. The
 [base cache contract](../../docs/protocol/mokly-base-cache.md) owns the
 location, the byte bounds, the receipts, the leases, and eviction. The CLI
 shares one cache announcement across the namespaces that it opens. `build`
-and `publish` share it through one `OnceReporter`. The CLI uses `plain_line`
-for the exact cache announcement.
+and `publish` share it through one `OnceReporter`. The CLI writes the words
+of the cache announcement itself.
 
 `CachedBundles` implements the `BundleStore` of `mokly-sidecar` over a
 `dyn BundleCache`. `CachedBundles::new` takes that cache and the running Mokly
@@ -168,9 +173,11 @@ owns the supported managers, registry access, lifecycle scripts, cache keys,
 and fallback reasons. The
 [base install processes contract](../../docs/protocol/mokly-base-install-processes.md)
 owns the install environment, the manager executables, the bounds, and the
-stops. `NodeExecutable` resolves the shim-supplied Node or searches absolute
-`PATH` entries. The CLI uses the same resolver for rendering and for the
-scripts-on runtime probe.
+stops. `node_executable::selected` gives the `MOKLY_NODE_EXECUTABLE` value, or
+else `node`. `NodeExecutable` resolves that value, and the install commands
+find each other program, by the
+[program lookup rule](../../docs/protocol/mokly-program-lookup.md). The CLI
+uses the same selection for rendering and for the scripts-on runtime probe.
 
 `SystemSpawner` gives each manager to a `ProcessTree` of `mokly-platform`. The
 tree reaps the manager only after its last tree signal. Both output readers
@@ -209,9 +216,10 @@ compressed form. Its collector gives the graph workers a `ComparisonEncoder`
 through `ComparisonCollector::encoder`. The encoder uses
 `EncodedView::encode_identified`, so each view gets the 32-byte identity of its
 codec input. The worker packs the encoded view and closure before their ordered
-handoff. The packed view holds separate buffers for the document payload and
-its facts, which include usage, resources, components, and links. The closure
-has its own buffer. Warnings and the content type stay plain.
+handoff. The packed view holds one buffer for the document bytes, tree, and
+optional element map. It holds a second buffer for the document facts, which
+include usage, resources, components, and links. The closure has its own
+buffer. Warnings and the content type stay plain.
 `ComparisonCollector::remaining` gives the room that the capture bound has
 left for the views that wait for their turn. That room never grows while the
 window runs. A trim of kept views, or a smaller validation summary, gives no
@@ -459,15 +467,14 @@ commit. `projection_detail::apply_evidence` supplies included entry reasons,
 each view's state, ignore ids, and resource evidence, and a current screen's or
 component's base side, for current and removed details. These records carry
 every public fact of the review result, which no file holds.
-`projection_workspace::apply` joins ready usage with indexed affected links
-and caller-owned input changes. Static output supplies the base usage from
+`projection_workspace::apply` joins ready usage rows with indexed affected
+rows and caller-owned input changes. Static output supplies the base usage from
 the pass. Serve reads base usage through `RenderGeneration::comparison_usage`.
-The reader of a kept base checks its own
-cancellation, then forwards this read to the kept capture. When the forwarded
-read fails or returns no usage, the reader falls back to its own checked
-`comparison_document`, with its failure checks and its release of an owned
-failure. An absent workspace stays absent. An absent list stays absent until
-the caller proves usage.
+The reader of a kept base checks its own cancellation, then forwards this read
+to the kept capture. When the forwarded read fails or returns no usage, the
+reader falls back to its own checked `comparison_document`, with its failure
+checks and its release of an owned failure. An absent workspace stays absent.
+An absent list stays absent until the caller proves usage.
 A view whose `DocumentComparison::same_document` holds, so that both sides hold
 its route with equal bytes, skips the base usage read, which could compose an
 uncaptured base document again. The instance markers of those bytes carry each
@@ -478,13 +485,14 @@ visual details after the caller proves base usage. The static caller owns file
 inventory and identity. The engine owns classification, removal selection, and
 historical snapshot IDs.
 
-Affected Usage links resolve each evidence entry from its own side. They keep
-current variants through accepted moves and retain selected historical
-variants. Each link's destination is the entry whose views its evidence names.
-A variant groups under its own resolved destination when its original parent
-has none, and no group links to a different-kind replacement at the parent's
-path. The [Changes controls contract](../../docs/protocol/mokly-changes-controls.md)
-owns link eligibility.
+The affected projection resolves uses by side and accumulates the retained
+uses in evidence order. It keeps current variants through accepted moves
+and retains selected historical variants. A variant groups under its own
+resolved destination when its original parent has none. A replacement of a
+different kind at the parent's path cannot receive the row. Each row opens
+the first use of its group. See the
+[usage row contract](../../docs/protocol/mokly-live-evidence.md#usage-rows) and
+the [Changes controls contract](../../docs/protocol/mokly-changes-controls.md).
 
 ## Quick Start
 
@@ -662,6 +670,9 @@ dependencies, and no test uses the internet.
 - [`src/sources.rs`](./src/sources.rs) and
   [`src/git_tree.rs`](./src/git_tree.rs) define `GitSources` and `GitTree`,
   the commit-pinned source reader and its `SourceTree` adapter.
+  [`src/git_directories.rs`](./src/git_directories.rs) builds the child lists
+  of `GitTree` from the commit index, and lists the paths that `children`
+  leaves out on Windows.
 - [`src/extraction.rs`](./src/extraction.rs) defines `Extraction` and
   `CachedExtraction`, the on-demand commit extraction.
 - [`src/cache.rs`](./src/cache.rs) and
@@ -743,6 +754,12 @@ dependencies, and no test uses the internet.
 - [`src/commands.rs`](./src/commands.rs) defines `Commands`, `TimedCommands`,
   and `Command`, the bounded install supervisor and one manager invocation,
   whose `scripts` field selects the scripts mode of the install environment.
+- [`src/node_executable.rs`](./src/node_executable.rs) defines `selected`,
+  the Node value of the command, and `NodeExecutable` with its host type
+  `SystemNodeExecutable`, which resolves that value through
+  `mokly_platform::programs::resolve`.
+  [`src/programs.rs`](./src/programs.rs) defines `command`, which finds the
+  program of a probe or install request and builds its process command.
 - [`src/lookup.rs`](./src/lookup.rs) and [`src/moves.rs`](./src/moves.rs)
   define `Lookup` and the move `Detector`.
 - [`src/projection_index.rs`](./src/projection_index.rs),
@@ -768,6 +785,7 @@ dependencies, and no test uses the internet.
   [Serve edit plans](../../docs/protocol/mokly-sidecar-plans.md),
   [dependency installation](../../docs/protocol/mokly-base-dependencies.md),
   and [install processes](../../docs/protocol/mokly-base-install-processes.md).
+- [Program lookup](../../docs/protocol/mokly-program-lookup.md).
 - [Package selection](../../docs/protocol/mokly-comparison-packages.md).
 - [CSS change attribution](../../docs/protocol/mokly-css-attribution.md).
 - [Moves](../../docs/protocol/mokly-moves.md) and

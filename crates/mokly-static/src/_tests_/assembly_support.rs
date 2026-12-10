@@ -101,6 +101,7 @@ pub(crate) fn request<'a>(
         config_path: "mokly.config.json".into(),
         viewer: vec![],
         publication: None,
+        warnings: &|_| {},
     }
 }
 
@@ -122,6 +123,7 @@ pub(crate) fn graph_with_public_files(
         RenderGenerationMock::render
             .next_call(matching!("home/index.html"))
             .returns(Ok(Arc::new(Artifact {
+                elements: None,
                 bytes: vec![],
                 document: Some(Composed {
                     tree: parse::html(DeliveredHtml::document("<h1>Home</h1>")),

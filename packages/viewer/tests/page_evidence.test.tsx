@@ -3,14 +3,15 @@ import { test } from "node:test";
 
 import { examinedFiles } from "../../../tests/helpers/evidence_card_markup.js";
 import { detailKey } from "../src/catalogue/detail_fences.js";
+import { holdDetail } from "../src/catalogue/held_details.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
 import { ShellMain } from "../src/shell/views.js";
 
 import {
-  detailFixture,
+  detailFileFixture,
   indexFixture,
   shellModelFixture,
-} from "./catalogue_v10_fixture.js";
+} from "./catalogue_reader_fixture.js";
 import { componentWorkspaceFixture } from "./component_workspace_fixture.js";
 import {
   BASE,
@@ -33,7 +34,7 @@ const CHANGED_PAGE = {
 
 test("a changed document shows its status and each stylesheet once in the right panel", () => {
   const markup = renderPage(createCatalogue(published(CHANGED_PAGE, CHANGED)));
-  // The entry bar, the section on the canvas and Inspect's head in the right
+  // The entry bar, the section on the canvas and the entry's head in the right
   // panel each name the page.
   assert.deepEqual(status(markup), ["Changed", "Changed", "Changed"]);
   assert.equal(markup.split(CHANGED_SECTION).length, 2, markup);
@@ -78,9 +79,8 @@ test("an added document shows Added without a terminal line", () => {
 });
 
 test("Changes that are not ready show no page status or comparison details", () => {
-  const { resourceEvidence: _evidence, ...guide } = detailFixture({
-    path: "guide",
-  });
+  const guide = detailFileFixture({ path: "guide" });
+  delete guide.entries[0]!.resourceEvidence;
   for (const changesStatus of ["pending", "unavailable", "disabled"] as const) {
     const index = indexFixture((model) => {
       delete model.baseCommit;
@@ -93,7 +93,6 @@ test("Changes that are not ready show no page status or comparison details", () 
         removedEntries: [],
         tree: [{ kind: "entry", path: "guide" }],
         documents: [],
-        treeOrder: [],
       });
       model.pages = model.pages.map((page) => ({
         ...page,
@@ -104,7 +103,12 @@ test("Changes that are not ready show no page status or comparison details", () 
       createCatalogue(
         shellModelFixture(
           index,
-          new Map([[detailKey({ path: "guide" }), guide]]),
+          new Map([
+            [
+              detailKey({ path: "guide" }),
+              holdDetail({ path: "guide" }, guide),
+            ],
+          ]),
         ),
       ),
     );

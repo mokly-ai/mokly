@@ -36,7 +36,7 @@ const HISTORY_ENTRIES = [
 
 type HistoryEntry = (typeof HISTORY_ENTRIES)[number];
 
-/** The title of Inspect's head, which names the routed entry. */
+/** The title of the entry's head, which names the routed entry. */
 const HEADING = '[data-inspect-section="details"] h2';
 
 async function expectHistorical(page: Page, entry: HistoryEntry) {

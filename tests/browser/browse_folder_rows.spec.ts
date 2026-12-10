@@ -26,7 +26,7 @@ function folder(page: Page, path: string) {
   return page.locator(`details[data-nav-folder="folder:${path}"]`);
 }
 
-/** Inspect's Path row, whose folder segments are the breadcrumbs. */
+/** The Path row, whose folder segments are the breadcrumbs. */
 function pathRow(page: Page) {
   return page.locator("[data-inspect-path]");
 }
@@ -136,7 +136,7 @@ test("a narrow breadcrumb reveal opens the catalogue's sheet at the folder", asy
   // The Path row stands in the right panel, which the dock opens as a sheet.
   await page
     .getByRole("group", { name: "Canvas controls" })
-    .getByRole("button", { name: "Inspect" })
+    .getByRole("button", { name: "Browse" })
     .click();
   await pathRow(page).getByRole("button", { name: "tools" }).click();
   await expect(page.getByRole("region", { name: "Panel" })).toBeHidden();

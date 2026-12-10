@@ -10,9 +10,16 @@
  * its Frames filter changes. The compact layout shows the picked step frame
  * alone, from `canvas_use_case_pick.ts`; the others stay mounted out of the
  * section.
+ *
+ * A host's element pick offers the elements of every step frame, which reads
+ * the map of its screen's view, so the pick's hover outline stands on the
+ * step frame under the pointer. A use case has no Inspect, so its canvas
+ * draws no other outline.
  */
 
-import type { CatalogueUseCase } from "@mokly/model";
+import { useMemo } from "react";
+
+import type { ShellCatalogueUseCase } from "../catalogue/scoped_types.js";
 
 import { pickedAlone } from "./canvas_compact.js";
 import { DESKTOP_FRAME_SIZE, MOBILE_FRAME_SIZE } from "./canvas_frame_size.js";
@@ -24,8 +31,15 @@ import {
   type UseCaseFramesChoice,
 } from "./canvas_use_case_frames.js";
 import type { Catalogue } from "./catalogue.js";
+import { useOptionalShellFrameRegistry } from "./frame_registry.js";
 import { targetHead } from "./head.js";
 import { publicEntryStatus } from "./public_workspace.js";
+import { hoverOverlay } from "./selection_overlay.js";
+import { useCanvasHover } from "./use_canvas_hover.js";
+import { useFrameSessions } from "./use_selection_frames.js";
+
+/** A pick's outline names an element, so it needs no component title. */
+const NO_TITLES: ReadonlyMap<string, string> = new Map();
 
 export function CanvasUseCaseStage({
   catalogue,
@@ -37,7 +51,7 @@ export function CanvasUseCaseStage({
   catalogue: Catalogue;
   /** The viewport and the scheme that every step frame shows. */
   choice: UseCaseFramesChoice;
-  entry: CatalogueUseCase;
+  entry: ShellCatalogueUseCase;
   fragment?: string | undefined;
   /** The key of the step frame that the compact layout shows alone. */
   picked?: string | undefined;
@@ -46,7 +60,19 @@ export function CanvasUseCaseStage({
   const head = targetHead(catalogue, { kind: "entry", entry });
   const size =
     choice.viewport === "desktop" ? DESKTOP_FRAME_SIZE : MOBILE_FRAME_SIZE;
-  const plans = useCaseFrames(catalogue.publicModel.screens, entry, choice);
+  const screens = catalogue.publicModel.screens;
+  const { scheme, viewport } = choice;
+  const plans = useMemo(
+    () => useCaseFrames(screens, entry, { scheme, viewport }),
+    [entry, scheme, screens, viewport],
+  );
+  const hover = useCanvasHover({
+    // The canvas selects nothing, as in the Browse tab.
+    mode: "browse",
+    selected: undefined,
+    sessions: useFrameSessions(useOptionalShellFrameRegistry(), plans),
+    titles: NO_TITLES,
+  });
   const one = !wide && picked !== undefined;
   return (
     <CanvasEntryStage
@@ -60,6 +86,7 @@ export function CanvasUseCaseStage({
           <CanvasUseCaseFrame
             fragment={plan.step.index === 0 ? fragment : undefined}
             hasDarkFragments={catalogue.hasDarkFragments}
+            marks={hoverOverlay({ hover, plan, size })}
             plan={plan}
             size={size}
           />

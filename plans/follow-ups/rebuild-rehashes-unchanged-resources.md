@@ -101,9 +101,14 @@
     digest answers a digest read of a kept stylesheet whenever the read
     returns the kept bytes. Option F says when a read can return other bytes.
     The comparison capture already takes the kept digest through
-    `RenderGeneration::kept_stylesheet`, in place of its own hash. That
-    capture runs for both sides of `build` and `publish`, and for the base
-    side of Serve.
+    `RenderGeneration::kept_stylesheet`, in place of its own hash, at
+    `crates/mokly-compare/src/capture_styles.rs:96-100`. Since #734 merged the
+    view pass on 2026-12-06, a `build` or `publish` with Changes captures no
+    side. The capture runs for the head side of a `build` or `publish` without
+    Changes, at `crates/mokly-cli/src/build_prepare.rs:133`, and of one whose
+    base preparation makes Changes unavailable, at
+    `crates/mokly-cli/src/build_changes.rs:80`. It also runs for the base side
+    of Serve, at `crates/mokly-compare/src/base_classification.rs:161`.
   - A digest-only read asks for the digest of a resource, not for its bytes.
     Only Serve makes such reads of generated stylesheets, and `mokly build`
     makes none. Serve wraps its head and its base generations in
@@ -334,6 +339,29 @@
     store file. Its options A and F change
     `crates/mokly-render/src/stylesheet_store.rs`, which B here can reach.
     Neither item waits for the other.
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: the same
+    kept digest and the same file. The capture takes the kept digest only
+    through `RenderGeneration::kept_stylesheet`, whose default gives no kept
+    text. A wrapper that drops that forward makes the capture hash each kept
+    stylesheet again, with no error. Option B of that item removes that
+    default. `FrozenResources` writes that forward at
+    `crates/mokly-server/src/comparison_graph.rs:100-102`, beside the digest
+    reads that the Location here names. Neither item waits for the other.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same capture. Its
+    work deletes the head capture of a build without Changes, at
+    `crates/mokly-cli/src/build_prepare.rs:133` and
+    `crates/mokly-cli/src/build_changes.rs:80`, which the Background here
+    names as a reader of the kept digest. After that work, only the base
+    capture of Serve reads it. Neither item waits for the other.
+  - `plans/follow-ups/hosted-html-revalidation-keeps-an-old-policy.md`:
+    options that conflict. Its option E puts the host policy of Serve into
+    each asset `ETag`. A tag then stops being the SHA-256 of the sent bytes,
+    which the shared assumptions here name. Choose E there and the options
+    here together.
+  - `plans/follow-ups/rebuild-misses-verdict-after-install.md`: the same
+    kind of fix. Its option A keeps the render record of a reused view across
+    a rebuild, as options B and D here keep records of the replaced
+    generation. Neither item waits for the other.
 - **Recommendation:** B. It gives Serve, build, and comparison one source of
   the bytes and the digest of each stylesheet version, and it keeps each tag
   across a rebuild, so each tag is computed once for each version. D is the

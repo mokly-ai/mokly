@@ -49,7 +49,7 @@ fn a_background_return_failure_reaches_the_terminal_without_timing_output() {
         let observed = lines.clone();
         let terminal = Unimock::new(TerminalMock::stderr.each_call(matching!(_)).answers_arc(
             Arc::new(move |_, line| {
-                observed.lock().unwrap().push(line.to_owned());
+                observed.lock().unwrap().push(line.to_string());
             }),
         ));
         let diagnostics = Arc::new(ServeProgress::new(
@@ -61,9 +61,10 @@ fn a_background_return_failure_reaches_the_terminal_without_timing_output() {
             },
             Arc::new(terminal.clone()),
             Arc::new(ServeCancellation::default()),
+            Arc::new(Redactor::default().with_secret(Some("w"))),
             false,
         ))
-        .diagnostics(Arc::new(Redactor::default()));
+        .diagnostics();
         let inner = Unimock::new(PoolMock::maintain_head_return.stub(|each| {
             each.call(matching!())
                 .answers_arc(Arc::new(move |_| {

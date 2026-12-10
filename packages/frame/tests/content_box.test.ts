@@ -5,6 +5,7 @@ import { FrameError, measureContentBox } from "@mokly/frame/internal";
 
 import type { ProbeMetadata } from "../src/probe/metadata.js";
 
+import { mounted } from "./post_message_fixture.js";
 import { runtimeFixture } from "./probe_runtime_fixture.js";
 
 function fixture(
@@ -150,4 +151,52 @@ test("the internal content measurement returns a box and maps a limit to FrameEr
     () => measureContentBox(doc),
     (error) => error instanceof FrameError && error.code === "limit",
   );
+});
+
+test("contentBox sends exact requests without ready usage and returns a box or null", async (t) => {
+  const fake = await mounted({ status: "pending" });
+  t.after(fake.mounted.dispose);
+  const box = { x: 10, y: 20, width: 160, height: 40 };
+  for (const [requestId, contentBox] of [
+    [1, box],
+    [2, null],
+  ] as const) {
+    const result = fake.mounted.contentBox!();
+    assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data), {
+      channel: "mokly-frame-probe",
+      version: 6,
+      nonce: fake.sessionNonce,
+      type: "measure-content",
+      requestId,
+    });
+    fake.send(
+      { type: "content-box", requestId, contentBox },
+      fake.sessionNonce,
+    );
+    assert.deepEqual(await result, contentBox);
+  }
+});
+
+test("contentBox rejects a wrong reply and preserves a wire error code", async (t) => {
+  const fake = await mounted({ status: "unavailable" });
+  t.after(fake.mounted.dispose);
+  const wrong = fake.mounted.contentBox!();
+  fake.send({ type: "ack", requestId: 1 }, fake.sessionNonce);
+  await assert.rejects(wrong, { code: "invalid-message" });
+  const error = fake.mounted.contentBox!();
+  fake.send({ type: "error", requestId: 2, code: "limit" }, fake.sessionNonce);
+  await assert.rejects(error, { code: "limit" });
+});
+
+test("contentBox rejects a reply settled just before disposal and any later request", async (t) => {
+  const fake = await mounted();
+  t.after(fake.mounted.dispose);
+  const pending = fake.mounted.contentBox!();
+  fake.send(
+    { type: "content-box", requestId: 1, contentBox: null },
+    fake.sessionNonce,
+  );
+  fake.mounted.dispose();
+  await assert.rejects(pending, { code: "disposed" });
+  await assert.rejects(fake.mounted.contentBox!(), { code: "disposed" });
 });

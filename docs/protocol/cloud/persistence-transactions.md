@@ -86,6 +86,24 @@ finished cloud builds with `finished_at <= now - MKC_BUILD_RETENTION_SECONDS`
 chunks and check outboxes, with the failed publication attempts that name
 them.
 
+After the build cleanup, `mkc-api prune` runs a separate connect step for the
+records of [connected machines](./connected-machines.md#retention). The step
+reads the clock once when it starts. Its cutoff is that time minus
+`MKC_AUTH_LINK_RETENTION_SECONDS`, the window of magic links and desktop
+grants. The step deletes connect codes that expired at or before the cutoff,
+used codes included. It deletes link records that were replaced, or whose
+sandbox record ended, at or before the cutoff. It deletes the heartbeat
+records of replicas whose last heartbeat is at or before the cutoff and that
+no link record names. Its deletes follow the batch rules of the
+authentication cleanup above, but the budget is 30 seconds after the connect
+step starts. Decision: connect records have their own step, as builds have.
+Their deletion in the authentication cleanup was rejected, because it leaves
+the heartbeat records of replicas and the links of lost sandboxes without a
+rule. A foreign-key cascade from the sandbox record was rejected, because a
+cascade runs when the record is deleted, not when it ends. The 30-second
+budget keeps 90 seconds of the ten-minute deadline for the build step and the
+shutdown, after 480 seconds of authentication cleanup.
+
 Each setting is an integer 0–31536000 seconds; zero removes records at their
 expiry boundary. Invalid settings fail before touching the database. Active
 credentials and windows are never deleted. A pruned credential receives the

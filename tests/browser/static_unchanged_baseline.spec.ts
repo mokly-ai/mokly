@@ -5,7 +5,12 @@
  * comparison controls, failed requests, or a live event stream.
  */
 
+import { stat } from "node:fs/promises";
+import path from "node:path";
+
 import { expect } from "@playwright/test";
+
+import { viewHref } from "../../packages/viewer/src/navigation/routes.js";
 
 import { additionsCopyTest } from "./additions_copy_test.js";
 import { comparisonPaths } from "./comparison_test.js";
@@ -20,6 +25,7 @@ import { chooseViewport, viewportFrame } from "./workspace_actions.js";
 const test = additionsCopyTest("browser-head-baseline", undefined, "HEAD");
 
 test("the owning catalogue stays usable when HEAD is the unchanged baseline", async ({
+  additionsCopy,
   page,
   request,
   baseURL,
@@ -28,13 +34,14 @@ test("the owning catalogue stays usable when HEAD is the unchanged baseline", as
   expect(index.changesStatus).toBe("ready");
   expect(index.comparisonUrl).toMatch(/\/generations\/[a-f0-9]{64}\/$/u);
   expect(changesPaths(index)).toEqual([]);
+  const generation = new URL(index.comparisonUrl!, baseURL);
   const failures: string[] = [];
   const requests: string[] = [];
   page.on("request", (sent) => requests.push(sent.url()));
   page.on("response", (response) => {
     if (response.status() >= 400) failures.push(response.url());
   });
-  const route = `/view/${comparisonPaths.changed}/?fragment=end`;
+  const route = `${viewHref(comparisonPaths.changed)}?fragment=end`;
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(route);
   await expect(page).toHaveURL(`${baseURL}${route}`);
@@ -68,4 +75,16 @@ test("the owning catalogue stays usable when HEAD is the unchanged baseline", as
   expect(requests.some((url) => url.includes("/mokly-viewer/events"))).toBe(
     false,
   );
+  const changes = page
+    .getByRole("group", { name: "Catalogue filter" })
+    .getByRole("button", { name: /^Changes\s*0$/u });
+  await changes.click();
+  await expect(changes).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByText("No changes found.", { exact: true }),
+  ).toBeVisible();
+  expect(requests.filter((url) => url.startsWith(generation.href))).toEqual([]);
+  await expect(
+    stat(path.join(additionsCopy.directory, generation.pathname)),
+  ).rejects.toMatchObject({ code: "ENOENT" });
 });

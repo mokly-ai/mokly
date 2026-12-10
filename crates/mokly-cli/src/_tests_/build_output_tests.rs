@@ -1,4 +1,5 @@
-//! Inner diagnostic tags are omitted only when the outer code is the same.
+//! Inner diagnostic tags are omitted only when the outer code is the same, and
+//! a short secret never changes Mokly's words or counts.
 
 use std::path::Path;
 
@@ -10,7 +11,7 @@ use mokly_html::composition::Composed;
 use mokly_model::usage::CatalogueUsage;
 
 use crate::build::BuildError;
-use crate::build_output::{failure, warnings};
+use crate::build_output::{failure, failure_diagnostics, warnings};
 use crate::output::{Mode, Style};
 use crate::redaction::Redactor;
 
@@ -137,6 +138,72 @@ fn build_warning_strict_failures_count_all_but_base_dependencies_in_both_numbers
     }
 }
 
+#[test]
+fn short_secrets_leave_build_error_words_and_counts_unchanged() {
+    let strict = BuildError::Strict {
+        warnings: (0..3)
+            .map(|index| Warning {
+                code: "html-unused-props",
+                subject: WarningSubject::Entry(format!("entry-{index}")),
+                message: "unused prop".into(),
+            })
+            .collect(),
+    };
+    for (case, error, secret, detail) in [
+        ("cancelled", BuildError::Cancelled, "e", "build cancelled"),
+        ("strict", strict, "3", "3 build warnings with --strict"),
+    ] {
+        let redactor = Redactor::collect(&[], Some(secret));
+        let plain = Style {
+            mode: Mode::Plain,
+            color: false,
+            ascii: false,
+            columns: 80,
+        };
+        assert_eq!(
+            failure_diagnostics(&plain, &error, &redactor),
+            format!("[mokly/build-invalid] {detail}\n"),
+            "{case}"
+        );
+        let rich = Style {
+            mode: Mode::Rich,
+            ..plain
+        };
+        assert_eq!(
+            failure_diagnostics(&rich, &error, &redactor),
+            format!(
+                "✖ The catalogue could not be built.  [mokly/build-invalid]\n  {detail}\n  Fix the reported catalogue source and retry.\n"
+            ),
+            "{case}"
+        );
+    }
+}
+
+#[test]
+fn short_secret_leaves_build_warning_words_unchanged() {
+    let warning = Warning {
+        code: "html-unused-props",
+        subject: WarningSubject::Component("hero".into()),
+        message: "unused prop here".into(),
+    };
+    let redactor = Redactor::collect(&[], Some("e"));
+    for (mode, prefix) in [(Mode::Plain, "[mokly/warning]"), (Mode::Rich, "  !")] {
+        let style = Style {
+            mode,
+            color: false,
+            ascii: false,
+            columns: 80,
+        };
+        assert_eq!(
+            warnings(&style, std::slice::from_ref(&warning), &redactor),
+            format!(
+                "{prefix} component \"h[redacted]ro\": unus[redacted]d prop h[redacted]r[redacted]\n"
+            ),
+            "{mode:?}"
+        );
+    }
+}
+
 fn assert_warning_terminal_text(records: &[Warning], line: &str) {
     for (mode, prefix) in [(Mode::Plain, "[mokly/warning]"), (Mode::Rich, "  !")] {
         let style = Style {
@@ -174,6 +241,7 @@ fn stored_vite_replaced_setting_warning_has_exact_plain_and_rich_terminal_text()
     };
     let artifact = Artifact {
         bytes: Vec::new(),
+        elements: None,
         content_type: "text/html; charset=utf-8".into(),
         fragment: None,
         document: Some(Composed {

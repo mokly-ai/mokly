@@ -106,7 +106,7 @@ The helper returns one definition that carries the saved states.
 | ------------------------------------- | --------------------------------------------------- |
 | `title`, `description`, `relatedDocs` | Explain the screen.                                 |
 | `tags`                                | Classify it with unique lowercase kebab-case names. |
-| `address`                             | Show an address in the Address row of Inspect.      |
+| `address`                             | Show an address in the Browse tab's Address row.    |
 | `rationale`                           | Explain a design choice.                            |
 | `useCasePaths`                        | Name flows that include this screen.                |
 | `colorSchemes`                        | Restrict the enabled schemes; include `light`.      |
@@ -127,9 +127,9 @@ Use `data-mokly-scroll="off"` to keep a region independent.
 
 Mokly keeps each rendered view until one of its inputs changes. The inputs of
 a screen or component are the modules that its entry module imports, directly
-or through other modules, your renderer, the class names of their CSS Modules,
-the paths and titles of the definitions they import, and the `package.json`
-and `tsconfig.json` files beside them. An edit renders again only the views
+or through other modules, the renderer of its part, the class names of their
+CSS Modules, the paths and titles of the definitions they import, and the
+`package.json` and `tsconfig.json` files beside them. An edit renders again only the views
 whose inputs changed.
 
 Let a render depend only on those imports, its props, its slots, and its
@@ -186,7 +186,7 @@ matter can also contain these fields:
 | `movedFrom`                       | The complete path before a move                         |
 | `rationale`                       | The reason for the design                               |
 | `relatedDocs`                     | Related document paths or labels                        |
-| `address`                         | The address shown in the Address row of Inspect         |
+| `address`                         | The address shown in the Browse tab's Address row       |
 | `useCasePaths`                    | Flows whose steps use this screen                       |
 | `colorSchemes`                    | A subset of the catalogue schemes that includes `light` |
 | `props`, `propSchema`, `variants` | Data, validation, and saved states                      |

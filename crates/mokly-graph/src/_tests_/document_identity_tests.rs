@@ -8,7 +8,26 @@ use mokly_model::usage::CatalogueUsage;
 use crate::cache::Artifact;
 
 use super::EncodedView;
-use super::document_codec_tests::artifact;
+use super::document_codec_tests::{ELEMENT_MAP, artifact};
+
+#[test]
+fn comparison_capture_keeps_the_map_and_hashes_its_bytes() {
+    let mut input = artifact(parse::html(DeliveredHtml::fragment("<p></p>")));
+    input.elements = Some(ELEMENT_MAP.into());
+    let (encoded, identity) = EncodedView::encode_identified(&input).unwrap();
+    let restored = encoded.restore().unwrap();
+    assert_eq!(restored.elements.as_deref(), Some(ELEMENT_MAP));
+    assert_eq!(
+        EncodedView::comparison_identity(&restored).unwrap(),
+        identity
+    );
+
+    let changed = String::from_utf8(ELEMENT_MAP.to_vec())
+        .unwrap()
+        .replace("2166136261", "4245442695");
+    input.elements = Some(changed.into_bytes().into());
+    assert_ne!(EncodedView::comparison_identity(&input).unwrap(), identity);
+}
 
 #[test]
 fn compound_identities_cover_each_retained_metadata_group_and_private_tree_annotations() {

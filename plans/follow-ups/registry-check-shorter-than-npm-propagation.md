@@ -10,7 +10,7 @@
   verify steps of the five JS packages at `.github/workflows/release.yml:283-334`
   with `scripts/release/registry.mjs`, the test "default propagation retries
   span five minutes" at `tests/release_registry.test.ts:109`, and the retry
-  sentence at `docs/protocol/npm-release.md:156-159`.
+  sentence at `docs/protocol/npm-release.md:183-186`.
 - **Reason:** The fix changes the release workflow and a release requirement,
   and both releases finished with the documented reruns.
 
@@ -72,7 +72,7 @@
   - **A.** Raise the window of the registry check, for example to 30 minutes
     with retries every 60 seconds after the first backoff, and keep the
     publication order. Change the retry sentence of
-    `docs/protocol/npm-release.md:156-159` and the five-minute test at
+    `docs/protocol/npm-release.md:183-186` and the five-minute test at
     `tests/release_registry.test.ts:109` in the same change. A slow day makes
     the publish job long: ten packages at 30 minutes fit the 360-minute
     default, and a longer window needs an explicit `timeout-minutes`.

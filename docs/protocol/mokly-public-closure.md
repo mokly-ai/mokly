@@ -39,7 +39,7 @@ Serve, `build`, publish, watch, and the base side of a comparison compute the
 same sorted unique authored closure from the same inputs: the composed
 documents of a generation, the pending bundled stylesheets and assets of the
 [imported stylesheet contract](./mokly-imported-styles.md), the resources
-that the renderer declared, and the policy above. In watched Serve, the
+that the renderers declared, and the policy above. In watched Serve, the
 repair of an invalid target starts another pass.
 
 References are read from the composed tree, including inside embedded
@@ -131,13 +131,15 @@ base's own inventory; the Git reader rejects a symbolic link rather than
 following it, and the base's closure is the only public authored set of that
 side.
 
-Every comparison generation holds a copy of each viewer face at
-`snapshots/mokly-viewer/fonts/Geist-Variable.woff2` and
-`snapshots/mokly-viewer/fonts/GeistMono-Variable.woff2`, with the exact bytes
-that the viewer delivers at `mokly-viewer/fonts/`, so that the unchanged face
-address of a snapshot document resolves inside its generation. `build` writes
-both copies into each generation that it writes, and they join the
-generation's identity. Serve answers both paths for every retained generation
+A comparison generation that holds a file also holds a copy of each viewer face
+at `snapshots/mokly-viewer/fonts/Geist-Variable.woff2` and
+`snapshots/mokly-viewer/fonts/GeistMono-Variable.woff2`. Each copy has the exact
+bytes that the viewer delivers at `mokly-viewer/fonts/`, so that the unchanged
+face address of a snapshot document resolves inside its generation. `build`
+writes both copies into each generation, unless the
+[before side rule](./mokly-comparison-serving.md#before-side-of-a-build) leaves
+the generation without a file. The copies join the generation's identity.
+Serve answers both paths for every retained generation
 from the viewer's own files, with the headers of the other generation files
 and without a charge to the generation's capacity, and answers 404 for an
 unknown or collected generation.

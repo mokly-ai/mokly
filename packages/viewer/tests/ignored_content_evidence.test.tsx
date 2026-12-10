@@ -13,17 +13,18 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import type { ReviewState } from "@mokly/model";
 
-import { detailKey } from "../src/catalogue/detail_fences.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
 import { publicWorkspace } from "../src/shell/public_workspace.js";
 import type { WorkspaceData } from "../src/shell/workspace_data.js";
 import { WorkspaceEvidence } from "../src/shell/workspace_evidence.js";
 
 import {
-  detailPairs,
-  rawDetailFixtures,
+  heldFiles,
+  indexFixture,
+  decodedDetailFixtures,
   shellModelFixture,
-} from "./catalogue_v10_fixture.js";
+} from "./catalogue_reader_fixture.js";
+import { fixtureDetailFiles } from "./detail_file_fixture.js";
 
 /** A screen that Changes does not list, with no other evidence. */
 const QUIET = "product/browse/home/empty";
@@ -48,7 +49,7 @@ function pairedWorkspace(
   path: string,
   views: readonly [PairedView, PairedView],
 ): WorkspaceData {
-  const fixtures = rawDetailFixtures();
+  const fixtures = decodedDetailFixtures();
   fixtures.current[path]!.views.forEach((view, index) => {
     const paired = views[index]!;
     view.state = paired.state;
@@ -56,12 +57,7 @@ function pairedWorkspace(
   });
   const model = shellModelFixture(
     undefined,
-    new Map(
-      detailPairs(undefined, fixtures).map(([request, detail]) => [
-        detailKey(request),
-        detail,
-      ]),
-    ),
+    heldFiles(fixtureDetailFiles(indexFixture(), fixtures)),
   );
   const catalogue = createCatalogue(model);
   const entry = catalogue.byPath.get(path);

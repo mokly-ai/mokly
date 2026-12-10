@@ -9,7 +9,12 @@ import {
   type FramesFilterProps,
 } from "../../library/inspector/frames-filter.js";
 import { MetaRow } from "../../parts/metadata_row.js";
+import {
+  PendingDescription,
+  type PendingDetails,
+} from "../loading/parts/details.js";
 
+import { ElementDetailsNote } from "./element_details.js";
 import type { CanvasEntry } from "./entries.js";
 
 /**
@@ -37,14 +42,18 @@ export function WrappingPath({ path }: { path: string }) {
 }
 
 /**
- * The class of a section, and of the section that the panel opens scrolled
- * to, as it does after a selection or once a reader unfolds a section.
+ * The class of a section, and of the section that the panel, or Inspect's
+ * details, open scrolled to, as after a selection or once a reader unfolds
+ * a section.
  */
 function sectionClass(base: string, initial: boolean | undefined): string {
   return initial ? `${base} cv-initial` : base;
 }
 
-/** One section of Inspect: its head, with a count where one is known. */
+/**
+ * One section of the right panel, in any tab: its head, with a count where
+ * one is known.
+ */
 export function InspectSection({
   children,
   count,
@@ -120,17 +129,25 @@ export function InspectFold({
 }
 
 /**
- * The head of Inspect: the entry's title with its kind and its change
- * status, its description, its path and source, and the rest of its Details
- * rows.
+ * The head of Browse: the entry's title with its kind and its change status,
+ * its description, its path and source, and the rest of its Details rows.
+ * The catalogue index gives the title, the status, and the rows, so they
+ * show at once; until the route's details arrive, the description's place
+ * holds their state.
  */
 export function InspectHead({
   description,
+  details,
   entry,
   rows,
   source,
 }: {
   description: string;
+  /**
+   * The route's details while they load or failed, which carry the
+   * description; they arrived by default.
+   */
+  details?: PendingDetails | undefined;
   entry: CanvasEntry;
   /** The entry's other Details rows, such as Schemes and Tags. */
   rows?: ReactNode;
@@ -154,7 +171,11 @@ export function InspectHead({
           />
         )}
       </div>
-      <p className="cv-ins-desc">{description}</p>
+      {details === undefined ? (
+        <p className="cv-ins-desc">{description}</p>
+      ) : (
+        <PendingDescription details={details} />
+      )}
       <div className="cv-ins-rows">
         <MetaRow name="path" label="Path">
           <MetadataCode>
@@ -188,7 +209,10 @@ export function InspectRationale({
   );
 }
 
-/** The Frames section: the shown frames' count, and the Frames filter. */
+/**
+ * The Frames section of Browse: the shown frames' count, and the Frames
+ * filter with Highlight components.
+ */
 export function InspectFrames({
   count,
   filter,
@@ -216,11 +240,22 @@ export function InspectFrames({
   );
 }
 
-/** The Selection section while nothing on the canvas is selected. */
-export function InspectSelection() {
+/**
+ * Inspect's Selection section while nothing on the canvas is selected: the
+ * hint, and, while the frame's element details load, the line that says so
+ * directly below the section's head, above the hint, where the line stands
+ * in every state of the section.
+ */
+export function InspectSelection({
+  loading = false,
+}: {
+  /** The frame's element details are still loading. */
+  loading?: boolean | undefined;
+}) {
   return (
     <InspectSection title="Selection">
-      <p className="cv-hint">Click an element on a frame to see its props.</p>
+      {loading ? <ElementDetailsNote status="loading" /> : null}
+      <p className="cv-hint">Click an element on a frame to inspect it.</p>
     </InspectSection>
   );
 }

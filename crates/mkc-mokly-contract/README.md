@@ -11,7 +11,7 @@ authentication, repository authorization and request deadlines.
 ## Responsibilities
 
 - Decode bounded single-member gzip and USTAR/PAX streams without extraction.
-- Type and validate upload envelope 3, ownership marker 3 and the index 10
+- Type and validate upload envelope 3, ownership marker 3 and the index 11
   fields that publication consumers read.
 - Validate a plan archive against the catalogue its marker declares: exact
   artifact set, declared digests, hosting policy and comparison generation.
@@ -127,7 +127,7 @@ exercise in-memory compressed streams. The integration tests validate the real
 frozen plan archives and refuse a complete export as a plan. The allocation
 test bounds memory for maximum-size archives, JSON artifacts and ignored
 `changes` values. The fixture
-generator captures envelope 3 and index 10 from the real workspace CLI. The Rust
+generator captures envelope 3 and index 11 from the real workspace CLI. The Rust
 and Node checks run the shared index Changes-count corpus, both captured
 indexes and the published catalogue. Each corpus case checks its exact input
 hash before decoding. Both readers derive the same Changes counts. The

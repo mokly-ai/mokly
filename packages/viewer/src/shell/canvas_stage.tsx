@@ -43,6 +43,7 @@ import {
   useCanvasActiveFrame,
 } from "./canvas_active_frame.js";
 import { bindChromeZoom } from "./canvas_chrome_zoom.js";
+import { withFrameShown } from "./canvas_frame_shown.js";
 import { useCanvasLayout } from "./canvas_layout.js";
 import { useCanvasComparison } from "./comparison_canvas_context.js";
 import { FrameStageContext } from "./frame_layout_context.js";
@@ -151,7 +152,7 @@ function useGeometryRefresh(
     if (typeof requestAnimationFrame !== "function") return;
     pending.current = requestAnimationFrame(() => {
       pending.current = undefined;
-      void registry.geometry.refresh().catch(() => undefined);
+      registry.refreshGeometry();
     });
   }, [registry]);
 }
@@ -167,6 +168,7 @@ export function CanvasEntryStage({
   frames: live,
   kind,
   onEmptyClick,
+  onEscape,
   path,
   quietLabel,
   status,
@@ -178,6 +180,11 @@ export function CanvasEntryStage({
   kind: CanvasSectionKind;
   /** Hears of a click on the empty canvas, such as to clear a selection. */
   onEmptyClick?: (() => void) | undefined;
+  /**
+   * Hears each Escape of the canvas, such as to step a selection up, and
+   * returns whether that Escape keeps the active frame.
+   */
+  onEscape?: (() => boolean) | undefined;
   path: string;
   /** The head's quiet label, such as a removed entry's `Showing previous version`. */
   quietLabel?: string | undefined;
@@ -187,7 +194,7 @@ export function CanvasEntryStage({
   const store = useShellStore();
   const comparison = useCanvasComparison();
   const fitKey = comparison ? comparison.fitKey(liveKey) : liveKey;
-  const frames = comparison ? comparison.frames(live) : live;
+  const frames = withFrameShown(comparison ? comparison.frames(live) : live);
   const covered = comparison?.covered ?? false;
   const canvas = useRef<HTMLDivElement>(null);
   // The frames' stage: the canvas between the floating panels and above
@@ -229,7 +236,7 @@ export function CanvasEntryStage({
     return shown && show && !covered ? show(shown) : undefined;
   }, [covered, show]);
   const compact = !useCanvasLayout();
-  const active = useCanvasActiveFrame(compact, path);
+  const active = useCanvasActiveFrame(compact, path, onEscape);
   const end = active.end;
   const emptyClick = useCallback(() => {
     end();

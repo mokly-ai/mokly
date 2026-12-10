@@ -33,11 +33,11 @@
   - **Listed row:** a variant, or a folder member, that an entry row
     discloses under it.
 - **Background:**
-  - The viewer selection contract in
-    `docs/protocol/mokly-viewer-selection.md`, section "Active Catalogue
-    Visibility", says a route change clears a search query only when it
-    would hide the destination, and keeps filters and search when the
-    destination is already visible.
+  - The active catalogue visibility contract in
+    `docs/protocol/mokly-viewer-catalogue-visibility.md`, sections "Active
+    Row" and "Filters And Disclosure", says a route change clears a search
+    query only when it would hide the destination, and keeps filters and
+    search when the destination is already visible.
   - The tree keeps an entry row visible when one of its listed rows matches
     the search, also when the entry itself does not match.
   - The route reveal first compared the query with the entry alone. Commit
@@ -107,6 +107,12 @@
   reset fix (listed-row matches) each fixed one drift of this class. The
   same review also added a test for the snapshot guard, a third place where
   the reveal and the tree can disagree.
+- **Related:**
+  - [index-readers-accept-misplaced-story.md](./index-readers-accept-misplaced-story.md):
+    the same code. That item cites the `story` read at
+    `packages/viewer/src/shell/selection.ts:172`, inside the **Location**
+    here. The change that lands second adapts. Neither item waits for the
+    other.
 - **Recommendation:** C. It removes the second rule and the empty-tree case,
   so the tree and the reveal cannot drift apart.
 - **Action:** fix after merge, apply C, because it changes folder reveal and

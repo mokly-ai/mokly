@@ -529,6 +529,34 @@
   },
   {
     "kind": "private-app",
+    "advisory": "GHSA-5qxq-cgm8-6j7r",
+    "package": "tar",
+    "path": [
+      "packages/desktop",
+      "node_modules/electron-builder",
+      "node_modules/app-builder-lib",
+      "node_modules/tar"
+    ],
+    "until": "2027-01-02",
+    "reason": "The root pins tar 7.5.24 as the contract fixture packer, and desktop packaging reaches it through app-builder-lib and node-gyp. These tools read archives that the repository builds, checksum-verified downloads, and Electron and Node.js release downloads. Cloud users cannot supply these archives. Accept this archive-parsing risk for 31 days. No tar 7 release fixes it; tar 8.0.0 does, but app-builder-lib 26.18.0 and node-gyp 13.1.0 accept only tar 7.",
+    "tracking": "https://github.com/advisories/GHSA-5qxq-cgm8-6j7r"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-343g-5v7x-x325",
+    "package": "tar",
+    "path": [
+      "packages/desktop",
+      "node_modules/electron-builder",
+      "node_modules/app-builder-lib",
+      "node_modules/tar"
+    ],
+    "until": "2027-01-02",
+    "reason": "The root pins tar 7.5.24 as the contract fixture packer, and desktop packaging reaches it through app-builder-lib and node-gyp. These tools read archives that the repository builds, checksum-verified downloads, and Electron and Node.js release downloads. Cloud users cannot supply these archives. Accept this archive-parsing risk for 31 days. No tar 7 release fixes it; tar 8.0.0 does, but app-builder-lib 26.18.0 and node-gyp 13.1.0 accept only tar 7.",
+    "tracking": "https://github.com/advisories/GHSA-343g-5v7x-x325"
+  },
+  {
+    "kind": "private-app",
     "advisory": "GHSA-mrhx-c7xc-m3w5",
     "package": "zod",
     "path": [
@@ -540,5 +568,92 @@
     "until": "2026-12-18",
     "reason": "Expo CLI uses Zod 3 to validate project tooling inputs. The hosted browser app does not expose the CLI validator to API requests or uploaded catalogues. Accept residual build validation risk for 31 days pending SDK 58. No fixed Zod 3 release exists; the fix is Zod 4.6.6.",
     "tracking": "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-4x64-245j-54h4",
+    "package": "css-what",
+    "path": [
+      "packages/app",
+      "node_modules/react-native-svg",
+      "node_modules/css-select",
+      "node_modules/css-what"
+    ],
+    "until": "2027-01-10",
+    "reason": "react-native-svg 15.15.5 in the Expo app uses css-select 5 and css-what 6.2.2 only in its SvgCss components, which the cloud app does not render. Its icons are repository-authored SVG. Cloud users cannot supply this CSS. No css-what 6 or 7 release fixes it; css-what 8.1.0 does, but it is ESM-only and css-select 5 requires css-what 6. Accept this risk for 31 days pending a parent upgrade.",
+    "tracking": "https://github.com/advisories/GHSA-4x64-245j-54h4"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-4x64-245j-54h4",
+    "package": "css-what",
+    "path": [
+      "apps/site",
+      "node_modules/astro",
+      "node_modules/svgo",
+      "node_modules/svgo/node_modules/css-select",
+      "node_modules/svgo/node_modules/css-what"
+    ],
+    "until": "2027-01-10",
+    "reason": "Dev-only Astro 7 image and SVG optimization uses svgo 4.1.0, which declares css-select 6 and css-what 7, on repository-authored site SVGs. Cloud users cannot supply them. No css-what 7 release fixes it; css-what 8.1.0 does, but svgo does not accept it. Accept this build-tool risk for 31 days pending an svgo upgrade.",
+    "tracking": "https://github.com/advisories/GHSA-4x64-245j-54h4"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-2xp8-p559-r942",
+    "package": "css-what",
+    "path": [
+      "packages/app",
+      "node_modules/react-native-svg",
+      "node_modules/css-select",
+      "node_modules/css-what"
+    ],
+    "until": "2027-01-10",
+    "reason": "react-native-svg 15.15.5 in the Expo app uses css-select 5 and css-what 6.2.2 only in its SvgCss components, which the cloud app does not render. Its icons are repository-authored SVG. Cloud users cannot supply this CSS. No css-what 6 or 7 release fixes it; css-what 8.1.0 does, but it is ESM-only and css-select 5 requires css-what 6. Accept this risk for 31 days pending a parent upgrade.",
+    "tracking": "https://github.com/advisories/GHSA-2xp8-p559-r942"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-2xp8-p559-r942",
+    "package": "css-what",
+    "path": [
+      "apps/site",
+      "node_modules/astro",
+      "node_modules/svgo",
+      "node_modules/svgo/node_modules/css-select",
+      "node_modules/svgo/node_modules/css-what"
+    ],
+    "until": "2027-01-10",
+    "reason": "Dev-only Astro 7 image and SVG optimization uses svgo 4.1.0, which declares css-select 6 and css-what 7, on repository-authored site SVGs. Cloud users cannot supply them. No css-what 7 release fixes it; css-what 8.1.0 does, but svgo does not accept it. Accept this build-tool risk for 31 days pending an svgo upgrade.",
+    "tracking": "https://github.com/advisories/GHSA-2xp8-p559-r942"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-9j36-46c5-8qff",
+    "package": "css-what",
+    "path": [
+      "packages/app",
+      "node_modules/react-native-svg",
+      "node_modules/css-select",
+      "node_modules/css-what"
+    ],
+    "until": "2027-01-10",
+    "reason": "react-native-svg 15.15.5 in the Expo app uses css-select 5 and css-what 6.2.2 only in its SvgCss components, which the cloud app does not render. Its icons are repository-authored SVG. Cloud users cannot supply this CSS. No css-what 6 or 7 release fixes it; css-what 8.1.0 does, but it is ESM-only and css-select 5 requires css-what 6. Accept this risk for 31 days pending a parent upgrade.",
+    "tracking": "https://github.com/advisories/GHSA-9j36-46c5-8qff"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-9j36-46c5-8qff",
+    "package": "css-what",
+    "path": [
+      "apps/site",
+      "node_modules/astro",
+      "node_modules/svgo",
+      "node_modules/svgo/node_modules/css-select",
+      "node_modules/svgo/node_modules/css-what"
+    ],
+    "until": "2027-01-10",
+    "reason": "Dev-only Astro 7 image and SVG optimization uses svgo 4.1.0, which declares css-select 6 and css-what 7, on repository-authored site SVGs. Cloud users cannot supply them. No css-what 7 release fixes it; css-what 8.1.0 does, but svgo does not accept it. Accept this build-tool risk for 31 days pending an svgo upgrade.",
+    "tracking": "https://github.com/advisories/GHSA-9j36-46c5-8qff"
   }
 ]

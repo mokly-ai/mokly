@@ -91,10 +91,10 @@ fn bundle() -> Bundle {
         vite_inputs: None,
         evaluation: None,
         entry_files: vec!["entry".into()],
-        renderer: None,
+        parts: vec![],
+        file_parts: Default::default(),
         stories_files: Vec::new(),
         instance_name_props: None,
-        storybook_folders: Default::default(),
         module_resolution: ModuleResolution::default(),
         source_root: "/repo".into(),
         configuration_directory: ".".into(),
@@ -219,6 +219,7 @@ fn a_busy_second_process_reloads_maps_after_release_and_rebundle() {
         plan: None,
         params: bundle(),
         capture: None,
+        end_service: false,
     }))
     .unwrap();
     pool.request(Call::CssModules(maps("new-control"))).unwrap();

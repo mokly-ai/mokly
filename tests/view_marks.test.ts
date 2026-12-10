@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { ShellCatalogueScreen } from "../packages/viewer/dist/catalogue/scoped_types.js";
 import { createCatalogue } from "../packages/viewer/dist/shell/catalogue.js";
 import { publicWorkspace } from "../packages/viewer/dist/shell/public_workspace.js";
 import {
@@ -21,7 +20,7 @@ test("changed views are ordered and named mobile first, light before dark", () =
   const original = fixture.screens[1]!;
   const mobile = original.views[0]!;
   const desktop = original.views[1]!;
-  const screen: ShellCatalogueScreen = {
+  const screen: typeof original = {
     ...original,
     colorSchemes: ["light", "dark"],
     views: [

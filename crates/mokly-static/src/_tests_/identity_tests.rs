@@ -10,6 +10,7 @@ use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::public_metadata::ChangesStatus;
 use mokly_model::readers;
 use mokly_model::review::EntryChangeReason;
+use serde_json::Value;
 use unimock::Unimock;
 
 use crate::identity::{finalize, json};
@@ -53,8 +54,8 @@ fn output_identity_is_order_and_location_independent_and_sensitive_to_content() 
     for (path, bytes) in seed.into_iter().rev() {
         second.write(path, bytes).unwrap();
     }
-    finalize(&mut a, &mut BTreeMap::new(), &mut first, &generation).unwrap();
-    finalize(&mut b, &mut BTreeMap::new(), &mut second, &generation).unwrap();
+    finalize(&mut a, &BTreeMap::new(), &mut first, &generation, &|_| {}).unwrap();
+    finalize(&mut b, &BTreeMap::new(), &mut second, &generation, &|_| {}).unwrap();
     assert_eq!(a.deployment_id, b.deployment_id);
     first.finish(None).unwrap();
     second.finish(None).unwrap();
@@ -79,7 +80,7 @@ fn output_identity_is_order_and_location_independent_and_sensitive_to_content() 
     let (mut changed, _) = writer(active());
     changed.write("a", b"changed").unwrap();
     changed.write("z", seed[0].1).unwrap();
-    finalize(&mut b, &mut BTreeMap::new(), &mut changed, &generation).unwrap();
+    finalize(&mut b, &BTreeMap::new(), &mut changed, &generation, &|_| {}).unwrap();
     assert_ne!(a.deployment_id, b.deployment_id);
 }
 
@@ -88,16 +89,17 @@ fn finalize_reuses_unchanged_detail_bytes_and_ids_and_hashes_typed_details() {
     let generation = Unimock::new(());
     let paths = ["one", "two"];
     let mut first_index = page_index(&paths);
-    let mut first_details = paths
+    let first_details = paths
         .iter()
         .map(|path| ((*path).into(), page_detail(&first_index, path)))
         .collect();
     let (mut first, first_files) = writer(active());
     finalize(
         &mut first_index,
-        &mut first_details,
+        &first_details,
         &mut first,
         &generation,
+        &|_| {},
     )
     .unwrap();
 
@@ -110,9 +112,10 @@ fn finalize_reuses_unchanged_detail_bytes_and_ids_and_hashes_typed_details() {
     let (mut second, second_files) = writer(active());
     finalize(
         &mut second_index,
-        &mut second_details,
+        &second_details,
         &mut second,
         &generation,
+        &|_| {},
     )
     .unwrap();
     let first_files = first_files.lock().unwrap();
@@ -123,31 +126,30 @@ fn finalize_reuses_unchanged_detail_bytes_and_ids_and_hashes_typed_details() {
         second_files.sorted()["mokly-viewer/entries/two.json"]
     );
     assert_eq!(
-        first_details["two"].detail_id,
-        second_details["two"].detail_id
+        first_index.pages[1].detail_id,
+        second_index.pages[1].detail_id
     );
     assert_ne!(
-        first_details["one"].detail_id,
-        second_details["one"].detail_id
+        first_index.pages[0].detail_id,
+        second_index.pages[0].detail_id
     );
     for (index, files) in [(&first_index, &first_files), (&second_index, &second_files)] {
         let files = files.sorted();
         for path in paths {
-            let detail = readers::detail(
+            let text =
                 std::str::from_utf8(files[format!("mokly-viewer/entries/{path}.json").as_str()])
-                    .unwrap(),
-            )
-            .unwrap();
-            assert_eq!(detail.detail_id, canonical::detail_id(&detail).unwrap());
+                    .unwrap();
+            let detail = readers::detail(text).unwrap();
+            let wire: Value = serde_json::from_str(text).unwrap();
+            assert_eq!(detail.detail_id(), canonical::detail_id(&wire).unwrap());
             assert_eq!(
                 index
                     .pages
                     .iter()
                     .find(|entry| entry.entry.path == path)
                     .unwrap()
-                    .entry
                     .detail_id,
-                detail.detail_id
+                detail.detail_id()
             );
         }
     }

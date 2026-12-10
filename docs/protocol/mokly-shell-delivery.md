@@ -1,13 +1,15 @@
 # Shell Delivery And Read Model Routes
 
-Status: Follow-up work remains in the [fallback keys item](../../plans/follow-ups/fallback-keys-checkout-folder.md), and no receiver checks the placement of the workspace lists yet, until the [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud.
+Status: Follow-up work remains in the [fallback keys item](../../plans/follow-ups/fallback-keys-checkout-folder.md).
 
 ## Purpose And Boundary
 
-The browser renders Browse from a stub, an index, and entry details. The index
-holds navigation and metadata. Details hold usage, comparison evidence and
-workspaces. Serve and `build` deliver them. Navigation fetches the route's details.
-No process renders shell HTML.
+The browser renders Browse from a stub, an index, and detail files. The index
+holds navigation and the metadata that the first paint reads. The
+[entry details](./mokly-entry-details.md) hold what only the routed entry
+reads: props, controls, display text, document keys, usage, comparison
+evidence and workspaces. Serve and `build` deliver them. Navigation fetches
+the route's details. No process renders shell HTML.
 
 ## Routes
 
@@ -15,22 +17,27 @@ Serve answers these routes over HTTP. `build` writes them as files under the
 output directory with the same relative paths, so a static host needs no
 rewrite rules.
 
-| Route                                                                                        | Serve     | `build`                                 | Content                                                    |
-| -------------------------------------------------------------------------------------------- | --------- | --------------------------------------- | ---------------------------------------------------------- |
-| `/`, `/index.html`, `/view/<route>`                                                          | 200       | `index.html`, `view/<route>/index.html` | the shell stub, identical for every route                  |
-| `/404.html`, `/view/`                                                                        | 200 / 404 | `404.html`                              | the same stub; `/view/` has no entry and returns 404       |
-| `/mokly-viewer/index.json`                                                                   | live      | file                                    | the catalogue index v10                                    |
-| `/mokly-viewer/deployment.json`                                                              | absent    | file                                    | the deployment file v1                                     |
-| `/mokly-viewer/entries/<entry path>.json`                                                    | live      | one file per current entry              | the entry detail v4                                        |
-| `/mokly-viewer/diffs/generations/<generation>/`                                              | live      | absent                                  | the generation root: 204 while Serve retains it            |
-| `/mokly-viewer/diffs/generations/<generation>/entries/<entry path>.json`                     | live      | one file per removed entry              | the entry detail v4 of a removed entry's historical record |
-| `/mokly-viewer/live.json`                                                                    | live      | absent                                  | the live descriptor v3: the render capability              |
-| `/mokly-viewer/events`                                                                       | live      | absent                                  | the event stream: one message per publication              |
-| `/static/**`, `/mokly-viewer/client/**`, `/mokly-viewer/shell.css`, `/mokly-viewer/fonts/**` | live      | files                                   | documents, the shell bundle, styles, and fonts             |
+| Route                                                                                        | Serve     | `build`                                 | Content                                                                                               |
+| -------------------------------------------------------------------------------------------- | --------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `/`, `/index.html`, `/view/<route>`                                                          | 200       | `index.html`, `view/<route>/index.html` | the shell stub, identical for every route                                                             |
+| `/404.html`, `/view/`                                                                        | 200 / 404 | `404.html`                              | the same stub; `/view/` has no entry and returns 404                                                  |
+| `/mokly-viewer/index.json`                                                                   | live      | file                                    | the catalogue index v11                                                                               |
+| `/mokly-viewer/deployment.json`                                                              | absent    | file                                    | the deployment file v1                                                                                |
+| `/mokly-viewer/entries/<family path>.json`                                                   | live      | one file per current family             | the family file, entry detail v5                                                                      |
+| `/mokly-viewer/elements/<document key>.json`                                                 | live      | one file per screen and component view  | the element map v1 of the view under the [element map routes contract](./mokly-element-map-routes.md) |
+| `/mokly-viewer/diffs/generations/<generation>/`                                              | live      | absent                                  | the generation root: 204 while Serve retains it                                                       |
+| `/mokly-viewer/diffs/generations/<generation>/entries/<entry path>.json`                     | live      | one file per removed entry              | the historical file, entry detail v5                                                                  |
+| `/mokly-viewer/live.json`                                                                    | live      | absent                                  | the live descriptor v3: the render capability                                                         |
+| `/mokly-viewer/build.json`                                                                   | live      | absent                                  | the build state v1 under the [build state contract](./mokly-serve-build-state.md)                     |
+| `/mokly-viewer/events`                                                                       | live      | absent                                  | the event stream: one message per publication                                                         |
+| `/static/**`, `/mokly-viewer/client/**`, `/mokly-viewer/shell.css`, `/mokly-viewer/fonts/**` | live      | files                                   | documents, the shell bundle, styles, and fonts                                                        |
 
 `<route>` is the entry route of the [path contract](./mokly-paths.md).
-`<entry path>` is the entry's path with `.json` appended; a path segment never
+`<entry path>` is the entry's path, and `<family path>`
+the path of a family's parent, under the
+[entry details](./mokly-entry-details.md#files); a path segment never
 contains `..`, and the file for `a/b` and the directory for `a/b/c` coexist.
+`<document key>` is the `documentKey` of a view in its family file.
 The routes under `diffs/` belong to the
 [comparison serving contract](./mokly-comparison-serving.md), those under
 `components/` to the [component controls contract](./mokly-component-controls.md),
@@ -39,13 +46,17 @@ Every JSON route answers GET and HEAD with `application/json; charset=utf-8`,
 `X-Content-Type-Options: nosniff`, and `Vary: Accept-Encoding`. When the
 request's `Accept-Encoding` accepts gzip, Serve sends the body of a successful
 answer with `Content-Encoding: gzip`. An error answer keeps the identity
-encoding. Decision: compression was chosen over a smaller
-index format and over a publication delta, because it keeps every canonical
-byte and every read of the viewer. Serve sends no
+encoding. Decision: the index carries only what navigation, search, Mokly
+Cloud and the first paint read. The prop schema, the props, the controls, the
+display text and the document keys travel in the detail files, because only
+the routed entry reads them. Compression alone was rejected, because every
+page load and every Serve refresh still parses the whole index. A publication
+delta was rejected, because compression keeps every canonical byte and every
+read of the viewer. Without a [host origin](./mokly-serve-host.md), Serve sends no
 `Access-Control-Allow-Origin` header on any route; a host that serves the
 static output to another origin applies the
-[cross-origin rules](./mokly-export-delivery.md#headers-caching-and-revalidation)
-to the public paths of the [viewer namespace](./mokly-viewer-namespace.md#public-paths), which never include the live descriptor or the event stream.
+[cross-origin rule](./mokly-export-delivery.md#headers-caching-and-revalidation)
+to its whole catalogue origin. The static output holds only the public paths of the [viewer namespace](./mokly-viewer-namespace.md#public-paths), which never include the live descriptor or the event stream.
 
 ## The Stub
 
@@ -53,19 +64,32 @@ The stub continues in [Shell Stub](./mokly-shell-stub.md).
 
 ## Catalogue Index
 
-The index is the read model v10 of the
+The index is the read model of the
 [catalogue contract](./mokly-catalogue.md), which owns its fields and the tree
-rules: `schemaVersion: 10`, `identity`, `deploymentId`, one integer `revision`,
+rules: `schemaVersion`, `identity`, `deploymentId`, one integer `revision`,
 the `base` ref when Changes is configured, `baseCommit` while Changes is
 ready, `changesStatus`, `comparisonUrl`, `tree`, every current entry record,
-and `removedEntries`. Each current and removed record carries the `detailId`
-of its detail. Each view of a screen
-or component carries `viewport`, `colorScheme`, `comparison`, and `documentKey`;
-a page record carries one `documentKey`, a document record one per colour
-scheme. `documentKey` is the document node's key in the
+and `removedEntries`. The record of a current parent, of an entry without
+variants and of a removed entry carries the `detailId` of its detail file. A
+current variant record carries none, because its parent's family file serves
+it. Each view of a screen or component carries `viewport`, `colorScheme` and
+`comparison`, and its `documentKey` travels in the
+[entry details](./mokly-entry-details.md#entries-and-views).
+
+No record carries `usage` or `resourceEvidence`. In Serve the index carries
+`live: { generation }`, the render generation: the hash of the config, every
+`documentKey`, every stylesheet bundle and its assets, and any consumer bundle
+generation. It is wider than a live prop render needs, on purpose: a narrower
+hash could miss an input and keep a stale descriptor. A static build has no
+`live` field. The index is canonical JSON.
+
+## Document Keys
+
+`documentKey` is the document node's key in the
 [render graph](../architecture/rust-core.md#render-graph), the hash of the
-document's inputs: it exists before the render and changes exactly when an input
-changes.
+document's inputs: it exists before the render and changes exactly when an
+input changes. A detail file carries the key of each view, page and document
+of its entries.
 
 The folder of the checkout is not an input of `documentKey`. Two checkouts of
 one commit with equal installed dependencies give equal document keys. Builds
@@ -87,90 +111,11 @@ devDependency edit in it therefore changes these keys. Keys without the root
 manifest were rejected, because a change of its `sideEffects` field could then
 leave a stale render.
 
-No record carries `usage` or `resourceEvidence`. In Serve the index carries
-`live: { generation }`, the render generation: the hash of the config, every
-`documentKey`, every stylesheet bundle and its assets, and any consumer bundle
-generation. It is wider than a live prop render needs, on purpose: a narrower
-hash could miss an input and keep a stale descriptor. A static build has no
-`live` field. The index is canonical JSON.
+## Entry Details
 
-## Entry Detail
-
-One detail exists per entry: under `mokly-viewer/entries/` for a current
-entry, and under the comparison generation that records a removed entry.
-
-The [generated entry detail v4 type](../../packages/model/src/generated/catalogue/EntryDetailV4.ts)
-defines the detail, view, evidence, and workspace shapes.
-A screen or component detail includes `controlOrder`, listing every editable
-property exactly once in the [control declaration order](./mokly-component-controls.md).
-Other kinds omit it. Current and removed entries follow the same ordering rule.
-
-A current entry's detail carries `detailId` and `revision` and no
-`deploymentId` or `generation`; a removed entry's detail carries `detailId`
-and `snapshotId` and no `revision`, `deploymentId`, or `generation`, so a
-generation's files never change. The detail id is the content id from the
-[catalogue serialization contract](./mokly-catalogue-serialization.md#detail-identity).
-`RuleEvidence` and `ResourceEvidence` are the per-view records of the
-[comparison contract](./mokly-comparison.md#review-result-v8-and-snapshot-v4),
-present only while Changes is `ready` under
-[CSS attribution membership](./mokly-css-attribution-membership.md);
-`CatalogueUsage` has the shape of the
-[usage records](./mokly-component-usage-records.md#record-shapes).
-`ComponentWireProps` has the shape of the
-[canonical wire props](./mokly-component-props.md#canonical-wire-props).
-A screen or component view carries its review `state` and its sorted unique
-`ignoredIds` exactly when it carries `resourceEvidence`. A ready current
-screen or component that has a base side carries `before`, the base side's
-path, title, saved props and, on a component, supplied slots, under the
-[component comparison records](./mokly-component-comparison-records.md#sides-and-pairing).
-The before side of a comparison uses that path, so a moved or case-renamed
-entry finds its base documents.
-`reasons` carries classification reasons in the review v8 `EntryChangeReason` shape and sorted unique order, under the same reason policy.
-Pages and documents have no review record. Their details carry the classification's direct reasons under this policy.
-Ready included current and removed entries carry `reasons`. A pure move carries `[]`. Other entries omit the field.
-Reasons are independent of `workspace` and remain available before usage is proven.
-`usedBy` lists the current uses of a component, `affected` the consumers a
-changed component affects, `relatedComponents` the changed components that
-affect the entry's own views, and `inputChanges` the instances whose props
-differ from the base render. The affected evidence keys each changed component
-by the entry whose views it names, so a component variant's detail names the
-changed components that its own views use, and a parent's detail only those of
-the parent's own views. That entry's detail is `comparisonEligible` when it can
-be compared; the entry's change state is the index's `changes.kind`. The
-generated TypeScript types are normative, and a detail is canonical JSON. In
-Serve a view's usage is `pending` until its first render completes and the
-next publication replaces the detail. `build` renders every view before it
-writes the entry details, so a built detail carries no `pending` view.
-
-In a detail that `build` or `publish` writes, a view of a current screen or
-component carries `sameDocument: true` exactly when three facts hold. Its entry
-has the same path on both sides. The view exists on both sides. Its before
-snapshot bytes equal its current document without the
-[frame probe](./mokly-frame-probe.md#publication-boundary) script, template, and
-link attributes. Serve never writes the marker. A reader accepts the marker on
-any view and checks none of the three facts. The marker is an
-[additive optional field](./mokly-catalogue-serialization.md#versions), so entry
-detail 4 keeps its number. Decision: the marker states a fact about the view,
-not that the build skipped a before snapshot, so it stays true whatever a later
-rule keeps or skips. Reading the review state `unchanged` in place of the marker
-was rejected, because a screen keeps that state when only the inner markup of a
-component changed. A fallback to the current document on a 404 answer was
-rejected, because a host that answers 403 or serves a fallback page then breaks
-the comparison. A list file of these views in the generation was rejected,
-because it adds a request and a second source.
-
-The workspace of a current component variant omits `usedBy` and `affected`.
-Its page reads both lists from its component parent's detail. Screens,
-component parents, and removed entries keep both lists in their own workspaces.
-Keeping copies on current variants was rejected because it repeats most of the
-usage data. Moving `affected` in a later format change was rejected because
-the same parent request carries both lists. A receiver's
-[upload check](./mokly-upload-validation.md#catalogue-content) rejects either
-list on a current component variant under the
-[misplaced-field rule](./mokly-catalogue-serialization.md#versions).
-
-A screen or component detail omits `workspace` until every input of its lists
-is proven. Pending or unavailable consumer usage cannot prove a complete list.
+The [entry details contract](./mokly-entry-details.md) defines the family file
+of each current family and the historical file of each removed entry: their
+heads, their record tables, their entries, and the usage lists in the head.
 
 ## Live Descriptor
 
@@ -195,15 +140,15 @@ detail, and how it answers each failed or mismatched response.
 ## Updates In Serve
 
 Serve publishes one revision for a completion that changes the index or a
-detail. This includes rebuilds, Changes status updates, bundle changes, and
-on-demand renders. Serve may combine completions into one publication.
+detail file. This includes rebuilds, Changes status updates, bundle changes,
+and on-demand renders. Serve may combine completions into one publication.
 An index or detail GET starts no render or Git command. A failed candidate
 leaves the last published state in place.
-Each publication replaces the index and the details in one step and raises
-`revision` by one. The index of each publication lists the `detailId` of each
-of its details. A detail whose content does not change keeps its `detailId`
-and its bytes, apart from `revision`. The event stream writes one message per
-publication whose
+Each publication replaces the index and the detail files in one step and
+raises `revision` by one. The index of each publication lists the `detailId`
+of each of its files. A family whose content does not change keeps the
+`detailId` and the bytes of its file, apart from `revision`. The event stream
+writes one message per publication whose
 `id` is the new revision and whose `data` is the server's `deploymentId`, and
 one message with the current values on every new connection.
 
@@ -211,28 +156,28 @@ On a message whose `data` differs from the installed `deploymentId`, another
 server process answers, and the standalone shell performs a full page load of
 the current URL. On a message whose id is above the installed revision, the
 shell cancels a refresh still in flight, fetches the index and the current
-route's details, including a current component variant's parent detail and,
-on a component's route, the detail of each row of its variant set,
+route's detail files under the
+[route fetch rules](./mokly-shell-fences.md#fetch-and-fences),
 requires one `revision` on all of them at or above the message id,
 and adopts them in one store commit: the navigation, the Changes marks,
 Usage, and the inspector update in place, and only the mounted frames
-whose `documentKey` in the refreshed index changed reload, whether a frame
+whose `documentKey` in the refreshed details changed reload, whether a frame
 shows a screen or component view, a page, a document, or a use-case step.
+Every stage frame shows the routed entry, its variant set or a use-case step,
+and the route already fetches their files.
 When `live.generation` changed, the shell refetches the live descriptor and
 replaces the render capability; a current entry the index no longer lists
 shows the missing state under the kept URL until an index lists it again; no
-other update reloads the page. When a fetch fails or the details disagree after
+other update reloads the page. When a fetch fails or the files disagree after
 one more index fetch, the shell keeps its state, shows the entry as
 unavailable with retry, and waits for the next message. That state waits until
-each route detail, including a current component variant's parent detail and
-the detail of each row of a component's variant set, has arrived, failed, or
-been replaced.
+each detail file of the route has arrived, failed, or been replaced.
 
 ## Identity
 
 `build` computes `deploymentId` as the hash of every identity-participating output file under the
 [static export browser contract](./mokly-export-browser.md). It sets only the
-index's `deploymentId` to 64 zeros for this hash; current detail ids are
+index's `deploymentId` to 64 zeros for this hash; detail ids are
 content ids and the deployment file is excluded. Generation files carry no
 deployment id, so one comparison gives the same bytes in every build. Serve
 keeps one id per process. `build` writes the canonical
@@ -242,7 +187,8 @@ A new id means another build or process.
 
 ## Embedded Viewer
 
-`MoklyViewer` takes `index` as an object or URL and `detail` as a function from an
-entry path and optional snapshot id to an object, URL, or promise of either. Hosts use their own
+`MoklyViewer` takes `index` as an object or URL and `detail` as a function from
+the path of a current family's parent, or a removed entry's path and its snapshot
+id, to that detail file as an object, URL, or promise of either. Hosts use their own
 React. `@mokly/viewer/browser` mounts the standalone shell in the stub's mount element.
 The [embeddable viewer contract](./mokly-viewer.md) owns the props.

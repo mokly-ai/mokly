@@ -85,11 +85,11 @@ visible there.
 
 ## Moved entries
 
-Because an entry's path is its identity, moving a file to another directory
-or renaming it gives the entry a new path. Changes pairs the entry at the new
+Because an entry's path is its identity, moving a file to another directory or
+renaming it gives the entry a new path. Changes pairs the entry at the new
 path with the baseline entry it came from instead of reporting a removal and
-an addition, and labels the row Moved; Inspect shows the previous path. A
-pure move stays in Changes so that you can see it, without counting as an
+an addition, and labels the row Moved; the Browse tab shows the previous path.
+A pure move stays in Changes so that you can see it, without counting as an
 output change, and a move with edits offers the usual comparison against the
 version at the old path.
 
@@ -155,11 +155,12 @@ modes when any shown row can compare, whichever entry you open. A row that
 cannot compare keeps its current frames in the chosen mode. A removed
 component or component variant compares its own shown frames alone.
 
-The canvas shows the chosen mode only while the Changes tab is selected.
-Inspect shows the current frames. Return to Changes to see the chosen mode
-again without a new load. Current is the default mode. When you move between
-entries in one variant set, you keep the chosen mode and every row's
-comparison. When you open another screen or component, you return to Current.
+The canvas shows the chosen mode only while the Changes tab is selected. The
+Browse tab and Inspect show the current frames. Return to Changes to see the
+chosen mode again without a new load. Current is the default mode. When you
+move between entries in one variant set, you keep the chosen mode and every
+row's comparison. When you open another screen or component, you return to
+Current.
 
 In Serve, you get comparison snapshots on demand when you choose a mode
 other than Current. Each compared row gets snapshots of its own views and
@@ -186,7 +187,7 @@ together by default. Each version keeps the size of its frame, so full-height
 sections, fixed bars, and sticky headers look just as they do in Current; a
 component's frame takes the larger width and height of its two versions. The
 wheel over a compared frame pans the canvas until you click in either
-version. Both versions then scroll. The wheel, touch, scroll keys, and anchors
+version. Both versions then scroll, and the page of every other frame dims. The wheel, touch, scroll keys, and anchors
 use the panel you are working in before moving the whole page.
 
 Every mode other than Current adds **Scroll together** and Refresh to the
@@ -212,22 +213,22 @@ linked screen through the catalogue, where it has its own comparison.
 
 A screen or component variant counts on its own in Changes, but the tree
 shows only its parent's row. When only a variant changed, the parent's row
-shows a changed mark, and opening it opens the parent. Inspect's Variants list
-marks each changed variant with a dot and names each deleted one
+shows a changed mark, and opening it opens the parent. The Browse tab's
+Variants list marks each changed variant with a dot and names each deleted one
 `{title} · Removed`. Previous change and Next change also step through each
 changed variant. If a deleted variant's parent went too, the variant keeps a
 Removed row of its own at the top level.
 
 A change confined to one viewport or scheme, such as a dark-only edit, shows
-on that view's frame. When a toggle under Frames in Inspect hides a frame
-whose view changed, that toggle carries a dot. Inspect names those views under
-Changed views. On a narrow screen, where one frame shows at a time, opening
-the entry from Changes takes you straight to the first of them. Opening it
-from All, following a link with a viewport or scheme in it, or reloading
-keeps the view you were on. The status beside the title describes the shown
-frames of the entry you opened. If their statuses differ, Changed wins over
-Added, then Removed, then Unmodified,
-while the toggle dots and Changed views point to changes in hidden frames.
+on that view's frame. When a toggle under Frames in the Browse tab hides a
+frame whose view changed, that toggle carries a dot. The Browse tab names
+those views under Changed views. On a narrow screen, where one frame shows at
+a time, opening the entry from Changes takes you straight to the first of
+them. Opening it from All, following a link with a viewport or scheme in it,
+or reloading keeps the view you were on. The status beside the title describes
+the shown frames of the entry you opened. If their statuses differ, Changed
+wins over Added, then Removed, then Unmodified, while the toggle dots and
+Changed views point to changes in hidden frames.
 
 ## Added and removed
 
@@ -248,11 +249,11 @@ Light above Dark, and a page or document as one reading frame. A viewport that
 was never captured shows a note where its frame would stand. That version is
 read only: you can scroll it, select text and follow anchors inside it, but
 its links and forms do nothing, so an old link can never take you to current
-content. It offers no compare mode, and Inspect keeps its record from the
-branch point. While it is being retrieved the canvas says so, and if it cannot
-be shown you get "Previous version unavailable" with a Retry, while the rest
-of the catalogue stays usable. An entry that Changes paired as moved is never
-shown as removed.
+content. It offers no compare mode, and the Browse tab keeps its record from
+the branch point. While it is being retrieved the canvas says so, and if it
+cannot be shown you get "Previous version unavailable" with Try again, while
+the rest of the catalogue stays usable. An entry that Changes paired as moved
+is never shown as removed.
 
 A removed component variant keeps its earlier version, so it can still be
 compared.

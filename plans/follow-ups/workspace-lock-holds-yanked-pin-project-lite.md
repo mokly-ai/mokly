@@ -1,0 +1,34 @@
+# The workspace lock holds a yanked pin-project-lite
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-m13-final-main-merge-gate-ucqn`, review round 1 of the final review of the Mokly connect plan, outside the scope of that review.
+- **Location:** `pin-project-lite` 0.2.17 at `Cargo.lock:4624-4625`, the workspace lock. The steps of a Rust dependency change are in the section "Update Policy" of `docs/protocol/dependency-security.md`.
+- **Reason:** The workspace lock has held this release on `origin/main` since 2026-10-25, so the review of the Mokly connect plan found it outside its diff.
+
+- **Terms:**
+  - **Yanked release:** a crate version that its authors withdrew from crates.io. Cargo still builds it from an existing lock, but it does not pick it for a new lock.
+  - **Workspace lock:** `Cargo.lock` in the repository root, which every Rust crate and the shipped binaries build from.
+- **Background:**
+  - `pin-project-lite` is a small macro crate for pinned fields. In the workspace lock, `tokio`, `hyper`, `axum`, `reqwest`, `tracing`, `tower`, `futures-util` and ten other crates depend on it.
+  - The lock has pinned 0.2.17 since commit `d935e6a66` of pull request #199, of 2026-10-25, which rebuilt the backend as a Rust core. An earlier pin of the same release, from 2026-10-07, left the lock the same day.
+  - The crates.io index, read from the local cache on 2026-12-08, marks 0.2.17 as yanked. It marks every release from 0.2.7 to 0.2.18 as yanked, and 0.2.19 as not yanked. The index does not say why.
+  - The audit tool lock `.cargo/audit-tool/Cargo.lock` holds the same yanked 0.2.17. `plans/follow-ups/rust-audit-tool-lock-pins-vulnerable-crates.md` updates that lock only.
+- **Problem:** The workspace lock pins a yanked release, and no item records it. The Rust audit prints a yanked release only as a warning, so the gate passes.
+- **Impact if no action:** The shipped binaries keep a release that its authors withdrew. If the yank was for a defect, the defect stays in every async path of the binaries.
+- **Root question:** How does the workspace lock stop pinning a withdrawn release of `pin-project-lite`?
+- **Options:**
+  - **A.** Update `pin-project-lite` to 0.2.19 in the workspace lock with `cargo update -p pin-project-lite --precise 0.2.19`, review the lock diff, and run the gate. Effort: Small.
+  - **B.** A, in the same reviewed change as option B of `plans/follow-ups/rust-audit-tool-lock-pins-vulnerable-crates.md`, which also updates the tool lock to 0.2.19. Cost: that change also moves `serde_json`, `url` and `tokio` of the tool lock and makes CI build the audit tool again. Effort: Small.
+  - **C.** Change nothing. Effort: Small.
+- **Left out:** A check that fails when the workspace lock holds a yanked release. It is out under Cal's answer of 2026-12-08 to the deleted item `no-check-flags-new-unmaintained-crate.md`, option A, which chose no check of the audit warnings. That item asked about unmaintained crates. Its option C could also count yanked releases "if the user wants". Cal chose A, so that count was not chosen either.
+- **Wider fix:** None. The update does not stop a later yank, and a check for yanked releases is out: Cal's answer of 2026-12-08 to the deleted item `no-check-flags-new-unmaintained-crate.md`, option A, did not choose the count of yanked releases that its option C offered.
+- **Previous examples:** `plans/follow-ups/rust-audit-tool-yanked-lock.md` records the yanked `tokio` 1.54.0 of the audit tool lock since 2026-10-29.
+- **Related:**
+  - `plans/follow-ups/rust-audit-tool-lock-pins-vulnerable-crates.md`: the same crate in the other lock, and a shared fix in B.
+  - `plans/follow-ups/rust-audit-tool-yanked-lock.md`: the same class in the other lock, and a shared fix. Both items leave out a check for yanked releases. Option B here goes with option B of `plans/follow-ups/rust-audit-tool-lock-pins-vulnerable-crates.md`, which also moves the yanked `tokio` 1.54.0 of that item to 1.54.1.
+  - `plans/follow-ups/dependency-and-rust-updates.md`: a shared fix. Its step 3 runs `cargo update` for the in-range Rust updates, which moves `pin-project-lite` to 0.2.19. So A here is part of that task, and whichever runs first closes this item.
+  - `plans/follow-ups/rust-audit-warnings-hidden-in-json.md`: the same report. A yanked release is a warning of the Rust audit, which that item makes readable in the gate log.
+  - Cal's answer of 2026-12-08 to the deleted item `no-check-flags-new-unmaintained-crate.md`, option A: change nothing; no policy and no check for unmaintained crates, and the Rust audit keeps printing their warnings. A weak link. That item asked about unmaintained crates. Its option C could also count yanked releases "if the user wants". Cal chose A, so that count was not chosen either. So no check counts yanked releases, and the audit warning stays the only sign of one.
+- **Recommendation:** A. It removes the yanked release with one reviewed lock change. B fits when a branch already updates the tool lock.
+- **Action:** fix after merge, apply A, because the lock is outside the diff of the branch that found it, and the update needs its own reviewed dependency change.

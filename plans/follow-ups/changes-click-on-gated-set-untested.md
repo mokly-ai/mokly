@@ -5,19 +5,32 @@
 - **Added:** 2026-11-23, from the branch
   `calummoore/m12-variant-rows-lifecycle-qne8`.
 - **Location:**
-  - `packages/viewer/src/shell/workspace.tsx:75-99`: the `inspecting` ref, the
-    `selecting` getter, the set gate and the shown tab.
-  - `packages/viewer/src/shell/workspace_picks.ts:27-39` and `:64-77`:
-    `useWorkspacePicks` takes `selecting` and returns the canvas's frames.
-  - `packages/viewer/src/shell/use_canvas_selection.ts:171`, the frame click,
-    and `:195-205`, the Escape clear.
-  - `packages/viewer/src/shell/comparison_eligible_frames.ts:185-202`: the set
+  - `packages/viewer/src/shell/workspace.tsx:76-103`: the `mode` ref, its
+    getter, the set gate, and the shown tab. The canvas mode of that tab
+    comes from `useWorkspaceSelection` at
+    `packages/viewer/src/shell/workspace_selection_view.tsx:102`, and line 158
+    of `workspace.tsx` writes it to the ref.
+  - `packages/viewer/src/shell/workspace_picks.ts:28-37`: `useWorkspacePicks`
+    takes `mode` and returns the canvas's frames.
+  - `packages/viewer/src/shell/use_canvas_clicks.ts:58-80`, the frame click
+    of `useCanvasClicks`, which `useCanvasSelection` runs. Line 69 asks the
+    getter.
+  - `packages/viewer/src/shell/use_canvas_selection.ts:170-179`, `escape` of
+    `useCanvasSelection`: the Escape step, which asks the getter.
+  - `packages/viewer/src/shell/canvas_active_frame.ts:79-81`, the canvas's
+    one Escape listener, through `useCanvasEscape` of
+    `packages/viewer/src/shell/canvas_escape.ts`. It asks `escape`, which
+    `packages/viewer/src/shell/workspace_selection_view.tsx:161` gives as
+    `onEscape`.
+  - `packages/viewer/src/shell/canvas_modes.ts`: `clickSelects`,
+    `canvasClears`, and `workspaceCanvasMode`, the rules of each tab.
+  - `packages/viewer/src/shell/comparison_eligible_frames.ts:184-201`: the set
     gate, `comparisonOffered`.
-  - `tests/browser/right_panel_tabs.spec.ts:69-97`, the test "in Changes a
+  - `tests/browser/right_panel_tabs.spec.ts:132-161`, the test "in Changes a
     click on a frame selects nothing, and the canvas draws no selection": the
     only test of a click in Changes.
   - `tests/helpers/comparison_catalogue.ts:24-27` and `:74-80`: the Tag set.
-  - `docs/protocol/mokly-viewer-selection-canvas.md:32-37`: the click rule.
+  - `docs/protocol/mokly-viewer-selection-canvas.md:131-137`, section "Clicks By Tab": the click rule.
 - **Reason:** The click rule holds today, and its guard test needs a new unit
   harness that renders the whole workspace.
 
@@ -33,9 +46,11 @@
   - **Gated set:** a variant set whose Changes tab comes from the set gate
     alone. Changes does not list the routed entry, and the routed entry does
     not compare, but another shown row does.
-  - **Shown tab:** the tab of the right panel that the workspace draws, Inspect
-    or Changes. `shownPanelTab` in `packages/viewer/src/shell/right_panel.tsx`
-    shows Changes only where the workspace has a Changes tab.
+  - **Shown tab:** the tab of the right panel that the workspace draws,
+    Browse, Inspect, or Changes. `shownPanelTab` in
+    `packages/viewer/src/shell/right_panel.tsx` shows Changes only where the
+    workspace has a Changes tab, and Inspect only where it has an Inspect
+    tab.
 - **Background:**
   - A click on a canvas frame selects an instance only while Inspect shows. In
     Changes, a click on a frame selects nothing, and the canvas draws no
@@ -52,16 +67,28 @@
   - Since the set gate, the workspace knows its shown tab only after the
     canvas's frames, because the gate counts the shown rows that compare.
     `useWorkspacePicks` in `packages/viewer/src/shell/workspace_picks.ts`
-    returns those frames. It also takes `selecting`, which says whether a
-    click on a frame selects.
-  - So `selecting` is a getter, `() => boolean`.
-    `packages/viewer/src/shell/use_canvas_selection.ts` calls it when a frame
-    click or the Escape key arrives. A click selects, and Escape clears the
-    selection, only while the getter returns true.
+    returns those frames. It also takes `mode`, which gives the canvas rules
+    of the shown tab.
+  - So `mode` is a getter, `() => CanvasMode`. `useCanvasSelection` in
+    `packages/viewer/src/shell/use_canvas_selection.ts` takes it.
+    `useCanvasClicks` in `packages/viewer/src/shell/use_canvas_clicks.ts`
+    calls it when a frame click arrives. The `escape` function of the
+    selection calls it when the canvas's Escape arrives. The canvas's one
+    Escape listener, `useCanvasEscape` in
+    `packages/viewer/src/shell/canvas_escape.ts`, which `useCanvasActiveFrame`
+    runs, calls `escape`. A click selects only while the getter returns
+    `inspect` (`clickSelects` in `packages/viewer/src/shell/canvas_modes.ts`).
+    Escape acts on a selected frame in the Browse tab, on every selection in
+    Inspect, and on nothing in Changes (`canvasClears`). Where it acts, it
+    steps the selection up one level (`escapeAction` in
+    `packages/viewer/src/shell/canvas_escape_step.ts`), which clears a
+    selected frame.
   - `packages/viewer/src/shell/workspace.tsx` computes the shown tab after the
-    set gate. At line 99 it writes to a ref, `inspecting`, whether Inspect
-    shows on an entry that is not removed. The getter reads that ref. A
-    comment at lines 75-76 says why.
+    set gate. At line 158 it writes to a ref, `mode`, the canvas mode of the
+    shown tab, which `useWorkspaceSelection` computes at
+    `workspace_selection_view.tsx:102`. A removed entry gets the mode of Changes in every tab
+    (`workspaceCanvasMode`). The getter reads that ref. A comment at lines
+    77-78 says why.
   - The Serve comparison fixture in `tests/helpers/comparison_catalogue.ts`
     holds the Tag set, `components/tag`. Its own example and its Plain variant
     are unmodified, and its Bold variant changed. The fixture's second commit
@@ -77,7 +104,7 @@
   `screens/changed`, where the old and the new tab rules agree. That test is
   "in Changes a click on a frame selects nothing, and the canvas draws no
   selection" in `tests/browser/right_panel_tabs.spec.ts`.
-- **Impact if no action:** A later change can compute `selecting` from the old
+- **Impact if no action:** A later change can compute the mode from the old
   rule, the routed entry alone, and pass every test. A click in Changes
   then selects an instance on the Tag set.
 - **Root question:** How does a test prove that a click on a frame selects
@@ -97,30 +124,53 @@
     events. Its data can follow `shown` and `variant` in
     `packages/viewer/tests/comparison_eligible_frames.test.ts`, which add rows
     that compare to the Action set, whose own row does not. Effort: Medium.
-  - **C.** Change nothing, and keep the comment in `workspace.tsx`.
-    Effort: Small.
+  - **C.** Change nothing, and keep the comment in `workspace.tsx`. Risk: a
+    later change that computes the mode from the routed entry alone passes
+    every test, and a click in Changes then selects an instance on a gated
+    set. Effort: Small.
 - **Left out:**
   - A check that clicks a frame and changes the tab at once, because the click
     can arrive after the change.
   - A test of `useCanvasSelection` alone, because
     `packages/viewer/tests/canvas_shell_keys.test.tsx` already gives it a
-    getter, and the risk is the value that `workspace.tsx` gives.
+    getter, through `Selection` in
+    `packages/viewer/tests/canvas_shell_keys_fixture.tsx`, and the risk is
+    the value that `workspace.tsx` gives.
   - A refactor that knows the shown tab before the canvas's frames, because
     the set gate needs those frames, and a test must still check the rule.
 - **Wider fix:** None. The getter already reads the same shown tab that the
   right panel draws, and B catches a later change that splits them.
 - **Previous examples:** None found.
 - **Related:**
+  - [canvas-tab-rules-lack-a-class-test.md](./canvas-tab-rules-lack-a-class-test.md): the same tab rules. Its option B checks each rule for each tab as one class. Neither answer depends on the other.
   - [tag-picker-ignores-frame-input.md](tag-picker-ignores-frame-input.md)
-    changes the same Escape handling in `use_canvas_selection.ts`. Its test
-    can share the workspace harness that this item adds.
+    changes the same Escape handling: `useCanvasEscape` in
+    `canvas_escape.ts`, which asks `escape` in `use_canvas_selection.ts`. Its
+    test can share the workspace harness that this item adds.
   - [evidence-cards-share-state-across-a-variant-set.md](evidence-cards-share-state-across-a-variant-set.md):
-    the same `workspace.tsx`, whose lines 96-97 decide which tab holds the
+    the same `workspace.tsx`, whose lines 98-99 decide which tab holds the
     evidence, and a shared fix. Each option of that item needs a viewer test
     that renders `ComponentWorkspace` on a variant set with loaded details.
     Build one harness for both. `renderPublicationShell` at
     `packages/viewer/tests/refresh_shell_fixture.tsx:84` takes the details
     and renders the standalone shell, so the harness of B can start from it.
+  - [inspect-reveal-skipped-after-restore.md](./inspect-reveal-skipped-after-restore.md):
+    the same code, the frame click listener of `useCanvasClicks` in
+    `use_canvas_clicks.ts`, and `useWorkspacePicks` in `workspace_picks.ts`,
+    which its option C changes. The harness of B here can send the frame
+    clicks that a test of that item needs. Neither answer depends on the
+    other.
+  - [valid-frame-usage-throws.md](./valid-frame-usage-throws.md): the same
+    code. The frame click at `use_canvas_clicks.ts:58-80` reads the frame's
+    usage through the guard at lines 68 and 70. Since 2026-12-08 the guard
+    reads malformed usage as unavailable, and that item makes `frameUsage`
+    give one result shape. Neither answer depends on the other.
+  - [escape-under-host-highlight-untested.md](./escape-under-host-highlight-untested.md): the same harness, `renderInShell` of `packages/viewer/tests/canvas_frame_fixture.tsx`, which `packages/viewer/tests/canvas_shell_keys.test.tsx` imports. Its option A adds an Escape case under a host's highlight to `canvas_shell_keys.test.tsx`, and B here adds one Escape check in a new test built from the same fixture. The cases do not conflict. Neither item waits for the other.
+  - [canvas-escape-skips-checkbox-inputs.md](./canvas-escape-skips-checkbox-inputs.md): a weak link. It changes which shell targets `useCanvasEscape` skips, the listener that the Escape of B here reaches. Its test needs only `ActiveCanvas` of `packages/viewer/tests/canvas_active_frame_fixture.tsx`, so it does not wait for the harness of B. Neither item waits for the other.
+  - [viewer-mutation-check.md](./viewer-mutation-check.md): the same class in the viewer canvas. Its mutation run would report a change of the mode rule that every test passes. Neither item waits for the other.
+  - [link-record-outlives-its-click.md](./link-record-outlives-its-click.md): the same code, the listener of `useCanvasClicks` at `use_canvas_clicks.ts:58-80`, whose link record its option B changes. Neither item waits for the other.
+  - [shown-view-rule-has-two-copies.md](./shown-view-rule-has-two-copies.md): a weak link, the same file at other lines. Its option D moves `shownViews` of `comparison_eligible_frames.ts`, which picks the views of the frames that the set gate `comparisonOffered` counts, to one rule that the build and the viewer share. A gated set of the test of B here keeps its Changes tab only while that rule shows a row that compares. Neither item waits for the other.
+  - [affected-view-check-has-two-copies.md](./affected-view-check-has-two-copies.md): a weak link, the same file at other lines. Its option A moves the copy of `affectedViewShown` in `comparison_eligible_frames.ts`, which `rowDecision` calls for the rows whose frames the set gate `comparisonOffered` counts, to one shared function. The decision of each row stays the same. Neither item waits for the other.
 - **Recommendation:** B. It is the only option that checks the workspace's own
   value without a margin of time.
 - **Action:** fix after merge, apply B, because it needs a new unit harness and

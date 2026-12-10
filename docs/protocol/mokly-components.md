@@ -93,7 +93,8 @@ above is `components/action` under a root with the prefix `components`.
   fail the general `invalid-field` rule after the parent's path is known.
 - `render(props, { viewport, colorScheme })` receives the validated props
   and may choose a viewport-specific consumer component. Theme providers and
-  styling are consumer-owned; the configured renderer module wraps the
+  styling are consumer-owned; the
+  [renderer module](./mokly-rendering.md#renderer-module) of a part wraps the
   render.
 - `controls` replaces the controls derived from the schema under the
   [controls contract](./mokly-component-controls.md).
@@ -150,11 +151,13 @@ The exact message is
 The prefix identifies the invoking entry. The defining module can be an
 imported helper. If its module is outside the owned repository sources,
 `{definedIn}` is `unknown module`. Under the Vite adapter, a
-[split between folder graphs](./mokly-vite-adapter-graph-splits.md#splits-between-graphs)
+[split between graphs](./mokly-vite-adapter-graph-splits.md#splits-between-graphs)
 adds the clause
 `; the import {specifier} gives {file} in the Storybook folder {folder} and {other file} in {other folder}`
-to the end of the message. Mokly never registers an unreachable component
-page.
+to the end of the message. The clause names the graph of the app setup of a
+part as `the Vite setup of {base folder}`, in place of
+`the Storybook folder {folder}` or of `{other folder}`. Mokly never registers
+an unreachable component page.
 
 ## Instances And Ownership
 
@@ -186,20 +189,25 @@ writes the instance markers. From an HTML body, the core renders the
 component through `renderComponent` with the coerced props, the slot
 placeholders, and the enclosing ignore scope, and grafts the returned fragment
 with its collected styles under the [sidecar contract](./mokly-sidecar.md).
+That render uses the [renderer](./mokly-rendering.md#renderer-module) of the
+component's own part, also when the HTML body belongs to an entry of another
+part.
 The component's own props and each variant render with the component as the
 root instance, at every viewport and effective colour scheme, with the
 configured and declared stylesheets. Serve, `build`,
 and Changes use the same rendered documents. Nothing is written to the
 repository.
 
-The read model gives a component entry `propSchema`, `props` in the wire form,
-`slots`, `suppliedSlots`, `controls`, `views`, and `variantOf` exactly on a
-variant, under the [catalogue contract](./mokly-catalogue.md); a parent has
-its own views and an empty `suppliedSlots`. A component entry of a stories
-file also carries `story`, the story that its page renders, under the
-[Storybook link rules](./mokly-storybook-links.md#the-story-field). Per-view
-usage, resource evidence, and the workspace lists travel in the entry detail
-of the [shell delivery contract](./mokly-shell-delivery.md#entry-detail).
+A component's index record carries `slots`, `suppliedSlots` and `views`.
+Only a variant carries `variantOf` under the
+[catalogue contract](./mokly-catalogue.md). A parent has its own views and an
+empty `suppliedSlots`. The parent and each variant of a stories file carry
+`story`, the story that the page renders, under the
+[Storybook link rules](./mokly-storybook-links.md#the-story-field). The
+[family file](./mokly-entry-details.md) carries the prop schema and controls
+where the [family schema rule](./mokly-catalogue-serialization.md#family-schema)
+places them, and each entry's props in wire form, per-view usage and resource
+evidence. It also carries the usage lists.
 Mokly adds no timestamp, absolute checkout path, function body, or transient
 control value to comparison metadata or props. Only data props are serialized
 as values; slots serialize ownership references and rendered material, never

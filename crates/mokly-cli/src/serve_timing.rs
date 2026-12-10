@@ -4,6 +4,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use mokly_cli::codes::Code;
+use mokly_cli::fixed;
 use mokly_cli::grammar::Common;
 use mokly_cli::output::Style;
 use mokly_cli::redaction::Redactor;
@@ -34,7 +35,7 @@ impl ServeTiming {
         {
             terminal.stderr(&style.error(
                 Code::ServerFailed,
-                "Timing diagnostics could not start.",
+                fixed!("Timing diagnostics could not start."),
                 redactor,
             ));
             return None;

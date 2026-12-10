@@ -10,6 +10,7 @@ import { NATIVE_TARGETS } from "../scripts/release/targets.mjs";
 
 import { bootstrapFixture } from "./helpers/bootstrap_fixture.js";
 import { repositoryRoot } from "./helpers/fixture.js";
+import { readPackedNotices } from "./helpers/release_fixture.js";
 
 async function nativeFixture(t: test.TestContext) {
   const fixture = await bootstrapFixture(t);
@@ -23,7 +24,9 @@ async function nativeFixture(t: test.TestContext) {
       path.join(fixture.root, directory, "package.json"),
     );
   }
-  for (const file of ["LICENSE", "README.md"])
+  const files = ["LICENSE", "README.md"];
+  if (target.hasThirdPartyNotices) files.push("THIRD-PARTY-NOTICES");
+  for (const file of files)
     await fs.copyFile(
       path.join(repositoryRoot, target.directory, file),
       path.join(fixture.root, target.directory, file),
@@ -99,6 +102,20 @@ test("native registration packs reserved version 0.0.0 from an isolated checked 
   assert.equal(result.report.version, "0.0.0");
   assert.equal(result.report.binaryVersion, cli.version);
   assert.equal(result.report.sourceCommit, fixture.expectedCommit);
+  const sourceNotices = fixture.target.hasThirdPartyNotices
+    ? await fs.readFile(
+        path.join(
+          fixture.root,
+          fixture.target.directory,
+          "THIRD-PARTY-NOTICES",
+        ),
+      )
+    : undefined;
+  assert.deepEqual(
+    await readPackedNotices(result.archivePath),
+    sourceNotices,
+    `${fixture.target.name} registration notices must match its source`,
+  );
   assert.equal(
     (await inspectPackedManifest(result.archivePath, result.report)).version,
     "0.0.0",

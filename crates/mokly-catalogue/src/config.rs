@@ -1,16 +1,17 @@
 //! Upward config lookup and confined source-tree path resolution.
 
-use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Component, Path, PathBuf};
+use std::collections::BTreeMap;
+use std::path::{Component, Path, PathBuf, is_separator};
 use std::sync::Arc;
 
 use mokly_source_interface::tree::{FileKind, Node, SourceTree};
 
 use crate::config_inputs::validate_inputs;
-use crate::config_paths::{configuration_alias, root_directory, storybook_folder};
-use crate::config_types::{DEFAULT_STORYBOOK_FOLDER, ResolvedConfig, ResolvedRoot, RootConfig};
+use crate::config_paths::configuration_alias;
+use crate::config_types::ResolvedConfig;
 use crate::config_validation::{invalid, parse};
 use crate::error::{CatalogueError, Result};
+use crate::{config_parts, config_roots};
 
 /// Configuration loading and source path projection boundary.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = ConfigLoaderMock))]
@@ -100,80 +101,16 @@ impl ConfigLoader for Loader {
         let Some(repo_node) = repo_node.filter(|node| node.kind == FileKind::Directory) else {
             return Err(invalid("repoRoot must name an existing directory"));
         };
-        let configured = input.roots.clone().unwrap_or_else(|| {
-            vec![RootConfig {
-                dir: "specs".into(),
-                files: None,
-                path: None,
-                transparent: None,
-                storybook: None,
-            }]
-        });
-        let mut projected = Vec::new();
-        let mut directories = BTreeSet::new();
-        for root in configured {
-            if root.dir.is_empty() {
-                projected.push((root, None));
-                continue;
-            }
-            if invalid_path_text(&root.dir) {
-                return Err(invalid(format!(
-                    "roots[{}].dir: path traversal {}",
-                    projected.len(),
-                    root.dir
-                )));
-            }
-            let path = normalize(&directory.join(&root.dir));
-            if !directories.insert(path.clone()) {
-                return Err(invalid(format!(
-                    "roots[{}].dir: duplicate directory {}",
-                    projected.len(),
-                    root.dir
-                )));
-            }
-            let node = project(
-                self.tree.as_ref(),
-                &path,
-                &relative(&path, &repo_node.identity),
-                &mut identities,
-            )?;
-            projected.push((root, Some((path, node))));
-        }
-        let mut roots = Vec::new();
-        for (index, (root, projection)) in projected.into_iter().enumerate() {
-            let resolved = match projection {
-                Some((path, node)) => Some(root_directory(
-                    self.tree.as_ref(),
-                    path,
-                    node,
-                    &repository,
-                    &repo_node.identity,
-                    index,
-                    &root.dir,
-                )?),
-                None => None,
-            };
-            let storybook = match &root.storybook {
-                Some(value) => storybook_folder(
-                    self.tree.as_ref(),
-                    directory,
-                    &repo_node.identity,
-                    index,
-                    value.folder(),
-                )?,
-                None => DEFAULT_STORYBOOK_FOLDER.into(),
-            };
-            let (directory, identity) = resolved.unwrap_or_else(|| {
-                let path = repo_node.identity.join(&storybook);
-                (path.clone(), path)
-            });
-            roots.push(ResolvedRoot {
-                input: root,
-                directory,
-                identity,
-                storybook: storybook.into(),
-            });
-        }
+        let tree = self.tree.as_ref();
+        let bases = config_parts::bases(
+            tree,
+            &input,
+            directory,
+            &repo_node.identity,
+            &mut identities,
+        )?;
+        let roots =
+            config_roots::resolve(tree, &input, &bases, &repo_node.identity, &mut identities)?;
         let mut config = ResolvedConfig {
             input,
             authored_inputs: Vec::new(),
@@ -215,7 +152,8 @@ fn find(tree: &dyn SourceTree, cwd: &Path) -> Result<PathBuf> {
     }
 }
 
-fn project(
+/// Project a path once for each load, and name a failure with `display`.
+pub(crate) fn project(
     tree: &dyn SourceTree,
     path: &Path,
     display: &str,
@@ -258,12 +196,15 @@ pub fn normalize(path: &Path) -> PathBuf {
     result
 }
 
-/// Convert an internal source-tree path to repository-relative POSIX spelling.
+/// Spell a source-tree path with '/' separators, relative to the repository when possible.
+/// Keep repeated separators and dot segments in the remaining path.
 pub fn relative(path: &Path, repository: &Path) -> String {
     path.strip_prefix(repository)
         .unwrap_or(path)
         .to_string_lossy()
-        .replace('\\', "/")
+        .split(is_separator)
+        .collect::<Vec<_>>()
+        .join("/")
 }
 
 #[cfg(test)]

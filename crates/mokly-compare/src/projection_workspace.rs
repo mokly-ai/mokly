@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use mokly_model::axes::EntryKind;
-use mokly_model::public_detail::{EntryDetailV4, Workspace};
+use mokly_model::public_detail::{EntryDetail, Workspace};
 use mokly_model::usage::CatalogueUsage;
 
 use crate::comparison_types::ComparisonResult;
@@ -24,15 +24,12 @@ pub trait BeforeUsage: Sync {
 /// This updates comparison-owned fields and retains those Used by rows.
 /// An absent workspace stays absent. An absent list stays absent until the
 /// caller proves its usage inputs.
-/// Metadata, counterparts, removals, and consumer links are indexed once for the batch.
-pub fn apply(
-    details: &mut BTreeMap<String, EntryDetailV4>,
-    result: &ComparisonResult,
-) -> Result<()> {
+/// Metadata, counterparts, removals, and affected rows are indexed once for the batch.
+pub fn apply(details: &mut BTreeMap<String, EntryDetail>, result: &ComparisonResult) -> Result<()> {
     WorkspaceProjection::new(result).apply(details)
 }
 
-/// Metadata, counterparts, removals, and consumer links of one result, indexed once so
+/// Metadata, counterparts, removals, and affected rows of one result, indexed once so
 /// that each detail's workspace can be projected on its own.
 pub struct WorkspaceProjection<'a> {
     context: Context<'a>,
@@ -66,7 +63,7 @@ impl<'a> WorkspaceProjection<'a> {
     }
 
     /// Update the workspaces of a batch of details in path order.
-    pub fn apply(&self, details: &mut BTreeMap<String, EntryDetailV4>) -> Result<()> {
+    pub fn apply(&self, details: &mut BTreeMap<String, EntryDetail>) -> Result<()> {
         for (path, detail) in details {
             let workspace = detail.workspace.take();
             detail.workspace = self.workspace(path, detail, workspace)?;
@@ -80,7 +77,7 @@ impl<'a> WorkspaceProjection<'a> {
     pub fn workspace(
         &self,
         path: &str,
-        detail: &EntryDetailV4,
+        detail: &EntryDetail,
         workspace: Option<Workspace>,
     ) -> Result<Option<Workspace>> {
         let context = &self.context;
@@ -114,7 +111,7 @@ impl<'a> WorkspaceProjection<'a> {
             .unwrap_or(path);
         workspace.related_components = affected.related.get(path).cloned().unwrap_or_default();
         if workspace.affected.is_some() {
-            workspace.affected = Some(affected.links.get(parent).cloned().unwrap_or_default());
+            workspace.affected = Some(affected.rows.get(parent).cloned().unwrap_or_default());
         }
         workspace.input_changes.clear();
         projection_inputs::append(

@@ -23,9 +23,7 @@ fn pool_setting_changes_request_restart_and_ordinary_config_changes_pass() {
     let error = settings.validate(&changed).unwrap_err();
     assert!(matches!(
         error,
-        BuildError::RestartRequired {
-            setting: "repoRoot"
-        }
+        BuildError::RestartRequired { setting } if setting.as_str() == "repoRoot"
     ));
     assert_eq!(
         error.to_string(),
@@ -33,6 +31,6 @@ fn pool_setting_changes_request_restart_and_ordinary_config_changes_pass() {
     );
     let mut config = original;
     config.input.renderer = Some("renderer.tsx".into());
-    config.modules.renderer = Some("renderer.tsx".into());
+    config.modules.renderers = vec![Some("renderer.tsx".into())];
     settings.validate(&config).unwrap();
 }

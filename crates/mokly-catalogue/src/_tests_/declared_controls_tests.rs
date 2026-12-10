@@ -45,9 +45,8 @@ fn prepare(parsed: &ParsedEntry, kind: EntryKind) -> Result<PreparedEntries, Iss
             files: None,
             path: None,
             transparent: None,
-            storybook: None,
         },
-        storybook: ".storybook".into(),
+        storybook: Default::default(),
         directory: "/repo/specs".into(),
         identity: "/repo/specs".into(),
     };
@@ -141,14 +140,18 @@ fn declared_numeric_controls_publish_effective_bounds_for_parents_and_variants()
             live_generation: None,
         };
         let index = projection::index(&model, &[], &state);
-        let json = serde_json::to_value(index).unwrap();
+        let details = projection::pending_details(&model, &index, &[]);
+        let json = serde_json::to_value(&index).unwrap();
         let entries = if kind == EntryKind::Screen {
             &json["screens"]
         } else {
             &json["components"]
         };
         for entry in entries.as_array().unwrap() {
-            assert_eq!(entry["controls"], expected);
+            assert!(entry.get("controls").is_none());
+            let detail = serde_json::to_value(&details[entry["path"].as_str().unwrap()]).unwrap();
+            let owns_controls = kind == EntryKind::Screen || entry.get("variantOf").is_none();
+            assert_eq!(detail.get("controls"), owns_controls.then_some(&expected));
         }
     }
     assert_eq!(

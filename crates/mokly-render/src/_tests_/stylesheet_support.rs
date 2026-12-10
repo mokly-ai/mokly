@@ -34,6 +34,7 @@ pub(super) fn root(path: &str) -> StylesheetRoot {
         excluded: BTreeSet::new(),
         vite_folder: None,
         local_css: true,
+        postcss: None,
     }
 }
 
@@ -134,6 +135,9 @@ impl SourceTree for CountedTree {
         }))
     }
     fn children(&self, _path: &Path) -> Result<Vec<Child>> {
+        Ok(Vec::new())
+    }
+    fn non_native_paths(&self, _path: &Path) -> Result<Vec<String>> {
         Ok(Vec::new())
     }
     fn read(&self, _path: &Path) -> Result<Vec<u8>> {

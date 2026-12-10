@@ -5,12 +5,16 @@
 - **Added:** 2026-11-01, from review round 1, finding 1, of the branch
   `conductor/rust-rebuild-133-folder-keys`. The final call split the
   finding: that branch applied option D, and this item holds option A.
-- **Location:** `crates/mokly-graph/src/render_preparation.rs:153-167`,
-  `crates/mokly-render/src/graph.rs:183-199`,
-  `packages/mokly/src/sidecar/bundle-recipe.ts:187-202`,
-  `crates/mokly-graph/src/graph.rs:264-266`,
-  `crates/mokly-render/src/side.rs:124-136`, `docs/protocol/mokly-sidecar.md:97-98`,
-  and `docs/protocol/mokly-shell-delivery.md:3` and `:70-72`.
+- **Location:** `crates/mokly-graph/src/render_inputs.rs`,
+  `crates/mokly-graph/src/render_preparation.rs` (`exporters`),
+  `crates/mokly-render/src/graph.rs`,
+  `packages/mokly/src/sidecar/bundle-recipe.ts`,
+  `crates/mokly-graph/src/graph.rs`, `crates/mokly-render/src/side.rs`,
+  `docs/protocol/mokly-sidecar.md`, the status line of
+  `docs/protocol/mokly-shell-delivery.md`, and
+  [Document keys](../../docs/protocol/mokly-shell-delivery.md#document-keys).
+  Most line numbers below are those of the working tree of the branch
+  `calummoore/mokly-config-parts-jx9q` on 2026-12-08.
 - **Reason:** A linked preview is a rare setup, and option A changes graph
   identity code outside the diff of the branch that found it.
 
@@ -25,9 +29,12 @@
     render input key uses.
   - **Generation id:** the sidecar's id of one evaluated JavaScript bundle,
     which a render request names to select its side's bundle.
-  - **Storybook preview:** the selected `preview.*` module of a root's
-    Storybook folder. The default folder is `.storybook` in the repository
-    root.
+  - **Storybook preview:** the selected `preview.*` module of the Storybook
+    folder of a part, one product of the configuration. The default folder
+    is `.storybook` in the part's base folder, when that folder exists.
+    Option E of 2026-12-03 moved the `storybook` field from each root to the
+    part, and answer A of the decision on the default Storybook
+    folder of a part, on 2026-12-04, set that default.
 - **Background:**
   - Item 133 of the Rust rebuild made document keys independent of the
     checkout folder. On 2026-10-28 the coordinator chose its option B,
@@ -38,24 +45,27 @@
     directory chains of its closure modules.
   - Commit `3378cb3ba` applied that choice in
     `crates/mokly-render/src/render_environment.rs`. It changed only the
-    bundle environment, at `render_environment.rs:146`. The fallback key
-    still uses physical paths.
-  - `docs/protocol/mokly-shell-delivery.md:70-72` states the requirement. The
+    bundle environment in `render_environment.rs`, at lines 144-150 of
+    `derive`. The fallback key still uses physical paths.
+  - [Document keys](../../docs/protocol/mokly-shell-delivery.md#document-keys)
+    states the requirement. The
     folder of the checkout is not an input of `documentKey`. Two checkouts
     of one commit with equal installed dependencies give equal document
     keys, and their builds give the same `deploymentId`. The status line of
     that page links this item.
   - `RenderKeys::build` at `crates/mokly-graph/src/render_inputs.rs:75` gives
     each entry module its own render input key. `Prepared::exporters` at
-    `crates/mokly-graph/src/render_preparation.rs:153-167` skips a stories file
+    `crates/mokly-graph/src/render_preparation.rs:149-162` skips a stories file
     when the module graph does not name its folder's selected preview. It also
     skips other entry modules when the graph does not name the configured
     renderer. These modules use the fallback key, as
-    `docs/protocol/mokly-watch.md:114-118` requires.
+    `docs/protocol/mokly-watch.md:121-125`
+    ([Invalidation Through The Render Graph](../../docs/protocol/mokly-watch.md#invalidation-through-the-render-graph):
+    "When the module graph does not name ...") requires.
   - `preview_candidates` at `render_inputs.rs:18` derives the ten candidates
     of each folder in Storybook's extension order. `bundle-recipe.ts:120-125`
     records the present and absent candidates. `resolution` at
-    `crates/mokly-render/src/render_environment.rs:232-250` drops a folder's
+    `crates/mokly-render/src/render_environment.rs:238-259` drops a folder's
     digests only when the graph names its selected preview. The module graph
     names each module by its real path. When `.storybook` is a symbolic link
     to the in-repository folder `storybook`, the graph names
@@ -73,27 +83,27 @@
     configured path reaches through symbolic links. The module graph names a
     linked renderer by that path, so a linked renderer no longer sends entry
     modules to the fallback key.
-  - `crates/mokly-render/src/graph.rs:183-195` builds the fallback
+  - `crates/mokly-render/src/graph.rs:190-202` builds the fallback
     key from `generation.id`, the class maps digest, and the binding table.
-    Under the Vite adapter, lines 191-194 also add `generation.environment`,
+    Under the Vite adapter, lines 198-201 also add `generation.environment`,
     the bundle environment digest.
-    Lines 194-198 pass its fingerprint to the render-key builder.
+    Lines 202-205 pass its fingerprint to the render-key builder.
   - `generationId`, at `packages/mokly/src/sidecar/compiled.ts:38-46`, hashes
     the compilation identity and the evaluation digest. The compilation
-    identity, at `packages/mokly/src/sidecar/bundle-recipe.ts:187-202`, hashes
+    identity, at `packages/mokly/src/sidecar/bundle-recipe.ts:187-203`, hashes
     `params.sourceRoot`, the dependency roots, and the
     repository roots. These are physical paths.
   - The live generation key also hashes `RenderKeys::fallback` at
-    `crates/mokly-graph/src/graph.rs:264-266`. Decision 5 A of PR #227,
+    `crates/mokly-graph/src/graph.rs:268-270`. Decision 5 A of PR #227,
     2026-10-27, keeps the bundle fingerprint in the live generation, so that
     the shell and the Changes identity keep their behaviour. Only Serve has
     a live generation. A static build has no `live` field.
   - The side identity, at `crates/mokly-render/src/side.rs:124-136`,
     is `head` for the head and the base commit for a base. Neither depends
-    on the folder. `docs/protocol/mokly-sidecar.md:97-98` says that the
+    on the folder. `docs/protocol/mokly-sidecar.md:100` says that the
     whole-bundle key contains the generation id, so it differs on each side.
     Render input keys hold no side marker. The decision at
-    `docs/protocol/mokly-build-pass.md:65-68` is that render sharing in a
+    `docs/protocol/mokly-build-pass.md:94-97` is that render sharing in a
     build with Changes goes one way, from the head to the base, and it
     rejects a side marker in every key. Serve shares equal keys in both
     directions.
@@ -130,34 +140,40 @@
     adapter, also keep the bundle environment digest. Keep the
     generation ids for worker isolation. Extend the checkout-equality test
     with the linked-preview setup of `key_fallback_tests.rs:58`. Align the
-    fallback sentence of `crates/mokly-render/README.md:87-89`.
-    Narrow the status line of `docs/protocol/mokly-shell-delivery.md:3`.
-    Remove its link to this item, and keep its clause about
-    `plans/follow-ups/receiver-read-model-validation.md`.
+    fallback sentence of `crates/mokly-render/README.md:99-101`.
+    Remove the status line of `docs/protocol/mokly-shell-delivery.md:3`,
+    whose only link names this item. The clause about
+    `plans/follow-ups/receiver-read-model-validation.md` stands in the
+    status line of `docs/protocol/mokly-entry-details.md` since
+    2026-12-01, when the smaller catalogue JSON branch stated index 10 and
+    entry detail 5 in the protocol docs, and it stays there.
     Effort: Medium. Keep the link-only read rule and the three conditions
     from the finding check:
     - Leave out the loaded `stories` entries of a link-only read of
-      `main.*`, so that adding `url` to a root moves no key. Since
-      2026-11-30 those entries travel with `describe` and stay out of
+      `main.*`, so that adding `url` to a part moves no key. Since
+      #664, `e7631becf` of 2026-12-03, those entries travel with `describe` and stay out of
       the bundle request.
       - `main.*` is the main configuration file of a Storybook folder.
-      - `url` is the root setting that gives the address of the project's
-        Storybook.
-      - A link-only read loads `main.*` for a root that sets its directory
-        with `dir`, only because the root gives `url`. The read gives the
-        titles of the Storybook ids, under
-        `docs/protocol/mokly-storybook-main.md:33-37`.
+      - `url` is the setting of a part's `storybook` object that gives the
+        address of the project's Storybook. Option E of 2026-12-03 moved it,
+        with the `storybook` field, from each root to the part.
+      - A link-only read loads `main.*` for a part with `url` whose roots
+        all set their directory with `dir`, only because the part gives
+        `url`. The read gives the titles of the Storybook ids, under
+        `docs/protocol/mokly-storybook-main.md:33-38`
+        ([Reads Before Discovery](../../docs/protocol/mokly-storybook-main.md#reads-before-discovery):
+        "For a part with `url`, the `stories` ...").
       - `describe` is the sidecar request that lists the definitions of a
         generation. Only its parameters carry the entries, as
         `storybookEntries`.
     - Change only the whole-bundle key that document and fragment keys use.
-      The live generation at `crates/mokly-graph/src/graph.rs:264-266` keeps the
+      The live generation at `crates/mokly-graph/src/graph.rs:268-270` keeps the
       bundle fingerprint, under decision 5 A of PR #227.
     - Keep a folder-independent side identity in the new key: `head`, or the
       base commit, from `crates/mokly-render/src/side.rs:124-136`. Without it,
       equal content can match across sides. That is a behaviour change that
       needs the user.
-    - Rewrite `docs/protocol/mokly-sidecar.md:97-98`. It says that the
+    - Rewrite `docs/protocol/mokly-sidecar.md:100`. It says that the
       whole-bundle key contains the generation id and so differs on each
       side.
   - **B.** Make the sidecar's compilation identity folder-independent, with
@@ -170,7 +186,9 @@
     the selected preview from `packages/mokly/src/sidecar/bundle-entry.ts`.
     `RenderKeys::build` keys their closures under those names. This needs a
     new bundle result field on both sides of the sidecar boundary, new text
-    for `docs/protocol/mokly-watch.md:114-118`, and new fallback tests. The
+    for `docs/protocol/mokly-watch.md:121-125`
+    ([Invalidation Through The Render Graph](../../docs/protocol/mokly-watch.md#invalidation-through-the-render-graph):
+    "When the module graph does not name ..."), and new fallback tests. The
     fallback key stays folder-dependent for any later unnamed case.
     Configuration load already names a linked renderer by its resolved path,
     so only the preview still needs this name. Effort: Medium.
@@ -181,7 +199,9 @@
     2026-11-01. Effort: Small.
 - **Left out:**
   - Remove the fallback. It breaks the rule of
-    `docs/protocol/mokly-watch.md:114-118`, and the keys would miss inputs
+    `docs/protocol/mokly-watch.md:121-125`
+    ([Invalidation Through The Render Graph](../../docs/protocol/mokly-watch.md#invalidation-through-the-render-graph):
+    "When the module graph does not name ..."), and the keys would miss inputs
     that can change the render.
   - Narrow the folder rule of `docs/protocol/mokly-shell-delivery.md`. It
     fails the goal of item 133. The rule stays as the intended behaviour,
@@ -209,6 +229,10 @@
     the PostCSS module, one resolved form. That fix removed the renderer
     trigger of this fallback. It covers neither the linked preview nor the
     folder in the fallback key, so this item stays open.
+  - [serve-edit-salted-identities.md](./serve-edit-salted-identities.md): the
+    same code, the bundle identity of the sidecar. That item covers the random
+    runtime key that a Serve edit compile adds to the generation id. This item
+    removes the checkout folder from document keys. Each item can merge alone.
   - `plans/follow-ups/vite-output-two-checkouts.md`: the same class. Its
     option D builds one Vite Storybook fixture in two folders and compares
     every generated file. It catches the case of this item only when that
@@ -217,10 +241,6 @@
     an identity that holds physical paths, in the same compilation identity
     code of `packages/mokly/src/sidecar/bundle-recipe.ts`. Neither item waits
     for the other.
-  - `plans/follow-ups/serve-edit-salted-identities.md`: the same code, the
-    bundle identity of the sidecar. That item covers the runtime key of a
-    Serve edit compile, and this item removes the checkout folder from
-    document keys. Each item can merge alone.
   - `plans/follow-ups/mockup-determinism-rebuilds-in-same-checkout.md`: work
     that depends on this item. Its option D needs document keys that do not
     depend on the checkout folder. The fallback key of this item is the case
@@ -236,6 +256,18 @@
     head read never takes a base render under an equal key. Option A here
     keeps a side identity in the new fallback key. Neither item waits for
     the other.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md):
+    a former shared status line. Until 2026-12-01, when the smaller
+    catalogue JSON branch stated index 10 and entry detail 5 in the protocol
+    docs, the status line of `docs/protocol/mokly-shell-delivery.md` named both items.
+    Now that line links only this item, and the status line of
+    `docs/protocol/mokly-entry-details.md` links only that item. So option A
+    here and step 9 there edit different lines. Neither item waits for the
+    other.
+  - [base-folder-outside-repository.md](./base-folder-outside-repository.md):
+    a weak link, the same class. A base folder outside `repoRoot` gives
+    absolute folder strings, so render keys of that setup depend on the
+    checkout path. Neither item waits for the other.
 - **Recommendation:** A, with the three conditions. It is the only Medium
   option that removes the folder from the fallback key for every trigger. B
   is wider but Large, and C leaves any later unnamed case folder-dependent.
@@ -243,7 +275,7 @@
   and A changes graph identity code outside the diff of item 133.
 - **Done when:** Two checkouts of one commit with a linked Storybook preview
   give equal document keys and an equal `deploymentId`. The branch that fixes
-  this item also narrows the status line of
-  `docs/protocol/mokly-shell-delivery.md`. It removes the link to this item
-  and keeps the clause about
-  `plans/follow-ups/receiver-read-model-validation.md`.
+  this item also removes the status line of
+  `docs/protocol/mokly-shell-delivery.md`, whose only link names this item.
+  The status line of `docs/protocol/mokly-entry-details.md` keeps its clause
+  about `plans/follow-ups/receiver-read-model-validation.md`.

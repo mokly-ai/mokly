@@ -46,7 +46,9 @@
     validation with `config-invalid`. Its reason: the base extraction holds
     regular files only, so JavaScript below a linked root would still fail.
     Changes then shows "base validation failed", under
-    `docs/protocol/mokly-base-preparation.md:99`.
+    `docs/protocol/mokly-base-preparation.md:100`
+    ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
+    the row "Configuration, build, bundle, render").
   - `docs/protocol/mokly-vite-adapter-inputs.md`, section "The Base Side",
     says that the base side compiles with the base commit's setup in its
     extraction, all from the base commit. No user decision and no design call
@@ -69,7 +71,7 @@
     The map is complete, because an attached extraction lists the whole tree
     (`crates/mokly-compare/src/sources_extraction.rs:27`).
   - The setup identity uses logical names and digests, under
-    `docs/protocol/mokly-vite-adapter-inputs.md:78-79`, in the section
+    `docs/protocol/mokly-vite-adapter-inputs.md:84-85`, in the section
     [Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve).
     The config record probes
     each config candidate again at snapshot time
@@ -198,7 +200,7 @@
     defect. Effort: Medium.
   - **G.** For a committed config link whose target the base commit does not
     hold, apply the env precedence rules of
-    `docs/protocol/mokly-vite-adapter-inputs.md:128-134`, in the section
+    `docs/protocol/mokly-vite-adapter-inputs.md:136-142`, in the section
     [The Base Side](../../docs/protocol/mokly-vite-adapter-inputs.md#the-base-side),
     to the target. The target
     is absent when the Git index holds it. Else the base reads the
@@ -271,6 +273,16 @@
     same cause for a dotenv file. A tracked `.env.production` that is a
     committed link reads as absent on the base side, because the read hook
     does not observe that read and the extraction keeps no link.
+  - `plans/follow-ups/windows-base-skips-storybook-main-below-colon.md`: the
+    same class of cause, a base reader that treats absence from the
+    extraction as absence from the commit. On Windows, the extraction skips
+    each file whose name Windows cannot store, so the sidecar misses the
+    `main.*` and `preview.*` of such a Storybook folder. C here and its
+    option that writes such files under escaped names both change the
+    extraction rule of `docs/protocol/mokly-git.md` and need a new source
+    entry identity. Its option D reads base files through the core, the kind
+    of read redirection that B and F here need. No option of either item
+    depends on the other.
 - **Recommendation:** C with E, decided together, in place of C alone. C
   alone reaches the native and plugin readers and base JavaScript. E turns
   the silent false differences into a named failure at Small effort, until C

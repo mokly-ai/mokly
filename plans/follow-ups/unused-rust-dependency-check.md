@@ -1,0 +1,35 @@
+# No check finds unused Rust dependencies
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-08, from round 1 of the review of the branch `calummoore/mokly-config-parts-jx9q`, the blocked wider fix of finding 20.
+- **Location:** `Cargo.toml:82-84`, the `[workspace.lints.rust]` table, which 32 of the 51 crates under `crates/` take through `[lints] workspace = true`. `xtask/Cargo.toml`, which does not take the workspace lints. `xtask/src/check/commands.rs:124-157`, the steps of the repository suite in `repository_checks`, where a new tool step would go beside `repository-ratchets.mjs` at `:154`. `docs/protocol/verification-ratchets.md`, where the requirement of a new check belongs.
+- **Reason:** Each fix adds a lint or a gate step, and only the user can approve a new gate.
+
+- **Source:** Review.
+- **Category:** Dead code.
+- **Terms:**
+  - **Unused dependency:** a crate that a `Cargo.toml` lists under `[dependencies]` or `[dev-dependencies]` and that no target of the package uses.
+  - **`unused_crate_dependencies`:** a lint of `rustc`, allowed by default, that warns for each dependency that a compiled target does not use.
+  - **Repository suite:** the suite of `cargo xtask check` that runs the format, lint, and ratchet checks. It runs Clippy with `-D warnings` on every `mokly-*` crate and `xtask`, all targets.
+- **Background:**
+  - Commit `a0fa66d45` of the configuration parts change added `ts-rs` to `xtask/Cargo.toml`, but no xtask file used it. xtask writes `MoklyConfig.ts` through `mokly_catalogue::config_typescript::generate`, which returns a string, and `mokly-catalogue` keeps its own `ts-rs` entry.
+  - No check of the gate reported the line. Only the review of the configuration parts change found it. Commit `d1ccdd987` removed it and the `ts-rs` entry of the `xtask` package in `Cargo.lock`.
+  - The gate has no unused-dependency check. `cargo clippy -- -D warnings` fails on each warning, but `unused_crate_dependencies` is allowed by default, and `[workspace.lints.rust]` does not turn it on.
+  - The lint checks each target alone. A test or binary target that does not use a dependency of its package warns, so such a target needs a `use some_crate as _;` line for each dependency that only other targets use.
+- **Problem:** A change can leave a dependency that nothing uses, and nothing in the gate reports it. A review found the last one.
+- **Impact if no action:** Unused dependencies stay in the manifests until a review finds them. They mislead readers about what a crate uses, and they add compile time and audit surface.
+- **Root question:** How does the gate find a dependency that no target of its package uses?
+- **Options:**
+  - **A.** Keep the review and the removals rule of the `git-commit` skill. No new check. Effort: Small.
+  - **B.** Add a tool step to the repository suite, such as `cargo machete` or `cargo shear`, which search the sources for each dependency name. Pin and build the tool as `scripts/verification/rust-audit-tool.mjs` already does for `cargo-audit`: a pinned version, a checksum, and a reviewed lock. Cost: a new tool to install and pin, false results for a dependency that only a macro or a feature reaches, and an ignore list in the manifests. Effort: Medium.
+  - **C.** Turn on `unused_crate_dependencies` as a warning in `[workspace.lints.rust]`, and give `xtask` and the crates without `[lints] workspace = true` the same setting. Clippy with `-D warnings` then fails on each unused dependency: in the repository suite for the `mokly-*` crates and `xtask`, and in the cloud-rust suite for the `mkc-*` crates, whose Clippy step is at `xtask/src/check/cloud_commands.rs:17-26`. Cost: each test and binary target adds `use some_crate as _;` lines for the dependencies that only other targets use, and a new dependency of a library often needs one such line in each test target. Effort: Medium.
+- **Left out:** `cargo udeps`. It builds with a nightly toolchain, which the repository does not pin, and it takes a full extra build.
+- **Wider fix:** C. The compiler reports the class for every crate with no new tool.
+- **Previous examples:** `ts-rs` in `xtask/Cargo.toml`, added by commit `a0fa66d45` and removed by commit `d1ccdd987`.
+- **Related:**
+  - [rust-unused-public-items-check.md](./rust-unused-public-items-check.md): the same class, dead Rust code that no check finds, for public items. Both add a Rust check to the repository suite, so one answer of the user can settle both. Neither item waits for the other.
+  - [rust-audit-tool-yanked-lock.md](./rust-audit-tool-yanked-lock.md): a weak link. It concerns the reviewed lock of the pinned `cargo-audit` tool, the setup that option B copies for its own tool. Neither item waits for the other.
+  - [mokly-production-expect-rule.md](./mokly-production-expect-rule.md): a weak link, the same lint table. Its option D can opt the Mokly crates into `[workspace.lints]` with `[lints] workspace = true`, and C here adds `unused_crate_dependencies` to `[workspace.lints.rust]` and gives the same setting to the crates that do not opt in. The change that lands second keeps the lint setting of the first. Neither item waits for the other.
+- **Recommendation:** C. It needs no new tool and covers every crate, while B adds a tool with its own false results.
+- **Action:** decide after merge, because C and B add a new gate check, and only the user can add one.

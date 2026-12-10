@@ -4,8 +4,8 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`: a problem outside the scope that its mockup milestone found.
 - **Location:**
-  - The cache line: `crates/mokly-compare/src/locations.rs:119` to `:121` (`plain_line`), `crates/mokly-cli/src/one_shot/phases.rs:81` to `:88` (the hold), `docs/protocol/mokly-terminal-cache.md:7` to `:38` (Cache Directory), `docs/protocol/mokly-terminal-errors.md:15` and `:30` to `:32`, and `docs/mockups/src/fixtures/build-publish-output.ts:39` to `:46` (the drawn line).
-  - The build directory line: `crates/mokly-cli/src/one_shot/output.rs:46` to `:51` (`build_directory`), `docs/protocol/mokly-terminal-errors.md:16` and `:28` to `:30`, and `docs/mockups/src/fixtures/build-publish-output.ts:31` to `:37` (the drawn line).
+  - The cache line: `cache_line` at `crates/mokly-cli/src/changes_runtime.rs:222` to `:242` (the words of the line), `crates/mokly-cli/src/one_shot/phases.rs:88` to `:95` (the hold), `docs/protocol/mokly-terminal-cache.md:7` to `:51` (Cache Directory), `docs/protocol/mokly-terminal-errors.md:19` and `:31` to `:33`, and `docs/mockups/src/fixtures/build-publish-output.ts:39` to `:46` (the drawn line).
+  - The build directory line: `crates/mokly-cli/src/one_shot/output.rs:55` to `:60` (`build_directory`), `docs/protocol/mokly-terminal-errors.md:20` and `:29` to `:31`, and `docs/mockups/src/fixtures/build-publish-output.ts:31` to `:37` (the drawn line).
   - The environment of the publish step: `crates/mkc-build-sandbox/src/command.rs:36` to `:56`, and `docs/protocol/cloud/cloud-build-runner.md:84` to `:86` and `:141` to `:142`.
 - **Reason:** The two lines are CLI behaviour that is older than this branch, and each fix changes a terminal or viewer contract, which needs the user.
 - **Category:** UX wording.
@@ -16,10 +16,10 @@
   - **Build card:** the viewer screen of Mokly Cloud that shows a build's state, its steps, and its output in an Output box.
   - **Runner:** the Mokly Cloud code in `crates/mkc-build-sandbox` that runs each build in a one-shot E2B sandbox.
 - **Background:**
-  - `docs/protocol/mokly-terminal-cache.md:27` to `:28` says that the cache line "names the directory so a reader can delete it, which is always safe".
-  - While `build` or `publish` runs the `Rendering catalogue` phase, the CLI holds the cache line, at `crates/mokly-cli/src/one_shot/phases.rs:22` and `:81` to `:88`. In a build without Changes, that phase renders the head catalogue. In a build with Changes, it covers only the head preparation. The CLI writes the line before the next phase starts or when rendering passes validation. A failure or a cancellation while the line waits drops it, as `docs/protocol/mokly-terminal-cache.md:13` to `:18` says.
-  - The build directory line names the private directory that `publish` keeps after a failed upload, as `docs/protocol/mokly-terminal-errors.md:28` to `:30` says.
-  - The compatibility contract at `docs/protocol/mokly-terminal-errors.md:15` to `:16` lists both lines as exact plain strings.
+  - `docs/protocol/mokly-terminal-cache.md:31` says that the cache line "names the directory so a reader can delete it, which is always safe".
+  - While `build` or `publish` runs the `Rendering catalogue` phase, the CLI holds the cache line, at `crates/mokly-cli/src/one_shot/phases.rs:24` and `:88` to `:95`. In a build without Changes, that phase renders the head catalogue. In a build with Changes, it covers only the head preparation. The CLI writes the line before the next phase starts or when rendering passes validation. A failure or a cancellation while the line waits drops it, as `docs/protocol/mokly-terminal-cache.md:19` to `:20` says.
+  - The build directory line names the private directory that `publish` keeps after a failed upload, as `docs/protocol/mokly-terminal-errors.md:31` to `:31` says.
+  - The compatibility contract at `docs/protocol/mokly-terminal-errors.md:19` to `:18` lists both lines as exact plain strings.
   - Some tools find the lines by their prefixes. `infra/scripts/catalogue_recording_streams.py:11` to `:12` finds both lines, and `tests/helpers/static_publication.ts` finds the build directory line. `scripts/large/render_store.ts:54` and the static base tests under `tests/` find the cache line. These tools run the CLI outside Mokly Cloud.
   - While a build runs, its sandbox exists, but the reader of the build card cannot reach it. The runner destroys the sandbox after every outcome, as `docs/protocol/cloud/cloud-build-sandbox.md:39` says. So the reader can never use either directory.
   - In the sandbox the cache directory is the workload user's cache, named by the SHA-256 digest of `/workspace/repo`. So every cloud build writes the same cache line of 101 characters: `Mokly cache: /home/user/.cache/mokly/b996db19eb104a1e0ba213eaabd58708e7accb972b949a08c6a27f0e279aa00f`.
@@ -48,5 +48,6 @@
   - `plans/follow-ups/cloud-progress-folding-unproven.md`: it checks the same publish output on a real build card, whose environment `crates/mkc-build-sandbox/src/command.rs:53` sets.
   - `plans/follow-ups/template-probe-proves-no-template-env.md`: its option E also changes the step environment in `crates/mkc-build-sandbox/src/command.rs`.
   - `plans/follow-ups/view-pass-progress-and-timings.md`: the same cache line. That work changes the cache line rule of `docs/protocol/mokly-terminal-cache.md#cache-directory`, its hold in `crates/mokly-cli/src/one_shot/phases.rs`, and the fixture lines at `docs/mockups/src/fixtures/build-publish-output.ts:39-46` for the view pass. Under the progress lines that Cal chose on 2026-12-04, the cache line of a Changes build waits until the head preparation ends.
+  - [finalized-artifact-mutation.md](./finalized-artifact-mutation.md): a weak link, the same file at other lines. Its option C makes the fields of `Artifact` and `Prepared` private, so a field read in this file becomes an accessor call. Neither item waits for the other.
 - **Recommendation:** E. It removes both lines that the reader of a cloud build cannot use, with one setting whose meaning holds for any one-shot run. B is the narrower form of the same change.
-- **Action:** ask the user, because E adds a CLI setting and changes the terminal contracts, and no user decision covers that change.
+- **Action:** decide after merge, because E adds a CLI setting and changes the terminal contracts of `docs/protocol/mokly-terminal-cache.md` and `docs/protocol/mokly-terminal-errors.md`, and no user decision covers that change.

@@ -43,7 +43,7 @@ screens:
   stay aligned. The example Welcome screen authors the `Empty workspace` state
   as `example/screens/welcome/empty`; `Save failed` remains a design-only
   scenario.
-- A variant's Inspect shows the metadata it inherits from its parent, because
+- A variant's Details rows show the metadata it inherits from its parent, as
   a variant inherits the parent's address, schemes, tags, and related docs. It
   supplies its own title, description, render, and any reciprocal flow
   membership; omitted `useCasePaths` defaults to an empty list. The removed
@@ -53,7 +53,7 @@ screens:
   product meaning: the Welcome entry declares both, and the Details entry and
   the Action declare `forms` in their authored metadata, which is why the
   `tag:forms` catalogue keeps Welcome, Details and the Action.
-- Inspect's tag chips and the search field's tag button link to the
+- The Tags row's chips and the search field's tag button link to the
   corresponding filtered or open-picker artboards. An inactive chip enters its
   tag and closes the picker; the active chip clears the query. Opening or
   closing the picker preserves the depicted query. Forms retains Welcome,

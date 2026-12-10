@@ -1,0 +1,65 @@
+# Canonical JSON builds a full value tree
+
+- **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`, review item 47: the wider fix that the branch split off, with the two problems of the same cause that the review check found.
+- **Location:** `crates/mokly-model/src/canonical.rs:43-58` (`to_string` and `encode_value`) and lines 88-110 (`detail_preimage`), `crates/mokly-model/src/detail_encoding.rs:128-146` (`encode`, the path of every family and historical detail file), `crates/mokly-server/src/preview.rs` (`MemoryPreviews::prepare`, the `canonical::to_string` call near line 169), `crates/mokly-static/src/identity.rs:19-23` (`json`), `crates/mokly-server/src/snapshot.rs:244-256` (`encode` and `encode_index`), `crates/mokly-server/src/detail_encoding.rs:12-43`, `crates/mokly-model/src/element_map_encoding.rs` (`ElementMapV1::encode_canonical`), `docs/protocol/mokly-catalogue-serialization.md` (section "Canonical Bytes").
+- **Reason:** The fix changes the bytes path of every exported JSON file, which goes past the purpose of the branch that found the problem.
+
+- **Source:** Review.
+- **Category:** Performance.
+- **Terms:**
+  - **Canonical JSON:** the compact JSON that Mokly writes for its public files, with keys sorted by UTF-16 code units, no whitespace, and one final line feed (`docs/protocol/mokly-catalogue-serialization.md`, section "Canonical Bytes").
+  - **Value tree:** a `serde_json::Value`, an owned copy of a whole JSON document in memory, where each object holds an `IndexMap` because `crates/mokly-model/Cargo.toml:18` turns on `preserve_order`.
+  - **Element map:** the JSON file that lists the numbered elements of one screen or component view, with up to 1,000,000 rows and at most 64 MiB (`docs/protocol/mokly-element-map.md`).
+- **Background:**
+  - `canonical::to_string` (`canonical.rs:43-49`) turns its typed input into a value tree with `serde_json::to_value`, at line 44.
+  - `encode_value` (lines 51-58) then writes the tree through `Sorted` (lines 62-86), which sorts the keys of each object as it writes them.
+  - `detail_preimage` (lines 90-110) builds the same tree, sets `detailId` to 64 zeros and `revision` to 0 in it, and writes it. `detail_id` hashes that text.
+  - Commit `cb8067bb2` of 2026-11-22 removed a second, sorted copy of the tree. The first tree stays.
+  - The static index goes through `json` at `crates/mokly-static/src/identity.rs:19-23`.
+  - The Serve index and the other snapshot files go through `crates/mokly-server/src/snapshot.rs:244-256`.
+  - Every family and historical detail file takes its bytes and its id in `encode` at `crates/mokly-model/src/detail_encoding.rs:128-146`, which calls `canonical::detail_preimage` at line 129.
+  - The static build reaches that `encode` through `crates/mokly-static/src/detail_files.rs:112`, and Serve through `crates/mokly-server/src/detail_encoding.rs:32`.
+  - The comparison code in `crates/mokly-compare/src` also calls `to_string` to build keys.
+  - The deployment id and the detail ids hash these bytes, so one changed byte changes the ids.
+  - `serde_json` spells each number (`canonical.rs:1-4`).
+  - The shapes use `#[serde(flatten)]`, for example at `crates/mokly-model/src/public_records.rs:67`, and the value step merges those fields today.
+  - #808, commit `f3dadbacb` of 2026-12-09, brought to `main` an encoder of its own for the element map: `ElementMapV1::encode_canonical` in `crates/mokly-model/src/element_map_encoding.rs`, which `encode_elements` in `crates/mokly-graph/src/rendering.rs` calls.
+  - That encoder writes the typed map in canonical key order through a writer that stops at the 64 MiB limit, and then writes once into an `Arc<[u8]>` of exactly that length. So the map builds no value tree.
+  - For a synthetic map of 1,000,000 rows, that encoder cut the peak resident memory from 801,152 KiB to 152,576 KiB, and both encoders wrote the same 42,000,099 bytes.
+  - That encoder names the six fields of the map, so it fixes only the map.
+  - A review computed the cost of the tree from the code, before the map got its own encoder. With `preserve_order`, each `Value` takes at least 72 bytes.
+  - So the eight values of each row of a 1,000,000-row map took at least 549 MiB, and the outer array at least 618 MiB. A map of 1,000,000 empty paragraph rows encodes to about 40 MiB.
+  - Since a fix of the control render delivery in the element inspection work, `prepare` encodes the props and the usage of each control render through `canonical::to_string`. So each control render builds a value tree of its usage records.
+  - Before that fix, the code counted those bytes with a direct `serde_json::to_vec`. No protocol page asks for canonical bytes there.
+  - A real index was 20.8 MB of compact JSON on 2026-11-28.
+  - An item `index-room-under-file-ceiling.md` named the same cause for the largest shape, an index that grew toward the 64 MiB file ceiling. The smaller catalogue JSON branch deleted it on 2026-12-01, because catalogue index 11 moved the per-entry fields into the entry detail files and keeps the index far below the ceiling. C still bounds the memory of each encode.
+  - On 2026-12-02 a design call of the element inspection work removed the element map from the control render response.
+  - On 2026-12-04 Cal chose option E of the item `control-preview-map-has-no-address.md`, with the path of its option A, against its option D, which kept the map in the response. #808 built that choice and deleted the item. So the map left the response, and the map insert `encode_response` is gone. Option A here counts on that.
+  - `snapshot::encode` turns the encoded `String` into `Bytes` with `text.into_bytes().into()`. `bytes` 1.12.1 keeps the spare capacity of a `Vec` in that conversion (`src/bytes.rs:947-977`).
+  - `serde_json::to_string` grows its `Vec` by doubling. So a Serve snapshot file can keep up to about twice its bytes. This follows from a read of the code and was not measured.
+- **Problem:** Every canonical shape except the element map becomes a full value tree before the encoder writes a byte. With `preserve_order`, each `Value` takes at least 72 bytes, so the tree can be many times the size of its bytes. The index, the family detail files, the Serve snapshot files and the metadata of each control render still go through that tree.
+- **Impact if no action:** Each encode of a large index, detail, or snapshot file holds a tree many times the size of its bytes, in every build, every publication, and every Serve publication. Overlapping encodes can exhaust the memory of Serve, `build`, or `publish`.
+- **Root question:** How does a canonical shape, such as the index or a large map, become its bytes with temporary memory near their size, and stop at a byte limit?
+- **Options:**
+  - **A.** Encode the control render metadata with a direct `serde_json::to_vec` again, as the code did before the fix of the control render delivery. Since #808 (`f3dadbacb`, 2026-12-09), under a design call of 2026-12-02, the response carries no map, and `encode_response`, which inserted the map as the first field of that object, is gone. So nothing needs a key order there. The index, the details, and the snapshot keep the tree. Effort: Small.
+  - **B.** Give each large shape its own typed encoder, as the branch did for the map. Each encoder must name the fields of its shape in canonical order, so a new field needs a new line in the right place, and the details hold flattened fields. Effort: Medium for each shape.
+  - **C.** Replace the `Value` step of `canonical::to_string` and `detail_preimage` with one serializer adapter. It writes typed values straight to a writer, puts the keys of each object in UTF-16 order as it writes, and takes an optional byte limit. The map, the index, the details, the snapshot, and the control render metadata all use it. Every exported JSON file then goes through new code, and the deployment id and the detail ids hash those bytes. The work needs a one-time equivalence run over the example catalogue, no drift from `cargo xtask mokly-fixtures`, and a review of each case that the value step normalizes today, such as `#[serde(flatten)]`. The two-pass write of the map encoder, which counts first and then fills an exact buffer, also removes the spare capacity that `snapshot::encode` keeps. Effort: Large.
+- **Left out:**
+  - A lower size limit for a shape, such as a lower row limit for the map, because it drops files that fit the current limits.
+  - Admission control that lets one large encode run at a time, because one encode still builds the tree.
+  - Encoding at delivery, because it changes when the encoder runs, not what one encode allocates.
+- **Wider fix:** C. One adapter removes the value step for every canonical shape, and the shapes need no encoder of their own.
+- **Previous examples:** Commit `cb8067bb2` removed the second tree of the shared encoder. Commit `bfb41cfe8` removed full-file buffering from static output assembly. The map encoder of the branch that found this item removed the tree for the map only.
+- **Related:**
+  - `plans/follow-ups/preview-store-keeps-uncharged-bytes.md`: the same code. Both items change how `MemoryPreviews::prepare` builds the response, so do them together or in order.
+  - `plans/follow-ups/large-preview-maps-evict-sibling-previews.md`: the same code. Its options change what `MemoryPreviews::prepare` charges for each bundle, the response included, and A and C here change how `prepare` encodes the metadata of that response. Do them together or in order.
+  - `plans/follow-ups/changes-detail-revision-copies.md`: the same encoder. That item names the Serve index encode (`encode_index`, `crates/mokly-server/src/snapshot.rs:255`) and measures 37 to 46 ms of detail encodes in the first edit after a warm start. Its option E, applied on 2026-11-22, removed the second value tree of the canonical encoder, and C here removes the first tree from the same encodes.
+  - [revision-slot-found-by-search.md](./revision-slot-found-by-search.md): the same code and an overlapping fix. It cites the same canonical writer, `canonical.rs:43-58` and `:88-110`, and the same family encoder, `detail_encoding.rs:128-146`, and its option D writes the canonical bytes field by field, which overlaps C here. Either change must keep the canonical bytes and the detail ids. Do them together or in order. Neither item waits for the other.
+  - [historical-fixture-ids-unchecked.md](./historical-fixture-ids-unchecked.md): a weak link, the same code. It cites `canonical.rs:90` and `:113`, whose bytes C here must keep. Neither item waits for the other.
+  - [mokly-production-expect-rule.md](./mokly-production-expect-rule.md): a weak link, the same code. Its rule covers the `expect` calls at `crates/mokly-static/src/identity.rs:20-21` and `crates/mokly-server/src/snapshot.rs:246-247`, which C here can change. Neither item waits for the other.
+  - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md): a weak link, the same code. Its option A changes `Encodings::run` at `crates/mokly-static/src/detail_files.rs:110-116`, around the call of `family` at line 112 that **Background** here cites. Its option C reorders the size checks of `family` at `crates/mokly-model/src/detail_encoding.rs:103-108`, the file whose `encode` the **Location** here names, and C here gives the canonical writer of that `encode` an optional byte limit. The change that lands second adapts to the first. Neither item waits for the other.
+  - [serve-size-warning-for-reused-families.md](./serve-size-warning-for-reused-families.md): a weak link, the same code. Its option C moves the warning callback out of `EncodedDetails::encode` at `crates/mokly-server/src/detail_encoding.rs:24-48`, the Serve encoder that the **Location** here names. Neither item waits for the other.
+- **Recommendation:** C. One adapter removes the value tree for every shape, the index and the details included, which the map encoder of the branch does not reach.
+- **Action:** fix after merge, apply C, because it changes the bytes path of every exported JSON file, which goes past the purpose of the branch that found the problem.

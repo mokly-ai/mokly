@@ -10,14 +10,15 @@ paths. The catalogue renders from sources. Usage derives from the composed
 trees. The private catalogue change snapshot pairs the in-memory review result
 with the base commit. The [shell delivery contract](./mokly-shell-delivery.md)
 delivers the read model as the catalogue index, which carries no per-view
-usage or resource evidence, plus one entry detail per entry. No file carries
-the review result. Accepted move pairs carry `previousPath` in review records
+usage or resource evidence, plus the [entry details](./mokly-entry-details.md):
+one family file for each current family and one historical file for each
+removed entry. No file carries the review result. Accepted move pairs carry `previousPath` in review records
 and in the read model.
 
 ## Location And Types
 
 Serve answers GET and HEAD `/mokly-viewer/index.json` and
-`/mokly-viewer/entries/<entry path>.json` with
+`/mokly-viewer/entries/<family path>.json` with
 `application/json; charset=utf-8`, and `build` writes the same paths under
 its output directory; the
 [shell delivery contract](./mokly-shell-delivery.md#routes) owns the routes.
@@ -29,7 +30,7 @@ and [instance](./mokly-instances.md) contracts; the prop schema follows the
 [`CatalogueReadModel`](../../packages/model/src/generated/catalogue/CatalogueReadModel.ts)
 type and the generated types that it imports define the shape of the read
 model. The viewer exports these types and the component value types without a
-CLI dependency. A screen's or a component's `props` hold its
+CLI dependency. A screen's or component's detail holds the entry's
 [complete props](./mokly-entry-props.md#one-model).
 
 No entry record carries a derived route or file name. Resource evidence names
@@ -56,11 +57,26 @@ present exactly on entries the
 model `schemaVersion`; changing it would change published catalogue ids.
 `identity.title` is `Mokly`; host slots own branding. No account data is inferred.
 
+## Index Records
+
+The index keeps what navigation, search, Mokly Cloud and the first paint read.
+Each current and removed record keeps `kind`, `path`, `title`, `tags`,
+`variantOf`, `previousPath`, `changes`, `details.sourcePath` and the other
+fields of its kind, such as `colorSchemes`, `views`, a component's slots, or a
+use case's `steps`. Each view keeps `viewport`, `colorScheme` and
+`comparison`. The prop schema, the props, the controls, the description, the
+rationale, the related docs and every document key travel in the
+[entry details](./mokly-entry-details.md#entries-and-views), under the
+[index decision](./mokly-shell-delivery.md#routes). The record of a current
+parent, of an entry without variants and of a removed entry carries the
+`detailId` of its detail file. A current variant record carries none, because
+its parent's family file serves it.
+
 ## Tree
 
-The [catalogue tree contract](./mokly-catalogue-tree.md) defines `tree`, its
-folder and entry nodes, hidden folders, and how `order` and `treeOrder` order
-the children each section shows.
+The [catalogue tree contract](./mokly-catalogue-tree.md) defines `tree`,
+including titled folders, folder pages, and entry nodes whose only children
+are variants.
 
 ## Projection And Privacy
 

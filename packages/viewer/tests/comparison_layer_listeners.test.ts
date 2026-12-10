@@ -11,7 +11,7 @@ function layerDocument(): EventTarget & { fonts: EventTarget } {
 test("a wheel that the canvas takes is no reader action of a layer document, and any other wheel is", () => {
   const doc = layerDocument();
   // The canvas input of a frame that is not active cancels the plain wheel
-  // and stops it in the document's capture phase.
+  // and stops it before the document's listeners.
   const take = (event: Event) => {
     event.preventDefault();
     event.stopPropagation();

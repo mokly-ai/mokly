@@ -9,7 +9,7 @@ pub(crate) fn policy(input: &SessionInput) -> Option<ContentIdentity> {
         .config
         .roots
         .iter()
-        .map(|root| (root.render_key_settings(), &root.directory, &root.identity))
+        .map(|root| (&root.input, &root.directory, &root.identity))
         .collect();
     let encoded = serde_json::to_vec(&(
         input.config.render_key_settings(),

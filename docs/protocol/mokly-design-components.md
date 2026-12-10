@@ -17,10 +17,10 @@ registration. Its public stylesheet imports the package stylesheets of the
 component and of each package component that it renders. The component keeps
 no copy of that markup or CSS. Decision: the mockup renders
 the package component, not its own copy kept aligned by tests, because two
-implementations drift and one serves the product and its mockups. Ten
-inventory components render a package component. The eleven
+implementations drift and one serves the product and its mockups. The
 [Canvas viewer parts](./mokly-design-component-library-canvas.md), which the
-package does not provide, implement their own markup and stylesheet.
+package does not provide, implement their own markup and stylesheet. The other
+inventory components render a package component.
 
 A desktop render follows the shell's
 [layout breakpoint](./mokly-shell-device-chrome.md#responsive-behavior), so
@@ -59,7 +59,7 @@ sections with its own children in each, under the
 Components group stays beside it, and the Component explorer designs stand in
 the `Canvas viewer` folder of `Specs → Design`. The gallery folders are `Design → Shared components` and its `Canvas`,
 `Chrome`, `Controls`, `Inspector`, `Panels`, and `Preview` children. They
-contain the 21 component parents in the inventory; each parent's variant
+contain the component parents of the inventory; each parent's variant
 entries nest beneath its row under the [variant contract](./mokly-variants.md)
 rather than adding folder members.
 
@@ -103,11 +103,13 @@ independent content boundary.
 
 The Canvas screens use the layout of the
 [canvas stage](./mokly-shell-canvas-stage.md): the floating panels over the
-canvas, and in their compact form the sheets and the dock. Inspect holds the
-descriptions, metadata, tags and props, and Changes holds the comparison
-evidence.
+canvas, and in their compact form the sheets and the dock. The right panel's
+Browse tab holds the descriptions, the metadata and the tags. Inspect holds
+the Layers tree, the selection, the props and the usage. Changes holds the
+comparison evidence. An entry without Changes keeps its evidence in the Browse
+tab.
 
-When a Canvas screen depicts a screen or a component, its Inspect holds the
+When a Canvas screen depicts a screen or a component, its Browse tab holds the
 Frames filter. The filter holds the Highlight components switch, in the state
 that the shell shows for its view. The top-bar Appearance selector owns the
 catalogue-wide scheme; there is no second scheme control and no authored
@@ -146,7 +148,7 @@ Callbacks, React nodes in nested data objects and arbitrary style objects are
 not data props. A registered boundary takes content slots, never a render
 function.
 
-Components render through the catalogue's renderer and providers. Component
+Components render through the renderer and the providers of their part. Component
 pages get a minimal consumer-owned preview host supplying design tokens and
 any required layout context; it lives outside the registered implementation
 and is not recorded as another component. No sample embeds a complete shell

@@ -1,0 +1,59 @@
+# Publish proof fails before a compatible npm release
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, round 4 of the review of Milestone 6, outside the scope.
+- **Location:** `docs/ops/deploy.md:736-796` (section "Publish Proof", with `@mokly/mokly@latest` at lines 745-746 and 764), step 2 of "Frame Upgrade" at `docs/ops/mokly-release-cutover.md:53` and step 6 of "Order" at `:147`, `docs/protocol/cloud/mokly-artifact-compatibility.md:117-133` (the receiver's version gates)
+- **Reason:** The proof text is older than the branch that found the problem, and the branch does not change the proof.
+
+- **Terms:**
+  - **Publish proof:** the procedure of the section "Publish Proof" of `docs/ops/deploy.md`, which publishes with the newest npm CLI release to a deployed environment.
+  - **Receiver:** the Mokly Cloud API that takes uploads and answers HTTP 426 `upload-unsupported-version` to an index version that it does not read.
+  - **Publish smoke:** the required test `publish_tests` of `mkc-catalogue-server`, which publishes a frozen fixture with a real CLI to local cloud services.
+  - **Format change:** a Mokly change that changes a format that the receiver or the viewer reads, such as the catalogue index version.
+- **Background:**
+  - Mokly Cloud uses the workspace Mokly packages, so the Deploy run of each `main` commit deploys a format change at its merge, with no package release (`docs/ops/mokly-release-cutover.md`, first paragraph).
+  - The next npm release that writes the new format comes later.
+  - The receiver accepts only upload envelope 3, export marker 3, and catalogue index 11 (`docs/protocol/cloud/mokly-artifact-compatibility.md:118-121`).
+  - Releases 0.18 to 0.24 write index 9, and releases 0.25.0 to 0.27.0 write index 10 (`docs/protocol/cloud/mokly-artifact-compatibility.md:125-128`).
+  - Step 3 of the proof installs `@mokly/mokly@latest` in a separate installation prefix and publishes with it (`docs/ops/deploy.md:745-746`, `:764-767`).
+  - The runbook says that the proof resolves the newest npm release when it runs (`docs/ops/deploy.md:773-774`).
+  - Step 2 of "Frame Upgrade", at `docs/ops/mokly-release-cutover.md:53`, runs the proof directly after the deploy.
+  - Step 6 of "Order", at `docs/ops/mokly-release-cutover.md:147`, also runs the proof directly after the deploy.
+  - "Frame Upgrade" says at `docs/ops/mokly-release-cutover.md:55-56` that a frame upgrade needs no republication. So no step of it publishes with the workspace CLI.
+  - "Index 11 Cutover" has a rule for the window. Its step 3, at `docs/ops/mokly-release-cutover.md:24-30`, says to expect HTTP 426 from each released CLI until the first release that writes index 11.
+  - Its step 8, at `docs/ops/mokly-release-cutover.md:44-45`, runs the proof only after the first release that writes index 11.
+  - The required publish smoke proves the deployed receiver with the workspace CLI until the CLI floor rises to the first release that writes index 11 (`docs/protocol/cloud/mokly-fixture-regeneration.md:33-36`).
+  - A dated decision of the section "Live Smoke" says: "the proof of the published package moves past the merge of a format change, because no published release can pass the receiver before that change ships" (`docs/protocol/cloud/mokly-fixture-regeneration.md:38-39`).
+  - Customers publish with released CLIs, so a receiver that refuses the earlier format refuses them too, until the next release.
+  - The section "Mokly Changes" of `mokly-artifact-compatibility.md` keeps the version gates for this reason (`:237-240`).
+  - The same sentence says that "a protocol addition that the cloud requires in an upload must already exist in a published release".
+  - The first sentence of the same section says that a Mokly change reaches the cloud in the same commit, without a release (`:232`).
+  - The index gate required index 10 from commit `a52bb078a`, before any npm release wrote it.
+  - On 2026-12-02, release 0.25.0, which writes index 10, was tagged at 20:30 UTC. Its npm publish failed at 21:04 UTC.
+  - At 21:25 UTC on 2026-12-02, npm still listed 0.24.0, which writes index 9, as `latest`.
+  - Releases 0.25.1 on 2026-12-02, 0.26.0 on 2026-12-06 and 0.27.0 on 2026-12-09 followed, and each writes index 10. So the index 10 window closed on 2026-12-02.
+  - The index 11 change opens the window again. On 2026-12-10 no release tag writes index 11, so `@mokly/mokly@latest` writes index 10 and gets HTTP 426.
+- **Problem:** Between the deploy of a format change and the next npm release, `@mokly/mokly@latest` writes the earlier format, and the receiver answers HTTP 426 to the proof. Three places run the proof in that window and give no rule for this result: `docs/ops/deploy.md:773-775`, step 2 of "Frame Upgrade" and step 6 of "Order" in `docs/ops/mokly-release-cutover.md`.
+- **Impact if no action:** An operator who follows the cutover records a failed proof for a deploy that works, or waits with no rule that says when the proof can pass. The runbook says not to read an error as a pass, so the proof step stays blocked until the release.
+- **Root question:** How does the publish proof prove a deployed receiver whose formats no npm release writes yet?
+- **Options:**
+  - **A.** State the precondition of the proof once, in the section "Publish Proof": the proof needs an npm release that writes the formats of the [version boundary](../../docs/protocol/cloud/mokly-artifact-compatibility.md#version-boundary). Before that release, HTTP 426 is the expected result, and the operator runs the proof after the release. `npm view @mokly/mokly dist-tags` gives the newest release, and `git show v{version}:docs/protocol/mokly-format-versions.md` gives the formats that it writes. The cutover steps that run the proof say the same. The required publish smoke keeps proving the deployed receiver with the workspace CLI at once. A follows the dated decision that the proof of the published package moves past the merge of a format change. Effort: Small.
+  - **B.** Run the proof twice. Directly after the deploy, run it with the CLI packed from the deployed commit in a separate installation prefix. After the npm release that writes the deployed formats, run it again with `@latest`. Cost: the runbook gains a pack step for the CLI and its native package, and the first run repeats what the required publish smoke already proves with the workspace CLI. Effort: Small.
+  - **C.** Release first, as the rule for a protocol addition in an upload already asks. The cloud deploy of a format change waits until an npm release writes the new format. Cost: it changes the first sentence of the section "Mokly Changes", which says that a Mokly change reaches the cloud in the same commit, and it delays the deploy of every other change behind that release. Effort: Large.
+- **Left out:**
+  - A receiver that also reads the earlier format for a time. It breaks the decision that no code reads two format families (`mokly-artifact-compatibility.md`, section "Mokly Changes").
+  - A version number of the CLI in the runbook. A copied number goes stale at the next format change, and on 2026-12-02 the cutover runbook removed its copied numbers for this reason.
+  - Skipping the proof. It fails the goal, because nothing then proves the path of released CLIs.
+- **Wider fix:** A. The proof states its precondition once, and each runbook that runs the proof follows it.
+- **Previous examples:** None found. The index 10 change of 2026-12-02 (`a52bb078a`) is the first change of the index, entry detail, or upload version since Mokly Cloud moved into this repository in #350 (`5cba4dc4b`).
+- **Related:**
+  - [stable-publish-proof-incomplete.md](./stable-publish-proof-incomplete.md): the same proof. Its task already runs after the first release that writes index 11. Neither item waits for the other.
+  - [mokly-018-release-cutover.md](./mokly-018-release-cutover.md): the same steps. Its step 7 runs the proof after a cutover.
+  - [hosted-upload-reuse-check.md](./hosted-upload-reuse-check.md) and [cloud-gzip-measurement.md](./cloud-gzip-measurement.md): the same window. Their tasks publish with a released CLI to a deployed receiver, so they get HTTP 426 until a release writes the deployed formats.
+  - [unsupported-version-message-blames-service.md](./unsupported-version-message-blames-service.md): the same refusal. In this window the released CLI answers HTTP 426 with "Update the service and try again." (`crates/mokly-cli/src/publish_errors.rs:40` in release 0.24.0), although the service is the newer side.
+  - [publish-smoke-switch-waits-for-floor.md](./publish-smoke-switch-waits-for-floor.md): the same cause and the same decision. Its root question asks how each format change proves the published package after its release, and its **Impact** names this proof. Neither item waits for the other.
+  - [cloud-comparison-check-after-deploy.md](./cloud-comparison-check-after-deploy.md): a weaker link, the same window. Its step 5 avoids the command of this proof, because `@mokly/mokly@latest` writes the earlier format until an npm release holds the merge.
+  - [cloud-compatibility-stale-version-claims.md](./cloud-compatibility-stale-version-claims.md): the same gate. That item corrects the gate list of `docs/protocol/cloud/publication-upload.md`, which does not refuse indexes 9 and 10, and asks for a spelling rule of the version gates. A here ties the proof to a release that writes the formats of the section "Version Boundary", index 11 included. Neither item waits for the other.
+- **Recommendation:** A. It costs one paragraph, and the required publish smoke already proves the deployed receiver with the workspace CLI before the release.
+- **Action:** fix after merge, apply A, because the runbook text is older than the branch that found the problem, and A changes no protocol requirement.

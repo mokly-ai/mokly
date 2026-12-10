@@ -3,8 +3,10 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import type { EntryDetailV4 } from "../packages/model/dist/index.js";
+import { familyDetailPath } from "../packages/viewer/src/catalogue/delivery_paths.js";
+import { entryDetailRequest } from "../packages/viewer/src/catalogue/detail_fences.js";
 
+import { detailJson } from "./helpers/detail_files.js";
 import {
   build,
   fixture,
@@ -34,9 +36,10 @@ test(
       ];
       const removed = ready.index.removedEntries.map((record) => record.entry);
       for (const entry of current) {
-        const detail = await json<EntryDetailV4>(
+        const detail = await detailJson(
           ready.output,
-          `mokly-viewer/entries/${entry.path}.json`,
+          familyDetailPath(entryDetailRequest(entry, true).path),
+          entry.path,
         );
         assert.equal(
           Object.hasOwn(detail, "reasons"),
@@ -78,9 +81,10 @@ test(
       for (const entry of current)
         assert.equal(
           Object.hasOwn(
-            await json<EntryDetailV4>(
+            await detailJson(
               unavailable.output,
-              `mokly-viewer/entries/${entry.path}.json`,
+              familyDetailPath(entryDetailRequest(entry, true).path),
+              entry.path,
             ),
             "reasons",
           ),
@@ -99,9 +103,10 @@ test(
       for (const entry of current)
         assert.equal(
           Object.hasOwn(
-            await json<EntryDetailV4>(
+            await detailJson(
               disabled.output,
-              `mokly-viewer/entries/${entry.path}.json`,
+              familyDetailPath(entryDetailRequest(entry, true).path),
+              entry.path,
             ),
             "reasons",
           ),

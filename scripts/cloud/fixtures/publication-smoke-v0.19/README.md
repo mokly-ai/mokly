@@ -1,12 +1,13 @@
 # Mokly 0.19 Publication Smoke Fixture
 
-This frozen source catalogue belongs to the live publication smoke for the
-newest published `@mokly/mokly@latest` CLI. Its authored heading is `Ready to review`.
+This frozen source catalogue belongs to the live publication smoke. The smoke chooses its CLI as
+[Live smoke](../../../../docs/protocol/cloud/mokly-fixture-regeneration.md#live-smoke) says.
+Its authored heading is `Ready to review`.
 It uses one `defineScreen` export with a shared render and JSON configuration.
 
 The smoke copies the source into an independent temporary Git repository.
-It links dependencies from one isolated npm installation with its own prefix.
-It validates each revision with that installation's executable and
+It links dependencies from the CLI's npm installation.
+It validates each revision with that CLI and
 `build --strict --no-changes --config mokly.config.json --out .context/validation`
 before committing source. It changes the heading to `Ready to publish` for the
 second revision. Neither commit contains generated output or dependency links.
@@ -16,7 +17,7 @@ checkout. It then publishes twice with `--strict --base HEAD~1` and no output
 option. Every served export file must match the strict build byte for byte.
 This includes the index, details, screen documents and comparison snapshots.
 The same checkout keeps React document keys consistent between the two builds.
-The stored envelope must use version 3. The index must use version 9 and count
+The stored envelope must use version 3. The index must use version 11 and count
 the changed screen. The API must list that screen with its current views.
 
 `publication_smoke_fixture.py` owns the source revisions and process environment.
@@ -31,6 +32,7 @@ The fixture also ignores dependency links and export reservations.
 Run the real local service proof with installed dependencies and Postgres:
 
 ```sh
+npm run build
 MKC_TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/mkc_test \
   cargo test -p mkc-catalogue-server --test publish_tests -- --nocapture
 ```

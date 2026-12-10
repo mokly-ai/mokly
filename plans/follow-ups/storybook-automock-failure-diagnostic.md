@@ -34,9 +34,12 @@
   - **Sidecar `diagnostic` event:** A transport event of the render sidecar,
     `{"event":"diagnostic","params":{"message":"…"}}`. The core passes its
     message to the diagnostic output of the command.
-  - **`app()` setup:** The setup that the optional file of the `vite.config`
-    field returns through `app()` for a Storybook folder. It has no mock
-    plugins, so the `sb.mock()` calls of that folder have no effect.
+  - **`app()` setup:** The setup that the optional file of the
+    `compiler.config` field returns through `app()` for a Storybook folder.
+    It has no mock plugins, so the `sb.mock()` calls of that folder have no
+    effect. The user chose the `compiler` field on 2026-12-06, answer B of
+    the decision on a generic field for the compiler. It replaced the `vite` field
+    and its `vite.config` option.
 - **Background:**
   - A preview's `sb.mock()` call can ask for an automock or a spy of an
     imported file or package. Under the Vite adapter, Mokly applies
@@ -115,12 +118,19 @@
   `docs/protocol/mokly-vite-adapter-storybook-mocks.md` records the CommonJS limit
   of automocks and its `__mocks__` way out. Storybook's own builder logs this
   failure at `chunk-BJKSML5X.js:627`.
-- **Related:** `plans/follow-ups/vite-plugin-read-sources.md`: a weak link.
-  It names the load step of the same `storybook:mock-loader` plugin as one
-  plugin read of a JavaScript transform. The two fixes change different code.
+- **Related:**
+  - `plans/follow-ups/vite-plugin-read-sources.md`: a weak link.
+    It names the load step of the same `storybook:mock-loader` plugin as one
+    plugin read of a JavaScript transform. The two fixes change different code.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    the same file, `docs/guides/authoring/storybook.md`. That item splits the
+    guide into pages by concept. Its options A and B move the section "Mocks",
+    which the **Location** here names, to a new page, such as
+    `authoring/story-rendering.md`. Option B here changes the text of that
+    section, and that text then goes to the page that takes the section. The
+    branch that lands second updates the path. Neither item waits for the other.
 - **Recommendation:** B. It tells the author when and why a mock does not
   apply, as Storybook's own builder does, at Small effort, and it fails no
   build.
-- **Action:** ask the user, because B adds terminal text, a sidecar
-  `diagnostic` event, that no requirement covers. The rule to warn and
-  continue favours the message, and the user decides on the new text.
+- **Action:** decide after merge, because B adds terminal text, a sidecar
+  diagnostic event, at a boundary that no requirement covers.

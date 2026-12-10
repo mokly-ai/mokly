@@ -1,13 +1,16 @@
 # Development And Publication Scripts
 
 These scripts run local services and test the API with real processes,
-Postgres and local file storage. They use the workspace Mokly package, and the
-published-CLI smoke installs `@mokly/mokly@latest` in its own npm prefix.
-The publication boundary uses envelope 3, ownership marker 3 and index 10.
+Postgres and local file storage. The publication smoke chooses between the built workspace
+CLI and the newest npm release as [Live smoke](../../docs/protocol/cloud/mokly-fixture-regeneration.md#live-smoke) says.
+[Artifact compatibility](../../docs/protocol/cloud/mokly-artifact-compatibility.md#version-boundary)
+gives the envelope, ownership marker and index versions that the publication
+boundary accepts.
 
 Run the publication integration and its Python tests from the repository root:
 
 ```sh
+npm run build
 MKC_TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/mkc_test \
   cargo test -p mkc-catalogue-server --test publish_tests
 python3 -m unittest discover -s scripts/cloud/_tests_ -p '*_tests.py' -v
@@ -23,19 +26,31 @@ format dependency.
 - `smoke_catalogue_origins.py` checks framing, CORS and both rollout admission
   mismatch errors against the real catalogue server with the desktop flag on and off.
   The `desktop_origin_tests` integration test runs this script with Postgres and `psql`.
+- `smoke_connect_routes.py` runs the connect checks of the deployment smoke
+  against the real API, so `smoke_api.py` fails when the API refuses a smoke request.
 - `smoke_publications.py` runs the publication scenarios against real services.
 - `publication_exchange.py` builds three-file Plans and runs Blob and Complete.
   It also converts test uploads to current-only indexes and envelopes.
+- `publication_artifact_versions.py` reads the envelope, ownership marker and
+  index versions that the receiver accepts from the Plan fixture `plan.tar.gz`
+  of the [fixture guide](../../crates/mkc-mokly-contract/fixtures/README.md).
+  Capture and smoke code reads each accepted version from this module. It
+  builds from the module each refused version that a version raise changes,
+  such as the next version or the accepted version as a string, as the marker
+  and index rejection cases do. A fixed refused version that stays refused
+  after every raise needs no change.
 - `publication_smoke_support.py` reads the committed fixture's producer version
   from `checksums.json`. Fixture consumers use that metadata, not a release pin.
 - `publication_smoke_fixture.py` strictly validates two source-only revisions
   of the [frozen fixture](./fixtures/publication-smoke-v0.19/README.md).
-- `publication_smoke_consumer.py` installs npm `latest` with dependencies
-  published at least an hour before the run, or before that release when it
-  is newer. It rejects linked or escaped package paths and records the
-  installed version. While `latest` is below `MIN_MOKLY_VERSION`, it
-  installs nothing, and the smoke uses the workspace CLI instead.
-- `publication_smoke_cli.py` publishes with that installation's executable,
+- `publication_smoke_consumer.py` installs npm `latest` in an isolated prefix
+  with dependencies published at least an hour before the run, or before that
+  release when it is newer. It rejects linked or escaped package paths and
+  records the installed version. The capture recorder uses that installation.
+- `publication_smoke_cli.py` selects the workspace executable while the cloud
+  build runner's CLI floor is 0.25.0. After the floor advances, it uses the
+  isolated installation when npm `latest` meets the floor. It publishes with
+  the selected executable,
   compares every served file with a strict build of the same checkout and
   base, except the frame probe path, which serves the catalogue's own probe, checks replay, and compares the real dirty refusal with its recording.
 - `build_upload_fixture.py` adapts the released contract export for build

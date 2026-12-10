@@ -6,20 +6,21 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 
 | Prop                                 | Purpose                                                                                                                            |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `index`                              | The catalogue index v10 as an object, or its absolute HTTP(S) URL                                                                  |
-| `detail`                             | Function from an entry path and an optional snapshot id to one entry detail v4, its URL, or a promise of either                    |
+| `index`                              | The catalogue index v11 as an object, or its absolute HTTP(S) URL                                                                  |
+| `detail`                             | Function from a family's parent path, or a removed entry's path and snapshot id, to one entry detail v5, its URL, or a promise     |
 | `baseUrl`                            | Required origin root for an object `index`; invalid for a URL `index`                                                              |
 | `frameAdapter`                       | Preview transport; defaults to `sameOriginAdapter()`                                                                               |
+| `transport`                          | Optional `ViewerTransport` for element maps, comparison documents, and previous-version reads                                      |
 | `theme`                              | Interface appearance, independent of preview selection; defaults to `"auto"`                                                       |
 | `defaultSelection`                   | Partial initial selection for uncontrolled mode                                                                                    |
 | `selection`                          | Complete host-owned `ViewerSelection`                                                                                              |
 | `onSelectionChange`                  | Receives viewer selection proposals                                                                                                |
 | `slots`                              | Host content for `topBarStart`, `topBarCenter`, `topBarEnd`, `railStart`, `railEnd`, `sidePanel`, `stageOverlay`, and `emptyState` |
-| `markers`                            | Host-owned content anchored to component instances                                                                                 |
+| `markers`                            | Host-owned content anchored to component instances or elements                                                                     |
 | `onMarkerChange`                     | Reports each marker as visible, hidden, or unavailable                                                                             |
 | `onScreenNavigate`                   | Reports committed navigation for host routing                                                                                      |
-| `onInstanceHover`, `onInstanceClick` | Reports interaction with inspectable component instances                                                                           |
-| `onPickStart`, `onPickEnd`           | Reports the instance-picking lifecycle                                                                                             |
+| `onInstanceHover`, `onInstanceClick` | Receive `InstanceEvent` for hover and click with an `element` field                                                                |
+| `onPickStart`, `onPickEnd`           | Report the lifecycle of an instance or element pick                                                                                |
 | `onError`                            | Reports safe errors with code `catalogue`, `version`, `selection`, `frame`, `comparison`, or `markers`                             |
 | `ref`                                | Exposes the `MoklyViewerHandle` methods below                                                                                      |
 
@@ -29,27 +30,133 @@ middle of the bar, and `topBarEnd` after the search. `sidePanel` takes
 where the host chooses `"none"` or `"auto"`. `emptyState` replaces only the
 home body when no entry is selected.
 
+### Types for element features
+
+Import `ElementRef`, `InstanceEvent`, `ViewerMarker`, `PickTarget`, and `PickEnd`
+as types from `@mokly/viewer`. `ElementRef` names an element in one saved
+document.
+
+```ts
+interface ElementRef {
+  screenPath: string;
+  stepIndex?: number;
+  viewport: "mobile" | "desktop";
+  colorScheme: "light" | "dark";
+  documentKey: string;
+  element: number;
+}
+```
+
+`InstanceEvent.element` is an `ElementRef | null`. A `ViewerMarker` takes
+`{ id, instance, content }` or `{ id, element, content }`. `PickTarget` is
+`"instance" | "element"`. A `PickEnd` with `reason: "selected"` carries
+`instance: InstanceRef` or `element: ElementRef`, according to the pick target.
+See the [viewer API types](../../../../docs/protocol/mokly-viewer-api.md).
+
+### `ViewerTransport`
+
+Import `ViewerRead` and `ViewerTransport` from `@mokly/viewer`. A transport
+takes a `ViewerRead` and returns a `Promise<Response>`. Each read has a copy of
+the requested `url`, an abort `signal`, and a `kind`. Element maps use
+`"element-map"`. Comparison documents use `"comparison"`. Previous-version
+metadata and documents use `"previous-version"`.
+
+This example sends the catalogue cookie and passes the signal to Fetch.
+
+```ts
+import type { ViewerTransport } from "@mokly/viewer";
+
+const transport: ViewerTransport = ({ url, signal }) =>
+  fetch(url, { credentials: "include", signal });
+```
+
+The viewer applies the same response checks to transport reads and its own
+requests. An element map response must have the requested URL as its final
+URL, an OK status, and the `application/json` content type. The viewer checks
+the map's size limit and validates the map before use.
+See the [host transport rules](../../../../docs/protocol/mokly-shell-fences.md#host-transport)
+and [Deployment and security](../deployment/README.md).
+
 ## `MoklyViewerHandle`
 
-| Method                          | Purpose                                                              |
-| ------------------------------- | -------------------------------------------------------------------- |
-| `select(partial)`               | Merge a partial selection into the current state                     |
-| `highlightInstance(instance)`   | Highlight one exact instance; pass `null` to clear                   |
-| `highlightInstances(instances)` | Atomically highlight several instances; pass an empty array to clear |
-| `scrollToInstance(instance)`    | Bring an exact instance into view                                    |
-| `startPick()`                   | Start component picking after the current view is inspectable        |
-| `cancelPick()`                  | Idempotently cancel active or pending picking                        |
+| Method                          | Purpose                                                                          |
+| ------------------------------- | -------------------------------------------------------------------------------- |
+| `select(partial)`               | Merge a partial selection into the current state                                 |
+| `highlightInstance(instance)`   | Highlight one exact instance; pass `null` to clear                               |
+| `highlightInstances(instances)` | Atomically highlight several instances; pass an empty array to clear             |
+| `highlightElements(elements)`   | Atomically highlight several elements. Pass an empty array to clear              |
+| `scrollToInstance(instance)`    | Bring an exact instance into view                                                |
+| `scrollToElement(element)`      | Bring an exact element into view                                                 |
+| `startPick(target?)`            | Start picking on an inspectable Current view. The default target is `"instance"` |
+| `cancelPick()`                  | Idempotently cancel active or pending picking                                    |
 
 Highlighting, scrolling, and picking are asynchronous because preview frames
 can be loading. Await their promises and handle rejection. The
 [viewer contract](../../../../docs/protocol/mokly-viewer.md) defines the exact event
 order, cancellation, and evidence refresh.
 
+The viewer resolves every element reference before it changes the highlight.
+One highlight shows at a time. Each successful highlight call replaces the
+previous highlight. An empty instance or element list clears every highlight.
+An element highlight draws masks and labels with the element names. Hover and
+click keep their usual event rules.
+
+A host highlight ends an active pick. Each call of `highlightInstance`,
+`highlightInstances`, or `highlightElements` ends an active pick of either
+target once with `onPickEnd({ reason: "cancelled" })`. A call that clears with
+`null` or an empty list ends it too. The end comes during the call, before its
+promise settles. A call that rejects before it takes over, such as one whose
+reference matches no mounted frame, keeps the pick. The Highlight components
+switch of the Frames filter, which the reader can turn on, ends an active pick
+in the same way. When one of these owners takes over before `onPickStart`, it
+cancels the activation. The `startPick` promise then rejects with the
+`disposed` code, and no start or end event fires.
+
+`highlightElements` and `scrollToElement` can reject with these frame adapter
+error codes.
+
+| Code               | Cause                                                                   |
+| ------------------ | ----------------------------------------------------------------------- |
+| `missing-instance` | No mounted Current frame matches, or the map has no such element number |
+| `unavailable`      | The viewer cannot use the frame's element map                           |
+| `invalid-boundary` | The frame failed its runtime check                                      |
+
+Call `startPick("element")` to pick an element.
+`onPickStart` runs after activation. Concurrent calls with the same target
+share one activation. A call with a different target cancels the pending or
+active pick before it starts the new pick. The viewer's own restore of a pick
+after a usage update does not end the pick.
+
+For an element pick, the viewer reads and checks the maps of the shown Current
+frames before activation. A frame without element details offers no element to
+pick. The first accepted click on an element ends the pick with
+`onPickEnd({ reason: "selected", element })`. The frame suppresses the click's
+default action. If the click also names an instance, `onInstanceClick` runs
+first.
+
+If a runtime check fails during an active element pick, the viewer ends it
+once with `{ reason: "evidence" }`.
+
+When a frame of an active element pick adopts new usage data, the viewer waits
+for the new runtime check of that frame. When the new usage is ready and valid
+and the check passes, the element pick goes on in that frame, and the host gets
+no event. When the new usage is not ready or not valid, or the new check fails,
+the pick ends once with `{ reason: "evidence" }`. A click in that frame between
+the update and the restart picks nothing. See the
+[element pick contract](../../../../docs/protocol/mokly-viewer-element-host-features.md#element-pick).
+
+Newer catalogue data from your app does not restart a pick. You supply it by
+replacing `index`, and a new `index` object, URL value, origin of `baseUrl`,
+`detail` function, or `frameAdapter` remounts the viewer. The remount ends an
+active pick of either target once with `onPickEnd({ reason: "source-change" })`.
+See the
+[source change rule](../../../../docs/protocol/mokly-viewer-shell-state.md#shell-tree-and-state).
+
 ## Package entry points
 
 | Import                     | Purpose                                                                                                                          |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `@mokly/viewer`            | `MoklyViewer`, its types, the frame adapters, `resolveInstance`, and the readers of the catalogue index and the entry detail     |
+| `@mokly/viewer`            | `MoklyViewer`, its types, the frame adapters, `resolveInstance`, the index and detail readers, and `decodeEntryDetail`           |
 | `@mokly/viewer/styles.css` | The scoped stylesheet of an embedded root; import it once                                                                        |
 | `@mokly/viewer/browser`    | Mounts the standalone Browse shell into the stub that `mokly serve` and `mokly build` deliver                                    |
 | `@mokly/viewer/data`       | Pure path functions, directory names, the path grammar, and the prop schema and props value validators, with no React dependency |
@@ -69,6 +176,25 @@ The embedded viewer reports the same failure through `onError` with code
 `version`. The
 [format version inventory](../../../../docs/protocol/mokly-format-versions.md#version-inventory)
 lists every boundary.
+
+`readEntryDetail` returns the whole detail file: the family file of a parent
+entry and its variants, or the historical file of a removed entry.
+`decodeEntryDetail` returns the entries of that file in file order, the parent
+first, as `EntryDetail` values. It is not a reader. Each view holds its own
+`usage`. The decoder builds one slot and one range record for each table
+record, and one instance record for each table record and `order`. The views
+that hold the same record share that object, and each instance shares the
+`props` value of its table record.
+It throws when a view or a record of the file holds a
+[position that names no record](../../../../docs/protocol/mokly-component-usage-records.md#encoded-records),
+or when the records name each other in a cycle. A screen, a
+component parent, and a removed screen or component also hold the prop schema and the controls of their file, and their
+usage lists under the
+[usage list rule](../../../../docs/protocol/mokly-entry-details.md#usage-lists).
+A current component variant holds no prop schema, control order or usage
+lists, and uses those of its parent. It holds its own `controls` only when its
+entry in the file holds them, and then uses them in place of the controls of
+its parent.
 
 `@mokly/viewer/data` exports the path functions and the directory names
 `GENERATED_DIRECTORY` and `VIEWER_DIRECTORY` of the

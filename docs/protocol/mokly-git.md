@@ -1,7 +1,11 @@
 # Git Command Runtime
 
+Status: On Windows, the catalogue does not validate the matched source names below a configured root or `main.*` stories directory of a base commit whose Git name has a part with a drive prefix, such as `specs/c:archive`, yet: the base fails with `config-invalid` before discovery runs. The [Windows base names item](../../plans/follow-ups/windows-base-names-bypass-the-walk.md) validates them.
+
 Mokly runs Git with an explicit checkout directory and argument vector. It
-starts no shell. Standard output and standard error have independent capture
+starts no shell. It finds the Git program by the
+[program lookup rule](./mokly-program-lookup.md), in the `PATH` that the Git
+child gets. Standard output and standard error have independent capture
 bounds of at most 64 MiB each. Standard error has a 1 MiB bound by default,
 even for a small standard output read. An output-limit failure terminates the
 owned process tree.

@@ -30,7 +30,7 @@ test("base package CSS and JavaScript use stable dependency graph names", async 
         sourceRoot,
         entryFiles: ["entry.mjs"],
         storiesFiles: [],
-        renderer: null,
+        parts: [{}],
         moduleResolution: {
           ...bundleParams().moduleResolution,
           packageRoots: [head],
@@ -93,7 +93,7 @@ for (const extension of ["mjs", "css"])
           sourceRoot: base,
           entryFiles: ["entry.mjs"],
           storiesFiles: [],
-          renderer: null,
+          parts: [{}],
         }),
       ),
       {
@@ -120,7 +120,7 @@ for (const extension of ["mjs", "css"])
           repositoryRoots: [head],
           entryFiles: ["entry.mjs"],
           storiesFiles: [],
-          renderer: null,
+          parts: [{}],
         }),
       ),
       {
@@ -152,7 +152,7 @@ test("base package JSX renders wrappers without catalogue source attribution", a
       sourceRoot: base,
       entryFiles: ["entry.mjs"],
       storiesFiles: [],
-      renderer: null,
+      parts: [{}],
       moduleResolution: {
         ...bundleParams().moduleResolution,
         packageRoots: [head, path.resolve(".")],

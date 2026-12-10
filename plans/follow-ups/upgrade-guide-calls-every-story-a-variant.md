@@ -6,11 +6,11 @@
   `calummoore/storybook-track-f-failed-stories-omid`, as a problem outside
   its scope.
 - **Location:**
-  - `docs/guides/start/upgrade.md:71-72`, a bullet of the section "Update
+  - `docs/guides/start/upgrade.md:91-92`, a bullet of the section "Update
     your authoring".
   - `docs/protocol/mokly-storybook.md`, sections "The Entry And Its
     Variants" and "Args And Props".
-  - `docs/guides/authoring/storybook.md:40-44`, in the section "Add a
+  - `docs/guides/authoring/storybook.md:47-51`, in the section "Add a
     stories file".
 - **Reason:** The stale line is older than the branch that found it, and that
   branch does not change the entry rules of a stories file.
@@ -29,25 +29,25 @@
   - `docs/guides/start/upgrade.md`, "Upgrade to the Rust core", tells authors
     what to change when they upgrade. The guides under `docs/guides` ship
     with the npm package and describe the released product.
-  - Lines 71 and 72 say: "A Storybook file is one component. Its stories are
+  - Lines 86 and 87 say: "A Storybook file is one component. Its stories are
     variants, and their args are props. `argTypes` gives control hints only."
   - Section "The Entry And Its Variants" of `docs/protocol/mokly-storybook.md`
     makes the first included story in source order the parent page. Each
     other included story is a variant.
   - The user chose this on 2026-11-06, in the brainstorm of the Storybook
-    work, because it matches the docs page of Storybook. Commit
-    `ff85f9580`, "feat(storybook): render the first included story as the
-    parent page", of 2026-11-23, applied it on the branch
-    `calummoore/mokly-storybook-integration`. That commit did not change the
-    upgrade guide.
-  - On `origin/main`, each story is still a variant, and the meta's `args`
-    are the props of the parent. So the line becomes wrong on `main` when the
-    integration branch merges.
+    work, because it matches the docs page of Storybook. On 2026-11-23 the
+    branch `calummoore/mokly-storybook-integration` made the first included
+    story the parent page. That change did not edit the upgrade guide.
+  - The integration branch merged into `main` on 2026-12-03 as `e7631becf`
+    (#664). On `main`, `docs/protocol/mokly-storybook.md:107` says "The first
+    included story in source order is the parent page." Release v0.26.0
+    contains #664 and ships the stale bullet. So the line is already wrong on
+    `main` and in a release.
   - Section "Args And Props" of the same protocol page says that only the
     data args of a story are props. The composed argTypes decide which args
     are data args, and each story render applies their `mapping` and `if`.
     So argTypes give more than control hints.
-  - `docs/guides/authoring/storybook.md:40-44` already says that the first
+  - `docs/guides/authoring/storybook.md:47-51` already says that the first
     included story becomes the parent page, and that each other included
     story renders as a variant.
 - **Problem:** The upgrade guide says that every story of a stories file is a
@@ -72,7 +72,7 @@
   breaks the choice that the user made on 2026-11-06, a decision in force.
 - **Wider fix:** None. The `documentation` skill already requires a guide and
   its protocol page to describe the same behaviour.
-- **Previous examples:** Lines 94 and 95 of the same guide say that each
+- **Previous examples:** Lines 109 and 110 of the same guide say that each
   component render sets up its own providers, which is also wrong.
 - **Related:**
   - `plans/follow-ups/upgrade-guide-overstates-component-providers.md`,
@@ -81,6 +81,25 @@
     under options D to H of that item, the source-order rule that this item
     copies changes to an order that Storybook gives: the order of its index
     under D to G, or the first story of its autodocs page under H.
+  - [upgrade-guide-frame-wire-version-mismatch.md](./upgrade-guide-frame-wire-version-mismatch.md):
+    the same file and the same kind of fix, a sentence of
+    `docs/guides/start/upgrade.md` that needs a correction. One guide change
+    can carry both. Neither fix waits for the other.
+  - [storybook-guide-says-argtypes-skip-validation.md](./storybook-guide-says-argtypes-skip-validation.md):
+    the same rule in another guide. That item corrects the Storybook guide,
+    which says that `argTypes` do not change validation. Line 87 of the
+    upgrade guide says "`argTypes` gives control hints only", and A here
+    keeps a sentence that leaves out the effect of the hints on live edits
+    and `--strict` builds. One pass can give both guides the same words.
+    Neither item waits for the other.
+  - [upgrade-guide-passes-300-lines.md](./upgrade-guide-passes-300-lines.md): the same file. Its option B moves the Rust core sections of `docs/guides/start/upgrade.md`, with `:91-92` that this item cites, to a new guide. [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): the same file, `docs/guides/authoring/storybook.md`. Under option A of that item, `:47-51` stays on that page and can move to other lines. Under its option B, the page moves to a new route and a new path. The branch that lands second updates the paths and the lines. Neither item waits for the other.
+  - [upgrade-steps-name-no-removed-fields.md](./upgrade-steps-name-no-removed-fields.md):
+    a weak link, the same file. That item asks how each upgrade step names
+    every field that a release removes. Neither item waits for the other.
+  - [data-url-error-advice.md](./data-url-error-advice.md): a weak link, the
+    same section "Update your authoring" of `docs/guides/start/upgrade.md`.
+    That item cites the relative URL advice at `:96-98`. One guide change can
+    carry both. Neither item waits for the other.
 - **Recommendation:** A. The bullet then matches the protocol, and the reader
   still sees what changes for a stories file.
 - **Action:** fix after merge, apply A, because the line is outside the scope

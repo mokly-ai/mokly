@@ -13,7 +13,7 @@ import { consumer } from "./helpers/mokly_serve.js";
 
 test("a CSS import attribute gives an empty object and a document stylesheet", async (context) => {
   const root = await consumer(context, {
-    "mokly.config.json": stylesheetConfig([], { vite: false }),
+    "mokly.config.json": stylesheetConfig([], { compiler: "mokly" }),
     "src/card.mockup.tsx": component(
       'import sheet from "./attribute.css" with { type: "css" };',
       `<p className="attributed">{Object.getPrototypeOf(sheet) === Object.prototype &&

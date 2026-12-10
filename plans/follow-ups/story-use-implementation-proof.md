@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 42, with the new problems of its check and of the check of finding 8.
 - **Location:** `crates/mokly-compare/src/instance_impact.rs:15-50`, the `collect` function, `crates/mokly-compare/src/instance_proof.rs:34-36`, in the `collect` function, `crates/mokly-compare/src/implementation.rs:17-46`, the `include` function, `crates/mokly-compare/src/view_material.rs:45`, in the `compare` function, `crates/mokly-compare/src/instance_policy.rs:69-107`, the `for_usage` and `uses_with_unplaced_slots` methods, `docs/protocol/mokly-component-changes.md`, section "Changes Membership", the rows for function prop edits and for child render changes, and `docs/protocol/mokly-story-component-changes.md`, section "Transparent Regions".
-- **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option changes two protocol rules, and options A and C have real trade-offs that no recorded decision settles.
+- **Reason:** The recommended option changes two protocol rules, and options A and C have real trade-offs that no recorded decision settles.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -137,10 +137,10 @@
     work that waits. Its option G applies C here to inputs that the record
     cannot tell apart. A here alone drops those input swaps out of Changes,
     so apply that item's fix before A here, or with it.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): a weak link, the same page, `docs/guides/authoring/storybook.md`. Option C here adds text to the Storybook guide, and that item splits the guide into pages by concept. The text then goes to the page that takes its section. Neither item waits for the other.
 - **Recommendation:** C. B misses React context and code inside content
   without slots, and it removes the proof of every use with an `onClick`. If
   the user keeps the row for function prop edits in the Changes table, apply
   A, which needs no further decision.
-- **Action:** ask the user, because C changes two protocol rules that no
-  recorded user decision covers. They are the Changes row for function prop
-  edits and the transparent region rule. A and C also have real trade-offs.
+- **Action:** decide after merge, because C changes two protocol rules that no
+  recorded user decision covers, and A and C have real trade-offs.

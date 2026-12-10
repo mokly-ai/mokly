@@ -3,10 +3,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import {
-  type EntryDetailV4,
-  currentDocumentPath,
-} from "../packages/model/dist/index.js";
+import { currentDocumentPath } from "../packages/model/dist/index.js";
+import { entryDetailRequest } from "../packages/viewer/src/catalogue/detail_fences.js";
 
 import {
   assetRoute,
@@ -24,16 +22,15 @@ import {
   uiInk,
   uiRoute,
   uiScreen,
-  uiStory,
   web,
   webScreen,
 } from "./fixtures/storybook_renderer_styles.js";
 import { generated } from "./fixtures/vite_stylesheets.js";
+import { currentDetail } from "./helpers/detail_files.js";
 import { consumer } from "./helpers/mokly_serve.js";
 import {
   build,
   git,
-  json,
   staticComparisonRoots,
   write,
 } from "./helpers/static_changes.js";
@@ -74,34 +71,21 @@ test("each screen links its folder renderer CSS and replay uses the same class m
   assert.deepEqual(await replayRendererClasses(context, root), classes);
 });
 
-test("a story retains renderer files in its preview and entry stylesheets without a renderer link", async (context) => {
-  const root = await consumer(context, rendererStyleFiles());
-  await build(root, noChanges, "plain", context.signal);
-  const storyRoute = moduleRoute(uiStory);
-  assert.deepEqual(stylesheetLinks(await generated(root, view("preview"))), [
-    previewRoute,
-    storyRoute,
-  ]);
-  assert.match(
-    await generated(root, previewRoute),
-    /\.mokly_[\w-]+_frame\s*\{/u,
-  );
-  assert.match(await generated(root, storyRoute), /\.renderer-shared\s*\{/u);
-});
-
-test("a first graph with only stories leaves the renderer route for the next graph", async (context) => {
+test("a first graph with only stories delivers its renderer copy at the module route", async (context) => {
   const files = rendererStyleFiles();
   delete files[webScreen];
   const root = await consumer(context, files);
   await build(root, noChanges, "plain", context.signal);
 
-  assert.deepEqual(stylesheetLinks(await generated(root, view("all"))), []);
-  assert.deepEqual(stylesheetLinks(await generated(root, view("ui"))), [
+  assert.deepEqual(stylesheetLinks(await generated(root, view("all"))), [
     legacyRoute,
+  ]);
+  assert.deepEqual(stylesheetLinks(await generated(root, view("ui"))), [
+    uiRoute,
     moduleRoute(uiScreen),
   ]);
-  assert.match(await generated(root, legacyRoute), /color: maroon/u);
-  await assert.rejects(generated(root, uiRoute), { code: "ENOENT" });
+  assert.match(await generated(root, legacyRoute), /color: teal/u);
+  assert.match(await generated(root, uiRoute), /color: maroon/u);
 });
 
 test("one Storybook folder keeps the renderer link in screens and stories", async (context) => {
@@ -176,12 +160,12 @@ test("a later renderer stylesheet collides with an entry whose route has the sam
   assert.ok(
     config &&
       typeof config === "object" &&
-      "roots" in config &&
-      Array.isArray(config.roots),
+      "parts" in config &&
+      Array.isArray(config.parts),
   );
-  config.roots.push({
-    dir: `${ui}/dot-storybook`,
-    files: [renderer],
+  config.parts.push({
+    renderer,
+    roots: [{ dir: `${ui}/dot-storybook`, files: [renderer] }],
     storybook: `${ui}/.storybook`,
   });
   files["mokly.config.json"] = JSON.stringify(config);
@@ -222,6 +206,23 @@ test("a renderer CSS edit moves only the linked document keys and Changes uses b
     path.join(before.output, currentDocumentPath(route)),
     "utf8",
   );
+  const keys = async ({ index, output }: typeof before) =>
+    new Map(
+      await Promise.all(
+        [...index.screens, ...index.components].map(async (entry) => {
+          const detail = await currentDetail(
+            output,
+            entry.path,
+            entryDetailRequest(entry, true).path,
+          );
+          return [
+            entry.path,
+            detail.views.map(({ documentKey }) => documentKey),
+          ] as const;
+        }),
+      ),
+    );
+  const beforeKeys = await keys(before);
   await write(root, uiInk, ".renderer-ink { color: olive }");
   await git(root, "commit", "-qam", "edit UI renderer CSS");
   const after = await build(
@@ -230,23 +231,14 @@ test("a renderer CSS edit moves only the linked document keys and Changes uses b
     "plain",
     context.signal,
   );
-  const keys = (buildResult: typeof before) =>
-    new Map(
-      [...buildResult.index.screens, ...buildResult.index.components].map(
-        ({ path, views }) => [
-          path,
-          views.map(({ documentKey }) => documentKey),
-        ],
-      ),
-    );
-  const beforeKeys = keys(before);
+  // The UI story links the renderer copy of the UI graph too.
   assert.deepEqual(
-    [...keys(after)]
+    [...(await keys(after))]
       .filter(([entry, current]) =>
         current.some((key, index) => key !== beforeKeys.get(entry)?.[index]),
       )
       .map(([entry]) => entry),
-    ["ui"],
+    ["ui", "preview"],
   );
 
   const { index, output, stderr } = after;
@@ -261,10 +253,7 @@ test("a renderer CSS edit moves only the linked document keys and Changes uses b
   );
   assert.ok(index.comparisonUrl, stderr);
   const roots = staticComparisonRoots(index.comparisonUrl);
-  const detail = await json<EntryDetailV4>(
-    output,
-    "mokly-viewer/entries/ui.json",
-  );
+  const detail = await currentDetail(output, "ui");
   assert.equal(
     detail.views.find(({ viewport }) => viewport === "mobile")?.sameDocument,
     true,

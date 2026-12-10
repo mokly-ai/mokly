@@ -1,0 +1,44 @@
+# Copies of the repository path rule differ
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-answers-m13-3bea`, review finding 5: the wider fix that the branch split off.
+- **Location:** `crates/mokly-model/src/paths.rs:34-39` (`is_repository_path`), `crates/mokly-model/src/public_privacy.rs:119-124` (`relative`) and lines 87-92 (its call in the privacy scan), `crates/mokly-graph/src/public_locations.rs:10-15` (the first test of `denial`), `crates/mokly-css/src/compiler_assets.rs:13-18` (the segment check of `confined_node`), `crates/mokly-model/src/_tests_/reader_privacy_tests.rs:143` (`privacy_rejects_unsafe_unknown_paths_and_preserves_other_extension_values`).
+- **Reason:** Option A changes three files outside the diff of the branch that found it: `public_privacy.rs`, `public_locations.rs`, and `compiler_assets.rs`.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Repository-relative path:** a nonempty POSIX path inside the repository. The rule of the invocation source permits no absolute path, drive prefix, URL, backslash, colon, NUL, empty or dot segment, or `..` escape (`docs/protocol/mokly-instances.md`, section "Optional Invocation Source").
+  - **Privacy scan:** `public_privacy::validate`, which the lenient readers `index_lenient` and `detail_lenient` run on the JSON value before they decode it. It rejects a `path` key, or a key that ends in `Path`, whose value is not a safe relative path, with `ContractViolation::PublicPath`.
+- **Background:**
+  - The branch that found this problem put the rule of the invocation source in one public predicate, `mokly_model::paths::is_repository_path`. A path passes when it is not empty, does not start with `/`, holds no `\`, `:`, or NUL, and has no empty, `.`, or `..` segment.
+  - These checks call the predicate: the invocation source check of `crates/mokly-model/src/usage_context.rs:79-86`, the element map reader at `crates/mokly-model/src/element_map_validation.rs:64-71`, the `sourcePath` check of each entry at `crates/mokly-model/src/public_validation.rs:170-172`, the discovery check of each matched file, `validate_paths` in `crates/mokly-catalogue/src/discovery_non_native.rs:119-131`, and, since 2026-12-05, the check of the defining modules of JavaScript entries at `crates/mokly-catalogue/src/prepare_definitions.rs:79-82`.
+  - Three other Rust checks keep their own copy of the rule:
+    - `relative` in `public_privacy.rs:119-124` is the path test of the privacy scan. It also rejects a path that holds only whitespace, with `path.trim().is_empty()`. The case `"   "` of the test at `reader_privacy_tests.rs:143` requires that, at line 146.
+    - The first test of `denial` in `crates/mokly-graph/src/public_locations.rs:10-15` gives an unsafe public path `PublicDenial::Unsafe`. Its later tests give the hidden, generated, dependency, and private results.
+    - `confined_node` in `crates/mokly-css/src/compiler_assets.rs:13-18` walks the path of a CSS asset one segment at a time. It returns no node for a segment that is empty, `.`, or `..`, or that holds `\`, `:`, or a NUL. A call of `is_repository_path` before the walk gives the same results, because the walk then meets no such segment. `mokly-css` already depends on `mokly-model`.
+  - The check of the stylesheets that a component declares, in `crates/mokly-render/src/declarations.rs:54-62`, is not a copy: it checks a path relative to the base folder of the component's part under its own rule in `docs/protocol/mokly-component-stylesheets.md`, which also rejects a query or fragment suffix and requires a supported stylesheet suffix.
+  - On 2026-12-04 Cal chose that the strict index reader `index` rejects an entry `sourcePath` with a NUL. So the `sourcePath` check now calls `is_repository_path`, and `index` rejects such an entry with `ContractViolation::SourcePath`. `index_lenient` rejects it earlier, in its privacy scan, with `ContractViolation::PublicPath`. The test `index_readers_reject_nul_in_an_entry_source_path` in `crates/mokly-model/src/_tests_/public_reader_tests.rs` covers both readers.
+- **Problem:** The shared predicate and three copies state one path rule: the privacy scan, `denial`, and `confined_node`. The privacy scan differs from it, because it also rejects a blank path. Each change of the rule must reach each copy by hand.
+- **Impact if no action:** The copies can drift further, and a path that one boundary rejects can pass another.
+- **Root question:** How does every Rust check of a repository-relative path apply one rule?
+- **Options:**
+  - **A.** Use `is_repository_path` in the privacy scan, in the first test of `denial`, and in `confined_node`, before its walk. Keep the blank-path test of the privacy scan, the other results of `denial`, and the walk of `confined_node`. No result changes. A changes three files, `public_privacy.rs`, `public_locations.rs`, and `compiler_assets.rs`. Effort: Small.
+- **Left out:**
+  - Keeping every copy, because the copies already differ, so it fails the goal.
+  - The earlier option B, which did A and also moved the `sourcePath` check of `public_validation.rs` to `is_repository_path`. Cal chose that part on 2026-12-04, and the check calls the predicate since then, so B held no more work than A.
+  - Only one approach is real, because each copy can either call the shared predicate or keep its own text of the rule, and keeping its own text fails the goal.
+- **Wider fix:** A. With the `sourcePath` check, which already calls the predicate, every Rust check of the rule then calls one predicate, so no copy is left to drift.
+- **Previous examples:**
+  - Before commit `41f3c9535` of the branch that found this problem, the element map reader had no path check, so a map with the absolute source path `/example.html` passed it. That commit gave the reader the rule through `is_repository_path`.
+  - The same commit replaced `safe_path`, a private copy of the rule in `crates/mokly-model/src/usage_context.rs`, with `is_repository_path`.
+  - On 2026-12-04 the `sourcePath` check of `crates/mokly-model/src/public_validation.rs` replaced its own copy of the rule, which accepted a NUL, with `is_repository_path`.
+- **Related:**
+  - `plans/follow-ups/published-source-paths-have-no-validated-type.md`: the same rule. Its option B builds one validated path type whose constructor applies `is_repository_path`, the predicate that this item gives the last three copies of the rule. No option of either item depends on the other.
+  - `plans/follow-ups/map-corpus-misses-path-and-nesting-cases.md`: the same rule. Its option A adds the path forms that the map corpus misses, and its option B shares one table of path examples with each reader. Neither item waits for the other.
+  - `plans/follow-ups/windows-base-names-bypass-the-walk.md`: the same code. The Background here names `validate_paths` in `crates/mokly-catalogue/src/discovery_non_native.rs:119-131` as a caller of the predicate. Option B of that item removes the second pass of Windows base names from that file, so that caller can move. No option of either item depends on the other.
+  - `plans/follow-ups/instance-key-form-copied-beside-model.md`: the same class, a shared rule with copies beside its home, in the TypeScript packages: the instance key form beside `isRegionKey` of `@mokly/model`. Neither answer depends on the other.
+  - [contract-violation-table-test.md](./contract-violation-table-test.md): a weak link, the same rule. Its **Background** says that no map case breaks only the NUL, backslash, empty-segment or `.` check of `is_repository_path` at `crates/mokly-model/src/paths.rs:34-39`, and A here makes three more checks call that predicate. Neither item waits for the other.
+- **Recommendation:** A. It gives one rule to the three copies that remain, and no result changes.
+- **Action:** fix after merge, apply A, because it changes three files outside the diff of the branch that found it: `public_privacy.rs`, `public_locations.rs`, and `compiler_assets.rs`.

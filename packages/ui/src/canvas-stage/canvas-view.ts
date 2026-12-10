@@ -31,12 +31,23 @@ export interface CanvasExtent {
   rows: readonly CanvasTrack[];
 }
 
+/** Who moves a view with the handle's `panBy`: the reader or the host. */
+export type CanvasMover = "host" | "reader";
+
 /**
  * Where the section stands: its zoom, the canvas position of its top left,
- * and whether Fit placed it, so that the stage refits while it changes size.
+ * and who placed it. The stage refits a view that Fit placed while it
+ * changes size, and only a view that the reader placed carries to the next
+ * section of the same layout.
  */
 export interface CanvasView {
-  fitted: boolean;
+  /**
+   * `"fit"` for Fit, `"reader"` for a pan or a zoom of the reader, and
+   * `"host"` where the host's move ended the fit, such as to show a
+   * selection above a sheet. A host's move of the reader's view keeps it
+   * the reader's.
+   */
+  placedBy: "fit" | "reader" | "host";
   x: number;
   y: number;
   zoom: number;
@@ -150,7 +161,7 @@ export function fitView(
     ),
   );
   return {
-    fitted: true,
+    placedBy: "fit",
     x: centredStart(stage.left, stage.width, axisLength(extent.columns, zoom)),
     y:
       align === "start"
@@ -211,7 +222,7 @@ export function zoomAbout(
   const next = clampZoom(zoom);
   const drawn = drawnPosition(view);
   return {
-    fitted: false,
+    placedBy: "reader",
     x: anchoredStart(extent.columns, drawn.x, view.zoom, next, point.x),
     y: anchoredStart(extent.rows, drawn.y, view.zoom, next, point.y),
     zoom: next,
@@ -239,7 +250,21 @@ export function wheelZoom(zoom: number, deltaY: number): number {
   return zoom * Math.exp(-deltaY * WHEEL_ZOOM_RATE);
 }
 
-/** The view moved by a drag or a scroll; the reader then leaves Fit. */
-export function panView(view: CanvasView, dx: number, dy: number): CanvasView {
-  return { ...view, fitted: false, x: view.x + dx, y: view.y + dy };
+/**
+ * The view moved by a distance. A move of the reader, a drag or a scroll,
+ * leaves Fit and makes the view the reader's. A move of the host leaves Fit
+ * too, and keeps a view that the reader placed as the reader's.
+ */
+export function panView(
+  view: CanvasView,
+  dx: number,
+  dy: number,
+  by: CanvasMover,
+): CanvasView {
+  return {
+    placedBy: view.placedBy === "reader" ? "reader" : by,
+    x: view.x + dx,
+    y: view.y + dy,
+    zoom: view.zoom,
+  };
 }

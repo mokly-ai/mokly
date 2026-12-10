@@ -7,8 +7,8 @@ import { viewerDocumentViolations } from "./viewer-document-policy";
 
 /**
  * How the viewer's stage recovers when it has no catalogue to show: an empty,
- * loading or unavailable publication, a private comparison the package could
- * not read, and a catalogue that needs another viewer version.
+ * loading or unavailable publication, and a catalogue that needs another
+ * viewer version.
  */
 for (const viewport of ["desktop", "mobile"] as const)
   for (const scheme of ["light", "dark"] as const) {
@@ -47,34 +47,6 @@ for (const viewport of ["desktop", "mobile"] as const)
         "product/viewer/switcher",
       );
     });
-
-    // The overlay's words wait for plan Decisions 11 and 12, so this checks
-    // only where the drawing shows it: over the whole shown preview.
-    test(
-      "private comparison recovery covers the preview: " + label,
-      async ({ page }) => {
-        await page.setViewportSize(size);
-        await page.goto(url("standalone/catalogue", "comparison"));
-        const overlay = page.locator("[data-mkc-stage-overlay]");
-        await expect(overlay).toBeVisible();
-        const bounds = await page
-          .locator("[data-workspace-preview]")
-          .evaluate((preview) => {
-            const expected = preview.getBoundingClientRect();
-            const actual = document
-              .querySelector<HTMLElement>("[data-mkc-stage-overlay]")!
-              .getBoundingClientRect();
-            return {
-              bottom: Math.abs(expected.bottom - actual.bottom),
-              left: Math.abs(expected.left - actual.left),
-              right: Math.abs(expected.right - actual.right),
-              top: Math.abs(expected.top - actual.top),
-            };
-          });
-        for (const difference of Object.values(bounds))
-          expect(difference).toBeLessThan(1);
-      },
-    );
   }
 
 for (const viewport of ["mobile", "desktop"] as const)
@@ -117,7 +89,7 @@ for (const viewport of ["mobile", "desktop"] as const)
       await expect(stage.locator("details[open]")).toHaveCount(0);
       await stage.locator("summary").click();
       await expect(stage.locator("details")).toContainText(
-        "catalogue version 9",
+        "Unsupported Mokly catalogue version 10; this viewer supports version 11.",
       );
       await expect(stage).not.toContainText("Reference");
       expect(await page.evaluate(viewerDocumentViolations)).toEqual([]);

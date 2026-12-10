@@ -9,7 +9,7 @@
 - **Source:** Review.
 - **Category:** Process.
 - **Terms:**
-  - **Native job:** the CI job that builds and tests the Rust workspace with `cargo xtask check --suite native`, once on macOS and once on Windows.
+  - **Native job:** the CI job that builds and tests the native test scope with `cargo xtask check --suite native`, in five shards on macOS and eight on Windows. The scope is `cargo nextest run --locked -p "mokly-*" -p xtask`, without the platform-neutral and stress tests that `xtask/src/check/native_scope.rs` lists.
   - **Job guard:** the `timeout-minutes` limit that stops a whole job, including setup, builds, and tests.
   - **Three-times rule:** the rule in `docs/protocol/ci-workflow.md` and `docs/protocol/ci-test-timing.md` that each job guard allows at least three times the typical duration of its job.
 - **Background:**
@@ -44,6 +44,6 @@
   - The Repository and Viewer guards were raised to three times their medians on 2026-10-21.
   - `plans/follow-ups/remote-testbox-timeout.md` records a healthy Testbox run that its guard stopped.
   - The `darwin-x64` release rows on `macos-26-intel` take about 22.7 minutes against a 60-minute guard.
-- **Related:** `plans/follow-ups/native-jobs-runner-choice.md` decides which native jobs run on free runners. Its option A closes this item, and its option B keeps this item for macOS only. `plans/follow-ups/ci-timeout-duration-report.md` holds wider fix H for the whole class.
+- **Related:** `plans/follow-ups/native-jobs-runner-choice.md` decides which native jobs run on free runners. Its option A closes this item, and its option B keeps this item for macOS only. `plans/follow-ups/ci-timeout-duration-report.md` holds wider fix H for the whole class. [local-test-binaries-fill-disk.md](./local-test-binaries-fill-disk.md) is a weak link: its option C merges test binaries, which also cuts the link time of the native jobs. Neither item waits for the other.
 - **Recommendation:** A. It is the only Small option that gives three times the duration now, for cold and warm runs on both runners.
-- **Action:** ask the user, because A raises a time limit, and a higher limit needs the user's approval.
+- **Action:** decide after merge, because A raises a time limit, which the always-on rules leave to the user.

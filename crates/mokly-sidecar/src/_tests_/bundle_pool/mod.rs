@@ -40,10 +40,10 @@ fn params() -> Bundle {
         vite_inputs: None,
         evaluation: None,
         entry_files: vec!["entry.ts".into()],
-        renderer: None,
+        parts: vec![],
+        file_parts: Default::default(),
         stories_files: vec![],
         instance_name_props: None,
-        storybook_folders: Default::default(),
         source_root: "/repo".into(),
         configuration_directory: ".".into(),
         repository_roots: vec![],
@@ -186,6 +186,7 @@ fn bundle(pool: &Pool) -> results::Bundle {
             plan: None,
             params: params(),
             capture: None,
+            end_service: false,
         }))
         .unwrap()
     else {

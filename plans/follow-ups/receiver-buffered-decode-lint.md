@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-11-28, from the branch `calummoore/build-capacity-raise-upload-limits-aern`, round 1 review, the blocked wider fix of finding 1, "Version checks can exhaust API memory".
 - **Location:**
-  - The receiver: `crates/mkc-mokly-contract/src`, `crates/mkc-mokly-contract/src/index_document.rs:102` and `:156`, `crates/mkc-mokly-contract/src/json.rs:17-22` and `:43-98`, `crates/mkc-mokly-contract/src/json_guard.rs:14-18` and `crates/mkc-mokly-contract/src/inventory.rs:4-5` and `:36`.
+  - The receiver: `crates/mkc-mokly-contract/src`, `crates/mkc-mokly-contract/src/index_document.rs:102` and `:156`, `crates/mkc-mokly-contract/src/json.rs:17-22` and `:43-98`, `crates/mkc-mokly-contract/src/json_guard.rs:14-18` and `crates/mkc-mokly-contract/src/inventory.rs:4-5` and `:36-40`.
   - The regressions: `crates/mkc-mokly-contract/tests/memory.rs:55` and `:78`.
   - The lint setup: `rules/rust`, `rules/_tests_`, `sgconfig.yml` and `xtask/src/check/commands.rs:144-146`.
 - **Reason:** The fix that prevents this class is a new lint, and only the user can approve a new lint.
@@ -16,20 +16,20 @@
   - **Plan request:** the first upload request, which sends those three files before the catalogue content, at most two at a time in each API process.
   - **JSON preflight:** the streaming pass in `crates/mkc-mokly-contract/src/json_guard.rs` that runs before each typed decode and bounds the nodes, retained key digests and depth of one artifact.
   - **Buffered decode:** a decode that builds an owned, untyped JSON tree from producer input, such as a `serde_json::Value` or the buffer that serde fills for a tagged, untagged or flattened shape.
-  - **Core reader:** the Rust reader of the catalogue format in `crates/mokly-model`, such as `index_lenient` in `crates/mokly-model/src/readers.rs:60`.
+  - **Core reader:** the Rust reader of the catalogue format in `crates/mokly-model`, such as `index_lenient` in `crates/mokly-model/src/readers.rs:66`.
 - **Background:**
   - The JSON preflight allows 4,194,304 nodes, 65,536 retained key digests and 256 levels for each artifact, in `crates/mkc-mokly-contract/src/json_guard.rs:14-18`. It bounds the count of values, not the bytes that a later typed decode keeps.
   - On 2026-11-28 the user approved higher upload limits. The node quota rose from 262,144, and the marker and index quotas rose to 64 MiB.
-  - Two buffered decodes reached this branch, and both are fixed:
+  - Two buffered decodes reached the branch that raised these limits, `calummoore/build-capacity-raise-upload-limits-aern`. Its review found both, and the branch fixed both:
     - The internally tagged decode of each `changes` object in `crates/mkc-mokly-contract/src/index_document.rs` made serde buffer the object. One hostile 64 MiB index cost 384 MiB. Commit `54782b79c` replaced it with `ChangesVisitor` and `FieldValueVisitor` at lines 102 and 156, which skip other values with `IgnoredAny`. `ignored_changes_allocations` at `crates/mkc-mokly-contract/tests/memory.rs:78` checks it.
     - The `schemaVersion` probe in `crates/mkc-mokly-contract/src/json.rs` decoded the value into an owned `serde_json::Value`. A 10 MiB hostile marker cost about 1.3 GiB for each plan request, so two admitted plan requests passed the 1.5 GiB API limit. Commit `4c94c4d61` replaced it with `VersionValue` and its visitor at lines 43-98, which keep only an integer diagnostic. `structured_version_allocations` at `crates/mkc-mokly-contract/tests/memory.rs:55` checks it.
   - Today no file of `crates/mkc-mokly-contract/src` outside `_tests_` uses `serde_json::Value`, `serde_json::Map`, `#[serde(untagged)]`, `#[serde(tag = ...)]` or `#[serde(flatten)]`.
-  - `crates/mkc-mokly-contract/src/inventory.rs` imports `serde_json::Number` and `serde_json::value::RawValue` at lines 4 and 5. Line 36 keeps a borrowed `&RawValue` for each marker entry, which builds no tree. A rule that matches the `serde_json` prefix would flag both names.
+  - `crates/mkc-mokly-contract/src/inventory.rs` imports `serde_json::Number` and `serde_json::value::RawValue` at lines 4 and 5. The field `files: Vec<&'a RawValue>` of `Document`, at lines 36-40, keeps a borrowed `&RawValue` for each marker entry, which builds no tree. A rule that matches the `serde_json` prefix would flag both names.
   - Test inputs use `serde_json::Value`, for example in `crates/mkc-mokly-contract/src/_tests_/index/support.rs:3`.
-  - The core reader parses the whole text into one `serde_json::Value` before it types it, at `crates/mokly-model/src/readers.rs:131-134`. `crates/mokly-model/src/read_decode/value.rs:3` also says that serde buffers its derived tagged and untagged unions. No receiver runs it on uploads yet.
+  - The core reader parses the whole text into one `serde_json::Value` before it types it, in `payload` at `crates/mokly-model/src/readers.rs:142-164`, with `bounded_json::from_slice` at lines 148-151. `crates/mokly-model/src/read_decode/value.rs:3` also says that serde buffers its derived tagged and untagged unions. No receiver runs it on uploads yet.
   - The ast-grep rules live in `rules/rust`, and their tests in `rules/_tests_`, under `sgconfig.yml`. A rule limits its files with `files`, as `rules/rust/no-late-use.yml:6-7` does with `crates/mkc-*/**`. No Rust rule uses `ignores` yet. Two TypeScript rules do, for example `rules/typescript/write-failure-through-the-fragment.yml:22`.
   - The repository suite of `cargo xtask check` runs `ast-grep test --skip-snapshot-tests` and `ast-grep scan crates xtask packages apps`, in `xtask/src/check/commands.rs:144-146`.
-- **Problem:** Nothing stops a new receiver decode from buffering an untyped JSON tree from producer input. The preflight counts nodes, not the memory of a typed decode, so one such decode can multiply the memory of one artifact many times. Two of them reached this branch.
+- **Problem:** Nothing stops a new receiver decode from buffering an untyped JSON tree from producer input. The preflight counts nodes, not the memory of a typed decode, so one such decode can multiply the memory of one artifact many times. Two of them reached the upload-limit branch above before its review found them.
 - **Impact if no action:** A later decode of this class can let an authorized publisher exhaust the API container again, and only an allocation regression for that exact shape would catch it. The severity is Medium, not High, because no current decode has the problem: the harm waits for a new decode of the class.
 - **Root question:** How does the receiver keep every decode of producer JSON from building a buffered tree?
 - **Options:**
@@ -43,13 +43,19 @@
 - **Previous examples:**
   - The two decodes above, fixed in `54782b79c` and `4c94c4d61`.
   - Commit `5cba4dc4b` of 2026-11-20, which moved Mokly Cloud into this repository, brought the allocation regressions of `crates/mkc-mokly-contract/tests/memory.rs` for large arrays and object maps.
+  - The core detail readers of `crates/mokly-model` copied each shared record into every view that names it, so a hostile upload could exhaust the memory of the receiver. Since the smaller catalogue JSON change, `readers::detail_lenient` returns one `DetailFileRead` for each file, which keeps the head and the record table once.
 - **Related:**
-  - `plans/follow-ups/receiver-read-model-validation.md`: the same class. It would run the core readers on uploads, and they build a whole tree, which option C does not see, because it scans only `crates/mkc-mokly-contract/src`.
+  - `plans/follow-ups/receiver-read-model-validation.md`: the same class. It would run the core readers on uploads, and they build a whole tree, which option C does not see, because it scans only `crates/mkc-mokly-contract/src`. The whole-tree parse into one `serde_json::Value` is at `crates/mokly-model/src/readers.rs:141-144`.
   - `plans/follow-ups/cloud-contract-types-use-mokly-model.md`: the same class. It moves the receiver onto the types of `crates/mokly-model`, whose readers build a whole tree outside the files that option C scans.
   - `plans/follow-ups/write-failure-rule-matches-shapes.md`: the same kind of fix. It shows that a shape rule needs a new case for each way around it, so the rule of option C must also match imports and aliases.
   - `plans/follow-ups/integration-tests-need-gnu-timeout.md`: the same files. One of its options also adds a rule under `rules/rust` with its test under `rules/_tests_`.
   - `plans/follow-ups/two-decoders-for-tagged-props.md`: the same class in the Mokly core, where the sidecar client and the model readers decode tagged props with two decoders. Neither fix covers the other.
   - `plans/follow-ups/python-code-has-no-unused-import-lint.md`: the same files. Its option B adds a rule directory to `sgconfig.yml` and widens the ast-grep scan in `xtask/src/check/commands.rs`.
+  - `plans/follow-ups/contract-view-pairs-type.md`: the same class and the same file, receiver memory from one crafted upload in `crates/mkc-mokly-contract/src/index_document.rs`. Commit `4c94c4d61` fixed the version probe here and the repeated view pairs there. Its option B gives the views of a screen a type without repeats. Option C here checks decode shapes, so the fixes do not overlap.
   - `plans/follow-ups/index-parse-copies-titles.md`: the same class. Its index parses copy strings beyond the parse estimate of the API, a memory cost that the node bound of the JSON preflight does not see either.
+  - `plans/follow-ups/readers-keep-separate-version-gates.md`: the same code. Its option A moves the version gate of `payload` in `crates/mokly-model/src/readers.rs` to a scan, which removes the `Value` tree from the version step only.
+  - `plans/follow-ups/cloud-element-comments-alignment-step.md`: the same crate. Its Task extends the index types of `crates/mkc-mokly-contract/src`, and its approach D adds a reader of one entry there, which a rule of option C here would check. Neither item waits for the other.
+  - `plans/follow-ups/link-admission-ignores-api-memory.md`: a weak link, because a new buffered decode can use up the memory that option G of that item reads.
+  - `plans/follow-ups/readers-refuse-decimal-integer-spellings.md`: a weak link, the same file. Its option C changes the integer decodes of `Present` in `crates/mokly-model/src/read_decode/value.rs`, whose note on buffered unions **Background** here cites. Neither item waits for the other.
 - **Recommendation:** C. It stops each new buffered decode at the gate, before a review or a memory test has to find it.
-- **Action:** ask the user, because option C adds a new lint, which the always-on rules leave to the user.
+- **Action:** decide after merge, because option C adds a new lint, which the always-on rules leave to the user.

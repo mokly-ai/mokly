@@ -41,23 +41,24 @@
   one launcher, outside the purpose of the branches that found the class.
 
 - **Terms:**
-  - **Isolated Git:** a `git` process with `GIT_CONFIG_GLOBAL` set to
-    `/dev/null`, or `NUL` on Windows, and `GIT_CONFIG_NOSYSTEM=1`. It skips
-    the global and system configuration files of the user. It still reads
-    the default ignore file and the default attributes file.
-  - **Global Git settings:** the user's `~/.gitconfig`, the file
-    `$XDG_CONFIG_HOME/git/config`, and the system Git configuration. Every
-    `git` command reads them unless the caller turns them off.
-  - **Default ignore file:** the file that Git reads when no configuration
-    sets `core.excludesFile`: `$XDG_CONFIG_HOME/git/ignore`, or
-    `~/.config/git/ignore` when `XDG_CONFIG_HOME` is unset or empty. The
-    default attributes file, `git/attributes`, is in the same folder.
+  - **Isolated Git:** a `git` process that skips the global and system
+    configuration through `GIT_CONFIG_GLOBAL=/dev/null`, or `NUL` on Windows,
+    and `GIT_CONFIG_NOSYSTEM=1`.
+  - **Global Git settings:** the user's `~/.gitconfig`,
+    `$XDG_CONFIG_HOME/git/config` and the system Git configuration, which
+    every `git` command reads unless the caller turns them off.
+  - **Default ignore file:** `$XDG_CONFIG_HOME/git/ignore`, or
+    `~/.config/git/ignore` when that variable is unset or empty, which Git
+    reads when no setting names `core.excludesFile`.
   - **Test support module:** a shared module under the `tests/` directory of
-    a crate, such as `support` or `engine_support`. A test file includes it
-    with `mod`.
+    a crate, such as `support` or `engine_support`, which a test file
+    includes with `mod`.
   - **Pipe deadlock:** a stall in which the test blocks writing the standard
     input of Git, and Git blocks writing a full output pipe.
 - **Background:**
+  - Isolated Git still reads the default ignore file and the default
+    attributes file. The default attributes file, `git/attributes`, is in the
+    same folder as the default ignore file.
   - Rust tests start `git` with `Command::new("git")` to build fixture
     repositories. A search on 2026-11-27 found 33 such calls. One is the
     product Git runner, 13 are isolated test calls, 18 are test calls
@@ -190,7 +191,7 @@
     `crates/mokly-compare/tests/large_sources_tests.rs` now calls
     `support::git_input`. The same answer rejected a separate fix in each
     other helper, because one shared isolated helper is the structural fix.
-  - The product Git runner at `crates/mokly-git/src/system_command.rs:8`
+  - The product Git runner at `crates/mokly-git/src/system_command.rs:29`
     reads the settings of the user on purpose. This work does not change it
     for users.
 - **Problem:** Eighteen Git calls in the tests of four crates read the global
@@ -266,12 +267,30 @@
     developer. Its option A moves two launchers to `Cache::environment`,
     which B here extends with the Git variables.
   - [plain-git-fsmonitor-override.md](./plain-git-fsmonitor-override.md):
-    same code. Its option D changes `git_command`, which the default test
-    entries of B here also reach.
+    the same function `git_command`. Its option D adds the argument
+    `-c core.fsmonitor=false` to each plain request, and the default test
+    entries of B here reach the same function. The two changes do not
+    conflict, and one change of `git_command` can do both.
+  - [publish-status-takes-optional-locks.md](./publish-status-takes-optional-locks.md):
+    the same function `git_command`. Its option C adds the variable
+    `GIT_OPTIONAL_LOCKS=0` for every Git process, and the default test
+    entries of B here reach the same function. A test entry of B does not
+    replace that variable unless it names it, so the two changes do not
+    conflict.
   - [xtask-fixture-runtime-host-cache.md](./xtask-fixture-runtime-host-cache.md):
     same child environment. It moves the `HOME` of fixture generation into
     the fixture root. It asks whether a child step needs the Git
     configuration of the real home.
+  - [flaky-windows-strict-build-hang.md](./flaky-windows-strict-build-hang.md): the same code, `run_configured` in `crates/mokly-cli/tests/changes_support/mod.rs`. Its options B and C change how that helper starts and waits for `mokly`. The branch that lands second keeps both changes.
+  - [local-install-test-times-out-on-slow-runners.md](./local-install-test-times-out-on-slow-runners.md):
+    the same file. Its option D adds a clock helper to
+    `crates/mokly-compare/tests/support/mod.rs`, whose `git` helper B here
+    replaces. Neither answer depends on the other.
+  - Cal's answer of 2026-12-08 to the deleted item `program-lookups-search-relative-entries.md`, option G: every start of a program by name in Mokly finds the program through `mokly_platform::programs`, only on the absolute entries of `PATH`, and the render runtime has no fallback to the bare name `node`. A weak link, the same function `git_command`, which
+    now finds `git` itself on the absolute entries of the `PATH` that the
+    child gets, a `PATH` among the environment entries of the call included.
+    So a default test entry of B here that sets `PATH` also selects the
+    `git` of the tests.
 - **Recommendation:** B. One launcher fixes the 19 calls and the Mokly runs
   from tests, and it stops new copies. The 2026-10-28 answer named one shared
   helper the structural fix. C best protects the codebase, but it needs the

@@ -227,14 +227,17 @@ reads, because a free base permit then waits for the end of the lead read.
 
 The build writes the outputs of each view to its
 [private stage](./mokly-export.md#output-transaction) while the view is in the
-window. These outputs are the current document of the view and, when the view
+window. These outputs are the current document of the view and its
+[element map](./mokly-element-map.md) when the view has one, and, when the view
 has a base side, its before document. A before document that repeats the
 current document follows the
 [deferred rule](./mokly-export.md#output-transaction) instead, until the build
 knows which before documents the before side embeds. The build writes the
 before documents of the base views that no view comparison reads in the same
-way. The closing work writes the files that need every view. The bytes of the
-output do not depend on the order in which the build writes its views.
+way. When the [before side rule](./mokly-comparison-serving.md#before-side-of-a-build)
+leaves the generation without a file, none of these before documents reaches
+the output. The closing work writes the files that need every view. The bytes
+of the output do not depend on the order in which the build writes its views.
 
 Decision: the view pass writes the outputs of each view at its turn and keeps
 only the facts that the closing work needs. Rejected: a base capture that the

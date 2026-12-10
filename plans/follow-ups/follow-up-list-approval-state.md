@@ -10,8 +10,7 @@
   `skills/plans/references/follow-up-items.md:10-17` and `:110-116`,
   `skills/plans/scripts/follow-ups.sh:42-49` and `:59-63`,
   `skills/plans/SKILL.md:164-171`, and `tests/follow_ups_test.sh:24-28`.
-- **Reason:** The fix changes the shared skill workflow outside Mokly. On
-  2026-11-03 the user took this work for a separate workspace.
+- **Reason:** The user took this work for a separate workspace on 2026-11-03, and the fix changes the shared skill workflow outside Mokly, so it waits until after the merge for the user.
 
 - **Source:** Review.
 - **Category:** Process.
@@ -109,9 +108,16 @@
   - The shared template, `templates/follow-up.md:4` at commit `53aad7c`, sets
     the mixed field for every repository.
 - **Related:**
+  - [plan-template-lacks-status-line-slot.md](./plan-template-lacks-status-line-slot.md):
+    another change to the shared `plans` skill: a status-line slot in the
+    plan template. One skills pull request can carry both.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
     the same code. Its option B adds a report mode to the listing helper,
     whose list option B here changes.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md):
+    the same field. Its option B limits the **Action** field to one
+    sentence. Option B here reads the outcome of that field, the words
+    before its first comma.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
     the same page. Its option C adds a rule for copied claims to
     `references/follow-up-items.md` and fields to the placeholders of
@@ -127,10 +133,29 @@
     a weak link, the same script. Its option B changes the score of
     `follow-ups.sh`, and option B here changes its list. Neither item waits
     for the other.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): a weak link, the
+    same page `references/follow-up-items.md` at other sections. Its option B
+    adds four upkeep rules there. One pull request to the skills repository can
+    carry both. Neither item waits for the other.
+  - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md):
+    a weak link, the same script. Its option D marks an item whose **Action**
+    applies another letter than its **Wider fix**, so it reads the same
+    **Action** field that option B here prints. One change of the script can
+    carry both. Neither item waits for the other.
+  - [option-order-conflicts-with-added-letters.md](./option-order-conflicts-with-added-letters.md):
+    a weak link, the same template at other placeholders. Its options B, D
+    and E change the **Options** placeholder of
+    `skills/plans/templates/follow-up.md`, and C and D here change the Kind
+    field. One pull request to the skills repository can carry both. Neither
+    item waits for the other.
+  - [added-waits-keep-stale-outcomes.md](./added-waits-keep-stale-outcomes.md): a weak link, the same script. Its option C prints each item that an item waits for beside the kind in `scripts/follow-ups.sh`, where B here prints the outcome of the **Action**. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [one-way-related-links-recur.md](./one-way-related-links-recur.md): a weak link, the same script. Its option F adds a report of one-way **Related** links to `scripts/follow-ups.sh`, where B here prints the outcome of the **Action**. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [closed-experiment-record-kind.md](./closed-experiment-record-kind.md): the same field and the same script. Its option A adds a value of the **Kind** field and changes the open count of `scripts/follow-ups.sh`, and options C and D here change or replace that field. The change that lands second keeps the value of the other. Neither item waits for the other.
+  - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): a weak link. Its option C extends `follow-ups.sh` to mark items that break a rule of the item layout, and this item also changes that script. Neither answer depends on the other.
 - **Recommendation:** B. It shows every pending choice at once,
   reads the field that is already the authority, and needs no migration.
   D best separates origin and approval state as data, but it is Large, and
   its new field repeats the Action outcome.
-- **Action:** ask the user, because the user does this work in a separate
+- **Action:** decide after merge, because the user does this work in a separate
   workspace, as the user said on 2026-11-03. No agent starts it. Delete this
   item after the change to `futex-ai/skills` lands.

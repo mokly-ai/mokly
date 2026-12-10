@@ -21,9 +21,11 @@
 - **Left out:** Remove the cache before the measurement. No data shows that it does not pay.
 - **Wider fix:** None.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/serving-memory-limits-not-tuned.md`, same measurement. That task measures the hit rate that this choice waits for, and it makes no choice itself.
+- **Related:**
+  - `plans/follow-ups/serving-memory-limits-not-tuned.md`, same measurement. That task measures the hit rate that this choice waits for, and it makes no choice itself.
+  - `plans/follow-ups/hot-cache-logs-each-eviction.md`: the same code. That item bounds the counter lines of the hot cache. Only a removal of the cache, as option B here does, ends that item. Option C here keeps the code, and a capacity of 0 stops the counter lines only where an operator sets it. `DEFAULT_HOT_CACHE_BYTES` stays 128 MiB at `crates/mkc-config/src/publications.rs:11`, and `scripts/cloud/dev-catalogue.sh` uses that default.
 - **Recommendation:** A (estimate). The source recommended B, but no measurement shows yet that removal is better. If the measurement shows little value, C frees the memory without deleting functionality. B best enforces the plan's test that the cache earns its memory, once the owner sets a threshold.
-- **Action:** ask the user, because condition 4 holds: the best option depends on a measurement that does not exist yet. B also removes functionality on `origin/main`, and the owner must set its threshold.
+- **Action:** decide after merge, because the choice depends on a measurement under real traffic that does not exist yet, so no option is clearly best before it.
 
 Wait for `plans/follow-ups/serving-memory-limits-not-tuned.md` before you answer.
 

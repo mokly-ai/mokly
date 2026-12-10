@@ -11,11 +11,15 @@ pub mod assets;
 mod authored_assets;
 pub mod backend;
 mod backend_assets;
+mod backend_document;
 mod backend_preview;
+mod backend_render;
+mod backend_stylesheets;
 pub mod background;
 mod background_admission;
 pub mod background_dispatch;
 pub mod background_read;
+pub mod build_state;
 
 mod background_batch;
 pub mod background_capacity;
@@ -48,14 +52,15 @@ pub mod comparison_store;
 #[path = "_tests_/delivery_support.rs"]
 mod delivery_support;
 mod detail_encoding;
+mod detail_family;
 pub mod detail_publication;
-mod detail_slot;
 pub mod diagnostics;
 pub mod entropy;
 pub mod error;
 pub mod evidence;
 pub mod foreground;
 pub mod generation;
+pub mod host_origin;
 mod json_delivery;
 #[cfg(test)]
 #[path = "_tests_/json_delivery_tests.rs"]
@@ -64,8 +69,10 @@ mod live;
 pub mod preview;
 mod preview_route;
 mod priority;
+pub mod probe_completion;
 pub mod public_read;
 pub mod publication;
+pub mod rebuilds;
 pub mod render_request;
 mod replacement;
 mod response;

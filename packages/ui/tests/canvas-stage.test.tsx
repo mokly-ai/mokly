@@ -6,11 +6,14 @@ import { test } from "node:test";
 import { act, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 
+import { CanvasFrame } from "../src/canvas-frame/canvas-frame.js";
 import {
   CanvasStage,
   type CanvasStageHandle,
+  type CanvasStageSection,
   type CanvasView,
 } from "../src/canvas-stage/canvas-stage.js";
+import { PreviewIframe } from "../src/preview-frame/preview-frame.js";
 
 import {
   SECTION,
@@ -46,7 +49,7 @@ test("an entry opens fitted, and the handle zooms about the stage's centre and r
   assert.equal(zoomText(), "38%");
   // 88 + 1670z wide and 134 + 1688z tall, centred on 860 × 804 at x 260.
   assert.equal(placed(container), "translate(330px, 16px)");
-  assert.equal(views.at(-1)?.fitted, true);
+  assert.equal(views.at(-1)?.placedBy, "fit");
   const steps: [() => void, string][] = [
     [() => handle.current?.zoomTo(1), "100%"],
     [() => handle.current?.zoomIn(), "125%"],
@@ -62,7 +65,7 @@ test("an entry opens fitted, and the handle zooms about the stage's centre and r
     act(step);
     assert.equal(zoomText(), shown);
   }
-  assert.equal(views.at(-1)?.fitted, false);
+  assert.equal(views.at(-1)?.placedBy, "reader");
 });
 
 test("the wheel pans the canvas, and ⌘ or Ctrl with the wheel zooms about the pointer", () => {
@@ -137,6 +140,76 @@ test("a drag on the canvas pans it, and a press without movement does not", () =
   });
   pointer("pointermove", 400, 400, 2);
   assert.equal(placed(container), "translate(370px, 46px)");
+});
+
+test("over a frame whose page takes no input, a drag or a swipe moves nothing, a drag from its label pans, and a pinch zooms", () => {
+  // The first frame's page takes no input, so its pointer input reaches the
+  // frame's box, as a browser sends it past an inert frame.
+  const section: CanvasStageSection = {
+    ...SECTION,
+    frames: SECTION.frames.map((frame, index) =>
+      index === 0
+        ? {
+            ...frame,
+            node: (
+              <CanvasFrame
+                height={800}
+                held
+                kind="desktop"
+                label="Desktop · Light"
+                scheme="light"
+                width={1280}
+              >
+                <PreviewIframe inert title="Welcome — desktop — light" />
+              </CanvasFrame>
+            ),
+          }
+        : frame,
+    ),
+  };
+  const { container } = render(
+    <CanvasStage canvasRef={laidOut} section={section} />,
+  );
+  const canvas = container.firstElementChild!;
+  const box = container.querySelector(".mbk-canvas-frame-document")!;
+  const pointer = (
+    target: Element,
+    type: string,
+    [x, y]: [number, number],
+    pointerId: number,
+    pointerType = "touch",
+  ) =>
+    act(() => {
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          button: 0,
+          clientX: x,
+          clientY: y,
+          pointerId,
+          pointerType,
+        }),
+      );
+    });
+  pointer(box, "pointerdown", [400, 300], 1, "mouse");
+  pointer(canvas, "pointermove", [440, 330], 1, "mouse");
+  pointer(canvas, "pointerup", [440, 330], 1, "mouse");
+  pointer(box, "pointerdown", [400, 300], 2);
+  pointer(canvas, "pointermove", [400, 200], 2);
+  pointer(canvas, "pointerup", [400, 200], 2);
+  assert.equal(placed(container), "translate(330px, 16px)");
+  assert.equal(canvas.hasAttribute("data-canvas-panning"), false);
+  // The label stands outside the page, so a drag from it pans as usual.
+  const label = screen.getByText("Desktop · Light");
+  pointer(label, "pointerdown", [400, 300], 3, "mouse");
+  pointer(canvas, "pointermove", [440, 330], 3, "mouse");
+  pointer(canvas, "pointerup", [440, 330], 3, "mouse");
+  assert.equal(placed(container), "translate(370px, 46px)");
+  // Two fingers that spread from 100px to 150px apart zoom by 1.5.
+  pointer(box, "pointerdown", [400, 300], 4);
+  pointer(box, "pointerdown", [500, 300], 5);
+  pointer(canvas, "pointermove", [550, 300], 5);
+  assert.equal(zoomText(), "57%");
 });
 
 test("a fitted stage refits when it changes size, and a panned stage keeps its view", (t) => {

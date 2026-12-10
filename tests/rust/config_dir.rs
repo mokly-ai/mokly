@@ -96,14 +96,15 @@ pub fn bundle(pool: &Pool, root: &Path) -> results::Bundle {
             entry_files: vec!["entry.ts".into()],
             stories_files: Vec::new(),
             instance_name_props: None,
-            storybook_folders: Default::default(),
-            renderer: None,
+            parts: vec![],
+            file_parts: Default::default(),
             source_root: root.to_string_lossy().into_owned(),
             configuration_directory: ".".into(),
             repository_roots: Vec::new(),
             module_resolution: Default::default(),
         },
         capture: None,
+        end_service: false,
     }))
     .unwrap()
     .into_bundle()

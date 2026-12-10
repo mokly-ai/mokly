@@ -4,10 +4,14 @@ use std::collections::BTreeMap;
 
 use ts_rs::{Config, TS};
 
+use crate::build_state::BuildStateV1;
 use crate::catalogue::CatalogueModel;
 use crate::deployment::DeploymentFileV1;
-use crate::public_detail::{EntryDetailV4, LiveDescriptorV3};
+use crate::element_map::ElementMapV1;
+use crate::public_detail::{EntryDetail, LiveDescriptorV3};
+use crate::public_detail_file::EntryDetailV5;
 use crate::public_index::CatalogueReadModel;
+use crate::public_records::CatalogueRecord;
 use crate::snapshot::{CatalogueChangeSnapshotV4, RemovedPagePreview};
 use crate::type_modules::TypeModules;
 
@@ -36,6 +40,7 @@ pub fn generate() -> String {
         ("EntryDetailVersion", versions::ENTRY_DETAIL),
         ("ChangeSnapshotVersion", versions::CHANGE_SNAPSHOT),
         ("LiveDescriptorVersion", versions::LIVE_DESCRIPTOR),
+        ("BuildStateVersion", versions::BUILD_STATE),
     ] {
         text.push_str(&format!("export type {name} = {version};\n"));
     }
@@ -43,14 +48,18 @@ pub fn generate() -> String {
     format!("{}\n", lines.join("\n"))
 }
 
-/// Generate transitive catalogue, public index, detail and live type modules.
+/// Generate the catalogue and public wire type modules.
 pub fn catalogue_modules() -> BTreeMap<String, String> {
     let mut modules = TypeModules::default();
+    modules.add_readonly::<ElementMapV1>(element_map_tuple_labels);
     modules.add::<CatalogueModel>();
     modules.add::<CatalogueReadModel>();
+    modules.add::<CatalogueRecord>();
     modules.add::<DeploymentFileV1>();
-    modules.add::<EntryDetailV4>();
+    modules.add::<EntryDetail>();
+    modules.add::<EntryDetailV5>();
     modules.add::<LiveDescriptorV3>();
+    modules.add::<BuildStateV1>();
     modules.add::<CatalogueChangeSnapshotV4>();
     modules.add::<RemovedPagePreview>();
     let mut files = modules.finish();
@@ -62,4 +71,23 @@ pub fn catalogue_modules() -> BTreeMap<String, String> {
         *capability = capability.replacen(header, &format!("{header}{import}"), 1);
     }
     files
+}
+
+fn element_map_tuple_labels(name: &str) -> &'static [&'static str] {
+    match name {
+        "ElementRow" => &[
+            "tag",
+            "namespace",
+            "parent",
+            "region",
+            "id",
+            "className",
+            "source",
+            "text",
+        ],
+        "ElementRegion" => &["kind", "key", "place"],
+        "ElementPlace" => &["parent", "position"],
+        "ElementSource" => &["path", "line", "column"],
+        _ => &[],
+    }
 }

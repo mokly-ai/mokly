@@ -15,7 +15,7 @@ use mokly_cli::build::{BuildChanges, BuildService, CatalogueBuild};
 use mokly_cli::cancellation::BuildCancellation;
 use mokly_cli::grammar::{Build, Common};
 use mokly_cli::output::{Mode, Style};
-use mokly_cli::redaction::Redactor;
+use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_cli::static_build::{Phase, Phases, RenderCount};
 use mokly_compare::comparison_steps::Step;
 use mokly_sidecar::pool::SidecarPool;
@@ -50,6 +50,8 @@ mod changes_static;
 mod changes_validation_admission;
 #[path = "../src/_tests_/dependency_source_support.rs"]
 mod dependency_source_support;
+#[path = "../src/diagnostic_lines.rs"]
+mod diagnostic_lines;
 #[path = "../src/one_shot_runtime.rs"]
 mod one_shot_runtime;
 #[path = "../src/render_runtime.rs"]
@@ -271,7 +273,7 @@ struct ProbeDiagnostics {
     steps: Mutex<Vec<Step>>,
 }
 impl Phases for ProbeDiagnostics {
-    fn note(&self, message: &str) {
+    fn note(&self, message: &SafeText) {
         print!("{message}");
     }
     fn start(&self, phase: Phase) {
@@ -281,8 +283,8 @@ impl Phases for ProbeDiagnostics {
         self.steps.lock().unwrap().push(step);
     }
     fn render_count(&self, _: RenderCount) {}
-    fn diagnostic(&self, message: &str) {
-        eprintln!("{message}");
+    fn diagnostic(&self, message: &Message) {
+        eprintln!("{}", Redactor::default().redact(message));
     }
     fn warnings(&self, warnings: &[Warning]) {
         assert!(warnings.is_empty());

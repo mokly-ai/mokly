@@ -207,6 +207,12 @@
   - [plain-git-fsmonitor-override.md](./plain-git-fsmonitor-override.md): the
     same code. Its option D changes the plain `config` and `check-attr`
     requests of this check, and so the checkout identity, once.
+  - [eager-base-warm-readiness-cost.md](./eager-base-warm-readiness-cost.md):
+    a weak link, the same code. Both items run `checkout_settings` at
+    `crates/mokly-git/src/source_key.rs:25`. This check reaches it through
+    the checkout identity, and option D there changes how each pin samples
+    it. The change that lands second keeps the behaviour of the first.
+    Neither item waits for the other.
   - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md):
     the same measurement. It records the ready publication, the other
     deferred phase outside the comparison.

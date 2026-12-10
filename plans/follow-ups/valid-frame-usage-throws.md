@@ -1,0 +1,43 @@
+# `frameUsage` throws on malformed usage
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: a problem outside the scope of the review of area B of review round 2. Rewritten on 2026-12-08, after the branch `calummoore/element-inspection-element-selection-ui-2bh9` applied the former option A (finding 204 of its review round 2). Option B is the wider fix that stays.
+- **Location:** `packages/frame/src/adapters/frame_usage.ts:24-42` (`frameUsage`, which throws `FrameError("invalid-boundary")` at lines 29, 37, and 40). The callers of `frameUsage`: `packages/frame/src/adapters/post_message_adapter.ts:41` and `:161`, `packages/frame/src/adapters/same_origin_adapter.ts:32` and `:83`, and `validFrameUsage` at `packages/viewer/src/shell/frame_instances.ts:152-166` (its doc comment at lines 152-157, the function at lines 158-166). `packages/frame/src/internal.ts:21`, which exports `frameUsage`.
+- **Reason:** The fix changes `@mokly/frame` and both built-in adapters, which the branch that applied A did not touch, and no reader in the viewer meets the throw any more.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Usage:** the record of the component instances and their ranges that the page of a frame renders, which a session holds as `session.usage`.
+  - **Usage guard:** `validFrameUsage`, `frameUsageState`, `readyFrameUsage`, and `readyFrameRanges` in `frame_instances.ts`, which give a session's usage only while it is valid.
+- **Background:**
+  - `frameUsage` returns metadata with an `error` for usage that is not ready or that passes a bound. It throws `FrameError("invalid-boundary")` for malformed usage: ranges that do not compact, metadata that does not read back, or range keys that differ from the instance keys.
+  - The public entry of `@mokly/frame` does not export `frameUsage`. `@mokly/frame/internal` exports it. Its callers are the two built-in adapters and the viewer.
+  - Each adapter calls it at a mount and at a usage update. Its throw rejects that mount or update with `invalid-boundary`.
+  - On 2026-12-08 the branch above made `validFrameUsage` return false when `frameUsage` throws a `FrameError` of any code, and rethrow every other error. The test "a session gives its usage only while its page is ready and its usage is ready, well formed, and inside the inspector's bounds" in `packages/viewer/tests/frame_instances.test.ts` covers it.
+  - So each reader of the usage guard reads malformed usage as unavailable: `frameUsageState` (lines 177-184, which calls `validFrameUsage` at line 183), `readyFrameUsage` (lines 187-192), `readyFrameRanges` (lines 195-199), and each direct caller of `validFrameUsage`.
+  - Before that fix, malformed usage threw through the guard into each reader. A click threw in every tab, and the layout effect of the hover outline threw into the catalogue boundary, so the whole shell showed its failure state.
+- **Problem:** `frameUsage` gives invalid usage in two shapes: metadata with an `error` for usage past a bound, and a thrown `FrameError` for malformed usage. The viewer's guard needs a `try` block for the second shape, and each later caller must know both shapes.
+- **Impact if no action:** A later caller of `frameUsage` that tests only `error` throws for malformed usage, as the viewer's guard did before 2026-12-08.
+- **Root question:** How does each caller of `frameUsage` learn that usage is malformed from one result shape?
+- **Options:**
+  - **B.** Make `frameUsage` total. It returns metadata with the error `invalid-boundary` in place of its three throws. The four mount and update paths of the built-in adapters throw that error themselves, so a mount and an update still reject with `invalid-boundary`. `validFrameUsage` then needs no `try` block. Add a test in each package. Cost: it changes `@mokly/frame` and both adapters for one shape of a result. No public API changes. Effort: Medium.
+  - **C.** Cache the result of `frameUsage` on the session at each usage adoption, and let `validFrameUsage` read the cached result. A malformed usage then becomes a stored error once. Cost: a second owner of the usage state, and the adapters keep the two shapes. Effort: Medium.
+- **Left out:**
+  - Option A, a catch in `validFrameUsage`: the branch above applied it on 2026-12-08. It covers the viewer only, so it does not answer the question for the adapters or a later caller.
+  - Change nothing: it fails the goal, because `frameUsage` keeps two shapes.
+- **Wider fix:** B. One result shape for every caller removes the throw at its source.
+- **Previous examples:** Before 2026-12-08, `validFrameUsage` tested only `error`, so malformed usage threw from the guard into each reader of the viewer.
+- **Related:**
+  - `plans/follow-ups/element-pick-conditions-change-nothing.md`: the same function. Its option A deletes the call of `validFrameUsage` at `frame_element_pick_errors.ts:13`. Neither answer depends on the other.
+  - `plans/follow-ups/workspace-presentation-copies-usage-guard.md`: the same function. `presentWorkspaceInspection` tests `validFrameUsage` by hand at `workspace_inspection_runtime.ts:162`, and that item moves the test onto the usage guard. B here keeps the guard's result. Neither answer depends on the other.
+  - [highlight-reason-for-outdated-frame.md](./highlight-reason-for-outdated-frame.md): the same code. Its option B gives the registry session one typed lifecycle state, which replaces the `session.status` reads of `frameUsageState` (`frame_instances.ts:177-184`). The call of `validFrameUsage` at line 183 stays under either answer. Neither answer depends on the other.
+  - [instance-call-rejections-lack-missing-instance.md](./instance-call-rejections-lack-missing-instance.md): the same code. Its option A rests on `matchFrameInstances` rejecting with `missing-instance`. Since 2026-12-08, `frameHasInstance` returns false for malformed usage, so that rejection holds, and B here keeps it. Neither answer depends on the other.
+  - [changes-click-on-gated-set-untested.md](./changes-click-on-gated-set-untested.md) and [inspect-reveal-skipped-after-restore.md](./inspect-reveal-skipped-after-restore.md): a weak link. The frame click listener of `useCanvasClicks`, which both items name, reads the usage guard at `use_canvas_clicks.ts:68` and `:70`. B keeps what the guard gives it. Neither answer depends on the other.
+  - The head of the Layers tree in Inspect: a weak link. The boolean test at `frame_element_session.ts:169` publishes the `unavailable` element state, also for malformed usage, and the head then shows `Element details aren’t available for this frame.` Milestone 19 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-19-the-layers-tree) built that head on 2026-12-09, under Cal's answer A of 2026-12-04 to [the item `inspect-first-click-before-map.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/inspect-first-click-before-map.md), and deleted that item. Neither change depends on the other.
+  - [element-state-readers-take-checked-map.md](./element-state-readers-take-checked-map.md): a weak link. `sessionCheckedElements` calls `readyFrameUsage`, which reads malformed usage as unavailable. Neither item waits for the other.
+  - [link-record-outlives-its-click.md](./link-record-outlives-its-click.md): a weak link. Its option B keeps the usage read of the listener of `useCanvasClicks`. Neither item waits for the other.
+  - [hover-target-cache-lists-its-inputs.md](./hover-target-cache-lists-its-inputs.md): a weak link. `evidenceOf` of `canvas_hover_targets.ts` reads the usage guard at line 189, and B here changes `frameUsage` under the guard, not the key of that cache. Neither item waits for the other.
+- **Recommendation:** B. It gives every caller one result shape, and the adapters keep their rejection.
+- **Action:** fix after merge, apply B, because it changes `@mokly/frame` and both built-in adapters, and no reader in the viewer meets the throw any more.

@@ -164,17 +164,18 @@ test("flow events preserve the screen key and identify the owning step", async (
   await page.evaluate(() => {
     const host = window.viewerHarness.start("one", { cross: true });
     const catalogue = structuredClone(host.props.index) as CatalogueReadModel;
-    catalogue.screens[0]!.useCasePaths = ["tour"];
+    const home = catalogue.screens[0];
+    if (!home || !("detailId" in home)) throw new Error("Missing Home parent");
+    home.useCasePaths = ["tour"];
     catalogue.useCases = [
       {
         kind: "use-case",
         path: "tour",
-        detailId: catalogue.screens[0]!.detailId,
-
+        detailId: home.detailId,
         title: "Tour",
         tags: [],
-        details: catalogue.screens[0]!.details,
-        changes: catalogue.screens[0]!.changes,
+        details: home.details,
+        changes: home.changes,
         steps: [{ screenPath: "home" }, { screenPath: "home" }],
       },
     ];

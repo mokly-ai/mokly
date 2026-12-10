@@ -4,13 +4,14 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-11-28, from the Storybook support plan, track E decision 1,
   which the user answered with option F "for now".
-- **Location:** `crates/mokly-css/src/paths.rs:9-52`, the route form and the
-  folder escape, and `:54-89`, the portable segment rule,
+- **Location:** `crates/mokly-css/src/paths.rs:11-69`, the route form and the
+  folder escape, and `:71-106`, the portable segment rule,
   `crates/mokly-graph/src/imported_assets.rs:29`,
   `crates/mkc-mokly-contract/src/paths.rs:82-86`,
   `docs/protocol/mokly-imported-styles.md` section "Routes And Ownership",
-  `docs/protocol/mokly-imported-styles-assets.md:66-73`, the asset route,, and
-  `docs/protocol/mokly-moves.md:76-82`.
+  `docs/protocol/mokly-imported-styles-graph-routes.md` section "Routes Of
+  Later Graphs", `docs/protocol/mokly-imported-styles-assets.md:66-73`, the
+  asset route, and `docs/protocol/mokly-moves.md:76-82`.
 - **Reason:** The user chose F on 2026-11-28 to unblock track E, and asked
   for a high-priority re-review of the whole route strategy, because the route
   form gets harder to change once Mokly Cloud stores many publications.
@@ -46,10 +47,31 @@
     `styles/{folder path}/{renderer module path}.css`, with both paths in the
     route form, such as `styles/packages/ui/dot-storybook/src/renderer.tsx.css`.
     The first such graph keeps the route of the renderer module.
+  - The configuration parts change keeps that form and extends it. The user
+    chose parts on 2026-12-03, option E, "parts as the unit of setup": each
+    product of a catalogue is a part with its own base folder, renderer, and
+    Storybook folder, and each part has its own Vite setup, the merged setup
+    of its Storybook folder or else the app setup of its base folder. Each
+    setup has its own folder graph. On 2026-12-06 the user chose that a graph
+    bundles a copy of a part's renderer stylesheet exactly when a document
+    links that copy, and that each story document links the renderer
+    stylesheet of its own part. So a later graph delivers a copy also when it
+    renders only the stories or the HTML entries of a part. The core has
+    bundled that copy since 2026-12-08, when each renderer module became a
+    stylesheet delivery root, once for each graph whose documents link its
+    copy. A
+    design call of 2026-12-03 on the parts plan gave the later graph of an
+    app setup the route
+    `styles/{base folder path}/vite-app/{renderer module path}.css`. It
+    writes the repository root, an empty path, as the escaped empty segment
+    `x~`, such as `styles/x~/vite-app/src/renderer.tsx.css`. Mokly builds
+    the app setup and that route since 2026-12-08. That call names this item
+    as the place that can change the form with the other routes.
   - On 2026-12-01 the user chose to escape the folder part of that
     later-graph route, and a design call of track H of the same date set the
-    form of the escape. The section "Routes And Ownership" of
-    `docs/protocol/mokly-imported-styles.md` states both rules. A folder segment
+    form of the escape. The section "Routes Of Later Graphs" of
+    `docs/protocol/mokly-imported-styles-graph-routes.md` states both rules,
+    and the app setup route. A folder segment
     whose route form fails the portable segment rule at its position is
     written as `x~` and the lowercase hexadecimal of the UTF-8 bytes of the
     source segment, such as `x~4061636d65` for `@acme`. So
@@ -137,9 +159,8 @@
 - **Wider fix:** B, because it removes every rejected-name failure and keeps
   a stable identity for each file.
 - **Previous examples:**
-  - The `.mokly-roots` segment that Mokly Cloud rejects, which track E records
-    in `plans/follow-ups/mokly-roots-route-is-private-in-cloud.md` on its
-    branch.
+  - The `.mokly-roots` segment that Mokly Cloud rejects, recorded in the
+    [Storybook plan](https://github.com/mokly-ai/mokly/blob/a362ee6416fa841b0b60c542d955da4bc000e8ae/plans/storybook-support.md?plain=1#L4302).
   - The design call of 2026-12-01 on the `x~` escape of the folder part of a
     later-graph renderer route, described in the background.
 - **Related:**
@@ -148,6 +169,10 @@
     the terminal shows that failure inside an internal error wrapper. Options
     B and D here would give every path a route and remove that failure. That
     item still fixes the wrapper for a missing CSS `@import`.
+  - `plans/follow-ups/dot-route-loses-extension.md`: the same route rule. Its
+    option B is the broad renaming of this item, so one answer settles both.
+    Its options A and C change only the spelling of the current route form,
+    also of the folder part of a later-graph route.
   - [shared-preview-css-per-folder.md](./shared-preview-css-per-folder.md): the
     answer here can change the route text of its options B and C, which give the
     later sheets of a shared preview file a route.

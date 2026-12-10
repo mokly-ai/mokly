@@ -1,7 +1,7 @@
-/* The Frames filter of Inspect: a grid of frame toggles and the Highlight
-   components switch. A shown frame's toggle draws its solid edge on the
-   muted surface; a hidden frame's toggle a dashed edge over struck text.
-   Each native checkbox lies transparent over its toggle. */
+/* The Frames filter: a grid of frame toggles and the Highlight components
+   switch. A shown frame's toggle draws its solid edge on the muted surface;
+   a hidden frame's toggle a dashed edge over struck text. Each native
+   checkbox lies transparent over its toggle. */
 .cv-ff-group {
   display: grid;
   gap: 10px;

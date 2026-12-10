@@ -120,7 +120,7 @@ fn equal_vite_stylesheet_output_keeps_the_linked_html_document_key() {
     fs::create_dir(root.join("specs")).unwrap();
     fs::write(
         root.join("mokly.config.json"),
-        r#"{"vite":true,"stylesheets":[{"match":"**","stylesheets":["a.css"]}]}"#,
+        r#"{"compiler":"vite","stylesheets":[{"match":"**","stylesheets":["a.css"]}]}"#,
     )
     .unwrap();
     fs::write(

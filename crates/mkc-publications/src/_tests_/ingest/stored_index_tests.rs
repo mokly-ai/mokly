@@ -12,6 +12,7 @@ use mkc_store_interface::blob::{BlobsMock, PublicationFile};
 use mkc_store_interface::publication::{
     Publication, PublicationFailure, PublicationState, PublicationsMock,
 };
+use mkc_store_interface::publication_event::{EventKind, PublicationEventsMock};
 use unimock::{Clause, MockFn, Unimock, matching};
 use uuid::Uuid;
 
@@ -168,6 +169,43 @@ fn an_invalid_stored_index_fails_before_the_ready_transaction() {
         ),
     );
     assert!(matches!(result, Err(Error::Internal(_))));
+}
+
+#[test]
+fn an_older_stored_index_closes_the_upload_with_unsupported_version() {
+    let result = complete(
+        (
+            first_reads(),
+            index_reference(Some(stored_reference())),
+            own(upload(PublicationState::Validating, None)),
+            ready_for_identity(None),
+            PublicationsMock::fail_publication
+                .next_call(matching!(
+                    &PUBLICATION,
+                    PublicationFailure::UnsupportedVersion
+                ))
+                .returns(Ok(true)),
+            BlobsMock::delete_publication_files
+                .next_call(matching!(&PUBLICATION))
+                .returns(Ok(())),
+            PublicationEventsMock::insert_publication_event
+                .next_call(matching!((event) if event.publication_id == PUBLICATION
+                    && matches!(event.kind, EventKind::Failed)))
+                .returns(Ok(())),
+        ),
+        Unimock::new(
+            FileStoreMock::get
+                .next_call(matching!(_))
+                .returns(Ok(Some(br#"{"schemaVersion":10}"#.to_vec()))),
+        ),
+    );
+    assert!(matches!(
+        result,
+        Err(Error::UnsupportedVersion {
+            artifact: mkc_mokly_contract::error::ArtifactKind::Index,
+            version: Some(10),
+        })
+    ));
 }
 
 #[test]

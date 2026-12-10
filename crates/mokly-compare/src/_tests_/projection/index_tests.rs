@@ -1,70 +1,121 @@
 //! Entry aggregation does not redefine current identity or saved view states.
 
 use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
-use mokly_model::projection::{self, ViewKey};
+use mokly_model::catalogue::EntryContent;
+use mokly_model::projection;
 use mokly_model::public_metadata::{
     CatalogueChanges, ChangeKind, ChangesStatus, ComparisonSelection,
 };
-use mokly_model::public_records::CatalogueRecord;
+use mokly_model::public_records::RemovedCatalogueRecord;
 use mokly_model::review::{EntryChangeReason, ReviewState};
+use mokly_model::review_affected::ReviewSide;
 
 use crate::projection_context::Context;
-use crate::projection_index;
+use crate::{projection_index, projection_workspace};
 
-use super::support::{classified, entry, result};
+use super::support::{classified, details, document, entry, keys, result};
 
 #[test]
 fn surviving_added_and_removed_view_aggregates_project_as_changed_for_all_kinds() {
     for kind in [EntryKind::Screen, EntryKind::Component, EntryKind::Document] {
         for state in [ReviewState::Added, ReviewState::Removed] {
-            let input = entry("entry", kind, None);
-            let result = result(
-                vec![input.clone()],
-                vec![input],
-                vec![classified("entry", kind, state)],
-            );
+            let light = entry("entry", kind, None);
+            let mut both = light.clone();
+            let (schemes, viewports): (_, &[_]) = match &mut both.content {
+                EntryContent::Screen { visual, .. } | EntryContent::Component { visual, .. } => (
+                    &mut visual.color_schemes,
+                    &[Some(Viewport::Mobile), Some(Viewport::Desktop)],
+                ),
+                EntryContent::Document { color_schemes, .. } => (color_schemes, &[None]),
+                _ => unreachable!(),
+            };
+            schemes.push(ColorScheme::Dark);
+            let (before, after) = if state == ReviewState::Added {
+                (light, both)
+            } else {
+                (both, light)
+            };
+            let mut change = classified("entry", kind, state);
+            change.documents = viewports
+                .iter()
+                .flat_map(|&viewport| {
+                    [
+                        document(
+                            "entry",
+                            viewport,
+                            ColorScheme::Light,
+                            ReviewState::Unchanged,
+                        ),
+                        document("entry", viewport, ColorScheme::Dark, state),
+                    ]
+                })
+                .collect();
+            let result = result(vec![before], vec![after], vec![change]);
+            let model = &result.after.catalogue().model;
             let publication = projection_index::publication("mokly.config.json".into(), "base");
             let mut index = projection::index(
-                &result.after.catalogue().model,
-                &[ViewKey {
-                    path: "entry".into(),
-                    viewport: Some(Viewport::Desktop),
-                    color_scheme: ColorScheme::Light,
-                    key: "c".repeat(64),
-                }],
+                model,
+                &keys(&result.entries[0], ReviewSide::After),
                 &publication,
             );
             projection_index::apply(&mut index, &result);
+            let mut details = details(model);
+            projection_workspace::apply(&mut details, &result).unwrap();
             if kind == EntryKind::Component {
-                assert!(matches!(
-                    index.components[0].comparison,
+                assert_eq!(
+                    index.components[0].fields().comparison,
                     ComparisonSelection::Ready {
                         kind: ChangeKind::Changed,
-                        eligible: true
-                    }
-                ));
+                        eligible: false,
+                    },
+                    "{state:?} Dark scheme"
+                );
+                assert_eq!(
+                    details["entry"]
+                        .workspace
+                        .as_ref()
+                        .map(|workspace| workspace.comparison_eligible),
+                    Some(false),
+                    "{state:?} Dark scheme"
+                );
             }
             let visual = match kind {
-                EntryKind::Screen => Some(&index.screens[0].visual),
-                EntryKind::Component => Some(&index.components[0].visual),
+                EntryKind::Screen => Some(&index.screens[0].fields().visual),
+                EntryKind::Component => Some(&index.components[0].fields().visual),
                 _ => None,
             };
             if let Some(visual) = visual {
-                let view = visual
-                    .views
-                    .iter()
-                    .find(|view| view.viewport == Viewport::Desktop)
-                    .unwrap();
-                assert!(
-                    matches!(view.comparison, ComparisonSelection::Ready { eligible, .. }
-                    if eligible == (kind == EntryKind::Component && state == ReviewState::Removed))
+                let expected = if state == ReviewState::Added {
+                    vec![
+                        ChangeKind::Unmodified,
+                        ChangeKind::Added,
+                        ChangeKind::Unmodified,
+                        ChangeKind::Added,
+                    ]
+                } else {
+                    vec![ChangeKind::Unmodified, ChangeKind::Unmodified]
+                };
+                assert_eq!(
+                    visual
+                        .views
+                        .iter()
+                        .map(|view| view.comparison.clone())
+                        .collect::<Vec<_>>(),
+                    expected
+                        .into_iter()
+                        .map(|kind| ComparisonSelection::Ready {
+                            kind,
+                            eligible: false
+                        })
+                        .collect::<Vec<_>>(),
+                    "{kind:?} with {state:?} Dark scheme"
                 );
             }
             let records = projection_index::records(index);
             let changes = match &records["entry"] {
-                CatalogueRecord::Screen(entry) => &entry.entry.changes,
-                CatalogueRecord::Component(entry) => &entry.entry.changes,
-                CatalogueRecord::Document(entry) => &entry.entry.changes,
+                RemovedCatalogueRecord::Screen(entry) => &entry.fields.entry.changes,
+                RemovedCatalogueRecord::Component(entry) => &entry.fields.entry.changes,
+                RemovedCatalogueRecord::Document(entry) => &entry.entry.changes,
                 _ => unreachable!(),
             };
             assert!(matches!(
@@ -128,14 +179,14 @@ fn component_metadata_reasons_preserve_the_own_view_aggregate_in_comparison_sele
         let mut index = projection::index(&result.after.catalogue().model, &[], &publication);
         projection_index::apply(&mut index, &result);
         assert!(matches!(
-            index.components[0].entry.changes,
+            index.components[0].fields().entry.changes,
             CatalogueChanges::Ready {
                 kind: ChangeKind::Changed,
                 ..
             }
         ));
         assert!(matches!(
-            index.components[0].comparison,
+            index.components[0].fields().comparison,
             ComparisonSelection::Ready {
                 kind: ChangeKind::Unmodified,
                 eligible: false

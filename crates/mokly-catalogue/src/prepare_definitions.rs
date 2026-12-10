@@ -4,11 +4,13 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
 
+use mokly_model::canonical::compare_utf16;
+use mokly_model::paths::is_repository_path;
 use mokly_source_interface::tree::FileKind;
 
 use crate::config::{relative, traversal};
 use crate::config_types::ResolvedConfig;
-use crate::diagnostic::{Code, Issue};
+use crate::diagnostic::{Code, Issue, invalid_source_path};
 use crate::discovery::SourceKind;
 use crate::error::Result;
 use crate::identity;
@@ -37,7 +39,7 @@ impl Builder {
             })
             .cloned()
             .collect();
-        if !javascript.is_empty() || config.modules.renderer.is_some() {
+        if !javascript.is_empty() || config.modules.renderers.iter().any(Option::is_some) {
             let described = self.definitions.describe(config, &javascript)?;
             prepared.model.folders.extend(described.folders);
             prepared.javascript.generation = described.generation;
@@ -72,7 +74,12 @@ impl Builder {
                     )),
                 }
             }
+            let mut invalid_sources = Vec::new();
             for definition in described.entries {
+                if !is_repository_path(&definition.source.path) {
+                    invalid_sources.push(definition.source.path);
+                    continue;
+                }
                 let Some(file) = javascript
                     .iter()
                     .find(|file| file.path == definition.exporting_file)
@@ -149,7 +156,7 @@ impl Builder {
                         storybook_links::attach(
                             &mut result.entries,
                             &definition.stories,
-                            config.roots[file.root_index].input.storybook_url(),
+                            config.storybook_url(config.part_index_for_root(file.root_index)),
                         );
                         if let Some(validator) = result.validator {
                             let validator = Arc::new(validator);
@@ -174,6 +181,9 @@ impl Builder {
                     Err(issue) => issues.push(issue),
                 }
             }
+            invalid_sources.sort_by(|a, b| compare_utf16(a, b));
+            invalid_sources.dedup();
+            issues.extend(invalid_sources.iter().map(|path| invalid_source_path(path)));
             provided_entries::references(prepared, &pending, issues);
         }
         Ok(())

@@ -105,9 +105,9 @@ The core applies these rules to every page, whichever form produced it:
   `colorSchemes`. It has no viewport, colour-scheme, or variant views. Components
   used by the page receive the canonical desktop light render context;
   this context adds no page view axis.
-- The configured renderer does not wrap it, and the configured stylesheets are
-  not linked into it. The page links its own CSS and owns its styles,
-  responsive markup, and render context.
+- No renderer wraps it, and no configured stylesheet is linked into it. The
+  page links its own CSS and owns its styles, responsive markup, and render
+  context.
 - A `definePage` callback is synchronous and deterministic and returns the
   document as one string. A throw, a promise, or a non-string value fails as
   `render-failed`, presented as `build-invalid` naming the page. The callback
@@ -144,7 +144,7 @@ The catalogue model records a page with `kind: "page"`, its path, the common
 metadata, and `tags`. It has no views, viewports, props, or callbacks, and no
 record carries a file name; readers derive the document route from the path.
 The [read model](./mokly-catalogue.md) emits `CataloguePage`. A page's
-[entry detail](./mokly-shell-delivery.md#entry-detail) has empty `views` and
+[entry detail](./mokly-entry-details.md#entries-and-views) has empty `views` and
 carries the page's `resourceEvidence`. Page leaves use `entry:<path>`
 identity; folder identities follow the [folder contract](./mokly-folders.md).
 

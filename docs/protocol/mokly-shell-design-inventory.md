@@ -5,7 +5,7 @@
 The design screens are authored in `examples/basic/specs/design/` and
 rendered as each entry's path-derived `index.<viewport>.html` views under the
 [artifact path contract](./mokly-artifact-paths.md). The design catalogue
-keeps one Canvas family of Browse designs, under the
+keeps one Canvas family of designs of the Browse shell, under the
 [shell design contract](./mokly-shell-design.md#design-mockups). The
 [Canvas design inventory](./mokly-shell-canvas-inventory.md), the
 [loading, search and evidence inventory](./mokly-shell-canvas-inventory-states.md)
@@ -39,9 +39,15 @@ that the [shell design contract](./mokly-shell-design.md) describes.
 
 Runtime transitions reach some Canvas states that no depicted control opens:
 the startup and entry states of `design/canvas/loading`, the loading states
-of Props and Usage and the preparation state of Props, each with its failed
-variant, the pending screen inspection `design/canvas/components/inspection`,
-and three Props states, `design/canvas/props/read-only/no-props`,
+of Props and Usage and the preparation state of Props, the loading states of
+the document `design/canvas/stage/document` and the use case
+`design/canvas/flows/tour`, and the loading states of the Browse tab on the
+three removed outcomes, each with its failed variant, the pending screen
+inspection on Inspect and on the Browse tab,
+`design/canvas/components/inspection` and
+`design/canvas/components/inspection/browse`, the loading of element details
+on Inspect, `design/canvas/layers/default/loading`, and three Props states,
+`design/canvas/props/read-only/no-props`,
 `design/canvas/props/states/expired` and
 `design/canvas/props/states/invalid-together`. Catalogue navigation reaches
 each of them. An artboard links to one only as a failure state's retry:
@@ -51,14 +57,27 @@ each of them. An artboard links to one only as a failure state's retry:
   `design/canvas/loading/catalogue`.
 - Try again in `design/canvas/loading/entry/failed` opens
   `design/canvas/loading/entry`.
+- Try again in `design/canvas/loading/entry/component-failed` opens
+  `design/canvas/loading/entry/component`.
 - Try again in `design/canvas/props/preparing/failed` opens
   `design/canvas/props/preparing`.
 - Try again in `design/canvas/props/loading/failed` opens
   `design/canvas/props/loading`.
 - Try again in `design/canvas/components/usage/failed` opens
   `design/canvas/components/usage/loading`.
+- Try again in `design/canvas/stage/document/failed` opens
+  `design/canvas/stage/document/loading`.
+- Try again in `design/canvas/flows/tour/failed` opens
+  `design/canvas/flows/tour/loading`.
+- The Try again of the stage and of the head in
+  `design/canvas/outcomes/removed/inspect-unavailable`
+  and `design/canvas/outcomes/removed-variant/inspect-unavailable` open the
+  `inspect-loading` state of the same screen, which shows the same entry.
+- Try again in `design/canvas/outcomes/removed-document/inspect-unavailable`
+  opens `design/canvas/outcomes/removed-document/inspect-loading`. Its stage
+  shows the previous version and holds no Try again.
 
-Retry in `design/canvas/outcomes/removed/unavailable` and in
+Try again in `design/canvas/outcomes/removed/unavailable` and in
 `design/canvas/outcomes/removed-document/unavailable` is a picture of
 itself. It requests the same entry's previous version again, and no artboard
 shows Archive or Style notes while their previous version loads again.

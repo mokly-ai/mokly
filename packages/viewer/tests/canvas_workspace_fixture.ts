@@ -8,7 +8,7 @@ import type { ShellCatalogueRoutedEntry } from "../src/catalogue/scoped_types.js
 import { createCatalogue } from "../src/shell/catalogue.js";
 import { publicWorkspace } from "../src/shell/public_workspace.js";
 
-import { indexFixture, shellModelFixture } from "./catalogue_v10_fixture.js";
+import { indexFixture, shellModelFixture } from "./catalogue_reader_fixture.js";
 
 /** Give each screen and component of the index a dark render of each view. */
 function withDarkViews(index: CatalogueReadModel): void {

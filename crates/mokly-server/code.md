@@ -14,12 +14,35 @@ The [crate README](./README.md) describes the public entry points and usage.
   `Documents::authored` returns the capture of an authored file.
   `Documents::background_read` looks up one background view, and its default
   `Ok(None)` declines the lookup. `GraphDocuments::background` renders one view
-  on the ordinary path.
+  on the ordinary path. `GraphDocuments::with_host_origin` gives a backend the
+  host origin, which turns on the frame probe in its documents and previews
+  and the probe check in `Renders::settle`.
+- [`src/backend_render.rs`](./src/backend_render.rs) defines `RenderSlot` and
+  `Renders::settle`, the render gate and the only writer of the record of each
+  route, and its doc comments hold the settlement rules.
+- [`src/build_state.rs`](./src/build_state.rs) defines `build_state::capture`,
+  which reads the record of `dyn Rebuilds`, the current publication, and the
+  record again, and reads again while the two records differ. Each rebuild
+  step changes the record, and the rebuild loop of the CLI replaces the
+  publication only between two steps of a rebuild, so two equal records show
+  that the publication belongs to them.
+  [`src/rebuilds.rs`](./src/rebuilds.rs) defines `MemoryRebuilds`, which keeps
+  that record in memory. `Rebuilds::requested` counts a rebuild request at its
+  sender. It starts a waiting rebuild when no rebuild waits or runs. It marks a
+  running rebuild, so that the end of that rebuild starts the next waiting
+  rebuild.
+- [`src/backend_document.rs`](./src/backend_document.rs) defines
+  `GraphDocuments::document_file`, which gives the response bytes of a current
+  document or a preview document. Without a host origin, it shares the
+  artifact bytes. With a host origin, it returns the bytes of
+  `frame_probe::inject` from `mokly-static`.
 - [`src/background_read.rs`](./src/background_read.rs) defines
   `BackgroundRead` and `BackgroundMiss`, the result of one lookup and the
   single-use miss that `GraphDocuments::read_background` returns.
-  `BackgroundMiss::complete` takes the route's usage lock again and renders
-  nothing when that usage is already settled.
+  `BackgroundMiss::complete` takes the render gate of the route's
+  `RenderSlot` again and renders nothing when the slot already holds usage.
+  `read_background` and `BackgroundMiss::complete` give each completed lookup
+  or render to `Renders::settle`.
 - [`src/public_read.rs`](./src/public_read.rs) defines `ConfinedReader`, which
   opens authored files without following symlinks.
 - [`src/authored_assets.rs`](./src/authored_assets.rs) defines
@@ -109,7 +132,12 @@ The [crate README](./README.md) describes the public entry points and usage.
   [`src/preview.rs`](./src/preview.rs) validate live prop requests and define
   `PreviewStore` and `MemoryPreviews`.
 - [`src/preview_route.rs`](./src/preview_route.rs) answers the live prop
-  render route and the files of temporary previews.
+  render route, its preflight from the host origin, and the files of temporary
+  previews.
+- [`src/security.rs`](./src/security.rs) checks the loopback `Host` and
+  decodes request paths. Its `authorized` accepts a render call only with the
+  render token and an `Origin` that is `http://` plus the `Host` or the host
+  origin.
 - [`src/shutdown.rs`](./src/shutdown.rs) defines `Lifecycle`, the ordered
   shutdown hooks.
 - [`src/assets.rs`](./src/assets.rs) defines `ViewerAssets` and

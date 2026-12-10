@@ -1,5 +1,5 @@
 /**
- * The Details rows of Inspect's head that read the catalogue: the views a
+ * The Details rows of the entry's head that read the catalogue: the views a
  * classification marked changed, the related docs, the tags, the use cases a
  * screen belongs to, and the parent of a variant. These containers resolve
  * the entries and their addresses, and `@mokly/ui/metadata-row` renders the
@@ -7,7 +7,6 @@
  */
 
 import { parseLogicalTarget } from "@mokly/model";
-import type { CatalogueUseCase } from "@mokly/model";
 import {
   EntryChip,
   MetadataChips,
@@ -16,7 +15,10 @@ import {
   MetadataRow,
 } from "@mokly/ui/metadata-row";
 
-import type { ShellCatalogueRoutedEntry } from "../catalogue/scoped_types.js";
+import type {
+  ShellCatalogueRoutedEntry,
+  ShellCatalogueUseCase,
+} from "../catalogue/scoped_types.js";
 import { viewHref } from "../navigation/routes.js";
 
 import type { Catalogue } from "./catalogue.js";
@@ -120,7 +122,7 @@ export function UsedByChips(props: {
   const useCases = props.useCasePaths
     .map((id) => props.catalogue.byPath.get(id))
     .filter(
-      (entry): entry is CatalogueUseCase =>
+      (entry): entry is ShellCatalogueUseCase =>
         entry !== undefined && entry.kind === "use-case",
     );
   if (useCases.length === 0) {

@@ -27,5 +27,8 @@
 - **Left out:** An upload on every run: a passed run removes its profiles, and a CI run takes no screenshot, so the step would keep nothing. A log service outside GitHub: it needs infrastructure and credentials.
 - **Wider fix:** C. One step serves each row of the job `check` that writes failure files today, and a new suite needs only its folder in the path list of that step.
 - **Previous examples:** The steps `Retain browser failure evidence` (`.github/workflows/ci.yml:360`), `Retain static delivery failure evidence` (`:529`), `Retain image BuildKit diagnostics` (`:900`) and `Retain Lighthouse failure evidence` (`:1042`) keep the failure files of other jobs.
+- **Related:**
+  - `plans/follow-ups/desktop-smoke-frame-error-flaky.md`: the same evidence. That item waits for a failed run of the desktop smoke test to name why a frame reached `error`. When that run is in CI, only the printed lines of the frame records stay, until an option here keeps the files. Neither item waits for the other.
+  - `plans/follow-ups/frame-record-lacks-mount-rejection-code.md`: the same evidence. Its option C writes the code of each mount rejection into the frame record, and a failed CI run keeps only the printed lines of each record. Neither item waits for the other.
 - **Recommendation:** C. It costs one step and one rule, as A does, and it also keeps the failure files of the app, mockup, and site rows of the same job.
 - **Action:** ask the user, because C adds a rule about the failure files of the job `check` that no requirement of `docs/protocol/ci-workflow-cloud.md` covers yet, and the owner reviews each new requirement.

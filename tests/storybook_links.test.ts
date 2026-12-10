@@ -4,6 +4,7 @@ import path from "node:path";
 import test from "node:test";
 
 import { frameworkProject } from "./fixtures/storybook_framework.js";
+import { currentDetail } from "./helpers/detail_files.js";
 import { consumer } from "./helpers/mokly_serve.js";
 import { build, git, write } from "./helpers/static_changes.js";
 
@@ -22,15 +23,15 @@ test("Build links titled stories, explicit IDs, and the first matching auto titl
   const untitled = await fixture("untitled");
   const root = await consumer(context, {
     "mokly.config.json": JSON.stringify({
-      roots: [
+      parts: [
         {
-          dir: "specs",
+          roots: [{ dir: "specs" }],
           storybook: {
             config: ".storybook",
             url: "https://example.com/storybook",
           },
         },
-        { dir: "other" },
+        { roots: [{ dir: "other" }] },
       ],
     }),
     ".storybook/main.ts": `export default { stories: [
@@ -108,7 +109,7 @@ test("Build links titled stories, explicit IDs, and the first matching auto titl
 
 test("Changing or removing a Storybook URL keeps document view keys", async (context) => {
   const config = (storybook?: string | { config: string; url?: string }) =>
-    JSON.stringify({ roots: [{ dir: "specs", storybook }] });
+    JSON.stringify({ roots: [{ dir: "specs" }], storybook });
   const root = await consumer(context, {
     ".gitignore": "node_modules/\n.context/\n",
     "mokly.config.json": config(),
@@ -117,26 +118,33 @@ test("Changing or removing a Storybook URL keeps document view keys", async (con
       export default { stories: ["../specs"] };`,
     "specs/button.stories.tsx": await fixture("untitled"),
   });
+  const buildViews = async (args = options) => {
+    const result = await build(root, args, "plain", context.signal);
+    const { views } = await currentDetail(result.output, "button");
+    return {
+      ...result,
+      views: views.map(({ viewport, colorScheme, documentKey }) => ({
+        viewport,
+        colorScheme,
+        documentKey,
+      })),
+    };
+  };
   await git(root, "init", "-q");
-  const initial = await build(root, options, "plain", context.signal);
+  const initial = await buildViews();
   await write(root, "mokly.config.json", config(".storybook"));
   await git(root, "add", ".");
   await git(root, "config", "user.name", "Mokly Test");
   await git(root, "config", "user.email", "test@example.com");
   await git(root, "commit", "-qm", "Storybook without a URL");
   const base = await git(root, "rev-parse", "HEAD");
-  const shorthand = await build(root, options, "plain", context.signal);
+  const shorthand = await buildViews();
   await write(
     root,
     "mokly.config.json",
     config({ config: ".storybook", url: "https://example.com/storybook" }),
   );
-  const linked = await build(
-    root,
-    ["--strict", `--base=${base}`],
-    "plain",
-    context.signal,
-  );
+  const linked = await buildViews(["--strict", `--base=${base}`]);
   assert.equal(linked.index.changesStatus, "ready", linked.stderr);
   assert.deepEqual(
     linked.index.components.map(({ path, changes }) => [path, changes]),
@@ -147,9 +155,9 @@ test("Changing or removing a Storybook URL keeps document view keys", async (con
     "mokly.config.json",
     config({ config: ".storybook", url: "http://example.org/preview/" }),
   );
-  const updated = await build(root, options, "plain", context.signal);
+  const updated = await buildViews();
   await write(root, "mokly.config.json", config({ config: ".storybook" }));
-  const unlinked = await build(root, options, "plain", context.signal);
+  const unlinked = await buildViews();
   assert.deepEqual(
     [initial, shorthand, linked, updated, unlinked].map(
       ({ index }) => index.components[0]?.story,
@@ -168,28 +176,11 @@ test("Changing or removing a Storybook URL keeps document view keys", async (con
       { name: "First Item" },
     ],
   );
-  assert.equal(initial.index.components[0]?.views.length, 2);
-  const views = ({ index }: typeof initial) =>
-    index.components.map(({ path, views }) => [
-      path,
-      views.map(({ viewport, colorScheme, documentKey }) => ({
-        viewport,
-        colorScheme,
-        documentKey,
-      })),
-    ]);
-  assert.deepEqual(
-    views(linked),
-    views(initial),
-    "added URL to implicit folder",
-  );
-  assert.deepEqual(
-    views(linked),
-    views(shorthand),
-    "added URL to folder string",
-  );
-  assert.deepEqual(views(updated), views(linked), "changed URL");
-  assert.deepEqual(views(unlinked), views(linked), "removed URL");
+  assert.equal(initial.views.length, 2);
+  assert.deepEqual(linked.views, initial.views, "added URL to implicit folder");
+  assert.deepEqual(linked.views, shorthand.views, "added URL to folder string");
+  assert.deepEqual(updated.views, linked.views, "changed URL");
+  assert.deepEqual(unlinked.views, linked.views, "removed URL");
   assert.equal(
     await fs.readFile(path.join(root, ".storybook/evaluations.txt"), "utf8"),
     "main\nmain\n",
@@ -203,7 +194,8 @@ test("Build reads stories for discovery and loads the framework independently", 
     root,
     "mokly.config.json",
     JSON.stringify({
-      roots: [{ storybook: { config: folder, url: "https://example.com/" } }],
+      roots: [{}],
+      storybook: { config: folder, url: "https://example.com/" },
     }),
   );
   await write(

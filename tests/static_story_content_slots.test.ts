@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { EntryDetailV4 } from "../packages/model/dist/index.js";
-
 import { viteFixture } from "./fixtures/vite/support.js";
-import { build, git, json, write } from "./helpers/static_changes.js";
+import { currentDetail } from "./helpers/detail_files.js";
+import { build, git, write } from "./helpers/static_changes.js";
 
 function components(text: string) {
   return `
@@ -53,7 +52,7 @@ for (const vite of [false, true]) {
       root,
       "mokly.config.json",
       JSON.stringify({
-        vite,
+        compiler: vite ? "vite" : "mokly",
         roots: [{ dir: "usage" }],
         review: { base: "fixture-base" },
       }),
@@ -126,8 +125,7 @@ for (const vite of [false, true]) {
       result.index.components.find(({ path }) => path === "Edited")?.changes,
       changed,
     );
-    const detail = (path: string) =>
-      json<EntryDetailV4>(result.output, `mokly-viewer/entries/${path}.json`);
+    const detail = (path: string) => currentDetail(result.output, path);
     assert.deepEqual(
       new Set(
         (await detail("Edited")).workspace?.usedBy?.map(

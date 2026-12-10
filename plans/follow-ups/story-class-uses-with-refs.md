@@ -65,6 +65,7 @@
     instruments the class constructor. Build both on one class hook.
   - [story-class-initialization-slots.md](./story-class-initialization-slots.md):
     its option E builds the one class hook that option C here asks for.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): a weak link, the same page, `docs/guides/authoring/storybook.md`. Option A here adds text to the Storybook guide, and that item splits the guide into pages by concept. The text then goes to the page that takes its section. Neither item waits for the other.
 - **Recommendation:** C. It keeps the element type and records the common
   case.
 - **Action:** fix after merge, apply C, because the use renders correctly

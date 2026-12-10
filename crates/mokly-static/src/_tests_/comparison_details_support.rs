@@ -14,7 +14,7 @@ use mokly_graph::workers::ComparisonTask;
 use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
 use mokly_model::catalogue::{CatalogueModel, EntryContent, ModelEntry, VisualEntry};
 use mokly_model::evidence::ViewEvidence;
-use mokly_model::public_detail::{DetailView, EntryDetailV4};
+use mokly_model::public_detail::{DetailView, EntryDetail};
 use mokly_model::review::{ReviewResultV8, ReviewState};
 use mokly_model::snapshot::CatalogueChangeSnapshotV4;
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner, ComponentInstanceRecord};
@@ -202,7 +202,7 @@ pub(super) fn result(schedule: Schedule) -> ComparisonResult {
 
 /// Current details after the page writes: each screen view's usage is `{path} after`,
 /// and each detail holds the workspace that assembly computes before the projection.
-pub(super) fn details() -> BTreeMap<String, EntryDetailV4> {
+pub(super) fn details() -> BTreeMap<String, EntryDetail> {
     let model = model();
     let state = projection_index::publication("mokly.config.json".into(), "base");
     let index = projection::index(&model, &[], &state);
@@ -211,6 +211,7 @@ pub(super) fn details() -> BTreeMap<String, EntryDetailV4> {
         details.get_mut(path).unwrap().views = vec![DetailView {
             viewport: Viewport::Desktop,
             color_scheme: ColorScheme::Light,
+            document_key: "d".repeat(64),
             usage: usage(&format!("{path} after")),
             state: None,
             ignored_ids: None,

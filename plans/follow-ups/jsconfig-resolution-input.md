@@ -13,7 +13,9 @@
   75, `packages/mokly/src/sidecar/config-inputs.ts:145` to line 150,
   `crates/mokly-graph/src/render_closure.rs:10`,
   `crates/mokly-graph/src/render_inputs.rs:140` to line 148, and
-  `docs/protocol/mokly-watch.md:70`.
+  `docs/protocol/mokly-watch.md:87`
+  ([Invalidation Through The Render Graph](../../docs/protocol/mokly-watch.md#invalidation-through-the-render-graph):
+  "a `package.json` or `tsconfig.json` candidate in the ...").
 - **Reason:** The exhaustive watch-input and render-key rule omits these
   files, so the user must choose whether that requirement changes.
 
@@ -126,7 +128,9 @@
     per-module view whose key did not move can still serve the render of the
     old code. Only the whole-bundle fallback key contains the id.
   - `docs/protocol/mokly-watch.md:57` to line 59 makes the render-key input
-    list exhaustive with "and only then". `mokly-watch.md:70` names the
+    list exhaustive with "and only then". `mokly-watch.md:87`
+    ([Invalidation Through The Render Graph](../../docs/protocol/mokly-watch.md#invalidation-through-the-render-graph):
+    "a `package.json` or `tsconfig.json` candidate in the ...") names the
     `package.json` and `tsconfig.json` candidates.
   - `docs/protocol/mokly-runtime.md:46` says that a watched change renders
     again the outputs whose inputs changed.
@@ -164,7 +168,9 @@
     enters the input stamp and the watch inputs. No module chain names these
     files, so each edit moves every key of its side. A target without a
     logical name, outside the source root and the dependency roots, stays
-    reuse evidence only. Update `docs/protocol/mokly-watch.md:70`. Effort:
+    reuse evidence only. Update `docs/protocol/mokly-watch.md:87`
+    ([Invalidation Through The Render Graph](../../docs/protocol/mokly-watch.md#invalidation-through-the-render-graph):
+    "a `package.json` or `tsconfig.json` candidate in the ..."). Effort:
     Medium.
   - **B.** Apply A. Also add `jsconfig.json` to `RESOLUTION_FILES` in
     `crates/mokly-graph/src/render_closure.rs:10`, so that a `jsconfig.json`
@@ -214,6 +220,7 @@
     prove no fresh selection. The marked gap of this item is a missing live
     input, not a window of that item. Each item can merge alone.
   - [marked-scope-read-reuse.md](./marked-scope-read-reuse.md): the same code, the configuration reads of `packages/mokly/src/sidecar/config-inputs.ts`. A cache of scope reads across edits must also see edits of the relative `extends` bases that this item adds as live inputs.
+  - [serve-edit-salted-identities.md](./serve-edit-salted-identities.md): the same render input keys. Its option C names each Serve comparison generation from content keys only, so it inherits the gap of this item: render input keys omit some configuration files.
   - [serve-head-reads-base-renders.md](./serve-head-reads-base-renders.md):
     an input that no render key covers can give other bytes on the base
     under an equal key, and Serve can then show that base render as a
@@ -223,9 +230,8 @@
   moves only its closures' keys. A rare extends target edit moves every key
   of its side. D keeps the watch gap. The record first recommended A, while
   it graded B Large. C best protects the codebase.
-- **Action:** ask the user, because A, B, C, E, and F change the explicit
-  watch-input and render-key requirement of `docs/protocol/mokly-watch.md`.
-  The general reuse and runtime rules do not authorize overriding that
-  exhaustive list without a recorded choice.
+- **Action:** decide after merge, because B changes the explicit watch-input and
+  render-key requirement of `docs/protocol/mokly-watch.md`, and no recorded
+  choice covers that change.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/esbuild-resolve-fast-path.md?plain=1#L421).

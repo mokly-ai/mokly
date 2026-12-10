@@ -143,8 +143,10 @@ pub(super) fn router(
         billing_configured: false,
         upload: Arc::new(Unimock::new(())),
         live: Arc::new(Unimock::new(())),
+        link: Arc::new(Unimock::new(())),
         dispatcher: Arc::new(ApiDispatcher {
             preview_hash_slots: Default::default(),
+            connect: Arc::new(Unimock::new(())),
             auth: Arc::new(auth),
             platform: Arc::new(platform),
             builds: Arc::new(Unimock::new(())),

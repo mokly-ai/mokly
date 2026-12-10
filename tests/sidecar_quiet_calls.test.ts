@@ -47,7 +47,7 @@ test(
       "bundle",
       bundleParams({
         sourceRoot: root,
-        renderer: null,
+        parts: [{}],
         entryFiles: ["specs/log.mockup.ts"],
         storiesFiles: [],
       }),

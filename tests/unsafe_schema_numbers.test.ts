@@ -3,10 +3,10 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import { readCatalogueIndex } from "../packages/viewer/src/catalogue/index_reader.js";
 import { decodeProps } from "../packages/viewer/src/components/codec.js";
 
 import { consumer } from "./helpers/mokly_serve.js";
+import { builtDetail } from "./helpers/static_changes.js";
 import { command } from "./helpers/static_publication.js";
 
 for (const [name, schema] of [
@@ -49,8 +49,9 @@ title: Home
       assert.match(result.stderr, /schema keyword "\/properties\/count\//);
       const indexPath = path.join(root, "mokly-static/mokly-viewer/index.json");
       const previous = await fs.readFile(indexPath);
-      const index = readCatalogueIndex(JSON.parse(previous.toString()));
-      assert.equal(decodeProps(index.components[0]!.props).count, rounded);
+      const detail = await builtDetail(root, "number");
+      assert.ok(detail.props);
+      assert.equal(decodeProps(detail.props).count, rounded);
       for (const entry of ["home", "number"]) {
         const html = await fs.readFile(
           path.join(
@@ -98,17 +99,8 @@ export default defineScreen({title:'Number',description:'',relatedDocs:[],
     ).result;
     assert.equal(result.code, 0, result.stderr);
     assert.match(result.stderr, /schema keyword "\/properties\/count\/const"/);
-    const index = readCatalogueIndex(
-      JSON.parse(
-        await fs.readFile(
-          path.join(root, "mokly-static/mokly-viewer/index.json"),
-          "utf8",
-        ),
-      ),
-    );
-    assert.equal(
-      decodeProps(index.screens[0]!.props).count,
-      1000000000000000100,
-    );
+    const detail = await builtDetail(root, "number");
+    assert.ok(detail.props);
+    assert.equal(decodeProps(detail.props).count, 1000000000000000100);
   },
 );

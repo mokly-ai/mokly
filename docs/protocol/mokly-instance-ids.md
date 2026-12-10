@@ -63,8 +63,12 @@ is an array of strings, defaulting to
 component use first, and then each listed prop in order. A `key` item, an empty
 item, and a repeated item change nothing. With an empty list, only the `key`
 names a use, and a repeated id takes a number. Decision: one top-level list
-serves every root, because the naming props are product-wide. Such items give
-no configuration error, because they are harmless.
+serves every [part](./mokly-configuration-parts.md#catalogue-wide-fields),
+because a use takes its name where it renders, and a screen of one part can
+render a story component of another part. A list for each part was rejected,
+because such a use would then have two lists, and so two possible names. A
+`key` item, an empty item, and a repeated item give no configuration error,
+because they are harmless.
 
 ## Numbered Ids
 

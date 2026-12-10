@@ -4,7 +4,8 @@ Status: A Vite diagnostic still cuts a path at a `)`, and it can keep an absolut
 
 This page extends the [sidecar bundling contract](./mokly-sidecar.md#bundling)
 and the [module source rules](./mokly-sidecar-modules.md). It defines the Vite
-adapter. The [Storybook setup rules](./mokly-vite-adapter-storybook.md) and the
+adapter. The [setup rules](./mokly-vite-adapter-setups.md), the
+[Storybook setup rules](./mokly-vite-adapter-storybook.md), and the
 [folder graph rules](./mokly-vite-adapter-folder-graphs.md) continue it.
 
 ## Boundary
@@ -20,20 +21,19 @@ stylesheets. Vite is Storybook's default builder, and the adapter replaces
 Mokly's copies of that setup. Rejected: esbuild plugins, an adapter for
 JavaScript only, Vite for every project, and webpack and Rspack adapters.
 
-## The `vite` Field
+## Selecting The Adapter
 
-The top-level `vite` field of the [configuration](./mokly-configuration.md) is
-`true`, `false`, or an object. `true` or an object turns the adapter on.
-`false` or no field keeps the esbuild path. The optional `config` field of the
-object is a config-relative path to the [optional file](#the-optional-file).
-Without `config`, Mokly uses no optional file, as for `renderer` and
-`postcss`. `config` follows the path rules of the other
-[filesystem fields](./mokly-configuration.md#shape), including the
+The adapter is on when the top-level
+[`compiler` field](./mokly-configuration-compiler.md) of the configuration
+names `"vite"`, as `"compiler": "vite"` or as an object with
+`"name": "vite"`. It then serves every
+[part](./mokly-configuration-parts.md#catalogue-wide-fields) of the
+configuration. Otherwise the esbuild path applies. The optional `config` field
+of the object is a config-relative path to the
+[optional file](#the-optional-file). Without `config`, Mokly uses no optional
+file, as for `renderer` and `postcss`. `config` follows the path rules of the
+other [filesystem fields](./mokly-configuration.md#shape), including the
 [traversal rejection](./mokly-configuration.md#validation).
-
-The field is a bundle setting. A change to it gives a new generation and moves
-every [render input key](./mokly-watch.md#invalidation-through-the-render-graph).
-Each side reads the field from its own configuration.
 
 ## Loading Vite
 
@@ -56,33 +56,13 @@ rejected, because it adds a new error.
 
 ## The Setup
 
-With one [Storybook folder](./mokly-storybook.md#storybook-folders) or none, one setup per side
-compiles every entry module, stories file, renderer, and selected preview file.
-With a Storybook folder, every JavaScript entry uses [Storybook's merged Vite setup](./mokly-vite-adapter-storybook.md#storybooks-merged-setup).
-When the roots name several folders, each folder has its own setup under the [folder graph rules](./mokly-vite-adapter-folder-graphs.md).
-
-Without a Storybook folder, Mokly loads the app setup for every JavaScript
-entry. The setup uses the first config in the configuration directory in Vite's
-file name order. Vite's defaults apply when there is no file. Mokly loads the
-same ES module and CommonJS config files as Vite's default loader.
-
-Decision: with one Storybook folder or none, one setup compiles every
-JavaScript entry, and a Storybook folder selects Storybook's merged setup.
-Stories then match Storybook, and each module loads once. Rejected: the app
-setup for every catalogue, a setup file that the project writes, and two setups.
-
-Mokly loads the setup with Vite's command `serve` and Vite's mode `development`.
-Unless the process sets `NODE_ENV`, it is `development` for each setup load,
-transform, evaluation, and render, also after a restore. The esbuild path keeps
-the inherited value. Unless the setup sets a root, the Vite root is the parent
-of the setup's Storybook folder, or the configuration directory without a
-folder. Decision: one command and one mode give one render behaviour for Serve,
-`build`, and both sides. The development JSX runtime also gives invocation
-source. A Vite command and mode that follow the Mokly command were rejected.
+The [setup rules](./mokly-vite-adapter-setups.md) define the Vite setup of
+each part, the graph of each setup, the app setup, and the command, the mode,
+and the Vite root of each setup.
 
 ### The Optional File
 
-`vite.config` names the optional file. Mokly calls its default export once for
+`compiler.config` names the optional file. Mokly calls its default export once for
 each setup, and the default export returns the setup that Mokly uses, under the
 [optional file rules](./mokly-vite-adapter-storybook.md#the-optional-file).
 
@@ -110,8 +90,10 @@ map of a CSS Module and the choice of an asset import. Mokly's plugins handle
 each import in this list before every plugin of the setup:
 
 - the virtual entry, which exports every entry module, stories file, and
-  selected preview file of its graph, and the renderer, deferred in a folder
-  graph, under the [module source rules](./mokly-sidecar-modules.md#authoring-and-evaluation);
+  selected preview file of its graph, and the
+  [renderer of each part that runs in the graph](./mokly-vite-adapter-setups.md#the-setup-of-each-part),
+  deferred in a folder graph, under the
+  [module source rules](./mokly-sidecar-modules.md#authoring-and-evaluation);
 - the attributed authoring facade for repository-owned importers of
   `@mokly/mokly`, and the unattributed API for installed packages, under the
   same rules;
@@ -192,9 +174,10 @@ compile emits the [operation event](./mokly-sidecar-recipes.md#operation-events)
 
 ## Replaced Settings
 
-Under the adapter, the setup takes the place of the `postcss` module and of
-the `moduleResolution` fields `aliases`, `conditions`, `mainFields`,
-`resolveExtensions`, and `loaders`. The setup resolves imports, so Mokly's
+Under the adapter, the setup takes the place of the `postcss` module of each
+part and of the `moduleResolution` fields `aliases`, `conditions`,
+`mainFields`, `resolveExtensions`, and `loaders`. The setup resolves imports,
+so Mokly's
 [tsconfig `paths` rule](./mokly-sidecar-modules.md#source-and-dependency-files)
 does not apply. Decision: the setup replaces these settings, so Mokly keeps no
 copy of the project's setup. `packageRoots` still names the dependency roots.
@@ -210,10 +193,13 @@ stylesheet. `.module.css` skips every module stylesheet.
 
 Under the adapter, each replaced setting that the configuration holds gives
 one `vite-replaced-setting` configuration warning, also when its list or map
-is empty. `loaders` is the exception: it gives the warning only when it holds
-a key other than `.css` and `.module.css`. `{field}` names the setting, such
-as `postcss` or `moduleResolution.aliases`. `{keys}` lists the other keys in
-lexical order, each JSON-quoted, joined with `, `. The messages are:
+is empty. The `postcss` field of each part is one setting. `loaders` is the
+exception: it gives the warning only when it holds a key other than `.css` and
+`.module.css`. `{field}` names the setting, such as `postcss`,
+`parts[1].postcss`, or `moduleResolution.aliases`, under the
+[setting names](./mokly-configuration-parts.md#checks-and-messages). `{keys}`
+lists the other keys in lexical order, each JSON-quoted, joined with `, `. The
+messages are:
 
 ```text
 setting "{field}" has no effect under the Vite adapter, because the Vite setup replaces it. Remove it, or move it to the Vite setup.
@@ -236,12 +222,15 @@ the setup transforms each local stylesheet.
 ## Related Docs
 
 - [Vite adapter inputs](./mokly-vite-adapter-inputs.md) and [stylesheets](./mokly-vite-adapter-styles.md)
-- [Vite adapter Storybook setup](./mokly-vite-adapter-storybook.md) and [folder graphs](./mokly-vite-adapter-folder-graphs.md)
+- [Vite adapter setups](./mokly-vite-adapter-setups.md),
+  [Storybook setup](./mokly-vite-adapter-storybook.md), and
+  [folder graphs](./mokly-vite-adapter-folder-graphs.md)
 - [JavaScript asset imports](./mokly-imported-assets.md)
 - [Render sidecar](./mokly-sidecar.md) and
   [sidecar module sources](./mokly-sidecar-modules.md)
 - [Compiled recipes and release](./mokly-sidecar-recipes.md)
-- [Mokly configuration](./mokly-configuration.md) and
+- [Mokly configuration](./mokly-configuration.md),
+  [compiler configuration](./mokly-configuration-compiler.md), and
   [imported CSS configuration](./mokly-configuration-imported-styles.md)
 - [Imported stylesheet delivery](./mokly-imported-styles.md)
 - [Watched catalogue development](./mokly-watch.md)

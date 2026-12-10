@@ -65,6 +65,9 @@ spec:
             {{- include "mkc.security" $ | nindent 12 }}
           ports:
             - { name: http, containerPort: {{ $workload.port }} }
+            {{- if eq $name "api" }}
+            - { name: connect, containerPort: {{ $.Values.api.connectPort }} }
+            {{- end }}
           env:
             {{- if eq $name "api" }}
             {{- include "mkc.apiEnv" $ | nindent 12 }}

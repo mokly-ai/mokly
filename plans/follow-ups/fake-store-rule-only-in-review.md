@@ -179,12 +179,24 @@
     - The cast came from commit `d935e6a66` of 2026-10-25. `reloadDetail`
       joined `ShellDataStore` in commit `f08d02dfb` of 2026-11-02.
     - The review of 2026-11-25 listed this test outside its scope.
-  - The tests in `validation_cache_tests.rs`, `prefetch_eviction_tests.rs`,
-    and `props_empty_states.test.tsx` are still on `origin/main`. This item
-    covers the shared rule. The examples stay as evidence of the gap.
-- **Related:** `plans/follow-ups/log-text-states-unsettled-outcome.md` also adds a rule to
-  `skills/rust/references/architecture.md` and `skills/rust/SKILL.md` in
-  `Firna-AI/skills`, so one skills branch can carry both rules.
+  - At `e7631becf`, `origin/main` still held the tests in
+    `validation_cache_tests.rs`, `prefetch_eviction_tests.rs`, and
+    `props_empty_states.test.tsx`. This item covers the shared rule. The
+    examples stay as evidence of the gap.
+- **Related:**
+  - `plans/follow-ups/log-text-states-unsettled-outcome.md` also adds a rule
+    to `skills/rust/references/architecture.md` and `skills/rust/SKILL.md` in
+    `Firna-AI/skills`, so one skills branch can carry both rules.
+  - `plans/follow-ups/app-tests-replace-the-request-hook.md`: the same class
+    of test double, in the cloud app. That item removes the map-backed
+    stand-in for the resource hook of the app. This item adds the rule to
+    the shared skills.
+  - `plans/follow-ups/order-tests-skip-step-swaps.md`: the same fix site. Its
+    option B adds a break for an order of steps to the section "Prove that
+    each test can fail" of `skills/testing/SKILL.md`, so one skills branch
+    can carry both rules.
+  - [rust-full-field-pattern-rule.md](./rust-full-field-pattern-rule.md): a weak link, the same shared `rust` skill. Its option B adds a rule for full-field patterns to the section "Architecture" of `rust/SKILL.md`, with an example under "Typing" of `rust/references/architecture.md`, and options B and C here change the same two files. One skills pull request can carry both. Neither item waits for the other.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): a weak link, the same file at other lines. Its option H adds a step to the section "Scope" of `skills/implementation-review/references/review-prompt.md`, and C here changes the loading instruction at lines 10 to 13 and the weak-test sentence at lines 29 to 33 of the same file. One pull request to the skills repository can carry both. Neither item waits for the other.
 - **Recommendation:** C. As the structural wider fix, it gives authors and
   reviewers one text, so no current weak-test criterion can again exist only
   in review. The one text must also answer whether a stand-in that keeps no

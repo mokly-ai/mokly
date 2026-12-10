@@ -11,15 +11,16 @@
 
 - **Terms:**
   - **Comparison generation:** the folder
-    `mokly-viewer/diffs/generations/{generation}/` that a build with Changes
-    writes, which the index's `comparisonUrl` names.
+    `mokly-viewer/diffs/generations/{generation}/` that the index's
+    `comparisonUrl` names. A build with Changes writes files into it only
+    when the build has a comparable or removed entry.
   - **Pinned comparison:** a comparison that reads the comparison generation,
     as a static build, Mokly Cloud, and an embedded viewer do.
   - **Current document:** the rendered page of a view under
     `static/mokly-generated/{viewRoute}`, beside the comparison generation.
   - **Marked view:** a view whose entry detail carries `sameDocument: true`,
     because its before bytes equal its current page, under
-    `docs/protocol/mokly-comparison-panes.md:57-65`.
+    `docs/protocol/mokly-comparison-panes.md:45-53`.
   - **main-preview:** the Mokly Cloud environment that each push to `main`
     deploys.
 - **Background:**
@@ -37,18 +38,21 @@
     (Presentation) states these rules.
   - The previous version of a removed screen reads the removed entry detail
     and the before snapshots from the comparison generation, under
-    `docs/protocol/mokly-removed-previews.md:74-82` and `:162-173`.
+    `docs/protocol/mokly-removed-previews.md:81-93` and `:169-175`.
   - A stylesheet change alone keeps the markup of each view, so the build
     marks each view that the change reaches.
     `tests/static_changes_same_document.test.ts:72-81` shows this. A
     stylesheet address names the repository path of the stylesheet, not its
-    bytes, under `docs/protocol/mokly-imported-styles.md:32-40`. So the setup
+    bytes, under `docs/protocol/mokly-imported-styles.md:33-41`
+    ([Routes And Ownership](../../docs/protocol/mokly-imported-styles.md#routes-and-ownership):
+    "The routes are relative to the `static/mokly-generated/` ..."). So the
+    setup
     below also changes the markup of one screen.
   - A stylesheet change counts only on the views whose elements the changed
     rule matches, under `docs/guides/catalogue/changes.md:25-33`.
   - The app does not show the marker. To find a marked view, read
-    `sameDocument` in `mokly-viewer/entries/{path}.json` on the publication
-    host.
+    `sameDocument` on the view in the current family file at
+    `mokly-viewer/entries/{family path}.json` on the publication host.
   - A link to a missing entry fails the build, under
     `docs/guides/authoring/links.md:38`. Each example screen has links to it,
     so the setup adds a screen in a base commit and deletes it in the head
@@ -56,7 +60,9 @@
   - The Mokly Cloud app hosts the workspace `@mokly/viewer`. Each push to
     `main` deploys main-preview. Production deploys only when the repository
     variable `MKC_PRODUCTION_ENABLED` is exactly `true`, under
-    `docs/protocol/cloud/deployment-smoke-checks.md:41-43`.
+    `docs/protocol/cloud/deployment-smoke-checks.md:41-44`, the paragraph
+    "Every configured stable release deploys" of
+    [Stable Promotion](../../docs/protocol/cloud/deployment-smoke-checks.md#stable-promotion).
   - On main-preview, the app is `https://br-main.preview.D` and the API is
     `https://br-main.preview.api.D`. `D` is the app and API domain, under
     `docs/ops/environment.md:13-15` and `:49-53`.
@@ -68,24 +74,26 @@
     `docs/protocol/cloud/catalogue-delivery.md:28-29` allows CORS with
     credentials only for the exact app origin and the admitted desktop
     origin.
-  - The embedded viewer sends its comparison and removed-preview reads
-    without credentials. So a private catalogue answers them with 401, under
-    `docs/protocol/cloud/catalogue-hosting.md:201-204`.
-    [private-catalogues-lose-changes-and-blocked-cookie-access.md](./private-catalogues-lose-changes-and-blocked-cookie-access.md)
-    records that gap. So the check needs a public project.
+  - This check uses a public project to verify the comparison layout after
+    deployment. On a private project the app's host transport sends the
+    catalogue cookie with comparison and removed-preview reads.
+    `docs/protocol/cloud/catalogue-hosting.md` (Private Access) gives the rule.
   - On the free plan, a new project is public. On the Team plan, a new
     project is private by default, under
     `docs/protocol/cloud/billing-plan-gates.md:18`.
   - The upload must name the repository and the exact config path of the
     project, under `docs/protocol/cloud/publication-ingest.md:19-21`. Both
     are read-only after creation, under
-    `docs/protocol/cloud/product-accounts-and-roles.md:150-153`. A workspace
+    `docs/protocol/cloud/product-accounts-and-roles.md:155`. A workspace
     holds one project for each repository and config path, under
     `docs/protocol/cloud/platform-model.md:205-207`.
-  - Released CLIs write "after" copies until an npm release holds the merge.
-    The Publish Proof section of `docs/ops/deploy.md` installs
-    `@mokly/mokly@latest`, at line 756. So this check publishes with the
-    workspace CLI of this repository.
+  - Mokly 0.25.0 shipped the comparison layout. Releases 0.25.0, 0.25.1,
+    and 0.26.0 write index 10. Main-preview with the index 11 receiver
+    refuses all three. Use the
+    workspace CLI for this proof until an index 11 release ships. The
+    Publish Proof section of `docs/ops/deploy.md` installs
+    `@mokly/mokly@latest`, at line 764, the command "npm install --prefix" of
+    [Publish Proof](../../docs/ops/deploy.md#publish-proof).
   - The automatic tests run the viewer against local hosts, not against the
     deployed cloud.
 - **Task:**
@@ -147,7 +155,7 @@
   7. Open `example/screens/welcome`, then `example/team/members`. For each,
      open the Changes tab of the right panel. Choose Side by side, then
      Overlay. The keys 2 and 3 choose them, under
-     `docs/guides/catalogue/changes.md:132-138`.
+     `docs/guides/catalogue/changes.md:137-139`.
   8. In the network panel and the console, check each comparison:
      - Both panes load. No pane request fails, and the console shows no CORS
        error.
@@ -191,16 +199,42 @@
     `example/screens/removed-check`, so one publication serves both tasks.
     Neither item waits for the other.
   - [private-catalogues-lose-changes-and-blocked-cookie-access.md](./private-catalogues-lose-changes-and-blocked-cookie-access.md):
-    it holds the cause that makes this check need a public project. The
-    embedded viewer reads comparisons and removed previews without
-    credentials. Neither item waits for the other.
+    that item covers browsers that block a private catalogue's cookie.
+    This task exercises the comparison layout on a public catalogue.
+    Neither item waits for the other.
   - [stable-publish-proof-incomplete.md](./stable-publish-proof-incomplete.md):
     a weak link. It publishes to main-preview through the Publish Proof of
     `docs/ops/deploy.md`, whose `@mokly/mokly@latest` command this task must
     not use. Neither item waits for the other.
+  - [publish-proof-needs-compatible-release.md](./publish-proof-needs-compatible-release.md):
+    a weak link, the same window. That item states when the Publish Proof
+    can pass: only after an npm release writes the deployed formats. This
+    task avoids that proof for the same reason. Neither item waits for the
+    other.
   - [desktop-release-before-layout-release.md](./desktop-release-before-layout-release.md):
     a weak link with the same cause, the new layout. The pull-request package
     of the desktop app targets main-preview, under
     `docs/protocol/cloud/desktop-distribution.md:14-16`. So the macOS hand
     smoke test of the desktop release can open the publication of this task
     before the npm release. Neither item waits for the other.
+  - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): its
+    option C changes which before snapshots and before resources a
+    generation holds. The before panes and removed previews that this task
+    loads check that change on Mokly Cloud. Neither item waits for the other.
+  - [snapshot-resource-copies.md](./snapshot-resource-copies.md): it
+    measures the before stylesheets and assets that equal their current
+    files. The before pane of a marked view in this task loads those copies
+    from `snapshots/before/`. Neither item waits for the other.
+  - The deleted item `private-comparison-after-read-unchecked.md`
+    checked the same pinned after read for a private project in the browser
+    suite of the app. The element inspection change, #808, closed it: the app's host transport reads each pane document of a private comparison with the catalogue cookie, and `packages/app/src/_tests_/viewer/access.spec.ts:64-87` records each such read under `/mokly-viewer/diffs/` and `/static/mokly-generated/`, which the step at `:156-174` checks. This task uses a public project.
+  - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
+    it lists the pointer of this task to
+    `docs/protocol/cloud/product-accounts-and-roles.md` as drifted. This task
+    now names line 155, so that entry has no work left here.
+  - [static-pane-deployment-mix.md](./static-pane-deployment-mix.md): a weak
+    link with the same cause. Since the comparison-copies-by-reference
+    branch, the pinned after pane and the before pane of a marked view read
+    the current document from the origin root. That item handles a static
+    host that replaces its files between those reads. This task checks the
+    same reads on Mokly Cloud. Neither item waits for the other.

@@ -4,6 +4,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use mokly_graph::error::GraphError;
+use mokly_model::detail_encoding::EncodeError;
 use mokly_model::output::error::FormatError;
 use thiserror::Error;
 
@@ -102,6 +103,12 @@ pub enum Error {
         /// Rejected file.
         path: String,
     },
+    /// A family file exceeds the export ceiling.
+    #[error("[mokly-static] {source}")]
+    FamilyTooLarge {
+        /// Family and how to reduce its size.
+        source: EncodeError,
+    },
     /// Recovery failed; both causes remain available for inspection.
     #[error(
         "[mokly-static] {primary}\nRecovery failed: {cleanup}\nInspect retained recovery path {}.", .path.display()
@@ -174,6 +181,18 @@ pub enum Error {
 /// Adapter causes retained for diagnostics.
 #[derive(Debug, Error)]
 pub enum InternalError {
+    /// The family layout names a detail missing from the projection.
+    #[error("missing projected detail for {path:?}")]
+    MissingDetail {
+        /// Missing entry path.
+        path: String,
+    },
+    /// The detail projection cannot be encoded.
+    #[error("cannot encode detail: {source}")]
+    Detail {
+        /// Original typed encoder failure.
+        source: EncodeError,
+    },
     /// An inventoried bundle module has no digest of its consumed source bytes.
     #[error("sidecar module digest is missing for {}", .path.display())]
     MissingModuleDigest {

@@ -11,7 +11,7 @@
 - **Location:** `packages/mokly/src/sidecar/vite-compiler.ts:82`,
   `crates/mokly-render/src/bundle_finish.rs:23`,
   `crates/mokly-cli/src/build_prepare.rs:43`,
-  `crates/mokly-cli/src/static_build.rs:215`,
+  `crates/mokly-cli/src/static_build.rs:248`,
   `crates/mokly-css/src/vite.rs:127`, and
   [Static Build Input Fingerprint](../../docs/protocol/mokly-export-fingerprint.md).
 - **Reason:** Every option except A adds a new cause of the `export-invalid`
@@ -52,7 +52,7 @@
     watch inputs only. The static capture at
     `crates/mokly-cli/src/build_prepare.rs:43` receives the source inventory
     and the compiled module digests. The final check before installation
-    runs at `crates/mokly-cli/src/static_build.rs:215`.
+    runs at `crates/mokly-cli/src/static_build.rs:248`.
   - The stylesheet path already turns each present entry of the same record
     into a late read baseline, at `crates/mokly-css/src/vite.rs:127`. That
     loop also covers the ancestor `package.json` and `tsconfig.json` files
@@ -64,7 +64,7 @@
     `crates/mokly-sidecar/src/pool_exchange.rs:104`). Its new digests then
     pass beside JavaScript from the old setup.
   - The base side reads untracked dotenv files from the working tree, under
-    `docs/protocol/mokly-vite-adapter-inputs.md:131-134`, in the section
+    `docs/protocol/mokly-vite-adapter-inputs.md:139-142`, in the section
     [The Base Side](../../docs/protocol/mokly-vite-adapter-inputs.md#the-base-side).
     `crates/mokly-render/src/bundle_finish.rs:23` records these reads only for
     the kept-base freshness check. So an edit between the head compile and
@@ -147,7 +147,7 @@
     manifest during a build stops the build, also on the JavaScript path,
     while the esbuild path keeps the exclusion. Effort: Medium.
   - **F.** Before the final check at
-    `crates/mokly-cli/src/static_build.rs:215`, ask each sidecar that holds a
+    `crates/mokly-cli/src/static_build.rs:248`, ask each sidecar that holds a
     Vite setup to run its setup check again, at
     `packages/mokly/src/sidecar/vite-setup-snapshot.ts:154`. The check also
     compares the config lookup probes, so a new config file that Vite prefers
@@ -226,6 +226,6 @@
   report, which C leaves out. Its filter also ends the conflict with the
   export page for the ancestor manifests. Choose E if the user wants the
   ancestor manifests checked on the Vite path.
-- **Action:** ask the user, because every option except A adds a new cause of
-  the `export-invalid` rejection, and the export page states no rule for Vite
-  inputs.
+- **Action:** decide after merge, because every option except A adds a new
+  cause of the `export-invalid` rejection, and the export page states no rule
+  for Vite inputs.

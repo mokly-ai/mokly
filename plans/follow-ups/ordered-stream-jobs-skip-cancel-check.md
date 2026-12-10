@@ -7,15 +7,15 @@
   finding 7 (a stop after a failed write). Updated 2026-12-06 from branch
   `calummoore/build-parallel-entry-details-qhxs`, review finding 1: the new
   entry detail task skips after a cancel but not after a failed write.
-- **Location:** `crates/mokly-cli/src/cancelled_work.rs:155-179`,
+- **Location:** `crates/mokly-cli/src/cancelled_work.rs:156-180`,
   `crates/mokly-graph/src/workers.rs:26-28`,
   `crates/mokly-graph/src/workers.rs:133-144`,
   `crates/mokly-graph/src/types.rs:202-203`,
   `crates/mokly-graph/src/comparison_stream.rs:38`,
   `crates/mokly-graph/workers.md:30-31`, the view pass task at
   `crates/mokly-compare/src/pass_slot_reads.rs:92-119`, and the entry detail
-  task and its consumer at `crates/mokly-static/src/detail_files.rs:63-80`
-  and `:119-142`.
+  task and its consumer at `crates/mokly-static/src/detail_files.rs:97-118`
+  and `:161-192`.
 - **Reason:** The fix changes shared schedulers in `mokly-graph` and
   `mokly-cli` and their contract, and neither branch that found it could make
   that change: the first branch fixed only its own reads, and the second
@@ -35,20 +35,20 @@
     A `false` from `consume` stops new admission, but every admitted job
     still runs.
   - `CancellableWorkers`: the scheduler wrapper in
-    `crates/mokly-cli/src/cancelled_work.rs`. It checks the command signal
-    before a background, closure, document, stylesheet, or validation job.
-    Its `capture_window`, `prefetch_tasks`, `comparison_tasks`, and
-    `comparison_stream` methods pass the task on with no check (lines 155 to
-    179). The same wrapper runs in Serve
-    (`crates/mokly-cli/src/serve_eager_native.rs:166`,
-    `crates/mokly-cli/src/serve_changes_native.rs:159`), where the signal is
-    a base lifetime, not Ctrl+C.
+    `crates/mokly-cli/src/cancelled_work.rs` that checks a stop signal before some jobs.
   - View pass: the per-view pass of `mokly build` and `mokly publish` with
     Changes. Each slot of its ordered stream reads the head and then the base
     of one view, and the consumer compares and writes that view.
   - Head-only build: a build with `--no-changes`, a build without a base, or
     a build whose Changes became unavailable before the view pass.
 - **Background:**
+  - `CancellableWorkers` checks the command signal before a background,
+    closure, document, stylesheet, or validation job. Its `capture_window`,
+    `prefetch_tasks`, `comparison_tasks`, and `comparison_stream` methods pass
+    the task on with no check (`cancelled_work.rs:156-180`). The same wrapper
+    runs in Serve (`crates/mokly-cli/src/serve_eager_native.rs:166`,
+    `crates/mokly-cli/src/serve_changes_native.rs:159`), where the signal is
+    a base lifetime, not Ctrl+C.
   - The contract of the task schedulers leaves the checks to each task:
     `crates/mokly-graph/src/workers.rs:133-134`,
     `crates/mokly-graph/src/types.rs:202-203`, and
@@ -65,8 +65,9 @@
     either side stops the later reads
     (`crates/mokly-graph/src/view_validation.rs:101-103`).
   - A failed stage write of the view pass makes `consume` return `false`
-    (`crates/mokly-compare/src/comparison_pipeline.rs:122-126` and
-    `:153-156`). The reads of the slots that the stream already admitted have
+    (the `sink.view` call at
+    `crates/mokly-compare/src/comparison_pipeline.rs:123-127`, and `consume` at
+    `:154-157`). The reads of the slots that the stream already admitted have
     no skip for it.
   - The view pass does not reach `CancellableWorkers`. `ViewPass::schedule`
     runs `comparison_stream::parallel` on its own `ThreadWorkers`, at
@@ -81,19 +82,20 @@
     `crates/mokly-static/src/comparison_details.rs` skip when the command
     signal is set or an earlier path failed (`Projections::run`).
   - Since 2026-12-06, the last output step of every `mokly build` and
-    `mokly publish` stamps and encodes the entry detail files, one JSON file
-    for each catalogue entry under `mokly-viewer/entries/`. Both assembly
-    paths call `identity::finalize` (`crates/mokly-static/src/assembly.rs:254`),
-    which runs them through the ordered stream of the head generation
-    (`crates/mokly-static/src/identity.rs:37` and
-    `crates/mokly-static/src/detail_files.rs:48`). Its task, `Encodings::run`
-    at lines 63-80, skips when the command signal is set (lines 72-75), but
-    it has no stop skip. A failed write of a detail file makes
-    `Writes::consume` return `false` (lines 119-126), and the tasks that the
-    stream already admitted still hash and encode their details. Its consumer,
-    `Writes::file` at lines 130-142, returns `Error::Cancelled` for a slot
+    `mokly publish` encodes the current detail files, one JSON file for each
+    current family under `mokly-viewer/entries/`. Both assembly paths call
+    `identity::finalize` (`crates/mokly-static/src/assembly.rs:257`), which
+    runs them through the ordered stream of the head generation
+    (`crates/mokly-static/src/identity.rs:36` and
+    `crates/mokly-static/src/detail_files.rs:77`). Its task, `Encodings::run`
+    at lines 97-118, skips when the command signal is set (lines 106-109), but
+    it has no stop skip. The doc comment of `Encodings`, at lines 90-91,
+    states this cancel skip. A failed write of a detail file makes
+    `Writes::consume` return `false` (lines 161-168), and the tasks that the
+    stream already admitted still encode their families. Its consumer,
+    `Writes::file` at lines 172-192, returns `Error::Cancelled` for a slot
     whose task saw the signal, and `InternalError::IncompleteDetails` for a
-    slot that no task filled (line 139).
+    slot that no task filled (line 184).
   - Collection jobs check through `Session::input`
     (`crates/mokly-graph/src/collection_jobs.rs:91`).
   - Prefetch jobs check at `crates/mokly-graph/src/session_prefetch.rs:26-29`.
@@ -124,12 +126,12 @@
     each job checks the command signal before it starts. A skipped job stores
     no result, and the consumer's own cancellation check returns the error.
     The entry detail consumer, `Writes::file` at
-    `crates/mokly-static/src/detail_files.rs:130-142`, has no such check: a
-    skipped slot stays `Waiting`, line 139 returns
+    `crates/mokly-static/src/detail_files.rs:172-192`, has no such check: a
+    skipped slot stays `Waiting`, line 184 returns
     `InternalError::IncompleteDetails`, and a cancelled build then reports
     `BuildError::Interrupted` with that error as its cause, because the
     assembly runs inside `pre_installation::settle`
-    (`crates/mokly-cli/src/static_build.rs:140-143`,
+    (`crates/mokly-cli/src/static_build.rs:143-146`,
     `crates/mokly-cli/src/pre_installation.rs:19-25`). So B also needs the
     checkpoint change that C gives `Writes::file`.
     Cost: covers only the stream, does not reach the view pass, and changes
@@ -164,22 +166,25 @@
     scheduler test, because it drives `Projections::run` through a mock
     schedule and fails once the task check is gone. In the entry detail
     stream, remove the cancel check of `Encodings::run`
-    (`crates/mokly-static/src/detail_files.rs:72-75`), which the scheduler
-    check makes redundant. The detail stream reaches that check:
+    (`crates/mokly-static/src/detail_files.rs:106-109`), which the scheduler
+    check makes redundant. The doc comment of `Encodings`
+    (`crates/mokly-static/src/detail_files.rs:90-91`) states that cancel skip
+    of the task, so rewrite it to say that the scheduler skips the job. The
+    detail stream reaches that check:
     `crates/mokly-cli/src/build_changes.rs:74` gives the assembler the head
     `Session` with no view pass, its stream forwards to its workers at
     `crates/mokly-graph/src/session.rs:212`, and
-    `crates/mokly-cli/src/render_runtime.rs:213` wraps those workers in
+    `crates/mokly-cli/src/render_runtime.rs:211` wraps those workers in
     `CancellableWorkers`. In a build without Changes, the head capture
     forwards the stream at `crates/mokly-compare/src/capture_generation.rs:139`.
     A skipped index then leaves its slot `Waiting`, and `Writes::file` would
-    fail a cancelled build with `InternalError::IncompleteDetails` (line 139).
+    fail a cancelled build with `InternalError::IncompleteDetails` (line 184).
     So make `Writes::file` call `StageWriter::checkpoint` first, which returns
     `Error::Cancelled` when the command signal is set, as the head-only page
     writes do at `crates/mokly-static/src/assembly_views.rs:120`. No code then
     builds the `Cancelled` states of the detail task and of the projection
     task, so remove those variants and their match arms
-    (`crates/mokly-static/src/detail_files.rs:99-100` and `:138`, and
+    (`crates/mokly-static/src/detail_files.rs:137-138` and `:183`, and
     `crates/mokly-static/src/comparison_details.rs:45` and `:106-107`),
     because the gate runs Clippy with `-D warnings`
     (`xtask/src/check/rust_commands.rs:168`). Rewrite
@@ -188,7 +193,7 @@
     test, because it drives `Encodings::run` through a mock schedule and
     fails once the task check is gone. Cost: a skipped render-key
     job leaves its module on the whole-bundle key
-    (`crates/mokly-graph/src/render_inputs.rs:152-154`), so show that no later
+    (`crates/mokly-graph/src/render_inputs.rs:153-155`), so show that no later
     work uses that key after a cancel. Test the cancel skip in
     `crates/mokly-cli/src/_tests_/comparison_cancellation_tests.rs` and the
     stop skip beside `crates/mokly-graph/src/_tests_/stream_workers_tests.rs`.
@@ -199,12 +204,12 @@
   and only moves the wrapper.
 - **Wider fix:** C, because the shared schedulers then cover every task, for
   both skips.
-- **Previous examples:** Review finding 1 of 2026-12-01 on branch
-  `calummoore/cpu-performance-issue-59gf`, fixed for static assembly only.
-  Static assembly reads had the stop skip from their first commit on the
-  branch `calummoore/cpu-performance-issue-59gf`, but no cancel skip until
-  review finding 1 of 2026-12-01.
-  Review finding 7 found no test of the stop skip, and that branch added
+- **Previous examples:** The missing cancel skip of static assembly reads,
+  which a review of branch `calummoore/cpu-performance-issue-59gf` found on
+  2026-12-01 and that branch fixed for static assembly only. Those reads had
+  the stop skip from their first commit on that branch, but no cancel skip
+  until that fix.
+  The same review found no test of the stop skip, and that branch added
   `a_failed_write_stops_reads_that_have_not_started`. Commit `d2155653a`
   (#639) squashed both fixes onto `main`. On 2026-12-02 a review of branch
   `calummoore/conductive-page-writes-at-full-cpu-998a` found no test that
@@ -238,7 +243,7 @@
     keeps the stop skip in that function.
   - `plans/follow-ups/capture-totals-use-extra-handoff.md`: the same file,
     `crates/mokly-cli/src/cancelled_work.rs`. Its option A changes the
-    `capture_observer` forward of every wrapper, at `cancelled_work.rs:153`
+    `capture_observer` forward of every wrapper, at `cancelled_work.rs:158`
     here, and C wraps the scheduler methods of the same wrapper. A branch
     that does one should check the other.
   - `plans/follow-ups/comparison-reads-bypass-side-permits.md`: the same
@@ -248,13 +253,12 @@
     adds reads inside them.
   - `plans/follow-ups/pass-writer-repeats-equality-check.md`: a weak link. It
     changes the stage write hand-off of the view pass, at
-    `crates/mokly-compare/src/comparison_pipeline.rs:118-127`, whose failure
+    `crates/mokly-compare/src/comparison_pipeline.rs:119-128`, whose failure
     is the failed stage write that makes `consume` return `false` here.
-  - `plans/follow-ups/stream-forwarders-untested.md`: both change
-    `RenderWorkers::comparison_stream` and `comparison_tasks` and their
-    wrapper forwards.
-  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: its
-    option B removes the default bodies of the same scheduler methods. Until
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: both
+    change `RenderWorkers::comparison_stream` and `comparison_tasks` and
+    their wrapper forwards. Its option B removes the default bodies of the
+    same scheduler methods. Until
     then, a wrapper above `CancellableWorkers` that drops a forward runs the
     jobs serially and skips the check that C adds.
   - `plans/follow-ups/indexed-results-helper.md`: its helper would own the
@@ -272,6 +276,9 @@
     does not cover them. Neither item waits for the other.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It moves head-only builds into the view pass, which removes the assembly reads whose job skips this item names.
   - `plans/follow-ups/failed-read-serializes-recovery-reads.md`: the same stop. A failed read of the view pass makes `consume` return `false`. Option C there keeps the stream reading in a validation-only mode after that failure, and option C here skips the admitted jobs once `consume` returns `false`. So a branch that does one must keep the rule of the other.
+  - `plans/follow-ups/oversized-family-loses-size-warning.md`: the same function, `Writes::file` of `crates/mokly-static/src/detail_files.rs`. Its option A sends the `detail-size` warning before `Writes::file` returns an encode error. C here adds a checkpoint to the same function. The options do not conflict. The change that lands second adapts. Neither item waits for the other.
+  - `plans/follow-ups/failed-stage-spans-report-ok.md`: the same function, `Encodings::run` of `crates/mokly-static/src/detail_files.rs`. Its options change the `detail.build` span there, and C here removes the cancel check of the same function. The change that lands second adapts. Neither item waits for the other.
+  - `plans/follow-ups/input-failures-discard-warnings.md`: a weak link, the same producer. Its **Location** names `Writes::file`, the `detail-size` producer, and its options change when `build` collects and prints that warning. C here adds a checkpoint to `Writes::file`. The change that lands second keeps the warning of the first. Neither item waits for the other.
 - **Recommendation:** C. The checks then live once in the schedulers, and a
   new task cannot forget them.
 - **Action:** fix after merge, apply C, because it changes shared schedulers

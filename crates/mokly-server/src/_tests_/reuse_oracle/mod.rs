@@ -10,4 +10,5 @@ mod head_tree;
 mod publication;
 mod reference;
 mod sequence_tests;
+mod sharing_edits;
 mod sharing_tests;

@@ -10,7 +10,7 @@
 
 import { ComparisonEvidence } from "@mokly/ui/comparison-evidence";
 
-import { detailKey } from "../catalogue/detail_fences.js";
+import { heldEntryDetail } from "../catalogue/held_details.js";
 import type { ShellCatalogueRoutedEntry } from "../catalogue/scoped_types.js";
 
 import type { Catalogue } from "./catalogue.js";
@@ -33,11 +33,10 @@ export function TargetEvidence({
   /** The removed record that the route names. */
   snapshotId: string | undefined;
 }) {
-  const held = catalogue.publicModel.details.get(
-    detailKey({
-      path: entry.path,
-      ...(snapshotId === undefined ? {} : { snapshotId }),
-    }),
+  const held = heldEntryDetail(
+    catalogue.publicModel.details,
+    entry,
+    snapshotId,
   );
   const reasons = shownReasons(entry, held?.reasons);
   return (

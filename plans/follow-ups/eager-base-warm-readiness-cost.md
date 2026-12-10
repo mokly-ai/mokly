@@ -9,14 +9,14 @@
   owner accepted its remaining warm readiness cost.
 - **Location:** `crates/mokly-cli/src/serve_services.rs:75-79` and `:211-269`,
   `crates/mokly-cli/src/serve_preparation.rs:24` to
-  line 81, `crates/mokly-cli/src/entry_serve.rs:191` to line 237,
+  line 81, `crates/mokly-cli/src/entry_serve.rs:192` to line 239 and `:270`,
   `crates/mokly-cli/src/serve_eager.rs:79` to line 118,
   `crates/mokly-cli/src/serve_eager_task.rs:108` to line 140,
   `crates/mokly-cli/src/serve_eager_sources.rs:28` to line 151,
   `crates/mokly-cli/src/changes_base_sources.rs:58` to line 165,
   `crates/mokly-cli/src/serve_eager_source_gate.rs:91` to line 108,
-  `crates/mokly-cli/src/changes_base.rs:103` to line 258,
-  `crates/mokly-cli/src/serve_gate.rs:134` to line 140,
+  `crates/mokly-cli/src/changes_base.rs:104` to line 263,
+  `crates/mokly-cli/src/serve_gate.rs:136` to line 141,
   `crates/mokly-git/src/source_key.rs:25` to line 80,
   `crates/mokly-compare/src/extraction.rs:99` to line 113, and the Start
   section of `docs/protocol/mokly-eager-base-preparation.md`.
@@ -47,7 +47,10 @@
     head with the catalogue at the merge-base commit, the base.
   - On 2026-11-21 the owner measured `237c1785b` against main `36cfd7cf7` on
     the `mokly-cloud` catalogue. Both arms used the same dist and the
-    quiet-snapshot gate. Each set had four interleaved warm rounds.
+    quiet-snapshot gate. Each set had four interleaved warm rounds. The
+    quiet-snapshot gate guards each run against the snapshot agent of the
+    workspace, as the **Background** of
+    `eager-base-competes-with-head-usage.md` says.
 
     | Measure                       | Main `36cfd7cf7`                             | `237c1785b`                                          |
     | ----------------------------- | -------------------------------------------- | ---------------------------------------------------- |
@@ -78,22 +81,23 @@
       `crates/mokly-cli/src/serve_eager_task.rs:108` to line 140. The thread
       can run the source phase at once. Every later eager step runs on it.
     - On the head preparation thread, `EagerAttempts::start` cancels and joins
-      an earlier attempt, at `crates/mokly-cli/src/serve_eager.rs:79` to line 94. At startup, an earlier attempt exists only after a watch recheck,
+      an earlier attempt, at `crates/mokly-cli/src/serve_eager.rs:81` to line 96. At startup, an earlier attempt exists only after a watch recheck,
       at `crates/mokly-cli/src/serve_preparation.rs:52` to line 68.
     - `serve_preparation::initial` gives the adopted head to the pending task
       at `crates/mokly-cli/src/serve_preparation.rs:71`. This happens before
       the snapshot, the bind, and the readiness layout.
     - `timing.ready()` closes the readiness span at
-      `crates/mokly-cli/src/entry_serve.rs:236`. Then `head_published` at line
-      237 sets the readiness latch. The usage pass starts at line 266.
+      `crates/mokly-cli/src/entry_serve.rs:238`. Then `head_published` at line
+      239 sets the readiness latch. The usage pass starts at line 270.
   - Three groups of eager work can run before readiness:
     - **Startup source work** runs at every Serve start, cold and warm. The
       pin runs `git rev-parse --show-toplevel`, a promisor read with
       `git config`, `git rev-parse --verify`, and `git merge-base`. The code
-      is `crates/mokly-git/src/repository.rs:123` to line 148 and
+      is `GitRepositories::open` at `crates/mokly-git/src/repository.rs:145`
+      to line 168 and
       `crates/mokly-git/src/history.rs:17` to line 38.
-    - The first start has no kept base, because the base slot starts empty at
-      `crates/mokly-cli/src/serve_delivery.rs:63`. So the phase continues past
+    - The first start has no kept base, because the base slot starts empty, as
+      `kept_base: Arc::default()` at `crates/mokly-cli/src/serve_delivery.rs:68`. So the phase continues past
       the kept-base check.
     - The checkout sample of startup source work runs `git config --list`, a
       full recursive `git ls-tree -r -t -l` of the base commit, and
@@ -114,14 +118,14 @@
       waits for the first readiness.
     - **Adopted-head validation** starts when the source phase has ended and
       the adopted head exists. `NativeBase::prepare_generation`, in
-      `crates/mokly-cli/src/changes_base.rs:103` to line 258, selects and
+      `crates/mokly-cli/src/changes_base.rs:104` to line 263, selects and
       prepares the base dependencies. Then it validates the base catalogue,
       with the base bundle, and prepares the base graph.
     - Base catalogue validation waits for the classification unless the
       working installation is provable. `ProvenValidation::enter` in
       `crates/mokly-cli/src/serve_eager_validation.rs:84` to line 103 decides.
     - The eager rule of `Gate::acquire_call`, in
-      `crates/mokly-cli/src/serve_gate.rs:134` to line 140, has no readiness
+      `crates/mokly-cli/src/serve_gate.rs:136` to line 141, has no readiness
       check. At a capacity of four or more, an eager sidecar call needs no
       last view start, at `crates/mokly-cli/src/serve_eager_admission.rs:43`.
     - So on a warm start at a capacity of four or more, the base bundle is
@@ -215,13 +219,14 @@
       probe, at `crates/mokly-cli/src/serve_eager_sources.rs:65` to line 67.
     - The Serve classification without eager work also samples twice. Its
       provider sets freshness at
-      `crates/mokly-cli/src/serve_changes_classification.rs:74` to line 79.
+      `crates/mokly-cli/src/serve_changes_classification.rs:75` to line 80.
       So this lowers the Git work of every Serve base preparation.
     - Nobody measured the cost of the second sample. This option keeps the
       schedule, and it can combine with A, B, or C. Effort: Medium.
   - **E.** Keep the accepted cost. Change nothing. Effort: Small.
   - Left out: a lower OS priority for eager work. It adds an OS policy that
-    needs the approval of the owner, as the related item says.
+    needs the approval of the owner, as option C of
+    `eager-base-competes-with-head-usage.md` says.
 - **Impact if no action:** Warm Serve readiness stays about 65 ms to 79 ms
   slower than `main` on `mokly-cloud`. No measurement attributes that cost to
   one group of work, so later startup changes cannot account for it.
@@ -237,6 +242,11 @@
   `docs/protocol/mokly-eager-base-preparation.md` in the same change, and that
   change deletes this item.
 - **Related:**
+  - [serve-scoped-tracing-context.md](./serve-scoped-tracing-context.md): a
+    weak link, the same code. Its option D can replace the code that carries
+    the tracing dispatch into the base preparation thread, at
+    `crates/mokly-cli/src/serve_eager_task.rs:107-111`. Neither item waits for
+    the other.
   - [eager-base-competes-with-head-usage.md](./eager-base-competes-with-head-usage.md):
     the CPU contention of eager work with the head usage pass after
     readiness. This item covers the readiness cost before that pass. Options
@@ -250,3 +260,20 @@
     same function. Its option D salts the source key of a filtered checkout
     with a random value, at `crates/mokly-git/src/source_key.rs:62` to line
     80, where option D here derives the key from one settings sample.
+  - [cold-start-base-overlap-memory.md](./cold-start-base-overlap-memory.md):
+    a weak link, the same page and the same measurement. Both items describe
+    the Start section of `docs/protocol/mokly-eager-base-preparation.md`.
+    Both cite the acceptance of 2026-11-21 against main `36cfd7cf7`, whose
+    cold first Changes gain of 0.72 s is a bar of step 4 of the **Task**
+    here. That item bounds the memory of early base work, and this item
+    measures the readiness cost. Neither item waits for the other.
+  - [kept-base-freshness-edit-cost.md](./kept-base-freshness-edit-cost.md):
+    a weak link, the same code. Both items run `checkout_settings` at
+    `crates/mokly-git/src/source_key.rs:25`. The kept-base check there
+    reaches it through the checkout identity, and option D here changes how
+    each pin samples it. The change that lands second keeps the behaviour of
+    the first. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    it records the stale lines of `crates/mokly-cli/src/serve_preparation.rs`
+    in the **Location** and the body here, which a later branch fixes.
+    Neither item waits for the other.

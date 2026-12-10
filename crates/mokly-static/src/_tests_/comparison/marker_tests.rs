@@ -6,13 +6,13 @@ use std::sync::{Arc, Mutex};
 use mokly_compare::comparison_types::{ViewKey, ViewSink};
 use mokly_compare::projection_index;
 use mokly_model::axes::Viewport;
+use mokly_model::detail_usage_read::UsageRead;
 use mokly_model::evidence::ViewEvidence;
 use mokly_model::namespace;
 use mokly_model::public_index::True;
 use mokly_model::review::{EntryChangeReason, ReviewEntryAddress, ReviewState};
 use mokly_model::review_affected::ReviewSide;
 use mokly_model::snapshot_records::{EntryRecord, RecordVisual};
-use mokly_model::usage::CatalogueUsage;
 use mokly_model::{canonical, projection, readers, routes};
 
 use crate::assembly_pass::ViewOutput;
@@ -52,7 +52,7 @@ pub(super) fn assert_marker_and_retention(stage: StageWriter, writes: &Mutex<Wri
             variant_of: None,
             color_schemes: vec![LIGHT],
             prop_schema: visual().prop_schema,
-            props: BTreeMap::new(),
+            props: Default::default(),
             controls: BTreeMap::new(),
         },
         address: None,
@@ -122,9 +122,10 @@ pub(super) fn assert_marker_and_retention(stage: StageWriter, writes: &Mutex<Wri
     .unwrap();
     identity::finalize(
         &mut index,
-        &mut details,
+        &details,
         &mut stage,
         comparison.after.as_ref(),
+        &|_| {},
     )
     .unwrap();
     let writes = writes.lock().unwrap();
@@ -135,7 +136,11 @@ pub(super) fn assert_marker_and_retention(stage: StageWriter, writes: &Mutex<Wri
             .unwrap()
             .contains("data-mokly-frame-probe")
     );
-    let read = |path: &str| readers::detail(std::str::from_utf8(files[path]).unwrap()).unwrap();
+    let read = |path: &str| {
+        let text = std::str::from_utf8(files[path]).unwrap();
+        let file: serde_json::Value = serde_json::from_str(text).unwrap();
+        (file, readers::detail(text).unwrap())
+    };
     for (path, expected) in [
         ("equal", Some(True)),
         ("different", None),
@@ -148,11 +153,12 @@ pub(super) fn assert_marker_and_retention(stage: StageWriter, writes: &Mutex<Wri
         ("embedding", Some(True)),
         ("unrecorded", None),
     ] {
-        let detail = read(&namespace::viewer(&format!("entries/{path}.json")));
-        assert_eq!(detail.views[0].same_document, expected, "{path}");
+        let (file, detail) = read(&namespace::viewer(&format!("entries/{path}.json")));
+        let view = detail.entries().next().unwrap().views().next().unwrap();
+        assert_eq!(view.same_document(), expected.is_some(), "{path}");
         assert_eq!(
-            detail.views[0].usage,
-            CatalogueUsage::Ready {
+            view.usage(),
+            UsageRead::Ready {
                 instances: vec![],
                 slots: vec![],
                 ranges: vec![]
@@ -160,16 +166,15 @@ pub(super) fn assert_marker_and_retention(stage: StageWriter, writes: &Mutex<Wri
             "{path}"
         );
         assert_eq!(
-            detail.detail_id,
-            canonical::detail_id(&detail).unwrap(),
+            detail.detail_id(),
+            canonical::detail_id(&file).unwrap(),
             "{path}"
         );
     }
     let root = index.comparison_url.0.unwrap();
-    assert_eq!(
-        read(&format!("{root}entries/old.json")).views[0].same_document,
-        None
-    );
+    let (_, removed) = read(&format!("{root}entries/old.json"));
+    let view = removed.entries().next().unwrap().views().next().unwrap();
+    assert!(!view.same_document());
     let generation_files: Vec<_> = files
         .keys()
         .filter_map(|path| path.strip_prefix(&root))

@@ -10,6 +10,7 @@ import type { BundleExports } from "./bundle-exports.js";
 import type { Generation } from "./bundle.js";
 import { cssModulePrefix, namedClasses } from "./css-modules.js";
 import { SidecarError, detail } from "./errors.js";
+import { rendererFiles } from "./part-renderers.js";
 import { StoryUses } from "./story-use.js";
 
 /** Evaluate only after the generation's complete class-map table is installed. */
@@ -75,7 +76,7 @@ export function evaluate(generation: Generation): BundleExports {
   } catch (error) {
     throw new SidecarError(
       "bundle-failed",
-      `${[...generation.params.entryFiles, ...generation.params.storiesFiles, ...(generation.params.renderer ? [generation.params.renderer] : [])].join(", ")}: ${detail(error)}`,
+      `${[...generation.params.entryFiles, ...generation.params.storiesFiles, ...rendererFiles(generation.params)].join(", ")}: ${detail(error)}`,
     );
   }
 }

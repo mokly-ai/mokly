@@ -1,8 +1,12 @@
 # CLI Terminal Compatibility And Errors
 
+Status: Serve does not show the issues of a base catalogue that fails validation yet. It shows `catalogue validation failed` in their place. The [Serve base diagnostics item](../../plans/follow-ups/serve-hides-base-diagnostics.md) shows each issue. Eleven catalogue diagnostics, such as `invalid-segment` and `document-front-matter`, still print their location twice, until [the location item](../../plans/follow-ups/catalogue-diagnostics-print-location-twice.md) prints it once.
+
 This document supplements [CLI Terminal Output](./mokly-terminal-output.md)
 with the exact plain output, the rich error presentation, and the exit
-statuses of `serve`, `build`, and `publish`.
+statuses of `serve`, `build`, `publish`, and `connect`. The
+[connect output contract](./mokly-connect-output.md) gives the stdout lines and
+the warnings of `connect`.
 
 ## Plain Compatibility
 
@@ -50,8 +54,8 @@ location once, outside the source message. JavaScript locations use
 `{module} export {name}` when no coordinate is available. The entry-module
 codes `array-export`, `duplicate-export`, `empty-module`, `invalid-definition`,
 and `unknown-link-definition` are an exception: their exact messages contain
-the module-and-export locations, after the inner code tag. Do not add another
-location prefix. A diagnostic whose exact text lists locations prints
+the module-and-export locations, after the inner code tag. The [path diagnostic](./mokly-paths.md#diagnostics) `invalid-source-path` is an exception too: its exact message
+contains the repository path of its file, after the inner code tag. Do not add another location prefix. A diagnostic whose exact text lists locations prints
 those locations as following lines, as `git-uncommitted` does. Each line
 escapes its control characters and has its own width bound in rich mode.
 Timing mode keeps the same stdout and adds its JSON
@@ -107,7 +111,9 @@ Rich errors use `✖ <headline>  [mokly/<code>]`, with the code dimmed, followed
 by the original safe detail when it adds information and one indented hint.
 The [width rule](./mokly-terminal-output.md#colour-glyphs-and-width) never
 truncates the hint line, which holds the recovery action of the error.
-Secrets are redacted before every line. `MOKLY_DIAGNOSTIC=1` appends the
+Mokly redacts the secrets in the input of each line under the
+[token exposure rule](./mokly-upload.md#token-exposure). The fixed copy of an
+error prints unchanged. `MOKLY_DIAGNOSTIC=1` appends the
 core error cause chain, one cause per line, and any supplied sidecar JavaScript
 stack. Expected failures show only their normal error output when this option
 is absent.
@@ -121,26 +127,29 @@ exhausted retry or transport failure renders headline
 `Check the endpoint and connection, then retry.` A rich detail and hint never
 repeat the same sentence.
 
-| Code                         | Headline                                      | Hint                                                     |
-| ---------------------------- | --------------------------------------------- | -------------------------------------------------------- |
-| `build-invalid`              | The catalogue could not be built.             | Fix the reported catalogue source and retry.             |
-| `cli-invalid`                | The command could not be understood.          | Run `mokly --help` to see commands.                      |
-| `config-invalid`             | The Mokly configuration is invalid.           | Fix the reported configuration value and retry.          |
-| `config-missing`             | No Mokly configuration was found.             | Run inside a consumer repository or pass `--config`.     |
-| `export-invalid`             | The static output could not be written.       | Fix the reported output directory or input and retry.    |
-| `git-failed`                 | Git information could not be read.            | Check the repository and configured base.                |
-| `git-uncommitted`            | The checkout has uncommitted changes.         | Commit, stash or ignore these files, then publish again. |
-| `review-invalid`             | The comparison could not be created.          | Fix the reported comparison input and retry.             |
-| `server-failed`              | The catalogue server could not start.         | Check the reported port or process and retry.            |
-| `upload-failed`              | The catalogue could not be published.         | Check the endpoint and connection, then retry.           |
-| `upload-invalid-bundle`      | The catalogue upload is invalid.              | Rebuild the catalogue and retry.                         |
-| `upload-too-large`           | The catalogue is too large to publish.        | Reduce the output size or raise the receiver limit.      |
-| `upload-unauthorized`        | The catalogue upload was not authorized.      | Check the token and repository access.                   |
-| `upload-unsupported-version` | The receiver does not support this catalogue. | Upgrade the receiver or use a supported Mokly version.   |
+| Code                           | Headline                                      | Hint                                                     |
+| ------------------------------ | --------------------------------------------- | -------------------------------------------------------- |
+| `build-invalid`                | The catalogue could not be built.             | Fix the reported catalogue source and retry.             |
+| `cli-invalid`                  | The command could not be understood.          | Run `mokly --help` to see commands.                      |
+| `config-invalid`               | The Mokly configuration is invalid.           | Fix the reported configuration value and retry.          |
+| `config-missing`               | No Mokly configuration was found.             | Run inside a consumer repository or pass `--config`.     |
+| `connect-refused`              | The host refused the connection.              | Get a new connect code for this checkout and retry.      |
+| `connect-unsupported-platform` | Mokly connect does not run on this platform.  | Run mokly connect on Linux or macOS.                     |
+| `connect-unsupported-version`  | The host does not support this Mokly version. | Run `npm install @mokly/mokly@latest`, then retry.       |
+| `export-invalid`               | The static output could not be written.       | Fix the reported output directory or input and retry.    |
+| `git-failed`                   | Git information could not be read.            | Check the repository and configured base.                |
+| `git-uncommitted`              | The checkout has uncommitted changes.         | Commit, stash or ignore these files, then publish again. |
+| `review-invalid`               | The comparison could not be created.          | Fix the reported comparison input and retry.             |
+| `server-failed`                | The catalogue server could not start.         | Check the reported port or process and retry.            |
+| `upload-failed`                | The catalogue could not be published.         | Check the endpoint and connection, then retry.           |
+| `upload-invalid-bundle`        | The catalogue upload is invalid.              | Rebuild the catalogue and retry.                         |
+| `upload-too-large`             | The catalogue is too large to publish.        | Reduce the output size or raise the receiver limit.      |
+| `upload-unauthorized`          | The catalogue upload was not authorized.      | Check the token and repository access.                   |
+| `upload-unsupported-version`   | The receiver does not support this catalogue. | Upgrade the receiver or use a supported Mokly version.   |
 
 The sidecar's fail-closed codes of the
 [sidecar contract](./mokly-sidecar.md#fail-closed-rules) present as
-`build-invalid` with their own detail: the missing part, both versions, the
+`build-invalid` with their own detail: what is missing, both versions, the
 module and its diagnostic, or the entry with its viewport and scheme. A base
 commit whose sources fail validation makes Changes unavailable with those
 diagnostics in every command, and the `base-dependencies` warning is a

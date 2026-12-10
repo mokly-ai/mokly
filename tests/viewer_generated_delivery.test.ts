@@ -7,7 +7,7 @@ import { MoklyVersionError } from "../packages/viewer/dist/catalogue/version_err
 
 const fixture = JSON.parse(
   fs.readFileSync(
-    new URL("../docs/protocol/fixtures/catalogue-v10.json", import.meta.url),
+    new URL("../docs/protocol/fixtures/catalogue.json", import.meta.url),
     "utf8",
   ),
 );
@@ -15,11 +15,11 @@ const fixture = JSON.parse(
 test("current catalogues require the generated layout and reject earlier versions", () => {
   const catalogue = readCatalogueIndex(fixture);
   assert.equal(Object.hasOwn(catalogue, "generatedPathPrefix"), false);
-  for (const schemaVersion of [1, 2, 3, 4, 5, 6, 7, 8, 9])
+  for (const schemaVersion of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
     assert.throws(
       () => readCatalogueIndex({ ...fixture, schemaVersion }),
       (error: unknown) =>
-        error instanceof MoklyVersionError && error.supported === 10,
+        error instanceof MoklyVersionError && error.supported === 11,
     );
 });
 

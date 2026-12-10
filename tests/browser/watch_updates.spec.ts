@@ -5,7 +5,6 @@ import {
   documentMark,
   folder,
   markDocument,
-  screenKeys,
   test,
   toggleFolder,
   watchedScreen,
@@ -60,22 +59,20 @@ test("watched authored edits replace the changed document and retain Browse stat
       "Original home",
     );
     await markDocument(frame);
-    const first = await watched.index();
-    const keys = screenKeys(first, "screens/home");
-    const { after } = await watched.change(
+    const keys = await watched.screenKeys("screens/home");
+    const untouched = await watched.screenKeys("screens/details");
+    await watched.change(
       () =>
         watched.write(
           "specs/fixture/screens/home.screen.html",
           watchedScreen("Home", '<h1 data-watch-version="2">Updated home</h1>'),
         ),
-      (index) =>
-        screenKeys(index, "screens/home")?.every(
-          (key, offset) => key !== keys?.[offset],
-        ) === true,
+      async () =>
+        (await watched.screenKeys("screens/home")).every(
+          (key, offset) => key !== keys[offset],
+        ),
     );
-    expect(screenKeys(after, "screens/details")).toEqual(
-      screenKeys(first, "screens/details"),
-    );
+    expect(await watched.screenKeys("screens/details")).toEqual(untouched);
     release();
     await expect(
       frame.contentFrame().locator('[data-watch-version="2"]'),
@@ -127,7 +124,7 @@ test("watched publications keep collapsed active ancestry until a route change r
   await page.locator("[data-mokly-search]").fill("home");
   await expect(screens).toHaveAttribute("open", "");
   await toggleFolder(screens);
-  const keys = screenKeys(await watched.index(), "screens/home");
+  const keys = await watched.screenKeys("screens/home");
   await watched.change(
     () =>
       watched.write(
@@ -137,7 +134,7 @@ test("watched publications keep collapsed active ancestry until a route change r
           '<h1>Edited home</h1><a href="mock:./details">Details</a>',
         ),
       ),
-    (index) => screenKeys(index, "screens/home")?.[0] !== keys?.[0],
+    async () => (await watched.screenKeys("screens/home"))[0] !== keys[0],
   );
   const frame = page.frameLocator(canvasFrame("mobile"));
   await expect(frame.locator("h1")).toHaveText("Edited home");

@@ -37,6 +37,8 @@ mod design_support;
 
 #[path = "../src/bundle_runtime.rs"]
 mod bundle_runtime;
+#[path = "../src/diagnostic_lines.rs"]
+mod diagnostic_lines;
 #[path = "../src/one_shot_runtime.rs"]
 mod one_shot_runtime;
 #[path = "../src/render_runtime.rs"]
