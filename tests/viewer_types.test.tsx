@@ -1,3 +1,6 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
 import { createElement, type ComponentProps } from "react";
 
 import {
@@ -83,3 +86,18 @@ function _liveOrPublication(useLive: boolean, publication: MoklyViewerProps) {
     invalid,
   ];
 }
+
+test("live props and a publication props spread build viewer elements", () => {
+  const live = serveLiveSource({ origin });
+  const liveTransport: ViewerLiveTransport = ({ url, kind: _kind, ...init }) =>
+    fetch(url, init);
+  const element = (
+    <MoklyViewer
+      index={new URL("/mokly-viewer/index.json", origin)}
+      live={live}
+      transport={liveTransport}
+    />
+  );
+  assert.equal(element.type, MoklyViewer);
+  assert.equal(element.props.live, live);
+});
