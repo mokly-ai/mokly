@@ -4787,7 +4787,8 @@ of the calls above, which stay as the record:
 
 My calls of 2026-12-10, under rule 185 and inside decisions 2 F and 200 F.
 No part of the session host, the agent branch read or the `live` prop is on
-`origin/main`, and the viewer changes are additive. Cal can reverse each one.
+`origin/main`. The viewer types are additive after the 2642 A correction
+below. Cal can reverse each call.
 `plans/desktop-local-mode.md` is on no branch that this plan merges, so the
 calls take the design of its Milestone 5 from decision 200 F and the protocol
 pages.
@@ -4860,25 +4861,44 @@ SameSite=None; Partitioned; Max-Age=300`. The HMAC capability binds the
 - Review round 1, 2604 C. Check screen grant expiry with the database clock
   after the delete acquires the row lock. A connection wait or retry cannot
   extend a grant.
-- Review round 1, 2609 B. Define the compatible body aliases in
-  `mkc-session-host`. The catalogue server can forward screens without
-  building the link crate.
-  - **Dependency:** Remove the direct `mokly-link` 0.14.0 crate edges from
-    `mkc-session-host` and `mkc-catalogue-server`. Reuse `http-body-util` 0.1.5.
-  - **Need:** Supply the boxed HTTP body type that the replica client and the
-    API's `HostLink::screen` share.
-  - **Candidates:** Keep importing the aliases through `mokly-link`, which
-    brings the full link graph, or add a crate for two aliases. The existing
-    body crate already supplies their types.
-  - **Signals:** Both crates already build the locked `http-body-util`
-    release. There is no new upstream candidate to assess.
-  - **Brings:** No new packages. `cargo tree -e normal` moves the catalogue
-    server from 316 to 268 packages. The API stays at 371. Including build
-    dependencies, the counts are 326 to 277 for the catalogue server, 209 to
-    86 for the session host, and 382 for the API on both sides.
-  - **Artifact needs:** No new native library or tool.
-  - **Licence:** `http-body-util` is MIT and is already in both builds. This change adds no notice.
-  - **Consumers inherit:** No new features, minimum versions or peers.
+- Review round 2, 2613 E, on 2026-12-10. The migration creates an API-owned
+  function that consumes one screen grant. The catalogue role calls it.
+  The normal migration already runs on every stable upgrade. A separate
+  permission job could fail and hold each stable release. The function
+  needs no operator grant and checks the live deadline after the delete
+  locks the row.
+- The dependency record for Milestone 12, updated on 2026-12-10 for 2609 B
+  and 2616 B:
+  - **Dependency:** `mkc-api` and `mkc-catalogue-server` depend on the
+    workspace crate `mkc-session-host`. That crate reuses `hex` 0.4.3 for the
+    cookie signing key and signatures and `http` 1.5.0 for HTTP types. It takes
+    the `client-legacy` feature of `hyper-util` 0.1.21 from `mkc-api`. The
+    catalogue server moves `tower` 0.5.3 with `util` and `http-body-util`
+    0.1.5 from test to normal dependencies. It uses `http-body` 1.1.0
+    directly in tests.
+  - **Need:** Put screen access, the replica client and its request filter
+    in one crate for both binaries. The catalogue router uses Tower's
+    `oneshot` to dispatch to the selected host router. Its tests make
+    streaming frames with `http-body`. The replica client and
+    `HostLink::screen` use compatible boxed bodies from `http-body-util`.
+  - **Candidates:** Importing the body aliases from `mokly-link` would
+    bring the link build into the catalogue server. A separate crate for
+    the aliases would add another crate for two types. The existing body
+    utility supplies both types.
+  - **Signals:** None. The Rust dependencies use existing locked external
+    releases.
+  - **Brings:** Measured with `crate-growth.sh f83fcdcda`. The catalogue
+    build grows from 323 to 324 packages and the API from 381 to 382.
+    The sole addition in both is `mkc-session-host`. Its 86-package graph
+    includes 85 packages that both builds already had. The normal-only
+    counts move from 313 to 314 and from 370 to 371, respectively. The
+    existing packages keep their features. The build gains no native library.
+  - **Artifact needs:** None.
+  - **Licence:** `mkc-session-host` is AGPL-3.0-only. The existing external
+    crates in this record use MIT or offer MIT as a choice. There is no new
+    notice.
+  - **Consumers inherit:** The API still enables the Hyper client through
+    `mkc-session-host`. No build gains a feature or raises its toolchain floor.
 - The viewer gains `credentials` and `live`. `credentials` is `"omit"`, the
   default, or `"include"`. An embedded viewer sends every read of its artifact
   origin with it: the index URL, detail URLs, the deployment file, comparisons,
@@ -4895,6 +4915,12 @@ SameSite=None; Partitioned; Max-Age=300`. The HMAC capability binds the
   the origin's frame adapter and the host transport. The viewer reads live
   details itself. It resolves removed details against the comparison generation
   of the index that checks them.
+- Review round 2, 2642 A, on 2026-12-10. Keep the existing publication
+  props and transport types. Add `MoklyLiveViewerProps`, `ViewerLiveRead`
+  and `ViewerLiveTransport` for a live source. The `MoklyViewer` overloads
+  accept live props, either source, then publication props. This lets a host
+  spread data from either source, and keeps the props inferred by
+  `ComponentProps<typeof MoklyViewer>` compatible with publication hosts.
 - The live transport uses the private publication transport code. It includes
   the screen cookie and carries the request method, headers and body. A 401
   renews the cookie and repeats the request once. Concurrent reads share an
@@ -6668,8 +6694,3 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
   - [ ] Record the date in `docs/ops/production.md`.
 - [ ] Run a branch in production with Claude, push, and open its pull
       request.
-- [ ] After the migration `screen_grants` reaches `main-preview` and
-      production, an operator grants the catalogue's SQL user `DELETE` on
-      `screen_grants` in each, as `docs/ops/secrets.md` says, so that the
-      session host can use a screen grant (Milestone 12). A database reset
-      grants it on its own.
