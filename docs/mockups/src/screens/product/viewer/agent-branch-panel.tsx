@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 import type { Viewport } from "@mokly/mokly";
 
 import { WriteFailure } from "../../../entries/design/write-failure.mockup";
-import type { ChangedFile } from "../../../fixtures/agent-files";
 import { alexDone, turn } from "../../../fixtures/agent-session";
 import { causes, failureReference } from "../../../fixtures/product-states";
 
+import type { OpenDiff } from "./agent-files";
 import { AgentPanel, SessionLog } from "./agent-panel";
 import { RefusedBranchLine } from "./agent-pull-request";
 import type { PullRequestRefusal } from "./agent-pull-request";
@@ -149,11 +149,11 @@ export function pushedHead(screen: string): BranchHead {
  * The branch after Cal's first turn, which changed two files and pushed one
  * commit: the message, the folded work, the reply, the turn's time and its
  * files. `shown` shows Alex's own session after his turn instead, for Alex as
- * the reader. `openDiff` names the file whose diff shows under the turn,
- * `after` adds what followed the turn in the log, `pullRequest` what the
- * branch line offers, `refusal` the refusal of Open pull request around
- * the branch line, `rowRefused` the refusal of a hide around the tab row,
- * and `under` what stands under the log.
+ * the reader. `open` names the file whose diff shows under the turn, with
+ * what it shows, `after` adds what followed the turn in the log,
+ * `pullRequest` what the branch line offers, `refusal` the refusal of Open
+ * pull request around the branch line, `rowRefused` the refusal of a hide
+ * around the tab row, and `under` what stands under the log.
  */
 export function FinishedPanel({
   viewport,
@@ -162,7 +162,7 @@ export function FinishedPanel({
   pullRequest = "offered",
   refusal,
   rowRefused = false,
-  openDiff,
+  open,
   after,
   under,
   sheet,
@@ -174,7 +174,7 @@ export function FinishedPanel({
   pullRequest?: PullRequestOffer;
   refusal?: PullRequestRefusal;
   rowRefused?: boolean;
-  openDiff?: ChangedFile["name"];
+  open?: OpenDiff;
   after?: ReactNode;
   under?: UnderLog;
   sheet?: "open" | "closed";
@@ -195,7 +195,7 @@ export function FinishedPanel({
       <SessionLog>
         <FinishedTurn
           facts={shown === "dark" ? alexDone : turn}
-          {...(openDiff === undefined ? {} : { openDiff })}
+          {...(open === undefined ? {} : { open })}
         />
         {after}
       </SessionLog>

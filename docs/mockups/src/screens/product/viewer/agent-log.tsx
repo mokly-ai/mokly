@@ -45,7 +45,7 @@ export function TurnReply({
 }
 
 /** One step of the work with the glyph of its tool, or the message glyph. */
-function workStep(step: WorkStep): AgentWorkStep {
+export function workStep(step: WorkStep): AgentWorkStep {
   return step.kind === "message"
     ? {
         kind: "message",

@@ -1,7 +1,6 @@
 import { AgentNote, AgentPrompt } from "@mokly/ui/agent-log";
 
 import { agentCopy } from "../../../fixtures/agent-copy";
-import type { ChangedFile } from "../../../fixtures/agent-files";
 import {
   alexTurn,
   runningTurn,
@@ -17,6 +16,7 @@ import type {
 import { Action } from "../page-parts";
 
 import { TurnFoot } from "./agent-files";
+import type { OpenDiff } from "./agent-files";
 import {
   StartSteps,
   TurnFailure,
@@ -42,17 +42,17 @@ function Prompt({ who }: { who: Sender }) {
 
 /**
  * A turn that finished: the message, its folded work, the reply, its time
- * and its files. `facts` is Cal's first turn, or Alex's, and `openDiff`
- * names the file whose diff shows under the turn.
+ * and its files. `facts` is Cal's first turn, Alex's, or a later turn, and
+ * `open` names the file whose diff shows under the turn, with what it shows.
  */
 export function FinishedTurn({
   who = "You",
   facts = turn,
-  openDiff,
+  open,
 }: {
   who?: Sender;
   facts?: FinishedTurnFacts;
-  openDiff?: ChangedFile["name"];
+  open?: OpenDiff;
 }) {
   return (
     <>
@@ -62,7 +62,7 @@ export function FinishedTurn({
       <TurnFoot
         time={facts.time}
         files={facts.files}
-        {...(openDiff === undefined ? {} : { openDiff })}
+        {...(open === undefined ? {} : { open })}
       />
     </>
   );

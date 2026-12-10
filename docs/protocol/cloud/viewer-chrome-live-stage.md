@@ -1,6 +1,6 @@
 # Viewer Chrome: Live Stage
 
-Status: The tag row does not yet say that serve's newest rebuild failed. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) draws that tag and then builds it.
+Status: The app's tag row does not yet say that serve's newest rebuild failed. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) builds it.
 
 This is the live stage sub-contract of
 [Viewer chrome: agents panel](./viewer-chrome-agent.md#the-live-stage): what
@@ -66,6 +66,16 @@ the stage and the publication pill show on an agent branch.
   says "Build failed" in place of Live, and the pill keeps Live. Reason:
   serve still serves the last good screens, so the pill stays true, and the
   tag row tells the reader that the screens miss the newest edit (call 2771).
+- "Build failed" takes the frame of Live in the failure tone, the danger ink
+  on its soft tint, with no glyph, as the change status beside it has none
+  (call 2810).
+- The tag is its words alone, with no control, no tooltip and none of serve's
+  errors. Decision: the words alone, rather than the errors of the build state
+  behind the tag, because the reader acts through Claude, whose
+  [Mokly MCP server](./agent-sessions-sandbox-tools.md#the-mokly-mcp-server)
+  reads the same errors, and the errors are a developer's detail that
+  [Product copy](./product-copy.md#voice) keeps out of primary copy
+  (call 2811).
 - While the pill says Starting and the stage shows the start branch's
   screens, as while the first sandbox of a branch starts, the stage dims
   them under the note "Screens of {start branch} until the live screens

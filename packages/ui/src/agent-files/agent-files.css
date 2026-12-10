@@ -111,6 +111,7 @@
   display: flex;
   flex: none;
   gap: 6px;
+  color: var(--cv-text-muted);
 }
 
 .mbk-agent-diff-counts > :is(.mbk-agent-added, .mbk-agent-removed) {
@@ -143,6 +144,22 @@
 .mbk-agent-diff-line[data-line="del"] {
   background: var(--mbk-danger-bg);
   color: var(--mbk-danger-ink);
+}
+
+/* A quiet line in place of the lines, such as why the file shows none. */
+.mbk-agent-diff-note {
+  margin: 0;
+  padding: 8px 10px;
+  color: var(--cv-text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* A failed read fills the body on the danger tint, with no frame of its own
+   inside the diff's. */
+.mbk-agent-diff > .mbk-agent-failure {
+  border: 0;
+  border-radius: 0;
 }
 
 @media (width < 56.25rem) {

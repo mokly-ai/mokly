@@ -334,15 +334,24 @@ reader can scroll, whose newest entries stay at its foot. Its entries, in the
 order that the host gives them, are `AgentPrompt`, the member's message in an
 ink bubble, whose sender assistive technology hears first; `AgentWork`, a
 turn's work as a native disclosure with the host's `summary`, one glyph for
-each tool in the order of first use, and its tool calls and messages in
-order, whose open state the host holds and hears of through `onOpenChange`;
-`AgentReply`, the agent's paragraphs and points with names in code type;
+each tool in the order of first use, and its tool calls, messages and the
+host's child threads in order, whose open state the host holds and hears of
+through `onOpenChange`; `AgentThread`, a read-only child thread in that
+list, such as a subagent's, under the step that started it: a native
+disclosure whose line gives the host's glyph, its `title`, which wraps
+rather than shortens, and its `summary`, with `kind` heard first where the
+title does not say it, and whose list gives its steps and then its `reply`,
+with no control; `AgentReply`, the agent's paragraphs and points with names
+in code type;
 `AgentWorking`, the running turn's word as a status, which announces it
 once, and its time beside it, outside the status; `AgentTurnFoot`, a
 finished turn's time and a toggle chip for each changed file with
 `+{added} −{removed}`, pressed while its diff shows, which asks for its file
 or, pressed, for none through `onOpenFile`; `AgentDiff`, that file's diff, a
-region named by its path; `AgentNote`, a quiet line; `AgentFailure`, a
+region named by its path, whose `body` gives its lines, which its head
+counts, the read's wait, with the host's content in the counts' place and in
+one line, a quiet `note` in place of the lines, or a `failure` alert with the
+host's action and details; `AgentNote`, a quiet line; `AgentFailure`, a
 failed turn as an alert with the host's action and details; and
 `AgentStartSteps`, the start of the sandbox with each step done, running or
 waiting. Under the log, `AgentNotice` draws a notice of what stops the next
@@ -648,10 +657,10 @@ current one and keeps the tab's id, so the body that it shows keeps its name.
 A static mockup gives each tab of `AgentSessionTabs` an `href`, which draws
 the tab as a link, the current tab as the current page, and sets
 `interactive={false}`, which draws a tab without an address as a picture of
-itself. The fold of `AgentWork` is a native disclosure, which opens without a
-script, and the chips of `AgentTurnFoot` stay toggle buttons that report
-their pressed state, because a link reports none. The other Agent tab parts
-act only through the host's slots.
+itself. The folds of `AgentWork` and `AgentThread` are native disclosures,
+which open without a script, and the chips of `AgentTurnFoot` stay toggle
+buttons that report their pressed state, because a link reports none. The
+other Agent tab parts act only through the host's slots.
 
 ## Development
 
@@ -836,10 +845,13 @@ override the desktop layout rules.
   `AgentPrompt`, `AgentNote`, `AgentWorking`, and `AgentFailure`: the log and
   its plain entries, with `AgentReply` of `agent-reply.tsx`
 - [`src/agent-work/agent-work.tsx`](./src/agent-work/agent-work.tsx) —
-  `AgentWork`: a turn's tool calls and messages in one fold
+  `AgentWork`: a turn's tool calls, messages and child threads in one fold,
+  with `AgentThread` of `agent-thread.tsx`, a subagent's read-only thread,
+  and the list of steps that both draw in `agent-steps.tsx`
 - [`src/agent-files/agent-files.tsx`](./src/agent-files/agent-files.tsx) —
   `AgentTurnFoot`: a finished turn's time and its file chips, with
-  `AgentDiff` of `agent-diff.tsx`, one file's diff
+  `AgentDiff` of `agent-diff.tsx`, one file's diff and what stands in place
+  of its lines
 - [`src/agent-start-steps/agent-start-steps.tsx`](./src/agent-start-steps/agent-start-steps.tsx)
   — `AgentStartSteps`: the start of the sandbox and its steps
 - [`src/agent-notices/agent-notices.tsx`](./src/agent-notices/agent-notices.tsx)

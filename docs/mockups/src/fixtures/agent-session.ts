@@ -136,8 +136,8 @@ export const runningTurn = {
  */
 export const turnError = "The agent process failed.";
 
-/** What every finished turn of these fixtures holds. */
-interface TurnRecord {
+/** What every finished turn of these fixtures holds, which its log shows. */
+export interface FinishedTurnFacts {
   prompt: string;
   /** The work that the finished turn folds into one line, in order. */
   steps: WorkSteps;
@@ -177,7 +177,7 @@ export const turn = {
   ],
   time: "1m 48s",
   files: turnFiles,
-} as const satisfies TurnRecord;
+} as const satisfies FinishedTurnFacts;
 
 /** Cal's next message, which a refusal at the workspace's limit keeps. */
 export const keptMessage = "Give the three cards under the hero one height";
@@ -219,10 +219,7 @@ export const alexDone = {
   ],
   time: "52s",
   files: alexFiles,
-} as const satisfies TurnRecord;
-
-/** The facts of a finished turn, which its log shows. */
-export type FinishedTurnFacts = typeof turn | typeof alexDone;
+} as const satisfies FinishedTurnFacts;
 
 /**
  * The start of the branch's sandbox: its steps, of which the drawn one runs,

@@ -54,8 +54,10 @@ function screenIn<const Screen extends string, const Name extends string>(
  * canonical drawing, with the draft on a branch that Mokly did not make, the
  * start of the branch's sandbox and a failed turn as its states and a
  * running turn as its fourth variant. Every other situation is a screen
- * beside it: the tab's read of the branch and its failed read, a changed
- * file's open diff, a draft tab with its clip's popover, on a spent pool and
+ * beside it: the running turn while serve's newest rebuild failed, the tab's
+ * read of the branch and its failed read, a turn that started a subagent, a
+ * changed file's open diff with each other answer of its read, a draft tab
+ * with its clip's popover, on a spent pool and
  * as the only tab, the session history with a refused hide, the opened pull request with
  * each refusal of Open pull request around the branch line and the press
  * while its request runs, the phone's
@@ -80,13 +82,33 @@ const agentSessionSituations = [
     parent: agentPath,
     states: ["default"],
   },
+  // The running turn while serve's newest rebuild failed, which the stage's
+  // tag row says in place of Live.
+  besideAgent("build-failed"),
   // The tab's read of the shown branch while it runs, and after it failed,
   // beside the canonical drawing, which holds four variants.
   { ...besideAgent("reading"), pending: true },
   besideAgent("unreadable"),
+  // A turn that started a subagent, with the subagent's thread folded under
+  // the step that started it, open, with no description, and while it runs.
+  besideAgent("subagent"),
+  variantOf("subagent", "open"),
+  variantOf("subagent", "untitled"),
+  variantOf("subagent", "running"),
   // The canonical branch with a changed file's diff open under the turn,
-  // beside it because the canonical drawing holds four variants.
+  // beside it because the canonical drawing holds four variants, with the
+  // read's wait and a binary file as its variants. The runner's three
+  // answers that show no lines, and the read's two refusals with its
+  // failure, are screens beside it in its folder.
   besideAgent("diff"),
+  { ...variantOf("diff", "reading"), pending: true },
+  variantOf("diff", "binary"),
+  screenIn("diff", "not-found"),
+  variantOf("diff/not-found", "unavailable"),
+  variantOf("diff/not-found", "too-large"),
+  screenIn("diff", "paused"),
+  variantOf("diff/paused", "lost"),
+  variantOf("diff/paused", "failed"),
   // A draft tab, the popover that a press on its composer's clip opens, the
   // spent notice and the sign-in notice in the composer's place before any
   // send, and the draft as the row's only tab after Cal hid every tab. The

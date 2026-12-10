@@ -16,10 +16,11 @@ import { agentPath } from "./agent-tabs";
 /**
  * The agents panel's canonical drawing and its states: Cal's agent branch
  * after a finished turn, the draft on a branch that Mokly did not make, the
- * start of the branch's sandbox, a failed turn and a running one, the same
- * branch with a changed file's diff open, and the same branch on a phone
- * with the tab's sheet closed. Each is one screen component that renders in
- * both viewports.
+ * start of the branch's sandbox, a failed turn and a running one, the
+ * running turn while serve's newest rebuild failed, the same branch with a
+ * changed file's diff open, and the same branch on a phone with the tab's
+ * sheet closed. Each is one screen component that renders in both
+ * viewports. `agent-diff-screens.tsx` draws the diff's other answers.
  */
 
 /** The default branch, with its publication on the stage, which no session edited. */
@@ -61,7 +62,7 @@ export function AgentDiffScreen({ viewport }: { viewport: Viewport }) {
         <FinishedPanel
           viewport={viewport}
           screen={screen}
-          openDiff={turn.files[0].name}
+          open={{ file: turn.files[0].name, answer: "lines" }}
         />
       }
     />
@@ -119,6 +120,25 @@ export function AgentWorkingScreen({ viewport }: { viewport: Viewport }) {
       viewport={viewport}
       screen={screen}
       stage={{ kind: "live", edited: false }}
+      panel={<WorkingPanel viewport={viewport} screen={screen} />}
+    />
+  );
+}
+
+/**
+ * The first turn runs, and serve's newest rebuild failed after its edit,
+ * with no rebuild waiting or running: the stage's tag row says Build failed
+ * in place of Live, the pill keeps Live, and the screens stay as the last
+ * rebuild that worked left them, without the edit. The reader acts through
+ * Claude, in the composer.
+ */
+export function AgentBuildFailedScreen({ viewport }: { viewport: Viewport }) {
+  const screen = agentPath + "/build-failed";
+  return (
+    <AgentPage
+      viewport={viewport}
+      screen={screen}
+      stage={{ kind: "live", edited: false, build: "failed" }}
       panel={<WorkingPanel viewport={viewport} screen={screen} />}
     />
   );

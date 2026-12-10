@@ -12,7 +12,12 @@ import type { ReactNode } from "react";
 
 import { AgentGlyph } from "../agent-shared/agent-shared.js";
 
-export { AgentDiff, type AgentDiffLine } from "./agent-diff.js";
+export {
+  AgentDiff,
+  type AgentDiffBody,
+  type AgentDiffCounts,
+  type AgentDiffLine,
+} from "./agent-diff.js";
 
 /** One file that the turn changed. */
 export interface AgentChangedFile {

@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The app does not yet open a changed file's diff from its chip. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds it. The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the agent branches of the branch selector and the credit line over the composer. The app draws the tab's wait as the state part with the running glyph, and its failed read at the top of the body. The [drawn waits milestone](../../../plans/agents-panel.md#milestone-64-the-agents-panels-drawn-waits-in-the-app) gives the app the drawn forms.
+Status: The app does not yet open a changed file's diff from its chip, and it shows no subagent's thread. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds both. The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the agent branches of the branch selector and the credit line over the composer. The app draws the tab's wait as the state part with the running glyph, and its failed read at the top of the body. The [drawn waits milestone](../../../plans/agents-panel.md#milestone-64-the-agents-panels-drawn-waits-in-the-app) gives the app the drawn forms.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the Agent tab of the
@@ -121,8 +121,49 @@ beside the branch selector and the New branch dialog.
   changed file with "+{added} −{removed}".
 - A press on a file's chip opens that file's diff inline, under the turn.
   Reason: the log then keeps each diff beside its turn.
+- The diff is a region named by the file's path, with the path at its head
+  over its lines. Each press that opens a diff reads it, because the diff is
+  the file's diff now (call 2817).
+- The head counts the lines that the diff shows, "+{added} −{removed}", which
+  can differ from the chip's counts after later edits (call 2818).
+- While the read runs, the head says "Reading the diff…" in the place of the
+  counts, and one line waits as a placeholder (call 2819).
+- In place of the lines, with no counts and no control, the diff says
+  (call 2820):
+
+| Answer                 | Line                                                                 |
+| ---------------------- | -------------------------------------------------------------------- |
+| A binary file          | "This is a binary file."                                             |
+| `file-not-found`       | "This file is no longer on the branch."                              |
+| `file-unavailable`     | "The sandbox couldn’t read this file."                               |
+| `file-too-large`       | "This diff is too large to show."                                    |
+| `agent-sandbox-paused` | "The sandbox is paused. The next message resumes it."                |
+| `agent-sandbox-lost`   | "This turn’s sandbox has ended, so its diff is no longer available." |
+
+- Decision: no Try again on these lines, rather than one on each, because the
+  same read gives the same answer until the file or the sandbox changes, and
+  the next press on the chip reads again.
+- `agent-runner-unavailable`, or a read that fails for another reason, is an
+  alert in place of the lines, "The diff couldn’t load", with Details where
+  Mokly answered. It offers Try again where the same read can pass, as after
+  `agent-runner-unavailable` (call 2821).
 - While a turn runs, its group is open. It lists the steps, such as
   "Read {path}" and "Editing {path}", and it ends with "Working" and the time.
+- A subagent's thread stands in its turn's group where it started, under the
+  step that started it, such as "Ran Agent", as a fold of its own. Its line
+  shows the agent's icon, the subagent's description, or "Subagent" where it
+  has none, and the count of its steps, such as "3 tool calls". A screen
+  reader hears "Subagent:" before a description. Open, the thread lists its
+  steps and then its reply (calls 2812 and 2813).
+- The thread is read-only, so it holds no control. A subagent of a subagent
+  stands in its parent's thread the same way.
+- The thread is open while it runs and folds when it ends, as the turn's
+  group does, and the reader can open or fold it. The turn's line counts the
+  turn's own steps only (calls 2814 and 2815). Decision: a fold in the group,
+  rather than an entry of the log after it, because the thread is the work
+  of one step of the turn.
+- The thread's line wraps a long description rather than shorten it.
+  Reason: a phone shows no tooltip (call 2816).
 - While the sandbox starts, the log shows **Starting the sandbox** with its
   steps: "Created the branch {name}", "Cloning {repository}", "Installing
   dependencies" and "Starting live screens".

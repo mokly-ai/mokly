@@ -6107,6 +6107,50 @@ number 185. Cal can reverse each one.
   shows. Reason: the request exists to show the new branch's first session,
   and an entry of another branch, or a later return, comes after that.
 
+My calls of 2026-12-11 from part 4 of Milestone 13, the drawings of the
+failed rebuild's tag, a subagent's thread and the diff's states, under the
+rule numbered 185. Cal can reverse each one.
+
+- 2810: "Build failed" uses the frame of Live, in danger ink on its soft tint,
+  with no glyph, because every failure uses the danger tone and the change
+  status has no glyph.
+- 2811: the tag is words only, with no control, no tooltip and no build
+  errors. Reason: the reader acts through Claude, whose Mokly MCP server reads
+  those errors, and product copy keeps such detail secondary.
+- 2812: a subagent's thread stands read-only in its turn's work, under the
+  step that started it, where its `subagent` event comes, because the event
+  names the parent turn but no step.
+- 2813: the thread's line shows the agent glyph, the description or
+  "Subagent", and its step count, with no time.
+- 2814: the thread is open while it runs and folds when it ends, and the
+  reader can open or fold it, as the turn's work does.
+- 2815: a turn's line counts only its own steps.
+- 2816: a long description wraps, because a phone shows no tooltip.
+- 2817: each press that opens a diff reads it again, because the read gives
+  the file as it is now.
+- 2818: the diff's head counts the lines that it shows, and a diff with no
+  lines shows no counts, because later edits can make them differ from the
+  chip.
+- 2819: the diff's wait says "Reading the diff…" where the counts go, with one
+  line as a bar.
+- 2820: a binary file, the three results of the runner and a paused or ended
+  sandbox each show one quiet line in place of the lines, with no control and
+  no Details: "This is a binary file.", "This file is no longer on the
+  branch.", "The sandbox couldn’t read this file.", "This diff is too large
+  to show.", "The sandbox is paused. The next message resumes it." and "This
+  turn’s sandbox has ended, so its diff is no longer available." Reason: each
+  states a known state that the same read gives again.
+- 2821: `agent-runner-unavailable` and every other failed read of a diff show
+  "The diff couldn’t load", with Try again where a retry can pass, as the
+  tab's own failed read does.
+- 2822: the eight states of the diff make three drawing pages of at most four
+  variants each.
+- 2823: the step that starts a subagent keeps the runner's words, "Ran Agent",
+  because the events give only the tool's kind and name.
+- 2824: a file's chip with no added and no removed line shows no counts, so a
+  changed binary file does not read as a file with no change. It changes the
+  chip's rule of `viewer-chrome-agent.md`, which this branch states.
+
 My calls of 2026-12-10 from the build of Milestones 60 and 61, under rule 185,
 numbered for Cal from 2930. Cal can reverse each one. Calls 2940 and 2941 come
 from the second review of the same day.

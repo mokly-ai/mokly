@@ -1,8 +1,15 @@
 import { AgentDiff, AgentTurnFoot } from "@mokly/ui/agent-files";
+import type { AgentDiffBody } from "@mokly/ui/agent-files";
 
+import { ErrorDetails } from "../../../components/error-details";
 import { agentCopy } from "../../../fixtures/agent-copy";
 import type { ChangedFile } from "../../../fixtures/agent-files";
+import { failureReference } from "../../../fixtures/product-states";
 import { AgentGlyph } from "../agent-icons";
+import { Action, Pending } from "../page-parts";
+import { TextBar } from "../placeholders";
+
+import { agentPath } from "./agent-tabs";
 
 /**
  * The foot of a finished turn and the diff that it opens, in the package's
@@ -14,6 +21,45 @@ import { AgentGlyph } from "../agent-icons";
  * no chip leads to another drawing.
  */
 
+/**
+ * What the diff of the pressed chip shows: its lines, the wait of its read,
+ * a binary file, the runner's three answers that show no lines, the
+ * refusals of a paused or an ended sandbox, and a read that failed.
+ */
+export type DiffAnswer =
+  | "lines"
+  | "reading"
+  | "binary"
+  | "not-found"
+  | "unavailable"
+  | "too-large"
+  | "paused"
+  | "lost"
+  | "failed";
+
+/** The chip that the reader pressed, and what its diff shows. */
+export interface OpenDiff {
+  file: ChangedFile["name"];
+  answer: DiffAnswer;
+}
+
+/** The drawing of the diff's read, which its Try again reads again. */
+const readingPath = agentPath + "/diff/reading";
+
+/**
+ * The quiet line in place of the lines of each answer that shows none: the
+ * state of the file or of the sandbox, which a new read gives again until
+ * it changes, so the line offers no control.
+ */
+const notes = {
+  binary: agentCopy.diff.binary,
+  "not-found": agentCopy.diff.notFound,
+  unavailable: agentCopy.diff.unavailable,
+  "too-large": agentCopy.diff.tooLarge,
+  paused: agentCopy.diff.paused,
+  lost: agentCopy.diff.lost,
+} as const satisfies Partial<Record<DiffAnswer, string>>;
+
 /** The added and the removed lines of a file's diff, as its chip counts them. */
 function lineCounts(file: ChangedFile): { added: number; removed: number } {
   return {
@@ -23,38 +69,93 @@ function lineCounts(file: ChangedFile): { added: number; removed: number } {
 }
 
 /**
- * One changed file's diff: its path and its counts above the lines of its
- * diff, an added line on the signal tint and a removed one on the danger
- * tint. A line longer than the panel ends in an ellipsis.
+ * The lines of a file's diff, an added line on the signal tint and a removed
+ * one on the danger tint, which the head counts.
  */
-function FileDiff({ file }: { file: ChangedFile }) {
+function linesOf(file: ChangedFile): AgentDiffBody {
   const { added, removed } = lineCounts(file);
-  return (
-    <AgentDiff
-      path={file.path}
-      added={added}
-      removed={removed}
-      counts={agentCopy.changes(added, removed)}
-      lines={file.lines.map(([kind, text]) => ({ kind, text }))}
+  return {
+    kind: "lines",
+    counts: { added, removed, label: agentCopy.changes(added, removed) },
+    lines: file.lines.map(([kind, text]) => ({ kind, text })),
+  };
+}
+
+/**
+ * The read that failed: the package's failure in place of the lines,
+ * announced as an alert, with Try again, which reads the diff again, and
+ * Details with the reference Mokly answered with.
+ */
+const failedRead: AgentDiffBody = {
+  kind: "failure",
+  title: agentCopy.diff.failed,
+  action: (
+    <Action
+      instance="agent-diff-retry"
+      label={agentCopy.diff.retry}
+      tone="secondary"
+      size="sm"
+      icon="retry"
+      to={readingPath}
     />
-  );
+  ),
+  details: <ErrorDetails reference={failureReference} />,
+};
+
+/**
+ * One changed file's diff, a region named by its path, with the path in its
+ * head, over what `answer` shows. While its read runs, the waiting region's
+ * pass-through form keeps the diff's layout: the read's name stands in the
+ * place of the counts, whose text the answer decides, and one line of the
+ * lines waits as a bar.
+ */
+function FileDiff({ file, answer }: { file: ChangedFile; answer: DiffAnswer }) {
+  switch (answer) {
+    case "lines":
+      return <AgentDiff path={file.path} body={linesOf(file)} />;
+    case "reading":
+      return (
+        <Pending label={agentCopy.diff.reading} passThrough>
+          {(name) => (
+            <AgentDiff
+              path={file.path}
+              body={{
+                kind: "waiting",
+                counts: name,
+                line: <TextBar width="60%" />,
+              }}
+            />
+          )}
+        </Pending>
+      );
+    case "failed":
+      return <AgentDiff path={file.path} body={failedRead} />;
+    default:
+      return (
+        <AgentDiff
+          path={file.path}
+          body={{ kind: "note", text: notes[answer] }}
+        />
+      );
+  }
 }
 
 /**
  * The foot of a finished turn: its time, then a chip for each file that it
  * changed, named by the file's name with its counts in words, and under them
- * the diff of the file whose chip is pressed, which `openDiff` names.
+ * the diff of the file whose chip is pressed, which `open` names with what
+ * its diff shows.
  */
 export function TurnFoot({
   time,
   files,
-  openDiff,
+  open,
 }: {
   time: string;
   files: readonly ChangedFile[];
-  openDiff?: ChangedFile["name"];
+  open?: OpenDiff;
 }) {
-  const shown = files.find((file) => file.name === openDiff);
+  const shown = files.find((file) => file.name === open?.file);
   return (
     <>
       <AgentTurnFoot
@@ -72,7 +173,9 @@ export function TurnFoot({
         })}
         {...(shown === undefined ? {} : { openFile: shown.name })}
       />
-      {shown !== undefined && <FileDiff file={shown} />}
+      {shown !== undefined && open !== undefined && (
+        <FileDiff file={shown} answer={open.answer} />
+      )}
     </>
   );
 }

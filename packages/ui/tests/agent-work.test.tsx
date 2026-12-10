@@ -5,7 +5,11 @@ import { test } from "node:test";
 
 import { render } from "@testing-library/react";
 
-import { AgentWork, type AgentWorkStep } from "../src/agent-work/agent-work.js";
+import {
+  AgentThread,
+  AgentWork,
+  type AgentWorkStep,
+} from "../src/agent-work/agent-work.js";
 
 /** A host glyph that names its tool. */
 function glyph(name: string) {
@@ -114,4 +118,96 @@ test("the host closes the fold of an ended turn, and hears each toggle of the re
   // The window reports a toggle as the reader opens the disclosure.
   details.open = true;
   assert.deepEqual(toggles, [true]);
+});
+
+/** A subagent's thread, read only, with its steps and its reply. */
+function thread(
+  open: boolean,
+  kind: string | undefined,
+  title: string,
+  onOpenChange?: (open: boolean) => void,
+) {
+  return (
+    <AgentThread
+      disclosureGlyph={glyph("disclosure")}
+      glyph={glyph("agent")}
+      kind={kind}
+      onOpenChange={onOpenChange}
+      open={open}
+      reply={[
+        { kind: "paragraph", parts: ["The button is in ", { code: "a.tsx" }] },
+      ]}
+      steps={STEPS.slice(0, 2)}
+      summary="2 tool calls"
+      title={title}
+      who="Claude"
+    />
+  );
+}
+
+test("a thread step holds the host's thread in the work's list, in the place of its start", () => {
+  const { container } = render(
+    <AgentWork
+      disclosureGlyph={glyph("disclosure")}
+      open
+      steps={[
+        STEPS[0]!,
+        { kind: "thread", thread: <span data-thread="child" /> },
+        STEPS[1]!,
+      ]}
+      summary="2 tool calls"
+      who="Claude"
+    />,
+  );
+  const items = [...container.querySelector("ul")!.children];
+  assert.deepEqual(
+    items.map((item) => [
+      item.textContent,
+      item.querySelector("[data-thread]")?.getAttribute("data-thread"),
+    ]),
+    [
+      ["Readsrc/a.tsx", undefined],
+      ["", "child"],
+      ["SearchedHero", undefined],
+    ],
+  );
+});
+
+test("a thread's line names it with its glyph and count, and its list holds its steps, then its reply", () => {
+  const { container, rerender } = render(
+    thread(true, "Subagent", "Find the hero"),
+  );
+  const line = () => container.querySelector("summary")!;
+  assert.equal(line().textContent, "Subagent: Find the hero, 2 tool calls");
+  assert.deepEqual(
+    [...line().querySelectorAll("[data-glyph]")].map((shape) =>
+      shape.getAttribute("data-glyph"),
+    ),
+    ["disclosure", "agent"],
+  );
+  assert.deepEqual(
+    [...container.querySelector("ul")!.children].map(
+      (item) => item.textContent,
+    ),
+    ["Readsrc/a.tsx", "SearchedHero", "Claude: The button is in a.tsx"],
+  );
+  assert.equal(container.querySelectorAll("button, input").length, 0);
+  // A title that says what the thread is hears no word before it.
+  rerender(thread(true, undefined, "Subagent"));
+  assert.equal(line().textContent, "Subagent, 2 tool calls");
+});
+
+test("the host holds a thread's fold, and hears each toggle of the reader", () => {
+  const toggles: boolean[] = [];
+  const fold = (open: boolean) =>
+    thread(open, "Subagent", "Find the hero", (next) => toggles.push(next));
+  const { container, rerender } = render(fold(false));
+  const details = container.querySelector("details")!;
+  assert.equal(details.open, false);
+  rerender(fold(true));
+  assert.equal(details.open, true);
+  toggles.length = 0;
+  // The window reports a toggle as the reader closes the disclosure.
+  details.open = false;
+  assert.deepEqual(toggles, [false]);
 });

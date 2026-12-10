@@ -70,19 +70,45 @@ export const agentCopy = {
   /** The note over the start branch's screens while the sandbox starts. */
   stageNote: (branch: string) =>
     "Screens of " + branch + " until the live screens start",
+  /**
+   * What the stage's tag row says in place of Live while serve's newest
+   * rebuild failed and none waits or runs.
+   */
+  buildFailed: "Build failed",
   starting: "Starting the sandbox",
   /** The name of a session's log, which a keyboard reader scrolls. */
   log: "Conversation",
-  /** The line that folds a turn's work. */
+  /** The line that folds a turn's work, and the line of a subagent's thread. */
   work: (calls: number, messages: number) =>
     [
       counted(calls, "tool call", "tool calls"),
       ...(messages > 0 ? [counted(messages, "message", "messages")] : []),
     ].join(", "),
+  /**
+   * What a subagent's thread is: its title when the subagent has no
+   * description, and the word that assistive technology hears before one.
+   */
+  subagent: "Subagent",
   working: "Working",
   /** A changed file's counts in words, which its chip and diff name. */
   changes: (added: number, removed: number) =>
     added + " added, " + removed + " removed",
+  /**
+   * What a changed file's diff says in place of its lines: the name of its
+   * read, the answers of the runner that show none, the refusals of a
+   * paused or an ended sandbox, and a read that failed, with its retry.
+   */
+  diff: {
+    reading: "Reading the diff",
+    binary: "This is a binary file.",
+    notFound: "This file is no longer on the branch.",
+    unavailable: "The sandbox couldn’t read this file.",
+    tooLarge: "This diff is too large to show.",
+    paused: "The sandbox is paused. The next message resumes it.",
+    lost: "This turn’s sandbox has ended, so its diff is no longer available.",
+    failed: "The diff couldn’t load",
+    retry: "Try again",
+  },
   composer: {
     field: "Message " + agentName,
     steer: "Steer " + agentName + " while it works",

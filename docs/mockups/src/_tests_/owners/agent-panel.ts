@@ -23,13 +23,32 @@ const dialogNotice = {
   region: "panel",
   files: ["viewer/agent/copy.ts"],
 } as const;
+/**
+ * The wait of a changed file's diff, whose name the application does not
+ * write yet: the file that draws the diff of a pressed chip answers for it
+ * once it exists.
+ */
+const diffRead = { region: "agent", pending: "viewer/agent/diff.tsx" } as const;
 
 export const agentPanelOwners = {
   "product/viewer/standalone/agent": panel,
   "product/viewer/standalone/agent/working": panel,
+  "product/viewer/standalone/agent/build-failed": panel,
   "product/viewer/standalone/agent/reading": panel,
   "product/viewer/standalone/agent/unreadable": panel,
+  "product/viewer/standalone/agent/subagent": panel,
+  "product/viewer/standalone/agent/subagent/open": panel,
+  "product/viewer/standalone/agent/subagent/untitled": panel,
+  "product/viewer/standalone/agent/subagent/running": panel,
   "product/viewer/standalone/agent/diff": panel,
+  "product/viewer/standalone/agent/diff/reading": diffRead,
+  "product/viewer/standalone/agent/diff/binary": panel,
+  "product/viewer/standalone/agent/diff/not-found": panel,
+  "product/viewer/standalone/agent/diff/not-found/unavailable": panel,
+  "product/viewer/standalone/agent/diff/not-found/too-large": panel,
+  "product/viewer/standalone/agent/diff/paused": panel,
+  "product/viewer/standalone/agent/diff/paused/lost": panel,
+  "product/viewer/standalone/agent/diff/paused/failed": panel,
   "product/viewer/standalone/agent/draft": panel,
   "product/viewer/standalone/agent/draft/attach": panel,
   "product/viewer/standalone/agent/draft/model": panel,

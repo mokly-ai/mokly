@@ -2,36 +2,22 @@
  * A turn's work in one fold: a native disclosure whose line gives the host's
  * count of the turn's tool calls and messages, with one glyph for each tool
  * that the turn used, in the order of first use. Its list holds every step in
- * order: a tool call as its glyph, verb and target, and a message between the
- * calls as its glyph and words on one line, cut with an ellipsis. The host
- * holds whether the fold is open, such as open while its turn runs, and
- * receives each toggle of the reader. The disclosure opens and closes without
- * a script, so a static depiction draws it as it is.
+ * order: a tool call as its glyph, verb and target, a message between the
+ * calls as its glyph and words on one line, cut with an ellipsis, and a child
+ * thread, such as a subagent's `AgentThread` of `agent-thread.tsx`, under the
+ * step that started it. The host holds whether the fold is open, such as open
+ * while its turn runs, and receives each toggle of the reader. The disclosure
+ * opens and closes without a script, so a static depiction draws it as it is.
  */
 
 import type { ReactNode } from "react";
 
-import { AgentGlyph, AgentHiddenText } from "../agent-shared/agent-shared.js";
+import { AgentGlyph } from "../agent-shared/agent-shared.js";
 
-/** One step of the work: a tool call, or a message between the calls. */
-export type AgentWorkStep =
-  | {
-      readonly kind: "call";
-      /** The tool's key, such as `read`: one glyph shows for each tool. */
-      readonly tool: string;
-      /** The host's glyph of the tool. */
-      readonly glyph: ReactNode;
-      /** What the call did, such as "Read". */
-      readonly verb: string;
-      /** What it did it to, such as a path. */
-      readonly target: string;
-    }
-  | {
-      readonly kind: "message";
-      /** The host's message glyph. */
-      readonly glyph: ReactNode;
-      readonly text: string;
-    };
+import { AgentSteps, type AgentWorkStep } from "./agent-steps.js";
+
+export type { AgentWorkStep } from "./agent-steps.js";
+export { AgentThread } from "./agent-thread.js";
 
 /** The glyph of each tool that the steps used, once, in the order of use. */
 function toolGlyphs(
@@ -42,27 +28,6 @@ function toolGlyphs(
     if (step.kind === "call" && !tools.has(step.tool))
       tools.set(step.tool, step.glyph);
   return [...tools].map(([tool, glyph]) => ({ tool, glyph }));
-}
-
-/** One step of the list. */
-function Step({ step, who }: { step: AgentWorkStep; who: string }) {
-  if (step.kind === "message")
-    return (
-      <li className="mbk-agent-step mbk-agent-message mbk-reset">
-        <AgentGlyph>{step.glyph}</AgentGlyph>
-        <span className="mbk-agent-message-text mbk-reset">
-          <AgentHiddenText>{who}: </AgentHiddenText>
-          {step.text}
-        </span>
-      </li>
-    );
-  return (
-    <li className="mbk-agent-step mbk-agent-call mbk-reset">
-      <AgentGlyph>{step.glyph}</AgentGlyph>
-      <span className="mbk-agent-call-verb mbk-reset">{step.verb}</span>
-      <code className="mbk-agent-call-target mbk-reset">{step.target}</code>
-    </li>
-  );
 }
 
 export function AgentWork({
@@ -106,11 +71,7 @@ export function AgentWork({
           ))}
         </span>
       </summary>
-      <ul className="mbk-agent-steps mbk-reset">
-        {steps.map((step, index) => (
-          <Step key={index} step={step} who={who} />
-        ))}
-      </ul>
+      <AgentSteps steps={steps} who={who} />
     </details>
   );
 }

@@ -11,6 +11,8 @@ import {
   type AgentChangedFile,
 } from "../src/agent-files/agent-files.js";
 
+import { assertSameElement } from "./dom-assertions.js";
+
 const FILES: readonly AgentChangedFile[] = [
   {
     key: "home",
@@ -60,15 +62,16 @@ test("the foot gives the turn's time, then a toggle chip for each file with its 
 test("the diff is a region named by the file's path, with its counts in words and each line marked by its kind", () => {
   render(
     <AgentDiff
-      added={1}
-      counts="1 added, 1 removed"
-      lines={[
-        { kind: "same", text: "  <Hero>" },
-        { kind: "del", text: '-   <Button tone="secondary">' },
-        { kind: "add", text: '+   <Button tone="primary">' },
-      ]}
+      body={{
+        kind: "lines",
+        counts: { added: 1, removed: 1, label: "1 added, 1 removed" },
+        lines: [
+          { kind: "same", text: "  <Hero>" },
+          { kind: "del", text: '-   <Button tone="secondary">' },
+          { kind: "add", text: '+   <Button tone="primary">' },
+        ],
+      }}
       path="src/screens/home.tsx"
-      removed={1}
     />,
   );
   const diff = screen.getByRole("region", { name: "src/screens/home.tsx" });
@@ -92,4 +95,62 @@ test("the diff is a region named by the file's path, with its counts in words an
       ["add", '+   <Button tone="primary">'],
     ],
   );
+});
+
+test("the read's wait holds the host's content in the place of the counts and in the frame of one line", () => {
+  render(
+    <AgentDiff
+      body={{
+        kind: "waiting",
+        counts: "Reading the diff…",
+        line: <span data-placeholder="line" />,
+      }}
+      path="src/screens/home.tsx"
+    />,
+  );
+  const diff = screen.getByRole("region", { name: "src/screens/home.tsx" });
+  const [head, body] = [...diff.children];
+  assert.equal(head!.textContent, "src/screens/home.tsx" + "Reading the diff…");
+  const lines = body!.querySelectorAll(".mbk-agent-diff-line");
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0]!.querySelectorAll("[data-placeholder]").length, 1);
+  assert.equal(diff.querySelectorAll("[data-line]").length, 0);
+});
+
+test("a diff without lines says why in their place, with no counts and no alert", () => {
+  render(
+    <AgentDiff
+      body={{ kind: "note", text: "This is a binary file." }}
+      path="public/hero.png"
+    />,
+  );
+  const diff = screen.getByRole("region", { name: "public/hero.png" });
+  assert.deepEqual(
+    [...diff.children].map((part) => part.textContent),
+    ["public/hero.png", "This is a binary file."],
+  );
+  assertSameElement(screen.queryByRole("alert"), null);
+});
+
+test("a failed read is an alert in place of the lines, with the host's action and details", () => {
+  render(
+    <AgentDiff
+      body={{
+        kind: "failure",
+        title: "The diff couldn’t load",
+        action: <button type="button">Try again</button>,
+        details: <details data-details="" />,
+      }}
+      path="src/screens/home.tsx"
+    />,
+  );
+  const diff = screen.getByRole("region", { name: "src/screens/home.tsx" });
+  assert.equal(diff.firstElementChild!.textContent, "src/screens/home.tsx");
+  const alert = within(diff).getByRole("alert");
+  assert.equal(
+    alert.querySelector(".mbk-agent-failure-title")!.textContent,
+    "The diff couldn’t load",
+  );
+  within(alert).getByRole("button", { name: "Try again" });
+  assert.equal(alert.querySelectorAll("[data-details]").length, 1);
 });
