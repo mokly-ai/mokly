@@ -212,11 +212,8 @@
     task avoids that proof for the same reason. Neither item waits for the
     other.
   - [desktop-release-before-layout-release.md](./desktop-release-before-layout-release.md):
-    a weak link with the same cause, the new layout. The pull-request package
-    of the desktop app targets main-preview, under
-    `docs/protocol/cloud/desktop-distribution.md:14-16`. So the macOS hand
-    smoke test of the desktop release can open the publication of this task
-    before the npm release. Neither item waits for the other.
+    a weak link with the same cause, the new layout. Both reach users only
+    through a release. Neither item waits for the other.
   - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): its
     option C changes which before snapshots and before resources a
     generation holds. The before panes and removed previews that this task

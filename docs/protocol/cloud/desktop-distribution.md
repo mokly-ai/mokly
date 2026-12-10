@@ -244,7 +244,7 @@ Each platform uploads the packages and its launch evidence as separate
 artifacts. Screenshots and JSON evidence live under
 `.context/desktop-app-shell/`.
 
-Before a desktop release pull request merges, the packaged app is
-smoke-tested by hand on macOS: install
-from the `dmg`, sign in through the browser, open a project and run **Check
-for updates**.
+No hand test holds the merge of a desktop release pull request. The
+automated checks above are its proof. Rejected alternative: a hand smoke test
+on macOS before each merge. Reason: it held each release on a Mac that the
+release flow does not have.
