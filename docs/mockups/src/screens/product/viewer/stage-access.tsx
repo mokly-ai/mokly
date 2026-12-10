@@ -6,7 +6,9 @@ import { StageCard, StageWait } from "./stage-card";
 /**
  * The three answers the publication's own host can give before its catalogue
  * mounts. A ready publication is still behind the host's own credential, so
- * the stage says where the reader stands while the chrome stays.
+ * the stage says where the reader stands while the chrome stays. An agent
+ * branch's live screens stand behind the session host's own credential in
+ * the same way, so its refusal is the same card.
  */
 
 /**
@@ -19,12 +21,26 @@ export function StageOpening() {
   return <StageWait label="Opening the catalogue" />;
 }
 
-/** The host refused the reader's credential; asking again is worth a press. */
-export function StageAccessRefused() {
+/** What each refused host serves, which the card's title names. */
+const refusedTitles = {
+  publication: "This publication couldn’t open",
+  live: "Live screens couldn’t open",
+} as const;
+
+/**
+ * The host refused the reader's credential; asking again is worth a press.
+ * `source` says which host refused it: a publication's, or the session host
+ * of an agent branch's live screens.
+ */
+export function StageAccessRefused({
+  source = "publication",
+}: {
+  source?: keyof typeof refusedTitles;
+}) {
   return (
     <StageCard>
       <StateMessage
-        title="This publication couldn’t open"
+        title={refusedTitles[source]}
         error
         reference={failureReference}
         action={

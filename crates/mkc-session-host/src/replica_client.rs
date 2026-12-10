@@ -3,22 +3,23 @@
 use std::net::SocketAddr;
 use std::time::Duration;
 
-use axum::http::header::{self, HeaderValue};
-use axum::http::{Method, Response, Uri};
+use crate::LinkBody;
 use futures_util::future::BoxFuture;
+use http::header::{self, HeaderValue};
+use http::{Method, Response};
 use hyper::body::Body;
 use hyper_util::client::legacy::Client;
 use hyper_util::client::legacy::connect::HttpConnector;
 use hyper_util::rt::{TokioExecutor, TokioTimer};
-use mokly_link::channel::LinkBody;
 use uuid::Uuid;
 
-use super::internal::{CONNECT_METHOD, ERROR_HEADER, METHOD_HEADER, incoming_body};
-use super::screen_failure::ScreenFailure;
-use super::{ScreenError, ScreenRequest};
+use crate::error::ScreenError;
+use crate::screen_failure::ScreenFailure;
+use crate::screen_request::ScreenRequest;
+use crate::wire::{CONNECT_METHOD, ERROR_HEADER, METHOD_HEADER, incoming_body, replica_target};
 
 /// Sends one screen request to the replica that owns the link.
-#[cfg_attr(test, unimock::unimock(api = ReplicaScreenClientMock))]
+#[unimock::unimock(api = ReplicaScreenClientMock)]
 pub trait ReplicaScreenClient: Send + Sync {
     /// Send the request once and return its response with a streaming body.
     fn send(
@@ -54,11 +55,7 @@ impl ReplicaScreenClient for HyperReplicaScreenClient {
         request: ScreenRequest,
     ) -> BoxFuture<'_, Result<Response<LinkBody>, ScreenError>> {
         Box::pin(async move {
-            let target = format!(
-                "http://{address}/links/{link_id}/screen{}",
-                request.path_and_query()
-            );
-            let Ok(target) = target.parse::<Uri>() else {
+            let Ok(target) = replica_target(address, link_id, request.path_and_query()) else {
                 return Err(ScreenError::Failed);
             };
             let mut request = request.into_http(target);

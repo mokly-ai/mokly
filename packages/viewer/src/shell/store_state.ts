@@ -5,7 +5,9 @@ import type { PanelStripTab } from "@mokly/ui/panel-tabs";
 
 import type { ViewerSelection } from "../host/types.js";
 
+import type { ComparisonMode } from "./comparison_presentation.js";
 import type { FramesSchemes } from "./frames_filter.js";
+import type { SelectedEntry } from "./live_selection.js";
 import type { ShellRoute } from "./routes.js";
 
 /** Stored browser preferences the standalone bundle reads before its first render. */
@@ -80,6 +82,9 @@ export interface ShellState {
    * only a new route installation sets it again.
    */
   comparisonIntent: boolean;
+  resumedComparison?: ComparisonMode;
+  /** The request that set the live binding in `selection`. */
+  liveSelectionRequest?: SelectedEntry;
   selection: ViewerSelection;
   /** The sheet that the compact layout shows open, if any. */
   sheet: ShellSheet | undefined;

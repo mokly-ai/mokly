@@ -47,7 +47,11 @@ export async function startDouble(
     projectId,
     name: shown,
     onGitHub: true,
-    sandbox: { state: "running", step: null, link: { id: "l", online: true } },
+    sandbox: {
+      state: "running",
+      step: null,
+      link: { id: "l", online: true, serve: "ready" },
+    },
   });
   const made = agentBranch({
     id: "made",

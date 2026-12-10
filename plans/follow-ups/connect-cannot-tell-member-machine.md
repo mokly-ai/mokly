@@ -48,6 +48,7 @@
   - `plans/follow-ups/connect-members-guide.md`: a weak link. Option A adds an option of the command, which the option table of the guide then lists.
   - Cal's answer of 2026-12-08 to the deleted item `connect-exchange-checks-body-before-version.md`, option C, applied in PR #750: a weak link, the same page. It added two lines to the section "Versions" of `docs/protocol/mokly-connect-link.md`, where option B here relies on the rule for a new answer field at `:249-250`. That page now has 250 lines, its cap, so text for option B must replace other text.
   - `plans/follow-ups/connect-page-decisions-name-no-rejected-alternative.md`: a weak link, the same page. Option A here adds an option of the command to the section "Usage" of `docs/protocol/mokly-connect.md`, where that item edits the decision at `:41-42`. The page has room for both.
+  - `plans/follow-ups/desktop-live-screens-refuse-prop-edits.md`: a weak link, the same exchange. Its option A adds a field to the exchange answer for the host origins, as option B here adds one for the codes of members. One version change of the link can carry both. Neither item waits for the other.
 - **Recommendation:** B. The host issues each code and knows whether it belongs to a member, so no input of a machine turns the setting on in a Mokly sandbox, and members pass no extra option.
 - **Action:** ask the user, because each option adds an input of the public command or of the link that no requirement covers, and that input decides where a turn may run with no turn token.
 

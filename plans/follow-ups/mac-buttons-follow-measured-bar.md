@@ -19,6 +19,6 @@
 - **Left out:** Disabling page zoom. The 200% text zoom rule of `docs/protocol/cloud/design-tokens.md` needs it.
 - **Wider fix:** B. The shell then follows the measured bar, so no zoom source or bar shape can drift.
 - **Previous examples:** None found.
-- **Related:** None.
+- **Related:** `plans/follow-ups/desktop-local-mode-needs-serve-contract.md`: work that waits. Its Task builds the preload bridge `window.moklyDesktop`, which option B here can then use.
 - **Recommendation:** A, until local mode adds its bridge. Then B can use that bridge.
 - **Action:** ask the user, because B changes the renderer settings requirement, which allows no preload script before local mode.

@@ -176,9 +176,46 @@ configuration.
 
 Embedded viewer reads omit credentials by default. Pass `transport` to choose
 the credentials for element maps, comparison documents, and previous-version
-metadata and documents. If the index or a detail needs credentials, read it
-in your app and pass the object through `index` or `detail`. See the
+metadata and documents. For a publication, read a private index or detail
+in your app and pass the object through `index` or `detail`. A live source
+uses the transport for every viewer read of its origin. See the
 [transport API](./docs/api/README.md#viewertransport).
+
+### Follow a live catalogue
+
+Start Serve with the origin of the embedding page, for example
+`mokly serve --host-origin https://app.example`. Pass a live source and an
+index URL on the same artifact origin.
+
+```tsx
+import { useMemo } from "react";
+import {
+  MoklyViewer,
+  postMessageAdapter,
+  serveLiveSource,
+} from "@mokly/viewer";
+import "@mokly/viewer/styles.css";
+
+export function LiveCataloguePage({ origin }: { origin: string }) {
+  const frameAdapter = useMemo(
+    () => postMessageAdapter({ frameOrigin: origin }),
+    [origin],
+  );
+  return (
+    <div style={{ height: "100vh" }}>
+      <MoklyViewer
+        index={`${origin}/mokly-viewer/index.json`}
+        frameAdapter={frameAdapter}
+        live={serveLiveSource({ origin })}
+      />
+    </div>
+  );
+}
+```
+
+The live viewer reads the index and details directly. Supply a
+[`transport`](./docs/api/README.md#viewertransport) when the Serve host
+requires authentication.
 
 ## Guides
 
@@ -211,9 +248,11 @@ render the package components with props and callbacks, so the viewer renders
 no element of its own. The containers reach measured and focused
 elements through package refs. A root context shares those refs across the shell.
 Comparison and appearance state reach package components through props.
-The viewer makes no analytics or
-discovery request, reads no cookie, and uses no ambient credential. Consumer
-code never enters the browser through the viewer.
+The viewer makes no analytics or discovery requests and reads no cookies.
+Consumer code never enters the browser through the viewer.
+The standalone shell sends `same-origin` on its reads. An embedded viewer
+uses `omit` on reads it makes itself.
+[Shell fetch rules](../../docs/protocol/mokly-shell-fences.md#fetch-and-fences)
 
 The embedding application owns catalogue delivery, authentication, its URL and
 route mapping, the surrounding product UI, slot content, markers, and

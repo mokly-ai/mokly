@@ -1,6 +1,6 @@
 # Viewer Host
 
-Status: A 401 that arrives after the first access exchange ends still starts a second exchange, until [the late 401 item](../../../plans/follow-ups/private-reads-renew-twice-after-a-late-401.md) shares one.
+Status: For a private publication, a 401 that arrives after the first access exchange ends still starts a second exchange, until [the late 401 item](../../../plans/follow-ups/private-reads-renew-twice-after-a-late-401.md) shares one.
 
 This is the package-host sub-contract of [Viewer](./viewer.md). It defines
 what the cloud guarantees to the workspace `@mokly/viewer`
@@ -17,10 +17,12 @@ The host is the cloud boundary around the workspace package.
 It is controlled: the route supplies the complete selection and writes every
 `onSelectionChange` proposal back to the address. The package owns Browse,
 Changes, its catalogue, frames and their loading, empty and unavailable
-presentation. The cloud owns publication state, the access exchange, the
-catalogue index and detail reads, routing and the chrome placed in the package
-slots. Only a ready publication mounts a catalogue; every other
-state shows one cloud-owned card in the stage beneath the same slot bar.
+presentation. The cloud owns stage selection, the access exchange, routing
+and the chrome placed in the package slots. The cloud reads the index and
+details for a publication. The package reads the index and details for an
+agent branch's live screens. A ready publication or confirmed live screens
+mount a catalogue. Other stage states show one cloud-owned card beneath the
+same slot bar.
 
 The host passes the package a complete selection: an optional entry path, the
 optional snapshot identity of a removed record, the view, the viewport, the
@@ -47,11 +49,12 @@ keeps the mounted runtime, frames and selection.
 
 ### Sources
 
-The package takes an `index` source and a `detail` source, and the
-host passes both as objects that it read itself, for public and private
-catalogues alike. The host reads them from the paths that
-[Viewer catalogue](./viewer-catalogue.md#fetch-and-version-gate) gives, and
-it passes the index with `baseUrl` set to the root of the catalogue origin.
+#### Publications
+
+The host reads the index and details for both public and private
+publications from the paths that
+[Viewer catalogue](./viewer-catalogue.md#fetch-and-version-gate) gives.
+It passes the index as an object and sets `baseUrl` to the catalogue origin.
 The package asks the `detail` source for one entry at a time,
 by entry path, and adds the `snapshotId` of a removed record. The host answers
 with the current or removed entry detail that it reads. Each
@@ -61,8 +64,9 @@ redirects to another origin and unsuccessful responses. A
 private detail read that answers 401 runs the access exchange once more and
 repeats the read once, because the catalogue cookie lives 300 seconds and
 details load during navigation. Decision: the host reads the
-index and the details itself rather than passing their URLs, because the
-package reads a URL source without credentials. It does so for
+index and the details of a publication itself rather than passing their URLs,
+because a URL source would leave the detail reads without the host's access
+exchange and its repeat after a 401. It does so for
 a public catalogue too, so one credential policy covers both visibilities.
 
 For a private catalogue, the host also passes the package's
@@ -89,6 +93,41 @@ and the `postMessageAdapter({ frameOrigin: catalogueOrigin })` frame boundary
 changes only with that origin; the package runtime remounts only when one of
 them changes. A traversal that reconstructs the route keeps the same source
 and its version failure.
+
+#### Live Screens
+
+For an agent branch's [live screens](./viewer-chrome-agent.md#the-live-stage),
+the app obtains a [screen grant](./agent-sessions-routes.md#screen-grants) and
+exchanges it at the [session host](./catalogue-session-host.md). It confirms the
+exchange with a credentialed HEAD request for the index. A 401 on this request
+shows the blocked-cookie state. The stage mounts the viewer only after
+confirmation. Other access failures show **Live screens couldn’t open** and
+**Try again**.
+
+The host passes the session host's `mokly-viewer/index.json` URL as `index`.
+It passes `serveLiveSource({ origin })` as `live` and
+`postMessageAdapter({ frameOrigin: origin })` as `frameAdapter`. The package
+reads the index and entry details itself.
+
+The [host transport](../mokly-viewer-live.md#host-transport) carries every
+viewer read of the live origin with `credentials: "include"`. It preserves
+the method, headers and body of render requests and streams the event response.
+After a 401, the read waits for the page to be visible, exchanges a new screen
+grant and repeats once with the renewed cookie. Leaving the live stage cancels
+a pending wait. Reads and scheduled renewals share an exchange in flight.
+
+While the live screens show, the app schedules renewal four minutes after the
+last successful exchange. A hidden page pauses scheduled renewals. When it
+becomes visible again, a due renewal runs and a fresh cookie keeps its
+remaining time. A failed renewal keeps the viewer mounted. The app retries
+after one second while the page is visible and doubles the delay up to 60
+seconds. A successful exchange resets the retry delay.
+
+A `catalogue` error keeps the live viewer mounted with its own unavailable
+state and **Try again**. The package reloads a replacement Serve deployment
+itself and keeps the selection.
+
+### Package Presentation
 
 Link the public `@mokly/viewer/styles.css` export once, and serve the font
 bytes it declares unchanged beside it. The package and the app chrome take
@@ -148,6 +187,6 @@ viewports and schemes. The `product/viewer/standalone/error` screen
 links to it with a catalogue-only `MockLink` below the artboard.
 The drawing and the app use the same version-failure card.
 
-For `code: "catalogue"`, keep the package's own unavailable state and its
-**Try again**; do not latch a cloud version failure. A publication without
-`mokly-viewer/index.json` fails the host's index read, not the version gate.
+For a publication, `code: "catalogue"` keeps the package's own unavailable
+state and **Try again**. A publication without `mokly-viewer/index.json`
+fails the host's index read before the version gate.

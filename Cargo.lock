@@ -2901,6 +2901,7 @@ dependencies = [
  "mkc-live-pg",
  "mkc-mokly-contract",
  "mkc-publications",
+ "mkc-session-host",
  "mkc-store-interface",
  "mkc-store-pg",
  "mkc-test-pg",
@@ -3075,6 +3076,7 @@ dependencies = [
  "diesel",
  "flate2",
  "futures-util",
+ "http-body",
  "http-body-util",
  "internal-error",
  "lru",
@@ -3089,6 +3091,7 @@ dependencies = [
  "mkc-github-interface",
  "mkc-mokly-contract",
  "mkc-publications",
+ "mkc-session-host",
  "mkc-store-interface",
  "mkc-store-pg",
  "mkc-upload-memory",
@@ -3389,6 +3392,31 @@ dependencies = [
  "tracing",
  "unimock",
  "url",
+ "uuid",
+]
+
+[[package]]
+name = "mkc-session-host"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "chrono",
+ "futures-util",
+ "hex",
+ "hmac",
+ "http",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "internal-error",
+ "mkc-auth",
+ "mkc-domain",
+ "mkc-publications",
+ "mkc-store-interface",
+ "sha2",
+ "thiserror",
+ "tracing",
+ "unimock",
  "uuid",
 ]
 

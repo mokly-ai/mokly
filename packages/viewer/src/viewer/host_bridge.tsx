@@ -7,7 +7,7 @@ import { FrameError } from "@mokly/frame/internal";
 import { LabelLayer } from "@mokly/ui/highlight-label";
 
 import { viewerFailures } from "../host/failures.js";
-import type { MoklyViewerProps, PickEnd } from "../host/types.js";
+import type { MoklyViewerProps, PickEnd, ViewerEvents } from "../host/types.js";
 import { useShellComparisonMode } from "../shell/comparison_mode.js";
 import {
   useOptionalShellFrameRegistry,
@@ -33,7 +33,7 @@ import {
 import { Picking } from "./picking.js";
 
 interface HostBridgeProps {
-  callbacks: MutableRefObject<MoklyViewerProps>;
+  callbacks: RefObject<ViewerEvents>;
   failureOwner: object;
   handleRef: MoklyViewerProps["ref"];
   navigationEnd: MutableRefObject<(() => void) | undefined>;

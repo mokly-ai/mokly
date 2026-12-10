@@ -38,7 +38,7 @@
   - **Stage column:** the element that holds the canvas, the right panel and
     the dock beside a side panel, `.mokly-stage-host` in the code.
   - **Side panel:** `slots.sidePanel` of `@mokly/viewer`, host content
-    beside the stage at a width that the host sets. `docs/protocol/mokly-viewer.md:162-164`
+    beside the stage at a width that the host sets. `docs/protocol/mokly-viewer.md:165-167`
     says that the host owns its responsive content.
   - **Right sheet:** the right panel, with Inspect, Changes and a host's tab,
     as a bottom sheet in the compact layout.

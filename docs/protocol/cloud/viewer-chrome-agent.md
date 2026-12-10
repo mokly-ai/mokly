@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The stage shows no live screens, and the log shows no turns. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live stage, with what it and its tag row show while the link of a running sandbox is offline, and so the sheet that opens on a phone after Create, once the new branch shows its screens. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the turns of the log and the model and effort of each message. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the line for a skipped login. The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the agent branches of the branch selector and the credit line over the composer.
+Status: The log shows no turns. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the sheet that opens on a phone after Create, once the new branch shows its screens. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the turns of the log and the model and effort of each message. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the line for a skipped login. The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the agent branches of the branch selector and the credit line over the composer.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the Agent tab of the
@@ -219,31 +219,5 @@ owns what the panel shows and does.
 
 ## The Live Stage
 
-- On an agent branch, the publication pill names the branch. It says
-  Starting while the sandbox starts, resumes or starts again, until serve is
-  ready. It says Live while the stage shows the live screens, and Paused
-  while the sandbox is paused or lost, also beside a build card of the
-  branch. Reason: the pill says what the stage shows.
-- While the link of a `running` sandbox is offline, the pill says Starting in
-  place of Live, and the stage keeps what it shows until the link is back or
-  the sandbox is lost. Reason: the link of a running sandbox comes back within
-  about 90 seconds after a deploy or a resume, and Starting already means
-  "until serve is ready". A switch to the newest publication would flash at
-  each reconnect.
-- Paused shows the short SHA of the publication on the stage. Starting and
-  Live show no short SHA, because the live screens that they announce have
-  no commit of their own.
-- While the stage shows the live screens, its tag row adds Live.
-- While the link of a `running` sandbox is offline, the stage's tag row drops
-  Live, also while the stage keeps the live screens. Reason: Live says that
-  the screens follow the sandbox, and they do not while the link is offline.
-- While the first sandbox of a branch starts, the stage keeps the start
-  branch's screens, dimmed, with the note "Screens of {start branch} until
-  the live screens start". Once serve is ready, the stage shows the live
-  screens.
-- While the sandbox is paused or lost, the stage shows the newest publication
-  of the agent branch, or of its start branch when the agent branch has
-  none. Reason: such a sandbox serves no screens, and the branch's own
-  publication is its newest pushed state.
-- When a paused or lost sandbox resumes or starts again, the stage keeps
-  that publication until serve is ready, and then shows the live screens.
+[Viewer chrome: live stage](./viewer-chrome-live-stage.md) defines what the
+stage and the publication pill show on an agent branch.

@@ -1,0 +1,155 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { watchAgentBranch } from "./agent-branch-watch";
+import { resolveAgentEntry } from "./entry";
+import type { AgentBranchEntry, EntryReads } from "./entry";
+import { latestPollIntervalMs } from "./latest";
+
+interface StageUpdate {
+  entry: AgentBranchEntry;
+  hasLatest: boolean;
+}
+
+function nextStage(
+  shown: AgentBranchEntry,
+  answer: AgentBranchEntry,
+  acceptLatest: boolean,
+): StageUpdate {
+  const current = shown.stage;
+  const candidate = answer.stage;
+  if (
+    acceptLatest ||
+    current.kind !== "publication" ||
+    current.publication.state !== "ready" ||
+    candidate.kind === "live"
+  ) {
+    return { entry: answer, hasLatest: false };
+  }
+  return {
+    entry: { ...answer, stage: current },
+    hasLatest:
+      candidate.kind === "publication" &&
+      candidate.publication.state === "ready" &&
+      candidate.publication.id !== current.publication.id,
+  };
+}
+
+/** Follow a resolved agent address. The route owns its first read and retry. */
+export function useAgentStage(
+  initial: AgentBranchEntry | undefined,
+  projectId: string,
+  publishingAllowed: boolean,
+  reads: EntryReads,
+) {
+  const [held, setHeld] = useState<
+    StageUpdate & { initial: AgentBranchEntry }
+  >();
+  const controls = useRef<{ refresh: () => void; openLatest: () => void }>(
+    undefined,
+  );
+
+  useEffect(() => {
+    if (!initial || typeof document === "undefined") return;
+    const first = initial;
+    let shown = first;
+    let stopped = false;
+    let reading = false;
+    let queued = false;
+    let acceptLatest = false;
+    let retryDelay: number | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let connected = false;
+    const visible = () => document.visibilityState === "visible";
+
+    function schedule() {
+      clearTimeout(timer);
+      if (stopped || reading || !visible()) return;
+      const delay =
+        retryDelay ??
+        (shown.stage.kind === "live" && connected
+          ? undefined
+          : latestPollIntervalMs);
+      if (delay !== undefined) timer = setTimeout(wake, delay);
+    }
+
+    async function refresh() {
+      if (stopped || !visible()) return;
+      if (reading) {
+        queued = true;
+        return;
+      }
+      clearTimeout(timer);
+      reading = true;
+      queued = false;
+      const replace = acceptLatest;
+      acceptLatest = false;
+      try {
+        const branch = await reads.getAgentBranch(projectId, shown.branch.id);
+        if (stopped) return;
+        const answer = await resolveAgentEntry(
+          { projectId, publishingAllowed },
+          branch,
+          reads,
+        );
+        if (stopped) return;
+        const update = nextStage(shown, answer, replace);
+        shown = update.entry;
+        setHeld({ initial: first, ...update });
+        retryDelay = undefined;
+      } catch {
+        acceptLatest ||= replace;
+        retryDelay =
+          retryDelay === undefined
+            ? 1_000
+            : Math.min(retryDelay * 2, latestPollIntervalMs);
+      } finally {
+        reading = false;
+        if (queued && retryDelay === undefined) wake();
+        else schedule();
+      }
+    }
+
+    function wake() {
+      void refresh();
+    }
+
+    function visibilityChanged() {
+      if (visible()) wake();
+      else clearTimeout(timer);
+    }
+
+    controls.current = {
+      refresh: wake,
+      openLatest() {
+        acceptLatest = true;
+        wake();
+      },
+    };
+    const unsubscribe = watchAgentBranch(
+      projectId,
+      () => shown.branch,
+      wake,
+      (state) => {
+        connected = state === "up";
+        schedule();
+      },
+    );
+    document.addEventListener("visibilitychange", visibilityChanged);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", visibilityChanged);
+      unsubscribe();
+      controls.current = undefined;
+    };
+  }, [initial, projectId, publishingAllowed, reads]);
+
+  const refresh = useCallback(() => controls.current?.refresh(), []);
+  const openLatest = useCallback(() => controls.current?.openLatest(), []);
+  const active = held?.initial === initial ? held : undefined;
+  return {
+    entry: active?.entry ?? initial,
+    refresh: initial === undefined ? undefined : refresh,
+    onLatest: active?.hasLatest ? openLatest : undefined,
+  };
+}

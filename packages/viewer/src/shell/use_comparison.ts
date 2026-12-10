@@ -175,8 +175,8 @@ export function useComparison({
     setModeState({ ownerKey: currentOwner.current, mode: "current" });
   }, [environment]);
 
-  useComparisonIntent(eligible, eligibilityKnown, () =>
-    setModeState({ ownerKey: currentOwner.current, mode: "side" }),
+  useComparisonIntent(eligible, eligibilityKnown, (mode) =>
+    setModeState({ ownerKey: currentOwner.current, mode }),
   );
 
   useEffect(() => {

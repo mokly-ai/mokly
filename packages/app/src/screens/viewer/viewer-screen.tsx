@@ -16,7 +16,6 @@ import { agentPillState } from "../../viewer/agent/pill-state";
 import { useViewerAgent } from "../../viewer/agent/use-viewer-agent";
 import { barPlacement } from "../../viewer/bar";
 import { CompactBarProvider, useViewerBarWidth } from "../../viewer/bar-width";
-import { useViewerEntry } from "../../viewer/entry";
 import { overlayOpening } from "../../viewer/focus";
 import type { OverlayOpener } from "../../viewer/focus";
 import { useViewerSlotHandoff } from "../../viewer/handoff";
@@ -25,6 +24,7 @@ import { memberAccess } from "../../viewer/member-access";
 import { useAccountActions } from "../../viewer/menus";
 import { ViewerHost } from "../../viewer/published";
 import { stageView } from "../../viewer/stage-view";
+import { useViewerEntry } from "../../viewer/use-viewer-entry";
 import type { ProjectRead } from "../app/project-route";
 
 import { sharedScreen, useViewerAddressState } from "./address-state";
@@ -84,7 +84,7 @@ export function ViewerScreen({
   // triggers from it, More its rows, and a dismissed overlay its focus return.
   const placement = barPlacement(bar.compact);
   const handoff = useViewerSlotHandoff();
-  const { entry, reload } = useViewerEntry(
+  const { entry, reload, onLatest } = useViewerEntry(
     {
       projectId: project.id,
       publicationId,
@@ -94,17 +94,16 @@ export function ViewerScreen({
     },
     pullRequests,
   );
-  const publication =
-    entry.kind === "publication" ? entry.publication : undefined;
-  const member = memberAccess(session, project);
+  const catalogue = useViewerCatalogue(project, entry, handoff.holdReady);
+  const { publication } = catalogue;
+  const member =
+    entry.kind === "agent-branch" || memberAccess(session, project);
   const build = useViewerBuild(project.id, entry, reload, member);
   const address = useViewerAddressState(entry, publication, build.published);
   const { pathname, search, state, corrected, defaults, panel } = address;
   // The package draws its own chrome around the cloud's slots, so it takes the
   // scheme the app chrome is drawn in rather than resolving one of its own.
   const theme = useReaderScheme();
-
-  const catalogue = useViewerCatalogue(project, publication);
 
   const branch = publication?.branch ?? undefined;
   const latest = useLatestPublication({
@@ -170,6 +169,7 @@ export function ViewerScreen({
     workspace,
     access: catalogue.access.state,
     catalogue: catalogue.state,
+    liveOrigin: catalogue.liveOrigin,
     isPullRequest: publicationRef?.kind === "pull-request",
     named: publicationId !== undefined,
     member,
@@ -221,12 +221,14 @@ export function ViewerScreen({
     refs,
     onPanel: openPanel,
     account,
-    onLatest: latest
-      ? () =>
-          router.push(
-            publicationPath(project.workspaceSlug, project.slug, latest),
-          )
-      : undefined,
+    onLatest:
+      onLatest ??
+      (entry.kind === "publication" && latest
+        ? () =>
+            router.push(
+              publicationPath(project.workspaceSlug, project.slug, latest),
+            )
+        : undefined),
   };
   const stage = (
     <ViewerHost

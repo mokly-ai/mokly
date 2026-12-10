@@ -2,10 +2,10 @@
 
 #![allow(clippy::unwrap_used)]
 
-use axum::http::{Response, StatusCode};
+use http::{Response, StatusCode};
 
-use super::super::test_support::empty_body;
 use super::{ScreenError, screen_result};
+use crate::test_support::empty_body;
 
 #[test]
 fn replica_client_maps_the_marker_and_keeps_unmarked_responses() {

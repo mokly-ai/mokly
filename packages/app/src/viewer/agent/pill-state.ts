@@ -24,17 +24,20 @@ export const sandboxWords = {
 
 /**
  * What the pill says of an agent branch's sandbox, as
- * `viewer-chrome-agent.md` gives it: Starting while it starts, Live while it
- * runs with an online link, and Paused while it is paused or lost. While the
- * link of a running sandbox is offline, or not there yet, the pill says
- * Starting, because the live screens come back with the link.
+ * `viewer-chrome-live-stage.md` gives it: Starting while it starts, Live while
+ * it runs with an online link whose serve is ready, and Paused while it is
+ * paused or lost. While the link of a running sandbox is offline, or not there
+ * yet, or its serve is not ready, the pill says Starting, because the live
+ * screens come with a ready serve on the link.
  */
 export function sandboxState(sandbox: AgentBranch["sandbox"]): SandboxState {
   switch (sandbox.state) {
     case "starting":
       return "starting";
     case "running":
-      return sandbox.link?.online === true ? "live" : "starting";
+      return sandbox.link?.online === true && sandbox.link.serve === "ready"
+        ? "live"
+        : "starting";
     case "paused":
     case "lost":
       return "paused";
