@@ -25,6 +25,7 @@ export function agentBranch(over: Partial<AgentBranch> = {}): AgentBranch {
     startBranch: "main",
     creator: actor,
     createdAt,
+    commits: 0,
     onGitHub: false,
     pullRequest: null,
     sandbox: { state: "starting", step: "cloning", link: null },
@@ -45,6 +46,7 @@ export function agentSession(over: Partial<AgentSession> = {}): AgentSession {
     createdAt,
     lastSequence: 1,
     hidden: false,
+    activity: "idle",
     ...over,
   };
 }
