@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-09, from the review of the pull request #815 of the branch `calummoore/smaller-json-milestone-14-size-warning-fqi6`, as the wider fix of its guide finding.
 - **Location:**
-  - `docs/guides/start/upgrade.md:546-551`: the size bullet of the section "Upgrade to index version 11 and entry detail version 5", which starts at line 471. `:523-526`: the record position bullet of the same section.
+  - `docs/guides/start/upgrade.md:562-567`: the size bullet of the section "Upgrade to index version 11 and entry detail version 5", which starts at line 471. `:523-526`: the record position bullet of the same section.
   - `docs/protocol/mokly-component-usage-records.md:64-95`: the section "Encoded Records", the home of the rule for a record position.
   - `docs/protocol/mokly-guides.md:114-126`: the section "Guide Links". `:128-156`: the section "Published Protocol Documents", with its table at `:133-141`. `:160-161`: the version rule.
   - `docs/protocol/cloud/site-docs.md:107-108`: the guide sentence of the section "Reference Section". `:91-99`: its table of published pages. `:101-105`: the rule for a change of that table.

@@ -535,12 +535,28 @@ one.
   `CatalogueScreenVariant` and `CatalogueComponentVariant` have the field
   `detailId?: never`. A value typed `CatalogueScreen` or `CatalogueComponent`
   that sets both `detailId` and `variantOf` no longer compiles. The JSON does
-  not change, because these fields are never present. With
-  `exactOptionalPropertyTypes`, the read
-  `"variantOf" in record ? record.variantOf : record.detailId` gives a
-  `string`. Without that option, `record.variantOf` after
-  `"variantOf" in record` is `string | undefined`. Check
-  `record.variantOf !== undefined` instead.
+  not change, because these fields are never present.
+- The parent and the variant types now both declare `detailId` and
+  `variantOf`, so an `in` check no longer tells a parent from a variant. Code
+  that uses the record as a parent or a variant after such a check no longer
+  compiles, with or without `exactOptionalPropertyTypes`. Check the value of
+  the field instead:
+  - For a `CatalogueScreen` or a `CatalogueComponent`, replace
+    `"variantOf" in record` with `record.variantOf !== undefined`, and
+    `"detailId" in record` with `record.detailId !== undefined`.
+  - In a `filter` or `find` callback, use the same checks, so that the result
+    keeps the variant or the parent type.
+  - For a `CatalogueRecord`, which also holds pages, documents, and use cases,
+    check `"variantOf" in record && record.variantOf !== undefined`.
+  - Replace the read
+    `"variantOf" in record ? record.variantOf : record.detailId` with
+    `record.variantOf !== undefined ? record.variantOf : record.detailId`.
+    The `in` form gives a `string` only with `exactOptionalPropertyTypes`.
+- A `RemovedCatalogueRecord` no longer passes as a `CatalogueRecord`. A
+  `RemovedCatalogueScreen` or a `RemovedCatalogueComponent` no longer passes
+  as a `CatalogueScreen` or a `CatalogueComponent`. Give a parameter that
+  takes a removed record the removed type, or
+  `CatalogueRecord | RemovedCatalogueRecord` when it takes both.
 - `CatalogueComponentVariant` from `@mokly/viewer` is now the generated type.
   The viewer type `CatalogueEntry` has no `detailId`.
 - A family file must fit in 64 MiB. `mokly build` and `mokly publish` fail

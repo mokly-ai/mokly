@@ -121,6 +121,7 @@
     its options B, D, E and F move or retire steps of that page. Under B or C
     here, the removals of `@mokly/model` and `@mokly/frame` also need code
     spans on that page. Neither item waits for the other.
+  - [record-types-lack-variant-guards.md](./record-types-lack-variant-guards.md): its option C adds type guards to `@mokly/model` only, and they get no check against a later removal until this item lands. Neither item waits for the other.
 - **Recommendation:** C. It covers both packages now and each later package of
   the shared root release, so the gap cannot recur.
 - **Action:** decide after merge, because C extends the public-export ratchet to

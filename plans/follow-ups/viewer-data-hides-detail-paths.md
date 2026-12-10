@@ -35,5 +35,6 @@
   - `plans/follow-ups/browser-specs-type-viewer-addresses.md`: the same builders. Its browser specs import `familyDetailPath` and `removedEntryDetailPath` from `packages/viewer/src`, because `@mokly/viewer/data` does not export them. With B here, they can import it from the entry. Neither item waits for the other.
   - `plans/follow-ups/node-tests-pass-detail-families.md`: the same builders. Its Node test helpers import `familyDetailPath` and `entryDetailRequest` from `packages/viewer/src`. With B here, they can import `familyDetailPath` from `@mokly/viewer/data`. Neither item waits for the other.
   - `plans/follow-ups/follow-up-text-errors-2026-12-08.md` records text problems of this item that a later branch fixes. Neither item waits for the other.
+  - [record-types-lack-variant-guards.md](./record-types-lack-variant-guards.md): the same entry. Its option B re-exports new type guards of `@mokly/model` through `@mokly/viewer/data`, beside the rules that this item exports. Neither item waits for the other.
 - **Recommendation:** B. The host then uses the rules that the viewer uses.
 - **Action:** decide after merge, because B adds exports to the public API of `@mokly/viewer`, which no requirement covers.
