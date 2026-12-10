@@ -126,11 +126,11 @@ layout. A split of an oversized family into more files, part files, and a
 manifest for each family were rejected for that reason.
 
 The size warning is a [build warning](./mokly-build-warnings.md#record) with
-the code `detail-size`. Its subject names the parent of the family: `component`
-for a component family and `entry` for every other family, each with the path
-of the parent. Its message is:
+the code `detail-size`. Its subject names the parent of the family, with the
+path of the parent. Its message is:
 `Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.`
-Decision: the subject follows the kind of the parent, so a component family
+Decision: the subject kind follows the entry type of the parent, under the
+[warning record](./mokly-build-warnings.md#record), so a component family
 prints `component "{path}"`, as `props-unsafe-integer`, `props-control-bounds`
 and `html-foster-parented` do.
 The `entry` subject for every family and a new `family` subject kind were

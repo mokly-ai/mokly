@@ -217,6 +217,11 @@
     `authoring/story-rendering.md`. Option C here changes the text of that
     section, and that text then goes to the page that takes the section. The
     branch that lands second updates the path. Neither item waits for the other.
+  - [warning-subject-type-picked-by-hand.md](./warning-subject-type-picked-by-hand.md):
+    a weak link, the same status line. Both items have a clause on the status
+    line of `docs/protocol/mokly-storybook-setup.md`, and the **Done when** of
+    each item narrows that line. The change that lands second keeps the
+    clauses of the others. Neither item waits for the other.
 - **Recommendation:** C, changed from the review's B by its check. C removes
   the cause with sidecar changes only. A probe with Storybook 10.6.2 gave
   `{label, extra}` in Storybook and in today's saved view, and `{label}`

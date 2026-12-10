@@ -1,5 +1,7 @@
 # Entry Props And Variants
 
+Status: The `props-not-data` warning names a component entry with the `entry` subject, not the `component` subject that the warning record gives. The [warning subject item](../../plans/follow-ups/warning-subject-type-picked-by-hand.md) changes it.
+
 ## One Model
 
 Every screen and component is a render over props:
@@ -123,7 +125,8 @@ with inferred properties and `additionalProperties: false`, or `array` whose
 list, and an array that is empty in every set has no `items`. A function, a
 React element, or any other non-data value is not a prop: it is excluded from
 the schema and from the props, with the `props-not-data` warning naming the
-entry and the key. The
+key. Its subject is the entry, with the kind that the
+[warning record](./mokly-build-warnings.md#record) gives its entry type. The
 [Storybook stories contract](./mokly-storybook.md#args-and-props) says which
 args of a story are excluded without this warning. A declared `propSchema` is
 the schema, and props it rejects fail.
