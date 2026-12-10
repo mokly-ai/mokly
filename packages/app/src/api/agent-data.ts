@@ -80,8 +80,10 @@ function sandboxLink(value: unknown): Sandbox["link"] | undefined {
   if (value === null) return null;
   if (!isFields(value)) return undefined;
   const { id, online, serve } = value;
-  return isText(id) && typeof online === "boolean"
-    ? { id, online, serve: isOneOf(serveStates, serve) ? serve : null }
+  return isText(id) &&
+    typeof online === "boolean" &&
+    (serve === null || isOneOf(serveStates, serve))
+    ? { id, online, serve }
     : undefined;
 }
 
