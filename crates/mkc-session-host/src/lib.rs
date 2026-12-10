@@ -2,6 +2,8 @@
 
 #![warn(unreachable_pub)]
 
+use std::error::Error;
+
 use bytes::Bytes;
 use http_body_util::combinators::UnsyncBoxBody;
 
@@ -15,7 +17,7 @@ pub mod screen_request;
 pub mod wire;
 
 /// Error from a streamed screen body.
-pub type BodyError = Box<dyn std::error::Error + Send + Sync>;
+pub type BodyError = Box<dyn Error + Send + Sync>;
 
 /// Streaming HTTP body compatible with the link channel's body.
 pub type LinkBody = UnsyncBoxBody<Bytes, BodyError>;
