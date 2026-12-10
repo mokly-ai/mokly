@@ -65,13 +65,15 @@ export function privateChoice<const Form extends string>(form: Form) {
 }
 
 /**
- * The two drawings of the Visibility choice that both forms share, drawn on
- * the repository step only: Upgrade refused because the deployment has no
+ * The drawings of the Visibility choice that both forms share, drawn on the
+ * repository step only: Upgrade refused because the deployment has no
  * billing, a notice with no retry, and the choice in the desktop app's window,
  * whose Upgrade opens Checkout in the browser. The choice's page already draws
- * five, so each is a screen beside it, in its folder. The CLI form's folder
- * holds its private choice as a module beside the form, so it has no folder
- * for screens beside that choice.
+ * five, so the notice and the window are each a screen beside it, in its
+ * folder. The window stays on the form, so its Upgrade leads to the window's
+ * own variant once the plan reads Team. The CLI form's folder holds its
+ * private choice as a module beside the form, so it has no folder for screens
+ * beside that choice.
  */
 export const privateChoiceBeside = [
   {
@@ -93,5 +95,15 @@ export const privateChoiceBeside = [
     sibling: true,
     states: ["default"],
     gated: "Create project",
+  },
+  // The window after it read the plan again on focus: Team, with Private
+  // still chosen and Create project enabled.
+  {
+    path: "product/account/choose-repository/private/desktop/team",
+    family: "account",
+    screen: "choose-repository",
+    name: "team",
+    parent: "product/account/choose-repository/private/desktop",
+    states: ["default"],
   },
 ] as const satisfies readonly ProductSituation[];

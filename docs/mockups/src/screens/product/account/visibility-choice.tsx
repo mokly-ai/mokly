@@ -7,11 +7,10 @@ import {
   failureReference,
   visibilityLines,
 } from "../../../fixtures/product-states";
-import type { Host } from "../host";
 import { stripeGlyph } from "../host";
 import { Action } from "../page-parts";
-import { setupBilling } from "../setup-destinations";
-import type { SetupForm } from "../setup-destinations";
+import { setupUpgrade } from "../setup-destinations";
+import type { SetupSurface } from "../setup-destinations";
 
 /** The workspace's plan, which decides where the choice starts. */
 export type Plan = "free" | "team";
@@ -73,9 +72,10 @@ export function planGates(plan: Plan, visibility: Visibility): boolean {
  * the Billing pane's Upgrade to Team does, and the tab leaves for Stripe. The
  * catalogue cannot draw Stripe, so Upgrade leads to what the owner sees next:
  * the Checkout landing over the same form, where Billing confirms the plan.
- * In the desktop app's window, Upgrade carries the external glyph and leads to
- * no drawing, because Checkout opens in the browser and the window stays on
- * the form.
+ * In the desktop app's window, Upgrade carries the external glyph and opens
+ * Checkout in the browser. The window stays on the form, Upgrade returns to
+ * rest, and the window reads the plan again when it gets focus, so there
+ * Upgrade leads to the form in the window once the plan reads Team.
  *
  * While its write runs, the control keeps its place and reads Opening… with
  * the busy spinner until the page leaves, and screen readers hear Opening
@@ -88,13 +88,11 @@ export function planGates(plan: Plan, visibility: Visibility): boolean {
  * offers what its own copy refuses.
  */
 function Upgrade({
-  form,
+  surface,
   press,
-  host,
 }: {
-  form: SetupForm;
+  surface: SetupSurface;
   press: UpgradePress | undefined;
-  host: Host;
 }) {
   if (press === "opening")
     return (
@@ -105,13 +103,12 @@ function Upgrade({
         busy="Opening checkout"
       />
     );
-  const leads = host === "browser" && press !== "opens-soon";
   const control = (
     <Action
       label={press === "refused" ? "Try again" : "Upgrade"}
       instance="setup-upgrade"
-      to={leads ? setupBilling(form) : undefined}
-      icon={stripeGlyph(host)}
+      to={press === "opens-soon" ? undefined : setupUpgrade(surface)}
+      icon={stripeGlyph(surface.host)}
       size="sm"
     />
   );
@@ -146,21 +143,18 @@ function Upgrade({
  * the sentence and the one thing they can do. While the workspace is read, or
  * while Create project's write runs, the choice draws itself disabled at the
  * value it holds: the free plan's default while it waits, and what was sent
- * while it writes. Upgrade's own write holds only its control busy.
+ * while it writes. Upgrade's own write holds only its control busy. `form` is
+ * the setup form that draws the choice, which Checkout returns to, and `host`
+ * is where that form runs.
  */
 export function VisibilityChoice({
   setting,
-  form,
   disabled = false,
-  host = "browser",
+  ...surface
 }: {
   setting: VisibilitySetting;
-  /** The setup form that draws the choice, which Checkout returns to. */
-  form: SetupForm;
   disabled?: boolean;
-  /** Where the form runs: a browser tab or the desktop app's window. */
-  host?: Host;
-}) {
+} & SetupSurface) {
   const { visibility, plan, role, upgrade } = setting;
   return (
     <div className="fo-account-selector">
@@ -177,7 +171,7 @@ export function VisibilityChoice({
         <div className="review-inline">
           <p className="fo-copy">{billing.copy.privateVisibility}</p>
           {role === "owner" ? (
-            <Upgrade form={form} press={upgrade} host={host} />
+            <Upgrade surface={surface} press={upgrade} />
           ) : (
             <p className="fo-copy">{billing.copy.askOwner}</p>
           )}

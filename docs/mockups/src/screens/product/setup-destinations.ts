@@ -2,12 +2,13 @@
  * Where the setup controls lead. A destination that differs between a
  * workspace with a connected GitHub account and one without, between a
  * project that builds and one that cannot, between a public and a private
- * project, or between the two forms of setup's third step, takes that fact as
- * a required argument. No link can then draw one workspace while its reader
- * stands in the other, show a build that the new project can never run, show
- * a visibility the new project does not have, land from Checkout over a form
- * the reader did not leave, or return from that landing to a form the reader
- * did not leave.
+ * project, between the two forms of setup's third step, or between a browser
+ * tab and the desktop app's window, takes that fact as a required argument.
+ * No link can then draw one workspace while its reader stands in the other,
+ * show a build that the new project can never run, show a visibility the new
+ * project does not have, land from Checkout over a form the reader did not
+ * leave, return from that landing to a form the reader did not leave, or show
+ * a Checkout landing to a window that never leaves its form.
  */
 
 import type { Visibility } from "../../fixtures/product-states";
@@ -64,6 +65,29 @@ export function setupBilling(form: SetupForm): string {
   return form === "repository"
     ? "product/settings/billing/repository-step"
     : "product/settings/billing/cli-form";
+}
+
+/**
+ * A setup form and where it runs: a browser tab, or the desktop app's window.
+ * Both forms draw the Visibility choice through one part, so the catalogue
+ * draws that choice in the window on the repository step only, and the CLI
+ * form in the window does not type-check.
+ */
+export type SetupSurface =
+  { form: SetupForm; host: "browser" } | { form: "repository"; host: "window" };
+
+/**
+ * Where a setup form's Upgrade leads. A browser tab leaves for Checkout, so
+ * Upgrade leads to the Checkout landing over the same form. The desktop app's
+ * window opens Checkout in the system browser and stays on the form, and it
+ * reads the plan again when it gets focus, so Upgrade leads to what the owner
+ * sees next there: the same form in the window once the plan reads Team, with
+ * Private still chosen, no plan line and Create project enabled.
+ */
+export function setupUpgrade(surface: SetupSurface): string {
+  return surface.host === "window"
+    ? "product/account/choose-repository/private/desktop/team"
+    : setupBilling(surface.form);
 }
 
 /**

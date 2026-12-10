@@ -6,8 +6,9 @@ import { ownerChosePrivate, planDefault } from "./visibility-choice";
 /**
  * The repository step with Private chosen: an owner on the free plan, whose
  * Upgrade starts Stripe's Checkout, with that write, its refusals and the step
- * in the desktop app's window, then a member, the step on Team, and the step
- * beneath the Checkout landing that Upgrade returns to.
+ * in the desktop app's window before and after the plan reads Team, then a
+ * member, the step on Team, and the step beneath the Checkout landing that
+ * Upgrade returns to.
  */
 
 /**
@@ -68,7 +69,8 @@ export function ChooseRepositoryPrivateOpensSoonScreen(_props: {
 
 /**
  * The same owner in the desktop app's window, whose Upgrade opens Checkout in
- * the browser and carries the external glyph.
+ * the browser and carries the external glyph. The window stays on the step,
+ * so Upgrade leads to the step in the window once the plan reads Team.
  */
 export function ChooseRepositoryPrivateDesktopScreen(_props: {
   viewport: Viewport;
@@ -79,6 +81,24 @@ export function ChooseRepositoryPrivateDesktopScreen(_props: {
       choice={ownerChosePrivate}
       host="window"
       screen="product/account/choose-repository/private/desktop"
+    />
+  );
+}
+
+/**
+ * The same window after Checkout: it read the plan again when it got focus,
+ * and the plan reads Team. Private stays chosen, the plan line and Upgrade
+ * are gone, and Create project is enabled.
+ */
+export function ChooseRepositoryPrivateDesktopTeamScreen(_props: {
+  viewport: Viewport;
+}) {
+  return (
+    <ChooseRepositoryPage
+      state="default"
+      choice={{ ...ownerChosePrivate, plan: "team" }}
+      host="window"
+      screen="product/account/choose-repository/private/desktop/team"
     />
   );
 }

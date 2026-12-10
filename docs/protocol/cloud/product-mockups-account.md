@@ -184,7 +184,7 @@ and offers **Try again**. Screens beside the step draw its other situations:
 | `product/account/choose-repository/cli`                | The CLI form with its empty, loading and error states, and its wait for the workspace as the `workspace-loading` variant             |
 | `product/account/choose-repository/private`            | An owner who chose Private on the free plan: "Private projects are on Team", **Upgrade** and **Create project** disabled             |
 | `product/account/choose-repository/private/opens-soon` | **Upgrade** refused where billing is not configured: "Billing opens soon." above it, with no retry                                   |
-| `product/account/choose-repository/private/desktop`    | The `private` screen in the desktop app's window, where **Upgrade** carries the external glyph                                       |
+| `product/account/choose-repository/private/desktop`    | The `private` screen in the desktop app's window: **Upgrade** with the external glyph leads to its `team` variant, the step on Team  |
 | `product/account/choose-repository/cli/private`        | The CLI form with Private chosen on the free plan, and the same variants as the `private` screen                                     |
 
 On the `private` screen, **Upgrade** leads to

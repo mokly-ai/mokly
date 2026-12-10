@@ -2,10 +2,11 @@
  * The owner's Upgrade on the two setup forms, with Private chosen on the free
  * plan: its write, which leaves for Stripe's Checkout and holds only its
  * control busy, its refusal, which offers the same start again, the notice
- * for a deployment with no billing, the step in the desktop app's window, and
- * the Checkout landing that it leads to, where Billing confirms the plan over
- * the form that offered it, or in the form's place, and whose ways out return
- * to that form.
+ * for a deployment with no billing, the step in the desktop app's window,
+ * whose Upgrade leads to that step once the plan reads Team, and the Checkout
+ * landing that it leads to in a browser tab, where Billing confirms the plan
+ * over the form that offered it, or in the form's place, and whose ways out
+ * return to that form.
  */
 
 import assert from "node:assert/strict";
@@ -175,8 +176,12 @@ test("Upgrade refused for a deployment with no billing says so in a notice, with
   }
 });
 
-test("in the desktop app's window the step's Upgrade opens Checkout in the browser, so it leads to no drawing", () => {
+test("in the desktop app's window the step's Upgrade opens Checkout in the browser and leads to the step once the plan reads Team", () => {
   const id = "product/account/choose-repository/private/desktop";
+  const upgraded = id + "/team";
+  /** The page's links other than Upgrade's. */
+  const others = (page: DrawnPage) =>
+    pageLinks(page).filter(([name]) => name !== "Upgrade");
   for (const viewport of viewports) {
     const where = id + " " + viewport;
     const window = drawnPage(id, viewport);
@@ -190,13 +195,38 @@ test("in the desktop app's window the step's Upgrade opens Checkout in the brows
       where,
     );
     // Upgrade keeps its label and its place. Only its way on changes: the
-    // window opens Checkout in the browser and stays on the step.
+    // window opens Checkout in the browser and stays on the step, which reads
+    // the plan again when the window gets focus.
     assert.deepEqual(actions(window), actions(browser), where);
+    assert.deepEqual(others(window), others(browser), where);
     assert.deepEqual(
-      pageLinks(window),
-      pageLinks(browser).filter(([name]) => name !== "Upgrade"),
+      links(window, "Upgrade").map(destination),
+      [upgraded],
       where,
     );
+    // Once the plan reads Team, Private stays chosen, the plan line and
+    // Upgrade are gone, and the window draws the step as a browser tab on Team
+    // does, where Create project creates the project private.
+    const there = upgraded + " " + viewport;
+    const team = drawnPage(upgraded, viewport);
+    const onTeam = drawnPage(
+      "product/account/choose-repository/private/team",
+      viewport,
+    );
+    assert.deepEqual(
+      choice(team, there),
+      {
+        name: "Visibility",
+        options: privateChosen,
+        disabled: false,
+        line: visibilityLines.private,
+      },
+      there,
+    );
+    assert.ok(!team.html.includes(billing.copy.privateVisibility), there);
+    assert.equal(createProject(team, there).disabled, false, there);
+    assert.deepEqual(actions(team), actions(onTeam), there);
+    assert.deepEqual(pageLinks(team), pageLinks(onTeam), there);
   }
 });
 

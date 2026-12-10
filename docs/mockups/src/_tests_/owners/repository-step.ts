@@ -70,6 +70,15 @@ export const repositoryStepOwners = {
     upgradeOwner("repository"),
   "product/account/choose-repository/private/desktop":
     upgradeOwner("repository"),
+  // The window once the plan reads Team draws no Upgrade, so the form and
+  // its choice answer for it, as they do for the form on Team.
+  "product/account/choose-repository/private/desktop/team": {
+    region: "panelled",
+    files: [
+      "screens/account/choose-repository-screen.tsx",
+      "screens/account/visibility-choice.tsx",
+    ],
+  },
   "product/account/choose-repository/private/member": {
     region: "panelled",
     files: [

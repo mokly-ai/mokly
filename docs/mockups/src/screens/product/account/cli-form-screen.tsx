@@ -130,6 +130,7 @@ export function CliFormPage({
         <VisibilityChoice
           setting={choice}
           form="cli"
+          host="browser"
           disabled={waits || creating}
         />
         {state === "error" && (
