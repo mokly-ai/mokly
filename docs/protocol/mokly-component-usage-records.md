@@ -86,8 +86,9 @@ rejected, because every reader already has the hash code.
 
 A record position is a whole JSON number from 0 to one below the length of
 the list that it names: `records.instances`, `records.slots` or
-`records.ranges`. Any other value names no record, also a whole number written
-as text. A position that names no record and a cycle of positions are invalid
+`records.ranges`. Each spelling of such a number names the same record: `0`,
+`0.0`, `0e0` and `-0` all name the first record. Any other value names no
+record, also a whole number written as text. A position that names no record and a cycle of positions are invalid
 data. Decision: a position written as text names no record. Accepting it was
 rejected, because the core never writes it and a receiver refuses it, so a
 viewer would accept a file that a receiver refuses.

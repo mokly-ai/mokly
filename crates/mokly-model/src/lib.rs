@@ -45,6 +45,7 @@ pub mod family_validation;
 pub mod fixture_entry_details;
 pub mod host_origin;
 pub mod inference;
+mod json_integer;
 pub mod limits;
 pub mod material;
 pub mod member_controls;
