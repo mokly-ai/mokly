@@ -59,6 +59,7 @@ pub struct Harness {
     pub public: Arc<ConfinedReader>,
     pub url: String,
     pub client: reqwest::Client,
+    pub(super) app: Arc<Application>,
     pub(super) host_output: Arc<HostOutput>,
     host_origin: Option<HostHeaders>,
     stop: watch::Sender<bool>,
@@ -197,7 +198,8 @@ impl Harness {
         let server = runtime.bind(0).await.unwrap();
         let url = format!("http://{}", server.address());
         let (stop, receiver) = watch::channel(false);
-        let handle = tokio::spawn(server.run(Arc::new(app), receiver, lifecycle));
+        let app = Arc::new(app);
+        let handle = tokio::spawn(server.run(app.clone(), receiver, lifecycle));
         Self {
             root,
             generation,
@@ -209,6 +211,7 @@ impl Harness {
             public,
             url,
             client: reqwest::Client::new(),
+            app,
             host_output,
             host_origin,
             stop,

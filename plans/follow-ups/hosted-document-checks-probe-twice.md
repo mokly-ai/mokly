@@ -6,18 +6,18 @@
   `calummoore/agents-panel-m33-serve-build-state-route-dvre`, review round 2,
   finding 11.
 - **Location:**
-  - `crates/mokly-server/src/backend_render.rs:106-124`, `Renders::settle`,
-    and `:159-176`, `Renders::check_artifact`, which calls
-    `frame_probe::check` at line 168 when Serve has a host origin.
-  - `crates/mokly-server/src/backend_render.rs:182-211`,
+  - `crates/mokly-server/src/backend_render.rs:122-149`, `Renders::settle`,
+    and `:187-204`, `Renders::check_artifact`, which calls
+    `frame_probe::check` at line 196 when Serve has a host origin.
+  - `crates/mokly-server/src/backend_render.rs:210-246`,
     `GraphDocuments::render`, which settles the render and then calls the
     `deliver` closure under the render gate of the route.
-  - `crates/mokly-server/src/backend_render.rs:186`, the `deliver` closure
+  - `crates/mokly-server/src/backend_render.rs:214`, the `deliver` closure
     of `GraphDocuments::render`, which takes the `Arc<Artifact>` of the
     render.
-  - `crates/mokly-server/src/backend.rs:143-145`, `Documents::generated`,
+  - `crates/mokly-server/src/backend.rs:152-154`, `Documents::generated`,
     which passes `GraphDocuments::document_file` as that closure, and
-    `:146-151`, `Documents::element_map`, which uses the same `render` and
+    `:155-160`, `Documents::element_map`, which uses the same `render` and
     needs only the verdict.
   - `crates/mokly-server/src/background_read.rs:77`, `Miss::complete`, and
     `:113`, `GraphDocuments::read_background`, the two background callers of
@@ -145,6 +145,10 @@
     gate. Its fix must keep each call of `Renders::settle` under the gate of
     the route. Option A here changes `GraphDocuments::render` and `settle`,
     so the change that lands second keeps that rule.
+  - `plans/follow-ups/rebuild-misses-verdict-after-install.md`: the same
+    code. Its option A shares the render record of a reused view across a
+    rebuild, and its tests sit beside the hosted verdict tests. The change
+    that lands second keeps one probe check for each settled render.
   - `plans/follow-ups/native-html-head-usage-overhead.md`: a weak link. It
     notes that `settle` runs `frame_probe::check` once for each view of the
     background pass. Options A and E change that walk.

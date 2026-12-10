@@ -177,6 +177,10 @@
     the same kind of wait. Under its option D, a validation worker waits for
     the read of another worker for the same key. Neither item waits for the
     other.
+  - `plans/follow-ups/rebuild-misses-verdict-after-install.md`: the same
+    record. Its option A lets the `RenderSlot` of a reused route, with its
+    render gate and its record, outlive its generation. The change that
+    lands second keeps each call of `Renders::settle` under that gate.
   - No item, the same lock: the route lock is the render gate of the
     route's `RenderSlot` in `crates/mokly-server/src/backend_render.rs`.
     `GraphDocuments::render` holds it across the graph render. The slot also

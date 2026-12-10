@@ -106,12 +106,14 @@ rebuild while the request waits.
 A view of the current catalogue is pending until one render of it ends, in the
 background pass or on request. After a rebuild, a screen or component view
 whose document key did not change and whose published usage is `ready` is not
-pending. Each other view of the new catalogue is pending until its next render
-ends. A view with published `unavailable` usage is therefore pending after a
-rebuild. With a host origin, a view that Serve refused for the frame probe has
-`unavailable` usage, also when an earlier render gave it `ready` usage. A
-render that passes the probe after a refusal gives it the usage of its
-document again, under the
+pending. With a host origin, the exception is a view whose newest probe verdict
+is a refusal when the new catalogue replaces the old one. That view is pending,
+also when Serve has not published its `unavailable` usage yet. Each other
+view of the new catalogue is pending until its next render ends. A view with
+published `unavailable` usage is therefore pending after a rebuild. With a
+host origin, a view that Serve refused for the frame probe has `unavailable`
+usage, also when an earlier render gave it `ready` usage. A render that passes
+the probe after a refusal gives it the usage of its document again, under the
 [on-demand usage rules](./mokly-on-demand.md#startup-and-completeness).
 
 A view is failed while its newest render in the current catalogue failed: in

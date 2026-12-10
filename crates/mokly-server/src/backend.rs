@@ -20,6 +20,7 @@ use crate::background_read::BackgroundRead;
 use crate::diagnostics::{FailureText, NoFailureText};
 use crate::error::{Result, ServerError};
 use crate::host_origin::HostHeaders;
+use crate::probe_completion::ProbeCompletions;
 use crate::public_read::PublicReader;
 use crate::warnings::RenderWarnings;
 
@@ -61,6 +62,14 @@ pub trait Documents: Send + Sync {
     /// Usage from a probe refusal or recovery that can replace a published completion.
     /// Read the settled record without waiting for a render of this route.
     fn probe_usage(&self, _route: &str) -> Option<Arc<CatalogueUsage>> {
+        None
+    }
+    /// Whether the current usage record comes from a probe refusal.
+    fn probe_refused(&self, _route: &str) -> bool {
+        false
+    }
+    /// Pending probe completions for this backend, when hosted.
+    fn probe_completions(&self) -> Option<&ProbeCompletions> {
         None
     }
     /// The render state of a declared document, absent when this backend keeps none.
@@ -167,6 +176,16 @@ impl Documents for GraphDocuments {
         } else {
             None
         }
+    }
+    fn probe_refused(&self, route: &str) -> bool {
+        self.renders.hosted
+            && self
+                .slots
+                .get(route)
+                .is_some_and(|slot| slot.probe_refused())
+    }
+    fn probe_completions(&self) -> Option<&ProbeCompletions> {
+        self.renders.hosted.then_some(self.renders.probes.as_ref())
     }
     fn render_state(&self, route: &str) -> Option<RenderState> {
         Some(self.slots.get(route)?.state())

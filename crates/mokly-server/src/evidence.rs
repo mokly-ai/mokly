@@ -18,8 +18,9 @@ use crate::revision::RevisionLease;
 use crate::revision_file::RevisionFile;
 use crate::snapshot::{Snapshot, encode_index};
 
-use self::workspace::{SharedWorkspaces, update_workspaces};
+use self::workspace::{SharedWorkspaces, update_workspaces, usage_ready, withdraw_workspaces};
 
+mod recovery;
 mod workspace;
 
 /// A document's position and detail context in one immutable graph generation.
@@ -74,11 +75,34 @@ impl<'a> From<&'a (String, CatalogueUsage)> for UsageUpdate<'a> {
     }
 }
 
+pub(crate) struct CompletionPublication {
+    pub(crate) snapshot: Arc<Snapshot>,
+    pub(crate) failure: Option<recovery::RecoveryFailure>,
+}
+
+impl From<Arc<Snapshot>> for CompletionPublication {
+    fn from(snapshot: Arc<Snapshot>) -> Self {
+        Self {
+            snapshot,
+            failure: None,
+        }
+    }
+}
+
+#[cfg(test)]
 pub(crate) fn complete<'a>(
     current: &Snapshot,
     updates: impl IntoIterator<Item = impl Into<UsageUpdate<'a>>>,
     encoder: &dyn DetailEncoder,
 ) -> Result<Option<Arc<Snapshot>>> {
+    Ok(project(current, updates, encoder)?.map(|publication| publication.snapshot))
+}
+
+pub(crate) fn project<'a>(
+    current: &Snapshot,
+    updates: impl IntoIterator<Item = impl Into<UsageUpdate<'a>>>,
+    encoder: &dyn DetailEncoder,
+) -> Result<Option<CompletionPublication>> {
     let changed: Vec<_> = updates
         .into_iter()
         .filter_map(|update| {
@@ -117,10 +141,20 @@ pub(crate) fn complete<'a>(
         };
         next.completed.insert(view.route.clone(), completion);
     }
-    let mut shared = update_workspaces(&mut next, current, &mut written, probe_update);
+    let mut shared = if usage_ready(&next) {
+        if probe_update && let Some(publication) = recovery::project(current, &next, encoder)? {
+            return Ok(Some(publication));
+        }
+        update_workspaces(&mut next, current, &mut written)
+    } else {
+        if probe_update {
+            withdraw_workspaces(&mut next, &mut written);
+        }
+        SharedWorkspaces::new()
+    };
     let dirty = changed_paths(&mut next, current, written, &shared);
     if dirty.is_empty() {
-        return Ok(Some(Arc::new(next)));
+        return Ok(Some(Arc::new(next).into()));
     }
     let Some(revision) = current.index.revision.checked_add(1) else {
         return Ok(None);
@@ -148,7 +182,7 @@ pub(crate) fn complete<'a>(
     let index_file = encode_index(&next.index);
     next.files
         .insert(viewer("index.json"), RevisionFile::new(index_file));
-    Ok(Some(Arc::new(next)))
+    Ok(Some(Arc::new(next).into()))
 }
 
 fn view_index(detail: &EntryDetailV4, view: &RenderRoute) -> Option<usize> {

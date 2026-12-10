@@ -34,21 +34,27 @@ fn a_hosted_probe_refusal_records_the_plain_stderr_line_in_both_modes() {
         }),
         warnings: vec![],
     };
-    let expected = "[mokly/build-invalid] home/index.mobile.html: data-mokly-frame-probe-link is reserved for Mokly.";
-    for mode in [Mode::Plain, Mode::Rich] {
+    let plain = "[mokly/build-invalid] home/index.mobile.html: data-mokly-frame-probe-link is reserved for Mokly.";
+    let cases = [
+        (
+            Mode::Plain,
+            "[mokly/build-invalid] home/index.mobile.html: data-mokly-frame-probe-link is reserved for Mokly.\n",
+        ),
+        (
+            Mode::Rich,
+            concat!(
+                "✖ The catalogue could not be built.  [mokly/build-invalid]\n",
+                "  home/index.mobile.html: data-mokly-frame-probe-link is reserved for Mokly.\n",
+                "  Fix the reported catalogue source and retry.\n",
+            ),
+        ),
+    ];
+    for (mode, stderr) in cases {
         let captured = Arc::new(Mutex::new(String::new()));
-        let terminal = if mode == Mode::Plain {
-            let written = captured.clone();
-            Unimock::new(
-                TerminalMock::stderr
-                    .next_call(matching!(_))
-                    .answers_arc(Arc::new(move |_, text| {
-                        *written.lock().unwrap() = text.to_string()
-                    })),
-            )
-        } else {
-            Unimock::new(())
-        };
+        let written = captured.clone();
+        let terminal = Unimock::new(TerminalMock::stderr.next_call(matching!(_)).answers_arc(
+            Arc::new(move |_, text| *written.lock().unwrap() = text.to_string()),
+        ));
         let reporter = ServeLines {
             rebuild: None,
             cwd: PathBuf::from("/repo"),
@@ -62,16 +68,15 @@ fn a_hosted_probe_refusal_records_the_plain_stderr_line_in_both_modes() {
             },
             redactor: Arc::new(Redactor::default()),
         };
-        if mode == Mode::Plain {
-            Diagnostics::failed(&reporter, &error);
-            assert_eq!(*captured.lock().unwrap(), format!("{expected}\n"));
-        }
+        Diagnostics::failed(&reporter, &error);
+        assert_eq!(*captured.lock().unwrap(), stderr, "{mode:?} stderr");
         assert_eq!(
             FailureText::diagnostics(&reporter, &error),
             [BuildDiagnostic {
                 code: "build-invalid".into(),
-                text: expected.into()
-            }]
+                text: plain.into()
+            }],
+            "{mode:?} build state"
         );
     }
 }

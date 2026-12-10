@@ -7,6 +7,7 @@ use mokly_cli::build::{BuildError, BuildSummary};
 use mokly_cli::build_output;
 use mokly_model::build_state::BuildDiagnostic;
 use mokly_server::error::ServerError;
+use mokly_server::snapshot::RebuildInstall;
 use mokly_watch::event::Batch;
 
 use crate::serve_rebuild::ManualRebuilds;
@@ -136,7 +137,7 @@ impl ManualRebuilds {
             }
         }
         attempt.report(&prepared.summary.warnings, false);
-        let previous = self.publications.current();
+        let mut previous = self.publications.current();
         let Some(revision) = previous.index.revision.checked_add(1) else {
             return Outcome::Stopped;
         };
@@ -157,20 +158,39 @@ impl ManualRebuilds {
                 }
             };
         while self.candidates.active() {
-            if self.writer.replace(snapshot.clone()) {
+            let install = snapshot.install_rebuild(&previous, self.writer.as_ref());
+            if matches!(install, RebuildInstall::Installed) {
                 if let (Some(watch), Some(candidate)) = (&self.watching, candidate.take()) {
                     watch.clone().adopt(candidate, &prepared);
                 }
                 self.preparation.adopted(&prepared);
                 return Outcome::Adopted(prepared.summary);
             }
-            let Some(revision) = self.publications.current().index.revision.checked_add(1) else {
+            previous = self.publications.current();
+            let Some(revision) = previous.index.revision.checked_add(1) else {
                 return Outcome::Stopped;
             };
-            if revision <= snapshot.index.revision {
-                return Outcome::Stopped;
+            match install {
+                RebuildInstall::RefusedReuse => {
+                    snapshot =
+                        match self
+                            .states
+                            .replace(&prepared, revision, &previous, attempt.clone())
+                        {
+                            Ok(snapshot) => snapshot,
+                            Err(error) => {
+                                return Outcome::Failed(self.failed_server(
+                                    batch,
+                                    attempt.as_ref(),
+                                    &prepared.summary.warnings,
+                                    &error,
+                                ));
+                            }
+                        };
+                }
+                _ if revision <= snapshot.index.revision => return Outcome::Stopped,
+                _ => snapshot = snapshot.at_revision(revision),
             }
-            snapshot = snapshot.at_revision(revision);
         }
         self.preparation.discard();
         Outcome::Stopped

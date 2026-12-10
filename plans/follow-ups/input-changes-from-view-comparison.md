@@ -143,6 +143,12 @@
     used 4 vCPU, 7.9 GB and four sidecars. It spent 96.2 s on these reads,
     with 5,882 base documents and 4,687 sidecar calls. The counts differ
     between hosts and runs.
+  - When a hosted view recovers from a probe refusal while Changes is
+    ready, Serve restores the workspaces through the projection of the
+    Changes publication, which reads base usage, at
+    `crates/mokly-server/src/evidence/recovery.rs`. A failed read there
+    publishes Changes `unavailable` with the recovered usage. Option B removes
+    that read, so such a recovery no longer fails on it.
 - **Problem:** In Serve, a paired view whose documents differ still reads its
   base usage at `crates/mokly-compare/src/projection_inputs.rs:52`. When the
   base capture did not keep that base view and neither the render cache nor
@@ -356,12 +362,11 @@
     and `changes.classify` keeps the `counts` record of
     `review.compare-views`. The counters of B here then sit beside those
     records. Neither item waits for the other.
-  - `plans/follow-ups/probe-recovery-publishes-incomplete-comparison.md`: a
-    shared wider fix. When a hosted view recovers while Changes is ready,
-    Serve restores the workspaces through `WorkspaceProjection`, which reads
-    base usage, and a failed read publishes a workspace with no comparison
-    fields. B here removes that read, which is the wider fix of that item.
-    Neither item waits for the other.
+  - `plans/follow-ups/usage-keeps-the-first-render.md`: the same base usage
+    read. Its options A and C run the restore at
+    `crates/mokly-server/src/evidence/recovery.rs` after any failed render,
+    and B here removes the read that can fail there. Neither item waits for
+    the other.
 - **Recommendation:** B. It removes the base usage reads of Serve's
   projection for every changed and removed view. In builds, the usage store
   then keeps only the usage of removed views and of views past the cap. The

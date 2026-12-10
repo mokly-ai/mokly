@@ -3,7 +3,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use mokly_compare::projection_workspace::WorkspaceProjection;
 use mokly_model::projection_usage;
 use mokly_model::public_detail::{EntryDetailV4, Workspace};
 
@@ -15,70 +14,44 @@ use super::Completion;
 
 pub(super) type SharedWorkspaces = BTreeMap<String, (Arc<EntryDetailV4>, RevisionFile)>;
 
+pub(super) fn usage_ready(snapshot: &Snapshot) -> bool {
+    snapshot.completed.len() == snapshot.views.len()
+        && snapshot
+            .completed
+            .values()
+            .all(|value| *value == Completion::Ready)
+}
+
+pub(super) fn withdraw_workspaces(next: &mut Snapshot, written: &mut BTreeSet<String>) {
+    for (path, detail) in &mut next.details {
+        if detail.workspace.is_some() {
+            Arc::make_mut(detail).workspace = None;
+            written.insert(path.clone());
+        }
+    }
+}
+
 pub(super) fn update_workspaces(
     next: &mut Snapshot,
     current: &Snapshot,
     written: &mut BTreeSet<String>,
-    probe_update: bool,
 ) -> SharedWorkspaces {
-    let ready = next.completed.len() == next.views.len()
-        && next
-            .completed
-            .values()
-            .all(|value| *value == Completion::Ready);
     let mut shared = BTreeMap::new();
-    if !ready {
-        if probe_update {
-            for (path, detail) in &mut next.details {
-                if detail.workspace.is_some() {
-                    Arc::make_mut(detail).workspace = None;
-                    written.insert(path.clone());
-                }
-            }
-        }
+    if next.changes.is_some() {
         return shared;
     }
-    if next.changes.is_some() && !probe_update {
-        return shared;
-    }
-    let changes = next.changes.clone();
-    let projection = changes
-        .as_ref()
-        .map(|changes| WorkspaceProjection::new(&changes.result));
     let details = next
         .details
         .iter()
         .map(|(path, detail)| (path.clone(), detail.as_ref()))
         .collect();
     for (path, workspace) in projection_usage::workspaces(&details, &next.index) {
-        let workspace = if let Some(projection) = &projection
-            && let Some(detail) = next.details.get(&path)
-        {
-            comparison_workspace(projection, &path, detail, workspace)
-        } else {
-            workspace
-        };
         if let Some(record) = write_workspace(next, current, &path, workspace) {
             shared.insert(path.clone(), record);
         }
         written.insert(path);
     }
     shared
-}
-
-fn comparison_workspace(
-    projection: &WorkspaceProjection<'_>,
-    path: &str,
-    detail: &EntryDetailV4,
-    usage: Workspace,
-) -> Workspace {
-    match projection.workspace(path, detail, Some(usage.clone())) {
-        Ok(workspace) => workspace.unwrap_or(usage),
-        Err(error) => {
-            tracing::warn!(%error, path, "could not restore comparison workspace");
-            usage
-        }
-    }
 }
 
 /// Write a settled workspace, and copy the detail only when the value changes.

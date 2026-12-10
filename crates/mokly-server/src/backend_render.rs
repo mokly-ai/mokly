@@ -12,6 +12,7 @@ use mokly_static::frame_probe;
 use crate::backend::GraphDocuments;
 use crate::diagnostics::FailureText;
 use crate::error::{InternalError, Result, ServerError};
+use crate::probe_completion::ProbeCompletions;
 
 /// The render state of one declared document in its generation.
 #[derive(Clone, Debug, PartialEq)]
@@ -25,7 +26,9 @@ pub enum RenderState {
     Failed(Arc<[BuildDiagnostic]>),
 }
 
-/// A route's render gate and its record, readable while another render runs.
+/// A route's render gate and settled record. Only [`Renders::settle`] writes the
+/// record, which stores usage and the newest result together. Readers can check
+/// the record while another render runs.
 #[derive(Default)]
 pub(crate) struct RenderSlot {
     pub(crate) gate: Mutex<()>,
@@ -77,6 +80,12 @@ impl RenderSlot {
         (usage.source != UsageSource::First).then(|| usage.value.clone())
     }
 
+    pub(crate) fn probe_refused(&self) -> bool {
+        self.record()
+            .as_ref()
+            .is_some_and(|record| record.usage.source == UsageSource::ProbeRefusal)
+    }
+
     pub(crate) fn state(&self) -> RenderState {
         match self.record().as_ref() {
             None => RenderState::Pending,
@@ -94,15 +103,22 @@ impl RenderSlot {
 pub(crate) struct Renders {
     /// Whether current documents must accept the hosted frame probe.
     pub(crate) hosted: bool,
+    pub(crate) probes: Arc<ProbeCompletions>,
     text: Arc<dyn FailureText>,
 }
 
 impl Renders {
     pub(crate) fn new(text: Arc<dyn FailureText>, hosted: bool) -> Self {
-        Self { hosted, text }
+        Self {
+            hosted,
+            text,
+            probes: Arc::default(),
+        }
     }
 
-    /// Check and record the newest render under the route gate held by the caller.
+    /// Each caller holds the route gate from rendering through settlement and delivery.
+    /// Settle writes the usage and the newest result before delivery starts.
+    /// A probe usage change also records a completion notice here.
     pub(crate) fn settle(
         &self,
         route: &str,
@@ -114,15 +130,27 @@ impl Renders {
             Err(source) => Err(ServerError::Render { source }),
         };
         let previous = slot.record().as_ref().map(|record| record.usage.clone());
-        let usage = self.settled_usage(previous, &result);
+        let usage = self.settled_usage(previous.clone(), &result);
+        let probe_changed = usage.source != UsageSource::First
+            && previous.is_none_or(|old| !Arc::ptr_eq(&old.value, &usage.value));
         let failure = result
             .as_ref()
             .err()
             .map(|error| Arc::from(self.text.diagnostics(error)));
-        let _previous = slot.record().replace(RenderRecord { usage, failure });
+        let store = || {
+            let _previous = slot.record().replace(RenderRecord { usage, failure });
+        };
+        if probe_changed {
+            self.probes.record(route, store);
+        } else {
+            store();
+        }
         result
     }
 
+    /// The first render that ends fills usage. A later render keeps it, except for
+    /// a hosted probe verdict. A refusal writes unavailable usage. A pass after
+    /// a refusal writes the document's usage again.
     fn settled_usage(
         &self,
         previous: Option<SettledUsage>,
@@ -204,6 +232,12 @@ impl GraphDocuments {
             Err(error) => {
                 if report && let Some(warnings) = error.render_warnings() {
                     self.warnings.report(&warnings, true);
+                }
+                if report
+                    && matches!(error, ServerError::FrameProbe { .. })
+                    && let Some(diagnostics) = self.renders.probes.diagnostics()
+                {
+                    diagnostics.failed(&error);
                 }
                 Err(error)
             }

@@ -9,6 +9,7 @@ use tokio::task::JoinHandle;
 
 use crate::diagnostics::Diagnostics;
 use crate::error::{InternalError, ServerError};
+use crate::probe_completion::ProbeWake;
 use crate::publication::Publications;
 use crate::snapshot::Snapshot;
 
@@ -23,6 +24,11 @@ struct Pending {
     closed: bool,
     origin: Option<Arc<Snapshot>>,
     routes: BTreeSet<String>,
+}
+
+enum Batch {
+    Requests(Arc<Snapshot>, BTreeSet<String>),
+    Probes,
 }
 
 pub(crate) struct CompletionQueue {
@@ -40,9 +46,12 @@ impl CompletionQueue {
     ) -> Self {
         let pending = Arc::new(Mutex::new(Pending::default()));
         let ready = Arc::new(Notify::new());
+        let probe = publications.probe_wake().unwrap_or_default();
+        let _ = probe.diagnostics.set(Arc::downgrade(&diagnostics));
         let task = tokio::spawn(publish(
             pending.clone(),
             ready.clone(),
+            probe,
             publications.clone(),
             diagnostics.clone(),
         ));
@@ -71,8 +80,7 @@ impl EvidencePublisher for CompletionQueue {
         }
         let current = self.publications.current();
         if !Arc::ptr_eq(&current.generation, &origin.generation)
-            || (current.completed.contains_key(&route)
-                && current.documents.probe_usage(&route).is_none())
+            || current.completed.contains_key(&route)
         {
             return;
         }
@@ -132,29 +140,37 @@ impl Drop for CompletionQueue {
 async fn publish(
     pending: Arc<Mutex<Pending>>,
     ready: Arc<Notify>,
+    probe: Arc<ProbeWake>,
     publications: Arc<dyn Publications>,
     diagnostics: Arc<dyn Diagnostics>,
 ) {
     loop {
-        ready.notified().await;
-        let batch = {
-            let mut pending = pending.lock().unwrap_or_else(|error| error.into_inner());
-            if pending.closed {
-                return;
+        let batch = tokio::select! {
+            _ = ready.notified() => {
+                let mut pending = pending.lock().unwrap_or_else(|error| error.into_inner());
+                if pending.closed {
+                    return;
+                }
+                pending.origin.take().map(|origin| Batch::Requests(origin, std::mem::take(&mut pending.routes)))
             }
-            pending
-                .origin
-                .take()
-                .map(|origin| (origin, std::mem::take(&mut pending.routes)))
+            _ = probe.ready.notified() => {
+                if pending.lock().unwrap_or_else(|error| error.into_inner()).closed {
+                    return;
+                }
+                Some(Batch::Probes)
+            }
         };
-        let Some((origin, routes)) = batch else {
+        let Some(batch) = batch else {
             continue;
         };
         let publications = publications.clone();
         let parent = tracing::Span::current();
         match tokio::task::spawn_blocking(move || {
-            parent.in_scope(|| {
-                publications.completed_many(&origin, &routes.into_iter().collect::<Vec<_>>())
+            parent.in_scope(|| match batch {
+                Batch::Requests(origin, routes) => {
+                    publications.completed_many(&origin, &routes.into_iter().collect::<Vec<_>>())
+                }
+                Batch::Probes => publications.completed_probes(),
             })
         })
         .await

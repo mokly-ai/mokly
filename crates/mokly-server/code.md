@@ -17,16 +17,20 @@ The [crate README](./README.md) describes the public entry points and usage.
   on the ordinary path. `GraphDocuments::with_host_origin` gives a backend the
   host origin, which turns on the frame probe in its documents and previews
   and the probe check in `Renders::settle`.
-- [`src/backend_render.rs`](./src/backend_render.rs) defines `RenderSlot`,
-  the render gate and the record of one route, and `Renders::settle`, the only
-  writer of that record: the usage, its source, and the newest render result.
-  With a host origin, it runs `frame_probe::check` of `mokly-static` first,
-  and a refusal is a failed render with `unavailable` usage. A later render
-  that passes the probe replaces that usage with the document's usage.
-  `GraphDocuments::render` renders a declared document, settles it, and then
-  delivers it, all under the render gate of the route.
-  `GraphDocuments::background_document` renders one background view on the
-  same path. `Documents::render_state` reads the result of a route.
+- [`src/backend_render.rs`](./src/backend_render.rs) defines `RenderSlot` and
+  `Renders::settle`, the render gate and the only writer of the record of each
+  route, and its doc comments hold the settlement rules.
+- [`src/build_state.rs`](./src/build_state.rs) defines `build_state::capture`,
+  which reads the record of `dyn Rebuilds`, the current publication, and the
+  record again, and reads again while the two records differ. Each rebuild
+  step changes the record, and the rebuild loop of the CLI replaces the
+  publication only between two steps of a rebuild, so two equal records show
+  that the publication belongs to them.
+  [`src/rebuilds.rs`](./src/rebuilds.rs) defines `MemoryRebuilds`, which keeps
+  that record in memory. `Rebuilds::requested` counts a rebuild request at its
+  sender. It starts a waiting rebuild when no rebuild waits or runs. It marks a
+  running rebuild, so that the end of that rebuild starts the next waiting
+  rebuild.
 - [`src/backend_document.rs`](./src/backend_document.rs) defines
   `GraphDocuments::document_file`, which gives the response bytes of a current
   document or a preview document. Without a host origin, it shares the

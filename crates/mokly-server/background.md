@@ -99,17 +99,13 @@ failure, cancellation, or a panic.
 Ready state installs the generation root, the base commit, Changes membership,
 moved paths, removed records, and per-view states, ignore ids, and evidence in
 one revision. Included details carry classification reasons and their base side
-even without a workspace. Workspace lists stay absent until all consumer usage
-is proven. One unavailable view keeps every Used by list absent until the next
-generation, unless a probe verdict changes its usage. With a host origin, a
-probe refusal of a view that Serve already published withdraws every Used by
-list in the revision that publishes its `unavailable` usage. A later render of
-that view that passes the probe publishes its usage again. When every view is
-then `ready`, the same revision restores the lists, with the comparison fields
-of an accepted Changes result. Failed views publish unavailable usage without
-inventing empty consumers. `mokly-model` projects every status from retained
-model inputs. `mokly-compare` owns Changes membership, eligibility, workspaces,
-input changes, and removed metadata. Serve uses those shared functions and the
+even without a workspace. The
+[workspace evidence rules](../../docs/protocol/mokly-live-evidence.md#workspace-evidence)
+say when a detail carries its Used by lists and when Serve gives them back.
+Failed views publish unavailable usage without inventing empty consumers.
+`mokly-model` projects every status from retained model inputs.
+`mokly-compare` owns Changes membership, eligibility, workspaces, input
+changes, and removed metadata. Serve uses those shared functions and the
 shared snapshot route builders. Watched Serve polls `HEAD` and the base ref
 once per second. `ChangesPass` takes the render store's `WriteActivity`. Each
 reference probe takes its lease before its blocking job is queued, and the

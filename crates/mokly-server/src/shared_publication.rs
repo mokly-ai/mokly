@@ -10,6 +10,7 @@ use crate::changes::{self, Accepted, ChangeCancellation, ChangeCommit, Commit};
 use crate::changes_install::ChangeInstallation;
 use crate::error::Result;
 use crate::evidence;
+use crate::probe_completion::ProbeWake;
 use crate::publication::{Delivery, Publications, SharedPublication, Subscription, event};
 use crate::snapshot::Snapshot;
 
@@ -28,47 +29,23 @@ impl Publications for SharedPublication {
 
     fn completed_many(&self, origin: &Snapshot, routes: &[String]) -> Result<()> {
         let _build = self.build.lock().unwrap_or_else(|error| error.into_inner());
-        loop {
-            let current = {
-                let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-                if state.closed
-                    || !Arc::ptr_eq(&state.delivery.snapshot.documents, &origin.documents)
-                {
-                    return Ok(());
-                }
-                state.delivery.snapshot.clone()
-            };
-            let updates = routes.iter().filter_map(|route| {
-                if !origin.views.contains_key(route) {
-                    return None;
-                }
-                let value = match current.documents.probe_usage(route) {
-                    Some(usage) => evidence::UsageValue::Probe(usage),
-                    None if current.completed.contains_key(route) => return None,
-                    None => {
-                        evidence::UsageValue::First(Cow::Owned(current.documents.usage(route)?))
-                    }
-                };
-                Some(evidence::UsageUpdate { route, value })
-            });
-            let Some(next) = evidence::complete(&current, updates, self.encoder.as_ref())? else {
-                return Ok(());
-            };
-            let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-            if state.closed {
-                return Ok(());
-            }
-            if !Arc::ptr_eq(&state.delivery.snapshot, &current) {
-                continue;
-            }
-            if next.index.revision == current.index.revision {
-                state.delivery.snapshot = next;
-            } else {
-                state.publish(next);
-            }
-            return Ok(());
-        }
+        self.publish_usage(origin, routes)
     }
+
+    fn completed_probes(&self) -> Result<()> {
+        let _build = self.build.lock().unwrap_or_else(|error| error.into_inner());
+        let origin = self.current();
+        let Some(completions) = origin.documents.probe_completions() else {
+            return Ok(());
+        };
+        let routes: Vec<_> = completions
+            .take()
+            .into_iter()
+            .filter(|route| origin.completed.contains_key(route))
+            .collect();
+        self.publish_usage(&origin, &routes)
+    }
+
     fn changes(
         &self,
         origin: &Snapshot,
@@ -145,6 +122,61 @@ impl Publications for SharedPublication {
         Subscription {
             current: event(&state.delivery.snapshot),
             updates: state.updates.subscribe(),
+        }
+    }
+
+    fn probe_wake(&self) -> Option<Arc<ProbeWake>> {
+        Some(self.probe_wake.clone())
+    }
+}
+
+impl SharedPublication {
+    /// Project a completion batch while holding the publication build lock.
+    fn publish_usage(&self, origin: &Snapshot, routes: &[String]) -> Result<()> {
+        loop {
+            let current = {
+                let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+                if state.closed
+                    || !Arc::ptr_eq(&state.delivery.snapshot.documents, &origin.documents)
+                {
+                    return Ok(());
+                }
+                state.delivery.snapshot.clone()
+            };
+            let updates = routes.iter().filter_map(|route| {
+                if !origin.views.contains_key(route) {
+                    return None;
+                }
+                let value = match current.documents.probe_usage(route) {
+                    Some(usage) => evidence::UsageValue::Probe(usage),
+                    None if current.completed.contains_key(route) => return None,
+                    None => {
+                        evidence::UsageValue::First(Cow::Owned(current.documents.usage(route)?))
+                    }
+                };
+                Some(evidence::UsageUpdate { route, value })
+            });
+            let Some(evidence::CompletionPublication {
+                snapshot: next,
+                failure,
+            }) = evidence::project(&current, updates, self.encoder.as_ref())?
+            else {
+                return Ok(());
+            };
+            let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+            if state.closed {
+                return Ok(());
+            }
+            if !Arc::ptr_eq(&state.delivery.snapshot, &current) {
+                continue;
+            }
+            if next.index.revision == current.index.revision {
+                state.delivery.snapshot = next;
+            } else {
+                state.publish(next);
+            }
+            drop(state);
+            return failure.map_or(Ok(()), |failure| failure.report());
         }
     }
 }

@@ -58,7 +58,7 @@ pub(crate) fn capture(
 }
 
 /// The build state of a rebuild record and the publication of the same moment, as
-/// [`capture`] reads them. The view results come from the documents of `snapshot`, so a
+/// `capture` reads them. The view results come from the documents of `snapshot`, so a
 /// later render can only move a view out of the pending list or between the rendered and
 /// the failed views of the same catalogue.
 pub fn project(record: RebuildRecord, snapshot: &Snapshot) -> BuildStateV1 {

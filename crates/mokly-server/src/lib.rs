@@ -69,6 +69,7 @@ mod live;
 pub mod preview;
 mod preview_route;
 mod priority;
+pub mod probe_completion;
 pub mod public_read;
 pub mod publication;
 pub mod rebuilds;

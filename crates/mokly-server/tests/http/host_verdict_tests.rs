@@ -7,23 +7,32 @@ use mokly_graph::types::RenderGenerationMock;
 use mokly_html::tree;
 use mokly_model::build_state::PendingView;
 use mokly_model::namespace::generated;
-use mokly_model::public_metadata::ChangesStatus;
 use mokly_model::routes::element_map;
 use mokly_model::usage::CatalogueUsage;
-use mokly_server::changes::ChangeToken;
 use mokly_server::publication::{PublicationWriter, Publications};
 use mokly_server::snapshot::Snapshot;
 use serde_json::Value;
-use tokio::sync::broadcast::error::TryRecvError;
 use unimock::{MockFn, Unimock, matching};
 
 use super::run_pass;
 use crate::http::support::Harness;
-use crate::http::support::host_fixture::{
-    DOCUMENT, accepted_comparison, build_state, get, hosted, refused_view,
-};
+use crate::http::support::host_fixture::{DOCUMENT, build_state, get, hosted, refused_view};
+
+#[path = "host_disconnect_tests.rs"]
+mod host_disconnect_tests;
+#[path = "host_rebuild_tests.rs"]
+mod host_rebuild_tests;
+#[path = "host_recovery_tests.rs"]
+mod host_recovery_tests;
 
 async fn switching_host(refused: bool) -> (Harness, Unimock, Arc<AtomicBool>) {
+    switching_host_with_refusal(refused, || {}).await
+}
+
+async fn switching_host_with_refusal(
+    refused: bool,
+    before_refusal: impl Fn() + Send + Sync + 'static,
+) -> (Harness, Unimock, Arc<AtomicBool>) {
     let harness = hosted(|_| {}).await;
     let original = harness.generation.clone();
     let refuse = Arc::new(AtomicBool::new(refused));
@@ -44,6 +53,7 @@ async fn switching_host(refused: bool) -> (Harness, Unimock, Arc<AtomicBool>) {
                 move |_, route| {
                     let mut artifact = original.render(route)?;
                     if route == DOCUMENT && refuse.load(Ordering::SeqCst) {
+                        before_refusal();
                         let document = Arc::make_mut(&mut artifact).document.as_mut().unwrap();
                         document.tree.push(tree::element(
                             "main",
@@ -148,55 +158,6 @@ async fn a_later_hosted_refusal_replaces_ready_usage_and_prevents_rebuild_reuse(
             color_scheme: route.color_scheme,
         }]
     );
-    harness.close().await;
-}
-
-#[tokio::test]
-async fn a_later_hosted_pass_restores_usage_and_consumer_lists_with_ready_changes() {
-    let (harness, _generation, refuse) = switching_host(true).await;
-    let refused = run_pass(&harness).await;
-    assert_eq!(usage(&refused), &CatalogueUsage::Unavailable);
-    assert_eq!(
-        build_state(&harness).await.failed_views,
-        [refused_view(&refused.views[DOCUMENT])]
-    );
-    assert!(
-        harness
-            .publications
-            .changes(
-                &refused,
-                ChangesStatus::Ready,
-                Some(accepted_comparison(&harness.generation)),
-                &ChangeToken::default(),
-                None,
-            )
-            .unwrap()
-    );
-    let before = harness.publications.current();
-    assert_no_consumer_lists(&before);
-
-    refuse.store(false, Ordering::SeqCst);
-    assert_eq!(get(&harness, &generated(DOCUMENT)).await.status(), 200);
-    let settled = before.documents.usage(DOCUMENT);
-    assert!(matches!(settled, Some(CatalogueUsage::Ready { .. })));
-    let recovered = harness.wait_revision(before.index.revision + 1).await;
-    assert_eq!(recovered.index.revision, before.index.revision + 1);
-    assert_eq!(usage(&recovered), &settled.unwrap());
-    assert_eq!(recovered.index.changes_status, ChangesStatus::Ready);
-    assert_home_consumer(&recovered);
-    let state = build_state(&harness).await;
-    assert!(state.pending_views.is_empty());
-    assert!(state.failed_views.is_empty());
-    let mut updates = harness.publications.subscribe().updates;
-    harness
-        .publications
-        .completed(&recovered, DOCUMENT)
-        .unwrap();
-    assert_eq!(
-        harness.publications.current().index.revision,
-        recovered.index.revision
-    );
-    assert!(matches!(updates.try_recv(), Err(TryRecvError::Empty)));
     harness.close().await;
 }
 

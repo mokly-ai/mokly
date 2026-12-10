@@ -84,19 +84,18 @@
   detection fix is option B of
   `plans/follow-ups/changed-files-have-no-length-check.md`, which waits for
   the user.
-- **Previous examples:** `plans/follow-ups/server-readme-passes-300-lines.md`,
-  `plans/follow-ups/shell-readme-length.md`,
+- **Previous examples:** `plans/follow-ups/shell-readme-length.md`,
   `plans/follow-ups/example-readme-passes-300-lines.md`, and
   `plans/follow-ups/sidecar-readme-split.md` record READMEs of the same
-  class.
+  class. The same branch grew `crates/mokly-server/README.md` to 307 lines,
+  and then cut it to 297 lines by moving its settlement rules into the doc
+  comments of `crates/mokly-server/src/backend_render.rs`.
 - **Related:**
   - `plans/follow-ups/changed-files-have-no-length-check.md`: the shared
     wider fix. This item is a current case of its class.
   - `plans/follow-ups/crate-topic-pages-skip-link-check.md`: the same gap of
     the link test. With A, the new topic pages get link checks only after
     that item is answered.
-  - `plans/follow-ups/server-readme-passes-300-lines.md`: the same class,
-    for the server README that the same branch grew.
   - `plans/follow-ups/follow-up-line-references-drift.md`: the same kind of
     move. A split changes the line pointers into these READMEs. Items that
     cite `crates/mokly-cli/README.md` by line are
