@@ -27,7 +27,7 @@
 - **Wider fix:** D, because one helper removes the event from every registered callback, and it adds no check. C also catches an adapter that skips the helper, but its compile error needs the user, who may add it after D.
 - **Previous examples:** Review finding 2733 of the agents panel branch. `packages/app/src/viewer/latest.ts:73-78` already registers a dedicated zero-argument callback.
 - **Related:**
-  - `plans/follow-ups/agent-tab-reads-while-hidden.md`, same file: both items change `use-agent-branch-watch.ts`. Its option A reads again through the watch's zero-argument full refresh. They do not conflict.
+  - `plans/follow-ups/agent-tab-reads-while-hidden.md`, same file: both items change `use-agent-branch-watch.ts`. Its option A reads again through the watch's `readNow`, a zero-argument callback. They do not conflict.
   - `plans/follow-ups/settled-build-card-keeps-live-socket.md`, same files: it changes the poll schedule of `build-watch.ts:67-79` and `build-poll.ts`, whose adapter is at `build-watch.ts:75-78`. One branch rebases on the other.
   - `plans/follow-ups/build-poll-three-second-boundary-untested.md`, weak link: it names the same `build-watch.ts` and `build-poll.ts` only.
 - **Recommendation:** D. One helper keeps the event out of every registered callback, and it is not blocked. C best protects the codebase, but its new compile error needs the user.

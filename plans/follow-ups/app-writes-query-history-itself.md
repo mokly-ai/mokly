@@ -20,6 +20,7 @@
 - **Left out:** Move the writes without the evaluation. The depth tests then decide by failure.
 - **Wider fix:** B, if the router can carry the contract. One writer removes the class.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/agent-start-moves-a-reader-who-left.md`, same code: its guard of a late agent start tells that the reader left by the viewer screen's mount, which relies on the query-only writes and their Back staying outside the router. B here moves them into the router, so the branch that applies B checks that guard again.
 - **Recommendation:** B, if the evaluation shows that the depth assertions pass unchanged. Otherwise A.
 - **Action:** ask the user, because condition 4 holds: the evaluation decides between two designs with real trade-offs.
 

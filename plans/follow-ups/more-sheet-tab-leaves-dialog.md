@@ -44,6 +44,7 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/switcher-options-in-tab-order.md`: the same cause and the same fix. Its option C is A here, so one release fixes both.
+  - `plans/follow-ups/firna-popups-outside-the-modal-trap.md`: the same trap misses the controls of a popup that a modal opens. Its option C ships in the same release as A here.
   - `plans/follow-ups/more-menus-share-one-tab-stop.md`: the same sheet and the same Tab path. No one fix serves both. Its A gives the account menu a Tab stop of its own, and A here keeps Tab inside the sheet. With both, Tab in the sheet goes from Close to More's row, the Theme choice and the account row, and wraps.
   - `plans/follow-ups/escape-closes-overlays-during-composition.md`, `plans/follow-ups/firna-dropdown-keys-ignore-modifiers.md`, `plans/follow-ups/settings-dialog-ignores-escape-before-it-takes-keys.md`, `plans/follow-ups/menu-rows-take-no-link.md`, `plans/follow-ups/modal-backdrop-misses-canvas-scrim.md`, `plans/follow-ups/firna-neutral-hover-uses-muted-surface.md` and `plans/follow-ups/viewer-more-menu-targets-below-required-size.md` also wait for a `@firna/ui` release and a move of the four pins. One release can carry A with them. `menu-rows-take-no-link.md` and `viewer-more-menu-targets-below-required-size.md` also change More's rows, in `menu-list.tsx` and `more-menu.tsx`.
 - **Recommendation:** A. It fixes the cause in the shared trap for every modal, with the release that the switcher's item needs too. B is the stopgap if the sheet must change before that release.
