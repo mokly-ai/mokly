@@ -2707,6 +2707,25 @@ Asked 2026-12-10 by Milestone 13, from finding 2790 of its review round 4.
 - **Action:** ask the user, because the branch added the screen carryover and
   no requirement covered a missing screen.
 
+### 2800. A viewer prop names the right panel tab: A, with several host tabs
+
+Decided 2026-12-10, Cal: **A**, and more. Cal: "it should be possible for tab
+names to be provided by prop, and new tabs to be added by props". This
+replaces Cal's decision of 2026-12-03 that no prop and no event names the
+right panel's tab. A host names the current tab through `panelTab`, which can
+be Browse, Inspect, Changes or a host tab, and hears it through
+`onPanelTabChange`. A host can add more than one tab of its own. The shell's
+rules still move the tab when no host names it. Milestone 66 builds the
+several host tabs and states both rules on the protocol pages, before the
+viewer's host tab API first ships to `main`, because a change of its shape
+after that is a breaking change. Not chosen: **B**, `panelTab` names only the
+host tab. **C**, remove both props. **D**, B with an event that reports only
+whether the host tab is current.
+
+Asked 2026-12-10 by the merge of `origin/main` into the primary branch
+(#822), which kept both the decision of 2026-12-03 and the host tab's
+`panelTab` and `onPanelTabChange`, and stated the props as one exception.
+
 ### Answers of 2026-12-06 recorded in other places
 
 - **552 B** (Milestone 19): one shared definition of a correct Stripe meter
@@ -7452,6 +7471,31 @@ finding checks confirmed each one. The fix round fixed 2951 to 2953. Item 2950
 is the follow-up item `plans/follow-ups/start-search-trims-outer-name-spaces.md`,
 and a problem outside the scope is
 `plans/follow-ups/start-search-retries-a-refused-text.md`.
+
+## Milestone 66: Several host tabs
+
+Tags: ui
+
+Depends on: 13, 36
+
+Decision 2800 A lets a host name any tab of the right panel and add more than
+one tab of its own. The viewer takes one host tab today (`ViewerSlots.hostTab`).
+
+- [ ] Let `MoklyViewer` take a list of host tabs in place of the one
+      `hostTab`, each with its `id`, label, icon, content, width and sheet
+      height, listed after Browse, Inspect and Changes in the host's order.
+      Keep `panelTab` and `onPanelTabChange` for every tab. Refuse no input:
+      a repeated or a built-in `id` gets a development warning and the first
+      tab wins. Move the app's Agent tab to the list.
+- [ ] State on `mokly-viewer-api.md` ("Host Tab") and
+      `mokly-viewer-shell-state.md` that a host names the tab through
+      `panelTab` and adds its own tabs, by decision 2800 A, in place of the
+      decision of 2026-12-03, and on `mokly-shell-device-chrome.md` how the
+      compact dock and the strip show several host tabs. Draw the strip and
+      the dock with two host tabs first.
+- [ ] Test two host tabs: their order, their bodies, `panelTab` naming each
+      tab, the event, the widths, the sheet height on a phone, and the warning
+      of a repeated `id`.
 
 ## Milestone 14: Publish to the branch
 
