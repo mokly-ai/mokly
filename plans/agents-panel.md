@@ -6102,6 +6102,10 @@ number 185. Cal can reverse each one.
   choice.
 - 2775: the log's Try again does nothing while another send runs, so the
   press never changes the state of the running send.
+- 2776: under decision 2790 E, the app drops its request to open the Agent
+  tab after a start when the viewer shows another branch before an entry
+  shows. Reason: the request exists to show the new branch's first session,
+  and an entry of another branch, or a later return, comes after that.
 
 My calls of 2026-12-10 from the build of Milestones 60 and 61, under rule 185,
 numbered for Cal from 2930. Cal can reverse each one. Calls 2940 and 2941 come

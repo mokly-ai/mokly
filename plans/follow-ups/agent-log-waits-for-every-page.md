@@ -5,7 +5,7 @@
 - **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, a new problem that the check of review finding 2743 found.
 - **Location:**
   - `packages/app/src/data/agent-events.ts:32-66` (`read` of `followAgentEvents`, which collects every page and shows them only after the last one).
-  - `packages/app/src/data/agent-follow.ts:67-78` (`selectLog`, which makes a new log for each switch to a session, and reads its pages with no `limit` at `:73-74`).
+  - `packages/app/src/data/agent-follow.ts:65-76` (`selectLog`, which makes a new log for each switch to a session, and reads its pages with no `limit` at `:71-72`).
   - `packages/app/src/viewer/agent-panel.tsx:186-191` (the wait that stands in place of `SessionLog` while the log reads).
   - The events route: `crates/mkc-api/src/agent_sessions/reads.rs:75-78`, the default limit 50 of its query at `crates/mkc-api/src/agent_sessions/input.rs:230`, the maximum 100 at `crates/mkc-api/src/pagination.rs:56-61`, which the schema states at `input.rs:247-254`, and the store reads at `crates/mkc-store-interface/src/agent_sessions.rs:213` and `crates/mkc-store-pg/src/agent_sessions/mod.rs:127`.
   - `docs/protocol/cloud/agent-sessions-routes.md` ("reads its events by sequence, from a given sequence number").
@@ -17,7 +17,7 @@
 - **Background:**
   - The events route gives a session's events in sequence order, from a given sequence number, 50 a page when the request names no limit, and 100 at most.
   - `followAgentEvents.read` reads page after page until the route says that no page is left. It keeps the events of each page aside and gives them to the log only after the last page.
-  - Each switch to a session makes a new log (`agent-follow.ts:67-78`), so a return to a session that the reader left a moment ago reads every page again.
+  - Each switch to a session makes a new log (`agent-follow.ts:65-76`), so a return to a session that the reader left a moment ago reads every page again.
   - Until the first read ends, the tab shows its wait in place of the log.
 - **Problem:** A session with many events shows nothing until the last page arrives. The app names no limit, so a session of 1,000 events needs 20 reads, one after another, before its log shows, on each switch to it.
 - **Impact if no action:** Long sessions open slowly, and each switch back to one waits again.

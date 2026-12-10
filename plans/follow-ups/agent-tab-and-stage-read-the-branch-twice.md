@@ -5,7 +5,7 @@
 - **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, the wider fix F of review finding 2793.
 - **Location:**
   - `packages/app/src/viewer/use-agent-stage.ts:37`, `:67-72` and `:87`, with `packages/app/src/viewer/agent-branch-watch.ts:18-23`: the stage's read of the shown agent branch, its retry and its poll.
-  - `packages/app/src/data/agent-watch.ts` and `packages/app/src/data/agent-follow.ts:86`: the Agent tab's watch, which also reads the branch.
+  - `packages/app/src/data/agent-watch.ts` and `packages/app/src/data/agent-follow.ts:84`: the Agent tab's watch, which also reads the branch.
   - `packages/app/src/screens/viewer/viewer-screen.tsx:85` and `:183`: the entry that the stage resolves, and the call of `useViewerAgent`.
   - `docs/protocol/cloud/agent-sessions-notices.md` ("Reads": the tab's poll of 30 seconds, or 3 seconds without a socket) and `docs/protocol/cloud/viewer-chrome-live-stage.md:26-28` (the stage's poll of 60 seconds while the socket is down or no live screens show).
 - **Reason:** One reader needs a choice between two documented poll rules, which needs the user.

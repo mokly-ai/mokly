@@ -5,7 +5,7 @@
 - **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, a new problem that the check of review finding 2743 found.
 - **Location:**
   - `packages/app/src/api/client.ts:58-61` (`api`, the typed client, created with no time limit and no abort signal).
-  - `packages/app/src/data/agent-watch.ts:75-99` (the agent branch watch's one read slot and its catch-up read).
+  - `packages/app/src/data/agent-watch.ts:71-99` (the agent branch watch's one read slot and its catch-up read).
   - `packages/app/src/viewer/build-poll.ts:36-46` (the build card poll's one read slot) and `packages/app/src/viewer/build-follow.ts:107-115` (`exclusive`, the build follower's own `busy` flag, a second slot under the poll's).
 - **Reason:** A request that never answers is rare, and the fix reaches the build card beside the agents panel.
 
@@ -14,10 +14,10 @@
   - **Agent branch watch:** `watchAgentBranch` in `agent-watch.ts`, which reads the shown agent branch, its sessions and the selected session's events.
 - **Background:**
   - The app reads the API through one typed client, `api` in `client.ts:58-61`. No read has a time limit.
-  - The agent branch watch runs one read at a time. A notice or a poll that comes while it runs waits as one catch-up read (`agent-watch.ts:92-99`).
+  - The agent branch watch runs one read at a time. A notice or a poll that comes while it runs waits as one catch-up read (`agent-watch.ts:90-99`).
   - The build card poll runs one read at a time too. A timer poll that comes while it runs is dropped (`build-poll.ts:37`), and a wake while it runs asks for one catch-up poll. The build follower also skips any work while its own `busy` flag is set (`build-follow.ts:107-115`).
   - Since 2026-12-10 the agent watch reads at once for a new selection and for the return to a visible tab, also while a read runs (`readNow`).
-- **Problem:** A request that never answers, such as one on a dropped connection, keeps its slot. In the agent watch, notices and polls then queue behind it (`agent-watch.ts:94-96`). In the build card, each poll is dropped while the slot and the `busy` flag stay set.
+- **Problem:** A request that never answers, such as one on a dropped connection, keeps its slot. In the agent watch, notices and polls then queue behind it (`agent-watch.ts:92-95`). In the build card, each poll is dropped while the slot and the `busy` flag stay set.
 - **Impact if no action:** The pill, the Agent tab or the build card stop updating from notices and polls until the reader acts or the browser gives up on the request.
 - **Root question:** How does a read that never answers stop holding a watch's only read slot?
 - **Options:**

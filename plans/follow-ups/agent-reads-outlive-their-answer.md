@@ -4,8 +4,8 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, the wider fix of review finding 2743, which that branch fixed directly for the reader's own actions.
 - **Location:**
-  - `packages/app/src/data/agent-watch.ts:75-99` (`start`, `settled` and `wake`, the one read slot and its catch-up read), `:106-110` (`readNow`) and `:171-177` (`refresh`, `select` and `apply` of the watch).
-  - `packages/app/src/data/agent-follow.ts:132-134` (the follower's `read`, which takes a request number from `requests.next()`), `:186-267` (`apply`, which says whether a write changed what the reads must cover, and makes the running read stale with `requests.invalidate()` at `:200`, `:210`, `:222` and `:236`) and `:290` and `:297` (the invalidations of `select` and `stop`). The file is at the 300-line cap of the repository gate.
+  - `packages/app/src/data/agent-watch.ts:71-99` (`start`, `settled` and `refreshAll`, the one read slot and its catch-up read), `:101-105` (`readNow`) and `:156-163` (`refresh`, `select` and `apply` of the watch).
+  - `packages/app/src/data/agent-follow.ts:130-132` (the follower's `read`, which takes a request number from `requests.next()`), `:186-267` (`apply`, which says whether a write changed what the reads must cover, and makes the running read stale with `requests.invalidate()` at `:200`, `:210`, `:222` and `:236`) and `:290` and `:297` (the invalidations of `select` and `stop`). The file is at the 300-line cap of the repository gate.
   - `packages/app/src/_tests_/data/agent-watch.test.ts` and `packages/app/src/_tests_/data/agent-follow.test.ts`.
 - **Reason:** The direct case is fixed, and the rest needs a split of `agent-follow.ts`, which is at the 300-line cap.
 
@@ -14,10 +14,10 @@
   - **Follower:** `followAgentBranch` in `agent-follow.ts`, which makes each read and drops the answers of a read that a newer read replaced.
   - **Read slot:** the watch's one running read. A wake that comes while it runs waits as one catch-up read.
 - **Background:**
-  - Each read of the follower takes a request number (`agent-follow.ts:134`), so a newer read makes the answers of an older read stale, and the follower drops them.
+  - Each read of the follower takes a request number (`agent-follow.ts:132`), so a newer read makes the answers of an older read stale, and the follower drops them.
   - Since 2026-12-10 a new selection and the return to a visible tab call `readNow`, which starts a read at once, also while a read runs, and drops the waiting catch-up read. Each read of the watch has a number, so the end of an older read never frees the slot of a newer read.
   - Notices, polls, resyncs, `refresh` and the writes that `apply` reports still wait for the running read, and then run one catch-up read.
-- **Problem:** A write makes the running read stale (`agent-follow.ts:200`, `:210`, `:222` and `:236`), and the watch then queues its fresh read behind that read (`agent-watch.ts:92-99`). The fresh read starts only when the stale read ends, so a slow stale read delays it.
+- **Problem:** A write makes the running read stale (`agent-follow.ts:200`, `:210`, `:222` and `:236`), and the watch then queues its fresh read behind that read (`agent-watch.ts:90-99`). The fresh read starts only when the stale read ends, so a slow stale read delays it.
 - **Impact if no action:** After a hide, a show or a send, the tab shows the write's own change at once, but the session list and the log wait for the older read to end. A read that never answers holds the slot until the reader selects a tab or comes back to the browser tab.
 - **Root question:** How does the watch start the read that the reader's state needs as soon as an older read can no longer apply?
 - **Options:**
