@@ -18,6 +18,7 @@ export const regions = {
   stage: "fo-stage-canvas",
   panel: "fo-viewer-panel-body",
   pane: "fo-dialog-body",
+  page: "fo-page-main",
   panelled: "fo-account-content",
   recovery: "fo-recovery-body",
 } as const;

@@ -39,7 +39,7 @@ a row's three-dot menu, `records.css` the panels, rows, facts and people,
 `inventory.css` the sections, forms, notes and states, `builds.css` the build
 card a cloud build draws in the stage, `settings.css` the overlay, `account.css`
 the account panel with its canvas, progress strip and mobile edge-to-edge rules,
-`entry.css` the shared sign-in/sign-up field stack, `recovery.css` the app-owned
+`entry.css` the shared sign-in/sign-up field stack, `full-page.css` the Full page of a section outside the viewer, the operator section's, `recovery.css` the app-owned
 unmatched-path state, and `chrome.css` the wordmark, identity and heading
 primitives. The Canvas sheets draw the cloud's own parts of the viewer:
 `viewer-canvas.css` the inline end of the bar's two compositions,

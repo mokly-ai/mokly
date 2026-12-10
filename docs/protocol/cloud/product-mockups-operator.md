@@ -6,14 +6,16 @@ the current source and generated catalogue.
 
 ## Operator
 
-The operator section is drawn in the settings frames: the registered settings
-dialog on desktop, over the same inert viewer stage that the
-[settings inventory](./product-mockups-settings.md#settings) draws, and the
-registered full-screen settings layer on mobile. The dialog's rail holds one
-group, Operator, with Overview, Users and Workspaces, and marks the current
-part. On mobile, the Overview also lists Users and Workspaces, its bar closes
-the section, and every other screen's bar goes back one step. Screen modules
-live under `src/screens/product/operator/`, and entries under
+The operator section is drawn as a Full page outside the viewer, the third
+full page beside account entry and onboarding. On desktop, a 48px top
+bar holds the wordmark, **Operator** and, at its end, **Back to Mokly**, which
+leads to `/dashboard`. Beneath it, a 212px rail lists Overview, Users and
+Workspaces and marks the current part, and the content beside it takes the
+rest of the window up to the 1120px product content width, with the page's
+title as its heading. On mobile, the page is one column under a 48px bar
+with the way back and the wordmark. The Overview's bar goes back to Mokly, and
+its content lists Users and Workspaces above the counts. Every other screen's
+bar goes back one step. Screen modules live under `src/screens/product/operator/`, and entries under
 `src/entries/product/operator/`. The screen root owns the document's single
 `main` landmark and `h1`.
 

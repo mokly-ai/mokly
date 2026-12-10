@@ -1,0 +1,134 @@
+/* Full page: a section of the product that is a page of its own, outside the
+   viewer, such as the operator section. On a pointer viewport, a 48px bar
+   across the window holds the wordmark, the section's name and, at its end,
+   the way back to the product; beneath it, the section's rail and the content
+   beside it, which takes the rest of the window up to the product content
+   width. Below the 768px breakpoint the page is one column under the bar.
+   The bar and the rail are surfaces; the content sits on the page background,
+   so its panels and tables keep their own frames. */
+.fo-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--mk-color-background);
+}
+.fo-page-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mk-space-2) var(--mk-space-4);
+  min-height: var(--mk-layout-topbar);
+  padding: var(--mk-space-1) var(--mk-space-4);
+  padding-left: max(var(--mk-space-4), var(--fo-window-inset, 0px));
+  padding-right: max(var(--mk-space-4), var(--fo-window-inset-end, 0px));
+  background: var(--mk-color-surface);
+  border-bottom: 1px solid var(--mk-color-border);
+}
+.fo-page-identity {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mk-space-3);
+  min-width: 0;
+}
+/* The section's name, after a hairline that divides it from the wordmark. */
+.fo-page-section {
+  padding-left: var(--mk-space-3);
+  border-left: 1px solid var(--mk-color-border);
+  color: var(--mk-color-text);
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+  font-weight: var(--mk-font-semibold);
+}
+.fo-page-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mk-space-1);
+  min-height: var(--mk-layout-control-min);
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+  font-weight: var(--mk-font-medium);
+  text-decoration: none;
+}
+.fo-page-back:hover {
+  color: var(--mk-color-text);
+  text-decoration: underline;
+}
+.fo-page-frame {
+  display: grid;
+  grid-template-columns: var(--mk-layout-rail) minmax(0, 1fr);
+  flex: 1;
+}
+/* The rail keeps its places in view while the content scrolls. Its current
+   place takes the signal-soft fill with the signal-deep ink, as the settings
+   rail's does. */
+.fo-page-rail {
+  padding: var(--mk-space-5) var(--mk-space-3);
+  background: var(--mk-color-surface-muted);
+  border-right: 1px solid var(--mk-color-border);
+}
+.fo-page-rail > .fo-nav {
+  position: sticky;
+  top: calc(var(--mk-layout-topbar) + var(--mk-space-5));
+}
+.fo-page-rail .fo-nav-item {
+  color: var(--mk-color-text-secondary);
+}
+.fo-page-rail .fo-nav-label {
+  font-weight: var(--mk-font-regular);
+}
+.fo-page-rail .fo-nav-item[aria-current] {
+  border-color: transparent;
+  background: var(--mk-color-signal-soft);
+  box-shadow: none;
+  color: var(--mk-color-signal-deep);
+}
+.fo-page-rail .fo-nav-item[aria-current] .fo-nav-label {
+  font-weight: var(--mk-font-semibold);
+}
+.fo-page-rail .fo-nav-item[aria-current] .fo-nav-icon {
+  color: var(--mk-color-signal-deep);
+}
+.fo-page-main {
+  min-width: 0;
+  padding: var(--mk-space-6) var(--mk-layout-gutter-desktop) var(--mk-space-16);
+}
+.fo-page-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--mk-space-6);
+  max-width: var(--mk-layout-content-max);
+}
+.fo-page-title {
+  font-size: var(--mk-type-pane-title-size);
+  line-height: var(--mk-type-pane-title-line);
+  font-weight: var(--mk-font-semibold);
+  letter-spacing: -0.018em;
+}
+@media (max-width: 767px) {
+  .fo-page-bar {
+    padding-left: max(
+      var(--mk-layout-gutter-mobile),
+      var(--fo-window-inset, 0px)
+    );
+    padding-right: max(
+      var(--mk-layout-gutter-mobile),
+      var(--fo-window-inset-end, 0px)
+    );
+  }
+  .fo-page-frame {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fo-page-rail {
+    border-right: 0;
+    border-bottom: 1px solid var(--mk-color-border);
+  }
+  .fo-page-main {
+    padding: var(--mk-space-5) var(--mk-layout-gutter-mobile) var(--mk-space-16);
+  }
+}

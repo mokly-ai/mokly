@@ -20,7 +20,8 @@ The brainstorm of 2026-12-08 is in `.context/admin-section/brainstorm.md`.
 1. **Where the operator view lives.** On 2026-12-09 the user chose D: an operator section in the existing app, backed by operator operations in the API. The user added that operators can act, not only read. Left out: A, a read-only database login and saved queries, which gives no view and drifts from the schema. B, operator commands and a Cloud Monitoring dashboard, which has no browser view. C, self-hosted Metabase behind IAP, which adds a service to patch and keeps its SQL outside the gate. E, a separate console behind IAP, which isolates best but needs the most new infrastructure and a second UI stack. Option D changes the navigation rule that only account entry and onboarding are full pages outside the viewer.
 2. **Which counts, and new stored data.** On 2026-12-09 the user answered "B/C". This plan reads the answer as C, because C holds all of B: a daily job stores aggregate counts in a new table, and each user gets a stored last-active date for 30-day and 90-day active users. Left out: A, current counts only, which gives no growth trend. Event tracking in the app, which breaks the published promise of no product analytics.
 3. **Privacy policy.** On 2026-12-09 the user chose B: the policy says that authorised operators can view account, workspace, and project records to run and support Mokly, and that Mokly counts service records for internal statistics. The legal contract changes to match. With decision 2, the policy also states the last-active date and its retention. Left out: A, change nothing.
-4. **Which actions operators take.** On 2026-12-09 the plan asked one item with nested options, from sign-out up to a complimentary plan. The options check of 2026-12-09, in `.context/operator-section/options-check.md`, found that the item mixed separate questions and that its effort grades were low. Items 4 to 7 below replace it. Two of its questions became design calls: a new owner for an ownerless workspace, and a free Team plan. Each item is open.
+4. **The section is a full-screen page.** On 2026-12-10 the user said that the operator section is a full-screen view. This replaces the design call of 2026-12-09 that opened it in the frame of the settings dialog. The rule of product navigation that only account entry and onboarding are full pages outside the viewer changes: the operator section is the third. Left out: the settings dialog frame, which the user replaced, because a dialog limits the width of the operator tables.
+5. **Which actions operators take.** On 2026-12-09 the plan asked one item with nested options, from sign-out up to a complimentary plan. The options check of 2026-12-09, in `.context/operator-section/options-check.md`, found that the item mixed separate questions and that its effort grades were low. Items 4 to 7 below replace it. Two of its questions became design calls: a new owner for an ownerless workspace, and a free Team plan. Each item is open.
 
 ### 4. Operators cannot act on accounts
 
@@ -136,6 +137,8 @@ Design calls of 2026-12-09 from the mockups, each mine:
 - An account with no last-active date, such as an account from before the new column, shows "Not recorded".
 - The workspace detail's Stripe row links to the customer in the Stripe Dashboard, so the operator read model carries the Stripe customer ID.
 - An unknown or deleted user or workspace shows a not-found state with a way back to its list.
+- Full page, from the mockups of 2026-12-10, each my call: the shared `FullPage` composition has a 48px bar with the wordmark, **Operator**, and **Back to Mokly**, a 212px rail, and content up to 1120px wide, left-aligned, so that long tables stay readable on a wide window. The current rail item takes the signal-soft fill of the settings rail, so both rails look the same. The phone bar holds the back link and the wordmark, and the page title names the page, as the settings layer does. **Back to Mokly** opens `/dashboard`, which resolves as for any signed-in reader: the last opened project, or onboarding. The Mac window drag lists in `docs/mockups/styles/product/shared.css` and `packages/app/src/layout/drag-covers.ts` both gain `.fo-page-bar` in Milestone 6C.
+- Replaced on 2026-12-10 by decision 5: the section is a full-screen page on desktop, not the settings dialog frame. The link back to Mokly opens `/dashboard`, as Close did.
 
 Design calls of 2026-12-09 from the documentation milestone, each mine:
 
@@ -275,6 +278,38 @@ Depends on: 1, 4, 5
 - [x] Add the app tests and the browser specs.
 
 The design note, check logs, the deliberate-break runs of each new test, the 10-run record and the smoke screenshots are in `.context/operator-section/m6/`, `.context/operator-section/m6-design.md` and `.context/operator-section/app/`.
+
+## Milestone 6A: Full-page operator mockups
+
+Tags: mockup
+
+Depends on: none
+
+Redraw every operator page as a full-screen page, as decision 5 says. Keep the content, the states, and the copy of each page.
+
+- [x] Draw the full-page operator layout on desktop: a top bar with the wordmark, **Operator**, and a link back to Mokly, a rail with Overview, Users, and Workspaces, and a content area that uses the window width. Give it as a Folio composition, not a layout of one screen.
+- [x] Redraw the overview, the users list and detail, and the workspaces list and detail, with every state, in that layout. Keep the phone drawings full-screen, with the back link in the bar.
+- [x] Run the mockup check that `docs/mockups/README.md` gives. Smoke-test the changed pages.
+- [x] Update the design and the TODOs of this plan for each problem that the mockups show.
+
+Screenshots are in `.context/operator-section/mockups-fullpage/`.
+
+## Milestone 6B: Full-page operator documentation
+
+Depends on: 6A
+
+- [ ] Update `product-navigation.md` so that the operator section is the third full page outside the viewer, with the reason, and replace the dialog wording in `operator-section.md`, `folio-chrome.md`, `product-mockups-operator.md`, and every other doc that names the dialog frame.
+- [ ] Add the full-page composition to `folio-chrome.md`.
+
+## Milestone 6C: Full-page operator screens
+
+Tags: ui
+
+Depends on: 6A
+
+- [ ] Add `.fo-page-bar` to the Mac window drag lists in `docs/mockups/styles/product/shared.css` and `packages/app/src/layout/drag-covers.ts`, in one change.
+- [ ] Move the `/admin` screens in `packages/app` from the settings dialog frame to the full-page layout, as the mockups draw it. Remove the operator use of the shared dialog frame where nothing else needs it.
+- [ ] Update the app tests and browser specs, and save new screenshots.
 
 ## Milestone 7: Operator actions
 
