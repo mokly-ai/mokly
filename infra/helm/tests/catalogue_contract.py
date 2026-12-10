@@ -5,13 +5,15 @@ from chart_support import resource
 
 def check_catalogue_stream(documents, environment, catalogue_domain):
     host = "*." + catalogue_domain
-    ingress = resource(documents, "Ingress", "mokly-cloud")["spec"]
+    main = resource(documents, "Ingress", "mokly-cloud")
+    ingress = main["spec"]
     paths = next(rule for rule in ingress["rules"] if rule["host"] == host)["http"]["paths"]
     ordinary = {"service": {"name": "catalogue", "port": {"name": "http"}}}
     if environment == "preview-pr":
         assert paths == [{"path": "/", "pathType": "Prefix", "backend": ordinary}]
         stream = resource(documents, "Ingress", "mokly-cloud-catalogue-stream")
         assert stream["metadata"]["annotations"] == {
+            **main["metadata"]["annotations"],
             "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
             "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600",
             "nginx.ingress.kubernetes.io/proxy-buffering": "off",
