@@ -141,6 +141,15 @@ interface CanvasStageProps {
    */
   selection?: DrawnSelection | undefined;
   /**
+   * The active frame, by its id, which stays clear while every other frame
+   * dims: by default the frame that holds the drawn `selection`, because a
+   * selection makes its frame active. A tab that keeps a selection without
+   * drawing it, or a press in a frame's page, names the frame. In Side by
+   * side, both versions of the compared frame stay clear. Nothing dims in
+   * the compact form, where every frame is active.
+   */
+  active?: string | undefined;
+  /**
    * The frames that the compact frame picker lists, every frame by default,
    * in the shell's order: a screen's Mobile frames first.
    */
@@ -166,15 +175,26 @@ interface CanvasStageProps {
 }
 
 /**
+ * Whether a frame dims: another frame of the stage is active. Both versions
+ * of a Side by side pair belong to the one compared frame.
+ */
+function isDimmed(frame: CanvasFrameSpec, active: string | undefined) {
+  if (active === undefined || frame.id === active) return false;
+  return frame.side === undefined || frame.id !== `${active}-${frame.side}`;
+}
+
+/**
  * The selected entry on the canvas: the section box with its head and its
  * frames at one zoom, and, for the compact form, the entry bar with the
  * title, the status, and the frame picker of a screen, or of a variant set
  * with a frame picked. A depicted view that the shell highlights shows its
  * highlight also where no switch is drawn, as in the compact form while the
  * panel sheet is closed. Below 60%, the frames draw no tags: the highlight
- * keeps its outlines and cutouts without its labels.
+ * keeps its outlines and cutouts without its labels. While one frame is
+ * active, every other frame dims.
  */
 export function CanvasStage({
+  active: named,
   compare,
   entry,
   frames,
@@ -191,6 +211,7 @@ export function CanvasStage({
   const scheme = useRenderedAppearance();
   const panned = useSheetPan(selection, frames, view, sheetPan);
   const selected = selection === undefined ? undefined : drawnFrame(selection);
+  const active = named ?? selected;
   const picked =
     pick ??
     selected ??
@@ -216,6 +237,7 @@ export function CanvasStage({
       >
         {frames.map((frame) => (
           <StageFrame
+            dimmed={isDimmed(frame, active)}
             entry={entry}
             frame={frame}
             frames={frames}

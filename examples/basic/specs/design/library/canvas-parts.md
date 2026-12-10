@@ -21,7 +21,10 @@ holds both versions in the shipped stacked layers, or names its version in a
 tag in Side by side; a use case's step frame leads its label with the step
 number, links its title to the step's screen, and reads its description below
 the label; a frame that keeps its light view under Dark adds `Light only`
-after its name; `canvas/zoom-pill`, zoom out, the zoom level, zoom in
+after its name; while another frame is active, a frame dims, with a veil of
+the canvas colour over its document that takes no input, at 40% over a frame
+of the canvas's own scheme and at 25% over a frame of the other scheme, and
+its label at half strength, while its overlay stays above the veil; `canvas/zoom-pill`, zoom out, the zoom level, zoom in
 and Fit, whose Fit-only form the dock holds; `canvas/selection`, the
 selected instance's or element's outline with eight handles, its name and
 size tags, and the redline of its padding from inside its border to its
@@ -195,6 +198,11 @@ and scheme, so the filter keeps one row per scheme when it hides a
 viewport. They take the destination, the viewport, the catalogue's
 filter and row, the entry's title, path, and status, a render of each
 frame's sketch by viewport and scheme, and the body of the selected tab.
+While one frame is active, `CanvasStage` dims every other frame. The active
+frame is the frame that holds a drawn selection, or the frame that a state
+names: a selection that Browse or Changes keeps without drawing it, or a press
+in a frame's page. Both versions of a Side by side pair stay clear, and
+nothing dims in the compact form, where every frame is active.
 `CanvasStage` draws the selection that a state gives it over the frame that
 holds it, and lights that frame's label: an instance's selection, as Inspect
 draws it, an element's, or a whole frame's. That frame's highlight draws no

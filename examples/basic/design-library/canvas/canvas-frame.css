@@ -170,6 +170,53 @@
   color-scheme: dark;
 }
 
+/* While another frame of the canvas is active, a frame dims: a veil of the
+   canvas colour lies over its document, and its label fades. The veil is
+   stronger over a frame of the canvas's own scheme, whose colours lie close
+   to the canvas, and lighter over a frame of the other scheme, so a dark
+   frame on the light canvas still reads as dark. The veil takes no input,
+   so a press still reaches the page, and the frame's overlay, such as the
+   pointer, stays above it. Where every frame is active, the stage sets
+   --cv-frame-veil to 0 and --cv-frame-label-fade to 1. Both fade in a short
+   transition, and switch at once under reduced motion. */
+.cv-frame {
+  --cv-frame-dim: 0.25;
+}
+
+.cv[data-mbk-appearance="light"] .cv-frame[data-cv-scheme="light"],
+.cv[data-mbk-appearance="dark"] .cv-frame[data-cv-scheme="dark"] {
+  --cv-frame-dim: 0.4;
+}
+
+.cv-frame-clip::after {
+  background: var(--cv-background);
+  content: "";
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  transition: opacity 150ms ease-out;
+}
+
+.cv-frame[data-cv-dimmed] > .cv-frame-clip::after {
+  opacity: var(--cv-frame-veil, var(--cv-frame-dim));
+}
+
+.cv-frame > .cv-frame-label {
+  transition: opacity 150ms ease-out;
+}
+
+.cv-frame[data-cv-dimmed] > .cv-frame-label {
+  opacity: var(--cv-frame-label-fade, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-frame-clip::after,
+  .cv-frame > .cv-frame-label {
+    transition: none;
+  }
+}
+
 .cv-frame-scale {
   height: calc(var(--cv-frame-h) * 1px);
   left: 0;

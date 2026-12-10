@@ -36,9 +36,11 @@ function frameOverlay(
  * instance whose selection the frame draws has no label, because the
  * selection's name tag takes its place. The Frames filter hides the slot, so
  * a frame that the filter turns off stays hidden whatever rule shows the
- * frame, such as the compact frame picker's.
+ * frame, such as the compact frame picker's. While another frame of the
+ * stage is active, the frame dims.
  */
 export function StageFrame({
+  dimmed,
   entry,
   frame,
   frames,
@@ -46,6 +48,8 @@ export function StageFrame({
   selection,
   zoom,
 }: {
+  /** Another frame of the stage is active. */
+  dimmed: boolean;
   entry: CanvasEntry;
   frame: CanvasFrameSpec;
   /** The stage's frames, which the highlight labels' targets read. */
@@ -80,6 +84,7 @@ export function StageFrame({
         {...optional("variant", frame.variant)}
         {...(frame.lightOnly ? { lightOnly: true } : {})}
         {...(selection === undefined ? {} : { selected: true })}
+        {...(dimmed ? { dimmed: true } : {})}
         {...optional("overlay", frameOverlay(selection, overlay) ?? undefined)}
       >
         <FrameLabels

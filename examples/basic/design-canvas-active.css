@@ -1,0 +1,9 @@
+/* The active frame on the stage. While one frame is active, every other
+   frame dims, as the frame's own sheet draws it. Every frame of the compact
+   form is active, so nothing dims there. */
+@container cv (width < 56.25rem) {
+  .cv-frames {
+    --cv-frame-label-fade: 1;
+    --cv-frame-veil: 0;
+  }
+}
