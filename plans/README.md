@@ -8,6 +8,9 @@ under [follow-ups](./follow-ups/).
 
 ## Active Plans
 
+- [Cloud backend closed source](./cloud-backend-closed-source.md) — move the
+  cloud backend into a private repository, and keep Mokly, the cloud
+  frontends, and the API contract in a new public repository.
 - [Commit-ordered branch catalogue](./commit-ordered-catalogue.md) — make the
   catalogue that a branch or a pull request opens follow commit order, not
   upload order. Every design decision of the plan waits for the user.
