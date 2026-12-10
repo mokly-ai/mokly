@@ -1,38 +1,49 @@
 # Private comparison fonts load without the cookie
 
-- **Severity:** Low. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
-- **Kind:** Outside the scope.
-- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`: the plan of that branch left this limit out of its scope and planned this item as a task after the merge. Review round 5, area m, found that the item did not exist yet.
+- **Severity:** Low. **Likelihood:** Common. **Effort:** Small, the grade of the recommended option B, which reuses a built loader. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`: the plan of that branch left this limit out of its scope and planned this item as a task after the merge. Review round 5, area m, found that the item did not exist yet. Updated on 2026-12-10 on the branch `calummoore/agents-panel-m12-session-screens-nx6b`, from finding 2631 of its review round 1: that branch built a font loader for live panes, and its check added option D.
 - **Location:**
-  - `docs/protocol/cloud/viewer.md`, section "Private Artifact Limit", which states the limit.
-  - The `srcdoc` frames in which `@mokly/viewer` presents comparison and previous-version documents, under `packages/viewer/src/previews/`.
-  - The host transport of `@mokly/viewer`, `docs/protocol/mokly-shell-fences.md`, section "Host Transport".
-- **Reason:** The element inspection plan chose to leave the fonts out of its scope, and each option that loads them adds a read rule for hosts or a delivery rule of private catalogues, which Cal decides.
+  - The pages that state the limit: `docs/protocol/cloud/viewer.md`, section "Private Artifact Limit", `docs/protocol/cloud/mokly-artifact-compatibility.md:178-201`, section "Private Artifact Limit", and `docs/protocol/cloud/catalogue-hosting.md`, section "Private Access", which says that comparison web fonts return 401 on a private catalogue.
+  - The font loader of live panes: `loadSnapshotFonts` in `packages/viewer/src/previews/presentation_fonts.ts`, its one caller in `loadPresentation` at `packages/viewer/src/previews/presentation.ts:167-174`, which runs it only when `environment.embeddedLive` is set, the setting that `packages/viewer/src/viewer/environment.ts:74` gives a live source only, and the registration of each face at `packages/viewer/src/previews/read_only.ts:146-149`.
+  - The `srcdoc` frames in which `@mokly/viewer` presents comparison and previous-version documents: `frame.srcdoc` in `packages/viewer/src/previews/read_only.ts:137`.
+  - The rules of the reads: `docs/protocol/mokly-shell-fences.md`, section "Host Transport", `docs/protocol/mokly-comparison-panes.md`, sections "Presentation" and "Embedded Fetch Set", and `docs/protocol/mokly-removed-previews.md:215`, which says "Nothing else is rewritten".
+- **Reason:** Each option that loads the fonts of a publication changes the output of its panes, which `origin/main` ships, and adds a read rule for hosts or a delivery rule of private catalogues, so Cal decides. The live screens of agent branches already load their fonts.
 
-- **Source:** Implementation.
+- **Source:** Implementation and review.
 - **Category:** Product bug.
 - **Terms:**
-  - **Host transport:** the optional `transport` prop of `MoklyViewer`. It carries the viewer's own reads of element maps, comparison documents, and previous versions, and it returns their `Response`. Mokly Cloud passes one for private catalogues, so that those reads send the catalogue cookie.
+  - **Host transport:** the optional `transport` prop of `MoklyViewer`. It carries the viewer's own reads and returns their `Response`. `docs/protocol/mokly-shell-fences.md`, section "Host Transport", lists the reads that it carries with and without a live source. Mokly Cloud passes one for private catalogues, so that those reads send the catalogue cookie.
   - **Private catalogue:** a Mokly Cloud publication that only signed-in members can read. The catalogue origin checks a cookie on each read.
+  - **Live panes:** the comparison panes and removed previews of an embedded viewer with a `live` source, such as the live screens of an agent branch in Mokly Cloud.
 - **Background:**
   - Since the element inspection branch, Mokly Cloud reads the documents of a private comparison, the previous versions, and the element maps through the host transport, so the reads send the catalogue cookie. Private comparisons and previous versions then work in the embedded viewer, as public ones do.
-  - The package presents comparison and previous-version documents in script-disabled `srcdoc` frames at the app origin. Such a document loads its web fonts from the catalogue in CORS mode without the cookie, so a private catalogue refuses those font reads.
-  - `docs/protocol/cloud/viewer.md`, section "Private Artifact Limit", states this one limit. It also says that Cloud must not patch the package, replace the global `fetch`, deep-import internals, or expose private files.
+  - The package presents comparison and previous-version documents in script-disabled `srcdoc` frames at the app origin. Such a document loads its web fonts from the catalogue in CORS mode without the cookie, so a private catalogue refuses those font reads. The check of the review finding of 2026-12-10 says that CSS mask and clip images and elements with a `crossorigin` attribute lose the cookie in the same way. Nobody ran that in a browser, and the pages of the limit name the fonts only.
+  - On 2026-12-10 the agents panel branch built a font loader for live panes. `loadSnapshotFonts` finds the faces of a snapshot without rewriting its stylesheets, reads the same-origin stylesheets and binary fonts through the viewer's read environment, which uses the host transport when the host supplies one, and returns each face as a `FontFace`. `read_only.ts:146-149` adds each face to the pane document before the pane reports ready. The loader runs only for a live source (`presentation.ts:167`). The sections "Presentation" and "Embedded Fetch Set" of `docs/protocol/mokly-comparison-panes.md` state it, and the section "Host Transport" of `docs/protocol/mokly-shell-fences.md` lists the read kinds `stylesheet` and `font` for a live source only.
+  - So a publication's panes keep the limit. `docs/protocol/cloud/viewer.md`, section "Private Artifact Limit", states it. It also says that Cloud must not patch the package, replace the global `fetch`, deep-import internals, or expose private files.
   - The standalone shell sends same-origin cookies, but it needs a cookie in its own browser store.
 - **Problem:** In the embedded viewer of a private catalogue, a comparison or a previous-version document draws its text in a fallback font, where the published page uses its web fonts.
 - **Impact if no action:** A reader of a private comparison can see a text change that only the fallback font causes, or miss the look of the page's fonts.
-- **Root question:** How does a private comparison document load the web fonts that its page uses?
+- **Root question:** How does each pane and removed preview of a private publication load the web fonts of its version, as a frame on the catalogue origin does?
 - **Options:**
   - **A.** Change nothing, and keep the limit that the cloud viewer page states. Effort: Small.
-  - **B.** The package reads the font files of a presented document through the host transport, and it gives the document each font as a `blob:` URL in place of its catalogue URL. It adds a read kind for hosts and a rewrite of the presented document. Effort: Medium.
-  - **C.** The catalogue origin serves the font files of a private catalogue with the CORS headers of the app origin and credentials, and the presented document asks for the fonts with credentials. It changes the delivery rules of private catalogues and the font requests of the presented document. Effort: Medium.
-- **Left out:** A Cloud patch of the package or of the global `fetch`, because the cloud viewer page forbids both.
-- **Wider fix:** None, because the limit has one cause, the cookie-less font read of a `srcdoc` frame.
-- **Previous examples:** None found.
+  - **B.** Run the font loader of live panes for a publication with a host transport too, through a new setting of the read environment beside `embeddedLive`, so that its font reads go through the transport with the kinds `stylesheet` and `font`. It changes the pane output of private publications and adds two read kinds of a publication to the host transport list. Effort: Small.
+  - **C.** The catalogue origin serves the font files of a private catalogue with the CORS headers of the app origin and credentials, and the presented document asks for the fonts with credentials. A stylesheet's font reads send no cookie across origins, so this needs a rewrite of the presented document. It changes the delivery rules of private catalogues and the font requests of the presented document. Effort: Medium.
+  - **D.** Fetch every protected stylesheet, font, and image of a pane through the host transport. Inline the stylesheets, register the fonts, and give the images `data:` copies. It also covers the CSS mask and clip images and the `crossorigin` elements, if a browser run confirms that they lose the cookie. It changes the rule "Nothing else is rewritten" of `docs/protocol/mokly-removed-previews.md:215` on `origin/main`, and the panes of live screens as well. Effort: Large.
+- **Left out:**
+  - A Cloud patch of the package or of the global `fetch`, because the cloud viewer page forbids both.
+  - A service worker on the app origin, because it adds a second request path beside the host transport for one class of reads.
+  - A `blob:` URL for each font in place of its catalogue URL, the earlier option B of this item, because the built loader registers each face without a rewrite of the document.
+- **Wider fix:** D, because it loads every protected resource of a pane, not only its fonts.
+- **Previous examples:** The font loader of live panes, built on 2026-12-10 in commit `4b5a9b1c9`, which fixed the same loss for the live screens of agent branches.
 - **Related:**
   - `plans/follow-ups/app-policy-blocks-comparison-media.md`: the same presented documents and the same app policy. Its answer sets which origins the presented document may read. Neither answer depends on the other.
   - `plans/follow-ups/preview-sample-project-needs-log-access.md`: it defines the private artifact limit as the web fonts only, and its sample project can show a fix. Neither answer depends on the other.
   - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`: the same private reads through the host transport. Neither answer depends on the other.
-  - `plans/follow-ups/private-comparison-overlay-leftovers.md`: the same limit in the pages of the preview environment. A fix under B or C also changes the fallback fonts that `docs/ops/preview.md:36-38` and `docs/development/cloud.md:220-223` describe, and the private artifact limit of `docs/protocol/cloud/viewer.md`. Neither answer depends on the other.
-- **Recommendation:** B. It keeps the cookie and the access of the host in the host transport, which already serves every other read of a private catalogue.
-- **Action:** decide after merge, because B and C each add a read rule for hosts or a delivery rule of private catalogues, which no recorded decision covers.
+  - `plans/follow-ups/private-comparison-overlay-leftovers.md`: the same limit in the pages of the preview environment. A fix under B, C, or D also changes the fallback fonts that `docs/ops/preview.md:36-38` and `docs/development/cloud.md:220-223` describe, and the private artifact limit of `docs/protocol/cloud/viewer.md`. Neither answer depends on the other.
+  - `plans/follow-ups/transport-test-per-read-kind.md`: a weak link. B here adds the read kinds `stylesheet` and `font` to the reads of a publication, and its option B gives each read kind a case of the cloud transport test. Neither answer depends on the other.
+  - `plans/follow-ups/static-pane-deployment-mix.md`: a weak link, the same mechanism. Its option F fetches every resource of a pane and uses `blob:` copies, close to D here, which fetches the protected resources and uses `data:` copies. Neither answer depends on the other.
+  - `plans/follow-ups/element-selection-released-cli-smoke.md`: the same preview. Its smoke of a private comparison shows the fallback fonts of this limit. Neither answer depends on the other.
+  - `plans/follow-ups/live-side-by-side-lacks-gate-browser-test.md`: the same pane reads. Its browser test of live Side by side would also catch a loss of the live pane fonts. Neither answer depends on the other.
+- **Recommendation:** B. It reuses a loader that already works for live panes, keeps the access of the host in the host transport, and covers the fonts, the one limit that the pages state. D protects the codebase best.
+- **Action:** decide after merge, because B and D change the pane output of private publications on `origin/main`, B adds read kinds for hosts, and D changes the rule "Nothing else is rewritten".

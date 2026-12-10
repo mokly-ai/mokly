@@ -2,33 +2,38 @@
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-11-02, from Decision 12 of the Mokly 0.18.0 upgrade on the branch `calummoore/mokly-cli-upgrade`. The Milestone 1 docs agent raised it on 2026-11-01, and an options check added options C and D. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: **Related** names the private catalogues item and the leftovers item in place of the deleted overlay item. Updated on 2026-12-09 from the branch `calummoore/json-data-views-mm0d`, review round 5, area m: the status lines of the two pages that state the card without a new tab, and **Done when**.
-- **Location:** `docs/protocol/cloud/viewer.md`, section "Catalogue Isolation", the shared app card `packages/app/src/viewer/stage.tsx:234-251`, and the mockups `docs/mockups/src/screens/product/viewer/stage-access.tsx:55-61`. The live stage detects a blocked screen cookie in `packages/app/src/viewer/live-screen-access.ts:78-97` and draws the same card from `packages/app/src/viewer/stage-view.tsx:149-154`.
+- **Added:** 2026-11-02, from Decision 12 of the Mokly 0.18.0 upgrade on the branch `calummoore/mokly-cli-upgrade`. The Milestone 1 docs agent raised it on 2026-11-01, and an options check added options C and D. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: **Related** names the private catalogues item and the leftovers item in place of the deleted overlay item. Updated on 2026-12-09 from the branch `calummoore/json-data-views-mm0d`, review round 5, area m: the status lines of the two pages that state the card without a new tab, and **Done when**. Updated on 2026-12-10 on the branch `calummoore/agents-panel-m12-session-screens-nx6b`, from finding 2662 of its review round 1 and a problem outside its scope: the live stage, the rule text of `viewer.md` without its own status line, the moved line pointers, the browser step, and the folders of the five pages.
+- **Location:** `docs/protocol/cloud/viewer.md:174-178`, section "Catalogue Isolation", the shared app card `packages/app/src/viewer/stage.tsx:234-253`, the mockups `docs/mockups/src/screens/product/viewer/stage-access.tsx:49-67`, and the browser step "a browser that keeps the cookie out offers the catalogue its own tab" at `packages/app/src/_tests_/viewer/access-refusals.spec.ts:31-44`, which a change of the words of the card changes too. The texts that still describe the new tab: the doc comments at `packages/app/src/viewer/stage.tsx:229-233` and `docs/mockups/src/screens/product/viewer/stage-access.tsx:44-48`, and the mockup caption at `docs/mockups/src/entries/product/viewer/standalone/catalogue.mockup.tsx:19`. The live stage detects a blocked screen cookie in `packages/app/src/viewer/live-screen-access.ts:78-106` and draws the same card from `packages/app/src/viewer/stage-view.tsx:149-154`. `docs/protocol/cloud/viewer-host.md:101-103`, section "Live Screens", names its blocked-cookie state.
 - **Reason:** On 2026-11-02 the user deferred the choice, and with it the blocked-cookie part of Decision 5.
 - **Category:** UX wording.
 
 - **Terms:**
   - **Catalogue cookie:** the cookie on the web address of a private catalogue, which the app sets through `POST /_access`.
   - **Decision 5:** the user's choice of 2026-11-01 to remove **Open catalogue in a new tab**, because the 0.18.0 standalone shell cannot load a private catalogue.
+  - **Live screens:** the screens of an agent branch that the serve of its sandbox serves. The app reads them from the session host `s-{agent branch ID}.{catalogue domain}` with a partitioned screen cookie, which the app sets through a grant exchange at `/_access` of that host.
 - **Background:**
   - Browsers that block third-party cookies, such as Safari, refuse the catalogue cookie. Decision 5 shows a final message without the action **Open catalogue in a new tab**.
   - On iPhone and iPad, every browser uses WebKit, which also blocks the cookie.
   - The app and the mockups still show the old card, whose new-tab action never loads a private catalogue in 0.18.0.
-  - These protocol statements describe Decision 5 and wait for this item: `viewer.md` on the final message and on no new tab, `catalogue-hosting.md` on the final message and no new-tab recovery, `product-mockups-viewer.md` on the blocked-cookie card, `viewer-chrome.md` on the final message, and `mokly-artifact-compatibility.md` on the removed action.
-- **Problem:** No one has chosen the words of the message, so the Decision 5 card cannot replace the old card.
-- **Impact if no action:** Readers in browsers that block the cookie get a new-tab action that opens a page that never loads.
-- **Root question:** What does the reader read when this browser cannot open a private publication?
+  - Since 2026-12-10 the live stage of an agent branch draws the same card when the session host refuses its confirmation read with 401 (`live-screen-access.ts:85-91`). Its new-tab action opens the session host without an exchange, and a new tab has no screen cookie of the app's partition, so the session host refuses it too. `docs/protocol/cloud/catalogue-session-host.md`, section "Access", names Safari before 26.2 as a browser that cannot keep that cookie.
+  - Review round 1 of the branch `calummoore/agents-panel-m12-session-screens-nx6b` recommended one final message with no action for every refused cookie, live or publication, with the words that this item chooses. Each option below names a publication, so the chosen words must also fit the live stage, where the reader opens an agent branch.
+  - The rule text of `viewer.md:174-178` states the final message with no action as built, with no status line beside it. The one status line of that page, at line 3, names the card of the app.
+  - These protocol statements describe Decision 5 and wait for this item: `docs/protocol/cloud/viewer.md` on the final message and on no new tab, at lines 174-178, `docs/protocol/cloud/catalogue-hosting.md` on the final message and no new-tab recovery, `docs/protocol/cloud/product-mockups-viewer.md` on the blocked-cookie card, `docs/protocol/cloud/viewer-chrome.md` on the final message, and `docs/protocol/cloud/mokly-artifact-compatibility.md` on the removed action.
+- **Problem:** No one has chosen the words of the message, so the Decision 5 card cannot replace the old card, for a publication or for the live screens.
+- **Impact if no action:** Readers in browsers that block the cookie get a new-tab action that opens a page that never loads: a private catalogue, or a session host that refuses the tab.
+- **Root question:** What does the reader read when this browser cannot open a private publication or the live screens of an agent branch?
 - **Options:**
   - **A.** **This publication can’t open in this browser**, with "Open it in another browser." It is false on iPhone and iPad. Effort: Small.
   - **B.** **Open this publication in another browser**, with "This browser blocks the cookie that private publications need." It is false on iPhone and iPad, and it uses a technical term. Effort: Small.
   - **C.** **This publication can’t open in this browser**, with "Open it in Chrome, Edge or Firefox on a computer." It is true everywhere, but it names other products. Effort: Small.
   - **D.** **This publication can’t open in this browser**, with "Allow cross-site cookies in this browser’s settings." It works on iPhone and iPad, but it weakens privacy for every site. Effort: Small.
-- **Left out:** A title with no way forward, because `docs/protocol/cloud/product-copy.md` asks an error for a recovery when one exists.
+- **Left out:**
+  - Separate words for the live stage, because it draws the same card, and one message for every refused cookie keeps one rule. The answer here only needs to name an agent branch's screens where an option names a publication.
+  - A title with no way forward, because `docs/protocol/cloud/product-copy.md` asks an error for a recovery when one exists.
 - **Wider fix:** None. The restore is in `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`.
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, same card: the words chosen here show on the `AccessBlocked` card while that item stays open.
-  - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same lines: it lists the stale facts of this item that a later branch updates.
 - **Recommendation:** C. It keeps the card's title form, and it gives one recovery that works on every platform.
 - **Action:** ask the user, because this is new user-facing text that no requirement states.
 - **Done when:** The app card and the mockup of the blocked cookie show the chosen words with no new-tab action, and the status lines of `docs/protocol/cloud/viewer.md` and `docs/protocol/cloud/product-mockups-viewer.md` are gone.

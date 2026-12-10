@@ -42,7 +42,8 @@
     - `marked-sibling-file-candidates.md`: Medium, option C Large.
     - `node-24-crash-workaround.md`: Medium, option A Small.
     - `private-catalogues-lose-changes-and-blocked-cookie-access.md`: Large,
-      option A Medium.
+      option A Medium. Resolved on 2026-12-10: the item now grades its effort
+      Medium, the grade of option A.
     - `public-links-require-sign-in.md`: Large, option B Small.
     - `rust-test-assertions-in-branches.md`: Large, option A Small.
     - `serve-head-generation-preload.md`: Medium, option A Small.

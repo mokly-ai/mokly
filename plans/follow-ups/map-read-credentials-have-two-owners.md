@@ -24,15 +24,13 @@
 - **Options:**
   - **A.** Keep both owners, and add a Node test of the standalone read environment that records `init.credentials` for a map read. Cost: the store's `same-origin` still decides nothing. Effort: Small.
   - **B.** Remove the override of the standalone read environment, and let the store's mode decide the map reads. Cost: the previous-version reads ask for `omit` (`packages/viewer/src/previews/request.ts:150` and `:169`), and so does the comparison document read of pinned delivery (`packages/viewer/src/previews/presentation.ts:185`). In the standalone shell they would then send no cookie, which breaks the user's decision of 2026-11-12, unless each caller also takes a mode. Effort: Medium.
-  - **D.** Ask `omit` for every map read, as `fetchJson` and the previous-version reads already do. The read environment of the standalone shell replaces it with `same-origin`. Remove the store's derivation, the registry's `credentials` prop and its default, and the `credentials` parameter of `fetchElementMap`. Add a Node test of the standalone read environment that records `init.credentials`. Behaviour does not change. Cost: `plans/follow-ups/viewer-credential-rule.md` cites `store.tsx:182` and needs that pointer updated. Effort: Small.
+  - **D.** Ask `omit` for every map read, as `fetchJson` and the previous-version reads already do. The read environment of the standalone shell replaces it with `same-origin`. Remove the store's derivation, the registry's `credentials` prop and its default, and the `credentials` parameter of `fetchElementMap`. Add a Node test of the standalone read environment that records `init.credentials`. Behaviour does not change. Effort: Small.
 - **Left out:**
   - **C.** One typed table of the credentials of each read kind for each host. It is a test for a class, so it needs the user, and `plans/follow-ups/transport-test-per-read-kind.md` already asks that question as its option B.
   - Change nothing: it fails the goal.
 - **Wider fix:** D. One owner for each host removes the second copy of the rule.
 - **Previous examples:** None found.
 - **Related:**
-  - `plans/follow-ups/viewer-credential-rule.md`: the same rule. Its **Background** cites `store.tsx:182`, which D removes, and its option A describes the standalone `same-origin` rule that D keeps in the read environment. Update its pointer in the change that applies D.
-  - `plans/follow-ups/private-comparison-overlay-leftovers.md`: the same file. D updates the `store.tsx:182` pointer of `viewer-credential-rule.md`, and option A there updates the README pointers of that item. One change can do both.
   - `plans/follow-ups/transport-test-per-read-kind.md`: the same class of test. Its option B, a table typed by read kind for the cloud transport, is the cloud twin of the left-out C here. One answer can cover both.
   - `plans/follow-ups/serve-map-404-outlives-undo.md`: the same registry. Both items cite the registry of `packages/viewer/src/shell/frame_registry.tsx:183-198` and `packages/viewer/src/shell/frame_element_cache.ts`. D here removes the `credentials` prop, one of the inputs of the registry memo that that item names as the only reset of the map cache.
 - **Recommendation:** D. One place decides each host's mode, and the new test pins it, with no change of behaviour.

@@ -13,7 +13,7 @@
   - **Latest-publication poll:** the read in `packages/app/src/viewer/latest.ts` that asks every 60 seconds whether the branch or pull request of the open publication has published again.
 - **Background:**
   - The "Sessions" section of `docs/protocol/cloud/auth-sessions.md` gives each session a 30-day absolute deadline and a seven-day idle deadline. A successful authentication records activity only when the last recorded activity is older than five minutes. Live channel upgrades and periodic checks record no session activity.
-  - The viewer runs the latest-publication poll while the tab is visible, and once on each `visibilitychange` (`packages/app/src/viewer/latest.ts:64-79`). Each poll reads `listBranches` or `listPullRequests` with the session cookie (`packages/app/src/data/publications.ts:143-161`).
+  - The viewer runs the latest-publication poll while the tab is visible, and once on each `visibilitychange` (`packages/app/src/viewer/latest.ts:64-79`). Each poll reads `listBranches` or `listPullRequests` with the session cookie (`packages/app/src/data/publications.ts:144-163`).
   - The REST dispatcher calls `authenticate` for each request that carries the cookie, also for a read that anonymous readers may make (`crates/mkc-api/src/dispatch.rs:179-184`). `authenticate` records activity when the last activity is older than five minutes (`crates/mkc-auth/src/sessions.rs:78-96`).
   - So a visible publication viewer records activity every five minutes, and its session expires only at the 30-day absolute deadline.
   - The build card poll does the same while a followed build runs. On `main` it reads every 3 seconds (`packages/app/src/viewer/build-watch.ts:72` there). The live channel branch reads every 3 seconds while its socket is down, and every 30 seconds while it is up (`packages/app/src/viewer/build-poll.ts:19`).
@@ -29,6 +29,9 @@
 - **Left out:** A longer poll interval does not help, because one read in seven days keeps the session. A shorter idle deadline changes the session rule for every reader.
 - **Wider fix:** B, with the explicit activity step of option D of `plans/follow-ups/authentication-records-activity-for-every-caller.md`. A read then records activity only when its caller asks for it, so a new poll records none by default.
 - **Previous examples:** The live channel keeps its socket upgrade and its 30-second recheck free of activity writes, as the "Access Checks" section of `docs/protocol/cloud/live-channel.md` says. The upgrade got this rule on 2026-12-03, after its automatic reopens had extended idle sessions.
-- **Related:** `plans/follow-ups/authentication-records-activity-for-every-caller.md`: a shared wider fix. Its option D gives the read-only authentication that B here needs.
+- **Related:**
+  - `plans/follow-ups/app-list-reads-drop-later-pages.md`: the same poll. Its options move the read of the poll to the branch-filtered publication read, and the answer here sets how often the poll reads. Neither answer depends on the other.
+  - `plans/follow-ups/use-resource-refresh-failure-drops-value.md`: a weak link. Its option B adds automatic reads while a tab is visible, which extend an idle session as this poll does. The answer here limits that backoff. Neither item waits for the other.
+  - `plans/follow-ups/authentication-records-activity-for-every-caller.md`: a shared wider fix. Its option D gives the read-only authentication that B here needs.
 - **Recommendation:** B. Only an action of the reader then moves the idle deadline, which matches the rule that the live channel gives its socket.
 - **Action:** ask the user, because every option changes the session rule or the polls of the app, and the options have real trade-offs.

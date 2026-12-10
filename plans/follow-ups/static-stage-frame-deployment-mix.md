@@ -75,7 +75,7 @@
     [static-pane-deployment-mix.md](./static-pane-deployment-mix.md).
   - Mokly Cloud gives each publication its own host,
     `p-{publication UUID}.{catalogue domain}`, under
-    `docs/protocol/cloud/catalogue-hosting.md:15`, and its stored files never
+    `docs/protocol/cloud/catalogue-hosting.md:16`, and its stored files never
     change. So the gap needs a host that replaces files in place, such as a
     generic static server.
   - `tests/browser/static_deployment.spec.ts:92` tests the reload of a
@@ -196,12 +196,6 @@
   - [static-pane-deployment-mix.md](./static-pane-deployment-mix.md): the same
     race for the comparison panes. C here is option C there, so one change
     closes both gaps. Neither item waits for the other.
-  - [viewer-credential-rule.md](./viewer-credential-rule.md): option A here
-    adds a deployment read, which follows the recorded shell fetch rule of
-    `docs/protocol/mokly-shell-fences.md:52-57`: the standalone shell sends
-    `same-origin` credentials, and an embedded viewer sends none. That item
-    corrects the READMEs that misstate the rule. Neither item waits for the
-    other.
   - [canvas-frame-note-single-prop.md](./canvas-frame-note-single-prop.md):
     the same file, `packages/viewer/src/shell/canvas_live_frame.tsx`. That
     item changes the props of the frame note, not the loads of the frame.

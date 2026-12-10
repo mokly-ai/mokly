@@ -34,7 +34,6 @@
 - **Previous examples:** Commit `f23c37696` added an early return for rejected historical HTML that left its body open. The branch that found this problem fixed that reader with the same owner.
 - **Related:**
   - [private-reads-renew-twice-after-a-late-401.md](./private-reads-renew-twice-after-a-late-401.md): the same code, the 401 path of `viewerTransport` in `packages/app/src/viewer/catalogue-source.web.ts:200-210`. Do the two in one change, or in order.
-  - [viewer-credential-rule.md](./viewer-credential-rule.md): the same readers, `fetchJson` and `requestComparison`, whose credentials that item states. Neither answer depends on the other.
   - [transport-test-per-read-kind.md](./transport-test-per-read-kind.md): the same code. Its tests cover the 401 path of `viewerTransport` that B changes. Run them after B.
   - [catalogue-read-waits-for-body-cancel.md](./catalogue-read-waits-for-body-cancel.md): the same code, and the order of two changes. `readCatalogueResponse` waits for the body cancel, so a host stream whose cancel never finishes holds a read forever. That item starts the cancel without a wait. B here splits the release into the new owner, so do that item first, or both in one change, and keep the release without a wait.
   - `plans/follow-ups/transport-metadata-skips-final-url-check.md`: the same helper, `readCatalogueResponse`. That item gives every transport read one final URL check. The later change rebases on the earlier one. Neither answer depends on the other.
