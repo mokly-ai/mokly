@@ -195,12 +195,14 @@ fn a_valid_grant_yields_a_cookie_that_routes_a_current_reviewer() {
             .some_call(matching!((id, cutoff) if *id == BRANCH && *cutoff == now() - TimeDelta::seconds(90)))
             .returns(Ok(Some(route))),
     ));
-    let read = queries.clone();
+    // The original stays here and drops after the service, so the clones in
+    // the store's answers are gone when it verifies its calls.
+    let (write, read) = (queries.clone(), queries.clone());
     let service = screen_access(Unimock::new((
         StoreMock::transaction
             .some_call(matching!(_))
             .answers_arc(Arc::new(move |_, work| {
-                assert_eq!(work.run(&mut queries.clone())?, Decision::Commit);
+                assert_eq!(work.run(&mut write.clone())?, Decision::Commit);
                 Ok(())
             })),
         StoreMock::read
