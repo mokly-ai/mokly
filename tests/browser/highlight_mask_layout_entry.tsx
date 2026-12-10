@@ -7,6 +7,7 @@ const boxes = [
   { x: 20, y: 48, width: 120, height: 38, text: "Action · primary" },
   { x: 20, y: 128, width: 170, height: 38, text: "Action · secondary" },
 ];
+const labels = boxes.map(({ x, y, text }) => ({ left: x, top: y - 26, text }));
 
 document.body.innerHTML = renderToStaticMarkup(
   <>
@@ -34,16 +35,9 @@ document.body.innerHTML = renderToStaticMarkup(
         ))}
         <HighlightMask boxes={boxes} width={250} height={220} />
         <LabelLayer>
-          {scale >= 0.6 &&
-            boxes.map(({ x, y, text }) => (
-              <HighlightLabel
-                key={text}
-                left={x}
-                top={y - 26}
-                text={text}
-                interactive={false}
-              />
-            ))}
+          {labels.map((label) => (
+            <HighlightLabel key={label.text} {...label} interactive={false} />
+          ))}
         </LabelLayer>
       </section>
     ))}

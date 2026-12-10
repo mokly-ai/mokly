@@ -19,7 +19,7 @@ import type {
   EntryDetailV4,
 } from "@mokly/viewer";
 
-import { cloudPart, otherPartPaths } from "./catalogue-part";
+import { cloudPart, otherPartPaths, records } from "./catalogue-part";
 import { entryDetailPath, indexPath, outputRoot } from "./catalogue-paths";
 import type { Scheme, Viewport } from "./catalogue-paths";
 
@@ -88,13 +88,7 @@ export function entryDetail(path: string): EntryDetailV4 {
 export function catalogueEntries(
   model: CatalogueReadModel = catalogueIndex(),
 ): CatalogueRecord[] {
-  return [
-    ...model.components,
-    ...model.documents,
-    ...model.pages,
-    ...model.screens,
-    ...model.useCases,
-  ];
+  return records(model);
 }
 
 /**

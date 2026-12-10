@@ -219,11 +219,5 @@ links the sheets in order.
 Inline samples retain intrinsic width. Every variant has actual mobile and
 desktop render contexts; every sample is light-only except the two named above.
 
-## Verification
-
-The [design mockups README](../../README.md#serve-and-check)
-gives the check after a change of a component here. It also names the pages to
-open in Serve and in the static build.
-
 See the [adoption contract](../../../protocol/mokly-design-components.md)
 and [inventory](../../../protocol/mokly-design-component-library.md).

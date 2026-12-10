@@ -5,6 +5,8 @@ import { renderWithShellStyles } from "./shell_styles_page.js";
 
 test.use({ colorScheme: "light" });
 
+const expectedLabels = ["Action · primary", "Action · secondary"];
+
 for (const width of [1440, 390]) {
   test(`${width}px: the shipped mask matches scaled boxes without dimming their ancestors`, async ({
     page,
@@ -22,9 +24,7 @@ for (const width of [1440, 390]) {
         exact: true,
       });
       const labels = frame.locator(".mbk-highlight-label:visible");
-      await expect(labels).toHaveText(
-        scale < 0.6 ? [] : ["Action · primary", "Action · secondary"],
-      );
+      await expect(labels).toHaveText(expectedLabels);
       await expect(frame.locator(".mbk-highlight-scrim")).toHaveCSS(
         "fill",
         "rgba(244, 246, 244, 0.72)",
@@ -69,7 +69,7 @@ for (const width of [1440, 390]) {
       expect(facts.dimmed).toEqual([]);
       const outlines = frame.locator(".mbk-highlight-outline");
       await expect(outlines).toHaveCount(2);
-      for (let index = 0; index < (await labels.count()); index++) {
+      for (const [index] of expectedLabels.entries()) {
         const outline = await outlines
           .nth(index)
           .evaluate((shape: SVGGraphicsElement) => {

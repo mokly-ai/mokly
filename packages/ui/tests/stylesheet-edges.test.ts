@@ -38,6 +38,8 @@ const COMPONENTS = [
 ] as const;
 const CONTROL =
   /\bbutton\b|\binput\b|\bselect\b|\bsummary\b|\btextarea\b|\.mbk-icon-button|\.mbk-appearance|\.mbk-chip:is\(\.flow, \.screen\)/u;
+const STATE_SELECTOR =
+  /:hover|:focus|:checked|:disabled|\[open\]|\.active|aria-pressed|aria-current/u;
 const EDGES = [
   ["border", ["border", "border-color"]],
   ["outline", ["outline", "outline-color"]],
@@ -50,7 +52,6 @@ const HAIRLINES = new Set([
 const DECORATIVE = ["controls-panel .mbk-control-alert", "tag-chip .mbk-chip"];
 const MARKED = [
   "appearance-selector .mbk-appearance:hover",
-  DECORATIVE[0],
   "tag-chip .mbk-chip.tag.active",
 ];
 
@@ -86,6 +87,24 @@ function palettes(theme: Awaited<ReturnType<typeof sheet>>) {
   return { ...colors, dark: new Map([...colors.light, ...colors.dark]) };
 }
 
+function markedFills({ light, dark }: ReturnType<typeof palettes>) {
+  const tokens = [...light.keys()].filter(
+    (token) =>
+      token.startsWith("--mbk-accent-") ||
+      token.startsWith("--cv-signal") ||
+      token === "--mbk-danger-bg" ||
+      token === "--chrome-disabled-bg" ||
+      (token.startsWith("--mbk-status-") && token.endsWith("-bg")),
+  );
+  return new Set(
+    tokens.flatMap((token) => [
+      token,
+      light.get(token)?.toLowerCase() ?? token,
+      dark.get(token)?.toLowerCase() ?? token,
+    ]),
+  );
+}
+
 function lastValue(rule: Rule, names: readonly string[]): string {
   const node = rule.nodes.findLast(
     (node) => node.type === "decl" && names.includes(node.prop),
@@ -111,6 +130,7 @@ function opaque(references: string[], tokens: Palette): string | undefined {
 
 test("package controls keep readable boundaries and palette roles in both appearances", async () => {
   const colors = palettes(await sheet("theme"));
+  const marked = markedFills(colors);
   const found = new Set<string>();
   const failures: string[] = [];
   for (const component of COMPONENTS) {
@@ -125,17 +145,22 @@ test("package controls keep readable boundaries and palette roles in both appear
         references: colorReferences(lastValue(rule, properties)),
       })).filter(({ references }) => references.length > 0);
       if (!edges.length) return;
-      if (DECORATIVE.includes(name) || MARKED.includes(name)) found.add(name);
-      if (DECORATIVE.includes(name)) return;
-      if (
-        !MARKED.includes(name) &&
-        !CONTROL.test(rule.selector) &&
-        component !== "tag-chip"
-      )
+      if (DECORATIVE.includes(name)) {
+        found.add(name);
         return;
+      }
       const fill = colorReferences(
         lastValue(rule, ["background", "background-color"]),
       );
+      const [fillMark] = fill;
+      if (
+        !CONTROL.test(rule.selector) &&
+        !STATE_SELECTOR.test(rule.selector) &&
+        !(fillMark && marked.has(fillMark.toLowerCase())) &&
+        component !== "tag-chip"
+      )
+        return;
+      if (MARKED.includes(name)) found.add(name);
       for (const { edge, references } of edges) {
         if (references.some((reference) => HAIRLINES.has(reference))) {
           failures.push(`${name}: ${edge} uses a decorative hairline`);
@@ -161,9 +186,6 @@ test("package controls keep readable boundaries and palette roles in both appear
       }
     });
   }
-  assert.deepEqual(
-    [...found].sort(),
-    [...new Set([...MARKED, ...DECORATIVE])].sort(),
-  );
+  assert.deepEqual([...found].sort(), [...MARKED, ...DECORATIVE].sort());
   assert.deepEqual(failures, []);
 });

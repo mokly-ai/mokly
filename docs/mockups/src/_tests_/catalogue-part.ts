@@ -1,10 +1,8 @@
 /**
  * The cloud part of the built catalogue. The root `mokly.config.json` builds
- * the cloud catalogue as one part of a catalogue with other parts, such as
- * the Mokly example catalogue, so the build output holds the entries of every
- * part. The cloud policies hold for the cloud part only. An entry belongs to
- * the part of its source module, so the cloud part is every record whose
- * source module lies below `docs/mockups`.
+ * the cloud and design parts together. The cloud policies hold for the cloud
+ * part only. An entry belongs to the part of its source module, so the cloud
+ * part is every record whose source module lies below `docs/mockups`.
  */
 
 import { relative, resolve, sep } from "node:path";
@@ -15,6 +13,14 @@ import { catalogueRoot } from "./catalogue-paths";
 
 /** One node of the catalogue tree. */
 type CatalogueNode = CatalogueReadModel["tree"][number];
+
+const RECORD_ARRAYS = [
+  "components",
+  "documents",
+  "pages",
+  "screens",
+  "useCases",
+] as const;
 
 /** The repository path of the cloud part's base folder, with a final slash. */
 const cloudPartSources =
@@ -27,15 +33,9 @@ export function inCloudPart(record: CatalogueRecord): boolean {
   return record.details.sourcePath.startsWith(cloudPartSources);
 }
 
-/** Every current entry record of one read model. */
-function records(model: CatalogueReadModel): CatalogueRecord[] {
-  return [
-    ...model.components,
-    ...model.documents,
-    ...model.pages,
-    ...model.screens,
-    ...model.useCases,
-  ];
+/** Every current entry record of one read model in canonical order. */
+export function records(model: CatalogueReadModel): CatalogueRecord[] {
+  return RECORD_ARRAYS.flatMap<CatalogueRecord>((key) => model[key]);
 }
 
 /** The paths of the entries of every other part of one read model. */
@@ -68,18 +68,10 @@ function prune(
 
 /** One read model with only the entries and the tree of the cloud part. */
 export function cloudPart(model: CatalogueReadModel): CatalogueReadModel {
-  const kept = new Set(
-    records(model)
-      .filter(inCloudPart)
-      .map((record) => record.path),
-  );
-  return {
-    ...model,
-    tree: prune(model.tree, kept),
-    components: model.components.filter(inCloudPart),
-    documents: model.documents.filter(inCloudPart),
-    pages: model.pages.filter(inCloudPart),
-    screens: model.screens.filter(inCloudPart),
-    useCases: model.useCases.filter(inCloudPart),
-  };
+  const filtered = { ...model };
+  for (const key of RECORD_ARRAYS)
+    Object.assign(filtered, { [key]: model[key].filter(inCloudPart) });
+  const kept = new Set(records(filtered).map((record) => record.path));
+  filtered.tree = prune(model.tree, kept);
+  return filtered;
 }

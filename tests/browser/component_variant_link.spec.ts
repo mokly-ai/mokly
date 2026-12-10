@@ -45,10 +45,21 @@ test("Browse follows a link to a saved variant while its stylesheet is held", as
     await expect(page).toHaveURL(new RegExp(`/view/${VARIANT}/$`, "u"));
     await expect(row).toHaveAttribute("aria-current", "page");
     await expect.poll(() => delayedRequests).toBeGreaterThan(0);
-    release();
     const variant = page.locator(
       `.mbk-canvas-frame[data-selected] ${desktopFrame(VARIANT)}`,
     );
+    await expect
+      .poll(() =>
+        variant.evaluate((element: HTMLIFrameElement) => {
+          const doc = element.contentDocument;
+          return doc ? { url: doc.URL, readyState: doc.readyState } : null;
+        }),
+      )
+      .toEqual({
+        url: expect.stringMatching(documentUrl(VARIANT)),
+        readyState: expect.stringMatching(/^(?:loading|interactive)$/u),
+      });
+    release();
     await expectFrameLoaded(variant, documentUrl(VARIANT));
     await expect(
       variant.contentFrame().getByRole("button", { name: "Continue" }),

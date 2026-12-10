@@ -76,9 +76,8 @@ part resolves from that folder. Its root is
 `{ dir: "src/entries", files: ["**/*.mockup.{ts,tsx}"] }`. The build output
 also holds the entries of the design part, the
 [Mokly design mockups](../design/README.md) under `docs/design`, which have no
-tests. The tests read only the cloud part: `src/_tests_/catalogue-part.ts`
-keeps the entries whose source module lies below `docs/mockups`, and
-`src/_tests_/catalogue-config.ts` reads the cloud part's stylesheet rules.
+content tests. [Mockup tooling](../protocol/cloud/mockup-tooling.md#output-and-check-ownership)
+defines the scope of the content and determinism checks.
 Directory and file names derive paths such as `product/settings/tokens`.
 A directory owner uses `tokens/index.mockup.tsx`, not `tokens/tokens.mockup.tsx`,
 and has a direct sibling entry module. Canonical entries never author `path`;
@@ -200,9 +199,11 @@ extra and changed paths.
 The browser suites write every full-page capture under `.context/mockups-smoke`,
 mirroring the output path, with the served journeys under `served/`. The disk
 suite captures the views it opens only when `MKC_MOCKUP_CAPTURES=1`.
-It opens every light view and the dark views that cannot share the light
-view's check. See [Mockup verification](../protocol/cloud/mockup-verification.md#disk-and-http-smoke)
-for the comparison rules. Mobile
+It opens every light view of the cloud part and the dark views that cannot
+share the light view's check. [Mockup tooling](../protocol/cloud/mockup-tooling.md#output-and-check-ownership)
+defines the scope of each check, and
+[Mockup verification](../protocol/cloud/mockup-verification.md#disk-and-http-smoke)
+gives the comparison rules. Mobile
 journey captures come from the served fragment at 390px in both themes, so
 they include content below Browse's iframe viewport; compose journey sheets
 from those ordered captures. Stop an interactive Serve session before the
