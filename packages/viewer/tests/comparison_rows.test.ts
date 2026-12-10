@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { detailKey } from "../src/catalogue/detail_fences.js";
+import { heldEntryDetail } from "../src/catalogue/held_details.js";
 import type { ComparedEntry, ReviewView } from "../src/review/types.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
 import {
@@ -18,7 +18,7 @@ import { comparedFrames } from "../src/shell/comparison_selection.js";
 import type { FramesChoice } from "../src/shell/frames_filter.js";
 import { publicWorkspace } from "../src/shell/public_workspace.js";
 
-import { heldDetails, shellModelFixture } from "./catalogue_v10_fixture.js";
+import { heldDetails, shellModelFixture } from "./catalogue_reader_fixture.js";
 
 const ENTRY = { path: "components/card/archived", title: "Archived" };
 
@@ -90,7 +90,7 @@ const CURRENT =
 
 function siblingComparison(basePath: string | undefined, marked: boolean) {
   const details = heldDetails();
-  const detail = details.get(detailKey({ path: ACTION }));
+  const detail = heldEntryDetail(details, { path: ACTION });
   assert.ok(detail?.before);
   if (basePath === undefined) delete detail.before;
   else detail.before.path = basePath;

@@ -50,6 +50,15 @@ needed and how to write it.
   private-app exceptions through `packages/desktop` cover the advisories that
   only `tar` 8 fixes. Move to `tar` 8 when both parents accept it.
 
+- `css-what` 6.2.2 serves `css-select` 5 under `react-native-svg` in the cloud
+  app, and `css-what` 7.0.0 serves `css-select` 6 under `svgo` in the site.
+  Only the ESM-only `css-what` 8.1.0 fixes GHSA-4x64-245j-54h4,
+  GHSA-2xp8-p559-r942, and GHSA-9j36-46c5-8qff, and neither parent accepts it.
+  Private-app exceptions through `packages/app` and `apps/site` cover both
+  locations. An override to `css-what` 8 was rejected because `css-select` 5
+  loads it with `require`. Remove the records when both parents accept a
+  fixed release or the installs disappear.
+
 - `release-please` 17.6.0 is an exact development pin. The repository's
   release configuration checks use its real manifest parser, changelog
   writer, workspace plugin, and version updaters. Update the pin with the workflow action and schema in a reviewed

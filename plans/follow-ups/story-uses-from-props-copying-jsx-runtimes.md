@@ -105,6 +105,7 @@
     shares the clone path. A makes such clones record as React clones do, so
     two clones with different inputs then also meet the build stop of that
     item.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): a weak link, the same page, `docs/guides/authoring/storybook.md`. Option B here adds text to the Storybook guide, and that item splits the guide into pages by concept. The text then goes to the page that takes its section. Neither item waits for the other.
 - **Recommendation:** A. It removes the cause with one Small change, and a
   clone then records as it does under React's runtime, as design call I20
   requires.

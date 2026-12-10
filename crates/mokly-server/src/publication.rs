@@ -11,6 +11,7 @@ use crate::changes_install::ChangeInstallation;
 use crate::detail_encoding::{DetailEncoder, EncodedDetails};
 use crate::error::Result;
 use crate::json_delivery::GzipFiles;
+use crate::probe_completion::ProbeWake;
 use crate::snapshot::Snapshot;
 
 /// The only data retained by an update stream; it holds no render generation.
@@ -65,6 +66,10 @@ pub trait Publications: Send + Sync {
     }
     /// Install an update receiver and capture its handshake in one step.
     fn subscribe(&self) -> Subscription;
+    /// The application's wake for pending probe completions.
+    fn probe_wake(&self) -> Option<Arc<ProbeWake>> {
+        None
+    }
     /// Record completed usage only if its immutable backend is still current.
     fn completed(&self, origin: &Snapshot, route: &str) -> Result<()> {
         self.completed_many(origin, &[route.into()])
@@ -73,15 +78,19 @@ pub trait Publications: Send + Sync {
     fn completed_many(&self, _origin: &Snapshot, _routes: &[String]) -> Result<()> {
         Ok(())
     }
+    /// Drain probe notices for routes that already have published usage.
+    fn completed_probes(&self) -> Result<()> {
+        Ok(())
+    }
     /// Replace all Changes records only while the immutable head is still accepted.
-    /// Install ready metadata after projection, before its pointer can be observed.
+    /// A ready publication projects the classification of `ready` and installs its metadata
+    /// after projection, before its pointer can be observed.
     fn changes(
         &self,
         _origin: &Snapshot,
         _status: ChangesStatus,
-        _accepted: Option<Arc<Accepted>>,
+        _ready: Option<&dyn ChangeInstallation>,
         _cancel: &dyn ChangeCancellation,
-        _installation: Option<&dyn ChangeInstallation>,
     ) -> Result<bool> {
         Ok(false)
     }
@@ -158,13 +167,19 @@ pub struct SharedPublication {
     pub(crate) state: Mutex<State>,
     pub(crate) build: Mutex<()>,
     pub(crate) encoder: Arc<dyn DetailEncoder>,
+    pub(crate) probe_wake: Arc<ProbeWake>,
 }
 impl SharedPublication {
     /// Install the already validated first publication.
     pub fn new(snapshot: Arc<Snapshot>) -> Self {
+        let probe_wake = Arc::default();
+        if let Some(completions) = snapshot.documents.probe_completions() {
+            completions.attach(&probe_wake);
+        }
         Self {
             build: Mutex::new(()),
             encoder: Arc::new(EncodedDetails),
+            probe_wake,
             state: Mutex::new(State {
                 closed: false,
                 delivery: Delivery::new(snapshot),
@@ -183,6 +198,9 @@ impl PublicationWriter for SharedPublication {
             || current.index.revision.checked_add(1) != Some(snapshot.index.revision)
         {
             return false;
+        }
+        if let Some(completions) = snapshot.documents.probe_completions() {
+            completions.attach(&self.probe_wake);
         }
         state.publish(snapshot);
         true

@@ -93,6 +93,20 @@ function ScreenChoice({
 }
 
 /**
+ * Whether the API answered that it cannot list this publication's screens, as
+ * it does for a catalogue that an earlier Mokly release wrote. That answer says
+ * that this publication has no screen list to offer, as a publication without
+ * a comparison has none. Every other failure stays visible with Try again, even
+ * one that each retry repeats.
+ */
+function screensUnavailable(screens: Resource<PagedItems<Screen>>): boolean {
+  return (
+    screens.status === "error" &&
+    screens.error.reason === "operation-unavailable"
+  );
+}
+
+/**
  * A reference with no publication has nothing to share yet. Only a reader who
  * administers the project is offered the way to publish, as on the stage.
  */
@@ -130,8 +144,10 @@ export function NoPublication({
  * and the selection that draws it; sharing grants nothing, so the panel says
  * who can already open it rather than offering to change that here.
  *
- * A publication with nothing to compare has no API screen selections to share, so
- * the screen choice is not offered and the publication's own link remains.
+ * A publication with nothing to compare has no API screen selections to share,
+ * and neither has one whose screens the API cannot list. So for both the screen
+ * choice is not offered, and the publication's own link remains. Any other
+ * failure of the screen list keeps its failed state and Try again.
  *
  * The panel offers only a link for the current address. `shareLinkState`
  * decides when to request it, so the link area prepares while the address
@@ -211,7 +227,7 @@ export function SharePanel({
       >
         {(value) => <Link link={value} visibility={visibility} />}
       </PaneResource>
-      {comparable && (
+      {comparable && !screensUnavailable(screens.state) && (
         <ScreenChoice
           resource={screens.state}
           selected={sharing.screen}

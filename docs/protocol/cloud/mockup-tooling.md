@@ -99,7 +99,7 @@ page.
 `npm run mockups:build` runs `build --strict --no-changes` and writes the
 static catalogue to the ignored `mokly-static/` at the repository root.
 The output holds the shell, the catalogue index at
-`mokly-viewer/index.json`, one entry detail per entry under
+`mokly-viewer/index.json`, the entry details under
 `mokly-viewer/entries/`, and every view at
 `static/mokly-generated/<path>/index.<viewport>[.dark].html` with its bundled
 styles and assets. Decision: the local build runs without

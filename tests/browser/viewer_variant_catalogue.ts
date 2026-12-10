@@ -59,7 +59,7 @@ export function screenVariantCatalogue(
   const parentIndex = model.screens.findIndex(({ path }) => path === "home");
   const parent = model.screens[parentIndex];
   if (!parent) throw new Error("Missing viewer screen fixture");
-  const nativeVariant = model.screens.find(
+  const { detailId: _detailId, ...nativeVariant } = model.screens.find(
     (entry) => entry.path === "home/error",
   )!;
   const variant = {

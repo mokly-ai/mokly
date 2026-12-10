@@ -1,5 +1,7 @@
 import { expect } from "@playwright/test";
 
+import { readDetailEntry } from "../helpers/detail_files.js";
+
 import { hasMarker, markPage } from "./browse_assertions.js";
 import { test } from "./browser_test.js";
 import { comparisonSection, paneFrame } from "./comparison_sections.js";
@@ -84,11 +86,13 @@ test("a removed native component opens a comparison with only its before side", 
     );
     expect(response.status()).toBe(204);
     expect(response.url()).toMatch(/\/generations\/selected-[^/]+\/$/u);
-    const detail = await (
-      await page.request.get(
-        `${fixture.url}/${index.comparisonUrl!}entries/widget.json`,
-      )
-    ).json();
+    const detail = readDetailEntry(
+      await (
+        await page.request.get(
+          `${fixture.url}/${index.comparisonUrl!}entries/widget.json`,
+        )
+      ).json(),
+    );
     expect(detail.entry).toEqual({
       kind: "component",
       path: "widget",

@@ -5,12 +5,13 @@ import path from "node:path";
 
 import { build } from "esbuild";
 
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
 
 import { buildStaticCatalogue } from "../../../tests/helpers/build_site.js";
 import { repositoryRoot } from "../../../tests/helpers/fixture.js";
 import { timeFixturePhase } from "../../../tests/helpers/fixture_timing.js";
 import { serveStaticFiles } from "../../../tests/helpers/static_server.js";
+import { decodeEntryDetail } from "../src/catalogue/detail_reader.js";
 import { viewRoute } from "../src/data.js";
 
 import { ownBrowserCleanup } from "./browser_cleanup.js";
@@ -104,16 +105,17 @@ async function createCrossOriginFixture(options: BrowserSourceOptions) {
       await fs.readFile(path.join(root, "mokly-viewer/index.json"), "utf8"),
     ) as CatalogueReadModel;
     const details: {
-      current: Record<string, EntryDetailV4>;
-      removed: Record<string, EntryDetailV4>;
+      current: Record<string, EntryDetailV5>;
+      removed: Record<string, EntryDetailV5>;
     } = { current: {}, removed: {} };
     for (const entry of [...index.screens, ...index.components]) {
+      if ("variantOf" in entry) continue;
       details.current[entry.path] = JSON.parse(
         await fs.readFile(
           path.join(root, "mokly-viewer/entries", `${entry.path}.json`),
           "utf8",
         ),
-      ) as EntryDetailV4;
+      ) as EntryDetailV5;
     }
     await writeBrowserFile(
       root,
@@ -134,7 +136,8 @@ async function createCrossOriginFixture(options: BrowserSourceOptions) {
     cleanups.push(host.close);
     const frames = await serveStaticFiles(root, { allowedOrigin: host.url });
     cleanups.push(frames.close);
-    const view = details.current["home"]!.views.find(
+    const [home] = decodeEntryDetail(details.current["home"]!);
+    const view = home!.views.find(
       (view) => view.viewport === "mobile" && view.colorScheme === "light",
     )!;
     if (view.usage.status !== "ready")

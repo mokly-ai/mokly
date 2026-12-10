@@ -11,9 +11,9 @@ import type { ShellCatalogueReadModel } from "../src/catalogue/scoped_types.js";
 
 import {
   publishedComponent,
-  publishedModel,
   removedEntry,
 } from "./published_entries_fixture.js";
+import { publishedModel } from "./published_model_fixture.js";
 
 /** The published Storybook's address of a story, by its Storybook id. */
 export function storyUrl(id: string): string {
@@ -28,12 +28,10 @@ export function storyComponent(
   changes: CatalogueChanges,
   variantOf?: string,
 ): CatalogueComponent {
-  return {
-    ...publishedComponent(path, title),
-    changes,
-    story,
-    ...(variantOf === undefined ? {} : { variantOf }),
-  };
+  const parent = { ...publishedComponent(path, title), changes, story };
+  if (variantOf === undefined) return parent;
+  const { detailId: _detailId, ...variant } = parent;
+  return { ...variant, variantOf };
 }
 
 /** A story with the story URL of its Storybook id. */
@@ -59,11 +57,10 @@ export function menuModel(
     status === "ready"
       ? { included: kind !== "unmodified", kind, status }
       : { status };
-  const old = storyComponent("old", "Old", linked("Old", "example-old--old"), {
-    included: true,
-    kind: "removed",
-    status: "ready",
-  });
+  const old = {
+    ...publishedComponent("old", "Old", "removed"),
+    story: linked("Old", "example-old--old"),
+  };
   const model = {
     ...publishedModel({
       components: [

@@ -10,7 +10,12 @@ import { ISOLATED_CATALOGUE_SETUP_TIMEOUT_MS } from "../helpers/fixture_timing.j
 import { test as browserTest } from "./browser_test.js";
 import { serveCatalogue } from "./catalogue_fixture.js";
 import { readDisclosureStorage } from "./disclosure_storage.js";
-import { closeServe, replaceFile, settleLive } from "./live_shell_fixture.js";
+import {
+  closeServe,
+  readServedDetail,
+  replaceFile,
+  settleLive,
+} from "./live_shell_fixture.js";
 
 export const watchedScreen = (title: string, body = `<h1>${title}</h1>`) =>
   `---\ntitle: ${title}\n---\n${body}`;
@@ -59,9 +64,13 @@ async function watchedCatalogue() {
       replaceFile(host.root, file, contents),
     move: (from: string, to: string) =>
       fs.rename(path.join(host.root, from), path.join(host.root, to)),
+    async screenKeys(name: string) {
+      const detail = await readServedDetail(host.url, `fixture/${name}`);
+      return detail.views.map((view) => view.documentKey);
+    },
     async change(
       edit: () => Promise<void>,
-      accept: (value: CatalogueReadModel) => boolean,
+      accept: (value: CatalogueReadModel) => boolean | Promise<boolean>,
     ) {
       const before = await index();
       await edit();
@@ -69,7 +78,7 @@ async function watchedCatalogue() {
       const after = await index();
       expect(after.revision).toBeGreaterThan(before.revision);
       expect(after.deploymentId).toBe(before.deploymentId);
-      expect(accept(after)).toBe(true);
+      expect(await accept(after)).toBe(true);
       return { before, after };
     },
   };
@@ -111,13 +120,6 @@ export async function toggleFolder(group: Locator) {
   if (open) await expect(group).not.toHaveAttribute("open", "");
   else await expect(group).toHaveAttribute("open", "");
   if (unfiltered) await saved(!open);
-}
-
-export function screenKeys(index: CatalogueReadModel, name: string) {
-  const screen = index.screens.find(
-    (entry) => entry.path === `fixture/${name}`,
-  );
-  return screen?.views.map((view) => view.documentKey);
 }
 
 export function folderTitle(

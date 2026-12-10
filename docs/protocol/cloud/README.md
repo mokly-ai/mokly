@@ -189,8 +189,10 @@ Change a doc only when a requirement or a decision changes.
   publication context and mockups;
   [account menu](./viewer-chrome-account.md) owns the avatar trigger, the
   account menu with Theme, Settings, Docs, Changelog and Sign out, and More's
-  account rows, and
-  [check slot](./viewer-chrome-check.md) owns the check in the Changes tab.
+  account rows,
+  [check slot](./viewer-chrome-check.md) owns the check in the Changes tab, and
+  [switcher](./viewer-chrome-switcher.md) owns the search, the rows and the keys
+  of the publication switcher.
 - [Viewer address state](./viewer-address-state.md) — controlled selection,
   query grammar, alias round trips, panels and browser history.
 - [Viewer read model](./viewer-read-model.md) — visibility, branch/PR/history reads,

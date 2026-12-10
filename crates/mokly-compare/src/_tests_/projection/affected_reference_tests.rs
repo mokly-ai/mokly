@@ -1,10 +1,10 @@
-//! Affected links retain real variant contexts through moves and removals.
+//! Affected rows retain real variant destinations through moves and removals.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
-use mokly_model::public_detail::UsageLink;
+use mokly_model::public_detail::UsageRow;
 use mokly_model::review::{ReviewEntryAddress, ReviewState};
 use mokly_model::review_affected::{
     AffectedConsumer, AffectedConsumerAddress, AffectedInstance, AffectedUsageEvidence,
@@ -49,12 +49,12 @@ pub(super) fn evidence(side: ReviewSide, path: &str) -> AffectedUsageEvidence {
     evidence_at(side, path, Viewport::Desktop)
 }
 
-/// Project affected links and verify their own consumer identities.
-pub(super) fn links(
+/// Project affected rows and verify their own consumer identities.
+pub(super) fn rows(
     result: &mut ComparisonResult,
     consumer: &str,
     evidence: Vec<AffectedUsageEvidence>,
-) -> Vec<UsageLink> {
+) -> Vec<UsageRow> {
     result.review.affected = vec![AffectedConsumer {
         changed_component_id: "badge".into(),
         consumer: AffectedConsumerAddress {
@@ -64,17 +64,15 @@ pub(super) fn links(
         evidence,
     }];
     let projected = projection_affected::index(result, &Context::new(result));
-    let links = projected.links.get("badge").cloned().unwrap_or_default();
-    // Each link names a consumer whose own detail names the changed
-    // component, and no other entry is a consumer.
+    let rows = projected.rows.get("badge").cloned().unwrap_or_default();
     assert_eq!(
         projected.consumers,
-        links
-            .iter()
-            .map(|link| link.entry_path.clone())
+        rows.iter()
+            .filter(|row| row.comparison_eligible)
+            .map(|row| row.entry_path.clone())
             .collect::<BTreeSet<_>>()
     );
-    links
+    rows
 }
 
 fn moved() -> ComparisonResult {
@@ -136,7 +134,7 @@ fn moved() -> ComparisonResult {
 
 #[test]
 fn affected_links_keep_parent_and_variant_destinations_with_the_same_instance_key() {
-    let projected = links(
+    let projected = rows(
         &mut moved(),
         "new/status",
         vec![
@@ -149,16 +147,16 @@ fn affected_links_keep_parent_and_variant_destinations_with_the_same_instance_ke
     assert_eq!(
         projected
             .iter()
-            .map(|link| link.entry_path.as_str())
+            .map(|row| row.entry_path.as_str())
             .collect::<Vec<_>>(),
         ["new/status", "new/status/default"]
     );
-    assert!(projected.iter().all(|link| !link.removed));
+    assert!(projected.iter().all(|row| !row.removed));
 }
 
 #[test]
 fn before_only_variant_evidence_uses_its_accepted_move_and_current_spelling() {
-    let projected = links(
+    let projected = rows(
         &mut moved(),
         "new/status",
         vec![evidence(ReviewSide::Before, "OLD/STATUS/DEFAULT")],
@@ -185,7 +183,7 @@ fn removed_variant_evidence_keeps_its_historical_destination() {
             classified("status/old", EntryKind::Component, ReviewState::Removed),
         ],
     );
-    let projected = links(
+    let projected = rows(
         &mut result,
         "status",
         vec![evidence(ReviewSide::Before, "status/old")],
@@ -203,7 +201,7 @@ fn transitive_component_evidence_does_not_invent_a_variant_of_its_consumer() {
         entry("outer/saved", EntryKind::Component, Some("outer")),
     ];
     let mut result = result(model.clone(), model, vec![]);
-    let projected = links(
+    let projected = rows(
         &mut result,
         "inner",
         vec![evidence(ReviewSide::After, "outer/saved")],
@@ -232,7 +230,7 @@ fn a_document_at_the_old_component_path_does_not_get_an_affected_link() {
         },
     ];
     assert!(
-        links(
+        rows(
             &mut result,
             "reused",
             vec![evidence(ReviewSide::Before, "reused")]
@@ -243,7 +241,7 @@ fn a_document_at_the_old_component_path_does_not_get_an_affected_link() {
 
 fn assert_transferred_variant_destination(remove_donor: bool) {
     let mut result = transferred_variant_result(remove_donor);
-    let projected = links(
+    let projected = rows(
         &mut result,
         "donor",
         vec![evidence(ReviewSide::Before, "donor/primary")],

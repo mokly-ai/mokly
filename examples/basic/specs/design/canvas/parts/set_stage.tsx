@@ -24,12 +24,13 @@ type SetSelection = { frame: CanvasFrameSpec } | { instance: CanvasInstance };
  * the caller gives. A selected frame draws its corners and size, and a
  * selected instance draws its selection on its frame on Inspect; the frame
  * that holds a drawn selection lights its label. Browse keeps an instance's
- * selection without drawing it. The compact form shows the whole set at the
- * set's compact zoom until a selection picks a frame, and then that frame
- * alone at the zoom that fits it, with the frame picker, the pill of a
- * selected instance on Inspect, and the open sheet that the state asks for,
- * with the canvas panned above the sheet. On the Changes tab, the frames
- * keep the compare mode that the state shows.
+ * selection without drawing it. The frame that holds the selection, drawn
+ * or kept, is the active frame, so every other frame dims. The compact form
+ * shows the whole set at the set's compact zoom until a selection picks a
+ * frame, and then that frame alone at the zoom that fits it, with the frame
+ * picker, the pill of a selected instance on Inspect, and the open sheet that
+ * the state asks for, with the canvas panned above the sheet. On the Changes
+ * tab, the frames keep the compare mode that the state shows.
  */
 export function VariantSetArtboard({
   catalogue,
@@ -99,6 +100,7 @@ export function VariantSetArtboard({
       zoom={fit.zoom}
     >
       <CanvasStage
+        active={picked}
         compare={compare}
         entry={entry}
         frames={frames}

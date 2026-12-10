@@ -37,6 +37,7 @@ function target(path: string, kind: ControlTarget["kind"]): ControlTarget {
     propSchema: { type: "object", additionalProperties: false },
     props: {},
     controls: {},
+    controlOrder: [],
     suppliedSlots: [],
     removed: false,
   };

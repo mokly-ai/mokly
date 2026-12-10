@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import {
+  detailFileFixture,
+  indexFixture,
+} from "../packages/viewer/tests/catalogue_reader_fixture.js";
+
 import { completed } from "./helpers/mokly_serve.js";
+
+const parent = "components/action";
+const variant = "components/action/default";
 
 for (const status of ["pending", "preparing"]) {
   test(`live-prop fixtures wait for Changes while usage is ready and ${status}`, async () => {
@@ -27,19 +35,20 @@ for (const status of ["pending", "preparing"]) {
       if (url.endsWith("/events")) return new Response(events);
       if (url.endsWith("/index.json"))
         return Response.json({
+          ...indexFixture(),
           revision: state.revision,
           changesStatus: state.status,
         });
-      assert.ok(url.endsWith("/entries/card.json"));
+      assert.ok(url.endsWith(`/entries/${parent}.json`));
       return Response.json({
+        ...detailFileFixture({ path: parent }),
         revision: state.revision,
-        workspace: { usedBy: [] },
       });
     };
     const result = completed(
       "http://fixture",
       new AbortController().signal,
-      "card",
+      parent,
       request,
     );
     assert.equal(
@@ -65,15 +74,23 @@ test("live-prop fixtures settle on a current variant workspace", async () => {
     const url = String(input);
     if (url.endsWith("/events")) return new Response(events);
     if (url.endsWith("/index.json"))
-      return Response.json({ revision: 1, changesStatus: "disabled" });
-    assert.ok(url.endsWith("/entries/card/disabled.json"));
-    return Response.json({ revision: 1, workspace: {} });
+      return Response.json({
+        ...indexFixture(),
+        revision: 1,
+        changesStatus: "disabled",
+      });
+    assert.ok(url.endsWith(`/entries/${parent}.json`));
+    return Response.json({
+      ...detailFileFixture({ path: parent }),
+      revision: 1,
+    });
   };
   const result = await completed(
     "http://fixture",
     new AbortController().signal,
-    "card/disabled",
+    variant,
     request,
   );
   assert.equal(result.detail.revision, 1);
+  assert.equal(result.detail.entry.path, variant);
 });

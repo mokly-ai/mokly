@@ -39,6 +39,7 @@ const propSchema = {
     screenDestination: destination,
     description: text,
     lightOnly: flag,
+    dimmed: flag,
   },
 } as const;
 const slots = ["children", "before", "overlay"] as const;
@@ -58,7 +59,7 @@ export const canvasFrame = defineComponent({
     "canvas",
     "canvas-frame",
     "Canvas frame",
-    "One view of an entry on the canvas: a bare frame with its label and size, scaled by the zoom, which shows both versions in a comparison. A use case's step frame adds the step's number, a link to its screen and its description.",
+    "One view of an entry on the canvas: a bare frame with its label and size, scaled by the zoom, which shows both versions in a comparison. A use case's step frame adds the step's number, a link to its screen and its description. While another frame is active, the frame dims.",
   ),
   propSchema,
   props: desktop,
@@ -78,6 +79,7 @@ export const canvasFrame = defineComponent({
       step: 0.01,
     },
     selected: { kind: "boolean", label: "Selected" },
+    dimmed: { kind: "boolean", label: "Dimmed" },
   },
   render: CanvasFrameView,
   variants: [
@@ -98,6 +100,20 @@ export const canvasFrame = defineComponent({
         width: 390,
         height: 844,
         zoom: 0.4,
+      },
+      slots: { children: <MiniWelcome compact inert revised /> },
+    },
+    {
+      slug: "dimmed",
+      title: "Dimmed",
+      props: {
+        kind: "mobile",
+        scheme: "dark",
+        label: "Mobile · Dark",
+        width: 390,
+        height: 844,
+        zoom: 0.4,
+        dimmed: true,
       },
       slots: { children: <MiniWelcome compact inert revised /> },
     },

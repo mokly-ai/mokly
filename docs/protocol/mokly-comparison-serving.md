@@ -1,17 +1,20 @@
 # Comparison Generation And Serving
 
-Status: A build without Changes, and a build whose base preparation makes Changes unavailable, still capture the head before they write, and the output reads that capture. The [head-only builds item](../../plans/follow-ups/head-only-builds-view-pass.md) moves them into the view pass with no base side.
+Status: In a build with a comparable or removed entry, writing fewer before files that no reader opens waits for the [unread snapshots item](../../plans/follow-ups/unread-comparison-snapshots.md). A build without Changes, and a build whose base preparation makes Changes unavailable, still capture the head before they write, and the output reads that capture. The [head-only builds item](../../plans/follow-ups/head-only-builds-view-pass.md) moves them into the view pass with no base side.
 
 ## Generation And Serving
 
 A comparison generation is an immutable set of files under
-`mokly-viewer/diffs/generations/<generation>/`. A generation of `build` holds
-the entry detail of each removed entry at `entries/<entry path>.json` under the
-[shell delivery contract](./mokly-shell-delivery.md#entry-detail), the removed
-previews of the [removed previews contract](./mokly-removed-previews.md), and
-its [before side](#before-side-of-a-build) at the paths of the
+`mokly-viewer/diffs/generations/<generation>/`. The set can be empty. A
+generation of `build` holds the
+[historical file](./mokly-entry-details.md#files) of each removed entry at
+`entries/<entry path>.json`, the removed previews of the
+[removed previews contract](./mokly-removed-previews.md), and its
+[before side](#before-side-of-a-build) at the paths of the
 [artifact path contract](./mokly-artifact-paths.md). It holds no after
-snapshot. The after pane of its comparison reads the current document. A
+snapshot. It holds no file when no reader can open one, which the comparison
+flags decide under the [before side rule](#before-side-of-a-build). The after
+pane of its comparison reads the current document. A
 selected generation of Serve holds the before and after snapshots with their
 transitive resources.
 Decision: `build` writes no after snapshot and no repeated before snapshot,
@@ -23,8 +26,8 @@ rejected, because the build output still repeats each page.
 No generation holds a review file. The index and the entry details carry the
 comparison's public facts under the
 [comparison contract](./mokly-comparison.md#review-result-v8-and-snapshot-v4).
-Generation files carry no deployment id and no revision: a removed entry's
-detail carries its `detailId` and `snapshotId` instead, so one comparison gives
+Generation files carry no deployment id and no revision. A removed entry's
+historical file carries its `detailId` and `snapshotId`, so one comparison gives
 the same bytes in every build and in every Serve process. The
 [deployment identity rule](./mokly-export-browser.md#deployment-identity) names
 a generation of `build`, and [Serve](#serve) names a selected generation
@@ -42,7 +45,7 @@ or `null` while Changes is not ready, is unavailable, or is disabled. A
 selected-only generation of the [on-demand contract](./mokly-on-demand.md)
 leaves it `null`. A superseded completion cannot set it. Serve keeps the
 advertised classification's JSON files while the current index names it.
-These files hold removed entries' details and previews. Snapshot files
+These files hold removed entries' historical files and previews. Snapshot files
 expire after 60 idle seconds. Reading a generation renews its idle retention.
 After replacement, cached JSON and snapshots follow the same idle rule.
 Cached files keep no old base capture. A missing snapshot can be restored
@@ -63,44 +66,81 @@ presents a current document. No descriptor or second pointer exists.
 
 ### Before Side Of A Build
 
-A generation of `build` holds no before snapshot of a document in two cases. In
-both cases, its before bytes equal its current document without the
-[frame probe](./mokly-frame-probe.md#publication-boundary) script, template, and
-link attributes. One case is the document of a view with `sameDocument: true`
-under the [entry detail rule](./mokly-shell-delivery.md#entry-detail). The other
-is a current page or Markdown document whose entry has the same path on both
-sides. A before snapshot stays when the preview of a removed entry reads it. It
-also stays when a before document or a copied public file loads it in a nested
-frame at any depth, as a browser reads that file. An HTML `iframe` loads its
-`srcdoc` document, or else its `src`. A `frame` or an `embed` loads its `src`,
-and an `object` its `data`. The build resolves each embed address and each
-`<base href>` as a browser and a static host do, `index.html` directory indexes
-included. An address with a URL scheme, such as `about:blank`, is not local.
-When the build cannot resolve a local address or `<base href>`, or a local
-address under `mokly-generated/` names no before document or resource, the
+A row compares when one of these holds for a current screen or component:
+
+- Its entry detail has `workspace.comparisonEligible: true`.
+- In the index, its component record or one of its views has a ready
+  `comparison` with `eligible: true`.
+
+A generation of `build` holds no file when the index lists no removed entry and
+no row compares. Such a generation holds no before document, before resource,
+viewer face, historical file, or preview. The index still names its root in
+`comparisonUrl`. Each view keeps the `sameDocument` marker of the
+[entry detail rule](./mokly-entry-details.md#same-document). Decision: such a
+build writes no generation file, because a reader opens one only for the
+before pane of a compared row or for a removed entry. Setting `comparisonUrl`
+to `null` was rejected, because readers take `null` as a build without a ready
+comparison. Decision: a row compares by either kind of flag, because the
+viewer opens a before pane from either one, and the
+[flag rule](./mokly-changes-controls.md#screen-controls) sets both kinds. A
+row rule from a second copy of the viewer's rule of shown views was rejected,
+because a drift between the copies drops the before files of a compared row
+and breaks its before pane. The detail flag alone was rejected, because an
+entry omits its workspace until its
+[usage lists](./mokly-entry-details.md#usage-lists) are proven, while the
+index flags need no usage list.
+
+Every other generation of `build` holds only the before files that a reader
+opens, and both viewer faces. A kept document is a before snapshot that the
+generation holds. The current document of a view with `sameDocument: true` in
+a compared row also counts as kept, because its before pane resolves its
+resources on the before side. These before snapshots stay, and no other:
+
+- The snapshot of each view of a compared row that does not carry
+  `sameDocument: true`.
+- Every snapshot of a removed, moved, or case-renamed entry.
+- A snapshot that the preview of a removed entry reads.
+- A snapshot that a kept document, or a public file that a kept document
+  reaches, loads in a nested frame at any depth, as a browser reads that file.
+
+So the snapshot of a current page or Markdown document stays only for a
+removed preview or a nested frame. Decision: every view of a compared row keeps
+its snapshot, because the viewer compares the whole row. Keeping only the
+snapshots of eligible views was rejected, because one missing file fails the
+whole row.
+
+An HTML `iframe` loads its `srcdoc` document, or else its `src`. A `frame` or
+an `embed` loads its `src`, and an `object` its `data`. The build resolves each
+embed address and each `<base href>` as a browser and a static host do,
+`index.html` directory indexes included. An address with a URL scheme, such as `about:blank`, is not local.
+When the build cannot resolve such a local address or `<base href>`, or such
+an address under `mokly-generated/` names no before document or resource, the
 generation keeps every before snapshot. Decision: an embedded document keeps its
 before snapshot, because a nested frame of a before pane loads it as a frame URL
 on the before side, where the current document would show the current resources.
 An address that the build cannot read costs extra copies, never a broken pane.
 
-A moved or case-renamed entry keeps every before snapshot, because both cases
-need the same path on both sides. Decision: the rule does not pair the two
-paths of a move, because moves are rare, so their snapshots cost little.
+Decision: a moved or case-renamed entry keeps every snapshot, because a snapshot
+goes only for an entry with the same path on both sides. The rule does not pair
+the two paths of a move, because moves are rare, so their snapshots cost little.
 
-The generation holds every stylesheet, asset, and public file that a before
-document reaches, also without a snapshot of that document, and the viewer's
-two faces under `snapshots/mokly-viewer/fonts/`. Decision: the build skips no
-equal before resource, because no viewer or host can redirect the `url()` and
-`@import` requests that a before stylesheet resolves on the before side.
+The generation holds each stylesheet, asset, and public file that a kept
+document reaches, and no other before resource. Decision: a kept document keeps
+each before resource that it reaches, also when it equals its current file,
+because no viewer or host can redirect the `url()` and `@import` requests that
+a before stylesheet resolves on the before side. The two viewer faces sit under
+`snapshots/mokly-viewer/fonts/`, as the
+[public closure rule](./mokly-public-closure.md#serve-reads-and-the-static-output)
+requires. The rule of no file applies first. No rule of this section that
+keeps a file adds one to a generation that the rule of no file leaves empty.
 
 ## Serve
 
 Serve classifies Changes in the background after HTTP is ready and publishes
 each status move as one state under
-[updates in Serve](./mokly-shell-delivery.md#updates-in-serve): the index and
-the details are replaced in one step, `revision` rises by one, and the event
-stream carries the new revision as its message id. The classification's
-generation holds the removed entries' details and previews and no snapshot.
+[updates in Serve](./mokly-shell-delivery.md#updates-in-serve). The classification's
+generation holds the removed entries' historical files and previews and no
+snapshot.
 No shell request waits for a comparison, and no comparison data or snapshot
 is requested until a reviewer selects a diff mode or opens a removed entry.
 
@@ -183,7 +223,8 @@ its `changesStatus` is `disabled`.
 
 `publish` builds into its own directory outside the repository and uploads the
 generation with the rest of the output through the
-[upload exchange](./mokly-upload-exchange.md). A published catalogue serves
+[upload exchange](./mokly-upload-exchange.md). Under the same rule, its
+generation holds no after side. A published catalogue serves
 one generation until the next publication replaces it. Refresh and retry in a
 built or published catalogue fetch the same generation. Only a new build and
 deployment changes the comparison; a tab that meets a different

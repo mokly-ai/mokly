@@ -16,3 +16,4 @@
 - **Impact if no action:** A packaging or scheme-registration fault in the real handoff stays unnoticed until a reader meets it.
 - **Needs:** The merged change deployed to main-preview, with `MKC_DESKTOP_CLIENT` set to `true`, and signed packaged builds.
 - **Done when:** Both packages sign in through the browser and show a GitHub connection finished on the web, or the failure has its own follow-up item.
+- **Related:** `plans/follow-ups/desktop-update-path-not-proven.md`: the same sign-in step. That item signs the installed and the updated shell in through the handoff, so one installed walk can serve both items.

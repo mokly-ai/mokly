@@ -20,6 +20,8 @@
 - **Left out:** Warning and continuing on `Text file busy`. `npm run build` would then succeed with an old binary, which is wrong output.
 - **Wider fix:** B. Every caller of the native build gets a complete binary without overwriting the one in use.
 - **Previous examples:** Commit `e9c20225a` recorded the same Linux failure as the reason why `npm run dev` builds only when stale. On 2026-12-07 the live proof of `mokly connect` met it again: while `mokly connect` ran from `packages/native-linux-x64-gnu/bin/mokly`, a restart of `npm run dev:cloud` stopped with `[xtask/filesystem] copy native binary ... failed: Text file busy (os error 26)` and `build: failed: native`, so the API restarted alone with `scripts/cloud/dev-api.sh`.
-- **Related:** `plans/follow-ups/dev-preparation-partial-build.md`: its options and **Left out** depend on the same `Text file busy` limit and the same decision at `docs/protocol/mokly-watch.md:224-227`. Option B of this item removes that limit, so decide the two items together.
+- **Related:**
+  - `plans/follow-ups/dev-preparation-partial-build.md`: its options and **Left out** depend on the same `Text file busy` limit and the same decision at `docs/protocol/mokly-watch.md:224-227`. Option B of this item removes that limit, so decide the two items together.
+  - `plans/follow-ups/fixture-outputs-written-one-by-one.md`: a weak link, the same remedy. Its option C stages the contract fixtures and renames them into place, as B here does for the binary. Neither item waits for the other.
 - **Recommendation:** B. It fixes the class for every builder, also a plain `npm run build` while Serve runs.
 - **Action:** fix after merge, apply B, because the fix rule defers a Medium Rare product bug and the fix reaches the Rust `xtask` outside this diff.

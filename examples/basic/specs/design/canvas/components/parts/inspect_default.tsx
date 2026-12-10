@@ -48,16 +48,16 @@ function affectedScreens(): UsageRow[] {
 }
 
 /**
- * What a state of Default's Inspect shows: its usage, the route's details
- * while its parent's detail loads or after that load failed, or the panel
- * scrolled to Props, which edits Default, with Usage folded.
+ * What a state of Default's Inspect shows: its usage, the family file of the
+ * Action and its variants while it loads or after its load failed, or the
+ * panel scrolled to Props, which edits Default, with Usage folded.
  */
 export type DefaultInspectState = "failed" | "loading" | "props" | "usage";
 
 /**
- * The route's details in each state that waits for the parent's detail:
- * Default's own detail arrived, and Try again loads the parent's again,
- * which shows them loading.
+ * The family file in each state that waits for it: one file holds the Action
+ * and its variants, so Default's page waits for that file alone. Try again
+ * loads it again, which shows it loading.
  */
 export const PENDING_DETAILS = {
   loading: { status: "loading" },
@@ -70,13 +70,12 @@ export const PENDING_DETAILS = {
  * scheme: the Layers tree of that frame, the selected frame, Props, and
  * Usage. Inspect shows the current frames whatever mode the Changes tab
  * holds, so Props edits Default, also while Overlay stays chosen there.
- * Usage holds the Action's own lists, Used by and the affected screens, from
- * the parent's detail. A current variant waits for its own detail and its
- * parent's, so until both arrive Props and Usage wait without counts, and no
- * frame mounts, so the tree waits for the component preview. After the
- * parent's load failed, Props and Usage say so, and each Try again loads it
- * again. A leaf component renders no registered component, so its tree
- * lists elements alone.
+ * Usage holds the Action's own lists, Used by and the affected screens,
+ * which the family file holds. Until that file arrives, Props and Usage wait
+ * without counts, and no frame mounts, so the tree waits for the component
+ * preview. After its load failed, Props and Usage say so, and each Try again
+ * loads it again. A leaf component renders no registered component, so its
+ * tree lists elements alone.
  */
 export function DefaultInspect({
   frame,

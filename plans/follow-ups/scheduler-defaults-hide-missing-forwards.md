@@ -22,13 +22,14 @@
   outside the scope of its review, from the check of finding 6. On 2026-12-02
   the branch `calummoore/conductive-page-writes-at-full-cpu-998a` widened it to
   the indexed task forwards, with a test finding of its review.
-  `main` kept that item until the branch `calummoore/json-data-views-mm0d`
-  merged `main` on 2026-12-07. On 2026-12-06, #734 updated it for the view
-  pass, and #744, from the branch `calummoore/build-parallel-entry-details-qhxs`,
-  widened it: its first review round added the entry detail stream, and
-  finding 2 of its second round added the option of one composed worker
-  chain, E here. The merges moved those facts here from
-  [the last version of that item on `main`](https://github.com/mokly-ai/mokly/blob/49a2337066b3d479f12334dff3e3f75e2ef828a0/plans/follow-ups/stream-forwarders-untested.md).
+  `main` kept that item until #808 (`f3dadbacb`) merged it here on
+  2026-12-09. On 2026-12-06, #734 updated it for the view pass, and #744,
+  from the branch `calummoore/build-parallel-entry-details-qhxs`, widened it:
+  its first review round added the entry detail stream, and finding 2 of its
+  second round added the option of one composed worker chain, E here. On
+  2026-12-09, #786 (`4eb670d7f`) changed it on `main`. #808 moved those facts
+  here from
+  [the last version of that item on `main`](https://github.com/mokly-ai/mokly/blob/4eb670d7feca35e2ffa61846542826e2ef38d7df/plans/follow-ups/stream-forwarders-untested.md).
 - **Location:** `crates/mokly-graph/src/types.rs:186-217`,
   `crates/mokly-graph/src/workers.rs:112-169`,
   `crates/mokly-graph/workers.md:38-66`,
@@ -53,205 +54,87 @@
 - **Source:** Review.
 - **Category:** Code structure.
 - **Terms:**
-  - **Conductive:** the repository `Firna-AI/conductive`, a large Mokly
-    catalogue that the team uses to measure build time.
-  - **`mokly-build-v11`:** the E2B sandbox template that runs Mokly Cloud
-    builds, with 4 vCPU and 8,192 MiB of memory (`infra/e2b/build/e2b.toml`).
-  - **Scheduler methods:** the methods of the `RenderGeneration` and
-    `RenderWorkers` traits in `crates/mokly-graph` that place work on the
-    render workers or report their capacity: the indexed tasks, the ordered
-    stream, the capture window, the prefetch tasks, the background lookup, the
-    stylesheets, the closure, the document, and the parallelism reads.
-    **Background** names them.
-  - **Forward:** a wrapper's own body for a scheduler method or for
-    `kept_stylesheet` that calls its inner generation or workers.
-  - **Kept text:** the compressed CSS and SHA-256 digest of each generated
-    stylesheet that a render generation keeps, which
-    `RenderGeneration::kept_stylesheet` shares with the comparison capture.
-  - **Ordered stream:** `RenderGeneration::schedule_comparison_stream`. Its
-    trait default runs every index on the calling thread
-    (`crates/mokly-graph/src/types.rs:211`), and so does the default of
-    `RenderWorkers::comparison_stream`
-    (`crates/mokly-graph/src/workers.rs:142`). `ThreadWorkers` overrides it to
-    run a window on the worker pool.
-  - **Indexed tasks:** `RenderGeneration::schedule_comparison_tasks`. Its trait
-    default also runs every index on the calling thread
-    (`crates/mokly-graph/src/types.rs:204`), and so does the default of
-    `RenderWorkers::comparison_tasks` (`crates/mokly-graph/src/workers.rs:135`).
-    `ThreadWorkers` runs the indexes on the worker pool.
-  - **View pass:** the per-view pass of `mokly build` and `mokly publish` with
-    Changes. Each slot of its ordered stream reads the head and then the base
-    of one view, and the calling thread compares and writes that view.
-  - **Changes:** the comparison of the build's head catalogue with a base
-    commit. A build has Changes unless it runs with `--no-changes` or its base
-    side fails before the view pass.
-  - **Head capture:** the `CapturedGeneration` that a build without Changes
-    renders its head into, when the capture fits its memory bound.
+  - **Scheduler methods:** the methods of the `RenderGeneration` and `RenderWorkers` traits in `crates/mokly-graph` that place work on the render workers or report their capacity.
+  - **Forward:** a wrapper's own body for a scheduler method or for `kept_stylesheet` that calls its inner generation or workers.
+  - **Kept text:** the compressed CSS and SHA-256 digest of each generated stylesheet that a render generation keeps and shares with the comparison capture.
+  - **Ordered stream:** `RenderGeneration::schedule_comparison_stream` and `RenderWorkers::comparison_stream`, which run a window of indexes on the workers and hand back results in order.
+  - **Indexed tasks:** `RenderGeneration::schedule_comparison_tasks` and `RenderWorkers::comparison_tasks`, which run one task for each index on the workers.
 - **Background:**
-  - The scheduler methods of `RenderGeneration` are `comparison_parallelism`,
-    `capture_parallelism`, `schedule_capture_window`,
-    `schedule_comparison_tasks`, and `schedule_comparison_stream`
-    (`crates/mokly-graph/src/types.rs:186-217`).
-  - The scheduler methods of `RenderWorkers` are `capture_window`,
-    `capture_parallelism`, `prefetch_tasks` for the prefetch tasks,
-    `background` for the background lookup, `comparison_tasks`,
-    `comparison_stream`, `comparison_parallelism`, `closure`, `document`, and
-    `stylesheets` (`crates/mokly-graph/src/workers.rs:111-169`).
-  - A build reaches the render workers through wrappers. A build without
-    Changes reads through its head capture, `CapturedGeneration` in
-    `crates/mokly-compare`, and a build with Changes reads through no
-    capture. Then come `Session` in `crates/mokly-graph`, and
-    `CancellableWorkers`, `CountedWorkers`, and `CaptureWorkers` in
-    `crates/mokly-cli`, down to `ThreadWorkers`.
+  - Changes is the comparison of the head catalogue of a build with a base commit.
+  - A build has Changes unless it runs with `--no-changes` or its base side fails before the view pass.
+  - The view pass is the per-view pass of `mokly build` and `mokly publish` with Changes.
+  - Each slot of the ordered stream of the view pass reads the head and then the base of one view, and the calling thread compares and writes that view.
+  - The head capture is the `CapturedGeneration` that a build without Changes renders its head into, when the capture fits its memory bound.
+  - Conductive is the repository `Firna-AI/conductive`, a large Mokly catalogue that the team uses to measure build time.
+  - `mokly-build-v11` is the E2B sandbox template that runs Mokly Cloud builds, with 4 vCPU and 8,192 MiB of memory (`infra/e2b/build/e2b.toml`).
+  - The scheduler methods of `RenderGeneration` are `comparison_parallelism`, `capture_parallelism`, `schedule_capture_window`, `schedule_comparison_tasks`, and `schedule_comparison_stream` (`crates/mokly-graph/src/types.rs:186-217`).
+  - The scheduler methods of `RenderWorkers` are `capture_window`, `capture_parallelism`, `prefetch_tasks`, `background`, `comparison_tasks`, `comparison_stream`, `comparison_parallelism`, `closure`, `document`, and `stylesheets` (`crates/mokly-graph/src/workers.rs:111-169`).
+  - The trait default of `schedule_comparison_stream` runs every index on the calling thread (`crates/mokly-graph/src/types.rs:211`). So does the default of `RenderWorkers::comparison_stream` (`crates/mokly-graph/src/workers.rs:142`).
+  - The trait default of `schedule_comparison_tasks` also runs every index on the calling thread (`crates/mokly-graph/src/types.rs:204`). So does the default of `RenderWorkers::comparison_tasks` (`crates/mokly-graph/src/workers.rs:135`).
+  - `ThreadWorkers` overrides the stream to run a window on the worker pool, and it runs the indexed tasks on the worker pool.
+  - A build reaches the render workers through wrappers: the head capture for a build without Changes, then `Session` in `crates/mokly-graph`, then `CancellableWorkers`, `CountedWorkers`, and `CaptureWorkers` in `crates/mokly-cli`, down to `ThreadWorkers`.
+  - A build with Changes reads through no capture.
   - The forwards of the ordered stream and the indexed tasks on that chain:
-    - `CapturedGeneration` (`crates/mokly-compare/src/capture_generation.rs:134`
-      for the stream, `:141` for the tasks) forwards to its source. Only a
-      build without Changes reads through it, as its head capture.
-    - `Session` (`crates/mokly-graph/src/session.rs:204` and `:215`) calls its
-      workers. Its stream has two paths. A session of the view pass goes
-      through `ViewPass::schedule`, at
-      `crates/mokly-graph/src/view_pass.rs:52-67`. When that session has slot
-      reads, as the base pass session of every build with Changes has
-      (`crates/mokly-compare/src/build_comparison.rs:132-134`), it runs the
-      stream on its own `ThreadWorkers` pool (`view_pass.rs:41-43` and
-      `:58-63`), so it never reaches the workers or their CLI wrappers. A pass
-      session without slot reads forwards to its workers at `view_pass.rs:65`,
-      and no build stream uses such a session. Another session forwards at
-      `session.rs:212`.
-    - `CancellableWorkers` (`crates/mokly-cli/src/cancelled_work.rs:179-184`),
-      `CountedWorkers` (`crates/mokly-cli/src/capture_workers.rs:127-132`), and
-      `CaptureWorkers` (`capture_workers.rs:68-73`) forward both to their inner
-      workers.
-    - These forwards predate the two branches that found them untested:
-      `calummoore/cpu-performance-issue-59gf` and
-      `calummoore/conductive-page-writes-at-full-cpu-998a`. They lie in three
-      crates outside the files of those branches. Commit `cb60de072` (#647) of
-      2026-12-02 added `CountedWorkers`.
-  - `build` and `publish` always add `CountedWorkers`
-    (`crates/mokly-cli/src/capture_workers.rs:98-155`), which wraps
-    `CaptureWorkers` below `CancellableWorkers`, because they report progress:
-    `crates/mokly-cli/src/one_shot_runtime.rs:42` always gives them phases,
-    and `capture_reporting` at `crates/mokly-cli/src/render_runtime.rs:153-167`
-    adds the wrapper when phases are set.
-  - The comparison and, since 2026-12-01 (#639, `d2155653a`), the static page
-    writes read their views through the stream. Since 2026-12-03, a build
-    with Changes captures no side. Its view pass reads both sides through the
-    stream of the base `Session`, at
-    `crates/mokly-compare/src/comparison_views.rs:226`. The page writes of a
-    build without Changes read through the stream of the head capture.
-  - Since 2026-12-02, the static workspace projection runs one task for each
-    entry detail through the indexed tasks. It is `comparison_details::project`
-    in `crates/mokly-static/src/comparison_details.rs:19-50`, which projects
-    the workspace of each entry detail of a build with Changes. Since
-    2026-12-03, that projection runs on the head `Session`, at
-    `comparison_details.rs:38-40`. So no build reaches the task forward of
-    `CapturedGeneration`.
-  - Since 2026-12-06, every build streams the entry detail files, one JSON
-    file for each catalogue entry, through the head generation, just before
-    it writes the index (`crates/mokly-static/src/identity.rs:37` and
-    `crates/mokly-static/src/detail_files.rs:48`). In a build with Changes
-    that generation is the head `Session` without a view pass
-    (`crates/mokly-cli/src/build_changes.rs:74`), which forwards at
-    `session.rs:212`. In a build without Changes
-    (`crates/mokly-cli/src/build_prepare.rs:132-133` for `--no-changes`,
-    `build_changes.rs:79-80` for Changes unavailable before the view pass), it
-    is the head capture, which forwards to the head `Session` at
-    `capture_generation.rs:139`, or the head `Session` itself when the capture
-    does not fit its bound
-    (`crates/mokly-compare/src/comparison_capture.rs:117-119`). So a dropped
-    stream forward of either one, or of `CancellableWorkers`, `CountedWorkers`,
-    or `CaptureWorkers` (`capture_workers.rs:71-73`, on the build chain at
-    `crates/mokly-cli/src/render_runtime.rs:136-140`), also makes that
-    encoding serial. One timed run each of
-    `mokly build --base 9d94cdcc --debug-timings` for Conductive pull request
-    #709 at `fa86dd8b1`, on a 4 vCPU machine on 2026-12-06, spent 5.64 s on
-    the detail ids and files with the serial code of `ddb4bd310` and 2.53 s
-    with the stream.
-  - The render-key jobs of `RenderKeys::build_with_workers`
-    (`crates/mokly-graph/src/render_inputs.rs:82-88`) also run through
-    `comparison_tasks` and the `CancellableWorkers`, `CountedWorkers`, and
-    `CaptureWorkers` forwards, also in builds without Changes.
-  - Tests already cover some links of the stream and the tasks.
-    `crates/mokly-cli/src/_tests_/comparison_trace_tests.rs` covers
-    `CancellableWorkers`, and
-    `crates/mokly-graph/src/_tests_/indexed_workers_tests.rs` covers
-    `ThreadWorkers`. `crates/mokly-compare/src/_tests_/scheduling/window_tests.rs:54-58`
-    and `crates/mokly-compare/src/_tests_/scheduling/base_reader_tests.rs:72`
-    assert the `CapturedGeneration` stream forward.
-    `counted_workers_forward_prefetch_to_the_inner_workers`, at
-    `crates/mokly-cli/src/_tests_/capture_workers_tests.rs:22`, tests only the
-    `prefetch_tasks` forward of `CountedWorkers`. The 8 tests of
-    `crates/mokly-cli/src/_tests_/render_counts_tests.rs` run through the chain
-    that `Command::with_capacity` builds in
-    `crates/mokly-cli/src/_tests_/render_count_support.rs:54-89`:
-    `CancellableWorkers` over `CountedWorkers` over `CaptureWorkers` over
-    `ThreadWorkers`, with a `CaptureCapacityMock` and a `PhasesMock` for
-    `CaptureCounts::new`. None of them asserts a stream or task forward.
-  - Most scheduler methods have a default body that runs the work on the
-    calling thread. Two defaults call other methods instead: `prefetch_tasks`
-    calls `capture_window` with the limit of `capture_parallelism`
-    (`workers.rs:125-128`), and both `capture_parallelism` defaults return
-    `comparison_parallelism` (`types.rs:191-193`, `workers.rs:121-123`).
-  - `ThreadWorkers` relies on both. `CaptureWorkers` relies on the
-    `prefetch_tasks` default, which runs the early renders of Serve on its
-    capture pool through its own `capture_window`. Since 2026-12-03, `build`
-    and `publish` start no early renders, and the `early_render_workers`
-    method is gone.
-  - The "Wrapper forwards" section of `crates/mokly-graph/workers.md` lists
-    the forwards that each wrapper must write. A wrapper that does not write
-    one silently gets the default.
-  - `RenderGeneration::kept_stylesheet`, at
-    `crates/mokly-graph/src/types.rs:252-255`, has a default body that gives
-    no kept text. `Session` gives the kept text of its generation, at
-    `crates/mokly-graph/src/session.rs:262-264`.
-  - The comparison capture, the bounded store of the inputs of one side of
-    Changes, asks its source for that text before each stylesheet read, at
-    `crates/mokly-compare/src/capture_styles.rs:96`. When the call gives
-    none, the capture reads, compresses, and hashes the CSS again, and
-    nothing fails.
-  - Only Serve and a build without Changes make a capture. Only Serve's base
-    capture reads through a wrapper today. Serve passes its base to the
-    capture through `FrozenResources`, which forwards the method, at
-    `crates/mokly-server/src/comparison_graph.rs:100-102`. Since 2026-12-03,
-    `base_preparation_forwards_the_kept_stylesheet_buffer_and_digest` in
-    `crates/mokly-cli/src/_tests_/serve_changes_base_tests.rs` tests that
-    forward.
-  - On 2026-12-03, the branch
-    `calummoore/conductive-stylesheet-compilations-once-3nk2` estimated that
-    the compression and the hash take about 0.5 ms for each stylesheet root.
-    Conductive pull request #709 has 632 head stylesheet roots. So a lost
-    `kept_stylesheet` forward costs each capture of #709 about 0.3 s of CPU,
-    and a second compressed copy of about 12 MB.
-  - `CapturedGeneration`, `BaseReader`, and `RecordingGeneration` in
-    `crates/mokly-compare/src` keep the default. So do the test doubles
-    `CompleteGeneration`, in
-    `crates/mokly-compare/tests/byte_equal_support/complete_generation.rs`,
-    and `Generation`. No capture reads through those three wrappers today.
-  - A new capture of a `CapturedGeneration` reads its source instead, at
-    `crates/mokly-compare/src/comparison_capture.rs:94-107`. Serve's
-    classification wraps the captured base in `BaseReader`, and each view in
-    `RecordingGeneration`, after the capture, at
-    `crates/mokly-compare/src/base_classification.rs:214-218` and
-    `crates/mokly-compare/src/comparison_preparation.rs:95-105` and lines
-    188-198.
-- **Problem:** A wrapper that drops a forward, or a new wrapper that never had
-  one, runs that work of a build serially, and nothing fails. Without the
-  `kept_stylesheet` forward, the capture behind the wrapper compresses and
-  hashes each kept stylesheet again, and nothing fails either. The class has
-  four recorded cases, which **Previous examples** gives. No test checks the
-  `CapturedGeneration` task forward, or the `Session`, `CountedWorkers`, and
-  `CaptureWorkers` forwards of the stream and the tasks.
-- **Impact if no action:** A later change can silently lose a parallel phase
-  of a build, or the kept text of a capture:
-  - For Conductive at `3371d05f2`, `mokly build --no-changes` on 4 vCPU spent
-    93 to 110 s in assembly with parallel view reads and 185 to 193 s with
-    serial reads, in two alternating runs (`d2155653a`).
-  - On `mokly-build-v11`, the workspace projection on the render workers,
-    added on 2026-12-02, made the Conductive pull request #709 build 218 s
-    shorter on the mean of three pairs.
-  - A lost `kept_stylesheet` forward costs each capture behind that wrapper
-    about 0.3 s of CPU on #709, by the estimate of 2026-12-03, and a second
-    compressed copy of about 12 MB.
+    - `CapturedGeneration` (`crates/mokly-compare/src/capture_generation.rs:134` for the stream, `:141` for the tasks) forwards to its source.
+    - Only a build without Changes reads through `CapturedGeneration`, as its head capture.
+    - `Session` (`crates/mokly-graph/src/session.rs:204` and `:215`) calls its workers.
+    - A session of the view pass streams through `ViewPass::schedule`, at `crates/mokly-graph/src/view_pass.rs:52-67`.
+    - The base pass session of every build with Changes has slot reads (`crates/mokly-compare/src/build_comparison.rs:132-134`).
+    - A pass session with slot reads runs the stream on its own `ThreadWorkers` pool (`view_pass.rs:41-43` and `:58-63`), so it never reaches the workers or their CLI wrappers.
+    - A pass session without slot reads forwards to its workers at `view_pass.rs:65`. No build stream uses such a session.
+    - Another session forwards at `session.rs:212`.
+    - `CancellableWorkers` (`crates/mokly-cli/src/cancelled_work.rs:179-184`), `CountedWorkers` (`crates/mokly-cli/src/capture_workers.rs:127-132`), and `CaptureWorkers` (`capture_workers.rs:68-73`) forward both to their inner workers.
+    - These forwards predate the two branches that found them untested: `calummoore/cpu-performance-issue-59gf` and `calummoore/conductive-page-writes-at-full-cpu-998a`.
+    - The forwards lie in three crates outside the files of those branches.
+    - Commit `cb60de072` (#647) of 2026-12-02 added `CountedWorkers`.
+  - `build` and `publish` always add `CountedWorkers` (`crates/mokly-cli/src/capture_workers.rs:98-155`), which wraps `CaptureWorkers` below `CancellableWorkers`, because they report progress.
+  - `crates/mokly-cli/src/one_shot_runtime.rs:42` always gives `build` and `publish` phases, and `capture_reporting` at `crates/mokly-cli/src/render_runtime.rs:153-167` adds the wrapper when phases are set.
+  - The comparison reads its views through the stream.
+  - Since 2026-12-01 (#639, `d2155653a`), the static page writes read their views through the stream too.
+  - Since 2026-12-03, a build with Changes captures no side. Its view pass reads both sides through the stream of the base `Session`, at `crates/mokly-compare/src/comparison_views.rs:226`.
+  - The page writes of a build without Changes read through the stream of the head capture.
+  - Since 2026-12-02, the static workspace projection runs one task for each entry detail through the indexed tasks: `comparison_details::project` in `crates/mokly-static/src/comparison_details.rs:19-50`.
+  - Since 2026-12-03, that projection runs on the head `Session`, at `comparison_details.rs:38-40`. So no build reaches the task forward of `CapturedGeneration`.
+  - Since 2026-12-06, every build streams the entry detail files through the head generation, just before it writes the index (`crates/mokly-static/src/identity.rs:36` and `crates/mokly-static/src/detail_files.rs:77`).
+  - The stream writes one JSON file for each current family, a parent entry with its authored variants (`crates/mokly-static/src/detail_files.rs:29-31` and `crates/mokly-model/src/projection.rs:187-188`).
+  - In a build with Changes, that generation is the head `Session` without a view pass (`crates/mokly-cli/src/build_changes.rs:74`), which forwards at `session.rs:212`.
+  - In a build without Changes, that generation is the head capture, which forwards to the head `Session` at `capture_generation.rs:139`. It is the head `Session` itself when the capture does not fit its bound (`crates/mokly-compare/src/comparison_capture.rs:117-119`).
+  - A build is without Changes at `crates/mokly-cli/src/build_prepare.rs:132-133` for `--no-changes`, and at `build_changes.rs:79-80` when Changes is unavailable before the view pass.
+  - So a dropped stream forward of either generation, or of `CancellableWorkers`, `CountedWorkers`, or `CaptureWorkers` (`capture_workers.rs:71-73`, on the build chain at `crates/mokly-cli/src/render_runtime.rs:136-140`), also makes that encoding serial.
+  - One timed run each of `mokly build --base 9d94cdcc --debug-timings` for Conductive pull request #709 at `fa86dd8b1`, on a 4 vCPU machine on 2026-12-06, spent 5.64 s on the detail ids and files with the serial code of `ddb4bd310` and 2.53 s with the stream.
+  - For Conductive at `3371d05f2`, `mokly build --no-changes` on 4 vCPU spent 93 to 110 s in assembly with parallel view reads and 185 to 193 s with serial reads, in two alternating runs (`d2155653a`).
+  - On `mokly-build-v11`, the workspace projection on the render workers, added on 2026-12-02, made the Conductive pull request #709 build 218 s shorter on the mean of three pairs.
+  - The render-key jobs of `RenderKeys::build_with_workers` (`crates/mokly-graph/src/render_inputs.rs:82-88`) also run through `comparison_tasks` and the `CancellableWorkers`, `CountedWorkers`, and `CaptureWorkers` forwards, also in builds without Changes.
+  - Tests already cover some links of the stream and the tasks:
+    - `crates/mokly-cli/src/_tests_/comparison_trace_tests.rs` covers `CancellableWorkers`.
+    - `crates/mokly-graph/src/_tests_/indexed_workers_tests.rs` covers `ThreadWorkers`.
+    - `crates/mokly-compare/src/_tests_/scheduling/window_tests.rs:54-58` and `crates/mokly-compare/src/_tests_/scheduling/base_reader_tests.rs:72` assert the `CapturedGeneration` stream forward.
+    - `counted_workers_forward_prefetch_to_the_inner_workers`, at `crates/mokly-cli/src/_tests_/capture_workers_tests.rs:22`, tests only the `prefetch_tasks` forward of `CountedWorkers`.
+    - The 8 tests of `crates/mokly-cli/src/_tests_/render_counts_tests.rs` run through the chain that `Command::with_capacity` builds in `crates/mokly-cli/src/_tests_/render_count_support.rs:54-89`: `CancellableWorkers` over `CountedWorkers` over `CaptureWorkers` over `ThreadWorkers`.
+    - That chain uses a `CaptureCapacityMock` and a `PhasesMock` for `CaptureCounts::new`.
+    - None of these tests asserts a stream or task forward.
+  - Most scheduler methods have a default body that runs the work on the calling thread.
+  - Two defaults call other methods instead: `prefetch_tasks` calls `capture_window` with the limit of `capture_parallelism` (`workers.rs:125-128`), and both `capture_parallelism` defaults return `comparison_parallelism` (`types.rs:191-193`, `workers.rs:121-123`).
+  - `ThreadWorkers` relies on both of those defaults.
+  - `CaptureWorkers` relies on the `prefetch_tasks` default, which runs the early renders of Serve on its capture pool through its own `capture_window`.
+  - Since 2026-12-03, `build` and `publish` start no early renders, and the `early_render_workers` method is gone.
+  - The "Wrapper forwards" section of `crates/mokly-graph/workers.md` lists the forwards that each wrapper must write. A wrapper that does not write one silently gets the default.
+  - `RenderGeneration::kept_stylesheet`, at `crates/mokly-graph/src/types.rs:252-255`, has a default body that gives no kept text.
+  - `Session` gives the kept text of its generation, at `crates/mokly-graph/src/session.rs:262-264`.
+  - The comparison capture, the bounded store of the inputs of one side of Changes, asks its source for the kept text before each stylesheet read, at `crates/mokly-compare/src/capture_styles.rs:96`.
+  - When that call gives no kept text, the capture reads, compresses, and hashes the CSS again, and nothing fails.
+  - Only Serve and a build without Changes make a capture. Only Serve's base capture reads through a wrapper today.
+  - Serve passes its base to the capture through `FrozenResources`, which forwards the method, at `crates/mokly-server/src/comparison_graph.rs:100-102`.
+  - Since 2026-12-03, `base_preparation_forwards_the_kept_stylesheet_buffer_and_digest` in `crates/mokly-cli/src/_tests_/serve_changes_base_tests.rs` tests that forward.
+  - On 2026-12-03, the branch `calummoore/conductive-stylesheet-compilations-once-3nk2` estimated that the compression and the hash take about 0.5 ms for each stylesheet root.
+  - Conductive pull request #709 has 632 head stylesheet roots. So a lost `kept_stylesheet` forward costs each capture of #709 about 0.3 s of CPU, and a second compressed copy of about 12 MB.
+  - `CapturedGeneration`, `BaseReader`, and `RecordingGeneration` in `crates/mokly-compare/src` keep the `kept_stylesheet` default.
+  - So do the test doubles `CompleteGeneration`, in `crates/mokly-compare/tests/byte_equal_support/complete_generation.rs`, and `Generation`.
+  - No capture reads through those three wrappers today.
+  - A new capture of a `CapturedGeneration` reads its source instead, at `crates/mokly-compare/src/comparison_capture.rs:94-107`.
+  - Serve's classification wraps the captured base in `BaseReader`, and each view in `RecordingGeneration`, after the capture, at `crates/mokly-compare/src/base_classification.rs:214-218` and `crates/mokly-compare/src/comparison_preparation.rs:95-105` and lines 188-198.
+- **Problem:** A wrapper that drops a forward, or a new wrapper that never had one, runs that work of a build serially, and nothing fails. Without the `kept_stylesheet` forward, the capture behind the wrapper compresses and hashes each kept stylesheet again, and nothing fails either. No test checks the `CapturedGeneration` task forward, or the `Session`, `CountedWorkers`, and `CaptureWorkers` forwards of the stream and the tasks.
+- **Impact if no action:** A later change can silently lose a parallel phase of a build, or the kept text of a capture. For example, serial view reads doubled the assembly time of a Conductive build without Changes to 185 to 193 s.
 - **Root question:** How does the code make sure that each scheduler call
   reaches the worker pool and each kept-text read reaches the generation?
 - **Options:**
@@ -457,8 +340,9 @@
   no `detail.build` span starts on the writing thread. It covers the detail
   module, not the forwards of this item. The four recorded cases of the class
   here are:
-  - The ordered stream forwards and the indexed task forwards, from the item
-    that the **Added** line names.
+  - The ordered stream forwards, from the item that the **Added** line names.
+  - The indexed task forwards, from the same item, which a test finding of
+    2026-12-02 widened to them.
   - The `kept_stylesheet` forward of `FrozenResources`, from the review of
     2026-12-03 that the **Added** line names.
   - The two retained reads of the per-view pass session, the session that
@@ -490,7 +374,6 @@
     option B, which it recommends, moves the page writes off the ordered
     stream, whose forwards option A here tests and B here makes required.
     Neither item waits for the other.
-  - [`plans/follow-ups/parallel-snapshot-renders.md`](https://github.com/mokly-ai/mokly/blob/ac82da15f7eb9d74fc464f12f39d95536855a5ab/plans/follow-ups/parallel-snapshot-renders.md): #734 deleted the item on 2026-12-06 after its facts moved into the view pass. Its option B reads the before documents of the comparison writer through `schedule_comparison_stream`, so it relies on the stream forwards that option A here tests and B here makes required. Neither item waits for the other.
   - `plans/follow-ups/removed-detail-usage-restore.md`: the same class. Its option C adds a usage read to `RenderGeneration` with a default that reads `render`, and `BaseReader` must forward it. Neither item waits for the other.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same class and the same wrappers. Its new pass method of `Comparison` or `RenderGeneration` has no default body, so every decorator must forward it. Its work also removes the head capture, whose `CapturedGeneration` stream forward this item names, from the reads of a build without Changes. Serve's base capture keeps that forward. Neither item waits for the other.
   - `plans/follow-ups/projection-hint-forwarding-untested.md`: the same class,
@@ -522,8 +405,11 @@
     gives the scheduler bodies that it lacks. Its option C also moves
     `comparison_details::project` onto a typed helper over the indexed tasks,
     whose forwards A here tests for that projection, a weak link.
-  - `plans/follow-ups/ordered-results-helper.md`: a weak link. Its option B
-    adds a layer on `schedule_comparison_stream`, whose forwards A here tests.
+  - `plans/follow-ups/ordered-results-helper.md`: a weak link, the same
+    code. Its option B adds a typed helper on top of
+    `schedule_comparison_stream`, whose forwards A here tests and whose
+    serial default the **Location** here names. Neither item waits for the
+    other.
   - `plans/follow-ups/css-bundling-global-pool.md`: it names
     `SerialStylesheets` (`crates/mokly-cli/src/serial_stylesheets.rs:20`),
     which bundles on the calling thread through the `stylesheets` default. B
@@ -549,7 +435,6 @@
     Its option C changes the type of `KeptStylesheet::encoded`, which the
     `kept_stylesheet` forward of `FrozenResources` passes. Neither item waits
     for the other.
-  - [`plans/follow-ups/serve-early-render-selection-unused.md`](https://github.com/mokly-ai/mokly/blob/ac82da15f7eb9d74fc464f12f39d95536855a5ab/plans/follow-ups/serve-early-render-selection-unused.md): #734 deleted the item on 2026-12-06 after the view-pass change removed early renders from build and publish. Its Background relied on the `prefetch_tasks` default, which asks the outer wrapper for the workers of each batch. Its option B changed the early-render selection of `CaptureWorkers`. B here gives `CaptureWorkers` an explicit `prefetch_tasks` body in place of that default. Neither item waits for the other.
   - `plans/follow-ups/threaded-test-waits-without-exit.md`: a weak link, the
     same test file and one shared cause. One of its recorded waits is the
     barrier of `indexed_tasks_overlap_once_on_the_existing_pool`, at
@@ -590,13 +475,17 @@
     those forwards required. E here moves the worker chain at
     `crates/mokly-cli/src/render_runtime.rs:133-142`, where that item reads
     the worker count. Neither item waits for the other.
+  - `plans/follow-ups/scripts-off-flag-record.md`: a weak link, the same
+    class. There a base provider wrapper can drop the scripts-off flag, and
+    no test fails, as a wrapper here can drop a forward. The fixes share no
+    code. Neither item waits for the other.
+  - `plans/follow-ups/conductive-cloud-build-time-check.md`: its step 2
+    records the output stage span. A dropped forwarder can slow that span.
+  - [oversized-family-loses-size-warning.md](./oversized-family-loses-size-warning.md): a weak link, the same file. This item names the stream of `crates/mokly-static/src/detail_files.rs` that writes the detail files, and option A of that item keeps the size warning flag with each encode result that the stream hands to `Writes::file`. Neither item waits for the other.
+  - [unimock-default-delegation-rule.md](./unimock-default-delegation-rule.md): the same tool. B here removes the scheduler defaults that `unimock` runs when a test sets no clause. That item records that such a default never reaches the clause of another default method. Neither item waits for the other.
+  - [capture-encode-span-omits-packing.md](./capture-encode-span-omits-packing.md): a weak link, the same page. Its recommended C edits `crates/mokly-graph/workers.md:51-53`, inside the "Wrapper forwards" section (`:38-66`) that B and C here update. The two edits touch different paragraphs. Neither item waits for the other.
 - **Recommendation:** B. A missing forward then cannot compile, so no wrapper
-  can lose a parallel phase or the kept text of its capture in silence. D
-  also fails the build on a dropped forward, but a new wrapper escapes it
-  without a second rule, and each wrapper must write every default method,
-  not only its forwards. E catches a new wrapper of the build worker chain,
-  but it changes runtime code of `build`, `publish`, and Serve, and B catches
-  that wrapper too.
+  can lose a parallel phase or the kept text of its capture in silence.
 - **Action:** fix after merge, apply B, because it changes the two scheduler
   traits and their implementations in four crates, beyond the test finding of
   the branch that found it.

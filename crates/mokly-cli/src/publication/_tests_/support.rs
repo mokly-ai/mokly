@@ -41,9 +41,9 @@ pub(super) fn prepared(comparison: bool) -> Arc<Prepared> {
     let inventory = inventory(comparison);
     let index = match &inventory.comparison {
         Some(comparison) => {
-            json!({"schemaVersion":10,"base":comparison.base_ref,"baseCommit":comparison.base_sha})
+            json!({"schemaVersion":11,"base":comparison.base_ref,"baseCommit":comparison.base_sha})
         }
-        None => json!({"schemaVersion":10}),
+        None => json!({"schemaVersion":11}),
     };
     let index = serde_json::to_vec(&index).unwrap();
     let metadata = publication().metadata(&inventory).unwrap();

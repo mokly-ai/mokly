@@ -31,6 +31,7 @@
     "canvas/canvas-frame": [
       "desktop-light",
       "mobile-dark",
+      "dimmed",
       "component",
       "document",
       "swipe",
@@ -1729,7 +1730,7 @@
     },
     {
       "source": "design/canvas/outcomes/removed/unavailable",
-      "name": "Retry",
+      "name": "Try again",
       "target": null
     },
     {
@@ -1770,8 +1771,37 @@
     },
     {
       "source": "design/canvas/outcomes/removed-document/unavailable",
-      "name": "Retry",
+      "name": "Try again",
       "target": null
+    },
+    {
+      "source": "design/canvas/outcomes/removed/inspect-unavailable",
+      "within": "mbk-empty",
+      "name": "Try again",
+      "target": "design/canvas/outcomes/removed/inspect-loading"
+    },
+    {
+      "source": "design/canvas/outcomes/removed/inspect-unavailable",
+      "within": "cv-ins-desc",
+      "name": "Try again",
+      "target": "design/canvas/outcomes/removed/inspect-loading"
+    },
+    {
+      "source": "design/canvas/outcomes/removed-variant/inspect-unavailable",
+      "within": "mbk-empty",
+      "name": "Try again",
+      "target": "design/canvas/outcomes/removed-variant/inspect-loading"
+    },
+    {
+      "source": "design/canvas/outcomes/removed-variant/inspect-unavailable",
+      "within": "cv-ins-desc",
+      "name": "Try again",
+      "target": "design/canvas/outcomes/removed-variant/inspect-loading"
+    },
+    {
+      "source": "design/canvas/outcomes/removed-document/inspect-unavailable",
+      "name": "Try again",
+      "target": "design/canvas/outcomes/removed-document/inspect-loading"
     },
     {
       "source": "design/canvas/outcomes/removed-document/loading",

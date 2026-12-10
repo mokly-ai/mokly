@@ -16,11 +16,12 @@ import { createInitialShellState } from "../src/shell/store_initial.js";
 import {
   publishedComponent,
   publishedDocument,
-  publishedModel,
   publishedScreen,
+  publishedScreenVariant,
   removedEntry,
   removedScreenVariant,
 } from "./published_entries_fixture.js";
+import { publishedModel } from "./published_model_fixture.js";
 import { entryNode as e, folderNode as f } from "./tree_fixture.js";
 
 /** A removed variant of Profile, which joins Profile's list. */
@@ -68,7 +69,7 @@ const model = publishedModel({
   removedEntries: [locked, terms],
   screens: [
     publishedScreen("account/profile", "Profile"),
-    publishedScreen(
+    publishedScreenVariant(
       "account/profile/unverified",
       "Unverified email",
       "changed",

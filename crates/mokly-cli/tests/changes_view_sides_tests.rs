@@ -33,17 +33,24 @@ fn build(root: &Path) -> PathBuf {
     root.join("mokly-static")
 }
 
-/// The published detail of one current entry or saved variant.
-fn detail(site: &Path, path: &str) -> Value {
-    serde_json::from_slice(
-        &fs::read(site.join(format!("mokly-viewer/entries/{path}.json"))).unwrap(),
+/// One entry of its published family.
+fn detail(site: &Path, family: &str, path: &str) -> Value {
+    let file: Value = serde_json::from_slice(
+        &fs::read(site.join(format!("mokly-viewer/entries/{family}.json"))).unwrap(),
     )
-    .unwrap()
+    .unwrap();
+    file["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["path"] == path)
+        .unwrap()
+        .clone()
 }
 
 /// The changed components that one entry's detail names as affecting it.
 fn related(site: &Path, path: &str) -> Value {
-    detail(site, path)["workspace"]["relatedComponents"].clone()
+    detail(site, path, path)["workspace"]["relatedComponents"].clone()
 }
 
 /// Each view's scheme and state, in view order.
@@ -77,13 +84,13 @@ fn a_component_that_loses_dark_keeps_its_light_views_without_affected_consumers(
     let site = build(directory.path());
     // A lost view has no head counterpart, so it proves no render impact.
     assert_eq!(related(&site, "home"), json!([]));
-    let badge = detail(&site, "badge");
+    let badge = detail(&site, "badge", "badge");
     assert_eq!(badge["reasons"], json!([{"kind": "metadata"}]));
     assert_eq!(
         states(&badge),
         [("light", "unchanged"), ("light", "unchanged")]
     );
-    assert!(detail(&site, "home").get("reasons").is_none());
+    assert!(detail(&site, "home", "home").get("reasons").is_none());
 }
 
 #[test]
@@ -97,7 +104,7 @@ fn a_variant_that_gains_dark_lists_added_views_without_affected_consumers() {
     let site = build(directory.path());
     // A gained view has no base counterpart, so it proves no render impact.
     assert_eq!(related(&site, "home"), json!([]));
-    let bold = detail(&site, "badge/bold");
+    let bold = detail(&site, "badge", "badge/bold");
     assert_eq!(bold["reasons"], json!([{"kind": "metadata"}]));
     assert_eq!(
         states(&bold),
@@ -129,7 +136,10 @@ fn a_removed_component_keeps_its_former_consumer_affected() {
     let generation = site.join(index["comparisonUrl"].as_str().unwrap());
     let removed: Value =
         serde_json::from_slice(&fs::read(generation.join("entries/badge.json")).unwrap()).unwrap();
-    assert_eq!(removed["reasons"], json!([{"kind": "removed"}]));
+    assert_eq!(
+        removed["entries"][0]["reasons"],
+        json!([{"kind": "removed"}])
+    );
     // A removed component exists on one side, so its base views prove impact
     // and its former consumer stays affected through the base usage.
     assert_eq!(

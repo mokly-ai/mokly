@@ -15,7 +15,7 @@ import { stageTags, type CanvasFrameSpec } from "./frames.js";
 import { openingFrame, pickerFrames } from "./picked_frames.js";
 import { drawnFrame, type DrawnSelection } from "./selection.js";
 import { useSheetPan, type SheetPan } from "./sheet_pan.js";
-import { StageFrame } from "./stage_frame.js";
+import { StageFrame, type FrameActiveState } from "./stage_frame.js";
 
 /** A compare mode of the Changes tab. */
 type CompareMode = CompareModesProps["mode"];
@@ -141,6 +141,15 @@ interface CanvasStageProps {
    */
   selection?: DrawnSelection | undefined;
   /**
+   * The active frame, by its id, which stays clear while every other frame
+   * dims: by default the frame that holds the drawn `selection`, because a
+   * selection makes its frame active. A tab that keeps a selection without
+   * drawing it, or a press in a frame's page, names the frame. In Side by
+   * side, both versions of the compared frame stay clear. Nothing dims in
+   * the compact form, where every frame is active.
+   */
+  active?: string | undefined;
+  /**
    * The frames that the compact frame picker lists, every frame by default,
    * in the shell's order: a screen's Mobile frames first.
    */
@@ -166,15 +175,33 @@ interface CanvasStageProps {
 }
 
 /**
+ * A frame's part in the stage's active frame: active, dimmed while another
+ * frame is active, or neither while no frame is active. Both versions of a
+ * Side by side pair belong to the one compared frame.
+ */
+function activeState(
+  frame: CanvasFrameSpec,
+  active: string | undefined,
+): FrameActiveState {
+  if (active === undefined) return undefined;
+  if (frame.id === active) return "active";
+  return frame.side !== undefined && frame.id === `${active}-${frame.side}`
+    ? "active"
+    : "dimmed";
+}
+
+/**
  * The selected entry on the canvas: the section box with its head and its
  * frames at one zoom, and, for the compact form, the entry bar with the
  * title, the status, and the frame picker of a screen, or of a variant set
  * with a frame picked. A depicted view that the shell highlights shows its
  * highlight also where no switch is drawn, as in the compact form while the
  * panel sheet is closed. Below 60%, the frames draw no tags: the highlight
- * keeps its outlines and cutouts without its labels.
+ * keeps its outlines and cutouts without its labels. While one frame is
+ * active, every other frame dims.
  */
 export function CanvasStage({
+  active: named,
   compare,
   entry,
   frames,
@@ -191,6 +218,7 @@ export function CanvasStage({
   const scheme = useRenderedAppearance();
   const panned = useSheetPan(selection, frames, view, sheetPan);
   const selected = selection === undefined ? undefined : drawnFrame(selection);
+  const active = named ?? selected;
   const picked =
     pick ??
     selected ??
@@ -216,6 +244,7 @@ export function CanvasStage({
       >
         {frames.map((frame) => (
           <StageFrame
+            active={activeState(frame, active)}
             entry={entry}
             frame={frame}
             frames={frames}

@@ -1,33 +1,37 @@
 # Catalogue Serialization, Identity And Versions
 
-Status: No receiver checks an upload under the lenient rule yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud.
+Status: No receiver checks an upload under the lenient rule yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud. `build` and `publish` give no `detail-size` warning for a family file above the ceiling. The [oversized family item](../../plans/follow-ups/oversized-family-loses-size-warning.md) adds that warning. Serve gives no `detail-size` warning for a family file that it reuses with no new encode. The [reused family item](../../plans/follow-ups/serve-size-warning-for-reused-families.md) adds that warning.
 
 ## Canonical Bytes
 
-The catalogue index, every entry detail, and every detail inside a
+The catalogue index, every family file, and every historical file inside a
 comparison generation are canonical JSON. Sort object
 keys recursively by UTF-16 code units; preserve authored `steps` and `tags`
 order. Entry arrays sort by kind and path in UTF-16 order, which yields
 `component`, `document`, `page`, `screen`, `use-case`; a parent's variants
 instead follow it in authored order before the next entry. Navigation, the
-details `Variants` row, and the entry children of the public tree use that
-same sibling order.
+details `Variants` row, the entry children of the public tree, and the
+`entries` of a family file use that same sibling order.
 
 Build `removedEntries` from the current entries and the entries of the base
 commit. A removed parent appears at its kind and path position, immediately
 followed by its removed variants in the authored order of the base commit;
 removed variants of a surviving parent occupy that current parent's position
 in the same order. Only a variant without an eligible current or removed
-parent falls back to kind-then-path order. Instances and slots sort by key,
-and regions by tree order. Tree siblings follow the
+parent falls back to kind-then-path order. In memory, instances and slots
+sort by key, and regions by tree order. A detail file lists each record table
+in the order in which its entries and their views first name the records.
+Each view lists its instances by ascending saved `order`, then by key, its
+slots by key, and its regions by tree order, under the
+[encoded records](./mokly-component-usage-records.md#encoded-records). Tree siblings follow the
 [folder order rule](./mokly-folders.md#order); entry-node variant children
 keep authored order. Emit required empties, omit absent optionals, write no
 whitespace between tokens, and end with one final LF. Identical inputs produce
 identical bytes regardless of enumeration order, time, or output location, so a
-detail's bytes change exactly when its content changes.
+detail file's bytes change exactly when its content changes.
 
 Every JSON file that a build or a publication exports is compact in the same
-way: the index, the details, the removed previews, the deployment file, the
+way: the index, the detail files, the removed previews, the deployment file, the
 ownership marker, and the upload metadata. The decision in force is compact
 JSON instead of two-space indentation, because indentation adds bytes to every
 upload and every fetch, and no reader needs it.
@@ -58,28 +62,80 @@ supply `snapshotId`; its absence is invalid. Without a comparison URL the
 field may be absent. Path-only selection of a removed record normalizes to its
 identity when one exists. A different base commit or generation produces
 different ids, so an unknown, stale, or cross-catalogue selection fails
-closed rather than retargeting content. A removed entry's detail inside a
-generation carries the same `snapshotId`, and the shell accepts it only when
-it equals the index's record, under the
-[shell delivery fences](./mokly-shell-delivery.md#fetch-and-fences).
+closed rather than retargeting content. A removed entry's historical file
+inside a generation carries the same `snapshotId`, and the shell accepts it
+only when it equals the index's record, under the
+[shell fences](./mokly-shell-fences.md#fetch-and-fences).
 
 ## Detail Identity
 
-Every current and removed entry record in the index carries a `detailId`.
-`detailId` is 64 lowercase hexadecimal characters. It is the SHA-256 of the
-detail's canonical JSON after setting `detailId` to 64 zeros and, for a
-current detail, setting `revision` to `0`. A detail never hashes its own
-final id. Equal detail content therefore has the same id in every build and
-Serve publication.
+Each detail file has one `detailId`. In the index, the record of a current
+parent, of an entry without variants and of a removed entry carries it, and a
+current variant record carries none. `detailId` is 64 lowercase hexadecimal
+characters. It is the SHA-256 of the file's canonical JSON after setting
+`detailId` to 64 zeros and, for a family file, setting `revision` to `0`. A
+file never hashes its own final id. Equal file content therefore has the same
+id in every build and Serve publication.
 
-The decision in force is to give each detail its own content id instead of a
-deployment id. An unchanged detail therefore keeps its bytes from one
-deployment to the next, and a content-addressed upload can skip it. The
-rejected alternative put the deployment id in every detail, because any edit
-then changed every detail.
+Decision: one file holds a family, the parent and its variants, with one
+record table and one content id, so an edit to one entry changes the file and
+the id of its family. One file for each entry was rejected, because the
+entries and views of a family repeat most of their usage records, and a page
+then fetches a file for each entry of its family. Each file has its own
+content id, not a deployment id, so an unchanged file keeps its bytes from one
+deployment to the next, and a content-addressed upload can skip it. A
+deployment id in every file was rejected, because any edit then changed every
+file. A removed entry keeps its own historical file, a family of one, because
+the files of a generation never change, while a family file changes with each
+Serve revision.
 
-A current detail requires `detailId` and `revision`. A removed detail requires
+A family file requires `detailId` and `revision`. A historical file requires
 `detailId` and `snapshotId`.
+
+## Family Schema
+
+The family file of a screen or component family holds the prop schema, the
+controls and the control order of the family once, in its head, and its
+variants use them. A component variant whose controls differ from its
+parent's, such as a Storybook story variant with hints of its own, also holds
+its own `controls` in its entry, one control for each key of the control
+order, and uses them. A variant whose controls equal its parent's holds none,
+and no variant holds a prop schema or a control order of its own. A historical
+file holds the three fields of its one entry in its head, also for a variant.
+Decision: a component variant holds its complete controls only when they
+differ from its parent's, so that an ordinary variant holds none and each
+reader uses one map. Controls in every variant entry, only the changed
+controls, and one merged set in the head were rejected: ordinary variants would
+repeat their parent's controls, each reader would merge two maps, and the hints
+of two stories can conflict. Each screen family file holds its own copy of a
+schema that other screens share, under the [controls decision](./mokly-component-controls.md#scope-and-user-behaviour).
+
+## Family File Size
+
+A family file that `build` or `publish` writes must fit the 64 MiB file
+ceiling of the [export contract](./mokly-export.md#assembly-and-installation),
+which the upload and the receiver apply too. `build`, `publish` and Serve warn
+when a family file passes half of the ceiling. A family file above the ceiling
+fails `build` and `publish` with `export-invalid`, and the message names the
+family and the fix: move variants to another entry, or pass less nested data.
+Serve warns and still delivers the file. It writes no export and uploads
+nothing, so the ceiling does not apply to it. Decision: a family keeps
+one file within the ceiling, because the largest measured family file is
+about 1% of it, and a rare build failure costs less than a second file
+layout. A split of an oversized family into more files, part files, and a
+manifest for each family were rejected for that reason.
+
+The size warning is a [build warning](./mokly-build-warnings.md#record) with
+the code `detail-size`. Its subject names the parent of the family, with the
+path of the parent. Its message is:
+`Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.`
+Decision: the subject kind follows the entry type of the parent, under the
+[warning record](./mokly-build-warnings.md#record), so a component family
+prints `component "{path}"`, as `props-unsafe-integer`, `props-control-bounds`
+and `html-foster-parented` do.
+The `entry` subject for every family and a new `family` subject kind were
+rejected, because the first breaks that match and the message already says
+"Family detail".
 
 ## Deployment Identity And Revision
 
@@ -107,13 +163,13 @@ The detail's view `state`, `ignoredIds`, and `sameDocument` and its `before`
 address are additive optional fields, so they keep the detail's number. The
 review result stays in memory under the
 [comparison contract](./mokly-comparison.md). The required `detailId` and the
-current and removed detail shapes use the detail version in the
+family and historical file shapes use the detail version in the
 [format inventory](./mokly-format-versions.md). The generated
 [`CatalogueReadModel`](../../packages/model/src/generated/catalogue/CatalogueReadModel.ts)
-and [`EntryDetailV4`](../../packages/model/src/generated/catalogue/EntryDetailV4.ts)
-types are the normative shapes.
+and [entry detail](../../packages/model/src/generated/catalogue/) types are
+the normative shapes.
 
-A receiver checks the index and every entry detail of an upload against these
+A receiver checks the index and every detail file of an upload against these
 shapes with the core's index and detail readers, under the
 [upload validation contract](./mokly-upload-validation.md#catalogue-content).
 The check reads the fields that their version defines and ignores any other
@@ -131,7 +187,9 @@ In these documents, and in the render route's answer of the
 [controls contract](./mokly-component-controls.md), which follows the live
 descriptor's version, it reads the fields that the version defines and
 ignores any other field at every depth, so an older viewer reads a newer
-writer's additive optional fields. It checks no other rule of the content.
+writer's additive optional fields. It checks no other rule of the content,
+apart from the record positions of a detail file under the
+[usage records](./mokly-component-usage-records.md#validation).
 The render answer's revision, render id, and preview URL must still match the
 request and the render route. That match is a delivery fence of the controls
 contract, not a check of catalogue content.

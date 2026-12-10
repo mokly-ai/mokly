@@ -4,14 +4,14 @@ use std::collections::BTreeMap;
 
 use mokly_model::axes::EntryKind;
 use mokly_model::evidence::ViewEvidence;
-use mokly_model::public_detail::EntryDetailV4;
+use mokly_model::public_detail::EntryDetail;
 use mokly_model::review::{EntryChangeReason, ReviewEntry, ReviewEntryAddress, ReviewKind};
 use mokly_model::review_order;
 
 use crate::comparison_types::{ComparisonResult, DocumentComparison, EntryClassification};
 
 /// Copy included reasons, view states, ignore ids, evidence, and a current entry's base address.
-pub fn apply_evidence(details: &mut BTreeMap<String, EntryDetailV4>, result: &ComparisonResult) {
+pub fn apply_evidence(details: &mut BTreeMap<String, EntryDetail>, result: &ComparisonResult) {
     let evidence = Evidence::new(result);
     for (path, detail) in details {
         evidence.entry(path, detail).apply(detail);
@@ -39,7 +39,7 @@ impl<'a> Evidence<'a> {
 
     /// Borrow the evidence that `apply_evidence` writes into the detail at `path`.
     /// The detail supplies only its kind, its revision presence, and its view axes.
-    pub fn entry(&self, path: &str, detail: &EntryDetailV4) -> EntryEvidence<'a> {
+    pub fn entry(&self, path: &str, detail: &EntryDetail) -> EntryEvidence<'a> {
         let mut evidence = EntryEvidence {
             views: vec![None; detail.views.len()],
             ..EntryEvidence::default()
@@ -82,7 +82,7 @@ pub struct EntryEvidence<'a> {
 
 impl EntryEvidence<'_> {
     /// Write this evidence into the detail that it was borrowed for.
-    pub fn apply(self, detail: &mut EntryDetailV4) {
+    pub fn apply(self, detail: &mut EntryDetail) {
         if let Some(reasons) = self.reasons {
             detail.reasons = reasons;
         }
@@ -102,7 +102,7 @@ impl EntryEvidence<'_> {
     }
 
     /// Whether `detail` holds exactly the evidence fields that `apply` gives a detail with none.
-    pub fn matches(&self, detail: &EntryDetailV4) -> bool {
+    pub fn matches(&self, detail: &EntryDetail) -> bool {
         detail.reasons.as_ref() == self.reasons.as_ref().and_then(Option::as_ref)
             && detail.before.as_ref() == self.before.flatten()
             && detail.resource_evidence.as_ref() == self.page

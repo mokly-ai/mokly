@@ -322,6 +322,7 @@
     misses reach the bundler that the options of that item coalesce. Neither
     item waits for the other.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. Its work deletes `CatalogueBuild::capture_head` and `ChangesService::capture_head`, which this item names.
+  - `plans/follow-ups/build-error-static-converted-by-hand.md`: a weak link, the same file. Its option D changes the calls at `crates/mokly-cli/src/build_changes.rs:63` and `:128`, inside the range that this item cites. The change that lands second re-anchors the other's lines. Neither item waits for the other.
 - **Recommendation:** D. No option is clearly best until a measurement in
   Serve and in a build shows the cost, and D shows it with no product change.
   E best protects the codebase, because it keeps per-root work off the

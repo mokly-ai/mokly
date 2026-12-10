@@ -33,11 +33,15 @@
   - `docs/protocol/mokly-upload-validation.md:22` gives 426 for an
     unsupported envelope or a present ownership `schemaVersion` other than 3. A malformed archive gets 400 or 422.
   - Each receiver accepts exactly the index versions that it knows. The
-    Mokly Cloud receiver in this repository reads index version 10 only. Its
+    Mokly Cloud receiver in this repository reads one index version: version
+    9 on 2026-12-01, when the smaller catalogue JSON branch stated index 10
+    and entry detail 5 in the protocol docs, in
+    `crates/mkc-mokly-contract/src/index.rs:30` at that point, and version
+    11 with the change that raises the catalogue index to version 11. Its
     parser moves with each new index version.
-  - `docs/protocol/mokly-format-versions.md:89` says that a receiver that
-    does not support these versions answers HTTP 426. The inventory at
-    line 5 of that page lists the public catalogue index, version 10. So
+  - `docs/protocol/mokly-format-versions.md:90` says that a receiver that
+    does not support these versions answers HTTP 426. The inventory of
+    that page lists the public catalogue index. So
     the 426 answer for an unsupported index version is already a
     requirement. Only the rejection table lacks its row.
   - Mokly Cloud already answers 426 with `upload-unsupported-version` for
@@ -47,13 +51,19 @@
     `schemaVersion` other than 10 into an unsupported-version error.
     `crates/mkc-mokly-contract/src/error.rs:143` maps that error to 426,
     and line 154 maps it to `upload-unsupported-version`.
+  - On 2026-11-30 the user chose that, with the change that raises the
+    catalogue index to version 11, Mokly Cloud also answers 426
+    `upload-unsupported-version` at Complete when the stored index of the
+    attempt has an older version, and closes the attempt. The section
+    Completion of `docs/protocol/cloud/publication-upload-exchange.md` states
+    it. A row for the index version then covers this Complete answer too.
 - **Problem:** The table gives no status for a catalogue index in the Plan
   archive whose version the receiver does not support. Receivers can then
   answer with different statuses, and the CLI shows different messages.
 - **Impact if no action:** A user whose release is newer than the receiver
   can see `upload-invalid-bundle` or `upload-failed` instead of the update
   message. This case occurs after each index version change, such as the
-  move to version 10.
+  move to version 11.
 - **Root question:** What does a receiver answer when the Plan archive holds
   an index version that it does not support?
 - **Options:**
@@ -90,10 +100,21 @@
     asks what the 426 message tells the user. Both items change the 426
     rules of `docs/protocol/mokly-upload-validation.md`, so one change can
     carry both answers.
+  - The earlier [equal-before version-guard proposal](https://github.com/mokly-ai/mokly/blob/c55ee81fdb8e61a2a5a8cde724c4dc07eb6bb4d6/plans/follow-ups/equal-before-snapshot-version-guard.md)
+    illustrated a Plan refusal after a version change. #667 kept the gates for its layout change.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md):
+    the same gate and the same page. Step 6 of its receiver task keeps the
+    426 version gate before the content check. Its step 9 edits the status
+    line of `docs/protocol/mokly-upload-validation.md`. D here changes the
+    426 row of the same page, so one change can carry both edits.
   - [cloud-version-gate-copies.md](./cloud-version-gate-copies.md): the same
-    cause, a list of the version gates that leaves out one gate. There, two
-    cloud pages leave out the marker 3 gate. Neither item waits for the
-    other.
+    cause, a list of the version gates that leaves out one gate. There, the
+    sentence on the receiver gates at `docs/protocol/mokly-format-versions.md:93`
+    leaves out the marker 3 gate. Neither item waits for the other.
+  - [usage-record-format-versions.md](./usage-record-format-versions.md): a weak
+    link, the same gate. Its option A raised the catalogue index number that the
+    cloud gate in `crates/mkc-mokly-contract/src/index.rs` reads, so a released
+    CLI gets the 426 answer. Neither item waits for the other.
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md):
     the same split. Its rule keeps HTTP 426 for the receiver's own version
     gates, the index gate of the Plan included. It gives HTTP 400 to every

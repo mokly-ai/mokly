@@ -56,7 +56,7 @@ test("the Design Email folder owns both email screens with all four documents", 
     assert.equal(entry.kind, "screen", id);
     if (entry.kind !== "screen") continue;
     assert.equal(dirname(entry.path), "design/email");
-    assert.equal(entry.variantOf, undefined);
+    assert.equal("variantOf" in entry ? entry.variantOf : undefined, undefined);
     assert.deepEqual(entry.colorSchemes, ["light", "dark"]);
     for (const scheme of schemes)
       for (const viewport of viewports)

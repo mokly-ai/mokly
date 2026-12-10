@@ -1,0 +1,46 @@
+# Each recovery status draws its own waiting line
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from the branch `calummoore/smaller-json-milestones-12-and-4-removed-0l99`, review round 1 of pull request #767, finding 1: the wider fix C, which the branch split off after it applied the direct fix A.
+- **Location:**
+  - `packages/ui/src/inspect-panel/inspect-head-description.tsx:38-50` (the waiting line of `InspectHeadDescription`, with `key="loading"` at `:43`) and `:66-75` (the description, with `key="description"` at `:69`).
+  - `packages/ui/src/props-panel/props-panel.tsx:164-171` (the waiting line of `PropsStatus`).
+  - `packages/ui/src/usage-list/usage-list.tsx:145-152` (the waiting line of `UsageStatus`).
+  - `packages/ui/tests/inspect-panel.test.tsx:79`, the package test "when the text arrives after Loading description…, the description is a new element that takes the content ref".
+  - `packages/ui/README.md:370-374`, which lists the states that a host focuses after Try again.
+- **Reason:** The wider fix edits `props-panel.tsx` and `usage-list.tsx`, which the branch that found the problem does not change.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Recovery focus rule:** the rule of the section "Package And Props" of `docs/protocol/mokly-viewer.md`, chosen by the user on 2026-11-20. After a Try again of the shell, focus moves to the status that replaces the button, then to the content that replaces the status.
+  - **Waiting line:** the `p` element with `role="status"` that a part of `@mokly/ui` draws while its data loads, such as `Loading props…`, `Loading usage…` or `Loading description…`. The host passes a `focusRef` to it, and the line then takes `tabIndex={-1}`.
+  - **Live region:** an element with `role="status"`, whose changes of text a screen reader announces.
+- **Background:**
+  - Three parts of `@mokly/ui` show a waiting line after Try again, and then their content: `PropsStatus` in Props, `UsageStatus` in Usage, and `InspectHeadDescription` in Inspect's head. The viewer passes `focus.status` of its `RetryFocus` helper, in `packages/viewer/src/shell/retry_focus.ts`, as the `focusRef` of each waiting line, and `focus.content` as the ref of the content.
+  - Each part writes its waiting line itself, with the same four attributes: `className`, `ref={focusRef}`, `role="status"` and `tabIndex={focusRef === undefined ? undefined : -1}`.
+  - React keeps one DOM element when the element at the same place of the tree has the same type and no different `key`. It then only changes the props.
+  - `PropsStatus` and `UsageStatus` avoid that case, because the viewer replaces the whole status part with another part, such as `UsageList`.
+  - `InspectHeadDescription` returned a `p` for the waiting line and a `p` for the description at the same place, without a `key`.
+- **Problem:** Before the fix of 2026-12-08, React kept the element of the waiting line when the description of Inspect's head arrived. Focus then never moved to the description, and the same element lost `role="status"` while its text changed, so a screen reader could stay silent. The browser spec `Try again in Inspect's head focuses Loading description, then the description` in `tests/browser/shell_retry_focus.spec.ts:98` passed either way, because the same element held focus before and after. The direct fix gave each `p` its own `key`. A new status part that draws its waiting line and its content as the same element type can bring the problem back.
+- **Impact if no action:** The next status part can copy the waiting line without a `key`. A screen-reader reader who presses Try again then hears `Loading …` and then nothing, and no test fails.
+- **Root question:** How does each status of `@mokly/ui` give a screen-reader reader its loaded content after Try again?
+- **Options:**
+  - **A.** Keep the fix of 2026-12-08 only: a `key` on the waiting line and on the description in `InspectHeadDescription`, and the package test at `packages/ui/tests/inspect-panel.test.tsx:79`, which re-renders from `pending="loading"` to the text and asserts that a new element holds the text. Cost: each new status part must remember the `key`. Effort: Small.
+  - **B.** Keep one element, and keep `role="status"` on it while the text changes. The live region then announces the text, but focus does not move, against the recovery focus rule. The description then keeps a status role, so a screen reader announces each later change of the description, such as a move between the variants of one component, because `packages/viewer/src/shell/views.tsx:159` keeps that workspace mounted. Effort: Small.
+  - **C.** Move the waiting line into one internal part of `@mokly/ui`, for example `packages/ui/src/recovery-status/recovery-status.tsx`. The part draws the `p` with `role="status"`, `focusRef` and `tabIndex={-1}`, and takes the text. `PropsStatus`, `UsageStatus` and `InspectHeadDescription` render it. It is its own component, so React always mounts the content that replaces it as a new element, whatever element the content uses. Then the `key` values of A in `InspectHeadDescription` are no longer needed. Keep the package test of A. Props and Usage keep their behaviour, so they need no new test. Update `packages/ui/README.md`. It needs no new export. Cost: it edits `props-panel.tsx`, `usage-list.tsx` and `inspect-head-description.tsx`. Effort: Medium.
+- **Left out:**
+  - Change nothing, without the `key` of A. It leaves the reader without the description.
+  - A separate live region beside the description. A is better on every point, because A moves focus as the rule says and adds no markup.
+  - A second focus of the same node from `RetryFocus`, a `key` on `InspectHead` in the viewer, a wrapper element around the waiting line, and one focusable element for both states. Each keeps the reused element or adds markup, and C removes the case for every status.
+  - A lint that rejects a waiting line and content of the same element type. It is a detection fix, C is a structural fix, and a new lint needs the user.
+- **Wider fix:** C. One shared waiting line part removes the case for each status that uses it.
+- **Previous examples:** The waiting line of `InspectHeadDescription`, fixed on 2026-12-08. `PropsStatus` and `UsageStatus` avoid the case only because the viewer replaces the whole part.
+- **Related:**
+  - [recovery-label-owned-by-ui.md](./recovery-label-owned-by-ui.md): the same code. Its option C gives the failed states of the same three package parts, `PropsStatus`, `UsageStatus` and the failed line of `InspectHead`, one package recovery action. C here moves their waiting lines into one package part. One later branch can do both, and a shared recovery status part can hold the waiting line and the recovery. Neither item waits for the other.
+  - [retry-focus-repeated-failure.md](./retry-focus-repeated-failure.md): the same waiting lines of `PropsStatus`, `UsageStatus` and Inspect's head. Its open question, where focus goes when a Try again fails again, decides what replaces these lines after a second failure. Neither item waits for the other.
+  - [unmarked-lists-lose-list-role.md](./unmarked-lists-lose-list-role.md): a weak link, the same `packages/ui/src/usage-list/usage-list.tsx`. Its option D moves the usage list at `:58` to one list component, and C here moves the waiting line of `UsageStatus` at `:145-152` into one package part. They do not conflict.
+  - [usage-rows-link-only-the-title.md](./usage-rows-link-only-the-title.md): the same file. That item changes the usage rows in `packages/ui/src/usage-list/usage-list.tsx`, beside `UsageStatus`, which this item changes.
+- **Recommendation:** C. One part owns the waiting line, so no status can reuse its element for the content.
+- **Action:** fix after merge, apply C, because C edits `props-panel.tsx` and `usage-list.tsx`, which the branch that found the problem does not change.

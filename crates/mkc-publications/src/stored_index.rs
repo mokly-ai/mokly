@@ -12,7 +12,7 @@ use internal_error::InternalError;
 use mkc_domain::blob::BlobKey;
 use mkc_file_store_interface::store::FileStore;
 use mkc_mokly_contract::error::Error as ContractError;
-use mkc_mokly_contract::index::CatalogueIndex;
+use mkc_mokly_contract::index::{CatalogueIndex, INDEX_VERSION};
 use mkc_mokly_contract::limits::Limits;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
@@ -29,6 +29,27 @@ pub enum Error {
 
 /// Result of a stored catalogue index read.
 pub type Result<T> = result::Result<T, Error>;
+
+/// The stored index outcome before a caller applies its policy.
+#[derive(Debug)]
+pub enum StoredIndex {
+    /// The index is supported and its facts are available.
+    Loaded(Box<LoadedIndex>),
+    /// The stored object or its reference is absent.
+    Missing,
+    /// The index was written with this older integer version.
+    OlderVersion(u64),
+}
+
+impl StoredIndex {
+    /// Borrow the index if it was loaded.
+    pub(crate) fn index(&self) -> Option<&CatalogueIndex> {
+        match self {
+            Self::Loaded(index) => Some(index.index()),
+            Self::Missing | Self::OlderVersion(_) => None,
+        }
+    }
+}
 
 /// A parsed index whose read permit stays held until its facts are dropped.
 #[derive(Debug)]
@@ -47,8 +68,8 @@ impl LoadedIndex {
 /// Load previously accepted index bytes from immutable storage.
 #[unimock::unimock(api = StoredIndexReaderMock)]
 pub trait StoredIndexReader: Send + Sync {
-    /// Wait on the calling blocking thread and return `None` if the object is missing.
-    fn load(&self, key: &BlobKey) -> Result<Option<LoadedIndex>>;
+    /// Wait on the calling blocking thread and classify the stored object.
+    fn load(&self, key: &BlobKey) -> Result<StoredIndex>;
 }
 
 /// Shared reader for completion, the viewer and check delivery.
@@ -68,7 +89,7 @@ impl BoundedStoredIndexReader {
         }
     }
 
-    async fn load_when_ready(&self, key: &BlobKey) -> Result<Option<LoadedIndex>> {
+    async fn load_when_ready(&self, key: &BlobKey) -> Result<StoredIndex> {
         let permit = {
             let mut acquire = pin!(self.slots.clone().acquire_owned());
             let mut waiter = None;
@@ -87,10 +108,16 @@ impl BoundedStoredIndexReader {
             .get(key)
             .context("read stored catalogue index bytes")?
         else {
-            return Ok(None);
+            return Ok(StoredIndex::Missing);
         };
         let index = match CatalogueIndex::parse(&bytes, Limits::default()) {
             Ok(index) => index,
+            Err(ContractError::UnsupportedVersion {
+                version: Some(version),
+                ..
+            }) if version < INDEX_VERSION => {
+                return Ok(StoredIndex::OlderVersion(version));
+            }
             Err(
                 error @ (ContractError::UnsupportedVersion { .. }
                 | ContractError::Invalid { .. }
@@ -100,15 +127,15 @@ impl BoundedStoredIndexReader {
             }
             Err(error) => return Err(Error::internal(error)),
         };
-        Ok(Some(LoadedIndex {
+        Ok(StoredIndex::Loaded(Box::new(LoadedIndex {
             index,
             _permit: permit,
-        }))
+        })))
     }
 }
 
 impl StoredIndexReader for BoundedStoredIndexReader {
-    fn load(&self, key: &BlobKey) -> Result<Option<LoadedIndex>> {
+    fn load(&self, key: &BlobKey) -> Result<StoredIndex> {
         let mut read = pin!(self.load_when_ready(key));
         let waker = Waker::from(Arc::new(BlockingReader(thread::current())));
         let mut context = Context::from_waker(&waker);

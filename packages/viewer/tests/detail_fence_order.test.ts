@@ -1,35 +1,27 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
 
 import { fenceDetail } from "../src/catalogue/detail_fences.js";
 import { readEntryDetail } from "../src/catalogue/detail_reader.js";
-import { loadFencedDetail } from "../src/shell/data_requests.js";
+import { loadFencedDetail } from "../src/shell/data_loading.js";
 import type { ShellDataSource } from "../src/shell/data_source.js";
 
-import { indexFixture, rawDetailFixtures } from "./catalogue_v10_fixture.js";
+import {
+  indexFixture,
+  rawDetailFixtures,
+  withDarkViews,
+} from "./catalogue_reader_fixture.js";
 
 const HOME = "product/browse/home";
 const OTHER = "b2".repeat(32);
 
-/** Each light view followed by its dark twin, in the index's axis order. */
-function withDark<T extends { colorScheme: string }>(
-  views: readonly T[],
-  dark: (view: T) => T,
-): T[] {
-  return views.flatMap((view) => [view, dark(view)]);
-}
-
 /** Home's detail at a revision, optionally with dark views. */
-function home(revision: number, dark = false): EntryDetailV4 {
+function home(revision: number, dark = false): EntryDetailV5 {
   const detail = rawDetailFixtures().current[HOME]!;
   detail.revision = revision;
-  if (dark)
-    detail.views = withDark(detail.views, (view) => ({
-      ...structuredClone(view),
-      colorScheme: "dark",
-    }));
+  if (dark) detail.entries[0]!.views = withDarkViews(detail.entries[0]!.views);
   return readEntryDetail(detail);
 }
 
@@ -40,11 +32,7 @@ function index(revision: number, dark = false): CatalogueReadModel {
     if (!dark) return;
     const screen = raw.screens.find((entry) => entry.path === HOME)!;
     screen.colorSchemes = ["light", "dark"];
-    screen.views = withDark(screen.views, (view) => ({
-      ...structuredClone(view),
-      colorScheme: "dark",
-      documentKey: OTHER,
-    }));
+    screen.views = withDarkViews(screen.views);
   });
 }
 

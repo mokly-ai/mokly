@@ -1,15 +1,13 @@
 /** Workspace values derived only from the validated public catalogue. */
 
-import {
-  detailKey,
-  workspaceDetailRequest,
-} from "../catalogue/detail_fences.js";
 import { resolveCatalogueSelection } from "../catalogue/entry_selection.js";
+import { heldEntryDetail } from "../catalogue/held_details.js";
 import type {
   ShellCatalogueComponent,
   ShellCatalogueReadModel,
   ShellCatalogueRoutedEntry,
 } from "../catalogue/scoped_types.js";
+import { isComponentVariant } from "../catalogue/variants.js";
 import { generatedViews } from "../components/views.js";
 import { keepsComponentRecord } from "../review/shared_impact.js";
 
@@ -64,6 +62,7 @@ function variantStatus(
 /**
  * The routed entry's workspace from the index and the route's held details.
  * `base` is the index's branch name; it stays empty when the index names none.
+ * Usage rows come from the detail that owns the two lists.
  * The detail's direct reasons reach Details before any comparison loads, when
  * Changes lists the entry.
  */
@@ -82,28 +81,27 @@ export function publicWorkspace(
     selected?.entry.kind === entry.kind ? selected.entry : undefined
   )!;
   const removed = model.removedEntries.some((item) => item.entry === original);
-  const held = model.details.get(
-    detailKey({
-      path: original.path,
-      ...(selected?.snapshotId ? { snapshotId: selected.snapshotId } : {}),
-    }),
-  );
+  const snapshot = selected?.snapshotId;
+  const held =
+    removed && snapshot === undefined
+      ? undefined
+      : heldEntryDetail(model.details, original, snapshot);
   const detail = held?.workspace;
-  const workspaceDetail = model.details.get(
-    detailKey(workspaceDetailRequest(original, !removed, selected?.snapshotId)),
-  );
-  const workspace = workspaceDetail?.workspace;
+  const workspace =
+    !removed && original.kind === "component" && isComponentVariant(original)
+      ? heldEntryDetail(model.details, { path: original.variantOf })?.workspace
+      : detail;
   // A component parent, or the eligible parent of a variant, which the
   // lookup resolves only to a parent record.
   const component: ShellCatalogueComponent | undefined =
     original.kind === "component"
-      ? original.variantOf !== undefined
+      ? isComponentVariant(original)
         ? publicParent(catalogue, model, original)
         : original
       : undefined;
   const orphanVariant =
     original.kind === "component" &&
-    original.variantOf !== undefined &&
+    isComponentVariant(original) &&
     component === undefined;
   const parentRemoved = component
     ? model.removedEntries.some(({ entry }) => entry === component)
@@ -144,7 +142,7 @@ export function publicWorkspace(
         entry.kind === "component" ? [entry] : [],
       ),
     ]
-      .filter((candidate) => candidate.variantOf === undefined)
+      .filter((candidate) => !isComponentVariant(candidate))
       .map(({ path, title }) => ({ path, title })),
     views:
       component || orphanVariant
@@ -159,7 +157,6 @@ export function publicWorkspace(
       rowSources,
     ),
     variants,
-    ...(held?.controlOrder ? { controlOrder: held.controlOrder } : {}),
     usedBy: workspace?.usedBy ?? [],
     affected: workspace?.affected ?? [],
     base,
@@ -204,7 +201,7 @@ function workspaceRow(
   const removed = parentRemoved || record !== undefined;
   const basePath = removed
     ? undefined
-    : model.details.get(detailKey({ path: source.path }))?.before?.path;
+    : heldEntryDetail(model.details, source)?.before?.path;
   return {
     value: source,
     removed,

@@ -126,15 +126,6 @@ class CatalogueCaptureTests(unittest.TestCase):
                 self.assertEqual(self.capture.observed()["statuses"], [])
                 self.assertFalse(self.capture.output.exists())
 
-    def test_capture_checks_the_envelope_version_explicitly(self):
-        capture = load("capture-catalogue")
-        expected = capture.CaptureSettings(self.capture.checkout, self.capture.revision,
-                                          "feature/catalogue", 42, self.capture.revision,
-                                          "mokly-ai/mokly")
-        for version in [1, 2, "3", 3.0, True, None]:
-            with self.subTest(version=version), self.assertRaisesRegex(capture.CaptureError, "schemaVersion"):
-                capture.require_envelope(self.capture.envelope(schemaVersion=version), expected)
-
     def test_incomplete_and_refused_exchanges_fail(self):
         cases = {
             "missing": ([], "did not receive an upload plan"),

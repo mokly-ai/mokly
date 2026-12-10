@@ -7,13 +7,13 @@
 - **Location:** `xtask/scripts/mokly-fixtures.mjs:164-169` (the version check)
   and `:204-208` (the drift message), `xtask/scripts/mokly-fixture-normalize.mjs:5`
   and `:11-72`, `crates/mokly-cli/build.rs:40-60`,
-  `crates/mokly-graph/src/config_key.rs:9-24`,
+  `crates/mokly-graph/src/config_key.rs:10-53`,
   `docs/protocol/ci-verification.md:131-133`, and
-  `docs/protocol/cloud/mokly-fixture-regeneration.md:92-95`, `:107-108`, and
-  `:135-136`.
-- **Reason:** Each option changes the release procedure, a fixture
-  requirement, or the build of the fixture binary, and no option is clearly
-  best before a check shows that a placeholder build is possible.
+  `docs/protocol/cloud/mokly-fixture-regeneration.md:100-103`, `:115-116`, and
+  `:143-144`.
+- **Reason:** The drift fails only release pull requests, and a manual
+  regeneration commit passes it, so the fix costs the same after a later
+  merge as now.
 
 - **Source:** Implementation.
 - **Category:** Process.
@@ -39,7 +39,7 @@
   - `crates/mokly-cli/build.rs` embeds the npm package version of
     `packages/mokly/package.json` into the native binary as `MOKLY_VERSION`.
     The sidecar reads the same file when it runs, and its hello requires the
-    exact version.
+    exact version, at `crates/mokly-sidecar/src/client.rs:94`.
   - The build graph hashes that version into its configuration key in
     `crates/mokly-graph/src/config_key.rs`. Every document key, deployment ID,
     inventory, and archive checksum of a build depends on that key.
@@ -47,21 +47,22 @@
     the placeholder `0.0.0`, fixes `exportedAt`, and writes the new digest and
     size of the envelope into the export marker. It changes no other producer
     byte.
-  - So a version change alone changes ten fixture files: `checksums.json`,
+  - The 0.25.0 release changed ten fixture files: `checksums.json`,
     `dogfood.tar.gz`, `index-v10.json`, `inventory.json`,
     `moves-checksums.json`, `moves-export.tar.gz`, `moves-index-v10.json`,
-    `moves-inventory.json`, `moves-plan.tar.gz`, and `plan.tar.gz`.
+    `moves-inventory.json`, `moves-plan.tar.gz`, and `plan.tar.gz`. Index 11
+    keeps the same roles in `index.json` and `moves-index.json`. The current
+    files use versionless names.
   - `docs/protocol/ci-verification.md` says: "Fixed placeholder versions keep
     release numbers out of fixture drift."
     `docs/protocol/cloud/mokly-fixture-regeneration.md` says: "A release alone
     changes no fixture." It also forbids normalizing content "beyond the
     client time and release attribution".
 - **Problem:** The requirement says that a release number does not change the
-  fixtures, but each release changes ten fixture files. The drift check fails
-  on each release pull request with "Mokly fixture drift: checksums.json,
-  dogfood.tar.gz, index-v10.json, [...]. Run cargo xtask mokly-fixtures and
-  review the changes." `Required CI` stays red until a person or an agent adds
-  a regeneration commit.
+  fixtures, but each release changes ten fixture files. On the 0.25.0
+  release pull request the drift check reported "Mokly fixture drift:
+  checksums.json, dogfood.tar.gz, index-v10.json, [...]. Run cargo xtask
+  mokly-fixtures and review the changes." `Required CI` stays red until someone adds a regeneration commit.
 - **Impact if no action:** Each release waits for a manual commit. Each push
   to `main` makes Release Please rewrite the release branch and drop that
   commit, so the commit must follow the last Release Please update.
@@ -117,6 +118,10 @@
   (`fe43e4a04`, #601), and 0.24.0 (`66b35ddd8`, #619) each hold the fixture
   changes of a regeneration commit on the release branch.
 - **Related:**
+  - `plans/follow-ups/empty-generation-publish-unchecked.md`: the same
+    fixture files. Its options C and E add a golden plan, and E a golden
+    export, of a `mokly publish --base HEAD` build, so each release changes
+    them too. Neither item waits for the other.
   - `plans/follow-ups/fixture-doc-json-copies-claim.md`: the same envelope rule
     in `docs/protocol/cloud/mokly-fixture-regeneration.md`. Its option A
     narrows two sentences to the exception of that rule. Option C here drops
@@ -129,7 +134,7 @@
     Its option D removes that token, so the push job must then create its own
     app token, or the checks of the fixture commit wait for approval.
   - `plans/follow-ups/pr-39-doc-fixes-still-apply.md`: its fix of
-    `docs/protocol/cloud/mokly-fixture-regeneration.md:137-140` is in the
+    `docs/protocol/cloud/mokly-fixture-regeneration.md:145-148` is in the
     paragraph whose rule option A here changes.
   - `plans/follow-ups/xtask-fixture-runtime-host-cache.md`: option C here
     changes the same fixture runtime file.
@@ -139,8 +144,23 @@
     symptom. A check of the release pull request fails `Required CI` until
     someone adds a commit, and Release Please drops that commit on the next
     push to `main`.
+  - `plans/follow-ups/index-corpus-copies-example-index.md`: the same paragraph. Its
+    options C and D rewrite the lines 132-148 of
+    `docs/protocol/cloud/mokly-fixture-regeneration.md`, which hold the
+    sentence "A release alone changes no fixture." that option A here
+    changes. The change that lands second keeps the words of the first.
+    Neither item waits for the other.
+  - `plans/follow-ups/fixture-inputs-change-during-regeneration.md`: the same
+    version check, at `xtask/scripts/mokly-fixtures.mjs:164-169`. Option C
+    here makes the generator build its own fixture binary and sidecar. Option
+    E there does not compare the CLI build that a run uses, so a branch that
+    does both decides whether E compares that build too. Neither item waits
+    for the other.
+  - `plans/follow-ups/follow-up-text-errors-2026-12-08.md`: it records text
+    problems of this item that a later branch fixes. Neither item waits for
+    the other.
 - **Recommendation:** C. It meets the requirement in force and removes the
   manual step from every later release.
-- **Action:** ask the user, because no option is clearly best until a check
+- **Action:** decide after merge, because no option is clearly best until a check
   shows that the shim, the sidecar handshake, and the fixture consumers accept
   a binary built with the placeholder version.

@@ -1,4 +1,4 @@
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
 
 import type { DetailRequest } from "../src/catalogue/detail_fences.js";
 import type { ShellDataSource } from "../src/shell/data_source.js";
@@ -6,7 +6,7 @@ import type { ShellDataSource } from "../src/shell/data_source.js";
 /** A source that answers from scripts and records every request. */
 export function scripted(
   indexes: readonly (CatalogueReadModel | Error)[],
-  detail: (request: DetailRequest) => EntryDetailV4 | Error,
+  detail: (request: DetailRequest) => EntryDetailV5 | Error,
 ) {
   const calls = { indexes: 0, details: [] as DetailRequest[] };
   const source: ShellDataSource = {

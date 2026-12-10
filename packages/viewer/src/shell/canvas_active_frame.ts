@@ -8,7 +8,7 @@
  * and the wide layout end it. The canvas's Escape first asks its owner, such
  * as a workspace's canvas selection, what the Escape does: an Escape that
  * steps the selection up keeps the frame active. In the compact layout every
- * frame is active.
+ * frame is active. While one frame is active, every other frame dims.
  */
 
 import {
@@ -32,6 +32,20 @@ export interface CanvasActiveFrame {
    * active.
    */
   activate(key: string): void;
+  /**
+   * Whether the frame of `key` dims: while another frame is active and
+   * shown. No frame dims while no frame is active, while the active frame is
+   * hidden, such as by the Frames filter, nor in the compact layout, where
+   * every frame is active. The frames that share the active key, such as
+   * both versions of one comparison frame, stay clear.
+   */
+  dimmed(key: string): boolean;
+  /**
+   * Record that a frame of `key` shows on the canvas until the returned
+   * function runs. A hidden frame, which the section keeps mounted, does not
+   * show.
+   */
+  show(key: string): () => void;
 }
 
 /** The active frame of the canvas that holds a frame, if any. */
@@ -43,6 +57,19 @@ export const CanvasActiveFrameContext = createContext<
 interface ActiveKey {
   key: string;
   path: string;
+}
+
+/** The count of the shown frames of each key, after `change` for `key`. */
+function count(
+  shown: ReadonlyMap<string, number>,
+  key: string,
+  change: 1 | -1,
+): ReadonlyMap<string, number> {
+  const next = new Map(shown);
+  const frames = (next.get(key) ?? 0) + change;
+  if (frames > 0) next.set(key, frames);
+  else next.delete(key);
+  return next;
 }
 
 /**
@@ -63,6 +90,15 @@ export function useCanvasActiveFrame(
   end: () => void;
 } {
   const [current, setCurrent] = useState<ActiveKey | null>(null);
+  // The keys of the frames that the canvas shows, with the count of each, as
+  // the panes of Side by side share one key.
+  const [shown, setShown] = useState<ReadonlyMap<string, number>>(
+    () => new Map(),
+  );
+  const show = useCallback((key: string) => {
+    setShown((old) => count(old, key, 1));
+    return () => setShown((old) => count(old, key, -1));
+  }, []);
   const end = useCallback(() => setCurrent(null), []);
   // A new entry gives `activate` a new identity, so its selected frame
   // activates again. A frame that is active already keeps the state, so a
@@ -81,13 +117,16 @@ export function useCanvasActiveFrame(
   });
   // A change between the compact and the wide layout ends the active frame.
   useEffect(() => end, [compact, end]);
-  const context = useMemo(
-    () => ({
-      active: (key: string) =>
-        compact || (current?.path === path && current.key === key),
+  const context = useMemo(() => {
+    // The key of the active frame of this entry, if any, in the wide layout.
+    const key = !compact && current?.path === path ? current.key : undefined;
+    const clear = key === undefined || !shown.has(key);
+    return {
+      active: (frame: string) => compact || key === frame,
       activate,
-    }),
-    [activate, compact, current, path],
-  );
+      dimmed: (frame: string) => !clear && key !== frame,
+      show,
+    };
+  }, [activate, compact, current, path, show, shown]);
   return { context, end };
 }

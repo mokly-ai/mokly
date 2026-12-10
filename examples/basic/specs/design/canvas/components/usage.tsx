@@ -39,14 +39,13 @@ const USAGE_PAGES = {
  * The Action's saved variant Default chosen on the Action branch, in
  * Current: its Light frame is selected, and on a phone its frame of the
  * appearance's scheme, Props edits Default, and Usage lists the Action's
- * consumers and the screens that its change affects. A current variant
- * waits for its own detail and its parent's, which holds the usage:
- * while the parent's detail loads, or after that load failed, the stage
- * holds the shipped state in place of the frames, with no zoom controls,
- * because the canvas holds no section, and Props and Usage wait or say that
- * they could not be loaded. On a phone, the Inspect sheet opens at its first
- * height, below the selected frame, or, while the details are pending, below
- * the stage's state.
+ * consumers and the screens that its change affects. One family file holds
+ * the Action, its variants, and the usage: while that file loads, or after
+ * its load failed, the stage holds the shipped state in place of the
+ * frames, with no zoom controls, because the canvas holds no section, and
+ * Props and Usage wait or say that they could not be loaded. On a phone,
+ * the Inspect sheet opens at its first height, below the selected frame,
+ * or, while the file is pending, below the stage's state.
  */
 function DefaultUsage({
   state,
@@ -133,13 +132,13 @@ export const canvasExplorerUsageScreen = defineScreen({
       explorerState(
         "loading",
         "Loading usage",
-        "Default's own detail has arrived, while the parent's detail, which holds the usage, still loads. A current variant waits for both, so the stage holds Loading preview… in place of the frames, Props shows Loading props… with no fields, and Usage reads Loading usage… with no count, list, or empty state.",
+        "The family file of the Action and its variants, which holds the usage, still loads. Default's page waits for that one file, so the stage holds Loading preview… in place of the frames, Props shows Loading props… with no fields, and Usage reads Loading usage… with no count, list, or empty state.",
         (viewport) => <DefaultUsage state="loading" viewport={viewport} />,
       ),
       explorerState(
         "failed",
         "Usage failed to load",
-        "The parent's detail, which holds the usage, could not be loaded, so the variant page is unavailable: the stage says that the component could not be shown, Props reads Props couldn’t be loaded., and Usage reads Usage couldn’t be loaded. with no count, list, or empty state. Each Try again loads the details again, which opens Loading usage.",
+        "The family file, which holds the usage, could not be loaded, so the variant page is unavailable: the stage says that the component could not be shown, Props reads Props couldn’t be loaded., and Usage reads Usage couldn’t be loaded. with no count, list, or empty state. Each Try again loads the file again, which opens Loading usage.",
         (viewport) => <DefaultUsage state="failed" viewport={viewport} />,
       ),
       explorerState(
@@ -152,6 +151,6 @@ export const canvasExplorerUsageScreen = defineScreen({
   ),
   slug: "usage",
   rationale:
-    "A component changed alone: Welcome and Details render it, so its change affects them, yet they stay out of Changes. A saved variant shows its parent's lists, which arrive with the parent's detail, so Usage never shows an empty state before then, and the stage and Props wait for the same detail.",
+    "A component changed alone: Welcome and Details render it, so its change affects them, yet they stay out of Changes. A saved variant shows its parent's lists, which arrive in one family file with the variant itself, so Usage never shows an empty state before then, and the stage and Props wait for the same file.",
   title: "Component usage",
 });

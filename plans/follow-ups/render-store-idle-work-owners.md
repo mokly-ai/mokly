@@ -114,8 +114,12 @@
     gaps, the release thread and the file bodies, stay uncovered. Effort:
     Small.
   - **C.** Add one `mokly-server` helper that runs each blocking Serve job
-    under a lease, and move all 14 `spawn_blocking` sites in nine files to it.
-    A later blocking job then cannot miss the lease. It does not cover the
+    under a lease, and move every `spawn_blocking` site of `mokly-server` to
+    it. The crate had 14 such sites in nine files on 2026-11-20. On 2026-12-02,
+    after the merge of #649, the family file change, into the smaller
+    catalogue JSON branch, and on 2026-12-10, at the head of that branch,
+    it has 19 sites in 11 files outside its tests. A later
+    blocking job then cannot miss the lease. It does not cover the
     CLI Git wrapper, the sidecar release thread, or a response body after its
     job. Effort: Medium.
   - **D.** Narrow the idle rule instead of the code. State that
@@ -159,6 +163,17 @@
   - [store-served-startup-head-slots.md](./store-served-startup-head-slots.md):
     the same code, the write activity lease of the maintenance worker. Its
     fill of head slots adds no owner, because it holds that existing lease.
+  - [serve-scoped-tracing-context.md](./serve-scoped-tracing-context.md): a
+    shared helper. Its options B and D give each Serve thread hop one helper
+    that carries the tracing span and the subscriber dispatch. C here puts
+    its helper at the same `spawn_blocking` sites. One helper can carry the
+    lease, the span and the dispatch, so one branch can build both.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items out of a file that this item names, so the branch that lands second updates its line numbers. Neither item waits for the other.
+  - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md):
+    the same rule. Its options H and I add a Serve idle job that builds and
+    encodes ready rebuild records after the first ready Changes. That job must
+    follow the idle rule here and hold a writer activity lease. Neither item
+    waits for the other.
 - **Recommendation:** A. It uses the existing controller at each complete
   owner, keeps every output and scheduling rule, and adds no counter, gate,
   or lint.
@@ -167,6 +182,8 @@
   the accepted performance goals do not need it.
 - **Done when:** The release thread and finite file bodies hold a lease for
   their complete work, each Serve Git command holds one in the shared wrapper,
-  a barrier regression proves each owner, and the commit removes the status
-  lines that link this item from `docs/protocol/mokly-render-store.md` and
-  `docs/architecture/rust-core.md`.
+  a barrier regression proves each owner, and the commit removes the part of
+  the status line of `docs/protocol/mokly-render-store.md` and of
+  `docs/architecture/rust-core.md` that links this item, the remaining writer
+  activity owners item. It keeps each part that links another item, and it
+  removes a line that then holds nothing else.

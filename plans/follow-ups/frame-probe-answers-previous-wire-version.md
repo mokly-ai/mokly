@@ -28,6 +28,7 @@
 - **Wider fix:** C. The probe then supports older adapters, so no release order matters.
 - **Previous examples:** The version 4 fallback of the adapter, in the section "Session Version" of `docs/protocol/mokly-frame-probe-wire-earlier.md`.
 - **Related:**
+  - [upgrade-guide-frame-wire-version-mismatch.md](./upgrade-guide-frame-wire-version-mismatch.md): the same section, "Session Version" of `docs/protocol/mokly-frame-probe-wire-earlier.md`. Its Terms copy the fallback rule of that section, which option C here changes. The change that lands second updates the copy. Neither fix waits for the other.
   - [viewer-frames-refuse-desktop-host.md](./viewer-frames-refuse-desktop-host.md): the same cause, an installed adapter that does not speak the wire version of the cloud's probe. That task proves the screen frames of an installed shell. It needs a desktop release with a version 6 adapter, because the cloud's probe speaks only version 6. C here would let desktop 0.5.0 show cloud frames again, and that proof would then need no new desktop release.
   - `plans/follow-ups/frame-probe-trusts-any-framing-origin.md`: both items change how the probe accepts `hello` in `packages/frame/src/probe/index.ts`, and both spend the same probe budget.
   - `plans/follow-ups/breaking-changes-recorded-only-at-branch-end.md`: the same break. The move of the element messages to frame wire version 6 is one of the breaks that the footer list of the element inspection branch left out. That item records each break where its commit makes it. Neither answer depends on the other.

@@ -1,5 +1,7 @@
 # mokly-static
 
+Status: In a build with a comparable or removed entry, the comparison generation still holds every before resource, and some before snapshots that no reader opens. The [unread snapshots item](../../plans/follow-ups/unread-comparison-snapshots.md) writes only the before files that the before side rule keeps. A family file above 64 MiB sends no `detail-size` warning yet, only the `Error::FamilyTooLarge` that stops assembly. The [oversized family item](../../plans/follow-ups/oversized-family-loses-size-warning.md) sends the warning before the error.
+
 `mokly-static` assembles complete static catalogues from a validated render
 generation. Use it from the CLI for local builds and the private build used
 by publish. It reads documents from `mokly-graph` and comparison results from
@@ -8,7 +10,8 @@ by publish. It reads documents from `mokly-graph` and comparison results from
 
 ## Responsibilities
 
-- Write every shell route, current detail, document, element map, and reached resource.
+- Write every shell route, current family detail file, document, element map,
+  and reached resource.
 - Write the before generation, removed records, and preview metadata.
 - Insert bounded frame probe metadata into current document heads.
 - Validate package module requests against the exact browser inventory.
@@ -27,11 +30,16 @@ Other ranges and links stay inspectable. Frame probe failures carry a typed reas
 and the document route. A head-only build writes its documents in route order
 through the assembly's ordered stream. A build with Changes sends each
 compared view to `ViewOutput`, which stages both sides. Closing assembly
-uses the staged views' usage to build the canonical index and entry detail files
-with revision zero and no live capability, then writes the static deployment
-file after computing the deployment identity. The
+uses the staged views' usage to build the canonical index and one entry detail
+file for each current family, a parent entry with its variants, with revision
+zero and no live capability. Then it writes the static deployment file after
+computing the deployment identity. The
 [format inventory](../../docs/protocol/mokly-format-versions.md) gives their
-versions. `StageWriter` checks and writes each file into the private stage as
+versions. The detail encoder of `mokly-model`, which Serve also uses, encodes
+each family file and gives its content id. A family file above 32 MiB sends a
+`detail-size` warning to `Assembly::warnings`. A family file above 64 MiB
+stops assembly with `Error::FamilyTooLarge`, which names the family.
+`StageWriter` checks and writes each file into the private stage as
 assembly produces it. It retains the file path, size, and SHA-256 digest.
 The [element maps](../../docs/protocol/mokly-element-map-routes.md) of current
 views pass through the same writer. Their recorded digests enter the deployment
@@ -42,11 +50,19 @@ the rejected path.
 `StageWriter::finish` writes the optional upload manifest and then the ownership
 marker. It returns an `Artifact` with the destination, ownership entries, and
 optional upload metadata. Ready Changes supplies the base commit, the
-generation root, detail-root reasons, each view's state, ignore ids, and
+generation root, each entry's
+[reasons](../../docs/protocol/mokly-entry-details.md#entries-and-views), each
+view's state, ignore ids, and
 evidence, the base side, workspace lists, and removed records from the same
 comparison result. The review result and the change snapshot stay private; no
-generation file holds them. The generation omits repeated before documents
-under the [before side rule](../../docs/protocol/mokly-comparison-serving.md#before-side-of-a-build).
+generation file holds them. When neither the current details nor the index mark
+an entry comparison-eligible, and the comparison removes no entry,
+`Output::append` discards the pending directory that the view pass filled, so
+the generation holds no file, under the
+[before side rule](../../docs/protocol/mokly-comparison-serving.md#before-side-of-a-build).
+The index still names the generation root, and each current detail keeps its
+`sameDocument` markers. Otherwise the generation omits repeated before
+documents under the same rule.
 It keeps the documents that before documents or copied public files embed
 and those that removed previews read.
 The view pass uses byte equality to defer repeated before documents. It holds
@@ -62,20 +78,27 @@ The writer keeps every equal before document when the scan cannot resolve a
 local embed address or base, or a target under `mokly-generated/` has no
 planned document or generated resource.
 
-Every before resource stays. The after pane and a marked before pane read the
-current document from `static/mokly-generated/`. See the
+The
+[before side rule](../../docs/protocol/mokly-comparison-serving.md#before-side-of-a-build)
+says which before resources a generation that holds files keeps. The after
+pane and a marked before pane read the current document from
+`static/mokly-generated/`. See the
 [pane contract](../../docs/protocol/mokly-comparison-panes.md#presentation).
-Removed details carry their historical snapshot ID
-and content id. Removed page and document previews carry typed preview metadata.
+Each removed entry has one historical detail file in the generation. The same
+encoder writes its historical snapshot ID and content ID. Removed page and
+document previews carry typed preview metadata.
 `mokly_compare::projection_removed` owns these records, details, and metadata.
 The caller uses its shared workspace initializer for removed visual details
 before applying the comparison workspace projection.
-Each generation also holds a copy of each viewer face that the output
-delivers, at `snapshots/mokly-viewer/fonts/`, where the unchanged face address
-of a snapshot document resolves; the copies join the generation identity.
+Each generation that holds files also holds a copy of each viewer face that the
+output delivers, at `snapshots/mokly-viewer/fonts/`, where the unchanged face
+address of a snapshot document resolves; the copies join the generation
+identity.
 The writer fills a private pending directory within the stage. It hashes the
 files in that directory to name the generation, then moves the directory to
-that path with one exclusive rename. Deployment identity uses the recorded
+that path with one exclusive rename. A generation without files takes its name
+from the digest of its empty file list, and the writer moves no directory for
+it. Deployment identity uses the recorded
 digests. Disabled or unavailable Changes writes no generation. Both states
 remain explicit in the index.
 Assembly trusts the typed index and detail records from the same build.
@@ -84,10 +107,11 @@ Assembly projects the workspace of each current detail as one task on the
 render workers, so the base views that different details read render at the
 same time. It applies the results in path order and returns the error of the
 earliest failed path.
-Closing assembly stamps the id of each entry detail and encodes its file as one
-task on the render workers. It uses the generation's ordered stream, so it holds
-only a window of encoded details and writes their files in path order. A failed
-write or a cancellation stops the stream, so no later detail file is written.
+Closing assembly encodes each current family file, and gives its content id,
+as one task on the render workers. It uses the generation's ordered stream, so
+it holds only a window of encoded families and writes their files, and their
+`detail-size` warnings, in family path order. A failed write, a family above
+64 MiB, or a cancellation stops the stream, so no later family file is written.
 
 `OutputTransactions` implements `dyn Transactions` over injected `Files` and
 `mokly_platform::rename::Rename` boundaries. It accepts missing, empty, or owned output.
@@ -213,18 +237,22 @@ exercise retained recovery bytes through debug-only fault adapters.
   regular file without following the final path component.
   `open_root` and `open_confined` open the publication directory and its
   relative files without following links.
-- [`src/identity.rs`](./src/identity.rs) provides `finalize`, which stamps the
-  deployment identity from recorded digests and writes the index and entry
-  details.
-- [`src/detail_files.rs`](./src/detail_files.rs) stamps and encodes each entry
-  detail on the render workers and writes the detail files in path order.
+- [`src/identity.rs`](./src/identity.rs) provides `finalize`, which writes the
+  family detail files, copies each family's content id into the index, and
+  stamps the deployment identity from recorded digests.
+- [`src/detail_files.rs`](./src/detail_files.rs) encodes each current family
+  file with the shared detail encoder on the render workers and writes the
+  files in family path order.
 - [`src/fingerprint.rs`](./src/fingerprint.rs) defines `CapturedTree`, which
   records selected input digests and checks them before installation.
   `InputTree::captured_digest` returns the first recorded digest for a path.
 - [`src/fingerprint_evidence.rs`](./src/fingerprint_evidence.rs) verifies
   observed Storybook reads and captures unreadable main candidates for recheck.
 - [`src/frame_probe.rs`](./src/frame_probe.rs) provides `inject`, which writes
-  the frame probe metadata and script into a document head.
+  the frame probe metadata and script into a document head. It also provides
+  `check`, the validation that `inject` runs first: no reserved probe
+  attribute and a head. Serve runs `check` alone to settle a hosted render
+  before it delivers the document.
 - [`src/modules.rs`](./src/modules.rs) provides `validate`, which checks
   package module requests against the browser inventory at package input. It
   also provides `preview_calls_mock`, which parses the text of a Storybook
@@ -242,6 +270,7 @@ exercise retained recovery bytes through debug-only fault adapters.
 - [Recovery](../../docs/protocol/mokly-export-recovery.md).
 - [Deployment identity](../../docs/protocol/mokly-export-browser.md).
 - [Static delivery](../../docs/protocol/mokly-export-delivery.md).
+- [Entry details](../../docs/protocol/mokly-entry-details.md).
 - [Static ownership](../../docs/protocol/mokly-export-ownership.md).
 - [Format inventory](../../docs/protocol/mokly-format-versions.md).
 - [Rust core architecture](../../docs/architecture/rust-core.md).

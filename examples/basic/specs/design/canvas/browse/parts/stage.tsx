@@ -17,8 +17,9 @@ import { CanvasStage } from "../../parts/stage.js";
  * the tap over the frame that its compact form opens on, the Mobile frame of
  * the artboard's scheme; the canvas draws no outline and no tag, so no
  * label lights. With a selection kept from Inspect, nothing lies over the
- * frames, and a phone shows the frame that holds the selection, Mobile ·
- * Light, with no pill above the dock. On a phone, the sheet that the caller
+ * frames, the frame that holds the selection, Mobile · Light, stays the
+ * active frame, so the other frames dim, and a phone shows that frame, with
+ * no pill above the dock. On a phone, the sheet that the caller
  * opens.
  */
 export function WelcomeBrowseStage({
@@ -58,6 +59,7 @@ export function WelcomeBrowseStage({
       zoom={100}
     >
       <CanvasStage
+        active={pointer === undefined ? MOBILE_LIGHT.id : undefined}
         entry={entry}
         frames={frames}
         overlays={

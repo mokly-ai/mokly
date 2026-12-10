@@ -52,14 +52,17 @@
     `crates/mokly-compare/src/comparison_types.rs:31-48`.
   - On 2026-12-04 the orchestrator of the element inspection work decided
     that each compile-time check of internal code that no product input can
-    reach is a contract of the code. It is not a build error, rejection,
-    gate, or stricter validation of the product. The call covers required
-    trait methods, exhaustive destructures, exhaustive matches, and derived
-    traits. This item uses the destructures and the derived traits. A lint
-    and a test for the class still need the user. Reason: the compiler
-    enforces such a check on internal
-    code, and no input of a Mokly user meets it. `mokly-compare`,
-    `mokly-model`, `mokly-css`, and `mokly-catalogue` are not published.
+    reach is a contract of the code.
+  - Under that call, such a check is not a build error, rejection, gate, or
+    stricter validation of the product.
+  - The call covers required trait methods, exhaustive destructures,
+    exhaustive matches, and derived traits. This item uses the destructures
+    and the derived traits.
+  - Under the call, a lint and a test for the class still need the user.
+  - The reason of the call: the compiler enforces such a check on internal
+    code, and no input of a Mokly user meets it.
+  - `mokly-compare`, `mokly-model`, `mokly-css`, and `mokly-catalogue` are
+    not published.
 - **Problem:** A new field of a kept type adds heap that the charge does not
   count until a change also edits `reuse_weight.rs`. Commit `90509eac9`
   added `same_document` and `before_embed_markup` to `DocumentComparison`
@@ -97,7 +100,8 @@
     type, so that each field counts by construction. It needs a derive or a
     new dependency in `mokly-compare`, `mokly-model`, `mokly-css`, and
     `mokly-catalogue`, and opt-outs for the shared containment allocations
-    that `reuse_weight::shared` charges once. The kept types outside
+    that `reuse_weight::shared`, at `crates/mokly-compare/src/reuse_weight.rs:73`,
+    charges once. The kept types outside
     `mokly-compare` include these:
     - `mokly-model`: `ViewEvidence`, `ResourceEvidence`, and `EvidenceOwner`
       (`crates/mokly-model/src/evidence.rs:57`, `:47`, and `:9`).
@@ -120,7 +124,8 @@
   whatever shape the next field takes.
 - **Previous examples:**
   - Commit `90509eac9`, which added two fields to `DocumentComparison`
-    without a change of the charge.
+    without a change of the charge. Commit `ddb4bd310` of #734 later deleted one of
+    them, `before_embed_markup`.
   - `plans/follow-ups/restore-decoder-charge.md`, where restores of compact
     documents run uncharged.
 - **Related:**
@@ -128,13 +133,6 @@
     carries changed caller props in a record for publication only, so that
     they stay out of the kept types that this item charges. Neither item
     waits for the other.
-  - [`plans/follow-ups/frame-fact-defaults-to-skip.md`](https://github.com/mokly-ai/mokly/blob/ac82da15f7eb9d74fc464f12f39d95536855a5ab/plans/follow-ups/frame-fact-defaults-to-skip.md):
-    #734 deleted the item on 2026-12-06, because its view pass fixed it. Its
-    options B and C
-    replace the `DocumentComparison` fields at
-    `crates/mokly-compare/src/comparison_types.rs:44-48`. Under B here, the
-    destructure changes with that work. Under D here, its new enum needs the
-    trait. Neither item waits for the other.
   - `plans/follow-ups/capture-own-stylesheet-charge-untested.md`: the same
     class, a hand-written charge that a later change can shrink with no
     failing test, there in the comparison capture. Neither item waits for the
@@ -148,11 +146,25 @@
     fixed slot costs of the lookup memory budget. The two wider fixes differ.
     Neither item waits for the other.
   - `plans/follow-ups/kept-views-skip-identity-interner.md`: the same
-    `ImmutableView` fields, and the same kind of choice, a compile-time
-    guard on a kept view. Its option A changes the type of `observation`, so
+    `ImmutableView` fields. Its option A changes the type of `observation`, so
     the charge in `reuse_weight.rs` reads the rules through that type, and
-    the options here that charge each field must charge inside it. One
-    answer of the user can settle the guard question of both items.
+    option D here must charge inside the new type of `observation`. The two
+    items read the always-on rule on a compile-time guard differently until
+    one reading holds: this item applies its destructure with no approval,
+    under the call of 2026-12-04, and that item reserves its guard for the
+    user. `plans/follow-ups/rust-full-field-pattern-rule.md` holds that
+    question. Neither item waits for the other.
+  - [capture-style-buffers-charge-length.md](./capture-style-buffers-charge-length.md): a weak link, the same kind. Its hand-written charges of stylesheet buffers count the length and miss the heap block overhead, as the capture items above that option D could also derive. Neither item waits for the other.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items out of a file that this item names, so the branch that lands second updates its line numbers. Neither item waits for the other.
+  - [rust-full-field-pattern-rule.md](./rust-full-field-pattern-rule.md): the same class. Its option B adds a rule to the shared `rust` skill: a function that compares, copies, hashes or charges every field names each field in a pattern with no `..`. B here applies that pattern to one site. Under the call of 2026-12-04 in the Background, B here needs no approval. That holds under A and D there, which keep the call, so B here does not wait for the answer there. Under B or C there, B here follows the new rule.
+  - [warning-subject-type-picked-by-hand.md](./warning-subject-type-picked-by-hand.md):
+    a weak link, the same code. Its option E gives the `Entry` and `Component`
+    subjects a private payload, and its option F folds them into one `Entry`
+    subject that carries the entry type. Under each of them the subject match
+    at `crates/mokly-compare/src/reuse_weight.rs:64-65` changes. Under D here,
+    the derived trait must then also cover the payload types of E or the
+    `EntryKind` of F, not only `Warning` and `WarningSubject`. The change that
+    lands second adapts. Neither item waits for the other.
 - **Recommendation:** D. It closes the class for every kept type by
   construction, while B sees only the direct fields of three types and C
   only catches a gap after a test run.

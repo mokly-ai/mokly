@@ -3,6 +3,8 @@ import path from "node:path";
 
 import { expect } from "@playwright/test";
 
+import { CATALOGUE_INDEX_VERSION } from "../../packages/viewer/src/catalogue/index_reader.js";
+
 import { test } from "./browser_test.js";
 import {
   staticFramesLoaded,
@@ -123,6 +125,6 @@ test("the public test host applies exact-origin CORS and headers to copied files
       ).json(),
     fixture.frames.url,
   );
-  expect(index.schemaVersion).toBe(10);
+  expect(index.schemaVersion).toBe(CATALOGUE_INDEX_VERSION);
   expect(index).not.toHaveProperty("live");
 });

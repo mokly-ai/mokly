@@ -8,7 +8,7 @@ use std::thread;
 
 use mokly_compare::comparison_types::ComparisonResult;
 use mokly_compare::projection_workspace::{BeforeUsage, WorkspaceProjection};
-use mokly_model::public_detail::{EntryDetailV4, InputChange};
+use mokly_model::public_detail::{EntryDetail, InputChange};
 use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
@@ -21,7 +21,7 @@ use crate::stage_support::{active, writer, writer_with_spill_limit};
 use crate::transaction::{Cancellation, CancellationMock};
 
 fn project_retained(
-    details: &mut BTreeMap<String, EntryDetailV4>,
+    details: &mut BTreeMap<String, EntryDetail>,
     result: &ComparisonResult,
     usage: &dyn BeforeUsage,
     cancellation: &dyn Cancellation,

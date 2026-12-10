@@ -7,7 +7,7 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
 
 import type { DetailRequest } from "../src/catalogue/detail_fences.js";
 import type { ComparisonEnvironment } from "../src/shell/comparison_context.js";
@@ -17,7 +17,7 @@ import { ShellStoreProvider } from "../src/shell/store.js";
 import type { ShellInitialState } from "../src/shell/store_state.js";
 import { StandaloneShellContents } from "../src/standalone/shell.js";
 
-import { detailPairs, indexFixture } from "./catalogue_v10_fixture.js";
+import { detailPairs, indexFixture } from "./catalogue_reader_fixture.js";
 
 /** The origin the markup's shell routes resolve against. */
 const SHELL_ORIGIN = "https://catalogue.test";
@@ -27,7 +27,7 @@ export interface StandaloneMarkupOptions {
   /** The installed index; the protocol fixture by default. */
   index?: CatalogueReadModel;
   /** The held details; every fixture detail by default. */
-  details?: readonly (readonly [DetailRequest, EntryDetailV4])[];
+  details?: readonly (readonly [DetailRequest, EntryDetailV5])[];
   /** The shell route, such as `/view/screens/home/`; home by default. */
   path?: string;
   initialState?: ShellInitialState;

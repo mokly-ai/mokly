@@ -5,6 +5,8 @@ import {
   artboardStates,
   type ArtboardViewport,
 } from "../../parts/artboards.js";
+import type { PendingDetails } from "../loading/parts/details.js";
+import { DetailsStage } from "../loading/parts/stage_state.js";
 import { CANVAS_PAGES } from "../parts/destinations.js";
 import { CANVAS_ENTRIES } from "../parts/entries.js";
 import { PaymentTermsBrowse } from "../parts/inspect_entries.js";
@@ -73,6 +75,51 @@ function LightOnlyDocument({ viewport }: { viewport: ArtboardViewport }) {
   );
 }
 
+/**
+ * The route's details of Payment terms while they load, or after their load
+ * failed, where Try again shows them loading again.
+ */
+const PENDING = {
+  loading: { status: "loading" },
+  failed: { status: "failed", retry: CANVAS_PAGES.documentLoading },
+} as const satisfies Record<PendingDetails["status"], PendingDetails>;
+
+/**
+ * Payment terms while the route's details load, or after their load failed:
+ * the canvas holds the shipped state in place of the reading frame, so it
+ * holds no section to zoom or fit, and the compact entry bar names the
+ * document, which has no frame picker. Browse holds the head alone: its
+ * title and Details rows show at once, and the description's place holds
+ * the state of the details. On a phone, the Browse sheet is open, so the
+ * stage's state shows above it.
+ */
+function PendingDocument({
+  details,
+  viewport,
+}: {
+  details: PendingDetails;
+  viewport: ArtboardViewport;
+}) {
+  const entry = CANVAS_ENTRIES.paymentTerms;
+  return (
+    <CanvasShell
+      catalogue={{ filter: "all", activeKey: "payment-terms" }}
+      design={
+        details.status === "failed"
+          ? CANVAS_PAGES.documentFailed
+          : CANVAS_PAGES.documentLoading
+      }
+      entry={entry}
+      panel={<PaymentTermsBrowse details={details} />}
+      sheet="panel"
+      tab="browse"
+      viewport={viewport}
+    >
+      <DetailsStage details={details} entry={entry} frames={[]} />
+    </CanvasShell>
+  );
+}
+
 export const canvasDocumentScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
@@ -95,6 +142,28 @@ export const canvasDocumentScreen = defineScreen({
           "A reader who chose Dark should not take a light page for a missing dark style, so the frame that falls back says so in its own label.",
         slug: "light-only",
         title: "Light only",
+      },
+      {
+        colorSchemes: canvasDesignMetadata.colorSchemes,
+        description:
+          "Payment terms while its detail loads: the canvas holds Loading preview… in place of the reading frame, with no zoom controls. Browse's head shows the title and the Details rows at once, and Loading description… where the description stands. On a phone, the Browse sheet is open.",
+        desktop: (
+          <PendingDocument details={PENDING.loading} viewport="desktop" />
+        ),
+        mobile: <PendingDocument details={PENDING.loading} viewport="mobile" />,
+        slug: "loading",
+        title: "Loading",
+      },
+      {
+        colorSchemes: canvasDesignMetadata.colorSchemes,
+        description:
+          "Payment terms after its detail could not be loaded: the canvas says that the document could not be shown, and the head reads Description couldn’t be loaded. Each Try again loads the detail again, which shows the document loading.",
+        desktop: (
+          <PendingDocument details={PENDING.failed} viewport="desktop" />
+        ),
+        mobile: <PendingDocument details={PENDING.failed} viewport="mobile" />,
+        slug: "failed",
+        title: "Unavailable",
       },
     ],
   ),

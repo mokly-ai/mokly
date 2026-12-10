@@ -10,7 +10,7 @@ use mokly_graph::types::RenderGenerationMock;
 use mokly_graph::workers::{ComparisonTask, RenderWorkers, ThreadWorkers};
 use mokly_model::canonical;
 use mokly_model::output::validation::INDEX;
-use mokly_model::public_detail::EntryDetailV4;
+use mokly_model::public_detail::EntryDetail;
 use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::readers;
 use tracing::span::{Attributes, Id, Record};
@@ -29,7 +29,7 @@ const PATHS: [&str; 3] = ["a", "b", "c"];
 
 type Schedule = Arc<dyn Fn(&dyn ComparisonTask, &mut dyn ComparisonConsumer) + Send + Sync>;
 
-fn catalogue() -> (CatalogueReadModel, BTreeMap<String, EntryDetailV4>) {
+fn catalogue() -> (CatalogueReadModel, BTreeMap<String, EntryDetail>) {
     let index = page_index(&PATHS);
     let details = PATHS
         .iter()
@@ -113,12 +113,12 @@ impl Subscriber for SpanThreads {
 
 #[test]
 fn writes_every_detail_in_path_order_with_its_own_id_when_the_workers_finish_out_of_order() {
-    let (mut index, mut details) = catalogue();
+    let (mut index, details) = catalogue();
     let admitted = Arc::new(AtomicUsize::new(0));
     let generation = generation(reversed(admitted.clone()));
     let (mut stage, writes) = writer(active());
 
-    finalize(&mut index, &mut details, &mut stage, &generation).unwrap();
+    finalize(&mut index, &details, &mut stage, &generation, &|_| {}).unwrap();
 
     assert_eq!(admitted.load(Ordering::SeqCst), PATHS.len());
     let writes = writes.lock().unwrap();
@@ -128,17 +128,17 @@ fn writes_every_detail_in_path_order_with_its_own_id_when_the_workers_finish_out
     assert_eq!(order, expected);
     for (file, path) in writes.files.iter().zip(PATHS) {
         let detail = readers::detail(std::str::from_utf8(&file.bytes).unwrap()).unwrap();
-        assert_eq!(detail.entry.path, path);
-        assert_eq!(detail.detail_id, canonical::detail_id(&detail).unwrap());
-        assert_eq!(details[path].detail_id, detail.detail_id, "{path}");
+        let wire: serde_json::Value = serde_json::from_slice(&file.bytes).unwrap();
+        assert_eq!(detail.entries().next().unwrap().path(), path);
+        assert_eq!(detail.detail_id(), canonical::detail_id(&wire).unwrap());
         let record = index.pages.iter().find(|page| page.entry.path == path);
-        assert_eq!(record.unwrap().entry.detail_id, detail.detail_id, "{path}");
+        assert_eq!(record.unwrap().detail_id, detail.detail_id(), "{path}");
     }
 }
 
 #[test]
 fn encodes_each_detail_on_a_render_worker_and_not_on_the_writing_thread() {
-    let (mut index, mut details) = catalogue();
+    let (mut index, details) = catalogue();
     let workers = Arc::new(ThreadWorkers::new(2).unwrap());
     let generation = generation(Arc::new(move |task, consumer| {
         workers.comparison_stream(task, consumer);
@@ -148,7 +148,7 @@ fn encodes_each_detail_on_a_render_worker_and_not_on_the_writing_thread() {
     let writing_thread = thread::current().id();
 
     tracing::dispatcher::with_default(&Dispatch::new(spans.clone()), || {
-        finalize(&mut index, &mut details, &mut stage, &generation).unwrap();
+        finalize(&mut index, &details, &mut stage, &generation, &|_| {}).unwrap();
     });
 
     let encodings = spans.threads("detail.build");
@@ -162,12 +162,12 @@ fn encodes_each_detail_on_a_render_worker_and_not_on_the_writing_thread() {
 
 #[test]
 fn the_first_failed_detail_write_stops_every_later_write() {
-    let (mut index, mut details) = catalogue();
+    let (mut index, details) = catalogue();
     let generation = generation(reversed(Arc::new(AtomicUsize::new(0))));
     let (mut stage, writes) = writer(active());
     stage.write(&file_path("b"), b"taken").unwrap();
 
-    let error = finalize(&mut index, &mut details, &mut stage, &generation).unwrap_err();
+    let error = finalize(&mut index, &details, &mut stage, &generation, &|_| {}).unwrap_err();
 
     assert!(
         matches!(&error, Error::Collision { path, .. } if path == &file_path("b")),
@@ -180,7 +180,7 @@ fn the_first_failed_detail_write_stops_every_later_write() {
 
 #[test]
 fn a_cancelled_command_encodes_no_detail_and_returns_cancelled() {
-    let (mut index, mut details) = catalogue();
+    let (mut index, details) = catalogue();
     let generation = generation(reversed(Arc::new(AtomicUsize::new(0))));
     let cancelled = Unimock::new(
         CancellationMock::requested
@@ -189,7 +189,7 @@ fn a_cancelled_command_encodes_no_detail_and_returns_cancelled() {
     );
     let mut stage = writer_without_files(cancelled);
 
-    let error = finalize(&mut index, &mut details, &mut stage, &generation).unwrap_err();
+    let error = finalize(&mut index, &details, &mut stage, &generation, &|_| {}).unwrap_err();
 
     assert!(matches!(error, Error::Cancelled), "{error:?}");
     let ids: Vec<_> = details
@@ -201,7 +201,7 @@ fn a_cancelled_command_encodes_no_detail_and_returns_cancelled() {
 
 #[test]
 fn a_stream_that_ends_early_fails_instead_of_writing_the_index() {
-    let (mut index, mut details) = catalogue();
+    let (mut index, details) = catalogue();
     let generation = generation(Arc::new(|task, consumer| {
         assert!(consumer.admit(0));
         task.run(0);
@@ -209,7 +209,7 @@ fn a_stream_that_ends_early_fails_instead_of_writing_the_index() {
     }));
     let (mut stage, writes) = writer(active());
 
-    let error = finalize(&mut index, &mut details, &mut stage, &generation).unwrap_err();
+    let error = finalize(&mut index, &details, &mut stage, &generation, &|_| {}).unwrap_err();
 
     assert!(
         matches!(&error, Error::Internal(InternalError::IncompleteDetails)),

@@ -13,7 +13,7 @@ import {
   indexFixture,
   rawDetailFixtures,
   rawIndexFixture,
-} from "./catalogue_v10_fixture.js";
+} from "./catalogue_reader_fixture.js";
 
 const ORIGIN = "http://localhost:4810";
 const RETIRED =
@@ -49,8 +49,7 @@ test("the standalone shell reads the index at the stub's origin", async () => {
   const { win, requests } = fakeWindow({
     "/mokly-viewer/index.json": rawIndexFixture(),
   });
-  const index = await fetchStandaloneIndex(win, signal);
-  assert.equal(index.schemaVersion, 10);
+  await fetchStandaloneIndex(win, signal);
   assert.deepEqual(requests, [
     {
       url: `${ORIGIN}/mokly-viewer/index.json`,
@@ -82,13 +81,13 @@ test("current details live under entries and removed ones under their generation
     index,
     signal,
   );
-  assert.equal(current.entry.path, "product/browse/home");
+  assert.equal(current.path, "product/browse/home");
   const removed = await source.loadDetail(
     { path: "product/browse/home/retired", snapshotId: RETIRED },
     index,
     signal,
   );
-  assert.equal(removed.entry.snapshotId, RETIRED);
+  assert.equal("snapshotId" in removed && removed.snapshotId, RETIRED);
   assert.deepEqual(
     requests.map((request) => request.init.credentials),
     ["same-origin", "same-origin"],

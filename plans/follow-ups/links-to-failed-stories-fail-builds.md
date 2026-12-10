@@ -128,13 +128,13 @@
     to a story whose composition fails while Mokly lists the stories. A link
     to an anchor of such a story then meets the problem here. Neither item
     waits for the other.
+  - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md): a weak link, the same file at other lines. Its option D changes Serve's temporary render at `crates/mokly-graph/src/temporary.rs:108-110`, so that it reads the parent's schema. Neither item waits for the other.
 - **Recommendation:** C. It keeps the non-strict catalogue and the anchor
   check for every view that renders, and the failed story still fails
   `--strict` through its own warning.
-- **Action:** ask the user, because C adds an exception to the fragment rule
-  of link validation, a requirement in force, and no user decision covers it.
-  Each other option also changes the fragment rule or narrows the failure
-  rule, which the user chose on 2026-11-06.
+- **Action:** decide after merge, because C adds an exception to the fragment
+  rule of link validation, a requirement in force, and no user decision covers
+  it.
 - **Done when:** A logical link to a fragment in a view of a failed story
   behaves as the answer chooses, and a test shows it. The status line of
   `docs/protocol/mokly-storybook-failures.md` then no longer names this case.

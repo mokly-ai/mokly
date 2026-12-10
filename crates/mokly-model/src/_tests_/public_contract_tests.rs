@@ -1,4 +1,5 @@
-//! Public kind fixtures and structural rules for historical records and details.
+//! Public kind fixtures, structural rules for historical records and details,
+//! and the source path rule of both index readers.
 
 use std::fmt::Debug;
 
@@ -6,12 +7,11 @@ use serde_json::{Value, json};
 
 use crate::read_contract::ContractViolation;
 use crate::readers::public_reader_tests::{empty_index, metadata, screen};
-use crate::readers::{ReadError, detail, index};
+use crate::readers::{ReadError, index, index_lenient};
 
 fn page(path: &str) -> Value {
     let mut value = metadata(path);
     value["kind"] = json!("page");
-    value["documentKey"] = json!("a".repeat(64));
     value
 }
 
@@ -25,7 +25,7 @@ fn generation_url() -> String {
     format!("mokly-viewer/diffs/generations/{}/", "c".repeat(64))
 }
 
-fn expect_contract<T: Debug>(result: Result<T, ReadError>, expected: ContractViolation) {
+pub(super) fn expect_contract<T: Debug>(result: Result<T, ReadError>, expected: ContractViolation) {
     let error = result.unwrap_err();
     let ReadError::Contract { message, .. } = error else {
         panic!("{error:?}")
@@ -47,7 +47,6 @@ fn every_entry_kind_and_a_removed_record_round_trip() {
     let mut document = metadata("guide");
     document["kind"] = json!("document");
     document["colorSchemes"] = json!(["light"]);
-    document["documentKeys"] = json!([{"colorScheme":"light","documentKey":"e".repeat(64)}]);
     let mut flow = metadata("tour");
     flow["kind"] = json!("use-case");
     flow["steps"] = json!([{"screenPath":"home"}]);
@@ -199,87 +198,35 @@ fn historical_variants_require_a_nonempty_parent_title() {
     assert!(index(&value.to_string()).is_ok());
 }
 
-fn screen_detail() -> Value {
-    json!({"schemaVersion":4,"controlOrder":[],"identity":{"id":"a".repeat(64),"title":"Mokly"},
-        "detailId":"c".repeat(64),"revision":0,"entry":{"path":"home","kind":"screen"},
-        "views":[{"viewport":"mobile","colorScheme":"light","usage":{"status":"ready","instances":[],"slots":[],"ranges":[]},
-            "state":"unchanged","ignoredIds":[],"resourceEvidence":{"rules":[],"resources":[]}}],
-        "workspace":{"comparisonEligible":false,"usedBy":[],"affected":[],"relatedComponents":[],"inputChanges":[]}})
-}
-
 #[test]
-fn detail_views_usage_evidence_and_workspace_round_trip() {
-    let value = screen_detail();
-    assert_eq!(
-        serde_json::to_value(detail(&value.to_string()).unwrap()).unwrap(),
-        value
-    );
-    let mut page = value.clone();
-    page["entry"]["kind"] = json!("page");
-    page["views"] = json!([]);
-    page.as_object_mut().unwrap().remove("workspace");
-    page.as_object_mut().unwrap().remove("controlOrder");
-    page["resourceEvidence"] = json!({"rules":[],"resources":[]});
-    assert!(detail(&page.to_string()).is_ok());
-    for kind in ["page", "document", "use-case"] {
-        let mut invalid = value.clone();
-        invalid["entry"]["kind"] = json!(kind);
-        expect_contract(detail(&invalid.to_string()), ContractViolation::DetailKind);
-        invalid["views"] = json!([]);
-        expect_contract(detail(&invalid.to_string()), ContractViolation::DetailKind);
-    }
-    let mut invalid = value.clone();
-    invalid["resourceEvidence"] = json!({"rules":[],"resources":[]});
-    expect_contract(
-        detail(&invalid.to_string()),
-        ContractViolation::DetailEvidence,
-    );
-}
+fn index_readers_reject_nul_in_an_entry_source_path() {
+    let mut value = empty_index();
+    value["screens"] = json!([screen("home", None)]);
+    value["screens"][0]["details"]["sourcePath"] = json!("specs/a\0.screen.html");
+    value["tree"] = json!([{"kind":"entry","path":"home"}]);
+    let text = value.to_string();
 
-#[test]
-fn view_states_and_the_base_address_travel_with_ready_evidence() {
-    let value = screen_detail();
-    let mut before = value.clone();
-    before["before"] = json!({"path":"Home","title":"Home","props":{"value":["number","1"]}});
-    assert_eq!(
-        serde_json::to_value(detail(&before.to_string()).unwrap()).unwrap(),
-        before
+    let lenient = index_lenient(&text).map(|_| ());
+    assert!(
+        matches!(
+            lenient,
+            Err(ReadError::Contract {
+                boundary: "catalogue index",
+                message: ContractViolation::PublicPath,
+            })
+        ),
+        "lenient reader: {lenient:?}"
     );
-    let mut cases = Vec::new();
-    for field in ["state", "ignoredIds", "resourceEvidence"] {
-        let mut invalid = value.clone();
-        invalid["views"][0].as_object_mut().unwrap().remove(field);
-        cases.push(invalid);
-    }
-    for ids in [json!(["b", "a"]), json!(["a", "a"]), json!(["Bad"])] {
-        let mut invalid = value.clone();
-        invalid["views"][0]["ignoredIds"] = ids;
-        cases.push(invalid);
-    }
-    let mut invalid = before.clone();
-    invalid["before"]["suppliedSlots"] = json!([]);
-    cases.push(invalid);
-    let mut invalid = before.clone();
-    invalid["before"]["path"] = json!("../home");
-    cases.push(invalid);
-    let mut invalid = before;
-    invalid.as_object_mut().unwrap().remove("revision");
-    invalid["entry"]["snapshotId"] = json!("d".repeat(64));
-    cases.push(invalid);
-    for invalid in cases {
-        expect_contract(
-            detail(&invalid.to_string()),
-            ContractViolation::DetailComparison,
-        );
-    }
-}
 
-#[test]
-fn usage_props_must_decode_as_canonical_plain_data() {
-    let mut value = screen_detail();
-    value["views"][0]["usage"]["instances"] = json!([{"key":"a".repeat(64),"id":"button", "componentId":"button",
-        "owner":{"kind":"entry"},"order":0,"props":{"value":["number","1.0"]},"propsKey":"b".repeat(64)}]);
-    expect_contract(detail(&value.to_string()), ContractViolation::UsageProps);
-    value["views"][0]["usage"]["instances"][0]["props"]["value"] = json!(["number", "1"]);
-    assert!(detail(&value.to_string()).is_ok());
+    let strict = index(&text).map(|_| ());
+    assert!(
+        matches!(
+            strict,
+            Err(ReadError::Contract {
+                boundary: "catalogue index",
+                message: ContractViolation::SourcePath,
+            })
+        ),
+        "strict reader: {strict:?}"
+    );
 }

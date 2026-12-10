@@ -1,4 +1,4 @@
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
 
 import type { DetailRequest } from "../src/catalogue/detail_fences.js";
 import type { InstanceRef } from "../src/host/types.js";
@@ -21,7 +21,7 @@ declare global {
     readiness: ReadinessProbe;
     startReadiness(
       index: CatalogueReadModel,
-      details: readonly (readonly [DetailRequest, EntryDetailV4])[],
+      details: readonly (readonly [DetailRequest, EntryDetailV5])[],
       origin: string,
       cross: boolean,
       status: "pending" | "unavailable",

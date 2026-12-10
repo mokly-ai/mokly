@@ -14,6 +14,7 @@ pub mod computed_labels;
 pub mod computed_values;
 #[cfg(unix)]
 pub mod connect;
+pub mod error_blocks;
 pub mod errors;
 pub mod grammar;
 pub mod options;
@@ -37,6 +38,7 @@ mod changes_diagnostics;
 mod build_changes;
 mod changes_policy;
 pub mod static_build;
+mod static_build_stage;
 pub mod watch_output;
 
 pub mod pre_installation;

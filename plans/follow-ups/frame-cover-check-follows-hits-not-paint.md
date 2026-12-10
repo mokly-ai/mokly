@@ -28,7 +28,7 @@
     - A closed `details`, 35 px wide over the target, with a hidden `summary`, paints nothing, because the browser skips its content. The browser hits it, so it cuts 35 px.
     - A painted black strip with `pointer-events: none`, 35 px wide, never cuts. The target keeps its whole 100 px box.
   - The same rule fails for a painted target with `pointer-events: none`. The hit stack never holds the target, so the walk does not stop at it, and a layer behind it cuts it. A scan for the grades of this item found this case on 2026-12-02.
-    - The frame picker's glyph of the design catalogue (`examples/basic/design-canvas-inspect.css:202-209`) has `position: absolute`, `z-index: 1`, and `pointer-events: none` over the picker's `select`. It paints 13 by 13 px.
+    - The frame picker's glyph of the design catalogue (`examples/basic/design-canvas-inspect.css:236-243`) has `position: absolute`, `z-index: 1`, and `pointer-events: none` over the picker's `select`. It paints 13 by 13 px.
     - It gets no box on each of the 102 mobile example pages that show it, at the branch head, at `95414f615`, and at `0d75a0c98`.
   - The scan measured the reach of each half on the 474 light documents of the example build, with the branch's code:
     - A scratch paint test for covers, as option A describes it, gives back visible area to 679 elements on 99 documents and takes area from none. It also brings back 260 boxes of 1 px or less on 175 documents, mostly visually hidden text that a `clip-path` hides.
@@ -84,5 +84,5 @@
   - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md): the same probe budget. The change that lands second measures the probe again.
   - [first-click-large-page-long-task.md](./first-click-large-page-long-task.md): the cost of the same cover check. On the largest example views, `elementsFromPoint` in `covers` took 63–87 ms of a 145–320 ms long task at the first click. A change of the rule here changes that cost, so one branch can take both and measure again.
 - **Recommendation:** A. It gives back visible area to 679 elements on 99 example documents at Medium effort, with no emulation of paint order that can be wrong. B best protects the codebase against the class.
-- **Action:** ask the user, because A and B have real trade-offs: B fixes 1,411 more boxes, but it needs a Large paint-order emulation and splits 627 boxes.
+- **Action:** decide after merge, because A and B have real trade-offs and no option is clearly best: B fixes 1,411 more boxes, but it needs a Large paint-order emulation and splits 627 boxes.
 - **Done when:** The cover check decides occlusion by paint, and the status line of `docs/protocol/mokly-frame-adapter.md` no longer names the cover check.

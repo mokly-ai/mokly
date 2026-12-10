@@ -9,13 +9,13 @@ import {
 import type { NavLeafNode, NavNode } from "../src/shell/nav_tree.js";
 
 import {
-  publishedCatalogue,
   publishedComponent,
   publishedDocument,
   publishedPage,
   publishedScreen,
   removedEntry,
 } from "./published_entries_fixture.js";
+import { publishedCatalogue } from "./published_model_fixture.js";
 
 /** A removed document, page, and screen from the Guide folder. */
 const removed = [

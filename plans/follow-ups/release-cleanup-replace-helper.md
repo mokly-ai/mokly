@@ -50,6 +50,7 @@
   - [sidecar-maintenance-admission.md](./sidecar-maintenance-admission.md):
     the same code. That item counts the slots that `clean_idle` takes in Serve
     admission.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items out of a file that this item names, so the branch that lands second updates its line numbers. Neither item waits for the other.
 - **Recommendation:** A. It removes the copy without a new handle.
 - **Action:** fix after merge, apply A, because the copy is older than the
   branch that found it and changes no behaviour.

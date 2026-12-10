@@ -1,18 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { detailKey } from "../src/catalogue/detail_fences.js";
 import {
   initialSnapshot,
   type ShellDataSnapshot,
 } from "../src/shell/data_commit.js";
 import { nextFrameGeneration } from "../src/shell/frame_source_hook.js";
-import { frameSource } from "../src/shell/stage_sources.js";
+import { frameSource, stageDocumentKey } from "../src/shell/stage_sources.js";
 
-import { detailFixture } from "./catalogue_v10_fixture.js";
+import { detailFileFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
 import {
   changeHomeUsage,
   DOCUMENT_KEY,
+  DOCUMENT_DETAIL_ID,
   HOME,
   homeDetail,
   homeScreen,
@@ -24,14 +26,60 @@ import {
   type DetailPair,
 } from "./refresh_publication_fixtures.js";
 
+test("a publication fences a held family without decoding its members again", async (t) => {
+  const shell = followPublications(t);
+  await publish(shell.source, publication(1), [homeDetail(1)]);
+  const [request, file] = homeDetail(2);
+  const held = () => shell.controller.snapshot.details.get(detailKey(request));
+  const before = held();
+  assert.ok(before);
+  let memberReads = 0;
+  await publish(shell.source, publication(2), [
+    [
+      request,
+      {
+        ...file,
+        get entries() {
+          memberReads += 1;
+          return file.entries;
+        },
+      },
+    ],
+  ]);
+
+  assert.deepEqual(
+    shell.source.details.map(({ input }) => input),
+    [request, request],
+  );
+  assert.equal(
+    memberReads,
+    0,
+    "the refresh read the held family's wire members",
+  );
+  assert.equal(shell.controller.snapshot.index.revision, 2);
+  const after = held();
+  assert.equal(after?.revision, 2);
+  assert.deepEqual(
+    [...after!.entries.values()].map(({ revision }) => revision),
+    [2, 2],
+  );
+  assert.strictEqual(
+    after!.entries.get(HOME)?.views,
+    before.entries.get(HOME)?.views,
+  );
+});
+
 test("a document key publication matches a rebuild and reloads only its frame", async (t) => {
   const shell = followPublications(t);
   await publish(shell.source, publication(1), [homeDetail(1)]);
   const before = screenFrames(shell.controller.snapshot);
   const final = publication(2, (index) => {
-    homeScreen(index).views[0]!.documentKey = DOCUMENT_KEY;
+    homeScreen(index).detailId = DOCUMENT_DETAIL_ID;
   });
-  const detail = homeDetail(2);
+  const detail = homeDetail(2, (detail) => {
+    detail.detailId = DOCUMENT_DETAIL_ID;
+    detail.entries[0]!.views[0]!.documentKey = DOCUMENT_KEY;
+  });
   await publish(shell.source, final, [detail]);
 
   shell.matchesRebuild(final, detail);
@@ -60,7 +108,7 @@ function screenFrames(snapshot: ShellDataSnapshot) {
   )!;
   return entry.views.map((view) => ({
     source: frameSource(entry, view),
-    documentKey: view.documentKey,
+    documentKey: stageDocumentKey(view, undefined),
   }));
 }
 
@@ -112,14 +160,14 @@ test("a changed removed record matches a rebuild with its held detail", async (t
     t,
     `/view/${RETIRED.path}/?snapshot=${RETIRED.snapshotId}`,
   );
-  const first: DetailPair = [RETIRED, detailFixture(RETIRED)];
+  const first: DetailPair = [RETIRED, detailFileFixture(RETIRED)];
   await publish(shell.source, publication(1), [first]);
   const final = publication(2, (index) => {
     index.removedEntries.find(
       ({ snapshotId }) => snapshotId === RETIRED.snapshotId,
     )!.entry.title = "Retired screen";
   });
-  const detail: DetailPair = [RETIRED, detailFixture(RETIRED)];
+  const detail: DetailPair = [RETIRED, detailFileFixture(RETIRED)];
   await publish(shell.source, final, [detail]);
 
   shell.matchesRebuild(final, detail);
@@ -133,7 +181,10 @@ for (const change of ["dropped", "renamed"] as const) {
   test(`a ${change} routed entry matches a rebuild and keeps its missing URL`, async (t) => {
     const shell = followPublications(t, "/view/guide/");
     await publish(shell.source, publication(1), [
-      [{ path: "guide" }, { ...detailFixture({ path: "guide" }), revision: 1 }],
+      [
+        { path: "guide" },
+        { ...detailFileFixture({ path: "guide" }), revision: 1 },
+      ],
     ]);
     const final = publication(2, (index) => {
       if (change === "dropped") {
