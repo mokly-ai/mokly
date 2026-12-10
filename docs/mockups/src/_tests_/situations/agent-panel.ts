@@ -54,8 +54,9 @@ function screenIn<const Screen extends string, const Name extends string>(
  * canonical drawing, with the draft on a branch that Mokly did not make, the
  * start of the branch's sandbox and a failed turn as its states and a
  * running turn as its fourth variant. Every other situation is a screen
- * beside it: a changed file's open diff, a draft tab with its clip's popover
- * and on a spent pool, the session history, the opened pull request with
+ * beside it: the tab's read of the branch and its failed read, a changed
+ * file's open diff, a draft tab with its clip's popover, on a spent pool and
+ * as the only tab, the session history with a refused hide, the opened pull request with
  * each refusal of Open pull request around the branch line and the press
  * while its request runs, the phone's
  * closed sheet, a paused sandbox with the refusal at the workspace's limit,
@@ -79,17 +80,25 @@ const agentSessionSituations = [
     parent: agentPath,
     states: ["default"],
   },
+  // The tab's read of the shown branch while it runs, and after it failed,
+  // beside the canonical drawing, which holds four variants.
+  { ...besideAgent("reading"), pending: true },
+  besideAgent("unreadable"),
   // The canonical branch with a changed file's diff open under the turn,
   // beside it because the canonical drawing holds four variants.
   besideAgent("diff"),
-  // A draft tab, the popover that a press on its composer's clip opens, and
-  // the spent notice and the sign-in notice in the composer's place before
-  // any send.
+  // A draft tab, the popover that a press on its composer's clip opens, the
+  // spent notice and the sign-in notice in the composer's place before any
+  // send, and the draft as the row's only tab after Cal hid every tab.
   besideAgent("draft"),
   variantOf("draft", "attach"),
   variantOf("draft", "spent"),
   variantOf("draft", "sign-in"),
+  variantOf("draft", "hidden"),
+  // The session history, the home of hidden tabs, and a hide that Mokly
+  // refused around the tab row.
   besideAgent("history"),
+  variantOf("history", "refused"),
   // The branch line links the pull request that Open pull request opened
   // or found. Its variants draw each refusal after which Open pull request
   // keeps its label, and the screens beside them in its folder the refusal
@@ -116,9 +125,11 @@ const agentSessionSituations = [
   variantOf("stopped", "minutes"),
   variantOf("stopped", "credits"),
   besideAgent("reader"),
-  // A reviewer reads an agent branch, and a branch that Mokly did not make.
+  // A reviewer reads an agent branch, a branch that Mokly did not make, and
+  // the agent branch after hiding every tab.
   besideAgent("reviewer"),
   variantOf("reviewer", "no-sessions"),
+  variantOf("reviewer", "hidden"),
   besideAgent("no-login"),
   // A GitHub token that Mokly cannot use, in Cal's own session, in Alex's,
   // which Cal reads but does not run, and on the default branch, which
@@ -145,8 +156,9 @@ export const agentPanelSituations = [
  * The bar's way into the agents panel, which shows no Agent tab: the New
  * branch dialog that its + opens over the viewer, at rest, with its Start
  * from list open, with its clip's popover open, on a spent pool with the
- * spent notice in place of its field, and with the sign-in notice there,
- * and the viewer of a
+ * spent notice in place of its field, and with the sign-in notice there;
+ * the screens in its folder of its reads, of Create while its write runs
+ * and of a start that the limit of two refuses; and the viewer of a
  * member with no connected GitHub account, whose bar has no + and whose
  * right panel has no Agent tab.
  */
@@ -156,5 +168,15 @@ export const agentBarSituations = [
   variantOf("new-branch", "attach"),
   variantOf("new-branch", "spent"),
   variantOf("new-branch", "sign-in"),
+  // The dialog's reads of the proposed name and the start branches, the
+  // read of a search in its Start from list, and that list's failed read,
+  // after which Create waits disabled for a known start branch.
+  { ...screenIn("new-branch", "reading"), pending: true },
+  { ...variantOf("new-branch/reading", "search"), pending: true },
+  { ...variantOf("new-branch/reading", "failed"), pending: true },
+  // Create while its write runs, and the start that the limit of two
+  // refuses, by the Write failure rule around the field and the foot.
+  { ...screenIn("new-branch", "creating"), pending: true },
+  screenIn("new-branch", "limit"),
   besideAgent("no-github"),
 ] as const satisfies readonly ProductSituation[];

@@ -1,15 +1,13 @@
 import type { Viewport } from "@mokly/mokly";
 
-import { ToneLabel } from "../../../components/button-parts";
 import { LayerBeneath } from "../../../components/layer-beneath";
 import { Panel } from "../../../entries/design/panel.mockup";
 import { newBranchCopy } from "../../../fixtures/agent-copy";
-import { turn } from "../../../fixtures/agent-session";
-import { AgentGlyph } from "../agent-icons";
 import { Action } from "../page-parts";
 
-import { ComposerFrame, MessageField } from "./agent-composer";
+import { FirstMessage, LimitedMessage } from "./agent-new-branch-message";
 import { TopRow } from "./agent-new-branch-top";
+import type { TopState } from "./agent-new-branch-top";
 import { StopNoticeBlock } from "./agent-stop-notices";
 import { agentPath } from "./agent-tabs";
 import { ViewerChrome } from "./chrome";
@@ -32,63 +30,61 @@ import { ViewerChrome } from "./chrome";
  * its clip's popover open, on a spent pool, and with a GitHub token that
  * Mokly cannot use.
  */
-const dialogPath = agentPath + "/new-branch";
+export const dialogPath = agentPath + "/new-branch";
 const listPath = dialogPath + "/start-from";
 const attachPath = dialogPath + "/attach";
 const spentPath = dialogPath + "/spent";
 const signInPath = dialogPath + "/sign-in";
 
 /**
- * The field with Cal's first message and the dialog's foot, in the
- * package's composer frame without its box: the clip, which leads to the
- * drawing of its popover, or, while that popover shows, back to the dialog
- * at rest, the model menu and Create.
- */
-function FirstMessage({ attach }: { attach: boolean }) {
-  return (
-    <ComposerFrame
-      prefix="new-branch"
-      frame="plain"
-      field={
-        <MessageField
-          instance="new-branch-message"
-          labelId="mkc-new-branch-message-label"
-          name={newBranchCopy.field}
-          rows={4}
-          value={turn.prompt}
-        />
-      }
-      clip={{ open: attach, to: attach ? dialogPath : attachPath }}
-      end={
-        <Action
-          instance="new-branch-create"
-          label={newBranchCopy.create}
-          tone="primary"
-          size="sm"
-          to={agentPath + "/loading"}
-          content={
-            <span className="fo-new-branch-create">
-              <ToneLabel
-                label={newBranchCopy.create}
-                tone="primary"
-                size="sm"
-              />
-              <AgentGlyph name="enter" size={14} />
-            </span>
-          }
-        />
-      }
-    />
-  );
-}
-
-/**
  * What the dialog's body holds: Cal's first message, with the clip's
  * popover open or not; on a spent pool, the spent notice of Cal's Team
  * workspace with his Open billing; or, while Mokly cannot use his GitHub
- * token, the sign-in notice. No message can be sent with a notice.
+ * token, the sign-in notice. No message can be sent with a notice. In a
+ * drawing whose clip leads to no drawing of its popover, the message is
+ * `ready`. While
+ * the reads that Create needs run, or after the Start from list's read
+ * failed, Create waits disabled; while Create's write runs, it is busy; and
+ * after the limit of two refused the start, the refusal stands around the
+ * field and the foot.
  */
-type DialogBody = "message" | "attach" | "spent" | "sign-in";
+export type DialogBody =
+  | "message"
+  | "ready"
+  | "attach"
+  | "spent"
+  | "sign-in"
+  | "waiting"
+  | "creating"
+  | "limit";
+
+/** The message and the foot, by what the body holds. */
+function MessageBody({
+  body,
+}: {
+  body: Exclude<DialogBody, "spent" | "sign-in">;
+}) {
+  switch (body) {
+    case "message":
+    case "attach":
+      return (
+        <FirstMessage
+          clip={{
+            open: body === "attach",
+            to: body === "attach" ? dialogPath : attachPath,
+          }}
+        />
+      );
+    case "ready":
+      return <FirstMessage />;
+    case "waiting":
+      return <FirstMessage create="waiting" />;
+    case "creating":
+      return <FirstMessage create="creating" />;
+    case "limit":
+      return <LimitedMessage />;
+  }
+}
 
 /** What stands in place of the field and the foot, where a notice does. */
 function DialogNotice({ body }: { body: "spent" | "sign-in" }) {
@@ -105,19 +101,19 @@ function DialogNotice({ body }: { body: "spent" | "sign-in" }) {
 /**
  * The dialog over the viewer. Every drawing of the dialog with a field holds
  * the same message, so no link between them fills or empties the field.
- * With a notice the branch control leads to no other drawing, because each
- * drawing of the Start from list holds the field.
+ * `top` is what its top row draws: by default at rest with the Start from
+ * list closed. With a notice the branch control leads to no other drawing,
+ * because each drawing of the Start from list holds the field.
  */
-function NewBranchDialog({
+export function NewBranchDialog({
   viewport,
   screen,
-  open,
+  top,
   body = "message",
 }: {
   viewport: Viewport;
   screen: string;
-  /** Whether the Start from list is open. */
-  open: boolean;
+  top: TopState;
   body?: DialogBody;
 }) {
   return (
@@ -133,14 +129,7 @@ function NewBranchDialog({
         <Panel
           moklyInstance="panel-new-branch"
           label={newBranchCopy.title}
-          header={
-            <TopRow
-              open={open}
-              {...(body === "spent" || body === "sign-in"
-                ? {}
-                : { control: open ? dialogPath : listPath })}
-            />
-          }
+          header={<TopRow state={top} />}
           {...(viewport === "mobile"
             ? {
                 actions: (
@@ -159,7 +148,7 @@ function NewBranchDialog({
             {body === "spent" || body === "sign-in" ? (
               <DialogNotice body={body} />
             ) : (
-              <FirstMessage attach={body === "attach"} />
+              <MessageBody body={body} />
             )}
           </div>
         </Panel>
@@ -175,13 +164,23 @@ function NewBranchDialog({
 // status: "ahead" (agent sessions, Claude)
 export function AgentNewBranchScreen({ viewport }: { viewport: Viewport }) {
   return (
-    <NewBranchDialog viewport={viewport} screen={dialogPath} open={false} />
+    <NewBranchDialog
+      viewport={viewport}
+      screen={dialogPath}
+      top={{ kind: "ready", open: false, control: listPath }}
+    />
   );
 }
 
 /** The same dialog with its Start from list open. */
 export function AgentNewBranchListScreen({ viewport }: { viewport: Viewport }) {
-  return <NewBranchDialog viewport={viewport} screen={listPath} open />;
+  return (
+    <NewBranchDialog
+      viewport={viewport}
+      screen={listPath}
+      top={{ kind: "ready", open: true, control: dialogPath }}
+    />
+  );
 }
 
 /**
@@ -197,7 +196,7 @@ export function AgentNewBranchAttachScreen({
     <NewBranchDialog
       viewport={viewport}
       screen={attachPath}
-      open={false}
+      top={{ kind: "ready", open: false, control: listPath }}
       body="attach"
     />
   );
@@ -216,7 +215,7 @@ export function AgentNewBranchSpentScreen({
     <NewBranchDialog
       viewport={viewport}
       screen={spentPath}
-      open={false}
+      top={{ kind: "ready", open: false }}
       body="spent"
     />
   );
@@ -235,7 +234,7 @@ export function AgentNewBranchSignInScreen({
     <NewBranchDialog
       viewport={viewport}
       screen={signInPath}
-      open={false}
+      top={{ kind: "ready", open: false }}
       body="sign-in"
     />
   );

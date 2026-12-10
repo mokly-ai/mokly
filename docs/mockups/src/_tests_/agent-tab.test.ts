@@ -13,13 +13,19 @@
  */
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { parse } from "parse5";
-import type { DefaultTreeAdapterMap } from "parse5";
+import { agentCopy } from "../fixtures/agent-copy";
 
-import { screenFile } from "./catalogue-paths";
+import {
+  composers,
+  currentTabs,
+  drawn,
+  newBranchControls,
+  only,
+  rightPanel,
+  stripTabs,
+} from "./agent-tab-page";
 import type { Viewport } from "./catalogue-paths";
 import {
   attribute,
@@ -31,8 +37,6 @@ import {
 import type { Element } from "./design-site-test-helpers";
 import { situationStatePaths } from "./product-situations";
 import { agentPanelSituations } from "./situations/agent-panel";
-
-type Node = DefaultTreeAdapterMap["node"];
 
 /** Every drawing of the agents panel, in the inventory's order. */
 const panelPages = agentPanelSituations.flatMap((situation) =>
@@ -48,78 +52,6 @@ const closedSheet = agentPanelSituations.find(
 const readyViewer = "product/viewer/standalone";
 
 const viewports = ["desktop", "mobile"] as const satisfies Viewport[];
-
-/** The drawn documents that this file has parsed, by path and viewport. */
-const parsed = new Map<string, Node>();
-
-/** One whole drawn document, the package's slots included. */
-function drawn(id: string, viewport: Viewport): Node {
-  const key = id + " " + viewport;
-  const known = parsed.get(key);
-  if (known !== undefined) return known;
-  const page = parse(readFileSync(screenFile(id, viewport), "utf8"));
-  parsed.set(key, page);
-  return page;
-}
-
-/** The drawn controls named New branch: one in each bar composition. */
-function newBranchControls(page: Node): Element[] {
-  return elements(
-    page,
-    (element) =>
-      attribute(element, "data-testid")?.startsWith("firna-button-") === true &&
-      attribute(element, "aria-label") === "New branch",
-  );
-}
-
-/** The drawn message fields of a session's composer. */
-function composers(page: Node): Element[] {
-  return elements(
-    page,
-    (element) =>
-      attribute(element, "aria-labelledby") === "mkc-agent-message-label",
-  );
-}
-
-/** The one element that matches, or a failure that names the drawing. */
-function only(
-  node: Node,
-  matches: (element: Element) => boolean,
-  at: string,
-): Element {
-  const [found, ...more] = elements(node, matches);
-  assert.ok(found, "none in " + at);
-  assert.equal(more.length, 0, "more than one in " + at);
-  return found;
-}
-
-/** The right panel at the canvas's right edge, or its sheet on a phone. */
-function rightPanel(page: Node, at: string): Element {
-  return only(
-    page,
-    (element) => attribute(element, "data-floating-panel") === "right",
-    at,
-  );
-}
-
-/** The tabs of the panel's strip, in order. */
-function stripTabs(panel: Element) {
-  return elements(
-    panel,
-    (element) => attribute(element, "data-panel-tab") !== undefined,
-  ).map((tab) => ({
-    current: attribute(tab, "aria-current") === "true",
-    id: attribute(tab, "id"),
-    label: label(tab),
-  }));
-}
-
-/** The labels of the tabs that the strip marks current. */
-function currentTabs(panel: Element): string[] {
-  return stripTabs(panel)
-    .filter((tab) => tab.current)
-    .map((tab) => tab.label);
-}
 
 test("every drawing of the agents panel shows the right panel on its Agent tab", () => {
   assert.ok(panelPages.length > 0);
@@ -247,8 +179,9 @@ test("a ready viewer lists the Agent tab after Browse, Inspect and Changes", () 
  * whose composer stays after each refusal of Open pull request; a reviewer
  * and the readers of a private project on Free read the tab without the +;
  * another member's session has no composer for Cal, also while Mokly cannot
- * use his GitHub token; and a member with no
- * connected GitHub account has neither the + nor the tab.
+ * use his GitHub token; a reader who hid every tab keeps the composer only
+ * where the draft takes the row, as it does for one who can start; and a
+ * member with no connected GitHub account has neither the + nor the tab.
  */
 const readers = [
   ["product/viewer/standalone", true, true, false],
@@ -267,6 +200,8 @@ const readers = [
   ["product/viewer/standalone/agent/sign-in/reader", true, true, false],
   ["product/viewer/standalone/agent/reviewer", false, true, false],
   ["product/viewer/standalone/agent/reviewer/no-sessions", false, true, false],
+  ["product/viewer/standalone/agent/reviewer/hidden", false, true, false],
+  ["product/viewer/standalone/agent/draft/hidden", true, true, true],
   ["product/viewer/standalone/agent/plan", false, true, false],
   ["product/viewer/standalone/agent/no-github", false, false, false],
 ] as const;
@@ -289,5 +224,62 @@ test("New branch, the Agent tab and the composer show only to a reader who has t
         at,
       );
       assert.equal(composers(page).length, composer ? 1 : 0, at);
+    }
+});
+
+/**
+ * The tab row of each reader who hid every tab: its tabs, each with its
+ * title and whether it is the current one, and the names of the controls
+ * at the row's end. A reviewer's row holds the session history alone. The
+ * draft, Untitled, is the only tab of a reader who can start, with + and
+ * the session history at the row's end.
+ */
+const hiddenRows = [
+  ["product/viewer/standalone/agent/reviewer/hidden", [], [agentCopy.history]],
+  [
+    "product/viewer/standalone/agent/draft/hidden",
+    [[agentCopy.untitled, true]],
+    [agentCopy.newSession, agentCopy.history],
+  ],
+] as const;
+
+/** A predicate for the elements that carry one class. */
+function classed(name: string): (element: Element) => boolean {
+  return (element) =>
+    (attribute(element, "class") ?? "").split(/\s+/).includes(name);
+}
+
+// Catches a reviewer's row that draws a draft or a + that a reviewer cannot
+// use, and a draft that draws the × of a close that would bring it back at
+// once (review finding 2745).
+test("the tab row of a reader who hid every tab holds the draft only for a reader who can start, with no ×", () => {
+  for (const [path, tabs, end] of hiddenRows)
+    for (const viewport of viewports) {
+      const at = path + " " + viewport;
+      const row = only(drawn(path, viewport), classed("mbk-agent-tabs"), at);
+      const list = only(row, classed("mbk-agent-tab-list"), at);
+      assert.deepEqual(
+        byClass(list, "mbk-agent-tab-item").map((item) => [
+          label(only(item, classed("mbk-agent-tab-title"), at)),
+          attribute(item, "data-current") !== undefined,
+        ]),
+        tabs,
+        at,
+      );
+      // A close control stands beside the shown tab, in the list, and the
+      // controls that add or show a tab stand at the row's end. Each is a
+      // registered button, drawn as a link where it leads to a drawing.
+      const buttons = (node: Element) =>
+        elements(node, (element) =>
+          /^firna-button-[a-z]+$/.test(attribute(element, "data-testid") ?? ""),
+        );
+      assert.deepEqual(buttons(list), [], at);
+      assert.deepEqual(
+        buttons(only(row, classed("mbk-agent-tabs-end"), at)).map((button) =>
+          attribute(button, "aria-label"),
+        ),
+        end,
+        at,
+      );
     }
 });

@@ -1,10 +1,12 @@
 /* The viewer: the stage placeholder beneath the top bar, and the panel a slot
-   opens over it. It imports ten sheets: `viewer-bar.css`, the bar's two
+   opens over it. It imports eleven sheets: `viewer-bar.css`, the bar's two
    compositions; `viewer-controls.css`, the cloud's controls in the bar;
    `viewer-new-branch.css`, New branch's + joined to the pill;
    `agents-new-branch.css`, the New branch dialog that the + opens;
    `agents-refusals.css`, the refusals that the cloud places in the Agent
    tab;
+   `agents-waits.css`, the waits of the Agent tab and of the New branch
+   dialog, and the tab's failed read;
    `viewer-canvas-stage.css`, the Canvas look of the cloud's stage;
    `viewer-canvas-panels.css`, of the panels the slots open;
    `viewer-canvas-settings.css`, of the settings dialog and its layer;
@@ -17,6 +19,7 @@
 @import "viewer-new-branch.css";
 @import "agents-new-branch.css";
 @import "agents-refusals.css";
+@import "agents-waits.css";
 @import "viewer-canvas-stage.css";
 @import "viewer-canvas-panels.css";
 @import "viewer-canvas-settings.css";

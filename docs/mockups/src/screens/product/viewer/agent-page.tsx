@@ -24,7 +24,10 @@ import { ViewerScreen } from "./screen";
  */
 export type AgentStage = SandboxState;
 
-/** A branch that Mokly did not make, with the publication that it shows. */
+/**
+ * A branch with the publication that it shows: one that Mokly did not make,
+ * or an agent branch before the tab's read answers.
+ */
 export interface ShownBranch {
   name: string;
   published: string;
@@ -73,8 +76,10 @@ function branchSubject(branch: ShownBranch): PublishedSubject {
  * the branch's newest publication, or its start branch's, as `pausedSha`
  * names it, while the branch has none. `edited` draws the screens as the
  * session changed them. On a branch that Mokly did not make, `branch` names
- * it, and the stage shows its publication. `sheet` says that a phone's sheet
- * is closed, as `panel` draws it.
+ * it, and the stage shows its publication; so it does on an agent branch
+ * while the Agent tab reads the branch, because the pill and the stage keep
+ * the branch's publication until the read answers. `sheet` says that a
+ * phone's sheet is closed, as `panel` draws it.
  */
 // status: "ahead" (agent sessions, Claude)
 export function AgentPage({

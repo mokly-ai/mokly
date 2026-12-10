@@ -130,6 +130,17 @@ function draftUnder(
     : { kind: "notice", notice: next.notice };
 }
 
+/** A draft's empty session, with the line that says where Claude works. */
+export function DraftState() {
+  return (
+    <AgentTabState
+      glyph={<AgentGlyph name="agent" size={iconSize.state} />}
+      title={agentCopy.draft.title}
+      detail={agentCopy.draft.detail(agentBranch.name)}
+    />
+  );
+}
+
 /**
  * A draft tab from the row's +: Untitled, shown after the branch's other
  * tabs, with its empty session and the composer, whose clip leads to the
@@ -161,11 +172,7 @@ export function DraftTabPanel({
       }}
       under={draftUnder(next)}
     >
-      <AgentTabState
-        glyph={<AgentGlyph name="agent" size={iconSize.state} />}
-        title={agentCopy.draft.title}
-        detail={agentCopy.draft.detail(agentBranch.name)}
-      />
+      <DraftState />
     </BranchPanel>
   );
 }

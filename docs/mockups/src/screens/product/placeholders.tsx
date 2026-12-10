@@ -56,7 +56,10 @@ export function PendingName({
  * whose text the answer decides takes the visible name there, as a function
  * of it. Any other layout leaves the name to screen readers: as the region's
  * own status, or, for a layout whose heading waits as a bar, inside that
- * heading, as a function of the hidden name.
+ * heading, as a function of the hidden name. A part that takes the name as
+ * its own text, such as the Agent tab's state part, which takes its title as
+ * a string, gets the name itself, as a function of it, and the region draws
+ * no name of its own, so a screen reader hears the read once.
  */
 export type WaitProps = { label: string } & (
   | { labelMode?: "visible"; children: (name: ReactNode) => ReactNode }
@@ -64,7 +67,27 @@ export type WaitProps = { label: string } & (
       labelMode: "screen-reader-only";
       children: ReactNode | ((name: ReactNode) => ReactNode);
     }
+  | { labelMode: "part-text"; children: (name: string) => ReactNode }
 );
+
+/** What the waiting region holds: the layout, with the name where it goes. */
+function waitContent(props: WaitProps): ReactNode {
+  switch (props.labelMode) {
+    case "part-text":
+      return props.children(props.label);
+    case "screen-reader-only":
+      return typeof props.children === "function" ? (
+        props.children(<PendingName label={props.label} hidden inText />)
+      ) : (
+        <>
+          <PendingName label={props.label} hidden />
+          {props.children}
+        </>
+      );
+    default:
+      return props.children(<PendingName label={props.label} />);
+  }
+}
 
 /**
  * The waiting region, which screens draw through `Pending`: the layout that
@@ -74,18 +97,7 @@ export type WaitProps = { label: string } & (
 export function WaitRegion(props: WaitProps) {
   return (
     <div className="fo-wait" aria-busy="true">
-      <SkeletonPulseProvider>
-        {props.labelMode !== "screen-reader-only" ? (
-          props.children(<PendingName label={props.label} />)
-        ) : typeof props.children === "function" ? (
-          props.children(<PendingName label={props.label} hidden inText />)
-        ) : (
-          <>
-            <PendingName label={props.label} hidden />
-            {props.children}
-          </>
-        )}
-      </SkeletonPulseProvider>
+      <SkeletonPulseProvider>{waitContent(props)}</SkeletonPulseProvider>
     </div>
   );
 }
@@ -147,6 +159,15 @@ export function ControlPlaceholder({
 }
 
 /**
+ * The State composition's glyph tile in its placeholder form, at the tile's
+ * own size: the State card's, and the Agent tab's state part's, which holds
+ * it in its own tile.
+ */
+export function GlyphPlaceholder() {
+  return <SkeletonBar width={glyphTile} height={glyphTile} radius="md" />;
+}
+
+/**
  * The State card in its placeholder form: its glyph tile, its line and its
  * action as placeholders, and its title naming the operation. Where the page
  * heading already names the operation, there is no `title` and the title is a
@@ -164,7 +185,7 @@ export function StatePlaceholder({
   return (
     <div className="fo-state fo-wait-state">
       <span className="fo-state-glyph fo-wait-glyph" aria-hidden="true">
-        <SkeletonBar width={glyphTile} height={glyphTile} radius="md" />
+        <GlyphPlaceholder />
       </span>
       {title === undefined ? (
         <TextBar className="fo-state-title" width="11em" />

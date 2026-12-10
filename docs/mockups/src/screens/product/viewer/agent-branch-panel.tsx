@@ -2,8 +2,10 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
+import { WriteFailure } from "../../../entries/design/write-failure.mockup";
 import type { ChangedFile } from "../../../fixtures/agent-files";
 import { alexDone, turn } from "../../../fixtures/agent-session";
+import { causes, failureReference } from "../../../fixtures/product-states";
 
 import { AgentPanel, SessionLog } from "./agent-panel";
 import { RefusedBranchLine } from "./agent-pull-request";
@@ -47,6 +49,36 @@ export interface BranchHead {
   newSession?: boolean;
   /** Whether the session history is open. */
   history?: boolean;
+  /** Whether the shown tab draws its ×, as it does unless it is the draft alone. */
+  closable?: boolean;
+  /**
+   * Whether Mokly refused the last write of the tab row, a hide through the
+   * shown tab's ×, which the row draws around itself.
+   */
+  rowRefused?: boolean;
+}
+
+/**
+ * The tab row after Mokly refused a hide of its shown tab while it was busy,
+ * by the Write failure rule: the row made the write, so the refusal stands
+ * around it, in the cloud's class of a refusal in the tab's head, through
+ * the registered write-failure fragment. The shared busy cause stands
+ * directly above the row, announced as an alert, and Details with the
+ * request reference directly beneath it, above the branch line. The row
+ * keeps its tabs, and the × keeps its glyph and its name, because the row
+ * has no label that could read Try again.
+ */
+function RefusedRow({ children }: { children: ReactNode }) {
+  return (
+    <div className="fo-agent-head-failure">
+      <WriteFailure
+        moklyInstance="agent-row-failure"
+        cause={causes.busy}
+        reference={failureReference}
+        control={children}
+      />
+    </div>
+  );
 }
 
 /**
@@ -69,6 +101,16 @@ export function BranchPanel({
   /** Whether a phone's sheet is open on the tab, as by default, or closed. */
   sheet?: "open" | "closed";
 }) {
+  const row = (
+    <SessionTabs
+      tabs={head.tabs}
+      current={head.current}
+      screen={head.screen}
+      newSession={head.newSession ?? true}
+      history={head.history ?? false}
+      closable={head.closable ?? true}
+    />
+  );
   return (
     <AgentPanel
       viewport={viewport}
@@ -76,13 +118,7 @@ export function BranchPanel({
       {...(sheet === undefined ? {} : { sheet })}
       head={
         <>
-          <SessionTabs
-            tabs={head.tabs}
-            current={head.current}
-            screen={head.screen}
-            newSession={head.newSession ?? true}
-            history={head.history ?? false}
-          />
+          {head.rowRefused === true ? <RefusedRow>{row}</RefusedRow> : row}
           {head.refusal === undefined ? (
             <BranchLine commits={head.commits} pullRequest={head.pullRequest} />
           ) : (
@@ -114,7 +150,8 @@ export function pushedHead(screen: string): BranchHead {
  * the reader. `openDiff` names the file whose diff shows under the turn,
  * `after` adds what followed the turn in the log, `pullRequest` what the
  * branch line offers, `refusal` the refusal of Open pull request around
- * the branch line, and `under` what stands under the log.
+ * the branch line, `rowRefused` the refusal of a hide around the tab row,
+ * and `under` what stands under the log.
  */
 export function FinishedPanel({
   viewport,
@@ -122,6 +159,7 @@ export function FinishedPanel({
   shown = "wider",
   pullRequest = "offered",
   refusal,
+  rowRefused = false,
   openDiff,
   after,
   under,
@@ -133,6 +171,7 @@ export function FinishedPanel({
   shown?: "wider" | "dark";
   pullRequest?: PullRequestOffer;
   refusal?: PullRequestRefusal;
+  rowRefused?: boolean;
   openDiff?: ChangedFile["name"];
   after?: ReactNode;
   under?: UnderLog;
@@ -145,6 +184,7 @@ export function FinishedPanel({
         ...pushedHead(screen),
         current: shown === "dark" ? 1 : 0,
         pullRequest,
+        rowRefused,
         ...(refusal === undefined ? {} : { refusal }),
       }}
       {...(under === undefined ? {} : { under })}

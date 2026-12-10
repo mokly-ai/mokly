@@ -109,8 +109,10 @@ function HistoryControl({ open }: { open: boolean }) {
  * The tab row: the reader's tabs, the shown one current, on the surface
  * with a hairline, with its ×, which hides the tab for this reader alone,
  * then + ("New session"), which opens a draft tab on the same branch and
- * sandbox, and the session history. A reviewer starts nothing, so a
- * reviewer's row has no +.
+ * sandbox, or, while the draft tab shows, moves the focus to its field and
+ * so leads to the drawing itself, and the session history. A reviewer starts nothing, so a
+ * reviewer's row has no +. The draft that is the row's only tab draws no ×,
+ * because it comes back at once.
  */
 export function SessionTabs({
   tabs,
@@ -118,6 +120,7 @@ export function SessionTabs({
   screen,
   newSession = true,
   history = false,
+  closable = true,
 }: {
   tabs: readonly SessionTab[];
   /** The index of the shown tab. */
@@ -128,6 +131,8 @@ export function SessionTabs({
   newSession?: boolean;
   /** Whether the session history is open. */
   history?: boolean;
+  /** Whether the shown tab draws its ×: only where a close changes the row. */
+  closable?: boolean;
 }) {
   const shown = tabs[current];
   const title = shown === undefined ? undefined : tabFacts(shown);
@@ -137,6 +142,7 @@ export function SessionTabs({
       tabs={tabs.map((tab, index) => rowTab(tab, index === current, screen))}
       current={title?.id ?? ""}
       close={
+        closable &&
         title && (
           <Action
             instance={"agent-tab-close-" + title.id}
@@ -158,7 +164,7 @@ export function SessionTabs({
               iconOnly
               tone="quiet"
               size="sm"
-              to={agentPath + "/draft"}
+              to={shown?.session === "draft" ? screen : agentPath + "/draft"}
             />
           )}
           <HistoryControl open={history} />

@@ -27,8 +27,9 @@ export type SentenceDeclaration =
  * control, and a member reads the workspace's Agents pane with no control, so
  * those drawings are compared by the pane's own line and the badge of a
  * refused login. A reviewer reads an agent branch's session with no control
- * of the Agent tab's own that carries words, so that drawing is compared by
- * the name of the tab row's session history, which the reviewer keeps.
+ * of the Agent tab's own that carries words, also after hiding every tab, so
+ * those drawings are compared by the name of the tab row's session history,
+ * which the reviewer keeps.
  */
 export const sentences: Partial<
   Record<ScreenId, readonly SentenceDeclaration[]>
@@ -54,6 +55,7 @@ export const sentences: Partial<
   ],
   "product/settings/workspace-agents/member/refused": ["Stopped working"],
   "product/viewer/standalone/agent/reviewer": ["Session history"],
+  "product/viewer/standalone/agent/reviewer/hidden": ["Session history"],
   "product/settings/sections/mac-app": [
     "Your name, email and GitHub connection",
   ],

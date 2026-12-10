@@ -6,7 +6,10 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import type { ViewStyle } from "react-native";
 
+import { newBranchCopy } from "../fixtures/agent-copy";
 import { githubAccounts, sample } from "../fixtures/product";
+import { DropdownRowPlaceholder } from "../screens/product/placeholder-rows";
+import { WaitRegion } from "../screens/product/placeholders";
 
 import { componentInput, componentMetadata } from "./metadata";
 import { staticNoop } from "./static-controls";
@@ -86,10 +89,38 @@ function SelectSurface({ children }: { children: ReactNode }) {
   return <View style={[chrome.surface, surfacePlacement]}>{children}</View>;
 }
 
+/**
+ * The list's waiting form while a read of its rows runs, such as a search's:
+ * one placeholder row in the row's own frame under the search, inside a
+ * waiting region that holds that row alone, so the search stays a live
+ * field. The region names the read for screen readers only, because the
+ * list has no text place for it.
+ */
+function WaitingRow({ name }: { name: string }) {
+  return (
+    <WaitRegion label={name} labelMode="screen-reader-only">
+      <DropdownRowPlaceholder />
+    </WaitRegion>
+  );
+}
+
+/**
+ * The line in the list's header region, such as the cause of a failed read
+ * above the row that retries it, announced as an alert because a reader on
+ * the search hears only the active row.
+ */
+function HeaderLine({ text }: { text: string }) {
+  return (
+    <p className="fo-options-header" role="alert">
+      {text}
+    </p>
+  );
+}
+
 export const optionsListInput = componentInput({
   ...componentMetadata(
     "Options list",
-    "Public Firna dropdown rows for an open selector; the chosen row is a soft tint, a ring and a check, never a solid fill. Titled sections group the rows, a search field leads a searchable select's list, and anchored draws the list as the open surface beneath its field.",
+    "Public Firna dropdown rows for an open selector; the chosen row is a soft tint, a ring and a check, never a solid fill. Titled sections group the rows, a search field leads a searchable select's list with the text typed in it, and anchored draws the list as the open surface beneath its field. The active row is the chosen one unless another is named. A header line, announced as an alert, stands in the list's header region, and the waiting form draws one placeholder row under the search while a read of the rows runs.",
   ),
   propSchema: {
     type: "object",
@@ -113,6 +144,17 @@ export const optionsListInput = componentInput({
       },
       /** The search field's placeholder; a list with none draws no field. */
       search: { type: "string" },
+      /** The text typed in the search field. */
+      query: { type: "string" },
+      /** The id of the active row, where it is not the chosen row. */
+      active: { type: "string" },
+      /** The line in the list's header region, announced as an alert. */
+      header: { type: "string" },
+      /**
+       * The name of the read of the rows that runs, which draws the list's
+       * waiting form in place of its rows.
+       */
+      waiting: { type: "string" },
       anchored: { type: "boolean" },
     },
   },
@@ -130,13 +172,27 @@ export const optionsListInput = componentInput({
   controls: {
     label: { kind: "text" },
     search: { kind: "text" },
+    query: { kind: "text" },
+    header: { kind: "text" },
+    waiting: { kind: "text" },
     anchored: { kind: "boolean" },
   },
-  render: ({ label, options, selected, sections, search, anchored }) => {
+  render: ({
+    label,
+    options,
+    selected,
+    sections,
+    search,
+    query,
+    active,
+    header,
+    waiting,
+    anchored,
+  }) => {
     const list = (
       <DropdownList
         label={label}
-        activeId={selected}
+        activeId={waiting === undefined ? (active ?? selected) : null}
         highlightVariant="ringFill"
         maxHeight={320}
         onClose={staticNoop}
@@ -148,16 +204,28 @@ export const optionsListInput = componentInput({
               placeholder={search}
               prefixIcon={Search}
               size="sm"
-              value=""
+              value={query ?? ""}
               onChangeText={staticNoop}
             />
           )
         }
-        entries={listEntries(options, sections, selected)}
+        header={header === undefined ? undefined : <HeaderLine text={header} />}
+        entries={
+          waiting === undefined ? listEntries(options, sections, selected) : []
+        }
         testID="firna-options-list"
       />
     );
-    return anchored ? <SelectSurface>{list}</SelectSurface> : list;
+    const drawn =
+      waiting === undefined ? (
+        list
+      ) : (
+        <>
+          {list}
+          <WaitingRow name={waiting} />
+        </>
+      );
+    return anchored ? <SelectSurface>{drawn}</SelectSurface> : drawn;
   },
   variants: [
     {
@@ -189,6 +257,30 @@ export const optionsListInput = componentInput({
         options: [],
         search: "Search options",
         sections: accountSections,
+      },
+    },
+    {
+      slug: "waiting",
+      title: "Waiting",
+      props: {
+        label: newBranchCopy.startFrom,
+        selected: "",
+        options: [],
+        search: newBranchCopy.search,
+        query: "sydney",
+        waiting: newBranchCopy.reading,
+      },
+    },
+    {
+      slug: "failed",
+      title: "Failed read",
+      props: {
+        label: newBranchCopy.startFrom,
+        selected: "",
+        options: [{ id: "retry", label: newBranchCopy.retry }],
+        search: newBranchCopy.search,
+        header: newBranchCopy.readFailed,
+        active: "retry",
       },
     },
   ],
