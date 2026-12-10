@@ -76,6 +76,9 @@
   A package test in `packages/ui/tests/top-bar.test.tsx` already covers the
   state and the focus return after Close and Escape. The browser test can
   also cover the option that the user chooses here.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md):
+    it records older text problems of this item, in lines that the branch of
+    its **Added** line did not change. Neither item waits for the other.
 - **Recommendation:** D. It matches the drawer and the tag
   picker, and it covers every route change, not only one row type.
 - **Action:** decide after merge, because D adds compact search behaviour that the viewer contract of `docs/protocol/mokly-viewer.md:182-190` does not state, and only the user adds a requirement.

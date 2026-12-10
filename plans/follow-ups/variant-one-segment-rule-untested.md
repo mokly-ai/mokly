@@ -41,5 +41,6 @@
 - **Previous examples:** `contract-violation-table-test.md` records the tag rule at `crates/mokly-model/src/public_validation.rs:237-248`, whose duplicate check `!tags.insert(tag)` at line 239 no test breaks. It also records the family check, which had a test at one call site only until 2026-12-08.
 - **Related:**
   - [contract-violation-table-test.md](./contract-violation-table-test.md): the same tests and violations. Its **Background** counts five cases of `ScreenVariant` and five of `ComponentVariant` in these two tests, and A here makes each six. Its option A adds a row for `DetailPath`, the refusal of the family file call site of `variant_path`. The branch that lands second updates the count. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): it records older text problems of this item, in lines that the branch of its **Added** line did not change. Neither item waits for the other.
 - **Recommendation:** A. Two literal cases make a break of the one-segment check fail, at the entry point that the other cases use.
 - **Action:** fix after merge, apply A, because the final review recorded the gap outside its scope: the rule and its check come from `main`, and the missing case lets no wrong index through.

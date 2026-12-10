@@ -23,5 +23,6 @@
   that **Location** cites. Update that pointer after the change. They do not
   conflict.
   - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md): a weak link, the same page at other lines. Option A of that item adds the name `DetailPositionError` to `docs/protocol/mokly-viewer.md`. Each edit here or there can take some of the free lines below the 250-line cap of the page. The branch that lands second checks the cap. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): it records older text problems of this item, in lines that the branch of its **Added** line did not change. Neither item waits for the other.
 - **Recommendation:** A. The centred line is the shipped design.
 - **Action:** decide after merge, because option A changes the requirement "below the frame" of `docs/protocol/mokly-viewer.md:96`, which the user merged, and no user decision for that change is recorded.

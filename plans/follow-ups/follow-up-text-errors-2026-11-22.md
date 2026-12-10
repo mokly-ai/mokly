@@ -76,6 +76,10 @@
   - [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md):
     the same class and fix, text errors in other follow-up items. One branch
     can fix both. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md):
+    the same class, from a later item check. It records other text problems
+    of some of the items that this item names, so one branch can fix both.
+    Neither item waits for the other.
 - **Recommendation:** A.
 - **Action:** fix after merge, apply A, because the texts lie outside the
   diff of the branch that found them.

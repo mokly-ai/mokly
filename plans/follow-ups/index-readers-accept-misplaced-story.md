@@ -155,6 +155,11 @@
   - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
     it records text problems of this item that a later branch fixes. Neither
     item waits for the other.
+  - [test-index-edits-keep-unknown-fields.md](./test-index-edits-keep-unknown-fields.md):
+    a weak link, the same test. That item names
+    `index_modes_reject_fields_from_other_record_variants` as a test that adds
+    fields of other record kinds on purpose, and A here adds a screen case to
+    it. Neither item waits for the other.
 - **Recommendation:** A. It closes both paths with the reader rules that
   exist, at Small effort. B best protects the format over time, because the
   type then cannot hold the field.

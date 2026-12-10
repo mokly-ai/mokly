@@ -108,7 +108,7 @@
     item splits its own README, so neither waits for the other.
   - [shell-breakpoint-source-claims.md](./shell-breakpoint-source-claims.md):
     the same file. Its option A rewords the breakpoint paragraph of
-    `packages/viewer/src/shell/README.md`, at lines 477-481, and each
+    `packages/viewer/src/shell/README.md`, at lines 476-483, and each
     option here can move it. The change that lands second moves or rewords
     that paragraph.
   - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same class and the same shared wider fix, for `crates/mokly-model/README.md`. Each item splits its own README, so neither waits for the other.
@@ -132,6 +132,9 @@
     the same file. Its option C edits the replaced status at
     `packages/viewer/src/shell/README.md:442`, which each option here can
     move.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md):
+    it records older text problems of this item, in lines that the branch of
+    its **Added** line did not change. Neither item waits for the other.
 - **Recommendation:** D. Module comments keep mechanics beside their owners and
   leave the README as an entry-point index, as the documentation rules require.
 - **Action:** fix after merge, apply D, because the documentation rules move
