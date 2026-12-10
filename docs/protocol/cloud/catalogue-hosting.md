@@ -103,9 +103,9 @@ the same refusal to an indexed path reached through `/__blobs/`.
 
 The entry `<path>` follows the [entry path grammar](./publication-review.md#versions-and-entry-paths).
 Do not map old `/view/screens/<id>.html` URLs to entries. A publication
-serves no live Serve route: `mokly-viewer/live.json`, `mokly-viewer/events`,
-`mokly-viewer/diffs/selection` and `mokly-viewer/components/**` are ordinary
-missing files.
+serves no live Serve route: `mokly-viewer/live.json`, `mokly-viewer/build.json`,
+`mokly-viewer/events`, `mokly-viewer/diffs/selection` and
+`mokly-viewer/components/**` are ordinary missing files.
 
 Only GET and HEAD serve files; HEAD returns identical metadata without bytes.
 Query parameters never participate in file lookup. Decode each path segment

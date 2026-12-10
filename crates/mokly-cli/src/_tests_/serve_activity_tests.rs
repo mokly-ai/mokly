@@ -12,7 +12,9 @@ use mokly_cli::build::{BuildError, BuildSummary};
 use mokly_cli::grammar::Common;
 use mokly_cli::serve::CatalogueServe;
 use mokly_graph::write_activity::{WriteActivityMock, WriteLease};
+use mokly_model::build_state::BuildDiagnostic;
 use mokly_server::error::ServerError;
+use mokly_server::rebuilds::MemoryRebuilds;
 use mokly_server::shutdown::FixedLifecycle;
 use mokly_watch::event::Batch;
 use tokio::sync::{Notify, mpsc::channel};
@@ -72,6 +74,12 @@ impl RebuildReporter for Reporting {
     fn server_failure(&self, warnings: &[Warning], error: &ServerError) {
         self.inner.as_ref().unwrap().server_failure(warnings, error);
     }
+    fn catalogue_diagnostics(&self, error: &BuildError) -> Vec<BuildDiagnostic> {
+        self.inner.as_ref().unwrap().catalogue_diagnostics(error)
+    }
+    fn server_diagnostics(&self, error: &ServerError) -> Vec<BuildDiagnostic> {
+        self.inner.as_ref().unwrap().server_diagnostics(error)
+    }
 }
 impl Drop for Reporting {
     fn drop(&mut self) {
@@ -115,11 +123,14 @@ async fn cancelling_an_edit_waiter_keeps_suppression_until_its_failed_candidate_
             })),
     );
     let (reported, reporting) = mpsc::channel();
-    let reporter = Unimock::new(
+    let reporter = Unimock::new((
         RebuildReporterMock::catalogue_failure
             .some_call(matching!(_, _))
             .returns(()),
-    );
+        RebuildReporterMock::catalogue_diagnostics
+            .some_call(matching!(_))
+            .returns(Vec::new()),
+    ));
     let (warnings, _terminal) = warning_scopes();
     let unused = Unimock::new(());
     let action = ManualRebuilds {
@@ -139,6 +150,7 @@ async fn cancelling_an_edit_waiter_keeps_suppression_until_its_failed_candidate_
             inner: Some(Arc::new(reporter.clone())),
             destroyed: reported,
         }),
+        rebuilds: Arc::new(MemoryRebuilds::default()),
         cwd: "/repo".into(),
         options: Common::default(),
     };

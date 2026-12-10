@@ -224,7 +224,10 @@ exercise retained recovery bytes through debug-only fault adapters.
 - [`src/fingerprint_evidence.rs`](./src/fingerprint_evidence.rs) verifies
   observed Storybook reads and captures unreadable main candidates for recheck.
 - [`src/frame_probe.rs`](./src/frame_probe.rs) provides `inject`, which writes
-  the frame probe metadata and script into a document head.
+  the frame probe metadata and script into a document head. It also provides
+  `check`, the validation that `inject` runs first: no reserved probe
+  attribute and a head. Serve runs `check` alone to settle a hosted render
+  before it delivers the document.
 - [`src/modules.rs`](./src/modules.rs) provides `validate`, which checks
   package module requests against the browser inventory at package input. It
   also provides `preview_calls_mock`, which parses the text of a Storybook

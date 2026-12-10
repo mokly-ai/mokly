@@ -27,7 +27,9 @@ completed.
 A completion that changes no detail publishes nothing, but its route still
 counts as completed. Its current revision and live render validity stay intact.
 After a rebuild, ready usage reused for an equal `documentKey` is already
-recorded as complete. Its later completion publishes no revision.
+recorded as complete. Its later completion publishes no revision, unless a
+frame probe verdict of a host origin changes its usage under the
+[on-demand usage rules](./mokly-on-demand.md#startup-and-completeness).
 
 A reconnecting shell catches up at once through the message that the event
 stream writes on every new connection. The stream exists only in Serve.
@@ -83,12 +85,27 @@ Only the current navigation commits.
 
 ## Workspace evidence
 
-Screen and component details omit `workspace` until every input of their lists
-is proven. Pending or unavailable consumer usage cannot prove a complete
+A screen or component detail carries `workspace` only while every input of its
+lists is proven. Pending or unavailable consumer usage cannot prove a complete
 Used by list. An absent workspace shows "Usage is unavailable until the
-catalogue has been checked." and never shows a zero-consumer result.
-One unavailable view keeps every Used by list unavailable until the next
-render generation.
+catalogue has been checked." and never shows a zero-consumer result. Serve
+gives the lists back in the revision in which every input is proven again.
+While Changes is ready, those lists carry the comparison fields of its
+accepted result. When Serve cannot project those fields, for example because a
+read of base usage fails, that revision publishes Changes `unavailable` with
+the recovered usage. Serve reports that error as the diagnostic of the
+unavailable Changes result. The
+[on-demand usage rules](./mokly-on-demand.md#startup-and-completeness) say how
+long the usage of a view stays `unavailable`.
+
+Decision: Serve gives the lists back in the same render generation. Keeping
+them absent until the next render generation was rejected, because the Usage
+tab would then show "Usage is unavailable until the catalogue has been
+checked." after every view is `ready`. Decision: a recovery that cannot
+project the comparison fields makes Changes `unavailable`. Publishing the lists
+without those fields while Changes stays ready was rejected, because a reader
+could then take missing comparison evidence as proof that a component has no
+affected consumers.
 
 The route details' workspaces update comparison eligibility, the inspector's
 evidence, and the complete Used by and Affected lists in place. A current
