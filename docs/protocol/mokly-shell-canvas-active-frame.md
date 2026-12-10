@@ -1,6 +1,6 @@
 # Shell Canvas Active Frame
 
-Status: The canvas does not dim the frames that are not active yet, until [the dimming milestone](../../plans/canvas-active-frame-dimming.md#milestone-3-dim-the-frames-that-are-not-active) builds it. A press on a held frame that ends on the empty canvas still clears the selection and ends the active frame, until [the held frame press item](../../plans/follow-ups/held-frame-press-escapes-canvas-rules.md) keeps both.
+Status: A press on a held frame that ends on the empty canvas still clears the selection and ends the active frame, until [the held frame press item](../../plans/follow-ups/held-frame-press-escapes-canvas-rules.md) keeps both.
 
 This continues the [canvas stage contract](./mokly-shell-canvas-stage.md#pan-zoom-and-fit)
 for the one frame of the canvas that scrolls its document with the wheel.
@@ -88,6 +88,8 @@ dims, in every tab. The active frame stays clear.
 
 - Nothing dims while no frame is active. Nothing dims in the compact layout,
   where every frame is active.
+- Nothing dims while the active frame is hidden, such as by the Frames filter
+  or as a live frame while Changes compares. The frame stays active.
 - In Changes, both versions of the active comparison frame stay clear.
 - The dimming follows the active frame only. A frame whose page Inspect keeps
   from input, under [Page Without Input](#page-without-input), stays clear

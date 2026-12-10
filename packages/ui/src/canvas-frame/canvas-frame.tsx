@@ -16,19 +16,20 @@
  * the tag of its version, and what lies over the document, such as Swipe's
  * divider, keeps its size at every zoom. The frame's marks, such as the
  * canvas selection, stand over its document and outside its clip, so they can
- * reach beyond the frame's edges.
+ * reach beyond the frame's edges. A dimmed frame, such as a frame that is not
+ * the canvas's active frame, lays a veil of the canvas colour over its
+ * document, under its overlay and its marks, and fades its label and its
+ * description.
  */
 
 import { useId, type CSSProperties, type ReactNode, type Ref } from "react";
 
-import {
-  FrameFailure,
-  FrameOutdated,
-  FrameUnavailable,
-  type FrameRetry,
-  type FrameScheme,
+import type {
+  FrameRetry,
+  FrameScheme,
 } from "../preview-frame/preview-frame.js";
 
+import { FrameBox } from "./frame-box.js";
 import {
   FrameLabel,
   type CanvasFrameLink,
@@ -71,48 +72,10 @@ function sizeStyle(
   } as CSSProperties;
 }
 
-/**
- * The frame's box: its document, or the line of a missing or failed one, and
- * what lies over the document at the frame's size.
- */
-function FrameBox({
-  children,
-  error,
-  held,
-  outdated,
-  overlay,
-  retry,
-}: {
-  children: ReactNode;
-  error: boolean;
-  held: boolean;
-  outdated: boolean;
-  overlay: ReactNode;
-  retry: FrameRetry | undefined;
-}) {
-  const unavailable = children === undefined || children === null;
-  return (
-    <div
-      className="mbk-canvas-frame-clip mbk-reset"
-      // The canvas reads the mark: a press here moves nothing alone.
-      data-canvas-held={held ? "" : undefined}
-    >
-      <div className="mbk-canvas-frame-document mbk-reset">{children}</div>
-      {overlay}
-      {unavailable || error || outdated ? (
-        <div className="mbk-canvas-frame-note mbk-reset">
-          {unavailable ? <FrameUnavailable /> : null}
-          {error ? <FrameFailure retry={retry} /> : null}
-          {outdated ? <FrameOutdated /> : null}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 export function CanvasFrame({
   children,
   description,
+  dimmed = false,
   error = false,
   focusVisible = false,
   height,
@@ -141,6 +104,13 @@ export function CanvasFrame({
    * muted, and a line too long for the frame ends in an ellipsis.
    */
   description?: string | undefined;
+  /**
+   * Whether the frame dims, such as while another frame of the canvas is
+   * active: a veil of the canvas colour lies over its document, and its
+   * label and its description fade. The frame still takes every input, and its overlay and its
+   * marks stay clear.
+   */
+  dimmed?: boolean;
   /** Whether the frame's document failed to load. */
   error?: boolean;
   /**
@@ -233,6 +203,7 @@ export function CanvasFrame({
       data-canvas-frame={kind}
       data-canvas-place={placed ? "" : undefined}
       data-canvas-side={side}
+      data-dimmed={dimmed ? "" : undefined}
       data-focus-visible={focusVisible ? "" : undefined}
       data-preview-color-scheme={scheme}
       data-selected={selected ? "" : undefined}

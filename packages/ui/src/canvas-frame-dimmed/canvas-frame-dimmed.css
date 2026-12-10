@@ -1,0 +1,44 @@
+/* The dimmed state of CanvasFrame, whose own rules are in canvas-frame.css.
+   A dimmed frame, such as a frame that is not the canvas's active frame,
+   lays a veil of the canvas colour over its document and fades its label
+   and its description. The veil is stronger over a frame whose scheme
+   matches the interface appearance, whose colours lie close to the canvas,
+   and lighter over a frame of the other scheme, so a dark frame on the light
+   canvas still reads as dark. light-dark() reads the appearance through the
+   colour scheme that the shell root states. The veil takes no input, so a
+   press reaches the document under it. The frame's overlay, such as Swipe's
+   divider, and its marks, such as the canvas selection, stay above it. Both
+   fade in 150 ms, and the reset class turns the fade off under reduced
+   motion. */
+.mbk-canvas-frame-veil {
+  position: absolute;
+  inset: 0;
+  background: light-dark(
+    color-mix(in srgb, var(--cv-background) 40%, transparent),
+    color-mix(in srgb, var(--cv-background) 25%, transparent)
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease-out;
+}
+
+.mbk-canvas-frame[data-preview-color-scheme="dark"] .mbk-canvas-frame-veil {
+  background: light-dark(
+    color-mix(in srgb, var(--cv-background) 25%, transparent),
+    color-mix(in srgb, var(--cv-background) 40%, transparent)
+  );
+}
+
+.mbk-canvas-frame[data-dimmed] .mbk-canvas-frame-veil {
+  opacity: 1;
+}
+
+.mbk-canvas-frame
+  > :is(.mbk-canvas-frame-label, .mbk-canvas-frame-description) {
+  transition: opacity 150ms ease-out;
+}
+
+.mbk-canvas-frame[data-dimmed]
+  > :is(.mbk-canvas-frame-label, .mbk-canvas-frame-description) {
+  opacity: 0.5;
+}

@@ -7,7 +7,8 @@
  * to the shell. While a document of the frame reports keyboard focus, the
  * frame shows the focus glow. A press in a document of the frame, or a move
  * into it by Tab, makes the frame the canvas's active frame, and a frame that
- * is not active forwards its plain wheel, which pans the canvas.
+ * is not active forwards its plain wheel, which pans the canvas. While
+ * another frame is active, the frame dims.
  */
 
 import { useCallback, useContext, useEffect, useState } from "react";
@@ -15,6 +16,7 @@ import { useCallback, useContext, useEffect, useState } from "react";
 import type { CanvasInputEvent } from "@mokly/frame/internal";
 
 import { CanvasActiveFrameContext } from "./canvas_active_frame.js";
+import { CanvasFrameShownContext } from "./canvas_frame_shown.js";
 import { isShellKey, routeFrameInput, sendShellKey } from "./canvas_input.js";
 import { CanvasControlContext } from "./canvas_stage.js";
 
@@ -52,12 +54,15 @@ function focusChange(
  * one comparison frame share it, so they are active together. A
  * `canvas-press`, a `canvas-focus` with `visible` and a `selected` that turns
  * true make the frame active. `forwardScroll` is true while the canvas holds
- * another active frame or none, and false outside a canvas.
+ * another active frame or none, and false outside a canvas. `dimmed` is true
+ * while the canvas holds another active frame that it shows, and false
+ * while it holds none, in the compact layout, and outside a canvas.
  */
 export function useCanvasFrameInput(
   key: string,
   selected = false,
 ): {
+  dimmed: boolean;
   focusVisible: boolean;
   forwardScroll: boolean;
   listener: (event: CanvasInputEvent, frame?: HTMLIFrameElement) => void;
@@ -66,6 +71,10 @@ export function useCanvasFrameInput(
   const active = useContext(CanvasActiveFrameContext);
   const activate = active?.activate;
   const [focused, setFocused] = useState<Focused>(() => new Set());
+  const show = active?.show;
+  const shown = useContext(CanvasFrameShownContext);
+  // The other frames dim only while the active frame shows on the canvas.
+  useEffect(() => (shown ? show?.(key) : undefined), [key, show, shown]);
   useEffect(() => {
     if (selected) activate?.(key);
   }, [activate, key, selected]);
@@ -93,6 +102,7 @@ export function useCanvasFrameInput(
     [activate, control, key],
   );
   return {
+    dimmed: active?.dimmed(key) ?? false,
     focusVisible: focused.size > 0,
     forwardScroll: active ? !active.active(key) : false,
     listener,

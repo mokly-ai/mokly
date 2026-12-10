@@ -63,6 +63,24 @@ Design calls (agent, 2026-12-10):
   active frame.
 - A hover over a dimmed frame changes nothing, because the pointer crosses
   frames all the time while the reader pans.
+- Design call of 2026-12-10, from Milestone 3: no frame dims while the
+  active frame is hidden, by the Frames filter or as a live frame while the
+  canvas compares, and the others dim again when it shows. The frame stays
+  active, so the rules of activation do not change. A hidden frame is not a
+  frame of the canvas, and with it every shown frame dimmed and none showed
+  clear, which contradicts "nothing dims while no frame is active".
+- Design call of 2026-12-10, from Milestone 3: a use case step's
+  description fades with the label. The mockups hold it inside the label;
+  the package draws it on its own line, so it fades with the same rule.
+- Design call of 2026-12-10, from Milestone 3: the veil lies under the
+  line of a missing or failed document, as under the overlay, so the line
+  and its Try again stay readable.
+- Design call of 2026-12-10, from Milestone 3: the styles stay as built
+  with Highlight components on. The highlight mask's scrim adds to the
+  veil, so a dimmed dark frame turns light grey, but each highlighted part
+  and its outline stay readable in every frame, in both appearances. The
+  veil also lies inside each cut-out, so a highlighted part of a dimmed
+  frame reads a little muted, which matches the rest of that frame.
 
 Contract owners:
 
@@ -129,30 +147,35 @@ Depends on: 2
 `CanvasFrame` takes a dimmed state, and the viewer sets it on every frame of
 the canvas that is not active while one frame is active.
 
-- [ ] Add a `dimmed` prop to `CanvasFrame` in `@mokly/ui`. Put its styles in
+The package build takes one stylesheet per component directory, so the
+dimmed styles live in `packages/ui/src/canvas-frame-dimmed/`. The test runs,
+the break checks, and the smoke test are under
+`.context/canvas-active-frame-dimming/` (`m3-*.log`, `ui/`).
+
+- [x] Add a `dimmed` prop to `CanvasFrame` in `@mokly/ui`. Put its styles in
       a new stylesheet beside `canvas-frame.css`, which is over 300 lines:
       a veil of the canvas background inside `.mbk-canvas-frame-clip` that
       takes no input, at 40% over a frame whose scheme matches the canvas
       appearance and at 25% over a frame of the other scheme, the label at
       50%, and a 150 ms fade that reduced motion turns off. Keep the frame's
       own marks above the veil.
-- [ ] Add `dimmed(key)` to the canvas active frame context in
+- [x] Add `dimmed(key)` to the canvas active frame context in
       `packages/viewer/src/shell/canvas_active_frame.ts`, and return it from
       `useCanvasFrameInput`. It is false while no frame is active, in the
       compact layout, and for both versions of the active comparison frame.
-- [ ] Pass `dimmed` to `CanvasFrame` in every container that calls
+- [x] Pass `dimmed` to `CanvasFrame` in every container that calls
       `useCanvasFrameInput`.
-- [ ] Test the package prop, the context rule, and one browser spec: a press
+- [x] Test the package prop, the context rule, and one browser spec: a press
       in a frame dims the others, and Escape clears the dimming.
-- [ ] Check how a dimmed frame looks with Highlight components on, where
+- [x] Check how a dimmed frame looks with Highlight components on, where
       the highlight mask also darkens the frame. Record the result as a
       design call in this plan, and change the styles if both layers
       together hide the highlight.
-- [ ] Describe the dimming in the Browse guide and the Changes guide.
-- [ ] Describe the `dimmed` prop of `CanvasFrame` in the `@mokly/ui` README,
+- [x] Describe the dimming in the Browse guide and the Changes guide.
+- [x] Describe the `dimmed` prop of `CanvasFrame` in the `@mokly/ui` README,
       which lists the frame's props, and the `dimmed(key)` rule in the viewer
       shell README beside `canvas_active_frame.ts`.
-- [ ] Remove the status line of the protocol doc.
+- [x] Remove the status line of the protocol doc.
 
 ## Milestone 4: Verification, commit, review, and pull request
 

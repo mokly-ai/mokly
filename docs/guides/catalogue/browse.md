@@ -83,11 +83,14 @@ two fingers, to pan; on a touch screen, one finger pans. The wheel over a
 frame pans the canvas too, until you click in that frame or move into it with
 Tab. In the Browse tab, the click also reaches the page. The frame then
 scrolls its own document until you click the empty canvas, press Escape, or
-click in another frame. In Inspect, the frame that holds the selection scrolls
+click in another frame. While it scrolls, every other frame dims, so you can
+see which frame takes the wheel. A click in a dimmed frame reaches its page
+and moves the scrolling there. In Inspect, the frame that holds the selection scrolls
 its document. There, an Escape that steps the selection up one level keeps the
 frame scrolling, and an Escape that clears the selection stops it. In every
 tab, an Escape that turns off Highlight components keeps the frame scrolling.
-On a narrow screen, the one frame always scrolls its document.
+On a narrow screen, the one frame always scrolls its document, and nothing
+dims.
 Hold ⌘ or Ctrl while you scroll, or pinch, to zoom about the pointer, over a
 frame too. Over a panel or the top bar, ⌘ or Ctrl with the wheel and a
 trackpad pinch zoom the canvas about its centre, not the page.

@@ -90,3 +90,88 @@ test("the wheel pans the canvas around and over the frames, and scrolls the docu
   await expect.poll(sectionY).toBe(start + 150);
   expect(await scrollY()).toBe(scrolled);
 });
+
+/** The veils of the canvas's frames, in the canvas's order. */
+function veils(page: Page): Locator {
+  return page.locator("[data-mokly-stage] .mbk-canvas-frame-veil");
+}
+
+/** Whether the veil of each frame shows, in the canvas's order. */
+async function shownVeils(page: Page): Promise<boolean[]> {
+  const opacities = await veils(page).evaluateAll((elements) =>
+    elements.map((element) => getComputedStyle(element).opacity),
+  );
+  return opacities.map((opacity) => opacity === "1");
+}
+
+/** The order of a frame's veil among the canvas's veils. */
+function veilIndex(frame: Locator): Promise<number> {
+  return frame.evaluate((element) =>
+    [
+      ...document.querySelectorAll("[data-mokly-stage] .mbk-canvas-frame-veil"),
+    ].indexOf(
+      element.closest("figure")!.querySelector(".mbk-canvas-frame-veil")!,
+    ),
+  );
+}
+
+/** A point near the middle of the lower edge of a frame's document. */
+async function pressPoint(frame: Locator) {
+  const bounds = await box(frame);
+  return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height - 12 };
+}
+
+test("a press in a frame dims every other frame, a press on a dimmed frame moves the dimming, Escape clears it, and a hidden active frame dims none", async ({
+  page,
+}) => {
+  await page.goto("/view/example/screens/welcome/");
+  const frame = (scheme: string) =>
+    page.locator(
+      `[data-mokly-stage] iframe[data-workspace-frame="desktop"][data-workspace-color-scheme="${scheme}"]`,
+    );
+  const light = frame("light");
+  const dark = frame("dark");
+  await expect(light).toHaveAttribute("data-mokly-frame-state", "ready");
+  await expect(dark).toHaveAttribute("data-mokly-frame-state", "ready");
+  const count = await veils(page).count();
+  expect(count).toBeGreaterThan(2);
+  const dimmedBut = (clear: number) =>
+    Array.from({ length: count }, (_, at) => at !== clear);
+  const none = Array.from({ length: count }, () => false);
+  // No frame is active on arrival, so no frame dims.
+  await expect.poll(() => shownVeils(page)).toEqual(none);
+  const first = await pressPoint(light);
+  await page.mouse.click(first.x, first.y);
+  await expect
+    .poll(() => shownVeils(page))
+    .toEqual(dimmedBut(await veilIndex(light)));
+  // The veil of a dimmed frame takes no input: the point over it hits the
+  // frame's document, so a press there reaches the page and activates it.
+  const second = await pressPoint(dark);
+  expect(
+    await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.localName,
+      second,
+    ),
+  ).toBe("iframe");
+  await page.mouse.click(second.x, second.y);
+  await expect
+    .poll(() => shownVeils(page))
+    .toEqual(dimmedBut(await veilIndex(dark)));
+  // Escape ends the active frame, so no frame dims.
+  await page.keyboard.press("Escape");
+  await expect.poll(() => shownVeils(page)).toEqual(none);
+  // The Frames filter hides the active frame, which stays active: no frame
+  // dims while it is hidden, and the others dim again when it shows.
+  await page.mouse.click(second.x, second.y);
+  await expect
+    .poll(() => shownVeils(page))
+    .toEqual(dimmedBut(await veilIndex(dark)));
+  const darkToggle = page.locator('input[data-frames-toggle="dark"]');
+  await darkToggle.click();
+  await expect.poll(() => shownVeils(page)).toEqual(none);
+  await darkToggle.click();
+  await expect
+    .poll(() => shownVeils(page))
+    .toEqual(dimmedBut(await veilIndex(dark)));
+});
