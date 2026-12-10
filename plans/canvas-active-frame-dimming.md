@@ -111,15 +111,14 @@ scheme, as the design calls above say.
 
 Depends on: 1
 
-The protocol doc and the guides state the dimming, with a status line on the
-protocol doc that links Milestone 3.
+The protocol doc states the dimming, with a status line that links
+Milestone 3. The guides and the `@mokly/ui` README change in Milestone 3: the
+guides describe the released product and carry no status line, and the README
+describes the package code, which has no dimmed state until Milestone 3.
 
-- [ ] Replace "The canvas draws no mark for the active frame" and its "no
+- [x] Replace "The canvas draws no mark for the active frame" and its "no
       mark" decision in `docs/protocol/mokly-shell-canvas-active-frame.md`
       with the dimming rule and Cal's decision of 2026-12-10.
-- [ ] Describe the dimming in the Browse guide and the Changes guide.
-- [ ] Describe the new `CanvasFrame` state in the `@mokly/ui` README, if the
-      README lists the frame's props or states.
 
 ## Milestone 3: Dim the frames that are not active
 
@@ -145,6 +144,14 @@ the canvas that is not active while one frame is active.
       `useCanvasFrameInput`.
 - [ ] Test the package prop, the context rule, and one browser spec: a press
       in a frame dims the others, and Escape clears the dimming.
+- [ ] Check how a dimmed frame looks with Highlight components on, where
+      the highlight mask also darkens the frame. Record the result as a
+      design call in this plan, and change the styles if both layers
+      together hide the highlight.
+- [ ] Describe the dimming in the Browse guide and the Changes guide.
+- [ ] Describe the `dimmed` prop of `CanvasFrame` in the `@mokly/ui` README,
+      which lists the frame's props, and the `dimmed(key)` rule in the viewer
+      shell README beside `canvas_active_frame.ts`.
 - [ ] Remove the status line of the protocol doc.
 
 ## Milestone 4: Verification, commit, review, and pull request
