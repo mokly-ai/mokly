@@ -97,19 +97,33 @@
     - So the enum had 70 variants on `main` from #808, commit `f3dadbacb` of
       2026-12-09. The parent of that commit has 59.
     - The index 11 change added the variant `UsageRow`. So at the merge of
-      the two changes on 2026-12-09 the enum has 71 variants.
-    - The tests under `crates/mokly-model/src/_tests_/` name 46 of the 71
-      directly, as `ContractViolation::` paths.
+      the two changes on 2026-12-09 the enum had 71 variants, and the tests
+      under `crates/mokly-model/src/_tests_/` named 46 of them directly, as
+      `ContractViolation::` paths.
+    - Later on 2026-12-09, the change that removed the folder order of
+      index 11 also removed the variant `TreeOrder`, which no test named.
+      On 2026-12-10, at the head of the branch
+      `calummoore/smaller-json-milestone-14-index-types-hk0o`, the enum has
+      70 variants, and the tests name 46 of them.
     - On `origin/main` at commit `327a80652`, the enum had 59 variants, and
       the tests named 26.
     - The helper `reject` of `comparison_eligibility_tests.rs:42-48` checks
       two more variants by their error text: `ComponentComparisonEligibility`
       at line 60 and `ComparisonEligibility` at line 77.
-    - This leaves 23 variants without either check, including `Tags`.
+    - So on 2026-12-10, 24 variants have no typed test, and 22 of them have
+      neither check, including `Tags`.
+    - A later change can add or remove a variant. Three open items can add
+      one: [map-reader-skips-numbering-exclusions.md](./map-reader-skips-numbering-exclusions.md),
+      [index-readers-accept-misplaced-story.md](./index-readers-accept-misplaced-story.md)
+      and [index-readers-accept-any-story-url.md](./index-readers-accept-any-story-url.md).
+      So the work follows the live enum at its start, and the counts here
+      are dated evidence.
     - To count the variants again, run
       `grep -cE '^    [A-Z][A-Za-z]*,$' crates/mokly-model/src/read_contract.rs`.
     - To count the variants that the tests name, run
-      `grep -rhoE 'ContractViolation::[A-Z][A-Za-z]+' crates/mokly-model/src/_tests_ | sort -u | wc -l`.
+      `grep -rhoE 'ContractViolation::[A-Z][A-Za-z]+' crates/*/src/_tests_ crates/*/tests | sort -u | wc -l`.
+    - To list the variants that no test names, run this in `bash`:
+      `comm -23 <(awk '/^pub enum ContractViolation/,/^}/' crates/mokly-model/src/read_contract.rs | grep -oE '^    [A-Z][A-Za-z]*' | tr -d ' ' | sort) <(grep -rhoE 'ContractViolation::[A-Z][A-Za-z]+' crates/*/src/_tests_ crates/*/tests | sed 's/ContractViolation:://' | sort -u)`.
   - The element map variants:
     - `ElementRegion` covers the region key form and the root position.
     - `ElementOwner` covers the owner order of a row.
@@ -325,34 +339,37 @@
 - **Root question:** How does the test suite show that each contract rule
   rejects the documents that break it?
 - **Options:**
-  - **A.** Add one table test with one rejected document for each
-    `ContractViolation` that no test expects yet. `ScreenVariant`,
+  - **A.** Add one table test with one rejected document for each variant
+    of the live `ContractViolation` that no test expects when the work
+    starts. `ScreenVariant`,
     `ComponentVariant`, `FlowMembership` and `FlowStep` already have their
     rejected documents in `public_validation_tests.rs`, as the
     **Background** says, so the table needs no row for them. Effort: Medium.
-    - On 2026-12-09, at the merge of the index 11 change with the element
-      inspection work, `ContractViolation` in
-      `crates/mokly-model/src/read_contract.rs` has 71 variants. A test under
+    - On 2026-12-10, `ContractViolation` in
+      `crates/mokly-model/src/read_contract.rs` has 70 variants. A test under
       `crates/*/src/_tests_/` or `crates/*/tests/` names 46 of them as
       `ContractViolation::X`. Each element map variant is among them.
-    - The 25 variants that no test names are `ColorSchemes`,
+    - The 24 variants that no test names on that date are `ColorSchemes`,
       `ComparisonEligibility`, `ComponentComparisonEligibility`,
       `DetailPath`, `DetailReasons`, `DocumentKeys`, `DuplicateCurrentPath`,
       `EmptyChildren`, `EntryMetadata`, `Identity`, `LiveGeneration`,
       `PageDocumentKey`, `ParentSlots`, `RemovedVariant`,
       `RenderCapability`, `Tags`, `TreeEntries`, `TreeEntry`,
-      `TreeFolder`, `TreeIndex`, `TreeOrder`, `TreeVariant`, `UsageRange`,
-      `UsageSource` and `Views`. The table gets one row for each.
+      `TreeFolder`, `TreeIndex`, `TreeVariant`, `UsageRange`, `UsageSource`
+      and `Views`. The table gets one row for each variant that the last
+      command of the **Background** lists when the work starts, not for each
+      name of this dated list.
     - `ComparisonEligibility` and `ComponentComparisonEligibility` are in
       the list, although `comparison_eligibility_tests.rs:60` and `:77`
       check them. Those tests compare only the error text, not the typed
-      variant, so A gives each a row that expects the variant. The other 23
+      variant, so A gives each a row that expects the variant. The other 22
       variants have no check at all.
-    - To count again, list the variants of the enum and compare them with
-      `grep -rhoE "ContractViolation::[A-Za-z]+" crates/*/src/_tests_ crates/*/tests | sort -u`.
-      A `git grep` misses a test file that Git does not track yet.
-    - Cost: 25 new rejected documents across the index, detail and live
-      descriptor readers. Each row proves one call site of its rule, so A
+    - To count again, run the commands at the end of the counts of the
+      **Background**. A `git grep` misses a test file that Git does not track
+      yet.
+    - Cost: one new rejected document for each variant that no test names,
+      24 on 2026-12-10, across the index, detail and live descriptor
+      readers. Each row proves one call site of its rule, so A
       misses a second call site that no test reaches, as in the family check
       case. A new variant gets no row unless its author adds one, because
       nothing checks that the table is complete. A also adds a test for the
@@ -371,9 +388,10 @@
     including `Tags`, keep none. Effort: Small.
   - **D.** Apply A, and build the table through an exhaustive `match` over
     `ContractViolation`. A new variant without a row then fails to compile.
-    The `match` needs one rejected document for each of the 71 variants,
-    not only for the 25 that A adds. The 46 variants that a test names
-    already have documents in other tests: for example the four of
+    The `match` needs one rejected document for each variant of the live
+    enum, 70 on 2026-12-10, not only for those that A adds, 24 on that date.
+    The 46 variants that a test named on that date already have documents
+    in other tests: for example the four of
     `public_validation_tests.rs`, the eight variants of
     `a_family_check_rejects_each_usage_fence_and_member_defect` in
     `crates/mokly-model/src/_tests_/family_validation_tests.rs:91`, and the
@@ -551,6 +569,7 @@
     covers the rejected ones. If both change the case format, design one
     format. Neither item waits for the other.
   - `plans/follow-ups/viewer-mutation-check.md`: the same kind of tool, a mutation run over the changed files of `packages/viewer/src` and `packages/ui/src`, as option E here adds a `cargo-mutants` suite. One approval can serve both. Neither item waits for the other.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same case. On 2026-12-09 a merge of the primary branch brought the removed variant `TreeOrder` and its old count back into option A here, after the branch that removed it had searched for the name. Option E there repeats such a search after each merge. Neither item waits for the other.
 - **Recommendation:** H. It finds the call-site gaps that A and D miss,
   such as the record position checks of `RecordTable` and the `check_table`
   and `check_view` part of the family check, without slowing each pull
