@@ -43,6 +43,7 @@ const values = [
   "github-installation-conflict",
   "webhook-signature-invalid",
   "plan-required",
+  "agent-login-required",
   "agent-minutes-spent",
   "agent-sandbox-limit",
   "github-sign-in-required",
