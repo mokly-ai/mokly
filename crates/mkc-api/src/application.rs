@@ -19,6 +19,7 @@ use mkc_title_model::anthropic::{AnthropicFactory, TitleModelFactory};
 use tokio::net::TcpListener;
 
 use crate::agent_runners::RunnerWakes;
+use crate::agent_turns::runtime::TurnWorkers;
 use crate::billing_providers::{BillingProviderFactory, SystemBillingProviderFactory};
 use crate::branch_providers::{BranchProviderFactory, SystemBranchProviderFactory};
 use crate::build_providers::{BuildProviderFactory, SystemBuildProviderFactory};
@@ -110,6 +111,7 @@ pub(crate) struct ApiApplication {
     pub(crate) seat_worker: Option<Arc<dyn SeatReconciler>>,
     pub(crate) link_listener: Arc<dyn LinkListener>,
     pub(crate) runner_wakes: Option<Arc<RunnerWakes>>,
+    pub(crate) turn_workers: Option<Arc<dyn TurnWorkers>>,
     pub(crate) upload: Arc<dyn UploadHandler>,
     pub(crate) live: LiveComposition,
     pub(crate) model_gateway: Option<Arc<ModelGateway>>,

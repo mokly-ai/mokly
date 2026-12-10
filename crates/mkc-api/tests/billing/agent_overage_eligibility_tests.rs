@@ -216,6 +216,16 @@ fn team_starts_with_remaining_overage_room_after_its_minutes_are_spent() {
             )
             .unwrap();
     });
+    assert_eq!(
+        app.json(
+            app.request(Method::PUT, "/v1/account/agent-logins/claude")
+                .json(&json!({"kind": "api-key", "apiKey": "test-agent-login"}))
+                .send()
+                .unwrap(),
+            200,
+        ),
+        json!({"agent": "claude", "kind": "api-key", "state": "ready"})
+    );
     let path = format!("/v1/projects/{project}/agent-branches");
     let start = || {
         app.request(Method::POST, &path)

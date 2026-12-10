@@ -175,9 +175,9 @@ hidden tabs of a reader among given sessions. The branch read is one statement,
 `branch_read.sql`. It joins the project's linked repository, the stored tip of
 the branch's name, the branch's pull request by head ref, the branch's
 sandbox record that has not ended, and that record's current link, the one that
-no exchange replaced. A `sandbox` event writes no actor and its
-`sandbox_cause`; the stop check and the first message read skip it. The first session
-read gives the title and the first message of a branch's oldest session. A title
+no exchange replaced. A `sandbox` event writes its `sandbox_cause` with an empty
+actor. The first message read skips this event. The first session read gives
+the title and the first message of a branch's oldest session. A title
 claim holds the oldest session with no title and no live claim, and skips a
 session that another transaction locked. A title write fills only an empty title
 and ends the claim. Only the write sends a live notice.
@@ -191,9 +191,9 @@ record's interval in the same transaction, and an end also deletes the record's
 waiting runner commands there. A close never sets an end before
 the interval's start or after its timeout end: the later of its start and the
 record's newest renewal, plus `PROVIDER_TIMEOUT_SECONDS`. The limit's lock and
-the idle pass share `activity.sql`: a record is busy while it starts or while
-a turn of its branch has not ended and its token has not expired, and its idle
-time is the latest of its start, its reader report, the event at the last
+the idle pass share `activity.sql`. A sandbox is busy while it starts, runs
+a turn, or has a message that waits for a turn. Its idle time begins at the
+latest of its start, its reader report, the event at the last
 sequence of each session of its branch and its branch's newest turn end. The limit locks the unpaused
 records of a workspace with `FOR UPDATE OF`. A job claim takes the due jobs with
 `FOR UPDATE SKIP LOCKED`, the never claimed ones first and then the oldest
@@ -213,7 +213,7 @@ runner checkpoint names its record. The bound store reads and writes only the
 checkpoints of its record: another record's checkpoint reads as none, and a
 write to a runner ID whose checkpoint belongs to another record fails and
 changes nothing, which the receiver reports as `StoreError`. A write runs at
-READ COMMITTED: it locks the runner's checkpoint with `SELECT ... FOR UPDATE`,
+READ COMMITTED: it locks the runner's checkpoint with `SELECT ... FOR NO KEY UPDATE`,
 reads the newest committed state after the lock wait, and commits the new
 state with any new receipt. So two writers of one runner do not conflict, and
 no session lock is needed. A commit that fails with a serialization or
@@ -363,7 +363,9 @@ and provider calls stay in the service.
 
 - [Agent session queries](./src/agent_sessions/mod.rs) store and read agent branches, page their sessions, read the start plan, and write the event log. [Branch queries](./src/agent_sessions/branches.rs) also check whether a branch name is taken, read a branch with its GitHub facts through [branch_read.sql](./src/agent_sessions/branch_read.sql), read the first session, [tab queries](./src/agent_sessions/tabs.rs) hide, show and read the tabs that each reader hid, and [title queries](./src/agent_sessions/titles.rs) claim the oldest session with no title, read its first message and fill its empty title.
 - [Agent login queries](./src/agent_logins.rs) read login metadata, replace credentials under new IDs in a transaction, record the first refusal for an ID, and read one sealed login by ID for the model gateway.
-- [Agent turn queries](./src/agent_turns.rs) insert turn rows, check the permit of a turn token, read the payer of a turn with `agent_turn_payer`, and record a revocation or an end.
+- [Agent turn queries](./src/agent_turns.rs) insert turn rows, check their tokens, lock unended turns, and record the first stop cause and end. [Deadline queries](./src/agent_turn_deadlines.rs) locate turns that reached the cap or whose tokens expired.
+- [Receipt projection queries](./src/runner/projection.rs) lock runner state rows for finalization, claim cursors and read receipts in order. They store child thread ownership with the original ID bytes and record the current sandbox's commit count. [Dispatch candidates](./src/agent_sessions/dispatch.sql) select the running sandboxes with waiting sessions.
+- [Session reads](./src/agent_sessions/reads.rs) give unended turns precedence when finding activity. The [session lock](./src/agent_sessions/mod.rs) returns an existence result from one statement. [Message queries](./src/agent_sessions/messages.rs) read, assign and drop waiting messages. One settlement write handles unused assignments and late refusals. [Session event queries](./src/agent_sessions/events.rs) give each event a sequence and store the typed turn payloads.
 - [Sandbox record queries](./src/agent_sandboxes/mod.rs) — [records.rs](./src/agent_sandboxes/records.rs) implements `AgentSandboxes`, [jobs.rs](./src/agent_sandboxes/jobs.rs) with [passes.rs](./src/agent_sandboxes/passes.rs) implements `AgentSandboxJobs`, [intervals.rs](./src/agent_sandboxes/intervals.rs) implements `AgentSandboxIntervals`, [activity.rs](./src/agent_sandboxes/activity.rs) and [activity.sql](./src/agent_sandboxes/activity.sql) give the busy and idle facts of the limit and the idle pass, and [columns.rs](./src/agent_sandboxes/columns.rs) maps the text columns, the event cause included.
 - [Sandbox record tests](./tests/agent_sandboxes_tests.rs) check the inserts, locks, pauses, resumes, ends, reader reports, limit facts, job claims, fenced job writes, `sandbox` events, pass reads and intervals against Postgres; the [branch read tests](./tests/agent_sessions/branch_read_tests.rs) check the sandbox fact, the [branch link tests](./tests/agent_sessions/branch_link_tests.rs) the current link of the record, the [sandbox notice cases](./tests/agent_sessions/sandbox_notice_cases.rs) the record notices, and the [connect record tests](./tests/connect/record_tests.rs) the end of a link whose record ended or is missing.
 - [Runner command queries](./src/agent_runner_commands.rs) implement `AgentRunnerCommands`, the queue write that a repeated command ID leaves unchanged and the queue-order read, and give the runner store and the end of a record their deletes. The [queue tests](./tests/agent_sandboxes/commands_tests.rs) check them against Postgres.
@@ -379,7 +381,7 @@ and provider calls stay in the service.
 - [transaction.rs](./src/transaction.rs) — one attempt: serializable for platform writes, READ COMMITTED for the runner store's writes, READ COMMITTED read-only for reads; a `Decision::Rollback` is not an error, and a query error rolls back with its source kept.
 - [retry.rs](./src/retry.rs) — `Backoff`, eight attempts on serialization and uniqueness failures with base delays 5, 10, 20, 40, 80, 160 and 250 ms plus uniform jitter up to the delay.
 - [runtime.rs](./src/runtime.rs) — `Runtime`, the injected sleep and jitter the retry policy uses, and the native `SystemRuntime`.
-- [queries.rs](./src/queries.rs) — `PgQueries`, the borrowed transaction connection that implements `Queries` and never outlives its transaction.
+- [queries.rs](./src/queries.rs) — `PgQueries`, the borrowed transaction connection that implements `Queries`. Its savepoint rolls back failed work and lets a serialization conflict retry the enclosing transaction.
 - [user.rs](./src/user.rs), [magic_link.rs](./src/magic_link.rs) and [rate_limit.rs](./src/rate_limit.rs) — the account, one-use link and admission-window queries that `mkc-auth` calls.
 - [desktop_grant.rs](./src/desktop_grant.rs) — desktop grant insertion, `SELECT FOR UPDATE` for service-owned challenge checks, conditional unused and unexpired consumption, and expiry-based pruning.
 - [desktop_grant_tests.rs](./tests/desktop_grant_tests.rs) — Postgres concurrency, expiry, inherited deadline, replay and inclusive retention checks in isolated schemas.

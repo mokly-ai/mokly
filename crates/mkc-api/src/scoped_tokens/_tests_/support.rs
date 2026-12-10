@@ -16,6 +16,7 @@ use mkc_store_interface::scoped_tokens::{ScopedTokenKeep, ScopedTokenWrite};
 use mkc_store_interface::store::Callback;
 use uuid::Uuid;
 
+use crate::agent_sessions::tests::fixture_records::seed_sandbox;
 use crate::agent_sessions::tests::support::{Fixture, PROJECT, Reader};
 use crate::scoped_tokens::seal::{self, TokenBinding};
 use crate::secret_sealing::KeyRing;
@@ -74,7 +75,8 @@ pub(super) fn session(fixture: &Fixture) -> Uuid {
                 agent: SessionAgent::Claude,
                 starter: actor.clone(),
                 created_at: start,
-            })
+            })?;
+            seed_sandbox(queries, branch, session, start)
         }))
         .unwrap();
     session
@@ -95,6 +97,10 @@ pub(super) fn turn(fixture: &Fixture, session: Uuid, expires_at: DateTime<Utc>) 
             queries.insert_agent_turn(&NewAgentTurn {
                 id: turn,
                 session_id: session,
+                sandbox_id: session,
+                model: Default::default(),
+                effort: Default::default(),
+                stop_cause: None,
                 login_id: "login".into(),
                 token_digest: digest(turn),
                 started_at: now() - TimeDelta::hours(9),
@@ -116,7 +122,7 @@ pub(super) fn stop(fixture: &Fixture, turn: Uuid, revoke: bool) {
             if revoke {
                 queries.revoke_agent_turn(turn, &digest(turn), at)
             } else {
-                queries.end_agent_turn(turn, at)
+                queries.end_agent_turn(turn, at).map(|_| ())
             }
         }))
         .unwrap();

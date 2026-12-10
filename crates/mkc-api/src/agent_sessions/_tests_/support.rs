@@ -18,11 +18,13 @@ use mkc_store_interface::store::{Callback, Store};
 use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
 use mkc_store_pg::runtime::SystemRuntime;
 use mkc_test_pg::scratch_schema::ScratchSchema;
+use runner_receiver::RunnerStore;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use unimock::Unimock;
 use uuid::Uuid;
 
+use crate::agent_logins::tests::sealing_keys;
 use crate::application::ConfiguredApplicationFactory;
 use crate::contract::response_capture::checked;
 use crate::model_gateway::composition::ModelGateway;
@@ -30,7 +32,7 @@ use crate::session_titles::composition::Titles;
 
 use super::runtime::test_runtime;
 use super::seed::seed;
-use super::settings::{NoSandboxJobs, TitleSetup, settings};
+use super::settings::{NoSandboxJobs, TitleSetup, fixture_mokly_key, settings};
 
 pub(crate) const ORIGIN: &str = "https://app.mokly.example";
 /// The fixed time of the fixture API's clock.
@@ -108,10 +110,10 @@ impl Fixture {
         Self::build(
             factory(runtime),
             None,
-            Vec::new(),
+            sealing_keys(&[("session-fixture".to_owned(), [18; 32])]),
             false,
             TitleSetup::off(),
-            MoklyKey::Off,
+            fixture_mokly_key(),
             true,
         )
     }
@@ -121,10 +123,10 @@ impl Fixture {
         Self::build(
             factory(runtime),
             None,
-            Vec::new(),
+            sealing_keys(&[("session-fixture".to_owned(), [18; 32])]),
             false,
             titles,
-            MoklyKey::Off,
+            fixture_mokly_key(),
             true,
         )
     }
@@ -181,6 +183,16 @@ impl Fixture {
 
     pub(crate) fn connection(&self) -> PgConnection {
         PgConnection::establish(self.schema.scoped_url()).unwrap()
+    }
+
+    pub(super) fn runner_store(&self, sandbox: Uuid) -> Arc<dyn RunnerStore> {
+        PgStoreFactory {
+            runtime: Arc::new(SystemRuntime),
+        }
+        .connect_stores(self.schema.scoped_url())
+        .unwrap()
+        .runners
+        .bind(sandbox)
     }
 
     pub(crate) async fn response(&self, request: Request<Body>, status: u16) -> Value {

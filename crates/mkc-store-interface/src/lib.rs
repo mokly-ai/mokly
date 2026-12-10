@@ -5,10 +5,13 @@
 pub mod agent_credit_holds;
 pub mod agent_logins;
 pub mod agent_overage_delivery;
+pub mod agent_receipt_projection;
 pub mod agent_runner_commands;
 pub mod agent_sandbox_intervals;
 pub mod agent_sandbox_jobs;
 pub mod agent_sandboxes;
+pub mod agent_session_events;
+pub mod agent_session_messages;
 pub mod agent_sessions;
 pub mod agent_turns;
 pub mod agent_usage;

@@ -26,6 +26,8 @@ use runner_sidecar::hooks::{
 };
 use uuid::Uuid;
 
+use crate::agent_turns::credits::CreditTurnStop;
+
 use super::blocking;
 use super::mokly_keys::MOKLY_CLAUDE_LOGIN_ID;
 
@@ -39,6 +41,7 @@ pub(super) struct MoklyCreditHooks {
     store: Arc<dyn Store>,
     runtime: Arc<dyn Runtime>,
     entitlements: Arc<dyn Entitlements>,
+    turns: Arc<dyn CreditTurnStop>,
     /// The requests of this replica whose hold no end has ended yet.
     held: Mutex<HashSet<RequestId>>,
 }
@@ -50,11 +53,13 @@ impl MoklyCreditHooks {
         store: Arc<dyn Store>,
         runtime: Arc<dyn Runtime>,
         entitlements: Arc<dyn Entitlements>,
+        turns: Arc<dyn CreditTurnStop>,
     ) -> Self {
         Self {
             store,
             runtime,
             entitlements,
+            turns,
             held: Mutex::default(),
         }
     }
@@ -96,7 +101,7 @@ impl MoklyCreditHooks {
                 Ok(())
             }
             Some(CreditHold::Busy) => Err(RequestRefusal::Busy),
-            Some(CreditHold::Spent) | None => Err(RequestRefusal::Refused),
+            Some(CreditHold::Spent) | None => self.refuse_spent(turn).await,
         }
     }
 
@@ -117,8 +122,15 @@ impl MoklyCreditHooks {
         if log_and_convert(CHECK_CREDITS, available, RequestRefusal::Unavailable)? {
             Ok(())
         } else {
-            Err(RequestRefusal::Refused)
+            self.refuse_spent(turn).await
         }
+    }
+
+    async fn refuse_spent(&self, turn: Uuid) -> Result<(), RequestRefusal> {
+        if self.turns.stop_for_spent_credits(turn).await.is_err() {
+            tracing::warn!(turn_id = %turn, "could not stop an agent turn on spent Mokly credits");
+        }
+        Err(RequestRefusal::Refused)
     }
 
     fn held_requests(&self) -> MutexGuard<'_, HashSet<RequestId>> {

@@ -28,11 +28,12 @@ use url::Url;
 use uuid::Uuid;
 
 use crate::agent_logins::tests::{ACCOUNT, fixture_with_materials, item, put};
+use crate::agent_sessions::tests::fixture_records::seed_sandbox;
 use crate::agent_sessions::tests::support::{Fixture, PROJECT, Reader};
 use crate::model_gateway::composition::{
     ModelGateway, MoklyCredits, RouteParts, assemble, compose,
 };
-use crate::model_gateway::issuer::TurnCredentialIssuer;
+use crate::model_gateway::issuer::{IssueTurn, TurnCredentialIssuer};
 use crate::model_gateway::login_store::PostgresLoginStore;
 use crate::secret_sealing::KeyRing;
 
@@ -234,8 +235,21 @@ pub(super) fn start_turn_at(
                 starter: actor.clone(),
                 created_at: started_at,
             })?;
-            credential =
-                Some(issuer.issue(queries, session, turn, starter.id(), login, started_at)?);
+            seed_sandbox(queries, branch, session, started_at)?;
+            credential = Some(issuer.issue(
+                queries,
+                &IssueTurn {
+                    id: turn,
+                    session_id: session,
+                    sandbox_id: session,
+                    starter: starter.id(),
+                    model: Default::default(),
+                    effort: Default::default(),
+                    started_at,
+                    login,
+                },
+                &mut |_, _| Ok(()),
+            )?);
             Ok(())
         }))
         .unwrap();

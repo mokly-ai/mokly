@@ -70,8 +70,17 @@ async fn renew(passes: &MinutePasses, renewal: SandboxRenewal, now: DateTime<Utc
                 branch_id: record.agent_branch_id,
             };
             let (cause, job) = (SandboxEndCause::Lost, passes.runtime.id());
+            let turns = passes.turns.clone();
             let ended = write(&passes.store, "end a gone sandbox record", move |queries| {
-                records::end(queries, key, Guard::Running, cause, now, job)
+                records::end(
+                    queries,
+                    turns.as_deref(),
+                    key,
+                    Guard::Running,
+                    cause,
+                    now,
+                    job,
+                )
             })
             .await?;
             if ended {

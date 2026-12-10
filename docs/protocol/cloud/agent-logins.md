@@ -1,6 +1,6 @@
 # Agent Logins
 
-Status: No turn uses a stored login or Mokly credits yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) picks the login of each turn and puts the minutes refusal before the no-login refusal, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the line for a skipped login, also over the composer of each draft.
+Status: The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the line for a skipped login, also over the composer of each draft.
 
 A login pays for the model use of Claude's turns. This page owns the logins
 that Mokly stores for sessions in Mokly sandboxes, where they live, the mark of
@@ -123,6 +123,22 @@ cache headers and error envelopes. `{agent}` is `claude`.
 
 - Each turn picks its login when it starts: the starter's personal login,
   then the workspace login, then Mokly credits.
+- A message that starts a turn also picks its login at its send. The first
+  message of a start does the same. A message that steers a running turn
+  picks no login.
+- When the order gives Mokly credits and the deployment holds none of Mokly's own API keys,
+  no login can run the message. The same holds when the payer has no Mokly
+  credits.
+- A message that no login can run gets `agent-login-required`, as
+  [Agent sessions: routes](./agent-sessions-routes.md) says. The
+  [minutes refusal](./agent-usage.md#the-minutes-refusal) comes before it.
+- Each turn picks its login again when it starts. When the order then gives
+  Mokly credits and the deployment holds none of Mokly's own API keys, the turn fails with the
+  error code `login-required`. Its waiting messages belong to that turn. A
+  turn on spent Mokly credits starts, and the
+  [credits stop](./agent-sessions-turns.md#ends-of-a-turn) ends it.
+- Reason: only a login removed in the seconds between a send and the turn's
+  start meets this, and the next message gets the refusal.
 - The login order is for turns only. A
   [session title](./agent-sessions-names-and-tabs.md#session-titles) uses no
   personal login, no workspace login and no Mokly credits, because Mokly pays
@@ -143,6 +159,18 @@ cache headers and error envelopes. `{agent}` is `claude`.
   key until it ends, or stopping at once. Reason: a turn never moves to
   another key in its middle, and a key that its owner replaced or removed pays
   for no later request.
+- A Claude subscription at its usage limit is not a refused login. The
+  provider's answer at that limit does not last until the owner acts, so
+  Mokly marks nothing.
+- The turn then ends as Claude Code ends it. The log shows Claude's reply, or
+  the failed turn with the runner's error. The next turn picks the same
+  subscription.
+- Decision: no skip of a subscription at its usage limit, rather than a skip
+  until its reset, or a line over the composer. Reason: a member's own login
+  stays first, so Mokly pays for no model use while the member has a login.
+- A skip needs a new refusal class in agent-runner and moves the member's
+  turns to the workspace login or Mokly credits. A line over the composer
+  needs a usage limit that the pinned gateway does not report.
 - The order counts a refused login as none. A refused personal login lets the
   workspace login or Mokly credits serve, and a refused workspace login lets
   Mokly credits serve.

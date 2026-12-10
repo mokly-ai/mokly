@@ -2,8 +2,9 @@
 //! cause.
 
 use chrono::{DateTime, Utc};
+use diesel::dsl::sql;
 use diesel::prelude::*;
-use diesel::sql_types::{self, BigInt, Bytea, Nullable, Text, Timestamptz};
+use diesel::sql_types::{self, BigInt, Bytea, Jsonb, Nullable, Text, Timestamptz};
 use mkc_db::schema::agent_sessions::{
     agent_session_events, agent_session_messages, agent_sessions,
 };
@@ -14,6 +15,7 @@ use uuid::Uuid;
 use crate::agent_sandboxes::columns::{cause, cause_column};
 use crate::queries::PgQueries;
 
+use super::event_payloads;
 use super::row::InvalidRecord;
 
 #[derive(QueryableByName)]
@@ -34,6 +36,12 @@ struct Row {
     body: Option<Vec<u8>>,
     #[diesel(sql_type = Nullable<Text>)]
     sandbox_cause: Option<String>,
+    #[diesel(sql_type = Nullable<Text>)]
+    model: Option<String>,
+    #[diesel(sql_type = Nullable<Text>)]
+    effort: Option<String>,
+    #[diesel(sql_type = Nullable<Text>)]
+    data: Option<String>,
 }
 
 impl Row {
@@ -52,18 +60,30 @@ impl Row {
             self.message_id,
             self.body,
             self.sandbox_cause,
+            self.data,
         ) {
-            ("message", Some(actor), Some(message_id), Some(body), None) => {
+            ("message", Some(actor), Some(message_id), Some(body), None, None) => {
                 SessionEventKind::Message {
                     actor,
                     message_id,
                     body: String::from_utf8(body).context("decode agent session message")?,
+                    model: self
+                        .model
+                        .ok_or_else(|| Error::internal(InvalidRecord))?
+                        .parse()
+                        .context("decode agent message model")?,
+                    effort: self
+                        .effort
+                        .ok_or_else(|| Error::internal(InvalidRecord))?
+                        .parse()
+                        .context("decode agent message effort")?,
                 }
             }
-            ("stop", Some(actor), None, None, None) => SessionEventKind::Stop { actor },
-            ("sandbox", None, None, None, Some(value)) => SessionEventKind::Sandbox {
+            ("stop", Some(actor), None, None, None, None) => SessionEventKind::Stop { actor },
+            ("sandbox", None, None, None, Some(value), None) => SessionEventKind::Sandbox {
                 cause: cause(&value)?,
             },
+            (tag, None, None, None, None, Some(data)) => event_payloads::decode(tag, &data)?,
             _ => return Err(Error::internal(InvalidRecord)),
         };
         Ok(SessionEvent {
@@ -82,7 +102,11 @@ pub(super) fn list(
 ) -> Result<Vec<SessionEvent>> {
     diesel::sql_query(
         "SELECT e.sequence, e.created_at, e.kind, e.actor_id, e.actor_name, e.message_id, m.body,
-                e.sandbox_cause
+                e.sandbox_cause, m.model, m.effort,
+                CASE jsonb_typeof(e.data)
+                    WHEN 'string' THEN e.data #>> '{}'
+                    ELSE e.data::text
+                END AS data
          FROM agent_session_events e
          LEFT JOIN agent_session_messages m ON m.session_id = e.session_id AND m.id = e.message_id
          WHERE e.session_id = $1 AND e.sequence > $2
@@ -98,19 +122,6 @@ pub(super) fn list(
     .collect()
 }
 
-pub(super) fn can_stop(queries: &mut PgQueries<'_>, id: Uuid) -> Result<bool> {
-    Ok(agent_session_events::table
-        .filter(agent_session_events::session_id.eq(id))
-        .filter(agent_session_events::kind.eq_any(["message", "stop"]))
-        .order(agent_session_events::sequence.desc())
-        .select(agent_session_events::kind)
-        .first::<String>(queries.connection)
-        .optional()
-        .context("read latest agent message or stop")?
-        .as_deref()
-        == Some("message"))
-}
-
 pub(super) fn append(
     queries: &mut PgQueries<'_>,
     id: Uuid,
@@ -122,24 +133,34 @@ pub(super) fn append(
         .returning(agent_sessions::last_sequence)
         .get_result::<i64>(queries.connection)
         .context("allocate agent session event sequence")?;
-    let (tag, actor, message_id, sandbox_cause) = match kind {
+    let (tag, actor, message_id, sandbox_cause, data) = match kind {
         SessionEventKind::Message {
             actor,
             message_id,
             body,
+            model,
+            effort,
         } => {
             diesel::insert_into(agent_session_messages::table)
                 .values((
                     agent_session_messages::session_id.eq(id),
                     agent_session_messages::id.eq(*message_id),
                     agent_session_messages::body.eq(body.as_bytes()),
+                    agent_session_messages::model.eq(model.as_str()),
+                    agent_session_messages::effort.eq(effort.as_str()),
                 ))
                 .execute(queries.connection)
                 .context("insert agent session message")?;
-            ("message", Some(actor), Some(*message_id), None)
+            ("message", Some(actor), Some(*message_id), None, None)
         }
-        SessionEventKind::Stop { actor } => ("stop", Some(actor), None, None),
-        SessionEventKind::Sandbox { cause } => ("sandbox", None, None, Some(cause_column(*cause))),
+        SessionEventKind::Stop { actor } => ("stop", Some(actor), None, None, None),
+        SessionEventKind::Sandbox { cause } => {
+            ("sandbox", None, None, Some(cause_column(*cause)), None)
+        }
+        payload => {
+            let (tag, data) = event_payloads::encode(payload)?;
+            (tag, None, None, None, Some(data))
+        }
     };
     let created_at = diesel::insert_into(agent_session_events::table)
         .values((
@@ -151,6 +172,9 @@ pub(super) fn append(
             agent_session_events::actor_name.eq(actor.map(|actor| actor.name.as_str())),
             agent_session_events::message_id.eq(message_id),
             agent_session_events::sandbox_cause.eq(sandbox_cause),
+            agent_session_events::data.eq(sql::<Nullable<Jsonb>>("CAST(")
+                .bind::<Nullable<Text>, _>(data)
+                .sql(" AS jsonb)")),
         ))
         .returning(agent_session_events::created_at)
         .get_result::<DateTime<Utc>>(queries.connection)

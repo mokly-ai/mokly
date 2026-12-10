@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use mkc_agent_sandboxes::clock::TokioClock;
 use mkc_agent_sandboxes::codes::ConnectCodeIssuer;
+use mkc_agent_sandboxes::turns::SandboxTurns;
 use mkc_agent_sandboxes::worker::{SandboxWorker, Stop, WorkerParts};
 use mkc_auth::runtime::Runtime;
 use mkc_billing::entitlements::Entitlements;
@@ -34,6 +35,7 @@ pub(crate) struct SandboxComposition<'a> {
     pub(crate) runtime: Arc<dyn Runtime>,
     pub(crate) codes: Arc<dyn ConnectCodeIssuer>,
     pub(crate) entitlements: Arc<dyn Entitlements>,
+    pub(crate) turns: Option<Arc<dyn SandboxTurns>>,
     /// The API origin, which never ends with a slash.
     pub(crate) api_origin: &'a str,
 }
@@ -51,6 +53,7 @@ pub(crate) fn compose(parts: SandboxComposition<'_>) -> Result<Option<Arc<dyn Sa
         provider,
         tokens,
         codes: parts.codes,
+        turns: parts.turns,
         entitlements: parts.entitlements,
         per_process: settings.per_process,
         api_origin: parts.api_origin.to_owned(),

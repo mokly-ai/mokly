@@ -63,7 +63,7 @@ async fn stopped_expired_and_unknown_turns_get_401_with_no_scoped_call() {
     let (_, expired) = start_turn_at(&fixture, issuer, Reader::Owner, personal, three_hours_ago);
     let revocation = fixture.router.clone().oneshot(revoke_request(&revoked));
     assert_eq!(revocation.await.unwrap().status(), StatusCode::NO_CONTENT);
-    let mut end = |queries: &mut dyn Queries| queries.end_agent_turn(ended, Utc::now());
+    let mut end = |queries: &mut dyn Queries| queries.end_agent_turn(ended, Utc::now()).map(|_| ());
     fixture.store.transaction(&mut Callback(&mut end)).unwrap();
     let url = revoked.git_credential_url.clone().unwrap();
 

@@ -3,6 +3,7 @@
 use std::borrow::Cow;
 
 use chrono::{DateTime, Utc};
+use mkc_domain::values::{AgentEffort, AgentModel};
 use mkc_store_interface::agent_sandboxes::SandboxEndCause;
 use mkc_store_interface::agent_sessions::{SessionEvent, SessionEventKind};
 use serde::Serialize;
@@ -11,6 +12,9 @@ use utoipa::openapi::{RefOr, Schema};
 use utoipa::{PartialSchema, ToSchema};
 use uuid::Uuid;
 
+use super::turn_event_views::{
+    ToolView, TurnEndCauseView, TurnEndReasonView, TurnEndStateView, TurnErrorView, TurnFileView,
+};
 use super::views::Actor;
 
 #[derive(Debug, Serialize)]
@@ -18,7 +22,7 @@ use super::views::Actor;
 pub(crate) struct AgentSessionEvent(EventFields);
 
 #[derive(Debug, Serialize, ToSchema)]
-#[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
+#[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
 enum EventFields {
     Message {
         #[schema(minimum = 1, maximum = 9007199254740991.0)]
@@ -44,6 +48,97 @@ enum EventFields {
         #[serde(rename = "createdAt")]
         created_at: DateTime<Utc>,
         cause: SandboxCause,
+    },
+    Turn {
+        #[schema(minimum = 1, maximum = 9007199254740991.0)]
+        sequence: i64,
+        #[serde(rename = "createdAt")]
+        created_at: DateTime<Utc>,
+        #[serde(rename = "turnId")]
+        turn_id: Uuid,
+        model: AgentModel,
+        effort: AgentEffort,
+        #[serde(rename = "messageIds")]
+        message_ids: Vec<Uuid>,
+    },
+    Text {
+        #[schema(minimum = 1, maximum = 9007199254740991.0)]
+        sequence: i64,
+        #[serde(rename = "createdAt")]
+        created_at: DateTime<Utc>,
+        #[serde(rename = "turnId")]
+        turn_id: String,
+        #[schema(required)]
+        thread: Option<String>,
+        #[serde(rename = "messageId")]
+        message_id: String,
+        text: String,
+    },
+    Reply {
+        #[schema(minimum = 1, maximum = 9007199254740991.0)]
+        sequence: i64,
+        #[serde(rename = "createdAt")]
+        created_at: DateTime<Utc>,
+        #[serde(rename = "turnId")]
+        turn_id: String,
+        #[schema(required)]
+        thread: Option<String>,
+        #[serde(rename = "messageId")]
+        message_id: String,
+        text: String,
+        answers: Vec<String>,
+    },
+    Tool {
+        #[schema(minimum = 1, maximum = 9007199254740991.0)]
+        sequence: i64,
+        #[serde(rename = "createdAt")]
+        created_at: DateTime<Utc>,
+        #[serde(rename = "turnId")]
+        turn_id: String,
+        #[schema(required)]
+        thread: Option<String>,
+        tool: ToolView,
+    },
+    Subagent {
+        #[schema(minimum = 1, maximum = 9007199254740991.0)]
+        sequence: i64,
+        #[serde(rename = "createdAt")]
+        created_at: DateTime<Utc>,
+        #[serde(rename = "turnId")]
+        turn_id: String,
+        thread: String,
+        #[serde(rename = "parentThread")]
+        #[schema(required)]
+        parent_thread: Option<String>,
+        #[schema(required)]
+        description: Option<String>,
+    },
+    TurnEnd {
+        #[schema(minimum = 1, maximum = 9007199254740991.0)]
+        sequence: i64,
+        #[serde(rename = "createdAt")]
+        created_at: DateTime<Utc>,
+        #[serde(rename = "turnId")]
+        turn_id: String,
+        #[schema(required)]
+        thread: Option<String>,
+        state: TurnEndStateView,
+        #[schema(required)]
+        cause: Option<TurnEndCauseView>,
+        #[serde(rename = "durationMs")]
+        #[schema(maximum = 9007199254740991.0)]
+        duration_ms: u64,
+        files: Vec<TurnFileView>,
+        #[serde(rename = "omittedFileCount")]
+        #[schema(maximum = 9007199254740991.0)]
+        omitted_file_count: u64,
+        #[serde(rename = "filesUnavailable")]
+        files_unavailable: bool,
+        #[schema(required)]
+        error: Option<TurnErrorView>,
+        #[serde(rename = "endReason")]
+        #[schema(required)]
+        end_reason: Option<TurnEndReasonView>,
     },
 }
 
@@ -93,6 +188,7 @@ impl From<SessionEvent> for AgentSessionEvent {
                 actor,
                 message_id,
                 body,
+                ..
             } => EventFields::Message {
                 sequence,
                 created_at,
@@ -109,6 +205,60 @@ impl From<SessionEvent> for AgentSessionEvent {
                 sequence,
                 created_at,
                 cause: cause.into(),
+            },
+            SessionEventKind::Turn(event) => EventFields::Turn {
+                sequence,
+                created_at,
+                turn_id: event.turn_id,
+                model: event.model,
+                effort: event.effort,
+                message_ids: event.message_ids,
+            },
+            SessionEventKind::Text(event) => EventFields::Text {
+                sequence,
+                created_at,
+                turn_id: event.turn_id,
+                thread: event.thread,
+                message_id: event.message_id,
+                text: event.text,
+            },
+            SessionEventKind::Reply(event) => EventFields::Reply {
+                sequence,
+                created_at,
+                turn_id: event.turn_id,
+                thread: event.thread,
+                message_id: event.message_id,
+                text: event.text,
+                answers: event.answers,
+            },
+            SessionEventKind::Tool(event) => EventFields::Tool {
+                sequence,
+                created_at,
+                turn_id: event.turn_id,
+                thread: event.thread,
+                tool: event.tool.into(),
+            },
+            SessionEventKind::Subagent(event) => EventFields::Subagent {
+                sequence,
+                created_at,
+                turn_id: event.turn_id,
+                thread: event.thread,
+                parent_thread: event.parent_thread,
+                description: event.description,
+            },
+            SessionEventKind::TurnEnd(event) => EventFields::TurnEnd {
+                sequence,
+                created_at,
+                turn_id: event.turn_id,
+                thread: event.thread,
+                state: event.state.into(),
+                cause: event.cause.map(Into::into),
+                duration_ms: event.duration_ms,
+                files: event.files.into_iter().map(Into::into).collect(),
+                omitted_file_count: event.omitted_file_count,
+                files_unavailable: event.files_unavailable,
+                error: event.error.map(Into::into),
+                end_reason: event.end_reason.map(Into::into),
             },
         })
     }

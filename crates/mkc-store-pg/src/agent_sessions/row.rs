@@ -2,24 +2,38 @@
 
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
-use mkc_db::schema::agent_sessions::agent_sessions;
+use diesel::sql_types::{self, BigInt, Nullable, Text, Timestamptz};
 use mkc_domain::values::SessionAgent;
-use mkc_store_interface::agent_sessions::{AgentSession, SessionActor, SessionStart};
+use mkc_store_interface::agent_sessions::{
+    AgentSession, SessionActivity, SessionActor, SessionStart,
+};
 use mkc_store_interface::error::{Error, Result};
 use uuid::Uuid;
 
-#[derive(Queryable, Selectable)]
-#[diesel(table_name = agent_sessions)]
+#[derive(QueryableByName)]
 pub(super) struct Row {
+    #[diesel(sql_type = sql_types::Uuid)]
     id: Uuid,
+    #[diesel(sql_type = sql_types::Uuid)]
     project_id: Uuid,
+    #[diesel(sql_type = sql_types::Uuid)]
     agent_branch_id: Uuid,
+    #[diesel(sql_type = Text)]
     agent: String,
+    #[diesel(sql_type = sql_types::Uuid)]
     starter_id: Uuid,
+    #[diesel(sql_type = Text)]
     starter_name: String,
+    #[diesel(sql_type = Timestamptz)]
     created_at: DateTime<Utc>,
+    #[diesel(sql_type = Nullable<Text>)]
     title: Option<String>,
+    #[diesel(sql_type = BigInt)]
     last_sequence: i64,
+    #[diesel(sql_type = Text)]
+    branch: String,
+    #[diesel(sql_type = Text)]
+    activity: String,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -27,7 +41,7 @@ pub(super) struct Row {
 pub(super) struct InvalidRecord;
 
 impl Row {
-    pub(super) fn dto(self, branch: String) -> Result<AgentSession> {
+    pub(super) fn dto(self) -> Result<AgentSession> {
         Ok(AgentSession {
             start: SessionStart {
                 id: self.id,
@@ -43,9 +57,16 @@ impl Row {
                 },
                 created_at: self.created_at,
             },
-            branch,
+            branch: self.branch,
             title: self.title,
             last_sequence: self.last_sequence,
+            activity: match self.activity.as_str() {
+                "idle" => SessionActivity::Idle,
+                "waiting" => SessionActivity::Waiting,
+                "running" => SessionActivity::Running,
+                "stopping" => SessionActivity::Stopping,
+                _ => return Err(Error::internal(InvalidRecord)),
+            },
         })
     }
 }

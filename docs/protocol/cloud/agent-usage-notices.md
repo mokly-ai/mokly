@@ -1,6 +1,6 @@
 # Agent Usage: Notices
 
-Status: No turn runs on Mokly credits yet. The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the credit line.
+Status: The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the credit line.
 
 This is the sub-contract of [Agent usage](./agent-usage.md) for what readers
 see of the pools: the Billing pane, the credit line over the panel's composer,

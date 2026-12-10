@@ -7,9 +7,10 @@ use std::sync::Arc;
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
 use mkc_db::migration::{DieselMigrations, MigrationRunner};
-use mkc_db::schema::agent_sessions::agent_turns;
+use mkc_db::schema::agent_turns::agent_turns;
 use mkc_domain::ids::{OrganizationId, ProjectId, UserId};
 use mkc_domain::values::{Plan, SessionAgent, Visibility};
+use mkc_store_interface::agent_sandboxes::NewBranchSandbox;
 use mkc_store_interface::agent_sessions::{AgentBranch, SessionActor, SessionStart};
 use mkc_store_interface::agent_turns::{AgentTurnPayer, NewAgentTurn};
 use mkc_store_interface::error::Result;
@@ -21,6 +22,7 @@ use mkc_store_pg::runtime::SystemRuntime;
 use mkc_test_pg::scratch_schema::ScratchSchema;
 use uuid::Uuid;
 
+const SANDBOX: Uuid = Uuid::from_u128(25);
 const SESSION: Uuid = Uuid::from_u128(2);
 const REVOKED: Uuid = Uuid::from_u128(3);
 const ENDED: Uuid = Uuid::from_u128(4);
@@ -49,7 +51,7 @@ fn turn_permits_require_the_live_row_and_matching_digest() {
     edit(store.as_ref(), |queries| {
         queries.revoke_agent_turn(REVOKED, "other", time(3))?;
         queries.revoke_agent_turn(MISSING, "digest-1", time(3))?;
-        queries.end_agent_turn(MISSING, time(3))
+        queries.end_agent_turn(MISSING, time(3)).map(|_| ())
     });
     assert!(
         permits(store.as_ref(), REVOKED, "digest-1"),
@@ -60,7 +62,7 @@ fn turn_permits_require_the_live_row_and_matching_digest() {
         queries.revoke_agent_turn(REVOKED, "digest-1", time(4))?;
         queries.revoke_agent_turn(REVOKED, "digest-1", time(5))?;
         queries.end_agent_turn(ENDED, time(4))?;
-        queries.end_agent_turn(ENDED, time(5))
+        queries.end_agent_turn(ENDED, time(5)).map(|_| ())
     });
     assert!(!permits(store.as_ref(), REVOKED, "digest-1"), "revoked");
     assert!(!permits(store.as_ref(), ENDED, "digest-2"), "ended");
@@ -103,6 +105,10 @@ fn turn(id: Uuid, digest: &str) -> NewAgentTurn {
     NewAgentTurn {
         id,
         session_id: SESSION,
+        sandbox_id: SANDBOX,
+        model: Default::default(),
+        effort: Default::default(),
+        stop_cause: None,
         login_id: format!("login-{id}"),
         token_digest: digest.into(),
         started_at: time(1),
@@ -176,7 +182,19 @@ fn seed_session(store: &dyn Store) {
             agent: SessionAgent::Claude,
             starter: starter.clone(),
             created_at: time(0),
-        })
+        })?;
+        assert!(queries.insert_agent_branch_sandbox(&NewBranchSandbox {
+            id: SANDBOX,
+            project_id: project,
+            agent_branch_id: branch,
+            restart: false,
+            trigger_session_id: SESSION,
+            operation_id: Uuid::from_u128(26),
+            job_id: Uuid::from_u128(27),
+            interval_id: Uuid::from_u128(28),
+            at: time(0),
+        })?);
+        Ok(())
     });
 }
 
@@ -205,3 +223,9 @@ fn payer(store: &dyn Store, id: Uuid) -> Option<AgentTurnPayer> {
         .unwrap();
     result.unwrap()
 }
+
+#[path = "agent_turns/run_tests.rs"]
+mod run_tests;
+
+#[path = "agent_turns/deadline_tests.rs"]
+mod deadline_tests;

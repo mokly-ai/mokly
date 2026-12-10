@@ -223,8 +223,8 @@ Change a doc only when a requirement or a decision changes.
   [template](./cloud-build-template.md), the
   [build API](./cloud-build-api.md), [viewer cards and output](./viewer-builds.md)
   and [viewer build navigation](./viewer-build-navigation.md).
-- [Agent sessions](./agent-sessions.md) — branches, sessions, roles, turns
-  and Open pull request; its [routes](./agent-sessions-routes.md),
+- [Agent sessions](./agent-sessions.md) — branches, sessions, roles and Open
+  pull request; its [turns](./agent-sessions-turns.md), [routes](./agent-sessions-routes.md),
   [sandboxes](./agent-sessions-sandbox.md) with their [tools](./agent-sessions-sandbox-tools.md)
   and [ends](./agent-sessions-sandbox-ends.md), [names and tabs](./agent-sessions-names-and-tabs.md)
   and [notices](./agent-sessions-notices.md);

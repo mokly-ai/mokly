@@ -15,6 +15,7 @@ const running = {
   startBranch: "main",
   creator: { id: uuid, name: "Workspace member" },
   createdAt: "2026-12-03T12:00:00Z",
+  commits: 3,
   onGitHub: true,
   pullRequest: {
     number: 7,
@@ -36,17 +37,25 @@ const turn = {
   createdAt: "2026-12-03T12:00:00Z",
   lastSequence: 3,
   hidden: true,
+  activity: "running",
 } as const;
 
 /** A branch whose sandbox starts, with no pull request, and its first session. */
 const starting = {
   branch: {
     ...running,
+    commits: 0,
     onGitHub: false,
     pullRequest: null,
     sandbox: { state: "starting", step: "cloning", link: null },
   },
-  session: { ...turn, title: null, lastSequence: 1, hidden: false },
+  session: {
+    ...turn,
+    title: null,
+    lastSequence: 1,
+    hidden: false,
+    activity: "waiting",
+  },
 } as const;
 
 /** The data each reason carries, exactly as the generated contract types it. */
@@ -54,6 +63,7 @@ const carried: ApiErrorData = {
   "version-conflict": { currentVersion: 2 },
   "duplicate-project": { existingProjectId: uuid },
   "plan-required": { requiredPlan: "team", feature: "private-projects" },
+  "agent-login-required": { plan: "free", creditsSpent: false, resetsAt: null },
   "agent-minutes-spent": {
     plan: "free",
     resetsAt: "2027-01-01T00:00:00Z",
@@ -85,6 +95,40 @@ test("every reason that carries data reads the type the contract gives it", () =
     assert.deepEqual(parseErrorData(reason, data), { [reason]: data });
 });
 
+test("sandbox limit data keeps every session activity", () => {
+  const activities = ["idle", "waiting", "running", "stopping"];
+  const parsed = activities.map(
+    (activity) =>
+      parseErrorData("agent-sandbox-limit", {
+        branches: [{ ...starting, session: { ...starting.session, activity } }],
+      })["agent-sandbox-limit"]?.branches[0]?.session.activity,
+  );
+  assert.deepEqual(parsed, activities);
+});
+
+test("sandbox limit data keeps zero and positive branch commit counts", () => {
+  const counts = [0, 3];
+  const parsed = counts.map(
+    (commits) =>
+      parseErrorData("agent-sandbox-limit", {
+        branches: [{ ...starting, branch: { ...starting.branch, commits } }],
+      })["agent-sandbox-limit"]?.branches[0]?.branch.commits,
+  );
+  assert.deepEqual(parsed, counts);
+});
+
+test("agent login refusal data keeps null and dated credit resets", () => {
+  const data = [
+    carried["agent-login-required"],
+    { plan: "team", creditsSpent: true, resetsAt: "2027-01-01T00:00:00Z" },
+  ];
+  const parsed = data.map(
+    (value) =>
+      parseErrorData("agent-login-required", value)["agent-login-required"],
+  );
+  assert.deepEqual(parsed, data);
+});
+
 test("data whose values have another type is dropped, not assumed", () => {
   const malformed: [string, unknown][] = [
     ["version-conflict", { currentVersion: "2" }],
@@ -93,6 +137,22 @@ test("data whose values have another type is dropped, not assumed", () => {
     ["duplicate-project", { existingProjectId: "" }],
     ["plan-required", { requiredPlan: "enterprise", feature: "sso" }],
     ["plan-required", { requiredPlan: "team" }],
+    [
+      "agent-login-required",
+      { ...carried["agent-login-required"], plan: "unknown" },
+    ],
+    [
+      "agent-login-required",
+      { ...carried["agent-login-required"], creditsSpent: "true" },
+    ],
+    [
+      "agent-login-required",
+      { ...carried["agent-login-required"], resetsAt: "tomorrow" },
+    ],
+    [
+      "agent-login-required",
+      { ...carried["agent-login-required"], resetsAt: 1 },
+    ],
     [
       "agent-minutes-spent",
       { ...carried["agent-minutes-spent"], plan: "unknown" },
@@ -104,6 +164,18 @@ test("data whose values have another type is dropped, not assumed", () => {
     ["agent-minutes-spent", { ...carried["agent-minutes-spent"], minutes: -1 }],
     ["agent-sandbox-limit", { branches: starting }],
     ["agent-sandbox-limit", { branches: [starting, null] }],
+    [
+      "agent-sandbox-limit",
+      {
+        branches: [
+          { ...starting, session: { ...starting.session, activity: "paused" } },
+        ],
+      },
+    ],
+    ...["3", -1, 1.5].map((commits): [string, unknown] => [
+      "agent-sandbox-limit",
+      { branches: [{ ...starting, branch: { ...starting.branch, commits } }] },
+    ]),
     [
       "agent-sandbox-limit",
       {

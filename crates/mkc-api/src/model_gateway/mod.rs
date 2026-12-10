@@ -15,19 +15,11 @@
 //! token in front of the gateway.
 
 mod blocking;
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "No production path starts a turn yet.")
-)]
 pub(crate) mod commit_author;
 pub(crate) mod composition;
 mod credit_hooks;
 mod git_credential;
 mod github_logins;
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "No production path starts a turn yet.")
-)]
 pub(crate) mod issuer;
 mod keys;
 mod login_store;

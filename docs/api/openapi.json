@@ -4232,6 +4232,7 @@
           }
         },
         "x-reasons": [
+          "agent-login-required",
           "agent-minutes-spent",
           "agent-sandbox-limit",
           "csrf-rejected",
@@ -4322,6 +4323,7 @@
           }
         },
         "x-reasons": [
+          "agent-login-required",
           "agent-minutes-spent",
           "agent-sandbox-limit",
           "csrf-rejected",
@@ -4674,6 +4676,7 @@
           }
         },
         "x-reasons": [
+          "agent-login-required",
           "agent-minutes-spent",
           "agent-sandbox-limit",
           "csrf-rejected",
@@ -4682,6 +4685,7 @@
           "operation-unavailable",
           "payload-too-large",
           "permission-denied",
+          "plan-required",
           "session-expired",
           "unauthenticated",
           "validation-failed"
@@ -7101,6 +7105,7 @@
           "startBranch",
           "creator",
           "createdAt",
+          "commits",
           "onGitHub",
           "pullRequest",
           "sandbox"
@@ -7127,6 +7132,13 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "commits": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Commits of this branch that its start branch lacks.",
+            "maximum": 9007199254740991,
+            "minimum": 0
           },
           "onGitHub": {
             "type": "boolean",
@@ -7279,6 +7291,17 @@
         },
         "additionalProperties": false
       },
+      "AgentEffort": {
+        "type": "string",
+        "description": "Model effort selected in the composer.",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
       "AgentLogin": {
         "type": "object",
         "description": "The agent, credential kind and readiness of a connected login.",
@@ -7307,6 +7330,34 @@
           "api-key",
           "endpoint"
         ]
+      },
+      "AgentLoginRequired": {
+        "type": "object",
+        "description": "The login and billing facts of a message for which no login is available.",
+        "required": [
+          "plan",
+          "creditsSpent",
+          "resetsAt"
+        ],
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/Plan",
+            "description": "The workspace's current plan."
+          },
+          "creditsSpent": {
+            "type": "boolean",
+            "description": "True if Mokly serves credits and the payer has used the available credits."
+          },
+          "resetsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The Team renewal when its credits are spent."
+          }
+        },
+        "additionalProperties": false
       },
       "AgentLoginState": {
         "type": "string",
@@ -7341,6 +7392,15 @@
           }
         },
         "additionalProperties": false
+      },
+      "AgentModel": {
+        "type": "string",
+        "description": "Claude model alias selected in the composer.",
+        "enum": [
+          "opus",
+          "sonnet",
+          "haiku"
+        ]
       },
       "AgentPool": {
         "type": "object",
@@ -7501,7 +7561,8 @@
           "starter",
           "createdAt",
           "lastSequence",
-          "hidden"
+          "hidden",
+          "activity"
         ],
         "properties": {
           "id": {
@@ -7545,9 +7606,22 @@
           "hidden": {
             "type": "boolean",
             "description": "True when the reader of this request hid the session's tab."
+          },
+          "activity": {
+            "$ref": "#/components/schemas/AgentSessionActivity",
+            "description": "The session's running turn or waiting messages."
           }
         },
         "additionalProperties": false
+      },
+      "AgentSessionActivity": {
+        "type": "string",
+        "enum": [
+          "idle",
+          "waiting",
+          "running",
+          "stopping"
+        ]
       },
       "AgentSessionActor": {
         "type": "object",
@@ -7671,7 +7745,481 @@
               }
             },
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "sequence",
+              "createdAt",
+              "turnId",
+              "model",
+              "effort",
+              "messageIds",
+              "kind"
+            ],
+            "properties": {
+              "sequence": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 1
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "turnId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "model": {
+                "$ref": "#/components/schemas/AgentModel"
+              },
+              "effort": {
+                "$ref": "#/components/schemas/AgentEffort"
+              },
+              "messageIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "turn"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "sequence",
+              "createdAt",
+              "turnId",
+              "thread",
+              "messageId",
+              "text",
+              "kind"
+            ],
+            "properties": {
+              "sequence": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 1
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "turnId": {
+                "type": "string"
+              },
+              "thread": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "messageId": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "text"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "sequence",
+              "createdAt",
+              "turnId",
+              "thread",
+              "messageId",
+              "text",
+              "answers",
+              "kind"
+            ],
+            "properties": {
+              "sequence": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 1
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "turnId": {
+                "type": "string"
+              },
+              "thread": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "messageId": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "answers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "reply"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "sequence",
+              "createdAt",
+              "turnId",
+              "thread",
+              "tool",
+              "kind"
+            ],
+            "properties": {
+              "sequence": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 1
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "turnId": {
+                "type": "string"
+              },
+              "thread": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tool": {
+                "$ref": "#/components/schemas/AgentSessionTool"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "tool"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "sequence",
+              "createdAt",
+              "turnId",
+              "thread",
+              "parentThread",
+              "description",
+              "kind"
+            ],
+            "properties": {
+              "sequence": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 1
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "turnId": {
+                "type": "string"
+              },
+              "thread": {
+                "type": "string"
+              },
+              "parentThread": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "subagent"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "sequence",
+              "createdAt",
+              "turnId",
+              "thread",
+              "state",
+              "cause",
+              "durationMs",
+              "files",
+              "omittedFileCount",
+              "filesUnavailable",
+              "error",
+              "endReason",
+              "kind"
+            ],
+            "properties": {
+              "sequence": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 1
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "turnId": {
+                "type": "string"
+              },
+              "thread": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "state": {
+                "$ref": "#/components/schemas/AgentSessionTurnState"
+              },
+              "cause": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/AgentSessionTurnCause"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "durationMs": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 0
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AgentSessionTurnFile"
+                }
+              },
+              "omittedFileCount": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 0
+              },
+              "filesUnavailable": {
+                "type": "boolean"
+              },
+              "error": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/AgentSessionTurnError"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "endReason": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/AgentSessionTurnEndReason"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "turn-end"
+                ]
+              }
+            },
+            "additionalProperties": false
           }
+        ]
+      },
+      "AgentSessionTool": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "target",
+          "state"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AgentSessionToolKind"
+          },
+          "target": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AgentSessionToolState"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentSessionToolKind": {
+        "type": "string",
+        "enum": [
+          "read",
+          "search",
+          "create",
+          "edit",
+          "run",
+          "computer",
+          "other"
+        ]
+      },
+      "AgentSessionToolState": {
+        "type": "string",
+        "enum": [
+          "running",
+          "done",
+          "stopped",
+          "failed"
+        ]
+      },
+      "AgentSessionTurnCause": {
+        "type": "string",
+        "enum": [
+          "member",
+          "time-limit",
+          "minutes",
+          "credits",
+          "sandbox"
+        ]
+      },
+      "AgentSessionTurnEndReason": {
+        "type": "string",
+        "enum": [
+          "background-work-limit"
+        ]
+      },
+      "AgentSessionTurnError": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentSessionTurnFile": {
+        "type": "object",
+        "required": [
+          "path",
+          "previousPath",
+          "change",
+          "added",
+          "removed"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "previousPath": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "change": {
+            "$ref": "#/components/schemas/AgentSessionTurnFileChange"
+          },
+          "added": {
+            "type": "integer",
+            "format": "int64",
+            "maximum": 9007199254740991,
+            "minimum": 0
+          },
+          "removed": {
+            "type": "integer",
+            "format": "int64",
+            "maximum": 9007199254740991,
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentSessionTurnFileChange": {
+        "type": "string",
+        "enum": [
+          "added",
+          "modified",
+          "deleted",
+          "renamed",
+          "untracked"
+        ]
+      },
+      "AgentSessionTurnState": {
+        "type": "string",
+        "enum": [
+          "finished",
+          "stopped",
+          "failed"
         ]
       },
       "Anchor": {
@@ -8280,7 +8828,7 @@
       },
       "BusyAgentBranch": {
         "type": "object",
-        "description": "A branch whose sandbox runs a turn or starts, with the session of that turn or start.",
+        "description": "A branch whose sandbox starts, runs a turn, or has a message that waits for a turn.",
         "required": [
           "branch",
           "session"
@@ -8292,7 +8840,7 @@
           },
           "session": {
             "$ref": "#/components/schemas/AgentSession",
-            "description": "The session that runs the turn, or, while the sandbox starts, the session whose\nmessage started it, as its read gives it to the caller."
+            "description": "The session that runs the turn, has the oldest waiting message, or started the sandbox,\nin that order."
           }
         },
         "additionalProperties": false
@@ -8690,6 +9238,14 @@
             "description": "Non-empty after trimming whitespace.",
             "minLength": 1
           },
+          "model": {
+            "$ref": "#/components/schemas/AgentModel",
+            "description": "Model of the composer. Defaults to opus."
+          },
+          "effort": {
+            "$ref": "#/components/schemas/AgentEffort",
+            "description": "Effort of the composer. Defaults to high."
+          },
           "name": {
             "type": "string",
             "description": "A proposed branch name, such as the answer of suggestAgentBranchName. The start keeps\nit when it has the form {login}/{city}-{suffix}, with the caller's GitHub login in\nlower case, a city of the API's list and four characters from a to z and 0 to 9, and\nno agent branch of the project has it. Else the start makes a new name instead of\nrefusing the request."
@@ -8707,6 +9263,14 @@
             "type": "string",
             "description": "Non-empty after trimming whitespace.",
             "minLength": 1
+          },
+          "model": {
+            "$ref": "#/components/schemas/AgentModel",
+            "description": "Model of the composer. Defaults to opus."
+          },
+          "effort": {
+            "$ref": "#/components/schemas/AgentEffort",
+            "description": "Effort of the composer. Defaults to high."
           }
         },
         "additionalProperties": false
@@ -9064,6 +9628,57 @@
                   },
                   "data": {
                     "$ref": "#/components/schemas/PlanRequired"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "code",
+                  "reason",
+                  "message",
+                  "request_id",
+                  "data"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "enum": [
+                      "bad-request",
+                      "invalid-argument",
+                      "failed-precondition",
+                      "out-of-range",
+                      "unauthenticated",
+                      "permission-denied",
+                      "not-found",
+                      "aborted",
+                      "already-exists",
+                      "resource-exhausted",
+                      "cancelled",
+                      "payload-too-large",
+                      "unavailable",
+                      "internal",
+                      "deadline-exceeded"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "Stable reason from this schema's x-reasons inventory and rest-api.md.",
+                    "enum": [
+                      "agent-login-required"
+                    ],
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "request_id": {
+                    "type": "string",
+                    "description": "Incoming x-request-id text, otherwise a generated UUID."
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/AgentLoginRequired"
                   }
                 },
                 "additionalProperties": false
@@ -9476,6 +10091,7 @@
         },
         "additionalProperties": false,
         "x-reasons": [
+          "agent-login-required",
           "agent-minutes-spent",
           "agent-sandbox-limit",
           "already-member",
@@ -11255,6 +11871,14 @@
             "type": "string",
             "description": "Non-empty after trimming whitespace.",
             "minLength": 1
+          },
+          "model": {
+            "$ref": "#/components/schemas/AgentModel",
+            "description": "Model of the composer. Defaults to opus."
+          },
+          "effort": {
+            "$ref": "#/components/schemas/AgentEffort",
+            "description": "Effort of the composer. Defaults to high."
           }
         },
         "additionalProperties": false

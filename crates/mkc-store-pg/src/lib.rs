@@ -8,6 +8,7 @@ mod agent_overage_delivery;
 mod agent_runner_commands;
 mod agent_sandboxes;
 mod agent_sessions;
+mod agent_turn_deadlines;
 mod agent_turns;
 mod agent_usage;
 mod auth_prune;

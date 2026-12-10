@@ -4,11 +4,13 @@ use mokly_link::channel::RunnerChannel;
 use runner_protocol::codec::Message;
 use runner_protocol::commands::{BuiltinCommand, Command};
 use runner_protocol::credentials::LoginKind;
-use runner_protocol::events::BuiltinEvent;
+use runner_protocol::events::{BuiltinEvent, RunnerWarning};
 use runner_protocol::handshake::{AgentOffer, Hello, PROTOCOL_VERSION, Release};
-use runner_protocol::ids::{MessageId, ProcessStartId, RootId, RunnerId, StreamId, TurnId};
+use runner_protocol::ids::{
+    DiagnosticCode, MessageId, ProcessStartId, RootId, RunnerId, StreamId, TurnId,
+};
 use runner_protocol::stop::{StopCancel, StopCancelResult};
-use runner_protocol::turn_events::AssistantDelta;
+use runner_protocol::turn_events::{AssistantDelta, Diagnostic, TurnCompleted};
 use runner_protocol::turns::{Agent, TurnCommand};
 use runner_protocol::wire::{Count, True};
 use runner_receiver::transport::{Transport, stdio};
@@ -189,6 +191,22 @@ impl Runner {
                     self.finish_stopped_turn(channel, &stop.turn_id).await;
                 }
             }
+            BuiltinCommand::Message(message) => {
+                assert!(!self.turns.is_running(&message.thread_id, &message.turn_id));
+                self.emit(
+                    channel,
+                    BuiltinEvent::RunnerWarning(RunnerWarning {
+                        diagnostic: Diagnostic {
+                            code: DiagnosticCode::new("turn_not_running").unwrap(),
+                            message: "The turn is not running.".into(),
+                        },
+                        thread_id: None,
+                        turn_id: None,
+                        command_id: Some(message.command_id.clone()),
+                    }),
+                )
+                .await;
+            }
             command => unreachable!("unexpected command on runner channel: {command:?}"),
         }
     }
@@ -222,7 +240,13 @@ impl Runner {
         }
     }
 
-    async fn emit(&mut self, channel: &Channel, event: BuiltinEvent) {
+    /// Finish the turn locally so the next steering command will be refused.
+    pub(super) fn finish_running(&mut self, turn: &TurnId) -> TurnCompleted {
+        self.turns.finish_running(turn)
+    }
+
+    /// Save an event in the outbox and send it to the API.
+    pub(super) async fn emit(&mut self, channel: &Channel, event: BuiltinEvent) {
         self.journal
             .emit(channel.transport.as_ref(), &self.hello.stream_id, event)
             .await;

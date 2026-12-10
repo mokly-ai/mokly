@@ -1,6 +1,6 @@
 # Agent Sessions
 
-Status: The API stores agent branches, their sessions, the sessions' events and the [branch sandboxes](./agent-sessions-sandbox.md), and it serves their routes, but no session runs Claude yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the turns, and the follow-up item [Claude's web tools stay on in turns](../../../plans/follow-ups/claude-web-tools-stay-on-in-turns.md) starts Claude with no web tools.
+Status: The follow-up item [Claude's web tools stay on in turns](../../../plans/follow-ups/claude-web-tools-stay-on-in-turns.md) starts Claude with no web tools.
 
 An agent branch lets a member change a project's mockups from the viewer. The
 member writes a message in the New branch dialog. That message makes a new
@@ -10,10 +10,11 @@ sandbox, the stage shows the branch's live screens, and Claude commits and
 pushes with `git` and `gh`. **Open pull request** opens the branch's pull
 request.
 
-This page owns the agent branches, their sessions, the roles, the turns and
-Open pull request.
-[Agent sessions: routes](./agent-sessions-routes.md) owns the REST routes of
-agent branches, their sessions and their start branches.
+This page owns the agent branches, their sessions, the roles and Open pull
+request.
+[Agent sessions: turns](./agent-sessions-turns.md) owns the turns of each
+session. [Agent sessions: routes](./agent-sessions-routes.md) owns the REST
+routes of agent branches, their sessions and their start branches.
 [Agent sessions: branch sandboxes](./agent-sessions-sandbox.md) owns the
 sandbox of each branch: what it runs, the runner and its link, its start,
 its pause and its limit, and
@@ -139,30 +140,9 @@ of any role. Public visibility alone never grants it.
 
 ## Turns
 
-A turn is one message of a session's starter and Claude's work on it.
-
-- A message during a turn steers the running turn. **Stop** stops it.
-- A message that the starter sends while the sandbox starts is stored. It
-  joins the first turn when the runner is ready. Decision: the composer stays
-  ready while the sandbox starts, rather than waiting for the runner, because
-  the stored messages reach the runner once it is ready.
-- Each turn carries the model and the effort that the composer chose, from
-  the Claude models and efforts that the runner offers.
-- Each turn picks its login when it starts, as
-  [Agent logins](./agent-logins.md#login-order) says.
-- The log shows a turn as the runner reports it: the message, Claude's steps,
-  the reply as it streams, and the files that the turn changed, each with its
-  diff. The newest entries stay at the log's foot. The changed files and
-  their diffs are the runner's
-  [file reports](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/files-and-stats.md#file-reports).
-- A subagent shows as a read-only child thread under its session.
-- A stopped turn keeps the reply as far as it went, with "You stopped this
-  turn.". A failed turn says "Claude couldn’t finish this turn", with
-  **Try again**.
-- Mokly stops a turn after 2 hours. The log then ends the turn with "This
-  turn stopped at the 2-hour limit.", and the composer is ready again.
-  Decision: a 2-hour cap, rather than no cap, because a stuck turn keeps its
-  sandbox running and spends the pool.
+[Agent sessions: turns](./agent-sessions-turns.md) owns the turns of a
+session: their messages, Stop, their events, their ends and their changed
+files.
 
 ## Open Pull Request
 

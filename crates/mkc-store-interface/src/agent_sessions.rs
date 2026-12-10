@@ -5,11 +5,14 @@ use std::collections::HashSet;
 
 use chrono::{DateTime, Utc};
 use mkc_domain::ids::{OrganizationId, ProjectId, UserId};
-use mkc_domain::values::{Plan, SessionAgent};
+use mkc_domain::values::{AgentEffort, AgentModel, Plan, SessionAgent};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::agent_sandboxes::{BranchSandboxFact, SandboxEndCause};
+use crate::agent_session_events::{
+    ReplyEvent, SubagentEvent, TextEvent, ToolEvent, TurnEndEvent, TurnEvent,
+};
 use crate::error::Result;
 
 /// Historical member identity as recorded at the time of an action.
@@ -43,6 +46,8 @@ pub struct AgentBranch {
 pub struct AgentBranchRead {
     /// The stored branch.
     pub branch: AgentBranch,
+    /// Commits of the agent branch that its start branch lacks.
+    pub commits: i64,
     /// Whether the newest tip that GitHub reported for the branch's name, in
     /// the project's linked repository, names a commit.
     pub on_github: bool,
@@ -119,6 +124,21 @@ pub struct AgentSession {
     pub title: Option<String>,
     /// Last committed event sequence, or zero for an empty log.
     pub last_sequence: i64,
+    /// The session's running turn or waiting work at the time of the read.
+    pub activity: SessionActivity,
+}
+
+/// The activity of an agent session at the time of a read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SessionActivity {
+    /// No running turn or waiting message.
+    Idle,
+    /// A message waits for a turn.
+    Waiting,
+    /// A turn runs.
+    Running,
+    /// A turn runs with a stop cause.
+    Stopping,
 }
 
 /// The complete descending sort key for a branch's session list.
@@ -152,6 +172,10 @@ pub enum SessionEventKind {
         message_id: Uuid,
         /// The message text.
         body: String,
+        /// The model selected when the starter sent the message.
+        model: AgentModel,
+        /// The effort selected when the starter sent the message.
+        effort: AgentEffort,
     },
     /// A stop from the starter.
     Stop {
@@ -163,6 +187,18 @@ pub enum SessionEventKind {
         /// Why the sandbox ended.
         cause: SandboxEndCause,
     },
+    /// A turn queued to start.
+    Turn(TurnEvent),
+    /// Part of a streamed reply.
+    Text(TextEvent),
+    /// A complete reply.
+    Reply(ReplyEvent),
+    /// A tool step.
+    Tool(ToolEvent),
+    /// A child thread started.
+    Subagent(SubagentEvent),
+    /// A turn ended.
+    TurnEnd(TurnEndEvent),
 }
 
 /// A numbered record from an agent session's log.
@@ -199,8 +235,8 @@ pub trait AgentSessions {
     fn insert_agent_session(&mut self, start: &SessionStart) -> Result<()>;
     /// Read a session by project and ID.
     fn agent_session(&mut self, project: ProjectId, id: Uuid) -> Result<Option<AgentSession>>;
-    /// Lock a session by project and ID before authorizing or sequencing a write.
-    fn lock_agent_session(&mut self, project: ProjectId, id: Uuid) -> Result<Option<AgentSession>>;
+    /// Lock a session by project and ID. Return true if the session exists.
+    fn lock_agent_session(&mut self, project: ProjectId, id: Uuid) -> Result<bool>;
     /// Read one newest-first page for an agent branch's name.
     fn agent_sessions(
         &mut self,
@@ -216,8 +252,6 @@ pub trait AgentSessions {
         after: i64,
         limit: i64,
     ) -> Result<Vec<SessionEvent>>;
-    /// Check whether the last message or stop event of a locked session is a message.
-    fn agent_session_can_stop(&mut self, id: Uuid) -> Result<bool>;
     /// Claim the oldest session with no title whose title claim is absent or ended at `now`,
     /// and hold it until `until`. Return none when no session waits for a title.
     fn claim_agent_session_title(

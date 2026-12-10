@@ -18,6 +18,7 @@ use tokio_util::task::AbortOnDropHandle;
 use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
+use crate::application_fixture::RUNNER_KEY;
 use crate::fixture::{Harness, now};
 use crate::machine_fixture::{Peer, guarded};
 
@@ -54,10 +55,11 @@ impl RunnerReplica {
             handler,
             wakes,
             commands,
+            ..
         } = compose(
             observed,
             runners,
-            &[("test-key".into(), [7; 32])],
+            &[("test-key".into(), RUNNER_KEY)],
             Arc::new(runtime),
         )
         .unwrap()

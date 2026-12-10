@@ -172,7 +172,7 @@ owns what the panel shows and does.
   turn runs, the field says "Steer Claude while it works", and **Stop** stands
   beside the send button. The send button is an up arrow named "Send".
 - The composer stays ready while the sandbox starts, as
-  [Turns](./agent-sessions.md#turns) says.
+  [Messages](./agent-sessions-turns.md#messages) says.
 - The composer's foot holds the attach clip and the model menu. The clip's
   accessible name and its tooltip are "Attach files".
 - A press on the clip opens a small popover that says "Coming soon". The clip

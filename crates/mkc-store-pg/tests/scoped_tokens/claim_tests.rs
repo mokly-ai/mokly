@@ -128,7 +128,7 @@ fn the_claim_skips_a_token_that_another_transaction_locks() {
     fixture.edit(|queries| {
         queries.keep_scoped_token(&write(1, turn, time(10), None))?;
         queries.keep_scoped_token(&write(2, turn, time(11), Some(token(1))))?;
-        queries.end_agent_turn(turn, time(50))
+        queries.end_agent_turn(turn, time(50)).map(|_| ())
     });
     let now = time(100);
     let until = now + TimeDelta::minutes(1);
