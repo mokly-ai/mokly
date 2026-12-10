@@ -6855,6 +6855,12 @@ equals the text past the first page (call 2729).
       `calummoore/agents-panel-m60-and-m61-branch-list-and-groo` (calls 2942
       and 2943).
 
+The review of 2026-12-10 of Milestone 65 found items 2950 to 2953, and the
+finding checks confirmed each one. The fix round fixed 2951 to 2953. Item 2950
+is the follow-up item `plans/follow-ups/start-search-trims-outer-name-spaces.md`,
+and a problem outside the scope is
+`plans/follow-ups/start-search-retries-a-refused-text.md`.
+
 ## Milestone 14: Publish to the branch
 
 Replaced on 2026-12-04 by decision 180. The agent commits and pushes with

@@ -985,7 +985,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the branches from which a member starts an agent branch: the default branch first, then newest commit first. */
+        /** List the branches from which a member starts an agent branch. */
         get: operations["listStartBranches"];
         put?: never;
         post?: never;

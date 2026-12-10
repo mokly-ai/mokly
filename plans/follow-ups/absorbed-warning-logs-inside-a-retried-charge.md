@@ -44,5 +44,6 @@
   - `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`: its option D cites the warning at `held.rs:71-81`, which B here moves, and it can remove the absorbed answers that this warning records.
   - `plans/follow-ups/store-retry-reads-only-the-returned-error.md`, a weak link: it shares `retry.rs`, and its option C retries more failures, so this closure can run again more often until B lands.
   - `plans/follow-ups/pending-work-rows-cascade-with-parent.md`, a weak link: option D here, a table with no foreign key to the workspace, follows its rule A.
+  - `plans/follow-ups/late-charge-clips-a-held-calendar-pool.md`, a weak link: it cites the retried transaction of the usage sink that B here changes, and its option C changes each charge, `charge_held` included. Neither item waits for the other.
 - **Recommendation:** B. It follows the rule in force with the value that `blocking::transaction` already returns, and adds no mechanism.
 - **Action:** fix after merge, apply B, because it is a product bug with the likelihood Rare, and a Rare product bug that can wait gets `fix after merge`.

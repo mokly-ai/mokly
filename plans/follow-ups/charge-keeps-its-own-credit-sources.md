@@ -32,5 +32,6 @@
   - `plans/follow-ups/agent-pool-read-hides-unavailable-overage.md`, a weak link: it changes `PoolSnapshot` in `pool.rs`, where C adds the value.
   - `plans/follow-ups/team-read-without-limit-shows-zero.md`, a weak link: its option C changes `AgentPool` and `PoolSnapshot::view` in `pool.rs`, where C here adds the value.
   - `plans/follow-ups/test-pools-built-outside-billing.md`: the same file. Its builder takes the values of `PoolSnapshot`, to which option C here adds one. Neither item waits for the other.
+  - `plans/follow-ups/late-charge-clips-a-held-calendar-pool.md`, a weaker link: its option C changes `record_charge` and `charge_held`, which C here changes too. Neither item waits for the other.
 - **Recommendation:** C. It removes the last copies, and each charge then takes the same sources that a hold counts.
 - **Action:** fix after merge, apply C, because it reaches the charge and the hold with no change of behaviour, and the paths agree today.

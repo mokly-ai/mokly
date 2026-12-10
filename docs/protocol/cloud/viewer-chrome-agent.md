@@ -50,9 +50,12 @@ owns what the panel shows and does.
   reader picks another. A press on it opens the Start from list.
 - The Start from list has a search field, "Search branches". Then come the
   shown branch with "This branch", the default branch with "Default", and the
-  other branches, newest commit first, each with the time since its newest
-  commit, such as "40m", "2h" or "1d". A branch with no commit date comes
-  last and shows no time. A check marks the picked branch.
+  other branches in the order of the
+  [start branches route](./agent-sessions-routes.md). During a search, a row
+  shows only when its branch's name holds the search text, ignoring case,
+  "This branch" included. Each of the other branches shows the time since its
+  newest commit, such as "40m", "2h" or "1d". A branch with no commit date
+  shows no time. A check marks the picked branch.
 - When the shown branch is the default branch, the list shows one row for it,
   with "Default" and the check.
 - When the bar names no branch of the repository, such as on a pull request
@@ -60,9 +63,7 @@ owns what the panel shows and does.
   default branch, and the list has no "This branch" row.
 - The Start from list takes its branches from the
   [start branches route](./agent-sessions-routes.md). The search field
-  searches through that route. During a search, the branch whose name is the
-  search text comes directly after the default branch, as that route lists
-  it.
+  searches through that route.
 - Decision: Start from only in the New branch dialog, because the branch
   selector switches the shown branch, and the Agent tab shows the sessions of
   that branch.

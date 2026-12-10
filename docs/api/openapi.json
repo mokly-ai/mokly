@@ -5245,7 +5245,7 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "List the branches from which a member starts an agent branch: the default branch first, then newest commit first.",
+        "summary": "List the branches from which a member starts an agent branch.",
         "operationId": "listStartBranches",
         "parameters": [
           {
