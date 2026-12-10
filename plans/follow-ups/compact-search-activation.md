@@ -36,6 +36,7 @@
   - On each new route, `withRoute` in `store_filters.ts` closes the
     navigation drawer at line 57 and the tag picker at line 62. It cannot
     close the compact search, because the store does not hold that state.
+  - Typing in the search calls `setSearch` at `packages/viewer/src/shell/store_actions.ts:206-209`, which calls `updateSelection` at `:48-63`. In an embedded viewer, `updateSelection` proposes the selection to the host, at `:52-55`. The reader then activates a row of the catalogue.
 - **Problem:** After the user opens an entry from a search result, the
   search surface stays open over the top row. The menu button and the host
   slots stay covered until the user presses Close or Escape.

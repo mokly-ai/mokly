@@ -33,6 +33,7 @@
   - **B.** Add a field check beside the export ratchet in the repository suite. Effort: Medium.
     - For each generated type that `@mokly/model` exports at the newest release tag and at the head, the check lists each field that the head no longer has. It requires each such name in a single-backtick code span of `docs/guides/start/upgrade.md`, as `docs/protocol/verification-ratchets.md:152-162` requires each removed export name.
     - It compares the code with the guide, as the export ratchet does. It does not test the words of a step.
+    - It registers as a new entry of the `audits` list at `scripts/verification/repository-ratchets.mjs:46-57`, beside "Public package export" at `:53-56`.
     - It must expand a union type to its members, such as `CatalogueScreen` and `CatalogueComponent` at the head. It needs a rule for a nested field, such as `details.description`.
     - Since 2026-12-09 each member of these two unions carries an always-absent marker field: `variantOf?: never` on `CatalogueScreenParent` and `CatalogueComponentParent`, and `detailId?: never` on `CatalogueScreenVariant` and `CatalogueComponentVariant`. A marker such as `detailId?: never` keeps the name of a field that the member does not have, so B must not count a marker as a field.
     - `docs/protocol/verification-ratchets.md` has 236 lines, and the gate caps a changed protocol page at 250 lines. So the rule of the check needs a page of its own or a reviewed cap.

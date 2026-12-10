@@ -24,20 +24,13 @@
   branch `calummoore/smaller-json-milestone-8-records-by-qmnl` it holds 243
   entries: 242 files and one `assets/` directory. It had 186 entries after PR
   #249, and 192 before it. The contributor rules target about 200 lines for a
-  file and ask to split a file that passes 300. The README had 494 lines
-  under two section headings at `8f3db91b1` of 2026-10-21, a commit that only
-  the `origin/rebuild/*` branches and
-  `origin/scratch/remote-fresh-native-proof` hold, 542 lines on `main` at
-  `f93afcea`, and 557 lines after PR #249 of 2026-10-30. On 2026-12-08 it has
-  1,018 lines on `main` at `0a83e6a0a` and 1,034 lines on the same branch. It
-  has three section headings below the title: "Branch name", "Scope", and
-  "Key Code", at line 1026 on that branch. On 2026-12-09 the change that removed the copied folder order from the index cut it to 1,033 lines, with "Key Code" at line 1025.
-  After the merge of `main` at `c11dea03e`, where the README has 1,408 lines, it has 1,422 lines, with "Key Code" at its line 1366. The repository link check reads
+  file and ask to split a file that passes 300. The repository link check reads
   `README.md` files in any folder, `docs/`, `plans/`, `AGENTS.md`, and the
   Markdown under the AGPL paths, at `tests/markdown_links.test.ts:20-30`.
 - **Problem:** The page mixes entry points, standalone mechanics, and
   subject details under too few headings, and it passes the 300-line split
-  rule.
+  rule. On 2026-12-10 it has 1,422 lines, with three headings below its
+  title: "Branch name" at line 8, "Scope" at line 14 and "Key Code" at line 1366.
 - **Impact if no action:** Readers must scan one long page, and the length
   rule stays unresolved for this file.
 - **Root question:** How should the shell's documentation stay findable and
@@ -66,7 +59,16 @@
   those entry points.
 - **Wider fix:** D. Code comments keep each mechanism beside its owner and
   leave a short index.
-- **Previous examples:** The viewer package README was split into pages
+- **Previous examples:** The shell README itself grew past the limit. It had
+  494 lines under two section headings at `8f3db91b1` of 2026-10-21, a commit
+  that only the `origin/rebuild/*` branches and
+  `origin/scratch/remote-fresh-native-proof` hold, 542 lines on `main` at
+  `f93afcea`, and 557 lines after PR #249 of 2026-10-30. On 2026-12-08 it had
+  1,018 lines on `main` at `0a83e6a0a` and 1,034 lines on the branch of the
+  **Background**, with "Key Code" at line 1026. On 2026-12-09 the change that
+  removed the copied folder order from the index cut it to 1,033 lines, with
+  "Key Code" at line 1025. After the merge of `main` at `c11dea03e`, where the
+  README has 1,408 lines, it has 1,422 lines. The viewer package README was split into pages
   under `packages/viewer/docs/`. It had 306 lines after PR #249, and 294
   before it. On 2026-12-08 it has 308 lines on `main` and 311 lines on the
   branch of the Background. On 2026-10-20 the orchestrator of the Rust
