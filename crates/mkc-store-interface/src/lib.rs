@@ -50,6 +50,7 @@ pub mod publication_event;
 pub mod publication_screens;
 pub mod rate_limit;
 pub mod scoped_tokens;
+pub mod screen_grants;
 pub mod session;
 pub mod start_branch;
 pub mod store;

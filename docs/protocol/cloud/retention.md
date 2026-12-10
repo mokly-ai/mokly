@@ -24,7 +24,8 @@ created; its files are released immediately. Mark unfinished
 uploading/validating attempts failed with `expired` once their server deadline
 passes, releasing their references; a conditional ready transition cannot
 resurrect them. Remove catalogue grants whose expiry has passed, whatever the
-state of their publication. Build retention independently deletes a failed
+state of their publication. Remove expired screen grants of the
+[session host](./catalogue-session-host.md) in the same way. Build retention independently deletes a failed
 attempt together with the build that names it, which can be earlier; see
 [Cloud builds](./cloud-builds.md#retention-and-recovery).
 

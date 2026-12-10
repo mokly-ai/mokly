@@ -90,6 +90,16 @@ export function chromeSubject(input: {
   if (entry.kind === "build") {
     return buildSubject(entry.route, input.build, publicationRef, pullRequest);
   }
+  if (entry.kind === "agent-branch") {
+    const { name } = entry.branch;
+    return {
+      label: name,
+      ref: { kind: "branch", name },
+      unpublished: true,
+      missing: false,
+      resolving: false,
+    };
+  }
   const ref =
     publicationRef ??
     (publication

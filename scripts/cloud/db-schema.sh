@@ -41,6 +41,7 @@ expected_tables = {
         "catalogue_grants",
     },
     "publication_screens": {"publication_screen_views"},
+    "screen_grants": {"screen_grants"},
     "github_installation": {
         "github_installations",
         "github_repositories",

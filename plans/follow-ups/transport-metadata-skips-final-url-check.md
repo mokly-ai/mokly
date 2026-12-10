@@ -9,7 +9,7 @@
   - `packages/viewer/src/catalogue/catalogue_response.ts:13`, `readCatalogueResponse`, the one helper of every transport read, and `:49`, `sameResponseUrl`, which rejects an empty final URL for maps and documents.
   - `packages/viewer/src/previews/README.md:42-50`, which describes the helper.
   - `packages/viewer/docs/api/README.md:73-78`, the transport section of the API guide.
-  - `docs/protocol/mokly-shell-fences.md:88-92`, the rule of the section "Host Transport".
+  - `docs/protocol/mokly-shell-fences.md:106-110`, the rule of the section "Host Transport".
 - **Reason:** Only a host transport that builds its own `Response` meets the gap, no host in the repository does, and B changes the shared read helper that two other open items also change.
 
 - **Source:** Review.
@@ -39,7 +39,6 @@
 - **Previous examples:** `plans/follow-ups/direct-fetch-readers-leave-bodies-open.md` records another difference between `fetchJson` and the shared response helper.
 - **Related:**
   - `plans/follow-ups/catalogue-read-waits-for-body-cancel.md`: the same helper and the same page. Its fix changes `readCatalogueResponse` too, and the status line of `docs/protocol/mokly-shell-fences.md` names both items. B and D keep their check inside the `try` of the helper, and the later change rebases on the earlier one. Neither answer depends on the other.
-  - `plans/follow-ups/viewer-credential-rule.md`: the same lines of `packages/viewer/src/catalogue/sources.ts`. The later change rebases on the earlier one. Neither answer depends on the other.
   - `plans/follow-ups/direct-fetch-readers-leave-bodies-open.md`: the same helper and `fetchJson`. The later change rebases on the earlier one. Neither answer depends on the other.
 - **Recommendation:** B. It is the structural wider fix: the one dispatcher of every transport read applies a final URL rule that no reader can skip. D is the Small structural alternative when the fixing branch wants only the case of a missing URL.
 - **Action:** fix after merge, apply B, because the bug is Low and Rare, and B changes the shared read helper of every transport read. B needs no user decision, because it applies the decision of the section "Host Transport" that a transport cannot weaken the checks.

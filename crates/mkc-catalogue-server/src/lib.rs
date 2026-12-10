@@ -17,6 +17,8 @@ mod range;
 mod response;
 mod router;
 mod routes;
+mod session_http;
+mod session_response;
 
 #[cfg(test)]
 #[path = "_tests_/support.rs"]

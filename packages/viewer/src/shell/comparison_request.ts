@@ -2,6 +2,7 @@
 
 import { VIEWER_DIRECTORY } from "@mokly/model";
 
+import { readCatalogueResponse } from "../catalogue/catalogue_response.js";
 import { DeploymentChangedError } from "../catalogue/sources.js";
 
 import type {
@@ -52,22 +53,28 @@ export async function requestComparison(
     endpoint.searchParams.set("path", scope.id);
     if (refresh) endpoint.searchParams.set("refresh", "1");
   }
-  const response = await environment.fetch(endpoint, {
-    signal,
-    cache: "no-store",
-    credentials: "same-origin",
-  });
-  if (!response.ok) throw new Error(COMPARISON_UNAVAILABLE);
-  // Read the root's empty body, or the browser aborts the finished request.
-  await response.arrayBuffer();
-  const root = safeUrl(response.url);
-  if (
-    !root ||
-    !isLiveGeneration(baseUrl, root) ||
-    (advertised !== undefined && root.href !== advertised.href)
-  )
-    throw new Error(COMPARISON_UNAVAILABLE);
-  return { url: root.href };
+  const accept = async (response: Response): Promise<LoadedComparison> => {
+    if (!response.ok) throw new Error(COMPARISON_UNAVAILABLE);
+    // Read the root's empty body, or the browser aborts the finished request.
+    await response.arrayBuffer();
+    const root = safeUrl(response.url);
+    if (
+      !root ||
+      !isLiveGeneration(baseUrl, root) ||
+      (advertised !== undefined && root.href !== advertised.href)
+    )
+      throw new Error(COMPARISON_UNAVAILABLE);
+    return { url: root.href };
+  };
+  const init = { signal, cache: "no-store" } as const;
+  return environment.embeddedLive
+    ? readCatalogueResponse(environment, "comparison", endpoint, init, accept)
+    : accept(
+        await environment.fetch(endpoint, {
+          ...init,
+          credentials: "same-origin",
+        }),
+      );
 }
 
 /** Renew a live generation before changing panes; pinned generations persist. */
@@ -95,16 +102,29 @@ export async function renewComparison(
     (advertised !== undefined && current.href !== advertised.href)
   )
     throw new Error(COMPARISON_UNAVAILABLE);
-  const response = await environment.fetch(current, {
-    method: "HEAD",
-    cache: "no-store",
-    credentials: "same-origin",
-    signal,
-  });
-  const renewed = safeUrl(response.url);
-  if (!renewed || !isLiveGeneration(baseUrl, renewed))
-    throw new Error(COMPARISON_UNAVAILABLE);
-  if (response.ok && renewed.href === current.href) return loaded;
+  const accept = (response: Response) => {
+    const renewed = safeUrl(response.url);
+    if (!renewed || !isLiveGeneration(baseUrl, renewed))
+      throw new Error(COMPARISON_UNAVAILABLE);
+    return response.ok && renewed.href === current.href;
+  };
+  const init = { signal, cache: "no-store" } as const;
+  const renewed = environment.embeddedLive
+    ? await readCatalogueResponse(
+        environment,
+        "comparison",
+        current,
+        init,
+        accept,
+      )
+    : accept(
+        await environment.fetch(current, {
+          ...init,
+          method: "HEAD",
+          credentials: "same-origin",
+        }),
+      );
+  if (renewed) return loaded;
   return requestComparison(environment, scope, false, signal, deploymentCheck);
 }
 

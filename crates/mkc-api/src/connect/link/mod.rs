@@ -9,6 +9,10 @@ use axum::response::Response;
 use futures_util::future::BoxFuture;
 use mkc_auth::runtime::Runtime;
 use mkc_domain::ids::ProjectId;
+use mkc_session_host::error::ScreenError;
+use mkc_session_host::replica_client::ReplicaScreenClient;
+use mkc_session_host::screen_request::ScreenRequest;
+use mkc_store_interface::connect_replica::REPLICA_STALE_AFTER;
 use mokly_link::channel::{LinkBody, RunnerChannel};
 use mokly_link::host::Host;
 use tokio_util::sync::CancellationToken;
@@ -23,11 +27,8 @@ mod internal;
 mod maintenance;
 mod records;
 mod registry;
-mod replica_client;
 mod route;
 mod screen;
-mod screen_failure;
-mod screen_request;
 mod status;
 mod status_queue;
 mod status_unusable;
@@ -38,12 +39,10 @@ mod task;
 #[path = "_tests_/support.rs"]
 mod test_support;
 
-pub use error::{ScreenError, UpgradeError};
+pub use error::UpgradeError;
 pub use handshake::ConnectLinkListener;
 pub use internal::{InternalScreenBindError, InternalScreenServer};
-pub use replica_client::{HyperReplicaScreenClient, ReplicaScreenClient};
 pub use route::open;
-pub use screen_request::{ScreenField, ScreenRequest, ScreenRequestError};
 
 use records::LinkRecords;
 use registry::Registry;
@@ -128,7 +127,7 @@ impl Default for LinkTimings {
         Self {
             check: Duration::from_secs(30),
             heartbeat: Duration::from_secs(30),
-            stale_after: Duration::from_secs(90),
+            stale_after: REPLICA_STALE_AFTER,
             retry: Duration::from_secs(1),
             retry_max: Duration::from_secs(30),
             shutdown: Duration::from_secs(10),

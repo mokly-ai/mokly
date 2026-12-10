@@ -1,0 +1,38 @@
+# No test checks CORS on Serve's selection redirect
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m12-session-screens-nx6b`: the check of finding 2635 of its review round 1 found it outside the scope.
+- **Location:** `hosted_responses_name_the_configured_origin` in `crates/mokly-server/tests/http/host_access_tests.rs:32-154`, its table of cases at `:48-130`, its generation root case at `:105`, and its `cors` helper at `:8-30`. `comparison` in `crates/mokly-server/tests/http/host_fixture.rs:55-57`. The test client at `crates/mokly-server/tests/http/support.rs:209`. The selection redirect in `crates/mokly-server/src/comparison_routes.rs:27-50`, with its 302 at `:40`. `HostHeaders`, which adds the field, in `crates/mokly-server/src/host_origin.rs:44-56`. The rule: `docs/protocol/mokly-serve-host.md`, section "Cross-Origin Access".
+- **Reason:** The test file predates the branch that found the gap, and Serve passes the case today, so the test can follow in a later change.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Host origin:** the one origin that `mokly serve --host-origin {origin}` admits. Serve answers `Access-Control-Allow-Origin` with it on every response.
+  - **Selection redirect:** Serve's answer to `GET /mokly-viewer/diffs/selection?path={path}`, a 302 whose `Location` is the root of the selected comparison generation, `/mokly-viewer/diffs/generations/selected-{id}/`.
+  - **Live Side by side:** the comparison mode that shows the before and after documents of a frame in two panes, in an embedded viewer that follows a Serve on another origin.
+  - **Session host:** the catalogue server of Mokly Cloud that serves the live screens of an agent branch from the serve of its sandbox, on `s-{agent branch ID}.{catalogue domain}`.
+- **Background:**
+  - An embedded viewer with a live source asks Serve for a comparison through the selection route, across origins. The browser follows the 302 in CORS mode only when the 302 itself passes the CORS check, so the 302 needs `Access-Control-Allow-Origin` with the host origin.
+  - The section "Cross-Origin Access" of `docs/protocol/mokly-serve-host.md` says that every Serve response with a host origin carries that field, the comparison routes included.
+  - `hosted_responses_name_the_configured_origin` sends one table of requests and checks the field of each answer with `cors`. Its comparison case, at `host_access_tests.rs:105`, reads the generation root (`comparison()`, status 204). No case reads the selection route.
+  - The test client is `reqwest::Client::new()`, which follows redirects. So a selection row in the table as it is would check the 204 after the redirect, not the 302.
+  - The session host replaces Serve's CORS fields with its own, so the cloud path does not show a missing field either.
+- **Problem:** No test checks the CORS field of the selection 302. A change that drops the field from a redirect passes every test.
+- **Impact if no action:** Such a change breaks live Side by side for each host page that reads a Serve with a host origin directly, and no test fails.
+- **Root question:** Which test fails when Serve's selection redirect loses its CORS field?
+- **Options:**
+  - **A.** Add one selection case beside the table, with a client that does not follow redirects (`reqwest::redirect::Policy::none()`). Assert status 302, the `Location` of the generation root, and the `cors` fields. Effort: Small.
+  - **B.** Run the whole table with a client that does not follow redirects, and add the selection row with its 302. Each row then checks the answer that Serve sends, and a later route that redirects cannot hide its own answer. Effort: Small.
+- **Left out:** Fewer than three approaches, because the gap is one answer that the test client never sees, and A and B differ only in how many rows see the answer as sent. A browser test of the redirect is the subject of `plans/follow-ups/live-side-by-side-lacks-gate-browser-test.md`.
+- **Wider fix:** B, because every row then checks the answer as Serve sends it.
+- **Previous examples:** Commit `4b5a9b1c9` of 2026-12-10 fixed a test double of the same class: the Serve double of the embedded viewer tests answered the selection with the final 204, so no test saw the 302.
+- **Related:**
+  - `plans/follow-ups/embedded-live-tests-use-in-memory-serve.md`: the same redirect. The double of the embedded viewer tests answers the selection with a 302 that carries the field, so those tests cannot see a Serve that drops it. Neither answer depends on the other.
+  - `plans/follow-ups/live-side-by-side-lacks-gate-browser-test.md`: the same request in a browser. Its option C reads this redirect from a real Serve. Neither answer depends on the other.
+  - `plans/follow-ups/event-stream-head-content-length.md`: a weak link, the same test. Its HEAD case of the event stream is a row of this table, and its fix changes the fields of that answer. Neither item waits for the other.
+  - `plans/follow-ups/hosted-html-revalidation-keeps-an-old-policy.md`: a weak link, the same `HostHeaders::apply`, which adds the CORS field to every answer, the selection 302 included. Its option B changes how `apply` finds the media type, and the test here would fail if such a change dropped the field from an answer with no body. Neither item waits for the other.
+  - `plans/follow-ups/desktop-live-screens-refuse-prop-edits.md`: the same CORS rule. Its option A makes the field name the admitted origin of the request, so the test here would check that rule too.
+- **Recommendation:** B. It costs as little as A, and no redirect answer of a later route can hide from the test.
+- **Action:** fix after merge, apply B, because the gap is outside the files of the branch that found it, and Serve passes the case today.

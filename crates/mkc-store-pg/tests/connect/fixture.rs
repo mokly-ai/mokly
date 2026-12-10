@@ -19,6 +19,7 @@ use mkc_store_interface::project::Project;
 use mkc_store_interface::store::{Callback, Queries, Store};
 use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
 use mkc_store_pg::runtime::SystemRuntime;
+use mkc_test_pg::scratch_database::ScratchDatabase;
 use mkc_test_pg::scratch_schema::ScratchSchema;
 use uuid::Uuid;
 
@@ -28,6 +29,10 @@ pub(super) const SANDBOX: Uuid = Uuid::from_u128(3);
 pub(super) const FIRST_LINK: Uuid = Uuid::from_u128(4);
 pub(super) const SECOND_LINK: Uuid = Uuid::from_u128(5);
 pub(super) const REPLICA: Uuid = Uuid::from_u128(6);
+
+pub(super) fn sandbox_branch(id: Uuid) -> Uuid {
+    Uuid::from_u128(id.as_u128() + 200)
+}
 
 pub(super) fn address() -> SocketAddr {
     SocketAddr::from((Ipv4Addr::LOCALHOST, 8090))
@@ -43,11 +48,23 @@ pub(super) fn now() -> DateTime<Utc> {
 
 pub(super) fn database() -> Option<(Arc<dyn Store>, ScratchSchema)> {
     let schema = ScratchSchema::create("connect_store")?;
-    DieselMigrations.migrate(schema.scoped_url()).unwrap();
+    let store = migrated_store(schema.scoped_url());
+    Some((store, schema))
+}
+
+pub(super) fn database_with_public_schema() -> (ScratchDatabase, Arc<dyn Store>) {
+    let database =
+        ScratchDatabase::create("screen_grant").expect("the screen grant tests require Postgres");
+    let store = migrated_store(database.url());
+    (database, store)
+}
+
+fn migrated_store(url: &str) -> Arc<dyn Store> {
+    DieselMigrations.migrate(url).unwrap();
     let store = PgStoreFactory {
         runtime: Arc::new(SystemRuntime),
     }
-    .connect(schema.scoped_url())
+    .connect(url)
     .unwrap();
     store
         .transaction(&mut Callback(&mut |queries| {
@@ -74,7 +91,7 @@ pub(super) fn database() -> Option<(Arc<dyn Store>, ScratchSchema)> {
         }))
         .unwrap();
     sandbox(store.as_ref(), SANDBOX, "topic/work");
-    Some((store, schema))
+    store
 }
 
 /// Give the sandbox `id` a record that has not ended, on its own agent branch `name`.
@@ -86,7 +103,7 @@ pub(super) fn sandbox(store: &dyn Store, id: Uuid, name: &str) {
     };
     assert!(commit(store, |queries| {
         queries.insert_agent_branch(&AgentBranch {
-            id: offset(200),
+            id: sandbox_branch(id),
             project_id: PROJECT,
             name: name.into(),
             start_branch: "main".into(),
@@ -96,7 +113,7 @@ pub(super) fn sandbox(store: &dyn Store, id: Uuid, name: &str) {
         queries.insert_agent_session(&SessionStart {
             id: offset(300),
             project_id: PROJECT,
-            agent_branch_id: offset(200),
+            agent_branch_id: sandbox_branch(id),
             agent: SessionAgent::Claude,
             starter: starter.clone(),
             created_at: now(),
@@ -104,7 +121,7 @@ pub(super) fn sandbox(store: &dyn Store, id: Uuid, name: &str) {
         queries.insert_agent_branch_sandbox(&NewBranchSandbox {
             id,
             project_id: PROJECT,
-            agent_branch_id: offset(200),
+            agent_branch_id: sandbox_branch(id),
             restart: false,
             trigger_session_id: offset(300),
             operation_id: offset(400),

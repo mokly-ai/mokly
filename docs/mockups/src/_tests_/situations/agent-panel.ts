@@ -159,3 +159,11 @@ export const agentBarSituations = [
   variantOf("new-branch", "sign-in"),
   besideAgent("no-github"),
 ] as const satisfies readonly ProductSituation[];
+
+/**
+ * The cloud's own stage on an agent branch, which shows no right panel: the
+ * refusal card in place of the live screens that their session host refused.
+ */
+export const agentStageSituations = [
+  besideAgent("live-refused"),
+] as const satisfies readonly ProductSituation[];

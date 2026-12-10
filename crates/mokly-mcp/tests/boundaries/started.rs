@@ -2,6 +2,8 @@
 //! profile folder and a child that it starts, and the check that each is gone.
 
 use std::fs;
+#[cfg(target_os = "linux")]
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 #[cfg(not(target_os = "linux"))]
 use std::process::Command;
@@ -14,6 +16,10 @@ const DEADLINE: Duration = Duration::from_secs(10);
 
 /// The time between two reads of a state that a test waits for.
 const POLL: Duration = Duration::from_millis(10);
+
+/// Linux errno for a process reaped after its stat file was opened.
+#[cfg(target_os = "linux")]
+const ESRCH: i32 = 3;
 
 /// What a fake browser recorded when it started.
 pub(super) struct Started {
@@ -60,26 +66,28 @@ impl Started {
             self.profile.display()
         );
         let deadline = Instant::now() + DEADLINE;
-        while !gone(self.child) && Instant::now() < deadline {
+        let child_gone = loop {
+            let exited = gone(self.child);
+            if exited || Instant::now() >= deadline {
+                break exited;
+            }
             sleep(POLL).await;
-        }
-        assert!(
-            gone(self.child),
-            "the child {} of the browser runs",
-            self.child
-        );
+        };
+        assert!(child_gone, "the child {} of the browser runs", self.child);
     }
 }
 
-/// Whether no process has the ID, or only an exited one that waits for its
-/// parent.
+/// Whether the process is absent, is a zombie, or is being reaped.
 #[cfg(target_os = "linux")]
 fn gone(process: u32) -> bool {
-    fs::read_to_string(format!("/proc/{process}/stat")).map_or(true, |stat| {
-        stat.rsplit_once(')')
-            .and_then(|(_, fields)| fields.split_whitespace().next())
-            == Some("Z")
-    })
+    match fs::read_to_string(format!("/proc/{process}/stat")) {
+        Ok(stat) => matches!(
+            stat.rsplit_once(')')
+                .and_then(|(_, fields)| fields.split_whitespace().next()),
+            Some("Z" | "X")
+        ),
+        Err(error) => error.kind() == ErrorKind::NotFound || error.raw_os_error() == Some(ESRCH),
+    }
 }
 
 /// Whether no process has the ID, or only an exited one that waits for its

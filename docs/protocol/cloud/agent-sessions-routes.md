@@ -101,7 +101,7 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
 - The branch read gives the branch's sandbox as `sandbox`, with its `state`,
   its setup `step` and its `link`, as [States](./agent-sessions-sandbox.md#states)
   defines them. `step` is null outside the setup steps of a start. `link`
-  holds `id` and `online`, or is null while the sandbox has no link.
+  holds `id`, `online` and `serve`, or is null while the sandbox has no link.
 - The branch read gives `commits`, the number of commits of the agent branch
   that its start branch lacks. The newest changes report of the branch's
   current sandbox counts them, as
@@ -234,3 +234,17 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
 - Decision: blank text is refused and the body limit is the one size rule,
   rather than accepting blank text, a 16,000-character limit beside the body
   limit, or a larger body limit for these routes.
+
+## Screen Grants
+
+- `POST /v1/projects/{projectId}/agent-branches/{branchId}/screen-grants`
+  gives a grant for the live screens of the branch. It takes no body.
+- The screen grant route checks, in this order: a signed-in reader, CSRF, the
+  empty body, member access, and the branch. Without member access, and for an
+  unknown branch, it answers `not-found`. Any role may ask, so a reviewer can.
+  The branch sandbox settings do not gate the route.
+- The route answers 201 with `grant`, `exchangeUrl` and `screensUrl`. `grant`
+  works once, within 60 seconds. `exchangeUrl` is `/_access` on the
+  [session host](./catalogue-session-host.md) of the branch. `screensUrl` is
+  the root of that session host. The API stores only the SHA-256 of the grant,
+  with the branch, the user and the expiry.

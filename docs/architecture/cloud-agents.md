@@ -1,7 +1,5 @@
 # Architecture: Agent Sessions
 
-Status: The [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) adds the session host.
-
 This page is part of the [architecture doc](./cloud.md). It describes the
 components that let a member change a project's mockups with Claude from the
 viewer, their responsibilities and the boundaries between them.
@@ -80,16 +78,18 @@ The REST API then opens the pull request on GitHub with that token.
 ## The Panel And The Live Screens
 
 The app shows the branch's sessions in the Agent tab of the viewer's right
-panel. A session host on the catalogue domain serves the branch's live screens
-through the link. The [agent sessions contract](../protocol/cloud/agent-sessions.md)
+panel. The session host of the catalogue server serves the branch's live
+screens through the link, on a host of the catalogue domain for each agent
+branch. The app's viewer follows that serve as a live source with credentials. The [agent sessions contract](../protocol/cloud/agent-sessions.md)
 holds the requirements.
 
 ## Related Docs
 
 - [Agent sessions](../protocol/cloud/agent-sessions.md),
   [Agent sessions: turns](../protocol/cloud/agent-sessions-turns.md),
-  [Agent sessions: routes](../protocol/cloud/agent-sessions-routes.md) and
-  [Branch sandboxes](../protocol/cloud/agent-sessions-sandbox.md).
+  [Agent sessions: routes](../protocol/cloud/agent-sessions-routes.md),
+  [Branch sandboxes](../protocol/cloud/agent-sessions-sandbox.md), and the
+  [session host](../protocol/cloud/catalogue-session-host.md).
 - [Agent logins](../protocol/cloud/agent-logins.md),
   [Model gateway](../protocol/cloud/model-gateway.md),
   [Agent usage](../protocol/cloud/agent-usage.md) and

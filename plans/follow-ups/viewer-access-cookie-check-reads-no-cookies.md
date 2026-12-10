@@ -22,6 +22,8 @@
 - **Left out:** Reading only the browser's stored cookies, because that leaves the outgoing requests unchecked.
 - **Wider fix:** B. One reader of complete headers for both checks removes the provisional-header path from the file.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/private-comparison-overlay-leftovers.md`, same lines: it lists the stale facts of this item that a later branch updates.
+- **Related:**
+  - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same lines: it lists the stale facts of this item that a later branch updates.
+  - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, same test: the browser proof of its option A needs the cookie check here to read the `Cookie` header. Neither answer depends on the other.
 - **Recommendation:** B. Both checks read the same request boundary, and one helper keeps them alike.
 - **Action:** fix after merge, apply B, because the problem was on `origin/main` before the audit and needs its own branch.

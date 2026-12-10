@@ -5,6 +5,7 @@ use mkc_domain::blob::BlobHash;
 use mkc_domain::ids::{ProjectId, PublicationId};
 use mkc_domain::slug::{ProjectSlug, WorkspaceSlug};
 use url::Url;
+use uuid::Uuid;
 
 use crate::error::{ErrorResultExt, Result};
 
@@ -24,11 +25,7 @@ pub struct Locations {
 impl Locations {
     /// Canonical per-publication host authority.
     pub fn authority(&self, publication: PublicationId) -> String {
-        let host = format!("p-{publication}.{}", self.catalogue_domain);
-        match self.catalogue_port {
-            Some(port) => format!("{host}:{port}"),
-            None => host,
-        }
+        self.authority_for(&format!("p-{publication}"))
     }
 
     /// Sandbox origin where this immutable catalogue can be served.
@@ -38,6 +35,23 @@ impl Locations {
             self.catalogue_scheme,
             self.authority(publication)
         )
+    }
+
+    /// Stable session screen origin for an agent branch.
+    pub fn session(&self, branch: Uuid) -> String {
+        format!(
+            "{}://{}",
+            self.catalogue_scheme,
+            self.authority_for(&format!("s-{branch}"))
+        )
+    }
+
+    fn authority_for(&self, label: &str) -> String {
+        let host = format!("{label}.{}", self.catalogue_domain);
+        match self.catalogue_port {
+            Some(port) => format!("{host}:{port}"),
+            None => host,
+        }
     }
 
     /// App Changes URL, encoding producer-owned selection values once.

@@ -37,5 +37,6 @@
 - **Previous examples:** `infra/tests/fixtures/preview-verifier.txt`, one file that Rust and Python tests share. `infra/tests/test_namespace_init.py` runs the in-pod readiness gate of the chart against loopback HTTP. The same branch moved the deployment smoke's connect requests to the real API in `scripts/cloud/smoke_connect_routes.py`, which `smoke()` of `scripts/cloud/smoke_api.py` calls.
 - **Related:**
   - `plans/follow-ups/connect-port-change-cuts-old-replicas.md`: the same request. The manual commands of its option D hold another hand copy of the probe's request, and the live proof of its option D is this probe. A request file of option A here can also serve those commands.
+  - `plans/follow-ups/catalogue-role-writes-lack-a-grant-test.md`: the same smoke. Its option C also extends `smoke-images.py`. One change can carry both. Neither answer depends on the other.
 - **Recommendation:** A. It lets the real API check the probe's exact bytes, and it removes the hand copy of the request.
 - **Action:** fix after merge, apply A, because it adds a shared file and a Rust test in files outside the diff of the branch that found it, at Medium effort.

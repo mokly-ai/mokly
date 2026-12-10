@@ -9,6 +9,7 @@ import { Component, useMemo } from "react";
 import type { ReactNode, Ref } from "react";
 
 import type {
+  MoklyLiveViewerProps,
   MoklyViewerHandle,
   MoklyViewerProps,
   ViewerEvents,
@@ -197,9 +198,9 @@ function hostMarkers(
  * slot, and marker records the value that it throws in `errors`.
  */
 export function useHostProps(
-  props: MoklyViewerProps,
+  props: MoklyViewerProps | MoklyLiveViewerProps,
   errors: HostErrors,
-): MoklyViewerProps {
+): MoklyViewerProps | MoklyLiveViewerProps {
   const ref = useMemo(() => hostRef(props.ref, errors), [props.ref, errors]);
   const slots = useMemo(
     () => props.slots && hostSlots(props.slots, errors),

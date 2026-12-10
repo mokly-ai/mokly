@@ -1,11 +1,13 @@
 //! Route a screen request to a local socket or to its owning replica.
 
 use axum::http::{Response, Uri};
+use mkc_session_host::error::ScreenError;
+use mkc_session_host::screen_request::ScreenRequest;
 use mokly_link::channel::LinkBody;
 use mokly_link::host::{ChannelError, HostLink};
 use uuid::Uuid;
 
-use super::{ScreenError, ScreenRequest, State};
+use super::State;
 
 impl State {
     /// Use a local socket when present, even before its claim is stored.

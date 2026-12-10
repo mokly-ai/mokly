@@ -49,8 +49,8 @@ change, when it opens the comparison or changes the shown views or the mode,
 not once for each row. Removed component parents and variants also use the
 advertised generation root in every host, row by row, including Serve, where
 each removed row reads that root while the current rows of its set use their
-own selections. Their retry uses that root in every host, and their HEAD
-renewal in Serve uses it too.
+own selections. Retry and renewal use that root in every host that supports
+them.
 
 The response redirects to `/mokly-viewer/diffs/generations/selected-<uuid>/`,
 the root of an immutable in-memory generation. The root answers 204 with no
@@ -58,10 +58,14 @@ body, `no-store`, `nosniff`, and GET/HEAD parity. The selection's documents
 resolve relative to that root and only from that generation; unknown paths, traversal, encoded separators, and private data
 are unavailable through this route. No comparison directory is written.
 
-Serve uses live delivery, and a static build and a React host use pinned
-delivery. In live delivery, each row renews its own generation. A switch
+Serve and an embedded viewer with a [live source](./mokly-viewer-live.md) use
+live delivery. A static build and an embedded viewer without a live source use
+pinned delivery. In live delivery, each row renews its own generation. A switch
 between diff modes first renews each loaded row's generation with its own
-non-cached HEAD request to its root, before the row's new panes load. A
+non-cached request to its root, before the row's new panes load. The
+standalone shell uses HEAD. The embedded live viewer uses GET for selection
+and renewal, through its [host transport](./mokly-shell-fences.md#host-transport)
+when supplied. A
 change of one row's shown views renews that row's generation alone. A
 successful response at that same URL extends the server's retention and lets
 the shell reuse the generation before it displays the row's requested panes.

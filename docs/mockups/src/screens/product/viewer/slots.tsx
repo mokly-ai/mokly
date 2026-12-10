@@ -1,6 +1,5 @@
 import type { Viewport } from "@mokly/mokly";
 
-import type { PublicationState } from "../../../fixtures/publications";
 import { SiteLink } from "../page-parts";
 import { WaitingDot } from "../placeholder-rows";
 import { ControlPlaceholder, TextBar } from "../placeholders";
@@ -11,13 +10,16 @@ import {
   newBranchPath,
 } from "./new-branch-trigger";
 import { Pill, PillChevron, PillDot, PillState } from "./pill";
-import type { ReferenceKind } from "./pill";
+import type { PillShows, ReferenceKind } from "./pill";
 import { slotBars } from "./published-bar";
 import { ReferenceTrigger, switcherPath } from "./reference-trigger";
 
-/** What the middle slot says about the publication or build the stage shows. */
+/**
+ * What the middle slot says about the publication, the build or the agent
+ * branch's sandbox that the stage shows.
+ */
 export interface SlotMeta {
-  state: PublicationState;
+  state: PillShows;
   detail: string;
   sha?: string;
 }

@@ -26,7 +26,7 @@
     has no named constant.
   - `docs/protocol/mokly-shell-device-chrome.md:103-104` names the layout
     breakpoint at 900px and the panel step at 1180px, and
-    `docs/protocol/mokly-viewer.md:186-190` names the compact top bar at a
+    `docs/protocol/mokly-viewer.md:188-192` names the compact top bar at a
     container width of 560px. So the comment and the README also contradict
     the protocol.
 - **Problem:** The claim is false. The floating panels narrow at the 1180px

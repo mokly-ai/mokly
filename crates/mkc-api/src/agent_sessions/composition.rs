@@ -5,6 +5,7 @@ use std::sync::Arc;
 use mkc_agent_sandboxes::turns::SandboxTurns;
 use mkc_auth::runtime::Runtime;
 use mkc_billing::entitlements::Entitlements;
+use mkc_publications::locations::Locations;
 use mkc_store_interface::store::Store;
 use tokio::sync::Notify;
 
@@ -25,6 +26,7 @@ pub(crate) fn compose(
     store: Arc<dyn Store>,
     runtime: Arc<dyn Runtime>,
     entitlements: Arc<dyn Entitlements>,
+    locations: Locations,
     title_wake: Arc<Notify>,
     runner: Option<&RunnerComposition>,
     gateway: Option<&ModelGateway>,
@@ -50,6 +52,7 @@ pub(crate) fn compose(
         store,
         runtime,
         entitlements,
+        locations,
         title_wake,
         turns,
     });

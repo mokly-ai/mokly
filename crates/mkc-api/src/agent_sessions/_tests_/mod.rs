@@ -25,6 +25,7 @@ mod sandbox_limit_tests;
 mod sandbox_record_tests;
 mod sandbox_view_tests;
 mod sandbox_worker_tests;
+mod screen_grant_tests;
 pub(crate) mod seed;
 mod settings;
 mod start_branch_tests;
