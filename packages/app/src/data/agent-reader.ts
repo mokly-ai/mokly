@@ -6,6 +6,21 @@ export interface AgentWatchSchedule {
   onVisibilityChange: (change: () => void) => () => void;
 }
 
+/** The browser tab's visibility and timers, which the watches run on. */
+export const browserSchedule: AgentWatchSchedule = {
+  visible: () =>
+    typeof document !== "undefined" && document.visibilityState === "visible",
+  every(run, ms) {
+    const timer = setInterval(run, ms);
+    return () => clearInterval(timer);
+  },
+  onVisibilityChange(change) {
+    if (typeof document === "undefined") return () => undefined;
+    document.addEventListener("visibilitychange", change);
+    return () => document.removeEventListener("visibilitychange", change);
+  },
+};
+
 const readerIntervalMs = 60_000;
 
 /** Report the visible branch at once, then each minute it stays visible. */

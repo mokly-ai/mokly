@@ -7,7 +7,7 @@ import type {
   AgentBranchCreated,
   AgentBranchPullRequest,
 } from "../../data/agent-branches";
-import type { AgentSession } from "../../data/agent-sessions";
+import type { AgentFileDiff, AgentSession } from "../../data/agent-sessions";
 import { liveProjectUrl } from "../../data/live-client";
 import { defaultPageSize } from "../../data/publications";
 import type { StartBranch } from "../../viewer/panels/start-from";
@@ -34,6 +34,10 @@ export interface AgentDouble {
   sent: string[];
   /** What the New branch dialog reads and starts, where a test opens it. */
   start?: StartDouble;
+  /** The answer of each next diff read, oldest first: the runner's, or a refusal. */
+  diffs?: (AgentFileDiff | { refusal: ApiReason })[];
+  /** Each diff read that the route took, as `{turnId}/{index}`. */
+  diffReads?: string[];
 }
 
 /** The New branch dialog's routes: the name, the start branches and the start. */
@@ -167,6 +171,13 @@ function agentAnswer(double: AgentDouble, route: Route, path: string[]) {
       session.id === id ? { ...session, hidden } : session,
     );
     return route.fulfill({ status: 204 });
+  }
+  if (kind === "agent-sessions" && tail === "turns" && path[6] === "diff") {
+    double.diffReads?.push(`${path[3]}/${path[5]}`);
+    const answer = double.diffs?.shift();
+    if (answer === undefined) return route.fulfill(envelope("internal-error"));
+    if ("refusal" in answer) return route.fulfill(envelope(answer.refusal));
+    return json(answer);
   }
   if (kind === "agent-sessions" && id !== undefined) {
     return json(double.sessions.find((session) => session.id === id));

@@ -124,7 +124,11 @@ test("a running turn folds its steps, keeps what Claude said first above them an
   assert.deepEqual(turn.turn.lead, ["I’ll find the button first."]);
   assert.deepEqual(
     turn.turn.steps.map((step) =>
-      step.kind === "call" ? `${step.id}:${step.state}` : step.text,
+      step.kind === "call"
+        ? `${step.id}:${step.state}`
+        : step.kind === "message"
+          ? step.text
+          : step.thread.id,
     ),
     ["home:done", "hero:running"],
   );
@@ -178,7 +182,13 @@ test("an ended turn folds every step but its last message, which is its reply, a
   if (turn?.kind !== "turn") throw new Error("a turn");
   assert.deepEqual(turn.turn.lead, []);
   assert.deepEqual(
-    turn.turn.steps.map((step) => (step.kind === "call" ? step.id : step.text)),
+    turn.turn.steps.map((step) =>
+      step.kind === "call"
+        ? step.id
+        : step.kind === "message"
+          ? step.text
+          : step.thread.id,
+    ),
     ["First.", "home"],
   );
   assert.equal(turn.turn.reply, "Done.");

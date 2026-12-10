@@ -13,8 +13,9 @@ import { publication } from "../fixtures";
 
 /*
  * What an agent branch's stage adds to the viewer: Live after the entry's
- * change status while the shown screens follow the sandbox, and the start
- * branch's screens dimmed under their note while the pill says Starting.
+ * change status while the shown screens follow the sandbox, or Build failed
+ * in its place while serve's newest rebuild failed, and the start branch's
+ * screens dimmed under their note while the pill says Starting.
  */
 
 type Sandbox = AgentBranch["sandbox"];
@@ -30,14 +31,21 @@ const live = { kind: "live" } as const;
 const on = (shown: typeof own) =>
   ({ kind: "publication", publication: shown }) as const;
 
-/** The words of what the stage adds, as the tag and the cover draw them. */
-function added(state: Sandbox, stage: AgentBranchEntry["stage"]) {
+/**
+ * The words of what the stage adds, as the tag and the cover draw them,
+ * while serve's newest rebuild failed or not.
+ */
+function added(
+  state: Sandbox,
+  stage: AgentBranchEntry["stage"],
+  buildFailed = false,
+) {
   const entry: AgentBranchEntry = {
     kind: "agent-branch",
     branch: agentBranch({ sandbox: state }),
     stage,
   };
-  const { tag, cover } = liveStageSlots(entry);
+  const { tag, cover } = liveStageSlots(entry, buildFailed);
   const text = (node: ReactNode) =>
     node === undefined
       ? undefined
@@ -88,9 +96,27 @@ test("the stage adds Live while its screens follow the sandbox, and the dimmed s
     );
 });
 
+// Catches Build failed beside Live, and Build failed where the tag row says
+// no Live, such as over an offline link or beside the start branch's screens.
+test("Build failed takes the place of Live while serve's newest rebuild failed, and stands nowhere that Live does not", () => {
+  const note = "Screens of main until the live screens start";
+  const offline = { ...online, online: false };
+  const cases: [string, Sandbox, AgentBranchEntry["stage"], object][] = [
+    ["live screens", sandbox("running"), live, { tag: "Build failed" }],
+    ["an offline link", sandbox("running", offline), live, {}],
+    ["the first start", sandbox("starting", null), on(start), { cover: note }],
+  ];
+  for (const [name, state, stage, expected] of cases)
+    assert.deepEqual(
+      added(state, stage, true),
+      { tag: undefined, cover: undefined, ...expected },
+      name,
+    );
+});
+
 test("an address that names a publication adds nothing to the stage", () => {
   assert.deepEqual(
-    liveStageSlots({ kind: "publication", publication: start }),
+    liveStageSlots({ kind: "publication", publication: start }, true),
     {},
   );
 });

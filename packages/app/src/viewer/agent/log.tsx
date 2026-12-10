@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
-import { AgentTurnFoot } from "@mokly/ui/agent-files";
 import {
   AgentFailure,
   AgentLog,
@@ -10,45 +9,32 @@ import {
   AgentReply,
   AgentWorking,
 } from "@mokly/ui/agent-log";
-import { AgentWork } from "@mokly/ui/agent-work";
-import type { AgentWorkStep } from "@mokly/ui/agent-work";
 
 import { Action } from "../../components/action";
 import { AgentIcon } from "../../components/agent-icons";
 import { ErrorDetails } from "../../components/error-details";
-import type { AgentSessionEvent } from "../../data/agent-sessions";
+import type {
+  AgentFileDiff,
+  AgentSessionEvent,
+} from "../../data/agent-sessions";
 
 import { agentCopy, agentName, sandboxLines, stopLines } from "./copy";
-import { fileName, logEntries, turnTime } from "./log-model";
-import type { LogEntry, TurnStep, TurnView } from "./log-model";
+import { TurnFiles } from "./file-diff";
+import type { DiffRead } from "./file-diff";
+import { logEntries, turnTime } from "./log-model";
+import type { LogEntry, TurnView } from "./log-model";
 import { replyBlocks } from "./reply-blocks";
-import { stepVerb } from "./steps";
 import { offersRetry } from "./turn-retry";
+import { TurnWork } from "./work";
 
 /**
  * A session's log: the member's messages, the line of each end of the
- * sandbox, and each turn as its work, its reply and its end. The changed
- * files' chips draw no diff: the diffs milestone adds the diff of each file.
+ * sandbox, and each turn as its work, its reply and its end, whose chips
+ * open each changed file's diff under the turn.
  */
 
-/** The steps of a turn's work as the work fold draws them. */
-function workSteps(steps: readonly TurnStep[]): AgentWorkStep[] {
-  return steps.map((step) =>
-    step.kind === "message"
-      ? {
-          kind: "message",
-          glyph: <AgentIcon name="message" size={13} />,
-          text: step.text,
-        }
-      : {
-          kind: "call",
-          tool: step.tool,
-          glyph: <AgentIcon name={step.tool} size={13} />,
-          verb: stepVerb(step),
-          target: step.target,
-        },
-  );
-}
+/** The diff read of a changed file of the shown session, by turn and place. */
+type TurnDiffRead = (turnId: string, index: number) => Promise<AgentFileDiff>;
 
 /** How long a running turn has run, counted each second. */
 function RunningTime({ since }: { since: string | undefined }) {
@@ -75,9 +61,11 @@ function RunningTime({ since }: { since: string | undefined }) {
 function TurnEnd({
   turn,
   onRetry,
+  readDiff,
 }: {
   turn: TurnView;
   onRetry: (() => void) | undefined;
+  readDiff: DiffRead | undefined;
 }): ReactNode {
   const end = turn.end;
   if (!end) return <RunningTime since={turn.startedAt} />;
@@ -104,16 +92,10 @@ function TurnEnd({
       />
     );
   return (
-    <AgentTurnFoot
+    <TurnFiles
       time={turnTime(end.durationMs)}
-      fileGlyph={<AgentIcon name="file" size={13} />}
-      files={end.files.map((file) => ({
-        key: file.path,
-        name: fileName(file.path),
-        added: file.added,
-        removed: file.removed,
-        label: agentCopy.changes(fileName(file.path), file.added, file.removed),
-      }))}
+      files={end.files}
+      read={readDiff}
     />
   );
 }
@@ -122,32 +104,28 @@ function TurnEnd({
 function Turn({
   turn,
   onRetry,
+  readDiff,
 }: {
   turn: TurnView;
   onRetry: (() => void) | undefined;
+  readDiff: TurnDiffRead | undefined;
 }) {
-  const [open, setOpen] = useState<boolean | undefined>(undefined);
-  const steps = workSteps(turn.steps);
-  const calls = turn.steps.filter((step) => step.kind === "call").length;
   return (
     <>
       {turn.lead.map((text, index) => (
         <AgentReply key={index} who={agentName} blocks={replyBlocks(text)} />
       ))}
-      {steps.length > 0 && (
-        <AgentWork
-          summary={agentCopy.work(calls, steps.length - calls)}
-          disclosureGlyph={<AgentIcon name="disclosure" size={14} />}
-          who={agentName}
-          steps={steps}
-          open={open ?? turn.end === undefined}
-          onOpenChange={setOpen}
-        />
+      {turn.steps.length > 0 && (
+        <TurnWork steps={turn.steps} running={turn.end === undefined} />
       )}
       {turn.reply !== undefined && (
         <AgentReply who={agentName} blocks={replyBlocks(turn.reply)} />
       )}
-      <TurnEnd turn={turn} onRetry={onRetry} />
+      <TurnEnd
+        turn={turn}
+        onRetry={onRetry}
+        readDiff={readDiff && ((index) => readDiff(turn.turnId, index))}
+      />
     </>
   );
 }
@@ -155,9 +133,11 @@ function Turn({
 function Entry({
   entry,
   onRetry,
+  readDiff,
 }: {
   entry: LogEntry;
   onRetry: ((messages: readonly string[]) => void) | undefined;
+  readDiff: TurnDiffRead | undefined;
 }) {
   switch (entry.kind) {
     case "prompt":
@@ -179,6 +159,7 @@ function Entry({
               ? () => onRetry(messages)
               : undefined
           }
+          readDiff={readDiff}
         />
       );
     }
@@ -187,24 +168,33 @@ function Entry({
 
 /**
  * The log of one session. `onRetry` sends the messages that started a failed
- * turn again, oldest first, for the session's starter only.
+ * turn again, oldest first, for the session's starter only. `readDiff` reads
+ * the diff of a changed file of the session's turns, which every reader of
+ * the log may read; without it, the chips open nothing.
  */
 export function SessionLog({
   events,
   readerId,
   onRetry,
+  readDiff,
   children,
 }: {
   events: readonly AgentSessionEvent[];
   readerId: string;
   onRetry: ((messages: readonly string[]) => void) | undefined;
+  readDiff?: TurnDiffRead;
   /** What follows the events, such as the start of the sandbox. */
   children?: ReactNode;
 }) {
   return (
     <AgentLog label={agentCopy.log}>
       {logEntries(events, readerId).map((entry) => (
-        <Entry key={entry.key} entry={entry} onRetry={onRetry} />
+        <Entry
+          key={entry.key}
+          entry={entry}
+          onRetry={onRetry}
+          readDiff={readDiff}
+        />
       ))}
       {children}
     </AgentLog>

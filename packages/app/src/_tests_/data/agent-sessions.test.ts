@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { ApiError } from "../../api/errors";
 import {
   createAgentBranchSession,
   getAgentSession,
+  getAgentTurnFileDiff,
   hideAgentSessionTab,
   listAgentSessionEvents,
   listAgentSessions,
@@ -130,4 +132,66 @@ test("stop, hide and show send no body and accept 204", async (t) => {
     assert.equal(request.headers.get("X-CSRF-Token"), "test-token");
     assert.equal(await request.text(), "");
   }
+});
+
+// Catches a read of the wrong file or turn, and a refusal that loses its
+// reason or its reference on the way to the diff under the turn.
+test("a file's diff is read by its turn and its place in the turn's files, with each of the runner's answers and each refusal typed", async (t) => {
+  const { projectId, id } = agentSession();
+  const turnId = "7b0f3c55-30a9-4b4c-9d0a-5d4f4f4f6c11";
+  const answers = [
+    {
+      result: "diff",
+      path: "src/home.tsx",
+      baseBranch: "main",
+      patch: "@@ -1 +1 @@\n-old\n+new\n",
+      binary: false,
+    },
+    { result: "file-not-found" },
+    { result: "file-unavailable" },
+    { result: "file-too-large" },
+  ] as const;
+  const refusals = [
+    ["failed-precondition", "agent-sandbox-paused", 400],
+    ["failed-precondition", "agent-sandbox-lost", 400],
+    ["unavailable", "agent-runner-unavailable", 503],
+  ] as const;
+  const requests = agentRequests(
+    t,
+    ...answers.map((answer) => Response.json(answer)),
+    ...refusals.map(([code, reason, status]) =>
+      Response.json(
+        {
+          error: { code, reason, message: reason, request_id: "ref-" + reason },
+        },
+        { status },
+      ),
+    ),
+  );
+
+  for (const [index, answer] of answers.entries())
+    assert.deepEqual(
+      await getAgentTurnFileDiff(projectId, id, turnId, index),
+      answer,
+    );
+  for (const [, reason, status] of refusals)
+    await assert.rejects(
+      getAgentTurnFileDiff(projectId, id, turnId, 0),
+      (caught: unknown) => {
+        assert.ok(caught instanceof ApiError);
+        assert.deepEqual(
+          [caught.reason, caught.status, caught.requestId],
+          [reason, status, "ref-" + reason],
+        );
+        return true;
+      },
+    );
+  const turn = `/v1/projects/${projectId}/agent-sessions/${id}/turns/${turnId}`;
+  assert.deepEqual(
+    requests.map((request) => [request.method, new URL(request.url).pathname]),
+    [0, 1, 2, 3, 0, 0, 0].map((index) => [
+      "GET",
+      `${turn}/files/${index}/diff`,
+    ]),
+  );
 });

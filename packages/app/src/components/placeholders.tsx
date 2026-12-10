@@ -27,9 +27,12 @@ const glyphTile = 40;
  * whose text the answer decides takes the visible name there, as a function
  * of it. Any other layout leaves the name to screen readers: as the region's
  * own status, or, for a layout whose heading waits as a bar, inside that
- * heading, as a function of the hidden name.
+ * heading, as a function of the hidden name. `passThrough` draws the region
+ * with no box of its own, so what it holds lays out in the region's parent
+ * as it does at rest, such as a part that `@mokly/ui` lays out; the region
+ * still sets `aria-busy`.
  */
-export type WaitProps = { label: string } & (
+export type WaitProps = { label: string; passThrough?: boolean } & (
   | { labelMode?: "visible"; children: (name: ReactNode) => ReactNode }
   | {
       labelMode: "screen-reader-only";
@@ -45,7 +48,12 @@ export type WaitProps = { label: string } & (
  */
 export function WaitRegion(props: WaitProps) {
   return (
-    <div className="fo-wait" aria-busy="true">
+    <div
+      className={
+        props.passThrough === true ? "fo-wait fo-wait-through" : "fo-wait"
+      }
+      aria-busy="true"
+    >
       <SkeletonPulseProvider>
         {props.labelMode !== "screen-reader-only" ? (
           props.children(<PendingName label={props.label} />)

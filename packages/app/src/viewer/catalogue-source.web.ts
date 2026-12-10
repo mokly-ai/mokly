@@ -178,12 +178,18 @@ export function detailSource(reads: DetailReads): DetailRead {
   };
 }
 
-/** Carry viewer reads with the host's cookie and repeat a 401 after renewal. */
-export function viewerTransport(
+/**
+ * Carry one request with the host's cookie, and repeat it once after a
+ * renewal when it answers 401.
+ */
+function renewing(
   renew: () => Promise<void>,
-  transport: CatalogueTransport = browserTransport,
-): ViewerLiveTransport {
-  return async ({ url, kind: _kind, ...request }) => {
+  transport: CatalogueTransport,
+): (
+  url: URL,
+  request: RequestInit & { signal: AbortSignal },
+) => Promise<Response> {
+  return async (url, request) => {
     const init: RequestInit = { ...request, credentials: "include" };
     const response = await transport(url, init);
     if (response.status !== 401) return response;
@@ -192,6 +198,30 @@ export function viewerTransport(
     request.signal.throwIfAborted();
     return transport(url, init);
   };
+}
+
+/** Carry viewer reads with the host's cookie and repeat a 401 after renewal. */
+export function viewerTransport(
+  renew: () => Promise<void>,
+  transport: CatalogueTransport = browserTransport,
+): ViewerLiveTransport {
+  const carry = renewing(renew, transport);
+  return ({ url, kind: _kind, ...request }) => carry(url, request);
+}
+
+/**
+ * A read of the host's own on a private source's origin, such as serve's
+ * build state on the live screens' origin.
+ */
+export type HostRead = (url: URL, signal: AbortSignal) => Promise<Response>;
+
+/** Carry the host's own reads as `viewerTransport` carries the viewer's. */
+export function hostRead(
+  renew: () => Promise<void>,
+  transport: CatalogueTransport = browserTransport,
+): HostRead {
+  const carry = renewing(renew, transport);
+  return (url, signal) => carry(url, { signal });
 }
 
 /** The reads of the web document's catalogue sources. */

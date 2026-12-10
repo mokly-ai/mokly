@@ -1,7 +1,5 @@
 # Viewer Chrome: Live Stage
 
-Status: The app's tag row does not yet say that serve's newest rebuild failed. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) builds it.
-
 This is the live stage sub-contract of
 [Viewer chrome: agents panel](./viewer-chrome-agent.md#the-live-stage): what
 the stage and the publication pill show on an agent branch.
@@ -61,11 +59,17 @@ the stage and the publication pill show on an agent branch.
   the screens follow the sandbox, and they do not while the link is offline.
 - While the stage shows the live screens, the app reads serve's
   [build state](../mokly-serve-build-state.md) through the live transport,
-  once when the screens show and every 10 seconds while the tab is visible.
+  once when the screens show, every 10 seconds while the tab is visible, and
+  when the tab shows again, one read at a time (call 2826). The reads stop
+  when the live screens stop.
   While the newest rebuild failed and no rebuild waits or runs, the tag row
   says "Build failed" in place of Live, and the pill keeps Live. Reason:
   serve still serves the last good screens, so the pill stays true, and the
   tag row tells the reader that the screens miss the newest edit (call 2771).
+- A 404 from a serve without the route, a failed read, and a state that the
+  app cannot read, such as another format version, keep Live, also after a
+  read that said "Build failed". Reason: the tag names a failure only while
+  the newest read reports one (call 2827).
 - "Build failed" takes the frame of Live in the failure tone, the danger ink
   on its soft tint, with no glyph, as the change status beside it has none
   (call 2810).

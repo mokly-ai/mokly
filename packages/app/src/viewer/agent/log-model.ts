@@ -1,7 +1,5 @@
 import type {
   AgentSessionEvent,
-  AgentToolKind,
-  AgentToolState,
   AgentTurnCause,
   AgentTurnError,
   AgentTurnFile,
@@ -9,24 +7,14 @@ import type {
 } from "../../data/agent-sessions";
 
 import { turnMessages } from "./turn-retry";
+import { addStep, stepViews, subagentThreads } from "./turn-steps";
+import type { StepDraft, SubagentThread, TurnStep } from "./turn-steps";
 
 /** The events of a turn: its start, its replies, its steps and its end. */
 type TurnEvent = Extract<
   AgentSessionEvent,
   { kind: "turn" | "text" | "reply" | "tool" | "turn-end" }
 >;
-
-/** One step of a turn's work: a tool call, or a message between the calls. */
-export type TurnStep =
-  | {
-      kind: "call";
-      id: string;
-      tool: AgentToolKind;
-      name: string;
-      target: string;
-      state: AgentToolState;
-    }
-  | { kind: "message"; id: string; text: string };
 
 /**
  * How a turn ended, from its `turn-end` event. The files are the paths that
@@ -52,7 +40,7 @@ export interface TurnView {
   startedAt: string | undefined;
   /** What Claude said before its first step, drawn above the work. */
   lead: readonly string[];
-  /** The steps that the work folds, in order. */
+  /** The steps that the work folds, in order, each subagent's thread included. */
   steps: readonly TurnStep[];
   /** The reply under the work: the last message of an ended turn, or the one that streams. */
   reply: string | undefined;
@@ -75,7 +63,7 @@ interface TurnDraft {
   /** The IDs of the messages that started the turn, from its `turn` event. */
   messageIds: readonly string[];
   startedAt: string | undefined;
-  items: TurnStep[];
+  items: StepDraft[];
   end: TurnEnd | undefined;
 }
 
@@ -115,35 +103,7 @@ function addTurnEvent(turn: TurnDraft, event: TurnEvent): void {
     };
     return;
   }
-  if (event.kind === "tool") {
-    const { id, name, target, state } = event.tool;
-    const step: TurnStep = {
-      kind: "call",
-      id,
-      tool: event.tool.kind,
-      name,
-      target,
-      state,
-    };
-    const at = turn.items.findIndex(
-      (item) => item.kind === "call" && item.id === step.id,
-    );
-    if (at < 0) turn.items.push(step);
-    else turn.items[at] = step;
-    return;
-  }
-  const at = turn.items.findIndex(
-    (item) => item.kind === "message" && item.id === event.messageId,
-  );
-  const held = at < 0 ? undefined : turn.items[at];
-  // A whole reply takes the place of the parts that streamed before it.
-  const said =
-    event.kind === "reply" || held?.kind !== "message"
-      ? event.text
-      : held.text + event.text;
-  const step: TurnStep = { kind: "message", id: event.messageId, text: said };
-  if (at < 0) turn.items.push(step);
-  else turn.items[at] = step;
+  addStep(turn.items, event);
 }
 
 /**
@@ -157,7 +117,7 @@ export function turnView(
   turn: TurnDraft,
   bodies: ReadonlyMap<string, string>,
 ): TurnView {
-  const items = turn.items;
+  const items = stepViews(turn.items, turn.end !== undefined);
   const last = items.at(-1);
   const base = {
     turnId: turn.turnId,
@@ -174,9 +134,10 @@ export function turnView(
       reply,
     };
   }
-  const firstCall = items.findIndex((item) => item.kind === "call");
-  const leading = firstCall < 0 ? items : items.slice(0, firstCall);
-  const rest = firstCall < 0 ? [] : items.slice(firstCall);
+  // A thread stands under the step that started it, so it ends the lead too.
+  const firstStep = items.findIndex((item) => item.kind !== "message");
+  const leading = firstStep < 0 ? items : items.slice(0, firstStep);
+  const rest = firstStep < 0 ? [] : items.slice(firstStep);
   const streaming = rest.at(-1)?.kind === "message" ? rest.at(-1) : undefined;
   return {
     ...base,
@@ -189,22 +150,17 @@ export function turnView(
 }
 
 /**
- * The event as an event of a turn of the session's own thread, or nothing:
- * for the other kinds, for a subagent's own thread, and for a kind that this
- * build does not know, which the follow keeps as a newer server stored it.
+ * Put one event of a subagent's thread into the thread, which its own
+ * `turn-end` event ends. The events of a thread with no `subagent` event
+ * draw nothing.
  */
-function ownTurnEvent(event: AgentSessionEvent): TurnEvent | undefined {
-  switch (event.kind) {
-    case "turn":
-      return event;
-    case "text":
-    case "reply":
-    case "tool":
-    case "turn-end":
-      return event.thread === null ? event : undefined;
-    default:
-      return undefined;
-  }
+function addThreadEvent(
+  thread: SubagentThread | undefined,
+  event: Extract<TurnEvent, { thread: string | null }>,
+): void {
+  if (thread === undefined) return;
+  if (event.kind === "turn-end") thread.draft.ended = true;
+  else addStep(thread.draft.items, event);
 }
 
 /**
@@ -212,8 +168,10 @@ function ownTurnEvent(event: AgentSessionEvent): TurnEvent | undefined {
  * message is a prompt, a sandbox's end its line, and the events of a turn
  * one turn, which holds the messages that its `turn` event names. A turn's
  * end line says who stopped it, so a `stop` event draws no line of its own.
- * The events of a subagent's own thread and a kind that this build does not
- * know draw nothing.
+ * A subagent's thread stands in its parent's steps, the turn's own or its
+ * parent thread's, where its `subagent` event comes, and holds the events of
+ * that thread. A thread with no `subagent` event, or under a parent thread
+ * with none, and a kind that this build does not know draw nothing.
  */
 export function logEntries(
   events: readonly AgentSessionEvent[],
@@ -222,25 +180,45 @@ export function logEntries(
   const entries: (LogEntry | TurnDraft)[] = [];
   const turns = new Map<string, TurnDraft>();
   const bodies = new Map<string, string>();
+  const threads = subagentThreads(events);
   for (const event of events) {
     const key = String(event.sequence);
-    if (event.kind === "message") {
-      bodies.set(event.messageId, event.body);
-      entries.push({
-        kind: "prompt",
-        key,
-        who: event.actor.id === readerId ? "you" : { name: event.actor.name },
-        body: event.body,
-      });
-      continue;
+    switch (event.kind) {
+      case "message":
+        bodies.set(event.messageId, event.body);
+        entries.push({
+          kind: "prompt",
+          key,
+          who: event.actor.id === readerId ? "you" : { name: event.actor.name },
+          body: event.body,
+        });
+        break;
+      case "sandbox":
+        entries.push({ kind: "sandbox", key, event });
+        break;
+      case "subagent": {
+        const thread = threads.get(event.thread);
+        // Only the first event of a thread places it, once.
+        if (thread?.start !== event) break;
+        const parent =
+          event.parentThread === null
+            ? turnOf(turns, entries, event.turnId).items
+            : threads.get(event.parentThread)?.draft.items;
+        parent?.push({ kind: "thread", thread: thread.draft });
+        break;
+      }
+      case "turn":
+        addTurnEvent(turnOf(turns, entries, event.turnId), event);
+        break;
+      case "text":
+      case "reply":
+      case "tool":
+      case "turn-end":
+        if (event.thread === null)
+          addTurnEvent(turnOf(turns, entries, event.turnId), event);
+        else addThreadEvent(threads.get(event.thread), event);
+        break;
     }
-    if (event.kind === "sandbox") {
-      entries.push({ kind: "sandbox", key, event });
-      continue;
-    }
-    const turnEvent = ownTurnEvent(event);
-    if (turnEvent)
-      addTurnEvent(turnOf(turns, entries, turnEvent.turnId), turnEvent);
   }
   return entries.map((entry) =>
     "items" in entry

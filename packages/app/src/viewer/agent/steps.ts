@@ -1,6 +1,6 @@
 import type { AgentToolKind } from "../../data/agent-sessions";
 
-import type { TurnStep } from "./log-model";
+import type { TurnStep } from "./turn-steps";
 
 /**
  * The verb of each kind of step: its form while the step runs, and its form

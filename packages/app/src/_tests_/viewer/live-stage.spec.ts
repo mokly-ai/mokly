@@ -2,6 +2,8 @@ import { resolve } from "node:path";
 
 import type { Page } from "@playwright/test";
 
+import type { BuildStateV1 } from "@mokly/model";
+
 import type { AgentBranch } from "../../data/agent-branches";
 import { branchPathFor } from "../addresses";
 import { agentBranch, agentSession } from "../data/agent-fixtures";
@@ -16,14 +18,16 @@ import { makePublic, publishedProject } from "./support";
 
 /*
  * The stage of an agent branch in the real viewer: Live in the tag row while
- * the live screens follow the sandbox, the live screens kept while the link
- * of the running sandbox is offline, and the start branch's screens dimmed
- * under their note while the sandbox starts. The suite's API runs no branch
+ * the live screens follow the sandbox, Build failed in its place while
+ * serve's newest rebuild failed, the live screens kept while the link of the
+ * running sandbox is offline, and the start branch's screens dimmed under
+ * their note while the sandbox starts. The suite's API runs no branch
  * sandbox, so `agent-routes.ts` answers the branch and the session host
  * double serves the published fixture as its live screens.
  */
 
 const screenshots = resolve(repositoryRoot, ".context/agents-panel/m13/p3");
+const failedShots = resolve(repositoryRoot, ".context/agents-panel/m13/p4/app");
 const link = { id: "link", online: true, serve: "ready" } as const;
 
 // The session host double fetches frames and assets while the viewer loads
@@ -31,6 +35,19 @@ const link = { id: "link", online: true, serve: "ready" } as const;
 test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
+
+/** The screen as the session host's frame of one viewport draws it. */
+function liveScreenOf(
+  page: Page,
+  origin: string,
+  viewport: "desktop" | "mobile",
+) {
+  return page
+    .frameLocator(
+      `iframe[src^="${origin}/static/mokly-generated/start/index.${viewport}.html"]`,
+    )
+    .getByRole("heading", { name: "Publish the draft" });
+}
 
 /** An agent branch of `main`'s published fixture, with the given sandbox. */
 async function agentBranchOn(
@@ -95,13 +112,8 @@ test("the live screens show Live in the tag row, and stay while the link of the 
   await open(page, address);
   const pill = page.getByTestId("viewer-publication");
   const tag = page.locator('[data-mokly-slot="statusEnd"]');
-  // The screen as the session host's frame of one viewport draws it.
   const liveScreen = (viewport: "desktop" | "mobile") =>
-    page
-      .frameLocator(
-        `iframe[src^="${host.origin}/static/mokly-generated/start/index.${viewport}.html"]`,
-      )
-      .getByRole("heading", { name: "Publish the draft" });
+    liveScreenOf(page, host.origin, viewport);
 
   await test.step("the live screens show, with Live after the change status", async () => {
     await expect(liveScreen("desktop")).toBeVisible();
@@ -133,6 +145,58 @@ test("the live screens show Live in the tag row, and stay while the link of the 
     await expect(tag).toHaveText("Live");
     await expect(liveScreen("mobile")).toBeVisible();
     await page.screenshot({ path: resolve(screenshots, "live-tag-phone.png") });
+  });
+});
+
+/** Serve's state after its newest rebuild failed, with none waiting or running. */
+const failedBuild: BuildStateV1 = {
+  schemaVersion: 1,
+  revision: 3,
+  rebuild: { number: 2, state: "failed" },
+  failedRebuild: {
+    number: 2,
+    diagnostics: [
+      {
+        code: "build-invalid",
+        text: "[mokly/build-invalid] The entry has no title.",
+      },
+    ],
+  },
+  pendingViews: [],
+  failedViews: [],
+};
+
+test("while serve's newest rebuild failed the tag row says Build failed in place of Live and the pill keeps Live, on desktop and on a phone", async ({
+  page,
+}) => {
+  const { host, address } = await agentBranchOn(page, "live-stage-failed", {
+    state: "running",
+    step: null,
+    link,
+  });
+  host.buildState(failedBuild);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, address);
+  const pill = page.getByTestId("viewer-publication");
+  const tag = page.locator('[data-mokly-slot="statusEnd"]');
+
+  await test.step("the canvas section's head says Build failed after the change status", async () => {
+    await expect(liveScreenOf(page, host.origin, "desktop")).toBeVisible();
+    await expect(tag).toHaveText("Build failed");
+    await expect(pill).toHaveAccessibleName("jo/london-1234, Live");
+    await page.screenshot({
+      path: resolve(failedShots, "build-failed-desktop.png"),
+    });
+  });
+
+  await test.step("on a phone the entry bar says Build failed", async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(liveScreenOf(page, host.origin, "mobile")).toBeVisible();
+    await expect(tag).toHaveText("Build failed");
+    await expect(pill).toHaveAccessibleName("jo/london-1234, Live");
+    await page.screenshot({
+      path: resolve(failedShots, "build-failed-phone.png"),
+    });
   });
 });
 

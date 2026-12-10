@@ -59,6 +59,38 @@ test("the foot gives the turn's time, then a toggle chip for each file with its 
   assert.deepEqual(asked, ["home", undefined]);
 });
 
+// Catches "+0 −0" on the chip of a changed binary file, which reads as a file
+// with no change, and a chip that drops a count while the other is not 0.
+test("a chip shows no counts for a file with no added and no removed line, and both counts while either one is not 0", () => {
+  render(
+    <AgentTurnFoot
+      fileGlyph={<svg data-glyph="file" />}
+      files={[
+        {
+          key: "hero",
+          name: "hero.png",
+          added: 0,
+          removed: 0,
+          label: "hero.png",
+        },
+        {
+          key: "notes",
+          name: "notes.md",
+          added: 0,
+          removed: 2,
+          label: "notes.md, 0 added, 2 removed",
+        },
+      ]}
+      time="46s"
+    />,
+  );
+  const chips = within(screen.getByRole("list")).getAllByRole("button");
+  assert.deepEqual(
+    chips.map((chip) => chip.textContent),
+    ["hero.png", "notes.md+0−2"],
+  );
+});
+
 test("the diff is a region named by the file's path, with its counts in words and each line marked by its kind", () => {
   render(
     <AgentDiff

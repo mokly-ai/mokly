@@ -63,6 +63,24 @@ test("the app exchanges a screen grant and confirms it at the session index", as
   ]);
 });
 
+// Catches the app's own read of the session host, such as serve's build
+// state, sent without the screen cookie or past the access's own fetch.
+test("the app's own read of the session host sends the screen cookie", async () => {
+  const { reads, calls } = host();
+  const access = await confirmScreenAccess(request, reads);
+  if (access.status !== "granted") throw new Error("granted access");
+  const url = new URL("/state.json", origin);
+  const answer = await access.read(url, new AbortController().signal);
+  assert.equal(answer.status, 200);
+  assert.deepEqual(calls.at(-1), {
+    url: url.href,
+    method: undefined,
+    credentials: "include",
+    headers: undefined,
+    body: undefined,
+  });
+});
+
 test("a 401 from the session index blocks access", async () => {
   const { reads } = host(401);
   assert.deepEqual(await confirmScreenAccess(request, reads), {

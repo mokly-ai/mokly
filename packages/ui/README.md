@@ -346,8 +346,9 @@ in code type;
 `AgentWorking`, the running turn's word as a status, which announces it
 once, and its time beside it, outside the status; `AgentTurnFoot`, a
 finished turn's time and a toggle chip for each changed file with
-`+{added} −{removed}`, pressed while its diff shows, which asks for its file
-or, pressed, for none through `onOpenFile`; `AgentDiff`, that file's diff, a
+`+{added} −{removed}`, or no counts for a file with neither, pressed while
+its diff shows, which asks for its file or, pressed, for none through
+`onOpenFile`; `AgentDiff`, that file's diff, a
 region named by its path, whose `body` gives its lines, which its head
 counts, the read's wait, with the host's content in the counts' place and in
 one line, a quiet `note` in place of the lines, or a `failure` alert with the

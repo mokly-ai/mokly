@@ -1,6 +1,7 @@
 import type { Project, Publication } from "../../api/types";
 import { accessOpen, useCatalogueAccess } from "../../viewer/access";
 import type { CatalogueAccess } from "../../viewer/access";
+import type { HostRead } from "../../viewer/catalogue-source.web";
 import type { ViewerEntry } from "../../viewer/entry";
 import type { HostedCatalogue } from "../../viewer/host";
 import type { StageCatalogue } from "../../viewer/stage-view";
@@ -14,6 +15,11 @@ export interface ViewerCatalogue {
   hosted?: HostedCatalogue;
   publication?: Publication;
   liveOrigin?: string;
+  /**
+   * The app's own reads of the live screens' origin, such as serve's build
+   * state, while the package mounts the live screens.
+   */
+  liveRead?: HostRead;
 }
 
 /**
@@ -85,15 +91,17 @@ export function useViewerCatalogue(
       failure,
     },
     liveOrigin: "origin" in state ? state.origin : undefined,
-    hosted:
-      state.status === "granted" && failure === undefined
-        ? {
+    ...(state.status === "granted" && failure === undefined
+      ? {
+          hosted: {
             kind: "live",
             origin: state.origin,
             transport: state.transport,
             mountKey,
             onError: report,
-          }
-        : undefined,
+          },
+          liveRead: state.read,
+        }
+      : {}),
   };
 }

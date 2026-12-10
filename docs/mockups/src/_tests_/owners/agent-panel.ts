@@ -24,11 +24,14 @@ const dialogNotice = {
   files: ["viewer/agent/copy.ts"],
 } as const;
 /**
- * The wait of a changed file's diff, whose name the application does not
- * write yet: the file that draws the diff of a pressed chip answers for it
- * once it exists.
+ * The wait of a changed file's diff: `viewer/agent/file-diff.tsx`, which
+ * draws the diff of a pressed chip, writes the name of its wait, and the
+ * tab's copy answers for every other word of the tab's region.
  */
-const diffRead = { region: "agent", pending: "viewer/agent/diff.tsx" } as const;
+const diffRead = {
+  region: "agent",
+  files: ["viewer/agent/copy.ts", "viewer/agent/file-diff.tsx"],
+} as const;
 
 export const agentPanelOwners = {
   "product/viewer/standalone/agent": panel,

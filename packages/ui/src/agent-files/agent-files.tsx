@@ -1,6 +1,8 @@
 /**
  * The foot of a finished turn: its time, then a chip for each file that the
- * turn changed, with the lines added and removed. A chip is a toggle that
+ * turn changed, with the lines added and removed. A file with no added and
+ * no removed line, such as a changed binary file, shows no counts, so its
+ * chip does not read as a file with no change. A chip is a toggle that
  * reports whether its file's diff shows under the turn: a press on a chip
  * asks for that file's diff, and a press on the pressed chip asks to close
  * it. The host holds the open file and draws its `AgentDiff` under the foot.
@@ -29,12 +31,16 @@ export interface AgentChangedFile {
   removed: number;
   /**
    * The chip's accessible name: the file's name with its counts in words,
-   * such as "home.tsx, 1 added, 1 removed".
+   * such as "home.tsx, 1 added, 1 removed", or the name alone where the chip
+   * shows no counts.
    */
   label: string;
 }
 
-/** One file's chip: its glyph, its name, and its counts in mono. */
+/**
+ * One file's chip: its glyph, its name, and its counts in mono, unless the
+ * file has no added and no removed line.
+ */
 function FileChip({
   file,
   glyph,
@@ -58,8 +64,12 @@ function FileChip({
       <span className="mbk-agent-file-name mbk-reset" dir="auto">
         {file.name}
       </span>
-      <span className="mbk-agent-added mbk-reset">+{file.added}</span>
-      <span className="mbk-agent-removed mbk-reset">−{file.removed}</span>
+      {(file.added !== 0 || file.removed !== 0) && (
+        <>
+          <span className="mbk-agent-added mbk-reset">+{file.added}</span>
+          <span className="mbk-agent-removed mbk-reset">−{file.removed}</span>
+        </>
+      )}
     </button>
   );
 }

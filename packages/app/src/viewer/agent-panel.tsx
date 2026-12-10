@@ -13,6 +13,7 @@ import type {
 } from "../data/agent-follow-state";
 import type { AgentSession } from "../data/agent-sessions";
 import {
+  getAgentTurnFileDiff,
   hideAgentSessionTab,
   showAgentSessionTab,
 } from "../data/agent-sessions";
@@ -205,6 +206,17 @@ export function AgentPanel(props: AgentPanelProps) {
         readerId={props.readerId}
         onRetry={
           own && canAdd ? (messages) => tab.sendAgain(own, messages) : undefined
+        }
+        readDiff={
+          "session" in current
+            ? (turnId, index) =>
+                getAgentTurnFileDiff(
+                  project.id,
+                  current.session.id,
+                  turnId,
+                  index,
+                )
+            : undefined
         }
       >
         {steps && <SandboxStart steps={steps} />}

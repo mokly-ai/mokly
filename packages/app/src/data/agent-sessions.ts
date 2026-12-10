@@ -21,6 +21,8 @@ export type AgentTurnState = Schemas["AgentSessionTurnState"];
 export type AgentTurnCause = Schemas["AgentSessionTurnCause"];
 export type AgentTurnError = Schemas["AgentSessionTurnError"];
 export type AgentTurnFile = Schemas["AgentSessionTurnFile"];
+/** The runner's answer to the diff read of one changed file of a turn. */
+export type AgentFileDiff = Schemas["AgentFileDiffView"];
 export type AgentSessionPage = Schemas["Page_AgentSession"];
 export type AgentEventPage = Schemas["Page_AgentSessionEvent"];
 export type AgentSessionQuery = Omit<
@@ -149,4 +151,26 @@ export function showAgentSessionTab(
       headers: correlationHeader(id),
     }),
   ).then(() => undefined);
+}
+
+/**
+ * The diff of one changed file of a turn of the session's own thread, now.
+ * `index` is the file's place, from 0, in the `files` of the turn's
+ * `turn-end` event.
+ */
+export function getAgentTurnFileDiff(
+  projectId: string,
+  sessionId: string,
+  turnId: string,
+  index: number,
+): Promise<AgentFileDiff> {
+  return expectBody((id) =>
+    api.GET(
+      "/v1/projects/{projectId}/agent-sessions/{sessionId}/turns/{turnId}/files/{index}/diff",
+      {
+        params: { path: { projectId, sessionId, turnId, index } },
+        headers: correlationHeader(id),
+      },
+    ),
+  );
 }

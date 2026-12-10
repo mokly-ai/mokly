@@ -8,9 +8,10 @@ import type { AccessState } from "./access";
 import {
   catalogueArtifactOrigin,
   catalogueIndexUrl,
+  hostRead,
   viewerTransport,
 } from "./catalogue-source.web";
-import type { CatalogueTransport } from "./catalogue-source.web";
+import type { CatalogueTransport, HostRead } from "./catalogue-source.web";
 import { createScreenRenewal } from "./live-screen-renewal";
 
 type RefusedAccess = Extract<AccessState, { status: "refused" }>;
@@ -24,6 +25,8 @@ export type LiveScreenAccess =
       origin: string;
       watchScreenRenewal: () => () => void;
       transport: ViewerLiveTransport;
+      /** The app's own reads of the session host, such as serve's build state. */
+      read: HostRead;
     };
 
 export interface LiveScreenRequest {
@@ -107,6 +110,7 @@ export async function confirmScreenAccess(
       origin: root.origin,
       watchScreenRenewal,
       transport: viewerTransport(renew, reads.fetch),
+      read: hostRead(renew, reads.fetch),
     };
   } catch (caught) {
     return refused(caught);

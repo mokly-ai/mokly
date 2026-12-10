@@ -1,6 +1,8 @@
 import type { components } from "../../api/generated/schema";
 import type { AgentEffort, AgentModel } from "../../data/agent-sessions";
 
+import type { DiffNote } from "./diff-state";
+
 /**
  * The words of the Agent tab, as `viewer-chrome-agent.md`, the agent session
  * pages and `agent-usage-notices.md` give them. The catalogue's drawings
@@ -62,6 +64,11 @@ export const agentCopy = {
   /** The note over the start branch's screens while the sandbox starts. */
   stageNote: (branch: string) =>
     `Screens of ${branch} until the live screens start`,
+  /**
+   * What the stage's tag row says in place of Live while serve's newest
+   * rebuild failed and none waits or runs.
+   */
+  buildFailed: "Build failed",
   /** The start of the sandbox, and its steps. */
   starting: "Starting the sandbox",
   steps: {
@@ -70,16 +77,48 @@ export const agentCopy = {
     installing: "Installing dependencies",
     screens: "Starting live screens",
   },
-  /** The line that folds a turn's work. */
+  /** The line that folds a turn's work, and the line of a subagent's thread. */
   work: (calls: number, messages: number) =>
     [
       counted(calls, "tool call", "tool calls"),
       ...(messages > 0 ? [counted(messages, "message", "messages")] : []),
     ].join(", "),
+  /**
+   * What a subagent's thread is: its title when the subagent has no
+   * description, and the word that assistive technology hears before one.
+   */
+  subagent: "Subagent",
   working: "Working",
-  /** A changed file's counts in words, which its chip names. */
+  /**
+   * A changed file's chip's name: the file's name with its counts in words,
+   * or the name alone for a file with no added and no removed line, whose
+   * chip shows no counts.
+   */
   changes: (name: string, added: number, removed: number) =>
-    `${name}, ${added} added, ${removed} removed`,
+    added === 0 && removed === 0
+      ? name
+      : `${name}, ${added} added, ${removed} removed`,
+  /**
+   * What a changed file's diff says: the counts of its lines in words, the
+   * quiet line in place of its lines for each answer that shows none, and a
+   * read that failed, with its retry.
+   */
+  diff: {
+    counts: (added: number, removed: number) =>
+      `${added} added, ${removed} removed`,
+    notes: {
+      binary: "This is a binary file.",
+      "file-not-found": "This file is no longer on the branch.",
+      "file-unavailable": "The sandbox couldn’t read this file.",
+      "file-too-large": "This diff is too large to show.",
+      "agent-sandbox-paused":
+        "The sandbox is paused. The next message resumes it.",
+      "agent-sandbox-lost":
+        "This turn’s sandbox has ended, so its diff is no longer available.",
+    } satisfies Record<DiffNote, string>,
+    failed: "The diff couldn’t load",
+    retry: "Try again",
+  },
   failed: {
     title: "Claude couldn’t finish this turn",
     action: "Try again",

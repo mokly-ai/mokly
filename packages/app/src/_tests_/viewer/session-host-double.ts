@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 
+import type { BuildStateV1 } from "@mokly/model";
+
 import { liveProjectUrl } from "../../data/live-client";
 import { apiOrigin, appOrigin, catalogueOrigin } from "../origins";
 
@@ -8,9 +10,10 @@ import { apiOrigin, appOrigin, catalogueOrigin } from "../origins";
  * the browser specs. The suite's API runs no branch sandbox and no session
  * host, so the branch's live screens are the catalogue of a public
  * publication, which this double serves on the branch's own session host
- * with the credentialed answers of `catalogue-session-host.md`. It also
- * keeps the project's live socket open, so a spec can send the notice that
- * makes the app read the branch again.
+ * with the credentialed answers of `catalogue-session-host.md`. It answers
+ * serve's build state where a spec gives one, and otherwise 404, as a serve
+ * without the route does. It also keeps the project's live socket open, so a
+ * spec can send the notice that makes the app read the branch again.
  */
 
 /** The answers that let the app's origin read the host with its cookie. */
@@ -25,6 +28,8 @@ export interface SessionHost {
   origin: string;
   /** Send one notice of the project to the page, as the live channel does. */
   notice(kind: string, id: string): void;
+  /** Answer serve's build state with `state` from now on. */
+  buildState(state: BuildStateV1): void;
 }
 
 /**
@@ -52,6 +57,7 @@ export async function routeSessionHost(
       }),
   );
   const files = new URL(input.catalogueUrl);
+  let buildState: BuildStateV1 | undefined;
   await page.route(
     (url) => url.origin === origin,
     async (route) => {
@@ -70,6 +76,8 @@ export async function routeSessionHost(
       }
       if (url.pathname === "/_access")
         return route.fulfill({ status: 204, headers: credentialed });
+      if (url.pathname === "/mokly-viewer/build.json" && buildState)
+        return route.fulfill({ json: buildState, headers: credentialed });
       const answer = await route.fetch({
         url: new URL(url.pathname + url.search, files).href,
       });
@@ -93,6 +101,9 @@ export async function routeSessionHost(
       sequence += 1;
       const message = JSON.stringify({ type: "notice", kind, id, sequence });
       for (const socket of sockets) socket.send(message);
+    },
+    buildState(state) {
+      buildState = state;
     },
   };
 }

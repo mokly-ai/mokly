@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The app does not yet open a changed file's diff from its chip, and it shows no subagent's thread. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds both. The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the agent branches of the branch selector and the credit line over the composer. The app draws the tab's wait as the state part with the running glyph, and its failed read at the top of the body. The [drawn waits milestone](../../../plans/agents-panel.md#milestone-64-the-agents-panels-drawn-waits-in-the-app) gives the app the drawn forms.
+Status: The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the agent branches of the branch selector and the credit line over the composer. The app draws the tab's wait as the state part with the running glyph, and its failed read at the top of the body. The [drawn waits milestone](../../../plans/agents-panel.md#milestone-64-the-agents-panels-drawn-waits-in-the-app) gives the app the drawn forms.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the Agent tab of the
@@ -119,11 +119,17 @@ beside the branch selector and the New branch dialog.
   "{n} tool calls, {m} messages", with the icons of its tools, then the reply.
   A finished turn ends with its time, such as "1m 48s", and a chip for each
   changed file with "+{added} −{removed}".
+- The chip of a file with no added and no removed line, such as a changed
+  binary file, shows no counts, so it does not read as a file with no change
+  (call 2824). It is named by the file's name alone (call 2833).
 - A press on a file's chip opens that file's diff inline, under the turn.
   Reason: the log then keeps each diff beside its turn.
 - The diff is a region named by the file's path, with the path at its head
   over its lines. Each press that opens a diff reads it, because the diff is
   the file's diff now (call 2817).
+- The lines are those of the patch's hunks, each with its mark, without the
+  patch's head, each hunk's head and the note that the file ends without a
+  line feed (call 2831).
 - The head counts the lines that the diff shows, "+{added} −{removed}", which
   can differ from the chip's counts after later edits (call 2818).
 - While the read runs, the head says "Reading the diff…" in the place of the
@@ -146,7 +152,8 @@ beside the branch selector and the New branch dialog.
 - `agent-runner-unavailable`, or a read that fails for another reason, is an
   alert in place of the lines, "The diff couldn’t load", with Details where
   Mokly answered. It offers Try again where the same read can pass, as after
-  `agent-runner-unavailable` (call 2821).
+  `agent-runner-unavailable` (call 2821), and not after `not-found` or
+  `validation-failed`, which the same read meets again (call 2832).
 - While a turn runs, its group is open. It lists the steps, such as
   "Read {path}" and "Editing {path}", and it ends with "Working" and the time.
 - A subagent's thread stands in its turn's group where it started, under the
@@ -157,11 +164,16 @@ beside the branch selector and the New branch dialog.
   steps and then its reply (calls 2812 and 2813).
 - The thread is read-only, so it holds no control. A subagent of a subagent
   stands in its parent's thread the same way.
+- The events of a thread whose `subagent` event is not in the log show
+  nothing, and neither does a subagent under such a thread, because only that
+  event gives the thread's place and its line (call 2828).
 - The thread is open while it runs and folds when it ends, as the turn's
   group does, and the reader can open or fold it. The turn's line counts the
   turn's own steps only (calls 2814 and 2815). Decision: a fold in the group,
   rather than an entry of the log after it, because the thread is the work
   of one step of the turn.
+- A thread ends at its own end, or when the turn or the thread that holds it
+  ends. Its last message then becomes its reply (call 2829).
 - The thread's line wraps a long description rather than shorten it.
   Reason: a phone shows no tooltip (call 2816).
 - While the sandbox starts, the log shows **Starting the sandbox** with its

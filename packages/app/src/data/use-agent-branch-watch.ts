@@ -11,7 +11,7 @@ import type {
   AgentFollowWrite,
   AgentTab,
 } from "./agent-follow-state";
-import type { AgentWatchSchedule } from "./agent-reader";
+import { browserSchedule } from "./agent-reader";
 import {
   getAgentSession,
   listAgentSessions,
@@ -20,20 +20,6 @@ import {
 import { watchAgentBranch } from "./agent-watch";
 import type { AgentBranchWatch } from "./agent-watch";
 import { liveClient } from "./live-client";
-
-const schedule: AgentWatchSchedule = {
-  visible: () =>
-    typeof document !== "undefined" && document.visibilityState === "visible",
-  every(run, ms) {
-    const timer = setInterval(run, ms);
-    return () => clearInterval(timer);
-  },
-  onVisibilityChange(change) {
-    if (typeof document === "undefined") return () => undefined;
-    document.addEventListener("visibilitychange", change);
-    return () => document.removeEventListener("visibilitychange", change);
-  },
-};
 
 export interface AgentBranchWatchOptions {
   projectId: string;
@@ -86,7 +72,7 @@ export function useAgentBranchWatch({
         listAgentSessionEvents,
       },
       report: reportAgentBranchReader,
-      schedule,
+      schedule: browserSchedule,
       live: liveClient,
       show: (state) => setHeld({ key, state }),
     });

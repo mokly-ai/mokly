@@ -6150,6 +6150,45 @@ rule numbered 185. Cal can reverse each one.
 - 2824: a file's chip with no added and no removed line shows no counts, so a
   changed binary file does not read as a file with no change. It changes the
   chip's rule of `viewer-chrome-agent.md`, which this branch states.
+- 2825: the app imports the build state's types from `@mokly/model` as
+  types only; call 2836 declares the package.
+- 2826: the stage reads serve's build state at once, every 10 seconds and
+  when the browser tab shows again, one read at a time, while the live
+  screens show, as the branch poll does.
+- 2827: a 404, a failed read and an unreadable state keep Live, also after a
+  read that said Build failed, because the tag names a failure only while the
+  newest read reports one.
+- 2828: a subagent's thread takes its place and its line from its first
+  `subagent` event, and a thread with no such event shows nothing.
+- 2829: a thread ends at its own end or when the turn or thread that holds it
+  ends, and only then its last message becomes its reply.
+- 2830: a fold records the reader's choice only when the reader toggles it
+  against what its work implies, because the browser also reports a toggle
+  when the app opens a fold. It fixes a work that stayed open after its turn
+  ended.
+- 2831: the diff shows the lines of the patch's hunks with their marks, and
+  leaves out the patch header and the "no newline at end of file" note.
+  Call 2836 adds the hunk headers.
+- 2832: a failed diff read offers no Try again after `not-found` or
+  `validation-failed`, and shows Details only when Mokly answered.
+- 2833: the chip of a file with no line counts is named by the file name
+  alone, so a screen reader does not hear the counts that call 2824 hides.
+- 2834: the diff's wait names itself in `file-diff.tsx`, where the parity
+  checks read a wait's name.
+- 2835: replaced by call 2839.
+- 2836: each hunk of a diff after the first starts with its `@@` header as a
+  quiet line, so two distant edits do not read as one block. Reason: the
+  header gives the line numbers and the function name, as a Git diff does.
+  Left out: a gap mark with no line numbers, and a number on each line, for
+  which the 412px panel has no room.
+- 2837: the app declares the workspace `@mokly/model`, whose generated types
+  it imports, with its Release Please entries, as call 2714 does for
+  `@mokly/ui`.
+- 2838: the drawings name the chip of a file with no line counts by the file
+  name alone, as call 2833 does in the app.
+- 2839: the diff of a text file with no changed line, such as a mode change or
+  an empty new file, shows the quiet line "This change has no lines to show."
+  in place of "+0 −0" over an empty body.
 
 My calls of 2026-12-10 from the build of Milestones 60 and 61, under rule 185,
 numbered for Cal from 2930. Cal can reverse each one. Calls 2940 and 2941 come
@@ -7218,10 +7257,11 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48, 50
       since #813), which the proposal can read once Milestone 12's live stage
       lands. Call 2771 settles it. Branch:
       `calummoore/agents-panel-m13-agents-panel-aae3`.
-- [ ] Draw the tag of a failed rebuild in the stage's tag row, then build it
+- [x] Draw the tag of a failed rebuild in the stage's tag row, then build it
       as call 2771 says: the app reads Serve's build state through the live
       transport, and while the newest rebuild failed and none waits or runs,
-      the tag row says "Build failed" in place of Live.
+      the tag row says "Build failed" in place of Live. Calls 2810, 2811, 2825
+      to 2827. Branch: `calummoore/agents-panel-m13-agents-panel-aae3`.
 - [x] Read the agent branch again on each `connect-link` notice, as the
       notices of `agent-sessions-notices.md` say. Propose, as one decision,
       what the pill and the stage show while the link of a running sandbox is
@@ -7259,13 +7299,15 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48, 50
       Agent tab with `showPanel()` after a start on a phone, once the new
       branch shows its screens. Calls 2767 to 2769. Branch:
       `calummoore/agents-panel-m13-agents-panel-aae3`.
-- [ ] Draw the read-only thread of a subagent under its session, then show it
+- [x] Draw the read-only thread of a subagent under its session, then show it
       in the log, as `agent-sessions-turns.md` ("The Log") says. Part 2 found
-      that no TODO and no drawing built it.
-- [ ] Show the diff of each changed file of a turn in the log, from the diff
+      that no TODO and no drawing built it. Calls 2812 to 2816, 2823 and 2828
+      to 2830. Branch: `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] Show the diff of each changed file of a turn in the log, from the diff
       read of Milestone 50 (`getAgentTurnFileDiff`), as
       `docs/protocol/cloud/agent-sessions-diffs.md` says. Draw it first where
-      no drawing shows it.
+      no drawing shows it. Calls 2817 to 2822, 2824 and 2831 to 2835. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
 
 On 2026-12-09 the TODOs of the branch selector's agent branches and of the
 credit notices moved to Milestone 62, because no route gives their data
