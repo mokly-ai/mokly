@@ -1,5 +1,5 @@
-//! The Mokly MCP server: the `list_entries` and `render_entry` tools of a
-//! running `mokly serve`, over the MCP stdio transport.
+//! The Mokly MCP server: list entries, render views and read build errors of
+//! a running `mokly serve` over the MCP stdio transport.
 //!
 //! The crate builds on Unix only. On Windows it is empty.
 

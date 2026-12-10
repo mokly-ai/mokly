@@ -11,17 +11,17 @@ use std::time::Duration;
 use serde_json::json;
 use tokio::sync::{Notify, mpsc};
 use tokio::time::{Instant, advance};
-use unimock::{MockFn, Unimock, matching};
+use unimock::{Clause, MockFn, Unimock, matching};
 use url::Url;
 
 use crate::browser::{BrowserCaptureMock, CaptureError, Picture, PictureRequest};
 use crate::serve::{ServeError, ServeOrigin, ServeReaderMock};
-use crate::tools::support::{fixture, tools};
+use crate::tools::support::{fixture, no_build_state, tools};
 use crate::tools::{ToolName, ToolOutput, Tools};
 
 /// A serve that answers each read with the index fixture, and tells
 /// `documents` of each document read.
-fn serve(documents: mpsc::UnboundedSender<()>) -> Unimock {
+fn serve(documents: mpsc::UnboundedSender<()>, build_state: impl Clause) -> Unimock {
     let body = fixture().into_bytes();
     Unimock::new((
         ServeReaderMock::index
@@ -37,6 +37,7 @@ fn serve(documents: mpsc::UnboundedSender<()>) -> Unimock {
                     Ok(200)
                 },
             )),
+        build_state,
     ))
 }
 
@@ -68,7 +69,7 @@ async fn at_most_two_pictures_run_at_a_time_and_a_later_call_waits() {
                 })),
         )
     };
-    let tools = tools(serve(documents), capture);
+    let tools = tools(serve(documents, no_build_state()), capture);
     let render = || tokio::spawn(tools.call(ToolName::RenderEntry, json!({"path": "shop/cart"})));
     let (first, second) = (render(), render());
     for _ in 0..2 {
@@ -116,7 +117,7 @@ async fn a_picture_that_passes_120_seconds_stops_and_gives_its_tool_error() {
                 })),
         )
     };
-    let tools = tools(serve(documents), capture);
+    let tools = tools(serve(documents, ()), capture);
     let start = Instant::now();
     let call = tokio::spawn(tools.call(ToolName::RenderEntry, json!({"path": "shop/cart"})));
     tokio::task::yield_now().await;

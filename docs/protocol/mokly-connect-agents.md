@@ -1,7 +1,5 @@
 # Mokly Connect Agents
 
-Status: The build errors tool of the Mokly MCP server is not built yet. [Milestone 33 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-33-the-mokly-mcp-server) builds it.
-
 [`mokly connect`](./mokly-connect.md) links a checkout to a host, so that the
 host can run agent sessions in the checkout. This page gives the requirements
 and the decisions for the agent runner of the command.

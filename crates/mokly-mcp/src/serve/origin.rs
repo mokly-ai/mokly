@@ -69,6 +69,11 @@ impl ServeOrigin {
         self.at(&namespace::viewer("index.json"))
     }
 
+    /// The address of the build state of serve.
+    pub(crate) fn build_state(&self) -> Url {
+        self.at(&namespace::viewer("build.json"))
+    }
+
     /// The address of one generated document route of serve.
     pub(crate) fn document(&self, route: &str) -> Url {
         self.at(&routes::encode(&namespace::generated(route)))

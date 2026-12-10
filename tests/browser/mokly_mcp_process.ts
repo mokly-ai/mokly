@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createInterface } from "node:readline";
 
@@ -127,8 +128,10 @@ export class McpProcess {
   async call(name: string, args: Json): Promise<ToolResult> {
     const answer = await this.request("tools/call", { name, arguments: args });
     const result = answer["result"];
-    if (!isJson(result) || !Array.isArray(result["content"]))
-      throw new Error(`Not a tool result: ${JSON.stringify(answer)}`);
+    assert(
+      isJson(result) && Array.isArray(result["content"]),
+      `Expected a tool result: ${JSON.stringify(answer)}`,
+    );
     return {
       content: result["content"].map(toolContent),
       isError: result["isError"] === true,

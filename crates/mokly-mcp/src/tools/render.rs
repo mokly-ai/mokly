@@ -53,7 +53,9 @@ pub(super) async fn render(context: &Context, arguments: Value) -> Result<ToolOu
         }
     };
     let line = caption(&input.path, &choice, &picture, index.revision);
-    Ok(ToolOutput::picture(picture.png, line))
+    let mut output = ToolOutput::picture(picture.png, line);
+    context.append_rebuild_line(origin, &mut output).await;
+    Ok(output)
 }
 
 /// The line after the picture, such as
