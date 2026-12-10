@@ -24,8 +24,6 @@
   - `docs/design/specs/parts/metadata_row.tsx`, `MetaRow`, and
     `docs/design/specs/library/controls/external-link.tsx`, the
     registered link.
-  - `tests/fixtures/design/expectations.json`, the `viewFacts` rows of the
-    story artboards.
   - `docs/protocol/mokly-storybook-links.md`, sections "The Story And
     Storybook Rows" and "Added And Removed Entries", and
     [Storybook Stories](../../docs/protocol/mokly-component-design.md#storybook-stories).
@@ -74,11 +72,9 @@
   - So the Changes part of the rule has one home. The labels `Story` and
     `Storybook`, the link words `Open in Storybook`, and the order of the two
     rows still live in both `StoryRows` and `StoryHead`.
-  - The design catalogue test "Props retries and Storybook Details show the
-    expected values" reads the `viewFacts` rows of the story pages. They
-    require the Story and the Storybook rows on
+  - The former `viewFacts` rows required the Story and the Storybook rows on
     `design/canvas/stories/storybook` and `design/canvas/stories/failed`.
-    They require the Story row alone on
+    They required the Story row alone on
     `design/canvas/stories/storybook/added`.
   - `AGENTS.md` puts every element of the shell in `@mokly/ui`. A package
     component takes props in and sends callbacks out. A design library
@@ -87,8 +83,7 @@
   Storybook rows: their labels, the link words, and their order. A change to
   one copy does not reach the other.
 - **Impact if no action:** The shell and the mockups can show different
-  labels or a different order, and only the view facts of three pages would
-  notice.
+  labels or a different order.
 - **Root question:** How do the shell and the mockups draw the Story and
   Storybook rows from one source?
 - **Options:** The letters follow the options of the finding check of
@@ -105,11 +100,10 @@
     - `StoryRows` passes the entry's facts. A new registered design component
       renders the package row in its form without an address, and
       `StoryHead` uses it.
-    - Test the rows once under `packages/ui/tests`, and keep the three view
-      facts passing.
+    - Test the rows once under `packages/ui/tests`. Open the three story
+      pages in Serve to check the drawn rows.
     - Cost: a new package component and its stylesheet. It also needs a new
-      design library entry with its saved variant, and the edits of each
-      list that a new library variant needs.
+      design library entry with its saved variant.
   - **C.** Change nothing more. The Changes part of the rule has one home,
     and the labels and the order stay in two places. Effort: Small.
 - **Left out:** A read model that leaves out the Storybook URL of an added
@@ -124,14 +118,10 @@
   - On 2026-11-28 the branch moved the Changes part of the rule into
     `@mokly/model`.
 - **Related:**
-  - `plans/follow-ups/design-library-variant-single-list.md`: B adds a
-    library component with a saved variant. That item removes one of the
-    lists that each new variant must change. Apply it first, or edit the
-    lists that it names.
-  - `plans/follow-ups/design-views-draw-unregistered-links.md`: options that
-    conflict. Its options C and D require each drawn link to lie in an
-    instance range of `controls/external-link`. The design component of B
-    draws the link inside its own range, so those checks must accept it.
+  - `design-library-variant-single-list.md` and
+    `design-views-draw-unregistered-links.md` proposed changes to the variant
+    inventory and link registration checks. Both closed when the design
+    tests were removed.
   - `plans/follow-ups/index-readers-accept-any-story-url.md`: the same story
     URL. The package row of B must keep the web-address check, whatever that
     item decides for the readers.

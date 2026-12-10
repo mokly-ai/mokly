@@ -80,7 +80,7 @@
     changes from the browser's scrollbar to the styled thumb, so it needs a
     design call on that look; a host's slot content inherits the colour, as
     the appearance page allows. Effort: Medium.
-  - **C.** Add a test to `tests/design_boundaries.test.ts` that rejects a
+  - **C.** Extend `packages/ui/tests/stylesheet-edges.test.ts` to reject a
     hairline colour in every `scrollbar-color`. It detects the case and does
     not remove it, and a new check of the class needs the user. Effort:
     Small.

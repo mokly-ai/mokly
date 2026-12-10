@@ -141,11 +141,8 @@
     where the package writes the floor from a measure of the head at each
     change. Cost: the bound values live in the stylesheet and in
     `measure()`, the test must be a browser case, because happy-dom computes
-    no layout, and the formula fails the test "the design palettes declare
-    every token that a @mokly/ui stylesheet reads" of
-    `tests/design_appearance.test.ts:252-284`: its `var(--mbk-layers-share)`
-    has no fallback, and `--mbk-layers-floor` is no listed component
-    parameter, so both need an entry with a neutral fallback.
+    no layout. Give `--mbk-layers-share` and `--mbk-layers-floor` neutral
+    fallbacks for consumers that draw the CSS without a measurement.
     Effort: Small.
 - **Left out:**
   - A bound when the standalone shell reads the stored share, because it

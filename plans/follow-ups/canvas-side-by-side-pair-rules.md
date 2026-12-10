@@ -19,8 +19,6 @@
     and `:206-239`, and `docs/design/design-canvas-components.css:167-188`
     and `:266-280`.
   - `docs/design/design-canvas-shell.css:142`, the wide container query.
-  - `tests/browser/component_design_cases.ts`, the regression case of the
-    direct fix.
 - **Reason:** B replaces the selection rules of comparisons across the Canvas
   family, outside the Storybook mockups that the branch draws.
 
@@ -98,11 +96,9 @@
     - Outside the wide query, the rule must hide the `.cv-frame`, not its
       slot. A hidden slot hides its frame whatever rule shows the frame. The
       Frames filter hides the slot for that reason.
-    - Keep the regression case of the direct fix passing. It is the desktop
-      case "the failed story shows one Expanded · Light pair side by side" in
-      the Serve run of `tests/browser/component_design_cases.ts`. It expects
-      only the two `expanded-light` frames on
-      `design/canvas/stories/failed/changes`.
+    - Open the failed story in Serve on desktop. Check that
+      `design/canvas/stories/failed/changes` shows only the two
+      `expanded-light` frames side by side.
     - Check every Side by side artboard on a desktop and on a phone:
       - `design/canvas/changes/side-by-side`
       - `design/canvas/evidence/styles`, with its `unresolved` and `unnamed`
@@ -114,8 +110,8 @@
       - `design/canvas/stories/failed/changes`
   - **C.** Draw the chosen pair in a wide-only stage, and the pickable pairs
     in a separate phone stage. The document then holds the chosen pair twice.
-    `tests/helpers/design_rules.ts:167` rejects repeated instance keys in a
-    view, so one stage must scope its instance names. Effort: Medium.
+    Scope the instance names of one stage so the two stages have distinct
+    keys. Effort: Medium.
   - **D.** Make the checked option of the compact picker the one source of
     the shown pair in both layouts. Effort: Medium.
     - Move the picker's show rules out of their compact container queries.

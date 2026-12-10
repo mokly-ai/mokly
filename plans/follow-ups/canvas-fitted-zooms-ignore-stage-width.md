@@ -92,10 +92,9 @@
     | `design/canvas/overview`, Welcome's Desktop and Mobile frames                                  | 38%  | 486 px and 148 px | 0 px       | 89 px      |
     | `design/canvas/stage/component-set`, the Action's set                                          | 100% | 141 px to 234 px  | 0 px       | 4 px       |
 
-  - The browser sweep "every Canvas {viewport} artboard of {folder} fits its
-    viewport's width" in `tests/browser/component_design_cases.ts:59-75`
-    opens each desktop document at 1440 × 1000 only. It checks the document
-    width, which cannot show a frame under a panel, because the canvas clips
+  - The former browser sweep "every Canvas {viewport} artboard of {folder} fits
+    its viewport's width" opened each desktop document at 1440 × 1000 only.
+    It checked the document width. The canvas clips
     its overflow.
 - **Problem:** Every fitted zoom fits a 1440 px window only. In a narrower
   desktop window, and in the viewer's own 1280 × 800 frame, the panels cover

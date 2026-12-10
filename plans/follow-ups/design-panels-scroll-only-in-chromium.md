@@ -25,8 +25,7 @@
     phone details of `design/canvas/inspect/sections` open at Usage.
   - `playwright.config.ts:11`, the one Chromium project of the browser specs.
   - `docs/protocol/mokly-design-links.md:55-56`, "Design documents carry no
-    consumer scripts", and `tests/helpers/design_rules.ts:133`,
-    `scriptViolations`, which checks every served view for a script.
+    consumer scripts".
   - `docs/design/design-library/README.md:56-61`, which records the limit
     since 2026-12-05.
 - **Reason:** The work waits until after the merge, because the limit comes
@@ -66,16 +65,14 @@
     from the other engines that Apple allows in the European Union. So almost
     every iPhone reader of a phone document sees each such panel at its top.
   - Design documents carry no consumer scripts
-    (`docs/protocol/mokly-design-links.md:55-56`), and `scriptViolations` in
-    `tests/helpers/design_rules.ts:133` rejects a script in any served view.
+    (`docs/protocol/mokly-design-links.md:55-56`).
   - The viewer frames each design document with `sandbox="allow-same-origin"`
     and no script permission (`packages/frame/src/adapters/same_origin_mount.ts:259`,
     `packages/viewer/src/shell/stages.tsx:4`, and
     `docs/protocol/mokly-frame-adapter-same-origin.md:64`). So a script in a
     design document would run only on a direct visit, or in a frame that
     allows scripts.
-  - The browser specs run in one Chromium project (`playwright.config.ts:11`),
-    so no test opens a design document without the property.
+  - The former design browser specs used Chromium, where the property works.
   - On 2026-12-04, Milestone 30 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-30-mockups-of-answer-144) redrew the
     phone `design/canvas/inspect/sections` at the compact height, with its
     details open at Usage (`docs/design/specs/canvas/inspect/sections.tsx:37`).
@@ -117,8 +114,7 @@
   picture.
 - **Impact if no action:** A reader of the design catalogue in Safari, in
   Firefox, or on an iPhone or iPad sees each such panel at its top and must
-  scroll to the section or the row that the state depicts. No browser spec
-  catches it, because they run in Chromium only.
+  scroll to the section or the row that the state depicts.
 - **Root question:** How does each design panel that the mockups draw open at
   a section or a selected row show that state in the browsers of its readers?
 - **Options:**
@@ -137,27 +133,17 @@
     `inspect/sections` but no selected Layers row, and it fails where the last
     section is taller than its region, as in `components/usage`. Effort:
     Medium.
-  - **C.** A Playwright project for WebKit and one for Firefox, beside the
-    Chromium project of `playwright.config.ts:11`, with a check that each
-    marked section and each selected row stands in its region at load. It
-    detects the class in CI at the cost of two more browser runs of the
-    suite. It fails today on the 29 documents, so it needs one of the other
-    options too. Effort: Large.
-  - **D.** A browser check over every design document with the property
-    turned off, a test for the class. It fails today on the 29 documents, so
-    it needs one of the other options too. Effort: Large.
   - **E.** Redraw each state so that no panel needs an initial scroll, with a
     section order or a sheet height that shows the section or the row at the
     top. It changes the drawing of the 29 light documents that need the
     property, and of their dark renders. Effort: Large.
 - **Shared assumptions:**
-  - The fix lives in each design document, its stylesheets, or a test, not in
-    the viewer that frames the documents. Source: the viewer frames design
-    documents as any consumer page, with no script permission. The frame
-    runtime under **Left out** drops it.
-  - The browser specs stay Chromium-only. Source: `playwright.config.ts:11`.
-    C drops it.
+  - The fix lives in the design documents or their stylesheets. The viewer
+    frames the designs as consumer pages, with no script permission.
 - **Left out:**
+  - Options C and D proposed testing the design documents with other browser
+    engines or with the scroll property disabled. The design test suite
+    was removed.
   - A small load script in the design documents that scrolls each marked
     region where the browser lacks the property. The viewer frames each design
     document with `sandbox="allow-same-origin"` and no script permission, so
@@ -184,26 +170,19 @@
     keyboard.
 - **Wider fix:** E, because a redraw in which no panel needs an initial scroll
   lets the two `scroll-initial-target` rules go, so no later document can
-  depend on the property. C and D are the detection fixes of the same class.
+  depend on the property.
 - **Previous examples:** Commit `6d4f4f6cf`, the Canvas redesign of
   2026-11-24, added the rule for the initial section of a panel. Commit
   `ac2f8717c` of 2026-12-03 added the rule for the selected Layers row. Each
   state that opens at a section or a row since then depends on the property.
 - **Related:**
   - [scroll-thumb-theme-role.md](./scroll-thumb-theme-role.md): a weak link. It changes the thumbs of the same two mockup scroll rules that option B here changes.
-  - [inert-frame-hold-chromium-only.md](./inert-frame-hold-chromium-only.md): the same one-engine browser project, `playwright.config.ts:11`, and the same fix, a second engine. One change can carry both.
+  - [inert-frame-hold-chromium-only.md](./inert-frame-hold-chromium-only.md) records a browser-engine gap in the product's frame input checks.
   - [right-panel-tabs-share-one-scroller.md](./right-panel-tabs-share-one-scroller.md): the scroll of the shipped right panel, whose tab bodies share one scroller. Neither answer depends on the other.
   - [`design-catalogue-rule-checks.md` at commit `b28ac2068`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md),
-    deleted on 2026-12-07: the same kind of fix. D here is a check over every
-    design document, which fits the whole-catalogue checks that that item
-    asked about. Cal chose its option B on 2026-12-06, and
-    `layersMarkViolations` in `tests/helpers/design_layers_marks.ts` now
-    checks the Layers mark of every Inspect copy. It counts the marked rows,
-    and it does not check that the selected row stands in view. Cal approved
-    no check of this visibility rule, so D here still needs the user's
-    approval. A check of this visibility rule with the property off would
-    still fail on the selected Layers rows, which keep the limit under B
-    here.
+    deleted on 2026-12-07, proposed whole-catalogue checks. Cal chose one
+    Layers mark check on 2026-12-06. It counted marks without checking
+    whether the selected row stood in view.
   - [the item `phone-selection-under-open-sheet.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/phone-selection-under-open-sheet.md):
     the same state. Milestone 19 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-19-the-layers-tree) built its
     answer in the product on 2026-12-09 and deleted the item. The redraw
@@ -215,9 +194,8 @@
     found that the pill and the dock of `design/canvas/inspect/selection`
     opened the expanded `inspect/sections`, and its fix redrew that state
     with its details at Usage. Neither answer depends on the other.
-  - [unmarked-lists-lose-list-role.md](unmarked-lists-lose-list-role.md): the
-    same kind of gap. It is another Safari difference that the Chromium-only
-    tests cannot show. Neither answer depends on the other.
+  - [unmarked-lists-lose-list-role.md](unmarked-lists-lose-list-role.md)
+    records another Safari difference. Neither answer depends on the other.
   - [inspect-body-owns-selection-section.md](inspect-body-owns-selection-section.md):
     the same details and the same Selection section. Its option D makes
     `InspectBody` draw the Selection section first in Inspect's details,

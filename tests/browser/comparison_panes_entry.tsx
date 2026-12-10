@@ -1,6 +1,11 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import {
+  FrameComparison,
+  type FrameCompareMode,
+} from "@mokly/ui/canvas-comparison";
+import { CanvasFrame } from "@mokly/ui/canvas-frame";
 import {
   ComparisonLayer,
   ComparisonPane,
@@ -8,6 +13,7 @@ import {
   ComparisonViewport,
 } from "@mokly/ui/comparison-pane";
 import { ComparisonPanes } from "@mokly/ui/comparison-stage";
+import type { FrameScheme } from "@mokly/ui/preview-frame";
 import { SwipeDivider } from "@mokly/ui/swipe-divider";
 
 const sides = ["before", "after"] as const;
@@ -47,13 +53,43 @@ function Layers({ component }: { component: boolean }) {
   );
 }
 
+function SampleFrame({
+  children,
+  mode,
+  name,
+  scheme,
+}: {
+  children: ReactNode;
+  mode: FrameCompareMode;
+  name: string;
+  scheme: FrameScheme;
+}) {
+  const large = name === "Screen";
+  return (
+    <CanvasFrame
+      height={large ? 280 : 180}
+      kind={name === "Action" ? "component" : "desktop"}
+      label={name}
+      overlay={
+        mode === "swipe" ? (
+          <SwipeDivider
+            label="Divider"
+            position={50}
+            onPosition={() => undefined}
+          />
+        ) : undefined
+      }
+      scheme={scheme}
+      width={large ? 480 : 320}
+    >
+      <FrameComparison mode={mode}>{children}</FrameComparison>
+    </CanvasFrame>
+  );
+}
+
 document.body.innerHTML = renderToStaticMarkup(
   <>
-    <style>{`
-      .comparison-frame .mb-viewport { width: 320px; height: 180px; }
-      .comparison-frame[data-fixture-size="large"] .mb-viewport { width: 480px; height: 280px; }
-      .comparison-frame .comparison-subject > h2 { margin: 0; }
-    `}</style>
+    <style>{".comparison-frame .comparison-subject > h2 { margin: 0; }"}</style>
     {(["light", "dark"] as const).flatMap((scheme) =>
       (["overlay", "difference"] as const).flatMap((mode) =>
         (["Screen", "Moved screen", "Action"] as const).map((name) => (
@@ -62,12 +98,10 @@ document.body.innerHTML = renderToStaticMarkup(
             className="comparison-frame"
             role="group"
             aria-label={`${scheme} ${mode} ${name}`}
-            data-preview-color-scheme={scheme}
-            data-fixture-size={name === "Screen" ? "large" : "small"}
           >
-            <ComparisonPanes mode={mode}>
+            <SampleFrame mode={mode} name={name} scheme={scheme}>
               <Layers component={name === "Action"} />
-            </ComparisonPanes>
+            </SampleFrame>
           </section>
         )),
       ),
@@ -78,16 +112,19 @@ document.body.innerHTML = renderToStaticMarkup(
           className="comparison-frame"
           role="group"
           aria-label={`${scheme} side by side`}
-          data-preview-color-scheme={scheme}
         >
           <ComparisonPanes mode="side">
             {sides.map((side) => (
               <ComparisonPane key={side} side={side}>
-                <ComparisonViewport>
-                  <ComparisonSurface>
-                    <Subject component={false} side={side} />
-                  </ComparisonSurface>
-                </ComparisonViewport>
+                <SampleFrame mode="side" name={side} scheme={scheme}>
+                  <ComparisonViewport>
+                    <ComparisonLayer side={side}>
+                      <ComparisonSurface>
+                        <Subject component={false} side={side} />
+                      </ComparisonSurface>
+                    </ComparisonLayer>
+                  </ComparisonViewport>
+                </SampleFrame>
               </ComparisonPane>
             ))}
           </ComparisonPanes>
@@ -96,15 +133,10 @@ document.body.innerHTML = renderToStaticMarkup(
           className="comparison-frame"
           role="group"
           aria-label={`${scheme} swipe`}
-          data-preview-color-scheme={scheme}
-          style={{ position: "relative", width: 320 }}
         >
-          <Layers component={false} />
-          <SwipeDivider
-            label="Divider"
-            position={50}
-            onPosition={() => undefined}
-          />
+          <SampleFrame mode="swipe" name="Swipe" scheme={scheme}>
+            <Layers component={false} />
+          </SampleFrame>
         </section>
       </Fragment>
     ))}

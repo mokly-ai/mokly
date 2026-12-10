@@ -13,10 +13,7 @@
   (the `.cv-layers` wrapper rule),
   `docs/design/specs/library/inspector/layers-tree.view.tsx:105-117`
   (the wrapper `div.cv-layers` and its `--cv-layers-share` style),
-  `docs/design/specs/library/canvas-parts.md:65-67` (the text on the
-  wrapper), `tests/helpers/design_layers_marks.ts:120` and `:154`,
-  `tests/browser/component_workspace_cases.ts:123` and `:125`, and the 18
-  cases with `"within": "cv-layers"` in `tests/fixtures/design/expectations.json`.
+  `docs/design/specs/library/canvas-parts.md:65-67` (the text on the wrapper).
 - **Reason:** The files of the mockups' Inspect body were outside the scope
   of the session that moved the Layers tree into `@mokly/ui`, and the change
   replaces mockup markup that the merge brings to `origin/main`.
@@ -68,11 +65,9 @@
     `design-canvas-sections.css:27-38`, so that Inspect's tab still fills the
     panel's body, for example with the class `mbk-reset` on the tab body.
     Delete the cap at lines 40-43, the `.cv-ins-details` rule at lines 57-64,
-    and the `.cv-layers` wrapper of the design part with its rule. Move the
-    locators that read `.cv-layers` or `.cv-ins-details` to the package
-    classes: the two test helpers, `component_workspace_cases.ts`, and the 18
-    cases of `expectations.json`, which otherwise fail with
-    "{route}: no cv-layers container". Correct
+    and the `.cv-layers` wrapper of the design part with its rule. Update
+    the remaining styles that use `.cv-layers` or `.cv-ins-details` to use
+    the package classes. Correct
     `docs/design/specs/library/canvas-parts.md:65-67`. The
     `.cv-ins-copy` rules must keep working. Effort: Medium.
   - **B.** Keep the mockups' split, and record it in the library README as an
@@ -92,7 +87,7 @@
     problem for eleven other Canvas viewer parts. An answer there sets the
     answer here.
   - `plans/follow-ups/inspect-body-owns-selection-section.md`: the same
-    `InspectBody` and the same test helper.
+    `InspectBody` and the Selection section that it draws.
   - `plans/follow-ups/design-panels-scroll-only-in-chromium.md`: its option B
     changes `.cv-ins-details`, which A here deletes.
   - `plans/follow-ups/phone-frame-pick-keeps-old-panel.md`: it rebuilds the
@@ -105,7 +100,7 @@
     repository-path imports of `@mokly/ui` that A adds.
 - **Recommendation:** A. One implementation of the split cannot drift, and
   the design components contract asks for the package component.
-- **Action:** decide after merge, because A replaces mockup markup and test
-  locators that the merge brings to `origin/main`, and the same question for
+- **Action:** decide after merge, because A replaces mockup markup on
+  `origin/main`, and the same question for
   the other Canvas viewer parts already waits for the user in
   `plans/follow-ups/docs-deny-package-canvas-parts.md`.

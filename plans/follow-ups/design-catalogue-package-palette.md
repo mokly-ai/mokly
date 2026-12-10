@@ -24,16 +24,12 @@
     `--mokly-*` tokens again on `:root` and on its own appearance marks, for
     the artboards' own parts, such as the explorer's canvases and captions.
   - `docs/protocol/mokly-viewer-palette.md` names the shipped palette.
-    `tests/design_appearance.test.ts` and `tests/design_boundaries.test.ts`
-    read both palette sources.
 - **Task:** Let the design catalogue's own parts read the package theme in
   place of the repeated palette: give each artboard part a root that the
   theme reads, or move each design-only token into a small design sheet.
-  Then delete the repeated declarations from `design.css`, and make the two
-  design tests read one palette source.
+  Then delete the repeated declarations from `design.css`.
 - **Impact if no action:** A palette change in the package must also change
   `design.css`, or the artboards' own parts drift from the shipped colours.
 - **Needs:** Nothing.
 - **Done when:** `docs/design/design.css` declares no token that the
-  package theme declares, and the design tests read the palette from the
-  package theme alone.
+  package theme declares.

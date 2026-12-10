@@ -19,9 +19,6 @@
   - Each `panelSheet:` record under `docs/design/specs/canvas`,
     which the search in the Background lists: the links of the dock's
     current tab and of the pill.
-  - The `links` entry of `tests/fixtures/design/expectations.json` with the
-    `source` `design/canvas/overview` and the name `Catalogue`, which names
-    no viewport.
   - `docs/protocol/mokly-design-links.md:43-50`, the link behaviour, and
     `docs/protocol/mokly-design-links-navigation.md:30` and `:37`, the rows
     of the dock and the selection pill.
@@ -169,9 +166,8 @@
       because its own artboard shows the fitted stage.
     - The sixteen links to the shown artboard then have no effect. Remove
       them, as in A.
-    - Limit the `links` entry of the Catalogue of `design/canvas/overview` to
-      the mobile viewport. Add a desktop entry with the target `null`, so
-      that the check stays as strict.
+    - In Serve, open `design/canvas/overview` in both viewports. Check that
+      Catalogue links on mobile and has no address in a narrow desktop view.
     - Say in the two dock rows of
       `docs/protocol/mokly-design-links-navigation.md` that a desktop render
       draws these controls as pictures. Say it also in the statements that
@@ -185,15 +181,12 @@
     most of a narrow stage. E changes the family rule at
     `docs/protocol/mokly-shell-canvas-inventory.md:141-142`, so it needs the
     user's decision. Effort: Medium.
-  - **F.** Add a design catalogue check. In a desktop view, a dock control or
-    a selection pill has no address, or it opens an artboard whose desktop
-    view shows the sheet. It is a new check, so the user must approve it. It
-    fixes nothing alone. Effort: Small.
-- **Left out:** A link to the mobile document: it switches the viewport, and
-  a design link opens its target in the same viewport.
+- **Left out:** A link to the mobile document switches the viewport. A design
+  link opens its target in the same viewport. Option F proposed a design
+  catalogue test before the design test suite was removed.
 - **Wider fix:** D, a default of the shared shell that every Canvas artboard
   uses. B also prevents the class, because each link then shows its outcome,
-  but it needs the user's decision. F only detects the class.
+  but it needs the user's decision.
 - **Previous examples:**
   - Commit `6d4f4f6cf`, the Canvas redesign of 2026-11-24, added the dock and
     the sixteen links to the shown artboard.
@@ -207,11 +200,8 @@
     documents that show the sheet. If B lands first, its branch also closes
     this item. If D lands first, the branch of B restores the desktop links
     that D removes.
-  - [design-stop-check-skips-focusable-anchors.md](design-stop-check-skips-focusable-anchors.md):
-    the same rule of `docs/protocol/mokly-design-links.md`. That item makes
-    the keyboard-stop check find an anchor without `href` that a `tabindex`
-    makes focusable. It then checks the pictures that D draws. They do not
-    conflict.
+  - `design-stop-check-skips-focusable-anchors.md` proposed testing the
+    keyboard stops of pictures. It closed when the design tests were removed.
   - [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md):
     its options C and D move the dock links of
     `docs/design/specs/canvas/parts/shell.tsx` and of the
@@ -229,18 +219,10 @@
     the closed state stays as the destination of Close panel, so neither
     answer depends on the other.
   - [`design-catalogue-rule-checks.md` at commit `b28ac2068`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md),
-    deleted on 2026-12-07: the same kind of fix. Its options B to D were
-    checks of the rules of the mockups over every artboard, as F here checks
-    the dock controls and the selection pill. Cal chose its option B on
-    2026-12-06, one check of the Layers mark over every Inspect copy, and his
-    approval covers only that check. So F here still waits for the user's approval of
-    a new check.
-  - `plans/follow-ups/design-catalogue-test-at-line-cap.md`: room in the
-    test file of F here. `tests/design_catalogue.test.ts` has 297 lines,
-    and the file-length gate fails it above 300, so the test of F needs
-    room. Under option D of that item, F adds a row to a table of design
-    checks and no line to the test file. Neither answer depends on the
-    other.
+    deleted on 2026-12-07, proposed checks over every artboard. Cal chose
+    one Layers mark check on 2026-12-06.
+  - `design-catalogue-test-at-line-cap.md` tracked room for checks such as
+    F. It closed when the design tests were removed.
 - **Recommendation:** D. One default of the shell removes every misleading
   dock link, and it changes no requirement. B best serves a reader of a
   narrow desktop document, but it needs the user's decision.

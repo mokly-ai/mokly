@@ -60,14 +60,13 @@ has two [parts](./mokly-configuration-parts.md): the cloud part, whose base
 folder is `docs/mockups/`, and the design part, whose base folder is
 `docs/design/`. The design part keeps the entry paths of the design mockups,
 such as `design/canvas/overview`. [Mockup tooling](./cloud/mockup-tooling.md)
-defines the configuration and its commands. `npm run mockups:serve` serves the
-catalogue for design work.
+defines the configuration, commands, and scope of each cloud check.
+`npm run mockups:serve` serves the catalogue for design work.
 
 The example catalogue under `examples/basic/` holds only the demo screens.
 Mokly's product tests use the example catalogue, not the root configuration.
 The design mockups have no tests. A component that a design mockup renders has
-its tests with its package. The cloud mockups keep their tests, which build the
-root configuration and read only the cloud part.
+its tests with its package.
 
 Decision: one catalogue with a part for each product, so that one Browse shows
 every product design. [Configuration parts](./mokly-configuration-parts.md#shapes)

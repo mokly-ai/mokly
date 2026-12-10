@@ -55,13 +55,10 @@
     last valid props.", from `CONTROLS_COPY.failedBody`.
   - So the form states `failed` and `failed-later` differ only in that
     sentence and in their Try again address.
-  - On 2026-11-25 the branch also added the `viewFacts` rows of
-    `tests/fixtures/design/expectations.json`. The design catalogue test
-    "Props retries and Storybook Details show the expected values" reads
-    them through `tests/helpers/design_view_facts.ts`.
-  - The rows require "Start now" in the Label field and "Get started" in
-    both Default frames of `later-pending`. They also require the alert
-    sentence of `error`, `invalid`, and `later-edit`. No row names the
+  - On 2026-11-25 the branch also added `viewFacts` rows for the design tests.
+    They required "Start now" in the Label field and "Get started" in
+    both Default frames of `later-pending`. They also required the alert
+    sentence of `error`, `invalid`, and `later-edit`. No row named the
     pending view of the first attempt.
 - **Problem:** Four facts of one attempt live in three places. The facts are
   the draft, the preview, the sentence, and the Try again address. The places
@@ -97,26 +94,22 @@
   - **C.** Draw Try again of Later edit failed as a picture with no address,
     as the removed previews draw Retry. Effort: Small.
     - It needs a flag of the `@mokly/ui` controls panel that draws the alert
-      action as a picture. A text button without an address renders an
-      enabled button, which `tests/helpers/design_rules.ts:110` rejects.
+      action as a picture. A text button without an address still renders an
+      enabled button and takes a keyboard stop.
     - It changes the rule "Retry leads back through the pending design state"
       of `docs/protocol/mokly-component-controls-design.md`, so it needs a
       decision.
     - The walkthrough then stops at the failure.
-  - **D.** Add a design catalogue check. Each Props alert action that opens
-    another design entry must open one with the same field values and Default
-    frames. It is a new check, so the user must approve it. It fixes nothing
-    alone. The finding check of round 2 proposed the same check again, for
-    the later attempt. D also covers the first attempt. Effort: Medium.
 - **Left out:**
+  - Option D proposed testing the field values and Default frames of each
+    retry. The design test suite was removed.
   - Keeping the address of the first attempt: it drops both values.
   - Making the later edit the canonical pending view: it moves the mismatch
     to Render failed and Preview expired.
   - Removing Later edit failed: the orchestrator of the Storybook support
     plan chose that state on 2026-11-23, to show a failure after an earlier
     edit rendered.
-- **Wider fix:** B. D only detects the class, and it needs the user's
-  approval.
+- **Wider fix:** B. Each view for an attempt reads one record.
 - **Previous examples:** The earlier Storybook mockups, commit `986ba28d2`,
   also gave both failures one pending view while their drafts and previews
   differed. Commit `54e0a948e` repeated it on the Canvas design.
@@ -127,24 +120,18 @@
     read at `forms.tsx:54` and `:62`. `editOf` now reads the same sentences
     from `CONTROLS_COPY`. Both change the same cases of `editOf`, and no
     options conflict.
-  - [props-first-retry-values-unchecked.md](props-first-retry-values-unchecked.md)
-    records that no check covers the values of the first attempt's pending
-    view, `design/canvas/props/states`. Its option A adds a `viewFacts` row
-    for it, and B of this item keeps those values in one record. No options
-    conflict. B keeps that row passing.
-  - `plans/follow-ups/design-stop-check-skips-focusable-anchors.md`: the same
-    check, `keyboardStopViolations`. Under C here, the picture of Try again
-    must take no keyboard stop. That item makes the check find an anchor
-    without `href` that a `tabindex` makes focusable. No options conflict.
+  - `props-first-retry-values-unchecked.md` proposed testing the first retry
+    at `design/canvas/props/states`. It closed when the design tests were
+    removed.
+  - `design-stop-check-skips-focusable-anchors.md` proposed testing the same
+    keyboard-stop rule that C must keep. It closed when the design tests
+    were removed.
   - [controls-design-names-retry.md](./controls-design-names-retry.md): the
     same lines of `docs/protocol/mokly-component-controls-design.md`. That
     item names the action Try again at line 65, so the rule that C here
     quotes then says Try again in place of Retry. No options conflict.
-  - `plans/follow-ups/design-catalogue-test-at-line-cap.md`: room in the
-    test file of D here. `tests/design_catalogue.test.ts` has 297 lines,
-    and the file-length gate fails it above 300, so the test of D needs
-    room. Under option D of that item, the check adds a row to a table of
-    design checks and no line to the test file. No options conflict.
+  - `design-catalogue-test-at-line-cap.md` tracked room for option D. It
+    closed when the design tests were removed.
 - **Recommendation:** B. One record per attempt sets the values, the sentence,
   and Try again of its views. So a new attempt cannot open the pending view of
   another attempt.

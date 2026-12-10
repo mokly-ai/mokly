@@ -211,17 +211,13 @@
   rule. Its one gain, the class order, is already a rule at
   `packages/ui/README.md:633`.
 - **Previous examples:**
-  - `plans/follow-ups/design-views-draw-unregistered-links.md` records the
-    same visible label in a design view that misses the link stylesheet.
+  - `design-views-draw-unregistered-links.md` recorded the same visible
+    label in a design view that missed the link stylesheet. Its proposed
+    checks closed when the design tests were removed.
   - The route status keeps an older form of the same rule.
   - Since 2026-11-29, two more package copies and one more mockup copy came
     in, as **Background** says.
 - **Related:**
-  - `plans/follow-ups/design-views-draw-unregistered-links.md`: a shared
-    wider fix, in part. After C, a design view that draws the link without
-    its registered use still hides the label, because every design view
-    loads `reset.css`. The missing usage record and stylesheet link of that
-    item stay.
   - `plans/follow-ups/reset-class-coverage-check.md`: the same
     `packages/ui/src/reset/reset.css` and the same README paragraph. Its
     option B checks that each element carries `mbk-reset`. C keeps

@@ -85,14 +85,10 @@
       `design/canvas/components/affected/direct` before and after the change.
     - The changed saved props take the same rules, because they use the same
       markup.
-    - Add a check that a long props line wraps inside the panel. Two browser
-      helpers already read these blocks:
-      - `expectSavedProps` at `tests/browser/branch_point_ui.ts:127`, whose
-        locator at `:140` reads the saved props pair in the viewer. The spec
-        `tests/browser/branch_point_comparison_ui.spec.ts` runs it.
-      - `tests/browser/component_evidence_cases.ts:130`, which reads the paired
-        props of `design/canvas/components/affected/direct`. The spec
-        `tests/browser/component_evidence.spec.ts` runs it.
+    - Extend the viewer check of the saved props pair to check that a long
+      line wraps inside the panel. `expectSavedProps` in
+      `tests/browser/branch_point_ui.ts` reads the pair for
+      `tests/browser/branch_point_comparison_ui.spec.ts`.
     - The mockup sheet changes, so run the mockup check of `AGENTS.md`:
       `npm run build`, then
       `npm run mockups:check`.

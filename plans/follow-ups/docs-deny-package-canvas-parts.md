@@ -87,9 +87,8 @@
     and a scroller that keeps the browser's own scrollbar stays outside that
     rule. The mockups' panel body draws its thumb in its own hairline colour,
     so it also breaks that rule. Option C removes the drift.
-  - The Canvas artboards and the design tests address the parts by their own
-    classes. For example, `tests/fixtures/design/expectations.json` scopes
-    link cases to `cv-ptabs`, `cv-dock`, `cv-zoom`, and `cv-sel`.
+  - The Canvas artboards style the parts by their own classes, such as
+    `cv-ptabs`, `cv-dock`, `cv-zoom`, and `cv-sel`.
   - The sentences at `mokly-design-component-library-canvas.md:5-8` and
     `mokly-design-components.md:20-23` no longer give the totals or the
     member lists of the library, so the inventory tables are the only list.
@@ -200,7 +199,6 @@
 - **Recommendation:** C, with E for the glyphs. It follows the contract's
   decision, and the shipped components and glyph strokes then serve the
   product and the mockups.
-- **Action:** ask the user, because C replaces the own markup of eleven
-  mockup parts that are on `origin/main`, and the Canvas artboards and the
-  design tests address that markup by its own classes. A replacement of
-  functionality on `origin/main` needs the user's approval.
+- **Action:** ask the user, because C replaces the markup of eleven mockup
+  parts on `origin/main`. The Canvas artboards style that markup by its own
+  classes.

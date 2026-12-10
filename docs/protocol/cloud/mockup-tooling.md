@@ -59,9 +59,7 @@ entries keep paths such as `design/canvas/overview`.
 Build and check pass `--strict`. Runtime and type mappings use documented
 public entrypoints from the single installation.
 The `cloud-mockups` suite runs build, then test. The build renders the entries
-of both parts. The tests read only the entries of the cloud part, because the
-design mockups have no tests. The `cloud-typecheck` suite type-checks the
-cloud mockups.
+of both parts. The `cloud-typecheck` suite type-checks the cloud mockups.
 In CI the suite runs as parallel
 [mockup shards](./repository-verification.md#mockup-and-site-shards); each
 shard builds the catalogue first, and the shards do not wait for one another.
@@ -151,11 +149,12 @@ npm run mockups:test
 npm run mockups:typecheck
 ```
 
-The build output supplies the policy and browser tests.
+The policy and browser content checks read entries of the cloud part. The
+Serve inventory check compares the cloud entries of Serve and the build.
 The [determinism guard](./mockup-verification.md#build-determinism) of the
-`cloud-mockups` suite
-compares two independent builds byte for byte, including the catalogue index,
-the entry details, the CSS and the binary assets.
+`cloud-mockups` suite compares the complete output of two independent root
+builds byte for byte. It covers both parts' entry details, documents, CSS and
+binary assets, and the shared catalogue index.
 The guard must fail and list every differing path; browser policy alone cannot
 replace it.
 The tracking guard in [Mockup verification](./mockup-verification.md#derived-output-regressions)

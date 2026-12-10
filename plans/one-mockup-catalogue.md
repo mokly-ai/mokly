@@ -5,12 +5,11 @@ as a draft on branch `calummoore/merge-mockups-into-single-mokly-clhp`. The
 pull request that completes the work deletes this plan, as the `plans` skill
 says.
 
-The repository has two Mokly catalogues. The cloud catalogue uses the root
-`mokly.config.json`, with its sources in `docs/mockups`. The Mokly catalogue
-uses `examples/basic/mokly.config.json`. It holds the Browse design mockups
+Before this work, the repository had two Mokly catalogues. The cloud catalogue
+used the root `mokly.config.json`, with its sources in `docs/mockups`. The Mokly
+catalogue used `examples/basic/mokly.config.json`. It held the Browse design mockups
 under `examples/basic/specs/design` and the demo screens under
-`examples/basic/specs/example`. One Browse cannot show both catalogues, so the
-hosted viewer shows only the cloud mockups.
+`examples/basic/specs/example`. The hosted viewer showed only the cloud mockups.
 
 This change makes the root `mokly.config.json` the one catalogue of every
 product design. It has two [parts](../docs/protocol/mokly-configuration-parts.md):
@@ -115,7 +114,7 @@ Contract owners:
 
 - [Repository layout](../docs/protocol/repository-layout.md).
 - [Mockup tooling](../docs/protocol/cloud/mockup-tooling.md).
-- The design mockup pages that name `examples/basic/specs/design`, such as
+- The design mockup pages, such as
   [component design inventory](../docs/protocol/mokly-component-design-inventory.md).
 - The [example README](../examples/basic/README.md) and the
   [cloud mockups README](../docs/mockups/README.md).

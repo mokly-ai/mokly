@@ -23,9 +23,7 @@
     and
     `docs/design/specs/library/chrome/catalogue-navigation.view.tsx:60-67`,
     which derive the variant mark and current row.
-  - The Action and Menu link expectations: the `links` entries of
-    `tests/fixtures/design/expectations.json` within `mbk-nav` whose
-    `namePattern` starts with `^Action` or `^Menu`. Their `source` paths are
+  - The Action and Menu catalogue links on
     `design/canvas/components/removed/consumer` and `/consumer-changes` for
     the Action, and `design/canvas/stories/storybook/added`,
     `design/canvas/stories/failed`, `/failed/changes`, and `/failed/inspect`
@@ -112,7 +110,7 @@
     has no matching parent artboard. Split the removal branch's Action
     record from the directly changed Action records and mark Compact's
     variant record so the library derives the dot. Update Component Pages
-    and the removal link expectations. Each future fixture must follow the
+    and verify the removal links in Serve. Each future fixture must follow the
     same rules. Use the link outcome approved in the removal item.
     Effort: Small for each fixture.
   - **C.** Share the parent destination lookup in `CanvasCatalogue`. Give
@@ -128,7 +126,7 @@
     these are the five artboards under `design/canvas/components/removed`:
     the base path, `/browse`, and `/changes` for Compact, and `/consumer`
     and `/consumer-changes` for Farewell.
-    Update the link expectations and the affected design navigation,
+    Verify the links on those artboards in Serve. Update design navigation,
     Component Pages, and inventory text.
     Effort: Medium.
   - **F.** Replace the Canvas fixture target maps with one registry of all

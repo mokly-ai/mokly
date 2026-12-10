@@ -74,7 +74,8 @@ inspection in the static build. Never commit an output directory.
 The design mockups have no tests. A test checks a component that a mockup
 renders, with its package: the `@mokly/ui` tests under `packages/ui/tests`, or
 the browser harness of the package components when the check needs layout.
-The cloud mockups keep their tests, and these tests read only the cloud part.
+[Mockup tooling](../protocol/cloud/mockup-tooling.md#output-and-check-ownership)
+gives the scope of each cloud check.
 
 ## The designs
 

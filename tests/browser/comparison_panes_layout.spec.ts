@@ -25,7 +25,8 @@ for (const [viewport, size] of [
             name: `${scheme} ${mode} ${name}`,
             exact: true,
           });
-          const comparison = group.locator(".mb-panes");
+          const frameDocument = group.locator(".mbk-canvas-frame-document");
+          const comparison = frameDocument.locator(".mbk-frame-compare");
           await expect(comparison).toHaveCount(1);
           await expect(comparison).toHaveAttribute("data-compare-mode", mode);
           const viewportBox = comparison.locator(".mb-viewport");
@@ -64,9 +65,11 @@ for (const [viewport, size] of [
             ),
           ).toHaveCount(0);
           const rect = (await viewportBox.boundingBox())!;
+          const inner = (await frameDocument.boundingBox())!;
           expect(await after.boundingBox()).toEqual(await before.boundingBox());
-          expect(rect.width).toBeCloseTo(name === "Screen" ? 480 : 320, 1);
-          expect(rect.height).toBeCloseTo(name === "Screen" ? 280 : 180, 1);
+          expect(inner.width).toBeCloseTo(name === "Screen" ? 480 : 320, 1);
+          expect(inner.height).toBeCloseTo(name === "Screen" ? 280 : 180, 1);
+          expect(rect).toEqual(inner);
           for (const document of await stack.locator(".mb-pane-doc").all())
             expect(
               (await document.boundingBox())!.height,

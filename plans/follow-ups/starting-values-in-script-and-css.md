@@ -54,10 +54,8 @@
   - The catalogue's starting width follows the 73.75rem panel step, which a
     render that runs no script, such as a static depiction, cannot follow, so
     its stylesheet fallbacks may have to stay.
-  - `tests/design_appearance.test.ts` requires a fallback for each component
-    parameter that `tests/helpers/design_component_parameters.ts` lists.
-    `--mbk-frame-split` is not in that list, and no design stylesheet imports
-    `canvas-comparison.css`, so the test does not check that fallback.
+  - The swipe mockups have their own split value. They do not import
+    `canvas-comparison.css` or depend on its fallback for `--mbk-frame-split`.
 - **Problem:** Each starting value has declarations in the script and in the
   stylesheet, and nothing checks that they agree.
 - **Impact if no action:** A later change of a starting value must find each

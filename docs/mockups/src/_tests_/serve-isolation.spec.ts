@@ -21,7 +21,7 @@ async function servedIndex(request: APIRequestContext) {
   return readCatalogueIndex(await response.json());
 }
 
-test("Serve over a missing base keeps the build output and serves the complete inventory without Changes", async ({
+test("Serve over a missing base keeps the build output and serves the cloud inventory without Changes", async ({
   request,
 }) => {
   expect(servedState()).toEqual(recordedState());

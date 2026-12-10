@@ -89,10 +89,8 @@
     `outcomes/moved.tsx:56`, and `parts/changes_stage.tsx:52`, and the
     `VariantSetArtboard` uses at `components/compare.tsx:58`,
     `components/removed.tsx:52`, and `stage/parts/sets.tsx:66` and `:133`.
-  - The phone lists of `tests/fixtures/design/adoption.json` name the views
-    whose phone draws the panel sheet, as the part `panels/floating-panel`
-    does. The adoption check requires each listed view to draw it. It does
-    not catch a view that the list leaves out.
+  - The former adoption check required each listed phone view to draw its
+    panel sheet. A view outside those lists could omit it.
   - A desktop render ignores `sheet`. `CanvasShell` is compact only in a
     mobile render, at `shell.tsx:159`, so a desktop render draws both panels
     as floating panels, without `data-sheet`.
@@ -136,9 +134,9 @@
     both selectors, today at `docs/design/design-canvas-pan.css:24` and
     `:32`.
     Nine closed states then moved at 390 × 844, and no assertion failed.
-    Since then, a browser case checks one of them,
-    `design/canvas/inspect/selection/secondary`, at its rest place, so with
-    the condition removed only that row fails now.
+    A later browser case checked the rest position of
+    `design/canvas/inspect/selection/secondary`. Before the design tests
+    were removed, that case failed when the condition was removed.
 - **Screenshot:** The finding of round 1 asked for a picture of Link to
   Storybook and Added story on mobile. It boxes the Inspect control of the
   dock above the empty sheet area. No picture was saved. Before the direct
@@ -164,12 +162,6 @@
   B of round 2, for the narrow desktop window. G is the wider fix that the
   review of pull request #727 split off on 2026-12-04, for the pan of a
   phone's canvas.
-  - **D.** Add a family `^design/canvas/stories/` to
-    `tests/fixtures/design/adoption.json`. Give it a mobile
-    `inspector/metadata-row` part that leaves out
-    `design/canvas/stories/failed/changes`. The adoption check then fails for
-    a new story page whose phone omits Details. D covers the stories only. It
-    makes a gate check stricter, so the user must approve it. Effort: Small.
   - **E.** Make the phone sheet a required prop of `CanvasShell` and
     `VariantSetArtboard`, with an explicit `"none"`. Effort: Medium.
     - Type the prop as `"catalogue"`, `"panel"`, or `"none"`, with no
@@ -214,6 +206,8 @@
     test at `docs/design/design-canvas-pan.css:24` and `:32`. It needs
     the required `sheet` prop of E. Effort: Medium.
 - **Left out:**
+  - Option D extended the former adoption check to the story pages. The
+    design test suite was removed.
   - Moving the Details rows onto the canvas: the compact layout gives the
     entry bar only the title, the kind, the status, and the frame picker.
   - A default that opens the panel sheet: it changes the phone views that

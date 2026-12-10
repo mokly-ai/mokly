@@ -34,9 +34,8 @@
   `docs/design/specs/components/parts/highlight.tsx`; the state
   record of Details in `canvas/outcomes/added.tsx:29-49`;
   `docs/protocol/mokly-design-links.md:17-26`;
-  `docs/protocol/mokly-design-links-navigation.md:31-33`; and the `links`
-  row of Zoom in on `design/canvas/inspect/props` in
-  `tests/fixtures/design/expectations.json`.
+  `docs/protocol/mokly-design-links-navigation.md:31-33`; and Zoom in on
+  `design/canvas/inspect/props`.
 - **Reason:** The fix rewrites the links of every Canvas folder that open
   another state, and it turns each unpaired state into an explicit choice,
   which is more than the review fixes of the branch needed.
@@ -103,11 +102,8 @@
     target from the instance records of the shown entry, matched in the
     frame's view (`FrameLabels` in `canvas/parts/frame_labels.tsx`). Each
     other link gets its target from its own artboard or helper.
-  - The design tests check that every link opens an existing design entry
-    (`tests/helpers/design_rules.ts:69-74`). They check the exact target of
-    each link that `tests/fixtures/design/expectations.json` lists, 79 of
-    them on the tab strip. A few browser cases also follow tab links, such as
-    the published journey in `tests/browser/component_controls_cases.ts:195-212`.
+  - The former design tests checked link targets, including 79 tab-strip
+    links. A few browser cases also followed tab links.
 - **Problem:**
   - A review of 2026-12-03 found two defects of this class. The branch fixed
     both with the pair record in commit `b86d3471e`. From the published
@@ -161,8 +157,7 @@
     `design/canvas/inspect/props` opens `design/canvas/stage/zoomed`, which
     shows Welcome on Browse, because the state takes the zoom targets of
     Welcome's overview (`canvas/parts/navigation_states.ts:191-194`).
-    `tests/fixtures/design/expectations.json` pins that link. Fit on
-    `design/canvas/browse/highlight` opens `design/canvas/overview`, where
+    Fit on `design/canvas/browse/highlight` opens `design/canvas/overview`, where
     Highlight components is off (`canvas/browse/parts/navigation.ts:13-17`
     and `:32-35`). Line 33 of the navigation controls calls the overview the
     fitted artboard of the same state.
@@ -183,8 +178,7 @@
     which height each opener opens a sheet.
   - The contract's canonical-state rule allows these fallbacks. But no record
     says which states are pairs and which fall back, so each new state
-    chooses again. A wrong pair passes the tests unless the fixture or a
-    browser case checks its link.
+    chooses again.
 - **Impact if no action:** A new Canvas state can link its tabs to a state
   with another subject or another build, as the two defects did. A reader
   then returns to another state than the one that they left.
@@ -192,11 +186,6 @@
   the artboard that shows it, as a stated pair that keeps the state or as a
   stated fallback?
 - **Options:**
-  - **A.** Keep the targets by hand, and add a test that the tab link of a
-    Browse or Inspect artboard opens an artboard whose tab link returns,
-    unless a list names the state as a fallback. It finds a wrong pair but
-    does not prevent one. A test for the class needs the user's approval.
-    Effort: Medium.
   - **B.** One pairing record for every Browse and Inspect pair of the Canvas
     family, keyed by the state that the pair keeps. Each unpaired state gets
     an explicit default destination, which is its destination today, or its
@@ -222,6 +211,8 @@
     the label targets that `FrameLabels` already derives from the instance
     records, so that the mask and its links agree. Effort: Large.
 - **Left out:**
+  - Option A proposed a test of reciprocal tab links. The design test suite
+    was removed.
   - A Browse artboard for every Inspect state and the reverse, because it
     doubles the family, and the contract allows a canonical fallback.
   - Change nothing, because each new state then chooses its targets again,
@@ -273,10 +264,9 @@
   - [removal-branch-action-row-target.md](removal-branch-action-row-target.md):
     the target of the Action row on the removal branch, which D here moves
     into the record.
-  - [design-fit-exceptions-lack-expectations.md](design-fit-exceptions-lack-expectations.md):
-    the same links. That item adds the missing `links` rows of the Fit
-    exceptions, among them the Fit of `design/canvas/browse/highlight`. When
-    a fix here changes a Fit target, its row follows the new target.
+  - `design-fit-exceptions-lack-expectations.md` proposed testing Fit links
+    such as `design/canvas/browse/highlight`. It closed when the design
+    tests were removed.
   - [the item `phone-selection-under-open-sheet.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/phone-selection-under-open-sheet.md):
     the same links. Milestone 19 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-19-the-layers-tree) built its
     answer in the product on 2026-12-09 and deleted the item. The Close panel, pill, and dock links of
@@ -298,15 +288,8 @@
     and used at lines 174-179. Options D and E here would move that link into
     the record. Neither answer depends on the other.
   - [`design-catalogue-rule-checks.md` at commit `b28ac2068`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md),
-    deleted on 2026-12-07: the same links. Its option C was a check of each
-    Close panel link of the phone sheets over every artboard, and A here is a
-    test for the class over the Canvas links. Cal chose its option B on
-    2026-12-06, one check of the Layers mark over every Inspect copy, and did
-    not take C. So no check covers the phone sheet rules over every artboard,
-    such as the rule that each Close panel link opens a design whose phone
-    documents draw no sheet. His approval covers only the Layers mark check,
-    so A here still waits for the user's approval of a test for the class.
-    Neither answer depends on the other.
+    deleted on 2026-12-07, proposed checking every Close panel link of the
+    phone sheets. On 2026-12-06 Cal chose one Layers mark check instead.
   - [design-panels-scroll-only-in-chromium.md](design-panels-scroll-only-in-chromium.md):
     the same state and the same source review. The review of pull request
     #727 found that the pill and the dock of `design/canvas/inspect/selection`
@@ -315,12 +298,8 @@
     `scroll-initial-target`, which Safari and Firefox ignore, and that item
     fixes it after the merge with its option B. Neither answer depends on
     the other.
-  - [design-catalogue-test-at-line-cap.md](design-catalogue-test-at-line-cap.md):
-    room in the test file of A here. `tests/design_catalogue.test.ts` has 297
-    lines, and the file-length gate fails it above 300, so the test of A
-    needs room. Under option D of that item, a check over the served example
-    adds a row to a table of design checks. Neither answer depends on the
-    other.
+  - `design-catalogue-test-at-line-cap.md` tracked room for option A. It
+    closed when the design tests were removed.
 - **Recommendation:** E. It extends the record that fixed the variant sets to
   every link and to the highlight, and it makes each fallback a visible
   choice.
