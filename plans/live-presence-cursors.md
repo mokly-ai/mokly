@@ -497,8 +497,7 @@ Depends on: every other milestone
       design calls of this plan with their dates, a permalink to this plan,
       and the follow-up items that the change adds.
       Evidence: #824, opened ready on 2026-12-10. The plan stays, because
-      the preview smoke test above and the gate TODO of Milestone 9 are
-      open.
+      the preview smoke test above is open.
 
 ## Milestone 9: Frame pointer input on the element inspection wire
 
@@ -534,9 +533,12 @@ version 7, after a release ships version 6.
 - [x] Restate the frame canvas input page, the wire pages and the format
       version rows for that version, and remove the status line of
       `docs/protocol/mokly-frame-probe-wire-v6.md`.
-- [ ] Run the frame, viewer and app checks, the two-browser smoke test and
+- [x] Run the frame, viewer and app checks, the two-browser smoke test and
       the complete gate again on the merged tree.
-      Evidence so far, at `5465f4cca`: the frame, viewer and app checks
+      Evidence: the CI of pull request #824 at `34d527bb9` passed every run,
+      the complete gate included:
+      https://github.com/mokly-ai/mokly/actions/runs/48452506126. Before
+      that, at `5465f4cca`: the frame, viewer and app checks
       passed, and the two-replica smoke test passed all 15 checks
       (`.context/live-presence-cursors/reports/smoke-m9.md`). Of the complete
       gate, run suite by suite, 18 suites passed. The browser suite passed all
