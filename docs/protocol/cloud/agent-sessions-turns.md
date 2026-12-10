@@ -1,6 +1,6 @@
 # Agent Sessions: Turns
 
-Status: The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the log, its lines and the composer that show the turns, and the [diffs milestone](../../../plans/agents-panel.md#milestone-50-diffs-of-the-changed-files) the diff of each changed file.
+Status: The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the log, its lines and the composer that show the turns, the [diffs milestone](../../../plans/agents-panel.md#milestone-50-diffs-of-the-changed-files) the diff of each changed file, and the follow-up item [Stop misses a turn after its token expired](../../../plans/follow-ups/stop-misses-turn-after-token-expiry.md) the Stop of a turn whose turn token expired before Mokly ended it.
 
 This is the turns sub-contract of [Agent sessions](./agent-sessions.md). It
 owns how a message starts, steers or waits for a turn, and Stop. It also owns
@@ -18,8 +18,9 @@ A turn is Claude's work on one or more messages of a session's starter. A
 session runs at most one turn at a time.
 
 - A message steers the running turn of its session while that turn has no
-  stop cause. A message that steers keeps the model and the effort of that
-  turn.
+  stop cause and its turn token has not expired. A message that steers keeps
+  the model and the effort of that turn. Reason: a turn whose token expired
+  cannot reach the model, so a message that steered it would not run.
 - Else, the message starts a turn when the branch's sandbox runs and no
   earlier turn of the session waits for its end from the runner.
 - Else, the message waits. A message waits until a turn takes it or a Stop
@@ -30,6 +31,14 @@ session runs at most one turn at a time.
   page says.
 - A turn starts with every waiting message of its session, oldest first. The
   turn takes the model and the effort of its first message.
+- A turn starts only while its starter may start one, by the role and the
+  Free rule that the [message route](./agent-sessions-routes.md) checks. When
+  a turn of waiting messages starts after its starter lost that right, the
+  turn fails with the error code `permission-denied`, or `plan-required` for
+  the Free rule, and its waiting messages belong to that turn. A starter who
+  lost [member access](./agent-sessions.md#roles) gets `permission-denied`.
+  Reason: a turn spends sandbox time and model use as a start does, so a
+  message that waited must not run on a right that its starter lost.
 - Mokly starts the turn of the waiting messages when the sandbox becomes
   `running` and when the earlier turn ends. A check every 2 seconds also starts
   it, so that a crash between the start of the sandbox and the turn loses no
@@ -172,7 +181,9 @@ A turn shows the line of its cause:
   token expired with no end. A later end from the runner then changes nothing.
 - An end by Mokly comes after every runner event of the turn that Mokly stored
   before it, so the log keeps the reply and the runner's own end when they
-  came first.
+  came first. When Mokly cannot read those stored events, it ends the turn
+  anyway, and the log never gets them. Reason: a stored event that Mokly
+  cannot read must not keep a sandbox from its pause or its end.
 - When Mokly ends a turn while its sandbox still exists, it also sends the
   runner the turn's `stop`, so that the runner ends the turn too.
 - Reason: the log and the composer must not show a running turn in a paused
@@ -212,6 +223,11 @@ Mokly stops a turn for these causes:
 - Each file has `path`, `previousPath` or null, `change`, and the `added` and
   `removed` line counts. `change` is `added`, `modified`, `deleted`, `renamed`
   or `untracked`.
+- `path` and `previousPath` are the runner's display copies when the runner
+  gives them, and the real paths otherwise, as the runner's
+  [Paths](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/files-and-stats.md#paths)
+  rule says. Reason: the runner masks a secret in a path only in its display
+  copy, and every reader of the session reads the log.
 - `omittedFileCount` counts the changed files that the list leaves out.
 - `filesUnavailable` is true when the runner could not read the changed files
   of the turn, or when Mokly took no end of the turn from the runner. The list

@@ -19,7 +19,7 @@ impl ProjectMember<'_> {
         id: Uuid,
         at: DateTime<Utc>,
     ) -> Result<Reply> {
-        session(queries, self.project().id, id, at)?;
+        session(queries, self.project().id, id)?;
         queries
             .hide_agent_session_tab(reader, id, at)
             .context("hide agent session tab")?;
@@ -32,7 +32,7 @@ impl ProjectMember<'_> {
         reader: UserId,
         id: Uuid,
     ) -> Result<Reply> {
-        session(queries, self.project().id, id, self.runtime.now())?;
+        session(queries, self.project().id, id)?;
         queries
             .show_agent_session_tab(reader, id)
             .context("show agent session tab")?;

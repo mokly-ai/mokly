@@ -195,9 +195,9 @@ impl From<TurnStopCause> for TurnEndCause {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TurnFile {
-    /// Path relative to the checkout.
+    /// Display path relative to the checkout.
     pub path: String,
-    /// The previous path of a renamed file.
+    /// The display path of a renamed file before the rename.
     pub previous_path: Option<String>,
     /// The change to the file.
     pub change: TurnFileChange,

@@ -1,5 +1,7 @@
 # Agent Sessions: Routes
 
+Status: The follow-up item [A partial changes report sets the commit count](../../../plans/follow-ups/partial-changes-report-sets-commit-count.md) takes `commits` only from a complete changes report.
+
 This is the routes sub-contract of [Agent sessions](./agent-sessions.md),
 which owns the agent branches, the sessions and the roles, and of
 [Agent sessions: turns](./agent-sessions-turns.md), which owns the turns. This

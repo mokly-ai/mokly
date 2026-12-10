@@ -14,6 +14,7 @@ use mkc_store_interface::store::Queries;
 use uuid::Uuid;
 
 use crate::agent_runners::RunnerCommands;
+use crate::agent_sessions::admission::TurnAdmission;
 use crate::error::{ApiErrorResultExt, Result};
 use crate::model_gateway::issuer::TurnCredentialIssuer;
 
@@ -26,6 +27,8 @@ use super::{lifecycle, sandbox_stops, stops};
     reason = "Unimock exposes this type in its associated types."
 )]
 pub struct StartTurn<'a> {
+    /// Current admission of the session's starter.
+    pub(crate) _admission: TurnAdmission,
     pub(crate) id: Uuid,
     pub(crate) sandbox: Uuid,
     pub(crate) session: &'a SessionStart,

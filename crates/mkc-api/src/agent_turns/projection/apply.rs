@@ -32,7 +32,7 @@ pub(in super::super) fn batch(
     batch.delete_commands(queries)?;
     let turns =
         queries.lock_agent_projection_turns(&[batch.cursor.sandbox_id], &batch.locks.turns)?;
-    let sessions = batch.lock_sessions(queries, &turns, now)?;
+    let sessions = batch.lock_sessions(queries, &turns)?;
     Ok(Some(batch.write(queries, runner, &turns, &sessions)?))
 }
 
@@ -105,7 +105,6 @@ impl PendingBatch {
         &self,
         queries: &mut dyn Queries,
         turns: &[ProjectionTurn],
-        now: DateTime<Utc>,
     ) -> Result<HashSet<Uuid>> {
         let owners: BTreeSet<_> = turns
             .iter()
@@ -114,10 +113,7 @@ impl PendingBatch {
             .collect();
         let mut locked = HashSet::new();
         for owner in owners {
-            if queries
-                .lock_agent_session(self.cursor.project_id, owner, now)?
-                .is_some()
-            {
+            if queries.lock_agent_session(self.cursor.project_id, owner)? {
                 locked.insert(owner);
             }
         }

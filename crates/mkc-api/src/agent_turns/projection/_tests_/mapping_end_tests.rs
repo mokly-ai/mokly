@@ -104,8 +104,11 @@ fn the_first_end_keeps_changed_files_and_consumed_messages() {
     let outcome = json!({
         "type": "turn.completed", "threadId": SESSION, "turnId": TURN,
         "state": "finished", "durationMs": 45, "files": [{
-            "rootId": "checkout", "path": "new.rs", "previousPath": "old.rs",
+            "rootId": "checkout", "path": "real-current.rs", "previousPath": "real-previous.rs",
+            "displayPath": "[redacted]-new.rs", "previousDisplayPath": "[redacted]-old.rs",
             "change": "renamed", "added": 3, "removed": 1
+        }, {
+            "rootId": "checkout", "path": "plain.rs", "change": "added", "added": 1, "removed": 0
         }], "omittedFileCount": 2, "userMessageIds": [MESSAGE], "endReason": "background_work_limit"
     });
     let projected = map(
@@ -121,6 +124,14 @@ fn the_first_end_keeps_changed_files_and_consumed_messages() {
         &[],
         at(),
     );
+    let [Effect::End(end)] = projected.effects.as_slice() else {
+        unreachable!("expected one projected turn end");
+    };
+    let json = serde_json::to_string(&end.event).unwrap();
+    assert!(
+        !json.contains("real-current.rs") && !json.contains("real-previous.rs"),
+        "projected turn-end contains a real path with a display copy: {json}"
+    );
     assert_eq!(
         projected.effects,
         [Effect::End(EndEvent {
@@ -134,13 +145,22 @@ fn the_first_end_keeps_changed_files_and_consumed_messages() {
                 state: TurnEndState::Finished,
                 cause: None,
                 duration_ms: 45,
-                files: vec![TurnFile {
-                    path: "new.rs".into(),
-                    previous_path: Some("old.rs".into()),
-                    change: TurnFileChange::Renamed,
-                    added: 3,
-                    removed: 1,
-                }],
+                files: vec![
+                    TurnFile {
+                        path: "[redacted]-new.rs".into(),
+                        previous_path: Some("[redacted]-old.rs".into()),
+                        change: TurnFileChange::Renamed,
+                        added: 3,
+                        removed: 1,
+                    },
+                    TurnFile {
+                        path: "plain.rs".into(),
+                        previous_path: None,
+                        change: TurnFileChange::Added,
+                        added: 1,
+                        removed: 0,
+                    },
+                ],
                 omitted_file_count: 2,
                 files_unavailable: false,
                 error: None,

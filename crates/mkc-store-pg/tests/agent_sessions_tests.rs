@@ -2,6 +2,9 @@
 
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 
+use std::cell::Cell;
+
+use diesel::connection::{Instrumentation, InstrumentationEvent, set_default_instrumentation};
 use mkc_domain::values::{Plan, SessionAgent};
 use mkc_store_interface::agent_sessions::{
     AgentBranch, SessionActor, SessionEventKind, SessionStart,
@@ -39,6 +42,22 @@ mod titles;
 mod sandbox_notice_cases;
 
 use self::support::{run, time};
+
+thread_local! {
+    static LOCK_STATEMENTS: Cell<Option<usize>> = const { Cell::new(None) };
+}
+
+fn session_lock_instrumentation() -> Option<Box<dyn Instrumentation>> {
+    Some(Box::new(|event: InstrumentationEvent<'_>| {
+        if let InstrumentationEvent::StartQuery { .. } = event {
+            LOCK_STATEMENTS.with(|statements| {
+                if let Some(count) = statements.get() {
+                    statements.set(Some(count + 1));
+                }
+            });
+        }
+    }))
+}
 
 #[test]
 fn branches_are_project_scoped_and_sessions_page_by_branch_and_complete_key() {
@@ -87,7 +106,7 @@ fn branches_are_project_scoped_and_sessions_page_by_branch_and_complete_key() {
         session.project_id = fixture.other;
         session.agent_branch_id = branch.id;
         queries.insert_agent_session(&session)?;
-        let rows = queries.agent_sessions(fixture.project, &branch.name, None, 2, time(10))?;
+        let rows = queries.agent_sessions(fixture.project, &branch.name, None, 2)?;
         assert_eq!(
             rows.iter().map(|row| row.start.id).collect::<Vec<_>>(),
             vec![Uuid::from_u128(13), Uuid::from_u128(12)]
@@ -100,45 +119,36 @@ fn branches_are_project_scoped_and_sessions_page_by_branch_and_complete_key() {
         assert_eq!(row.start.starter, starter);
         assert_eq!(row.title, None);
         assert_eq!(row.last_sequence, 0);
-        let next = queries.agent_sessions(
-            fixture.project,
-            &branch.name,
-            Some(rows[1].key()),
-            2,
-            time(10),
-        )?;
+        let next = queries.agent_sessions(fixture.project, &branch.name, Some(rows[1].key()), 2)?;
         assert_eq!(
             next.iter().map(|row| row.start.id).collect::<Vec<_>>(),
             vec![Uuid::from_u128(11)]
         );
         assert_eq!(
             queries
-                .agent_sessions(fixture.project, "main", None, 10, time(10))?
+                .agent_sessions(fixture.project, "main", None, 10)?
                 .len(),
             0
         );
         assert_eq!(
             queries
-                .agent_sessions(fixture.project, "unknown", None, 10, time(10))?
+                .agent_sessions(fixture.project, "unknown", None, 10)?
                 .len(),
             0
         );
         assert!(
             queries
-                .agent_session(fixture.project, session.id, time(10))?
+                .agent_session(fixture.project, session.id)?
                 .is_none()
         );
-        assert!(
-            queries
-                .lock_agent_session(fixture.project, session.id, time(10))?
-                .is_none()
-        );
+        assert!(!queries.lock_agent_session(fixture.project, session.id)?);
         Ok(())
     });
 }
 
 #[test]
 fn locked_sessions_allocate_message_and_stop_sequences() {
+    set_default_instrumentation(session_lock_instrumentation).unwrap();
     run(&mut |queries, fixture| {
         let actor = SessionActor {
             id: Uuid::from_u128(1).into(),
@@ -162,9 +172,17 @@ fn locked_sessions_allocate_message_and_stop_sequences() {
             starter: actor.clone(),
             created_at: time(0),
         })?;
+        LOCK_STATEMENTS.set(Some(0));
+        let locked = queries.lock_agent_session(fixture.project, id)?;
+        assert_eq!(
+            LOCK_STATEMENTS.take(),
+            Some(1),
+            "the lock reads the row again"
+        );
+        assert!(locked);
         assert_eq!(
             queries
-                .lock_agent_session(fixture.project, id, time(10))?
+                .agent_session(fixture.project, id)?
                 .unwrap()
                 .last_sequence,
             0
@@ -195,7 +213,7 @@ fn locked_sessions_allocate_message_and_stop_sequences() {
         assert_eq!(queries.agent_session_events(id, 2, 10)?, vec![]);
         assert_eq!(
             queries
-                .agent_session(fixture.project, id, time(10))?
+                .agent_session(fixture.project, id)?
                 .unwrap()
                 .last_sequence,
             2

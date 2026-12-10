@@ -114,7 +114,7 @@ fn session_activity_distinguishes_waiting_running_and_stopping() {
     db.write(|queries| {
         assert_eq!(
             queries
-                .agent_session(PROJECT, one.session, time(0))?
+                .agent_session(PROJECT, one.session)?
                 .unwrap()
                 .activity,
             SessionActivity::Idle
@@ -122,7 +122,7 @@ fn session_activity_distinguishes_waiting_running_and_stopping() {
         queries.append_agent_session_event(one.session, time(0), &event(&message))?;
         assert_eq!(
             queries
-                .agent_session(PROJECT, one.session, time(0))?
+                .agent_session(PROJECT, one.session)?
                 .unwrap()
                 .activity,
             SessionActivity::Waiting
@@ -141,7 +141,7 @@ fn session_activity_distinguishes_waiting_running_and_stopping() {
             expires_at: time(5),
             github_grant_id: None,
         })?;
-        let listed = queries.agent_sessions(PROJECT, one.name, None, 10, time(2))?;
+        let listed = queries.agent_sessions(PROJECT, one.name, None, 10)?;
         let activity = listed
             .iter()
             .find(|row| row.start.id == one.session)
@@ -150,7 +150,7 @@ fn session_activity_distinguishes_waiting_running_and_stopping() {
         assert_eq!(activity, SessionActivity::Running);
         assert_eq!(
             queries
-                .agent_session(PROJECT, one.session, time(5))?
+                .agent_session(PROJECT, one.session)?
                 .unwrap()
                 .activity,
             SessionActivity::Running
@@ -158,14 +158,14 @@ fn session_activity_distinguishes_waiting_running_and_stopping() {
         assert!(queries.set_agent_turn_stop_cause(turn, TurnStopCause::Member)?);
         assert_eq!(
             queries
-                .agent_session(PROJECT, one.session, time(2))?
+                .agent_session(PROJECT, one.session)?
                 .unwrap()
                 .activity,
             SessionActivity::Stopping
         );
         assert_eq!(
             queries
-                .agent_session(PROJECT, one.session, time(5))?
+                .agent_session(PROJECT, one.session)?
                 .unwrap()
                 .activity,
             SessionActivity::Stopping
@@ -178,7 +178,7 @@ fn session_activity_distinguishes_waiting_running_and_stopping() {
         );
         assert_eq!(
             queries
-                .agent_session(PROJECT, one.session, time(6))?
+                .agent_session(PROJECT, one.session)?
                 .unwrap()
                 .activity,
             SessionActivity::Waiting
@@ -189,7 +189,7 @@ fn session_activity_distinguishes_waiting_running_and_stopping() {
         );
         assert_eq!(
             queries
-                .agent_session(PROJECT, one.session, time(6))?
+                .agent_session(PROJECT, one.session)?
                 .unwrap()
                 .activity,
             SessionActivity::Idle

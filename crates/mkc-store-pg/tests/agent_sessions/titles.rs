@@ -54,7 +54,7 @@ fn sessions(queries: &mut dyn Queries, project: ProjectId, starts: &[(u128, i64)
 }
 
 fn title(queries: &mut dyn Queries, project: ProjectId, id: Uuid) -> Result<Option<String>> {
-    Ok(queries.agent_session(project, id, time(0))?.unwrap().title)
+    Ok(queries.agent_session(project, id)?.unwrap().title)
 }
 
 #[test]

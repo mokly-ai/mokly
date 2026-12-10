@@ -96,7 +96,7 @@ fn send_stops_at_the_first_starter_role_plan_minutes_or_login_refusal() {
     message.actor.id = Uuid::nil().into();
     let new_session = || {
         AgentSessionsMock::agent_session
-            .some_call(matching!((&PROJECT, &SESSION, at) if *at == AT))
+            .some_call(matching!(&PROJECT, &SESSION))
             .returns(Ok(Some(row())))
     };
     let result = member(&double).send(&mut Unimock::new(new_session()), SESSION, &message);
@@ -205,7 +205,7 @@ fn stop_appends_an_event_only_when_it_drops_a_message() {
 fn check_stop(actor: &SessionActor, double: &Unimock, dropped: usize, write: impl Clause) {
     let mut queries = Unimock::new((
         AgentSessionsMock::agent_session
-            .next_call(matching!((&PROJECT, &SESSION, at) if *at == AT))
+            .next_call(matching!(&PROJECT, &SESSION))
             .returns(Ok(Some(row()))),
         AgentSessionsMock::lock_agent_session_plan
             .next_call(matching!(&WORKSPACE))
@@ -214,8 +214,8 @@ fn check_stop(actor: &SessionActor, double: &Unimock, dropped: usize, write: imp
             .next_call(matching!(&BRANCH))
             .returns(Ok(None)),
         AgentSessionsMock::lock_agent_session
-            .next_call(matching!((&PROJECT, &SESSION, at) if *at == AT))
-            .returns(Ok(Some(row()))),
+            .next_call(matching!(&PROJECT, &SESSION))
+            .returns(Ok(true)),
         AgentSessionMessagesMock::drop_waiting_agent_session_messages
             .next_call(matching!((&SESSION, at) if *at == AT))
             .returns(Ok(dropped)),

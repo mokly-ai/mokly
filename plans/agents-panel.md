@@ -5130,6 +5130,33 @@ the calls above, which stay as the record:
     neither. The fix round of finding 2504 asked this on 2026-12-10; rule 185
     makes it a design call.
 
+From review round 2 of Milestone 11, on 2026-12-10:
+
+50. Each path of a turn's changed files is the runner's display copy when
+    the runner gives one, and the real path otherwise, through one function
+    that the diff read of Milestone 50 also uses for `path` and
+    `baseBranch`. The receipts keep the real paths for file commands.
+    Reason: finding 2507. The runner masks a secret in a path only in its
+    display copy, and the log gave the real paths to every reader of the
+    session.
+51. Every start of a turn takes an admission that only the shared check of
+    the starter's current role and of the Free rule makes: the message
+    route, the session start on a running sandbox, and the dispatch pass.
+    When the dispatch pass cannot make it, because the starter's role fell
+    below member, the starter left the workspace or the grant, or a Free
+    workspace's project became private, it stores a `turn` event and a
+    failed `turn-end` with the code `permission-denied` or `plan-required`
+    and no turn row, as call 18 does, and the waiting messages belong to
+    that turn. It extends call 15 to the dispatch pass. Reason: in finding
+    2508, a message that waited could start a turn after its starter lost
+    the rights that call 15 checks at the send.
+52. A message steers a running turn only while the turn's token has not
+    expired. Else it waits, and the next turn takes it after the end of the
+    expired turn. It narrows call 3. Reason: a turn whose token expired
+    cannot reach the model, so a message that steered it would not run. The
+    check of finding 2509 found that the turns page said otherwise; rule 185
+    makes it a design call.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their
@@ -5615,9 +5642,11 @@ Depends on: 8, 10, 19, 32
 - [x] State the turns in the protocol pages, split `agent-sessions.md`, which
       is at its cap of 250 lines, and remove or narrow each status line that
       links this milestone. Branch: `calummoore/agents-panel-m11-turns-8lek`.
-- [ ] Review the branch with the `implementation-review` skill, one round, and
+- [x] Review the branch with the `implementation-review` skill, one round, and
       apply its fix rule. A second round runs only after a fix of a High
-      finding. Number its findings from 2500.
+      finding. Number its findings from 2500. Two rounds ran, with findings
+      2500 to 2512; 2505, 2506, 2509 and 2510 are follow-up items. Branch:
+      `calummoore/agents-panel-m11-turns-8lek`.
 
 The briefs, the reports, the check logs and the test evidence are in
 `.context/agents-panel/m11/`.
@@ -6709,6 +6738,10 @@ Milestone 12 have.
       that does not answer in time, get a refusal of their own. State the
       route and its refusals in `agent-sessions-routes.md` and the reason
       catalogue in the same change.
+- [ ] The read finds the file's real path in the runner's own report, never
+      from the shown path, and its answer gives `path` and `baseBranch`
+      through the function of call 50 of "Calls from the turns (Milestone
+      11)", so that a reader gets the runner's display copies.
 - [ ] Test a diff through a second replica, and the answer of a runner that
       is offline.
 

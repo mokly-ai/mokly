@@ -69,11 +69,11 @@ async fn runner_receipts_project_session_events_and_end_the_turn_once() {
     end.files = vec![TurnChangedFile {
         root_id: RootId::new("repo").unwrap(),
         file: ChangedFile {
-            path: "src/index.ts".into(),
-            previous_path: None,
-            change: ChangeKind::Modified,
-            display_path: None,
-            previous_display_path: None,
+            path: "src/real-current.ts".into(),
+            previous_path: Some("src/real-previous.ts".into()),
+            change: ChangeKind::Renamed,
+            display_path: Some("src/[redacted]-current.ts".into()),
+            previous_display_path: Some("src/[redacted]-previous.ts".into()),
             added: Count::new(1).unwrap(),
             removed: Count::ZERO,
         },
@@ -129,9 +129,9 @@ async fn runner_receipts_project_session_events_and_end_the_turn_once() {
     assert_eq!(
         end.files,
         [TurnFile {
-            path: "src/index.ts".into(),
-            previous_path: None,
-            change: TurnFileChange::Modified,
+            path: "src/[redacted]-current.ts".into(),
+            previous_path: Some("src/[redacted]-previous.ts".into()),
+            change: TurnFileChange::Renamed,
             added: 1,
             removed: 0,
         }]

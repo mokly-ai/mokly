@@ -175,9 +175,9 @@ hidden tabs of a reader among given sessions. The branch read is one statement,
 `branch_read.sql`. It joins the project's linked repository, the stored tip of
 the branch's name, the branch's pull request by head ref, the branch's
 sandbox record that has not ended, and that record's current link, the one that
-no exchange replaced. A `sandbox` event writes no actor and its
-`sandbox_cause`; the stop check and the first message read skip it. The first session
-read gives the title and the first message of a branch's oldest session. A title
+no exchange replaced. A `sandbox` event writes its `sandbox_cause` with an empty
+actor. The first message read skips this event. The first session read gives
+the title and the first message of a branch's oldest session. A title
 claim holds the oldest session with no title and no live claim, and skips a
 session that another transaction locked. A title write fills only an empty title
 and ends the claim. Only the write sends a live notice.
@@ -365,7 +365,7 @@ and provider calls stay in the service.
 - [Agent login queries](./src/agent_logins.rs) read login metadata, replace credentials under new IDs in a transaction, record the first refusal for an ID, and read one sealed login by ID for the model gateway.
 - [Agent turn queries](./src/agent_turns.rs) insert turn rows, check their tokens, lock unended turns, and record the first stop cause and end. [Deadline queries](./src/agent_turn_deadlines.rs) locate turns that reached the cap or whose tokens expired.
 - [Receipt projection queries](./src/runner/projection.rs) lock runner state rows for finalization, claim cursors and read receipts in order. They store child thread ownership with the original ID bytes and record the current sandbox's commit count. [Dispatch candidates](./src/agent_sessions/dispatch.sql) select the running sandboxes with waiting sessions.
-- [Session reads](./src/agent_sessions/reads.rs) give unended turns precedence when finding activity. [Message queries](./src/agent_sessions/messages.rs) read, assign and drop waiting messages. One settlement write handles unused assignments and late refusals. [Session event queries](./src/agent_sessions/events.rs) give each event a sequence and store the typed turn payloads.
+- [Session reads](./src/agent_sessions/reads.rs) give unended turns precedence when finding activity. The [session lock](./src/agent_sessions/mod.rs) returns an existence result from one statement. [Message queries](./src/agent_sessions/messages.rs) read, assign and drop waiting messages. One settlement write handles unused assignments and late refusals. [Session event queries](./src/agent_sessions/events.rs) give each event a sequence and store the typed turn payloads.
 - [Sandbox record queries](./src/agent_sandboxes/mod.rs) — [records.rs](./src/agent_sandboxes/records.rs) implements `AgentSandboxes`, [jobs.rs](./src/agent_sandboxes/jobs.rs) with [passes.rs](./src/agent_sandboxes/passes.rs) implements `AgentSandboxJobs`, [intervals.rs](./src/agent_sandboxes/intervals.rs) implements `AgentSandboxIntervals`, [activity.rs](./src/agent_sandboxes/activity.rs) and [activity.sql](./src/agent_sandboxes/activity.sql) give the busy and idle facts of the limit and the idle pass, and [columns.rs](./src/agent_sandboxes/columns.rs) maps the text columns, the event cause included.
 - [Sandbox record tests](./tests/agent_sandboxes_tests.rs) check the inserts, locks, pauses, resumes, ends, reader reports, limit facts, job claims, fenced job writes, `sandbox` events, pass reads and intervals against Postgres; the [branch read tests](./tests/agent_sessions/branch_read_tests.rs) check the sandbox fact, the [branch link tests](./tests/agent_sessions/branch_link_tests.rs) the current link of the record, the [sandbox notice cases](./tests/agent_sessions/sandbox_notice_cases.rs) the record notices, and the [connect record tests](./tests/connect/record_tests.rs) the end of a link whose record ended or is missing.
 - [Runner command queries](./src/agent_runner_commands.rs) implement `AgentRunnerCommands`, the queue write that a repeated command ID leaves unchanged and the queue-order read, and give the runner store and the end of a record their deletes. The [queue tests](./tests/agent_sandboxes/commands_tests.rs) check them against Postgres.

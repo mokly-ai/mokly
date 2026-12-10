@@ -16,7 +16,6 @@ use tokio::task::spawn_blocking;
 use tokio::time::sleep;
 
 use crate::agent_runners::RunnerCommands;
-use crate::api_transaction;
 use crate::error::Result;
 
 use super::projection::{apply, diagnostics};
@@ -223,14 +222,9 @@ impl Passes {
             }
             let at = self.runtime.now();
             let id = self.runtime.id();
-            let result = api_transaction::run(
-                self.store.as_ref(),
-                false,
-                "dispatch the session's waiting messages",
-                |queries| dispatch::start_waiting(queries, self.turns.as_ref(), candidate, at, id),
-            );
+            let result = dispatch::run(self.store.as_ref(), self.turns.as_ref(), candidate, at, id);
             if result.is_err() {
-                tracing::warn!(session_id = %candidate.session, "agent turn dispatch failed");
+                tracing::warn!(sandbox_id = %candidate.sandbox, "agent turn dispatch failed");
             }
         }
         Ok(())

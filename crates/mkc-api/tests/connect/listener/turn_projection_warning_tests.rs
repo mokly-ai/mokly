@@ -47,11 +47,7 @@ async fn a_refused_steer_waits_and_is_dispatched_with_a_new_turn_id() {
     let command_id = CommandId::new(format!("message-{message_id}-{turn_id}")).unwrap();
     let body = "Also change the footer";
     db.transaction(|q| {
-        let actor = q
-            .agent_session(PROJECT, session.id, now())?
-            .unwrap()
-            .start
-            .starter;
+        let actor = q.agent_session(PROJECT, session.id)?.unwrap().start.starter;
         q.append_agent_session_event(session.id, now(), &message(actor, message_id, body))?;
         assert_eq!(
             q.assign_agent_session_messages(session.id, &[message_id], turn_id)?,

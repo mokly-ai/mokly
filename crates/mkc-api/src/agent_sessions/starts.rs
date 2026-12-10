@@ -14,7 +14,7 @@ use crate::agent_turns::service::StartTurn;
 use crate::error::{ApiError, ApiErrorResultExt, Result};
 use crate::payload::{Payload, Reply};
 
-use super::admission::can_start;
+use super::admission::TurnAdmission;
 use super::input::{CreateAgentBranch, CreateAgentBranchSession};
 use super::names::{branch_name, follows_rule, github_login};
 use super::reads::{branch_read, session};
@@ -76,7 +76,7 @@ impl ProjectMember<'_> {
         id: Uuid,
         creation: &SessionCreation,
     ) -> Result<Reply> {
-        let (github, _) = self.admit(queries, actor, creation.at)?;
+        let (github, _, _) = self.admit(queries, actor, creation.at)?;
         let trigger = creation.trigger(actor, self.runtime);
         let step = SandboxStep::lock(queries, MessageBranch::New(id))?;
         let start = self.session_start(actor, id, creation);
@@ -123,7 +123,7 @@ impl ProjectMember<'_> {
         input: &CreateAgentBranchSession,
         creation: &SessionCreation,
     ) -> Result<Reply> {
-        let (_, login) = self.admit(queries, actor, creation.at)?;
+        let (_, admission, login) = self.admit(queries, actor, creation.at)?;
         queries
             .agent_branch(self.project().id, branch)
             .context("read session's agent branch")?
@@ -138,6 +138,7 @@ impl ProjectMember<'_> {
                 return Ok(Some(turns.start(
                     queries,
                     &StartTurn {
+                        _admission: admission,
                         id: self.runtime.id(),
                         sandbox,
                         session: &start,
@@ -169,11 +170,8 @@ impl ProjectMember<'_> {
         queries: &mut dyn Queries,
         actor: &SessionActor,
         at: DateTime<Utc>,
-    ) -> Result<(String, TurnLogin)> {
-        if !can_start(self.role()) {
-            return Err(ApiError::PermissionDenied);
-        }
-        self.require_plan(queries)?;
+    ) -> Result<(String, TurnAdmission, TurnLogin)> {
+        let admission = self.admit_turn(queries)?;
         let github = github_login(queries, actor.id)?;
         self.require_repository(queries)?;
         let pool = self.require_sandbox_minutes(queries, at)?;
@@ -187,7 +185,7 @@ impl ProjectMember<'_> {
             &pool,
             at,
         )?;
-        Ok((github, login))
+        Ok((github, admission, login))
     }
 
     fn session_start(
@@ -211,6 +209,6 @@ impl ProjectMember<'_> {
         queries: &mut dyn Queries,
         start: &SessionStart,
     ) -> Result<AgentSession> {
-        session(queries, self.project().id, start.id, start.created_at)
+        session(queries, self.project().id, start.id)
     }
 }

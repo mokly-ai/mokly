@@ -17,7 +17,7 @@ use crate::agent_turns::service::{AgentTurnService, SendTarget, StartTurn};
 use crate::error::{ApiError, ApiErrorResultExt, Result};
 use crate::payload::{Payload, Reply};
 
-use super::admission::can_start;
+use super::admission::TurnAdmission;
 use super::reads::session;
 use super::sandboxes::{MessageBranch, SandboxStep, SandboxTrigger};
 use super::service::ProjectMember;
@@ -52,12 +52,9 @@ impl ProjectMember<'_> {
         submission: &Submission,
     ) -> Result<Reply> {
         let at = submission.at;
-        let row = session(queries, self.project().id, id, at)?;
+        let row = session(queries, self.project().id, id)?;
         require_starter(&row, &submission.actor)?;
-        if !can_start(self.role()) {
-            return Err(ApiError::PermissionDenied);
-        }
-        self.require_plan(queries)?;
+        let admission = self.admit_turn(queries)?;
         let pool = self.require_sandbox_minutes(queries, at)?;
         let trigger = SandboxTrigger {
             reader: submission.actor.id,
@@ -68,14 +65,17 @@ impl ProjectMember<'_> {
         let step = SandboxStep::lock(queries, MessageBranch::Existing(row.start.agent_branch_id))?;
         let turns = self.turns()?;
         let target = turns.send_target(queries, step.running(), id, at)?;
-        let login = match target {
+        let admitted = match target {
             SendTarget::Steer(_) => None,
-            _ => Some(turns.admit_login(queries, self.turn_payer(&row), &pool, at)?),
+            _ => Some((
+                admission,
+                turns.admit_login(queries, self.turn_payer(&row), &pool, at)?,
+            )),
         };
         let prepared = self.with_sandbox_step(queries, &trigger, step, |queries, _| {
-            self.prepare_send(queries, turns, &row, submission, target, login)
+            self.prepare_send(queries, turns, &row, submission, target, admitted)
         })?;
-        self.lock_session(queries, id, at)?;
+        self.lock_session(queries, id)?;
         let event = submission.append(queries, id)?;
         match prepared {
             Prepared::Wait => {}
@@ -96,7 +96,7 @@ impl ProjectMember<'_> {
         row: &AgentSession,
         submission: &Submission,
         target: SendTarget,
-        login: Option<TurnLogin>,
+        admitted: Option<(TurnAdmission, TurnLogin)>,
     ) -> Result<Prepared> {
         match target {
             SendTarget::Wait => Ok(Prepared::Wait),
@@ -112,16 +112,18 @@ impl ProjectMember<'_> {
                 let Some((first, later)) = waiting.split_first() else {
                     return Err(ApiError::internal(InvalidWrite::MessagesChanged));
                 };
+                let (admission, login) =
+                    admitted.ok_or_else(|| ApiError::internal(InvalidWrite::MissingLogin))?;
                 let started = turns.start(
                     queries,
                     &StartTurn {
+                        _admission: admission,
                         id: self.runtime.id(),
                         sandbox,
                         session: &row.start,
                         new_session: false,
                         at: submission.at,
-                        login: login
-                            .ok_or_else(|| ApiError::internal(InvalidWrite::MissingLogin))?,
+                        login,
                         first,
                         later,
                     },
@@ -138,7 +140,7 @@ impl ProjectMember<'_> {
         id: Uuid,
         at: DateTime<Utc>,
     ) -> Result<Reply> {
-        let row = session(queries, self.project().id, id, at)?;
+        let row = session(queries, self.project().id, id)?;
         require_starter(&row, actor)?;
         self.lock_workspace(queries)?;
         let current = queries
@@ -153,7 +155,7 @@ impl ProjectMember<'_> {
         {
             stopped = turns.stop(queries, turn, TurnStopCause::Member)?;
         }
-        self.lock_session(queries, id, at)?;
+        self.lock_session(queries, id)?;
         let dropped = queries
             .drop_waiting_agent_session_messages(id, at)
             .context("drop the session's waiting messages")?;
@@ -171,12 +173,15 @@ impl ProjectMember<'_> {
         Ok(Reply::empty())
     }
 
-    fn lock_session(&self, queries: &mut dyn Queries, id: Uuid, at: DateTime<Utc>) -> Result<()> {
-        queries
-            .lock_agent_session(self.project().id, id, at)
+    fn lock_session(&self, queries: &mut dyn Queries, id: Uuid) -> Result<()> {
+        if queries
+            .lock_agent_session(self.project().id, id)
             .context("lock agent session")?
-            .ok_or(ApiError::NotFound)?;
-        Ok(())
+        {
+            Ok(())
+        } else {
+            Err(ApiError::NotFound)
+        }
     }
 
     fn turn_payer(&self, row: &AgentSession) -> TurnPayer {

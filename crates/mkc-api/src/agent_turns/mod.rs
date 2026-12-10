@@ -2,13 +2,13 @@
 
 mod commands;
 pub(crate) mod credits;
-mod dispatch;
+pub(crate) mod dispatch;
 #[cfg(test)]
 #[path = "_tests_/fixtures.rs"]
 pub(crate) mod fixtures;
 pub(crate) mod lifecycle;
 pub(crate) mod login;
-mod projection;
+pub(crate) mod projection;
 pub(crate) mod runtime;
 mod sandbox_stops;
 pub(crate) mod service;

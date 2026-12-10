@@ -234,19 +234,9 @@ pub trait AgentSessions {
     /// Insert a session with an empty event log. The caller adds its first message atomically.
     fn insert_agent_session(&mut self, start: &SessionStart) -> Result<()>;
     /// Read a session by project and ID.
-    fn agent_session(
-        &mut self,
-        project: ProjectId,
-        id: Uuid,
-        at: DateTime<Utc>,
-    ) -> Result<Option<AgentSession>>;
-    /// Lock a session by project and ID before authorizing or sequencing a write.
-    fn lock_agent_session(
-        &mut self,
-        project: ProjectId,
-        id: Uuid,
-        at: DateTime<Utc>,
-    ) -> Result<Option<AgentSession>>;
+    fn agent_session(&mut self, project: ProjectId, id: Uuid) -> Result<Option<AgentSession>>;
+    /// Lock a session by project and ID. Return true if the session exists.
+    fn lock_agent_session(&mut self, project: ProjectId, id: Uuid) -> Result<bool>;
     /// Read one newest-first page for an agent branch's name.
     fn agent_sessions(
         &mut self,
@@ -254,7 +244,6 @@ pub trait AgentSessions {
         branch: &str,
         after: Option<SessionKey>,
         limit: i64,
-        at: DateTime<Utc>,
     ) -> Result<Vec<AgentSession>>;
     /// Read event rows in order after the given sequence.
     fn agent_session_events(

@@ -9,6 +9,8 @@ use runner_protocol::ids::MessageId;
 use runner_protocol::turn_events::{self, TurnContext};
 use runner_receiver::StoredEvent;
 
+use super::display::display_value;
+
 pub(super) fn payload(
     turn: &TurnContext,
     thread: Option<String>,
@@ -76,8 +78,10 @@ fn file(changed: TurnChangedFile) -> TurnFile {
         ChangeKind::Untracked => TurnFileChange::Untracked,
     };
     TurnFile {
-        path: file.path,
-        previous_path: file.previous_path,
+        path: display_value(file.path, file.display_path),
+        previous_path: file
+            .previous_path
+            .map(|path| display_value(path, file.previous_display_path)),
         change,
         added: file.added.get(),
         removed: file.removed.get(),

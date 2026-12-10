@@ -1,9 +1,11 @@
 //! Admission checks of starts and sends: the workspace plan, the project's
 //! repository access and the sandbox minutes.
 
+use std::result;
+
 use chrono::{DateTime, Utc};
 use mkc_billing::agent_usage::AgentPool;
-use mkc_domain::values::{Plan, Role};
+use mkc_domain::values::{Plan, Role, Visibility};
 use mkc_publications::build_eligibility::repository_access;
 use mkc_store_interface::store::Queries;
 
@@ -12,8 +14,54 @@ use crate::error_data::{AgentMinutesSpent, PlanRequired};
 
 use super::service::ProjectMember;
 
+/// Whether the effective project role can start a turn.
 pub(crate) fn can_start(role: Role) -> bool {
     role >= Role::Member
+}
+
+/// Proof that the starter's effective role and the locked plan allow a turn.
+pub(crate) struct TurnAdmission {
+    _private: (),
+}
+
+/// Why the current role or plan prevents a turn from starting.
+#[derive(Debug, thiserror::Error)]
+pub(crate) enum TurnAdmissionRefusal {
+    /// The starter lacks project access at member level or higher.
+    #[error("[mkc-api/agent_sessions/admission] starter lacks member access")]
+    PermissionDenied,
+    /// The workspace plan does not allow private projects.
+    #[error("[mkc-api/agent_sessions/admission] a private project requires Team")]
+    PlanRequired,
+}
+
+impl TurnAdmission {
+    /// Check the starter's effective project role and the plan read under the workspace lock.
+    pub(crate) fn check(
+        role: Option<Role>,
+        plan: Plan,
+        visibility: Visibility,
+    ) -> result::Result<Self, TurnAdmissionRefusal> {
+        if !role.is_some_and(can_start) {
+            return Err(TurnAdmissionRefusal::PermissionDenied);
+        }
+        if !plan.allows_publication(visibility) {
+            return Err(TurnAdmissionRefusal::PlanRequired);
+        }
+        Ok(Self { _private: () })
+    }
+}
+
+impl From<TurnAdmissionRefusal> for ApiError {
+    fn from(refusal: TurnAdmissionRefusal) -> Self {
+        match refusal {
+            TurnAdmissionRefusal::PermissionDenied => Self::PermissionDenied,
+            TurnAdmissionRefusal::PlanRequired => Self::PlanRequired(PlanRequired {
+                required_plan: Plan::Team,
+                feature: "private-projects".to_owned(),
+            }),
+        }
+    }
 }
 
 impl ProjectMember<'_> {
@@ -26,15 +74,18 @@ impl ProjectMember<'_> {
             .ok_or(ApiError::NotFound)
     }
 
-    pub(super) fn require_plan(&self, queries: &mut dyn Queries) -> Result<()> {
-        let plan = self.lock_workspace(queries)?;
-        if !plan.allows_publication(self.project().visibility) {
-            return Err(ApiError::PlanRequired(PlanRequired {
-                required_plan: Plan::Team,
-                feature: "private-projects".to_owned(),
-            }));
+    /// Check the route's role before reading the workspace plan.
+    pub(super) fn admit_turn(&self, queries: &mut dyn Queries) -> Result<TurnAdmission> {
+        let role = self.role();
+        if !can_start(role) {
+            return Err(ApiError::PermissionDenied);
         }
-        Ok(())
+        let plan = self.lock_workspace(queries)?;
+        Ok(TurnAdmission::check(
+            Some(role),
+            plan,
+            self.project().visibility,
+        )?)
     }
 
     /// Refuse a start on a project that fails the shared repository access

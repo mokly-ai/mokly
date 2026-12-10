@@ -9,6 +9,7 @@ use uuid::Uuid;
 pub(super) mod apply;
 pub(super) mod catch_up;
 pub(super) mod diagnostics;
+pub(crate) mod display;
 mod end;
 mod events;
 mod mapping;

@@ -74,33 +74,20 @@ impl AgentSessions for PgQueries<'_> {
         Ok(())
     }
 
-    fn agent_session(
-        &mut self,
-        project: ProjectId,
-        id: Uuid,
-        _at: DateTime<Utc>,
-    ) -> Result<Option<AgentSession>> {
+    fn agent_session(&mut self, project: ProjectId, id: Uuid) -> Result<Option<AgentSession>> {
         Ok(reads::read(self.connection, project, Selection::Id(id), 1)?.pop())
     }
 
-    fn lock_agent_session(
-        &mut self,
-        project: ProjectId,
-        id: Uuid,
-        at: DateTime<Utc>,
-    ) -> Result<Option<AgentSession>> {
-        let exists = agent_sessions::table
+    fn lock_agent_session(&mut self, project: ProjectId, id: Uuid) -> Result<bool> {
+        Ok(agent_sessions::table
             .find(id)
             .filter(agent_sessions::project_id.eq(project.0))
             .select(agent_sessions::id)
             .for_update()
             .first::<Uuid>(self.connection)
             .optional()
-            .context("lock project agent session")?;
-        match exists {
-            Some(_) => self.agent_session(project, id, at),
-            None => Ok(None),
-        }
+            .context("lock project agent session")?
+            .is_some())
     }
 
     fn agent_sessions(
@@ -109,7 +96,6 @@ impl AgentSessions for PgQueries<'_> {
         branch: &str,
         after: Option<SessionKey>,
         limit: i64,
-        _at: DateTime<Utc>,
     ) -> Result<Vec<AgentSession>> {
         reads::read(
             self.connection,

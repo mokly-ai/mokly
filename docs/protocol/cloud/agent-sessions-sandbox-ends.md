@@ -23,9 +23,10 @@ waiting messages at the end, and the line of each end in the log. Its
 
 ## Turns At The End
 
-- When a branch's sandbox ends, each running turn of the sandbox ends with the
-  cause `sandbox`, before the `sandbox` event, as
-  [Ends Of A Turn](./agent-sessions-turns.md#ends-of-a-turn) says.
+- When a branch's sandbox ends, Mokly ends each running turn of the sandbox
+  before the `sandbox` event.
+  [Ends Of A Turn](./agent-sessions-turns.md#ends-of-a-turn) gives the end and
+  the cause of each turn.
 - The end also drops the waiting messages of the branch's sessions.
 - Reason: the runner is gone, and the next message starts a new sandbox with
   only that message (decision 151 A).

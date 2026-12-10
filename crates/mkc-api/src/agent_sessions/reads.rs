@@ -1,6 +1,5 @@
 //! Member-only branch lists, exact session reads, and event windows.
 
-use chrono::{DateTime, Utc};
 use mkc_domain::ids::{ProjectId, UserId};
 use mkc_store_interface::agent_sessions::{AgentBranchRead, AgentSession};
 use mkc_store_interface::store::Queries;
@@ -32,7 +31,6 @@ impl ProjectMember<'_> {
                 &query.branch,
                 query.after,
                 query.limit as i64 + 1,
-                self.runtime.now(),
             )
             .context("read branch sessions")?;
         let page = cursor::page(rows, query.limit, &query.scope, |row| {
@@ -56,7 +54,7 @@ impl ProjectMember<'_> {
     }
 
     pub(super) fn get(&self, queries: &mut dyn Queries, reader: UserId, id: Uuid) -> Result<Reply> {
-        let row = session(queries, self.project().id, id, self.runtime.now())?;
+        let row = session(queries, self.project().id, id)?;
         let hidden = queries
             .hidden_agent_session_tabs(reader, &[id])
             .context("read reader's hidden session tab")?
@@ -72,7 +70,7 @@ impl ProjectMember<'_> {
         id: Uuid,
         query: &EventQuery,
     ) -> Result<Reply> {
-        session(queries, self.project().id, id, self.runtime.now())?;
+        session(queries, self.project().id, id)?;
         let mut events = queries
             .agent_session_events(id, query.after, query.limit as i64 + 1)
             .context("read agent session events")?;
@@ -105,10 +103,9 @@ pub(super) fn session(
     queries: &mut dyn Queries,
     project: ProjectId,
     id: Uuid,
-    at: DateTime<Utc>,
 ) -> Result<AgentSession> {
     queries
-        .agent_session(project, id, at)
+        .agent_session(project, id)
         .context("read project session")?
         .ok_or(ApiError::NotFound)
 }

@@ -199,8 +199,7 @@ the workspace and reads its plan. The service creates the branch when needed,
 the session and its first message in one transaction. Session log writes lock
 the session and give each message, stop or `sandbox` event its sequence. A
 `sandbox` event has no actor and carries the `SandboxEndCause` of its branch's
-sandbox; it is not a message, so the stop check and the first message read
-skip it.
+sandbox. The first message read skips this event.
 `agent_branch_name_exists` checks whether a project has a branch name.
 `hide_agent_session_tab`, `show_agent_session_tab` and
 `hidden_agent_session_tabs` hide, show and read the tabs that one reader hid.
@@ -354,10 +353,10 @@ service.
 
 ### Key Code
 
-- [agent_sessions.rs](./src/agent_sessions.rs) defines agent branch and session records, the session sort key, the queries for starts and event writes, the branch name check, the hidden tab writes and read, the branch read with its GitHub and sandbox facts (`AgentBranchRead`, `BranchPullRequest`, `BranchSandboxLink` and `FirstSession`), the `sandbox` event kind, and the title job's claim of the oldest session with no title, its read of the first message, and the write that fills an empty title.
+- [agent_sessions.rs](./src/agent_sessions.rs) defines agent branch and session records, the session sort key, the queries for starts and event writes, the branch name check, the hidden tab writes and read, the branch read with its GitHub and sandbox facts (`AgentBranchRead`, `BranchPullRequest`, `BranchSandboxLink` and `FirstSession`), the `sandbox` event kind, and the title job's claim of the oldest session with no title, its read of the first message, and the write that fills an empty title. A session lock returns whether it found the row. A separate read returns the session and its activity from committed rows.
 - [agent_logins.rs](./src/agent_logins.rs) — `AgentLogins`, the login metadata reads, the sealed replacements and the refusal mark, with `StoredAgentLogin`, the sealed login that `agent_login_by_id` returns.
 - [agent_turns.rs](./src/agent_turns.rs) binds turns to sandboxes, locates unended turns, and stores their first stop cause and end. `AgentTurnLocation` tells the stop worker which workspace and sandbox record to lock.
-- [agent_session_messages.rs](./src/agent_session_messages.rs) reads dispatch candidates, locks branch sessions in ID order, and assigns or drops waiting messages. [agent_session_events.rs](./src/agent_session_events.rs) defines the stored payloads of the turn events.
+- [agent_session_messages.rs](./src/agent_session_messages.rs) reads dispatch candidates, locks branch sessions in ID order, and assigns or drops waiting messages. [agent_session_events.rs](./src/agent_session_events.rs) defines the stored payloads of the turn events, including display paths for changed files.
 - [agent_receipt_projection.rs](./src/agent_receipt_projection.rs) defines the receipt cursor, child thread ownership and the queries that apply a runner's receipts to its branch and sessions.
 - [agent_sandboxes.rs](./src/agent_sandboxes.rs) — `AgentSandboxes`, the record queries of the API's transactions, with `BranchSandbox`, its state, setup, job and end values, `SandboxEndCause`, `NewBranchSandbox`, `SandboxResume`, `UnpausedSandbox`, `SandboxBinding` and `BranchSandboxFact`.
 - [agent_sandbox_jobs.rs](./src/agent_sandbox_jobs.rs) — `AgentSandboxJobs`, the worker's job claims, job writes, record end, `sandbox` events and pass reads, with `SandboxCandidate` and `SandboxRenewal`.

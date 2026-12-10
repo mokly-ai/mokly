@@ -71,7 +71,7 @@ fn limit_refusal(
             continue;
         }
         let branch = branch_read(queries, sandbox.project_id, sandbox.agent_branch_id)?;
-        let running = session(queries, sandbox.project_id, sandbox.session_id, trigger.at)?;
+        let running = session(queries, sandbox.project_id, sandbox.session_id)?;
         let hidden = queries
             .hidden_agent_session_tabs(reader, &[sandbox.session_id])
             .context("read the reader's hidden session tab")?

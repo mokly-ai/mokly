@@ -32,6 +32,7 @@ pub(crate) mod support;
 mod tab_tests;
 mod title_tests;
 mod turn_admission_tests;
+mod turn_dispatch_tests;
 mod turn_event_tests;
 mod turn_receipt_support;
 mod turn_receipt_tests;
