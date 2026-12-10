@@ -79,6 +79,10 @@ JSON state lines, program exit status, and plain diagnostics on stderr.
 Serve and reads its build state after a good rebuild, a failed rebuild, and a
 repair, and checks each failure's text against the line on stderr. A second
 test sets a long `watch.debounceMs`, so it reads a rebuild that waits.
+The [MCP test](./serve_build_state/mcp_tests.rs) starts `mokly mcp` against
+watched Serve. It calls `build_errors` before an edit, after a failed rebuild,
+and after the repair. It checks that the diagnostic matches the line that
+Serve printed and that `list_entries` ends with the failed rebuild line.
 [`serve_process/program_lookup_tests.rs`](./serve_process/program_lookup_tests.rs)
 checks that Serve starts no `git` that only an empty `PATH` entry reaches.
 

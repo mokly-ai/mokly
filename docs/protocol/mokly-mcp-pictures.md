@@ -27,6 +27,9 @@ line follows the picture:
   ran without the sandbox of Chromium, as [Browser](#browser) says. This part
   comes after the cut part.
 
+When the newest rebuild of serve failed, one more text follows the line: the
+[failed rebuild line](./mokly-mcp.md#failed-rebuild-line).
+
 ## View Choice
 
 A screen takes the first view of the index that matches the given values. The

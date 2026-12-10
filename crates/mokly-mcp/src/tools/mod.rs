@@ -1,5 +1,8 @@
-//! The `list_entries` and `render_entry` tools.
+//! The `list_entries`, `render_entry` and `build_errors` tools.
 
+mod answer_size;
+mod build_error_answer;
+mod build_errors;
 mod entries;
 mod entry_list;
 mod errors;
@@ -19,3 +22,7 @@ pub use set::ToolsMock;
 #[cfg(test)]
 #[path = "_tests_/support.rs"]
 mod support;
+
+#[cfg(test)]
+#[path = "_tests_/failed_rebuild_tests.rs"]
+mod failed_rebuild_tests;

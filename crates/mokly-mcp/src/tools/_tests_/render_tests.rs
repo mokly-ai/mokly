@@ -9,17 +9,21 @@ use std::sync::{Arc, Mutex};
 use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::{namespace, routes};
 use serde_json::json;
-use unimock::{MockFn, Unimock, matching};
+use unimock::{Clause, MockFn, Unimock, matching};
 use url::Url;
 
 use crate::browser::{BrowserCaptureMock, CaptureError, Frame, Layout, Picture, PictureRequest};
 use crate::serve::{ServeError, ServeOrigin, ServeReaderMock};
-use crate::tools::support::{fixture, index, refused, text, tools};
+use crate::tools::support::{fixture, index_read, no_build_state, refused, text, tools};
 use crate::tools::{Content, ToolName, ToolOutput, Tools};
 
 /// A serve whose index is the fixture and whose document read records its
 /// address and answers `status`.
-fn serve(status: Result<u16, ServeError>, documents: Arc<Mutex<Vec<Url>>>) -> Unimock {
+fn serve(
+    status: Result<u16, ServeError>,
+    documents: Arc<Mutex<Vec<Url>>>,
+    build_state: impl Clause,
+) -> Unimock {
     let status = Mutex::new(Some(status));
     Unimock::new((
         ServeReaderMock::index
@@ -31,6 +35,7 @@ fn serve(status: Result<u16, ServeError>, documents: Arc<Mutex<Vec<Url>>>) -> Un
                 documents.lock().unwrap().push(url.clone());
                 status.lock().unwrap().take().unwrap()
             })),
+        build_state,
     ))
 }
 
@@ -87,7 +92,7 @@ async fn an_entry_without_a_matching_view_gives_its_refusal() {
             "guide/plain has no dark document. Its schemes: light.",
         ),
     ] {
-        let tools = tools(index(&fixture()), Unimock::new(()));
+        let tools = tools(Unimock::new(index_read(&fixture())), Unimock::new(()));
         assert_eq!(
             text(&tools, ToolName::RenderEntry, arguments.clone()).await,
             (message.to_owned(), true),
@@ -142,7 +147,7 @@ async fn a_document_that_serve_does_not_give_ends_the_call() {
             "Serve did not answer at http://127.0.0.1:4173: refused.",
         ),
     ] {
-        let tools = tools(serve(status, Arc::default()), Unimock::new(()));
+        let tools = tools(serve(status, Arc::default(), ()), Unimock::new(()));
         assert_eq!(
             text(&tools, ToolName::RenderEntry, json!({"path": "shop/cart"})).await,
             (message.to_owned(), true)
@@ -229,7 +234,7 @@ async fn each_kind_of_entry_gets_its_picture_request_and_its_line() {
             serve_only,
         };
         let tools = tools(
-            serve(Ok(200), documents.clone()),
+            serve(Ok(200), documents.clone(), no_build_state()),
             browser(Ok(picture), requests.clone()),
         );
         let output = tools.call(ToolName::RenderEntry, arguments.clone()).await;
@@ -269,7 +274,7 @@ async fn each_kind_of_entry_gets_its_picture_request_and_its_line() {
 #[tokio::test]
 async fn a_failed_picture_gives_the_browser_error() {
     let tools = tools(
-        serve(Ok(200), Arc::default()),
+        serve(Ok(200), Arc::default(), ()),
         browser(Err(CaptureError::NoBrowser), Arc::default()),
     );
     let (message, error) = text(&tools, ToolName::RenderEntry, json!({"path": "shop/cart"})).await;

@@ -1,6 +1,6 @@
 # Mokly MCP Server
 
-Status: The build errors tool of the server is not built yet. [Milestone 33 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-33-the-mokly-mcp-server) builds it. The server still refuses an index whose prop schema holds an unknown keyword. [Unknown prop schema keyword fails MCP index reads](../../plans/follow-ups/mcp-index-read-refuses-prop-schema-keyword.md) fixes it.
+Status: The server still refuses an index whose prop schema holds an unknown keyword. [Unknown prop schema keyword fails MCP index reads](../../plans/follow-ups/mcp-index-read-refuses-prop-schema-keyword.md) fixes it.
 
 `mokly mcp` runs the Mokly MCP server on standard input and output. An agent
 uses it to check its work against a running serve. The server lists the
@@ -45,6 +45,12 @@ Decision: the server starts without a valid origin. A failed start was
 rejected, because `connect` leaves the variable out when it cannot open its
 origin, and a tool error tells the agent why.
 
+The server trusts the process that answers on the serve origin. A
+`MOKLY_SERVE_ORIGIN` that a person sets must name a port that only the user of
+the server holds. Decision: trust the origin, because `connect` holds the port
+of its origin for its whole run. A check of the process that answers was not
+chosen for now.
+
 ## Index Reads
 
 Each call reads the catalogue index from the
@@ -85,7 +91,8 @@ the client when the server knows it. Otherwise, the answer gives
 `mokly`, and its version is the version of the CLI.
 
 The `initialize` answer has instructions for the agent. They tell the agent to
-check each screen edit with the tools before it ends a turn.
+call `build_errors` and to check each screen edit with the tools before it
+ends a turn.
 
 `ping` answers at any time. Tool requests work after the server answers
 `initialize`, also before `notifications/initialized`. Decision: tool requests
@@ -143,6 +150,9 @@ query to narrow the list, such as a folder of the paths." An answer that fits
 has neither field. Decision: a bound, because a client refuses or saves aside
 a large tool result, as Claude Code does past its limit.
 
+When the newest rebuild of serve failed, the answer ends with one more text,
+the [failed rebuild line](#failed-rebuild-line).
+
 ## Pictures
 
 The `render_entry` tool makes a PNG picture of one view of the catalogue.
@@ -150,4 +160,56 @@ The `render_entry` tool makes a PNG picture of one view of the catalogue.
 
 ## Build Errors
 
-The server reads the build errors of serve as decision 2200 answers.
+The `build_errors` tool takes no arguments. It reads the
+[build state](./mokly-serve-build-state.md) of serve with the read rules of
+the index, about four times each second, until serve settles: no rebuild
+waits or runs, and no view waits for its first render. It answers when serve
+stays settled for one second, or after 60 seconds. While serve answers 503, it
+is not ready, and the tool reads on.
+
+The answer is one JSON text. `settled` tells whether serve settled before the
+limit. `revision`, `rebuild`, `failedRebuild`, `failedViews` and
+`pendingViews` are those of the build state that the tool read last. A serve
+with no failure answers with no `failedRebuild` and an empty `failedViews`.
+
+The JSON text of one answer holds at most 50,000 characters. When the state
+does not fit, the answer keeps the diagnostics of the failed rebuild, then the
+failed views, then the pending views, each in its order, while they fit. It
+then adds `omitted`, the number of the other diagnostics and views, and
+`hint`, the text "Fix the errors of this answer, then call build_errors
+again."
+
+Decision: one quiet second, because serve counts a change only after its
+watcher reports the change, so a read right after an edit can show the state
+before the edit. Decision: 60 seconds, so that a turn does not wait without
+end for a large catalogue. Decision 2200 F chose a tool that waits until
+serve settles. A tool that reads once was rejected, because it can report a
+success for an edit that serve has not taken.
+
+| Case                                 | Text                                                                                                                                                                                    |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Serve does not answer                | Serve did not answer at {origin}: {cause}.                                                                                                                                              |
+| Serve answers 404                    | This serve cannot report build errors, because it has no build state. To check the catalogue, run npx mokly build --strict --no-changes --out {folder}, with a folder that Git ignores. |
+| Serve answers 503 until the limit    | Serve was not ready in 60 seconds.                                                                                                                                                      |
+| Serve answers another status not 200 | Serve answered {status} for its build state.                                                                                                                                            |
+| Another build state version          | Serve gives build state version {n}; this Mokly reads version 1.                                                                                                                        |
+| A build state that is not valid      | Serve gave a build state that this Mokly cannot read: {cause}.                                                                                                                          |
+
+`{folder}` stays in the text as written, as in the
+[picture errors](./mokly-mcp-pictures.md#picture-errors). Decision: a 404 is
+an error that names the shipped check, never an answer with no errors,
+because the serve of a checkout can be a Mokly release without the route.
+
+### Failed Rebuild Line
+
+`list_entries` and `render_entry` read the build state once, with no wait,
+after their own reads. When it has `failedRebuild`, their answer ends with one
+more text: "Serve's newest rebuild {n} failed, so this shows the last good
+catalogue. Call build_errors for each error. The first error: {error}"
+`{error}` is the first line of the first diagnostic of the failed rebuild,
+and the text ends there, so that no mark follows the words of serve. Without a
+diagnostic, the text ends with "for each error." A read that fails, and a
+serve without the route, add no text.
+
+Decision: one line in both tools, because a picture of the last good
+catalogue otherwise looks like the result of the edit.

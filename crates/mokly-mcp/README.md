@@ -3,8 +3,9 @@
 Status: The server still refuses an index whose prop schema holds an unknown keyword. [Unknown prop schema keyword fails MCP index reads](../../plans/follow-ups/mcp-index-read-refuses-prop-schema-keyword.md) fixes it.
 
 `mokly-mcp` is the Mokly MCP server. An agent uses its tools to check its
-work against a running `mokly serve`: `list_entries` lists the entries of the
-catalogue, and `render_entry` makes a PNG picture of one view. The hidden
+work against a running `mokly serve`. `list_entries` lists the entries of the
+catalogue. `render_entry` makes a PNG picture of one view. `build_errors`
+waits for serve to settle and reports build errors. The hidden
 `mokly mcp` command of `mokly-cli` composes the crate with the system services
 and serves standard input and output. `mokly connect` registers that command
 for each agent process. Depend on the crate only to run or to test the server.
@@ -18,8 +19,8 @@ not a command.
   the protocol errors, the lifecycle, and the cancellation of a call.
 - Run the tool calls at the same time, and stop each running call when
   standard input ends or the caller stops the server.
-- Read the catalogue index and the documents of serve at the origin of
-  `MOKLY_SERVE_ORIGIN`, and keep no catalogue state.
+- Read the catalogue index, build state and documents of serve at the origin
+  of `MOKLY_SERVE_ORIGIN`, and keep no catalogue state.
 - Choose the view of an entry, and make its picture with headless Chromium
   over a DevTools pipe, in the sandbox of Chromium wherever that sandbox
   starts, and with only the variables of the environment that the browser
@@ -37,12 +38,13 @@ call, which then gets no answer. When standard input ends, the server aborts
 each running call, waits for each one to stop, and returns. It does the same
 when the stop future that its caller gives completes, such as at a signal.
 
-`McpTools` reads the index at each call through `ServeReader`. `HttpServe`
-reads with one `reqwest` client that follows no redirect and uses no proxy,
-with a limit of 30 seconds for the index and 180 seconds for a document. The
-index must have the index version of this build. Unknown fields are ignored,
-because the serve of a checkout can be another Mokly release. `list_entries`
-gives one compact JSON object with the current entries sorted by path. A
+`McpTools` reads serve at each call through `ServeReader`. `HttpServe` uses
+one `reqwest` client that follows no redirect and uses no proxy. It has a
+30-second limit for the index and build state, and 180 seconds for a
+document. The index and build state must have the versions of this build.
+The readers ignore unknown fields, because serve can be another Mokly
+release. `list_entries` gives one compact JSON object with the current
+entries sorted by path. A
 screen gives its viewports and colour schemes, and a component its colour
 schemes only. While Changes is ready, an entry gives its `change`: `added`,
 `changed` or `unmodified`. A current entry with the change `removed`, which
@@ -60,6 +62,16 @@ at the frame of the given viewport, or at the reading frame of the viewer,
 760 × 800, without one. At most two pictures run at a time, and a picture has
 a limit of 120 seconds. A call without a valid `MOKLY_SERVE_ORIGIN` gives the
 origin error, and the server still starts.
+
+`build_errors` reads the build state about four times each second. It waits
+for one second with the same rebuild number, no rebuild waiting or running,
+and no pending views. At 60 seconds it gives the last state with
+`settled: false`, or a tool error if serve only answered 503. Its JSON text
+holds at most 50,000 characters. It keeps whole rebuild diagnostics, failed
+views and pending views, in that order, while they fit. `list_entries` and
+`render_entry` read the build state once after their other work. When that
+read reports a failed rebuild, they append a text item with the rebuild
+number and the first line of its first diagnostic, when one is present.
 
 `ChromiumCapture` finds the browser at each picture through `BrowserLookup`:
 `MOKLY_BROWSER`, then each Chromium name in the absolute entries of `PATH`,
@@ -175,12 +187,15 @@ answer from a scripted browser on an in-memory pipe. The tool tests read the
 small index under `src/tools/_tests_/fixtures/`. Before a test serves it, the
 strict index reader of `mokly-model` must accept it, so the tests read only
 an index that serve can give. The bound of the entry list runs on an index of
-1,000 pages that a test builds in memory. The limit of 120 seconds runs on the
-paused clock of Tokio.
+1,000 pages that a test builds in memory. Tests drive the quiet second and
+the 60-second build state limit on Tokio's paused clock. They also check the
+build state errors, the JSON bound, and the optional failed rebuild line.
+The picture limit of 120 seconds also runs on the paused clock.
 
 The integration tests under `tests/` run the real boundaries. `HttpServe`
-reads local listeners: a redirect gives its status after one request, and
-each read limit ends the read on the paused clock of Tokio. `ChromiumCapture`
+reads local listeners. The build state read gives the body or HTTP status.
+A redirect gives its status after one request. Each read limit ends the read
+on Tokio's paused clock. `ChromiumCapture`
 starts a fake browser, a shell script that records each start, its proxy
 switches, its process, its profile folder, its environment and a child that
 it starts. It has one ending for a start in the sandbox and one for a start
@@ -195,8 +210,9 @@ gives its FATAL line, and the next picture tries the sandbox again. As root,
 each start is without the sandbox. Each start without the sandbox gets the
 dead proxy and the origin of its own document, and its picture says so. A
 start in the sandbox gets neither. The browser spec starts `mokly mcp` with
-Playwright's Chromium. It reads the size of each PNG against the example
-catalogue, compares the picture of a component with its frame in the viewer,
+Playwright's Chromium. It checks that `build_errors` reports a settled
+example serve without failures. It reads the size of each PNG against the
+example catalogue, compares the picture of a component with its frame in the viewer,
 and checks against a small test server that no script of a document or of
 its frames runs. A wrapper script that refuses each start without
 `--no-sandbox` makes the server fall back, and as root the server starts it
@@ -218,11 +234,15 @@ tests of another crate.
   the bound of one answer. [`render.rs`](./src/tools/render.rs) is
   `render_entry` with the picture limits, and
   [`view.rs`](./src/tools/view.rs) chooses the view.
+  [`build_errors.rs`](./src/tools/build_errors.rs) waits for serve to settle.
+  [`build_error_answer.rs`](./src/tools/build_error_answer.rs) writes its
+  bounded JSON text. The entry list and build errors use
+  [`answer_size.rs`](./src/tools/answer_size.rs) for the character bound.
   [`schema.rs`](./src/tools/schema.rs) describes the tools for `tools/list`,
   and [`errors.rs`](./src/tools/errors.rs) gives the text of each tool error.
 - [`src/serve/`](./src/serve/) holds `ServeOrigin`, the rules of
-  `MOKLY_SERVE_ORIGIN`, `ServeReader` with `HttpServe`, and the tolerant index
-  decoder.
+  `MOKLY_SERVE_ORIGIN`, `ServeReader` with `HttpServe`, and the index and
+  build state decoders.
 - [`src/browser/capture.rs`](./src/browser/capture.rs) defines
   `BrowserCapture`, `ChromiumCapture` and `ServerProcess`.
   [`lookup.rs`](./src/browser/lookup.rs) finds the browser through

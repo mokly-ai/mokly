@@ -1,6 +1,6 @@
 # Agent Sessions: Sandbox Screens And Tools
 
-Status: The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the base instructions and `git` and `gh` in a turn with the commit author, the [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) the live screens, and the [Mokly MCP server milestone](../../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the build errors tool of the MCP server.
+Status: The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the base instructions and `git` and `gh` in a turn with the commit author, and the [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) the live screens.
 
 This is the sub-contract of [Agent sessions: branch sandboxes](./agent-sessions-sandbox.md)
 for the live screens of a branch's sandbox, `git` and `gh` in it, and its

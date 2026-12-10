@@ -1,7 +1,8 @@
-//! The tool set that the server calls, and what both tools share.
+//! The tool set that the server calls, and what the tools share.
 
 use std::sync::Arc;
 
+use mokly_model::build_state::BuildStateV1;
 use mokly_model::public_index::CatalogueReadModel;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -9,11 +10,12 @@ use tokio::sync::Semaphore;
 
 use crate::BoxFuture;
 use crate::browser::BrowserCapture;
-use crate::serve::{OriginError, ServeOrigin, ServeReader, decode_index};
+use crate::serve::{OriginError, ServeOrigin, ServeReader, decode_build_state, decode_index};
 
+use super::build_errors;
 use super::entries;
 use super::errors::ToolError;
-use super::output::ToolOutput;
+use super::output::{Content, ToolOutput};
 use super::render;
 use super::schema::ToolName;
 
@@ -33,7 +35,7 @@ pub struct McpTools {
     context: Arc<Context>,
 }
 
-/// What the calls of both tools share.
+/// What the tool calls share.
 pub(super) struct Context {
     pub(super) origin: Result<ServeOrigin, OriginError>,
     pub(super) serve: Arc<dyn ServeReader>,
@@ -67,6 +69,7 @@ impl Tools for McpTools {
             let result = match tool {
                 ToolName::ListEntries => entries::list(&context, arguments).await,
                 ToolName::RenderEntry => render::render(&context, arguments).await,
+                ToolName::BuildErrors => build_errors::run(&context, arguments).await,
             };
             match result {
                 Ok(output) => output,
@@ -98,6 +101,46 @@ impl Context {
             Ok(index) => Ok(index),
             Err(source) => Err(ToolError::Index { source }),
         }
+    }
+
+    /// Read and decode the build state of serve.
+    pub(super) async fn build_state(
+        &self,
+        origin: &ServeOrigin,
+    ) -> Result<BuildStateV1, ToolError> {
+        let body = match self.serve.build_state(origin).await {
+            Ok(body) => body,
+            Err(source) => return Err(ToolError::Serve { source }),
+        };
+        match decode_build_state(&body) {
+            Ok(state) => Ok(state),
+            Err(source) => Err(ToolError::BuildState { source }),
+        }
+    }
+
+    /// Add the failed rebuild line after a successful list or picture.
+    pub(super) async fn append_failed_rebuild(
+        &self,
+        origin: &ServeOrigin,
+        output: &mut ToolOutput,
+    ) {
+        let Some(failure) = self
+            .build_state(origin)
+            .await
+            .ok()
+            .and_then(|state| state.failed_rebuild)
+        else {
+            return;
+        };
+        let number = failure.number;
+        let mut text = format!(
+            "Serve's newest rebuild {number} failed, so this shows the last good catalogue. Call build_errors for each error."
+        );
+        if let Some(diagnostic) = failure.diagnostics.first() {
+            text.push_str(" The first error: ");
+            text.push_str(diagnostic.text.lines().next().unwrap_or_default());
+        }
+        output.content.push(Content::Text { text });
     }
 }
 

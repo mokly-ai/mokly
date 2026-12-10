@@ -60,10 +60,13 @@ pub(super) async fn list(context: &Context, arguments: Value) -> Result<ToolOutp
     let origin = context.origin()?;
     let index = context.index(origin).await?;
     let entries = entries(&index, input.query.as_deref());
-    match entry_list::text(index.revision, index.changes_status, &entries) {
-        Ok(text) => Ok(ToolOutput::text(text)),
-        Err(source) => Err(ToolError::Encode { source }),
-    }
+    let text = match entry_list::text(index.revision, index.changes_status, &entries) {
+        Ok(text) => text,
+        Err(source) => return Err(ToolError::Encode { source }),
+    };
+    let mut output = ToolOutput::text(text);
+    context.append_failed_rebuild(origin, &mut output).await;
+    Ok(output)
 }
 
 /// Each current entry, variants included, sorted by path. A query keeps the

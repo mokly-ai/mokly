@@ -7,8 +7,8 @@ use std::io;
 use std::sync::Arc;
 
 use mokly_model::readers;
-use serde_json::Value;
-use unimock::{MockFn, Unimock, matching};
+use serde_json::{Value, json};
+use unimock::{Clause, MockFn, Unimock, matching};
 
 use crate::serve::{ServeError, ServeOrigin, ServeReaderMock};
 use crate::tools::{Content, McpTools, ToolName, ToolOutput, Tools};
@@ -30,13 +30,32 @@ pub(crate) fn origin() -> ServeOrigin {
     ServeOrigin::from_setting(Some(OsStr::new("http://127.0.0.1:4173"))).unwrap()
 }
 
-/// A serve whose index read answers `body`.
+/// Give `body` to one index read.
+pub(crate) fn index_read(body: &str) -> impl Clause {
+    ServeReaderMock::index
+        .some_call(matching!(_))
+        .returns(Ok(body.as_bytes().to_vec()))
+}
+
+/// A serve whose index read succeeds and whose build state route is absent.
 pub(crate) fn index(body: &str) -> Unimock {
-    Unimock::new(
-        ServeReaderMock::index
-            .some_call(matching!(_))
-            .returns(Ok(body.as_bytes().to_vec())),
-    )
+    Unimock::new((index_read(body), no_build_state()))
+}
+
+/// A serve without the build state route, when the call needs to read it.
+pub(crate) fn no_build_state() -> impl Clause {
+    ServeReaderMock::build_state
+        .each_call(matching!(_))
+        .answers(&|_, _| Err(ServeError::BuildStateStatus { status: 404 }))
+}
+
+/// Build state version 1 for a test, with the given fields over the defaults.
+pub(crate) fn state(fields: Value) -> Vec<u8> {
+    let mut body =
+        json!({"schemaVersion": 1, "revision": 7, "failedViews": [], "pendingViews": []});
+    let body = body.as_object_mut().unwrap();
+    body.extend(fields.as_object().unwrap().clone());
+    serde_json::to_vec(body).unwrap()
 }
 
 /// A failed request to serve.

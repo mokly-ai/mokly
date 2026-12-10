@@ -13,7 +13,7 @@ const VERSIONS: [&str; 4] = ["2024-11-05", "2025-03-26", "2025-06-18", NEWEST];
 const NEWEST: &str = "2025-11-25";
 
 /// The instructions of the `initialize` answer.
-const INSTRUCTIONS: &str = "Mokly serves the screens of this checkout live. Call list_entries to find the path of an entry, and render_entry to see one of its views as serve shows it now. After you change a screen, a component or a style, render each changed entry and check it before you end your turn.";
+const INSTRUCTIONS: &str = "Mokly serves the screens of this checkout live. Call list_entries to find the path of an entry, and render_entry to see one of its views as serve shows it now. After you change a screen, a component or a style, call build_errors and fix each error that it gives, then render each changed entry and check it before you end your turn.";
 
 /// One JSON-RPC answer.
 #[derive(Debug, Serialize)]

@@ -1,10 +1,14 @@
-//! A real watched Serve reports its rebuilds and failed renders at its build state route,
-//! with the same error lines that it prints.
+//! A real watched Serve reports its rebuilds and failed renders at its build
+//! state route and through MCP, with the same error lines that it prints.
 
 #![cfg(unix)]
 
 #[path = "process_support/cache.rs"]
 mod cache;
+#[path = "mcp_command/process.rs"]
+mod mcp_command;
+#[path = "serve_build_state/mcp_tests.rs"]
+mod mcp_tests;
 
 use std::fs;
 use std::path::Path;
@@ -21,6 +25,10 @@ use cache::Cache;
 
 const STATE: &str = "/mokly-viewer/build.json";
 const HOME: &str = "specs/home.screen.html";
+const BROKEN_VIEW: [(&str, &str); 1] = [(
+    "specs/broken.screen.html",
+    "---\ntitle: Broken\n---\n<a href=\"#missing\">Missing</a>",
+)];
 
 struct Serve {
     child: Child,
@@ -37,15 +45,13 @@ fn write(root: &Path, path: &str, text: &str) {
 }
 
 /// Start watched Serve with the JSON reporter, as `mokly connect` runs it.
-async fn start(config: &str) -> Serve {
+async fn start(config: &str, other_screens: &[(&str, &str)]) -> Serve {
     let root = TempDir::new().unwrap();
     write(root.path(), "mokly.config.json", config);
     write(root.path(), HOME, "---\ntitle: Home\n---\n<h1>First</h1>");
-    write(
-        root.path(),
-        "specs/broken.screen.html",
-        "---\ntitle: Broken\n---\n<a href=\"#missing\">Missing</a>",
-    );
+    for (path, text) in other_screens {
+        write(root.path(), path, text);
+    }
     write(
         root.path(),
         "viewer/browser.manifest.json",
@@ -182,7 +188,7 @@ async fn stop(mut serve: Serve) {
 
 #[tokio::test]
 async fn the_build_state_follows_rebuilds_and_keeps_failed_renders() {
-    let mut serve = start("{}").await;
+    let mut serve = start("{}", &BROKEN_VIEW).await;
     let first = until(&serve, |state| settled(state, Value::Null)).await;
     assert_eq!(first["schemaVersion"], 1);
     assert!(first.get("failedRebuild").is_none());
@@ -261,7 +267,7 @@ async fn the_build_state_follows_rebuilds_and_keeps_failed_renders() {
 
 #[tokio::test]
 async fn a_rebuild_reports_that_it_waits_for_its_delay() {
-    let serve = start(r#"{"watch":{"debounceMs":600000}}"#).await;
+    let serve = start(r#"{"watch":{"debounceMs":600000}}"#, &BROKEN_VIEW).await;
     until(&serve, |state| settled(state, Value::Null)).await;
     write(
         serve.root.path(),

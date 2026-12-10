@@ -141,7 +141,7 @@ async fn initialize_answers_once_and_opens_the_tool_requests() {
             "protocolVersion": "2025-06-18",
             "capabilities": {"tools": {}},
             "serverInfo": {"name": "mokly", "version": "1.2.3"},
-            "instructions": "Mokly serves the screens of this checkout live. Call list_entries to find the path of an entry, and render_entry to see one of its views as serve shows it now. After you change a screen, a component or a style, render each changed entry and check it before you end your turn."
+            "instructions": "Mokly serves the screens of this checkout live. Call list_entries to find the path of an entry, and render_entry to see one of its views as serve shows it now. After you change a screen, a component or a style, call build_errors and fix each error that it gives, then render each changed entry and check it before you end your turn."
         }})
     );
     client
@@ -158,7 +158,14 @@ async fn initialize_answers_once_and_opens_the_tool_requests() {
     let listed = client.answer().await;
     let tools = listed["result"]["tools"].as_array().unwrap();
     let names: Vec<_> = tools.iter().map(|tool| tool["name"].clone()).collect();
-    assert_eq!(names, [json!("list_entries"), json!("render_entry")]);
+    assert_eq!(
+        names,
+        [
+            json!("list_entries"),
+            json!("render_entry"),
+            json!("build_errors")
+        ]
+    );
     for tool in tools {
         assert_eq!(tool["annotations"], json!({"readOnlyHint": true}));
         assert_eq!(tool["inputSchema"]["type"], "object");
@@ -183,6 +190,15 @@ async fn initialize_answers_once_and_opens_the_tool_requests() {
     assert_eq!(
         tools[0]["inputSchema"]["properties"]["query"]["type"],
         "string"
+    );
+    assert_eq!(
+        tools[2],
+        json!({
+            "name": "build_errors",
+            "description": "Wait for serve to settle and report its failed rebuild and failed views. Call this after you change a screen, a component or a style. The answer also shows any views that still wait for their first render.",
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false},
+            "annotations": {"readOnlyHint": true}
+        })
     );
 
     for (line, answer) in [
