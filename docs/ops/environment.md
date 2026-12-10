@@ -206,6 +206,9 @@ rendered setting cannot go undocumented.
 | `MKC_DATABASE_URL`                                                 | `env:api,catalogue,maintenance@all`                                | Stable: passwordless IAM sidecar URL; PR: `postgres-credentials` key `url`                                                                    |
 | `MKC_ENV`                                                          | `env:api,catalogue@all`, `env:maintenance@production,main-preview` | Stable `production`; PR Rust workloads `preview`; log mailer, preview sign-in and HTTPS behavior; stable publication maintenance `production` |
 | `MKC_BIND`                                                         | `env:api@all`                                                      | API listener; chart default `0.0.0.0:8080`                                                                                                    |
+| `MKC_POD_IP`                                                       | `env:api@all`                                                      | Pod IP from the downward API field `status.podIP`; Kubernetes expands it into `MKC_CONNECT_INTERNAL_ADDRESS`; the API does not read it        |
+| `MKC_CONNECT_INTERNAL_ADDRESS`                                     | `env:api@all`                                                      | Connect internal screen listener; chart default `$(MKC_POD_IP):8090`; API default `127.0.0.1:0`                                               |
+| `MKC_CONNECT_LINKS_PER_PROCESS`                                    | `env:api@all`                                                      | Connect link socket ceiling per API process; integer 1–4096, default 14                                                                       |
 | `MKC_CATALOGUE_BIND`                                               | `env:catalogue@all`                                                | Catalogue listener; chart default `0.0.0.0:8080`                                                                                              |
 | `MKC_APP_ORIGIN`                                                   | `env:api,catalogue@all`                                            | Exact public app origin for API CORS/redirects and catalogue framing                                                                          |
 | `MKC_DESKTOP_CLIENT`                                               | `env:api,catalogue@all`                                            | Admit `mokly-app://desktop`; stable `true`, PR previews `false`; absent means `false`                                                         |
@@ -234,7 +237,7 @@ rendered setting cannot go undocumented.
 | `MKC_E2B_DENIED_DESTINATIONS`                                      | `env:api@production,main-preview`                                  | Optional comma-separated IPs or CIDRs, at most 32; rendered only for an enabled build group with a nonempty list                              |
 | `EXPO_PUBLIC_MKC_API_ORIGIN`, `EXPO_PUBLIC_MKC_APP_ORIGIN`         | `env:app@all`                                                      | Required app image build arguments; runtime asserts the same values                                                                           |
 | `MKC_EXPECTED_REVISION`, `PORT`                                    | `env:app@all`                                                      | App startup revision assertion and listener (8080)                                                                                            |
-| `MKC_AUTH_LINK_RETENTION_SECONDS`                                  | `env:maintenance@all`                                              | Prune: seconds after link and desktop grant expiry, default 604800                                                                            |
+| `MKC_AUTH_LINK_RETENTION_SECONDS`                                  | `env:maintenance@all`                                              | Prune: seconds after link, desktop grant and connect code expiry, connect link replacement or end, and last replica heartbeat; default 604800 |
 | `MKC_AUTH_SESSION_RETENTION_SECONDS`                               | `env:maintenance@all`                                              | Prune: seconds after absolute or seven-day idle expiry, default 86400                                                                         |
 | `MKC_AUTH_RATE_RETENTION_SECONDS`                                  | `env:maintenance@all`                                              | Prune: seconds after counter reset, default 86400                                                                                             |
 | `MKC_BUILD_RETENTION_SECONDS`                                      | `env:maintenance@all`                                              | Prune: seconds after a build finishes; 0–31536000, default 2592000; rendered even when builds are disabled                                    |
@@ -294,12 +297,44 @@ delete their prefix only together with the namespace database. Browser and
 integration harnesses create a fresh local store and isolated database schema
 for each run, then remove both during teardown.
 
+`MKC_CONNECT_INTERNAL_ADDRESS` takes an IP address and a port. At API startup,
+it refuses a malformed address and an unspecified IP such as `0.0.0.0`,
+because other replicas cannot reach an unspecified IP. Port 0 takes a free
+port. `MKC_CONNECT_LINKS_PER_PROCESS` refuses a value outside 1–4096 at API
+startup. Helm takes the port of the address from `api.connectPort` and the
+cap from `api.connectLinksPerProcess`.
+
+The API holds at most its pod count times `MKC_CONNECT_LINKS_PER_PROCESS`
+connect links. Each branch sandbox holds one link. With the chart defaults, a
+stable environment runs two to six API pods, so it holds 28 to 84 links. A PR
+preview runs one API pod, so it holds 14 links. The API autoscaler scales on
+CPU only, at 70% of the CPU request, and it does not count links. An idle link
+uses almost no CPU, so the autoscaler adds no pod when the pods are full.
+
+An API pod answers a link upgrade with 503 `unavailable` when it holds as many
+links as its cap, and also while it shuts down. Then `mokly connect` retries
+after its delay. So 503 `unavailable` answers to link upgrades outside a
+rollout mean that the API pods are full.
+
 The API application pool has at most eight Postgres connections with a
 five-second acquisition timeout. The pool opens a connection only when a call
 needs one and closes each connection at most 90 seconds after its last call. Each admitted upload serializes its short marker batches
 through at most one connection regardless of worker count; object I/O remains
 parallel and outside transactions. The health reader keeps its separate
-single-connection pool.
+single-connection pool. The live relay holds up to two more dedicated
+sessions on `MKC_DATABASE_URL`: one for `LISTEN` for the whole life of the API
+pod, and one for `NOTIFY` from the first tick with client events. These are
+all the database sessions of a serving API pod. The budget below counts both
+relay sessions.
+
+Each stable Cloud SQL instance allows 178 connections. At six desired
+replicas per workload, a rollout can add one surge pod and one outgoing pod
+per workload. Full pools, relay sessions and three maintenance jobs can use
+155 connections. An eviction or autoscaler change can add a second outgoing
+pod per workload and raise the total to 174. Four more slots cover a fourth
+job and three reserved superuser connections. Changing `max_connections`
+restarts the instance on apply.
+
 `MKC_CATALOGUE_HOT_CACHE_BYTES` accepts a nonnegative integer byte count;
 empty, negative, fractional, overflowing or otherwise non-integer values fail
 with the typed configuration-key error and prevent API or catalogue startup.
@@ -330,8 +365,8 @@ release has one reviewable source for each number.
 
 These API limits are enforced:
 
-- The API Deployment has a 1.5 GiB (`1536Mi`) memory limit. API jobs, the
-  preview-seed job included, keep a 1 GiB limit.
+- The API container has a 2 GiB (`2048Mi`) memory limit and the same memory
+  request. API jobs, the preview-seed job included, keep a 1 GiB limit.
 - The
   [upload quotas](../protocol/cloud/publication-upload-validation.md#plan-archive-and-limits)
   cap each plan request at 100 MiB compressed and 512 MiB decompressed, and
@@ -348,10 +383,13 @@ These API limits are enforced:
   parsed index.
 
 The memory of each parse is not enforced. The table is a sizing estimate of
-about 1.4 GiB from the workloads measured on 2026-11-28: the real index and
-marker of `Firna-AI/conductive`, an index of 381,290 small screens with
-disabled Changes at the node quota, which took about 81 MiB of parsing, and a
-marker of 59,999 entries with 900-byte paths, which took about 70 MiB.
+about 1.9 GiB in two parts. The upload and index-read rows, about 1.4 GiB, come
+from the workloads measured on 2026-11-28: the real index and marker of
+`Firna-AI/conductive`, an index of 381,290 small screens with disabled Changes
+at the node quota, which took about 81 MiB of parsing, and a marker of 59,999
+entries with 900-byte paths, which took about 70 MiB. The link row, about
+502 MiB, holds 14 busy connect links, the default of
+`MKC_CONNECT_LINKS_PER_PROCESS`.
 
 | Memory use                                                                    | Size          |
 | ----------------------------------------------------------------------------- | ------------- |
@@ -360,10 +398,21 @@ marker of 59,999 entries with 900-byte paths, which took about 70 MiB.
 | Two stored-index reads, each with 64 MiB of bytes and about 81 MiB of parsing | About 290 MiB |
 | Two compressed plan bodies, each capped at 100 MiB                            | Up to 200 MiB |
 | Runtime and process baseline                                                  | About 100 MiB |
+| Fourteen busy connect links, at about 36 MiB each                             | About 502 MiB |
 
 The runtime row includes the bounded channels and gzip buffers, up to sixteen
 concurrent 64 KiB GCS response bodies at the default eight workers per
 admitted upload, database clients and the async runtime.
+
+One busy link took 35.85 MiB in a measurement on 2026-12-04. Two release
+processes ran on loopback with `MALLOC_ARENA_MAX=2`, one in the real host role
+of `mokly-link`, with 8 links and then with 32. A busy link held an 8 MiB
+runner message in each direction and a full 16 MiB receive window. The
+measurement used a synthetic runner and fixed screen answers. It left out
+runner decoding, the session host and the rest of the API process.
+
+The memory request equals the limit, because GKE Autopilot reserves and bills
+only the request. The 2 GiB then hold both parts, with about 140 MiB to spare.
 
 Accepted index shapes can pass the parse estimate, as the
 [index parse item](../../plans/follow-ups/index-parse-copies-titles.md)

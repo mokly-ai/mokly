@@ -10,7 +10,7 @@
   - `crates/mokly-sidecar/src/process_environment.rs:7` and line 9, the doc
     comment and the value of `HEAP_GROWTH_PERCENT`, the percent that each
     sidecar of `build` and `publish` requests.
-  - `crates/mokly-cli/src/render_runtime.rs:109`, the call
+  - `crates/mokly-cli/src/render_runtime.rs:107`, the call
     `.with_heap_growth(one_shot)` in `Services::with_profile`.
   - `packages/mokly/src/sidecar/heap_growth.ts:18`, `configureHeapGrowth`,
     which sets the V8 flag in the sidecar.
@@ -28,8 +28,8 @@
     sidecar after a full garbage collection.
   - **Build template:** the E2B sandbox template `mokly-build-v11`, with 4
     vCPU and 8 GiB, that runs cloud builds.
-  - **Workspace machine:** the machine of a Conductive workspace, with 4 vCPU
-    and 7.9 GiB, where the local runs ran.
+  - **Workspace machine:** the machine of one agent workspace, with 4 vCPU and
+    7.9 GiB, where the local runs ran.
   - **Lowest MemAvailable:** the lowest `MemAvailable` value of
     `/proc/meminfo` for the whole machine during a run.
 - **Background:**
@@ -123,7 +123,7 @@
     - Every pair is shorter.
     - The output digest is equal.
     - The peak use is at most 2 % higher. The peak use is 7,956 MiB minus
-      the lowest MemAvailable. `docs/ops/build-template.md:588` records
+      the lowest MemAvailable. `docs/ops/build-template.md:599` records
       7,956 MiB as the memory of the template.
     - The lowest MemAvailable is at most 200 MiB lower.
   - Neither variant passed, so the factor 1.5 stays. Cal wrote that adaptive
@@ -143,6 +143,16 @@
     memory bars measure one change. 2 % of the peak use of `main` is about
     132 MiB, so the 2 % bar decides on any shared basis. The factor 1.75
     misses that bar on the mean, in two pairs, and on the lowest run.
+  - On 2026-12-03 Cal gave a rule for every performance change. He gave it in
+    the instructions of the performance work, not in this repository. It
+    measures interleaved pairs of untimed builds against `main`. The peak use
+    stays within 2 % of `main` on the mean of the pairs. The lowest
+    MemAvailable stays within 200 MiB of `main` in each pair.
+  - Under that rule, the factor 1.75 fails both memory bars. Its peak use is
+    2.4 % higher on the mean. Its lowest MemAvailable is 229 MiB lower in
+    sandbox 1. Adaptive growth fails both bars too: its peak use is 6.7 %
+    higher on the mean, and its lowest MemAvailable is 381 to 564 MiB lower in
+    each pair.
   - These differences between the two machines are unchecked candidates for
     the disagreement:
     - The local 1.5 arm had one run. The machine spent 1,263 s of user CPU
@@ -154,6 +164,10 @@
       template runs had 858 to 1,422 MiB.
     - Other processes on the workspace machine swapped out 4,653 to 105,644
       pages during each local run.
+  - Every run of this item captured the head side and the base side before it
+    compared them. Since 2026-12-03, a build with Changes runs the view pass of
+    `docs/protocol/mokly-build-pass.md` instead. In the view pass, each view
+    goes through its base read, its head read, its comparison, and its writes.
   - Every run of this item let the core use transparent huge pages, the 2 MiB
     pages that mimalloc asks Linux for. Since 2026-12-03, the core turns them
     off at its start on Linux, and a valid `MIMALLOC_ALLOW_THP` value in the
@@ -161,25 +175,28 @@
 - **Problem:** The local runs ranked adaptive growth (median 465 s) and the
   factor 1.75 (median 473 s) before the factor 1.5 (540 s). The template
   ranked both after 1.5. No run measured why the two machines disagree.
-- **Impact if no action:** Builds keep the fastest measured policy, so they
-  lose nothing now. A later change of a sidecar memory policy that relies on
-  local timed runs can again cost a template check with no gain.
+- **Impact if no action:** Builds keep the policy that the template ranked
+  fastest before the view pass. A later change of a sidecar memory policy
+  that relies on local timed runs can again cost a template check with no
+  gain.
 - **Root question:** What must a branch measure next to find a heap growth
   policy that is faster than the factor 1.5 on the build template?
 - **Options:**
   - **A.** Measure nothing more, and keep the factor 1.5, the fastest of the
     three measured policies on the template. Cost: the reason for the
-    disagreement stays unknown, and no smaller factor gets a check. Effort:
-    Small.
+    disagreement stays unknown, and no smaller factor gets a check. Each
+    ranking of this item comes from builds that captured both sides, with
+    transparent huge pages on. No run ranked the policies on the view pass
+    with huge pages off. Effort: Small.
   - **B.** Run a template check of the factor 1.25 against 1.5, with both
     arms in each of three sandboxes.
     - The product commit sets `HEAP_GROWTH_PERCENT` to `"25"`. It also
       changes the doc comment at
       `crates/mokly-sidecar/src/process_environment.rs:7`, the text at
-      `crates/mokly-sidecar/README.md:313-314`, and the three tests that pin
+      `crates/mokly-sidecar/README.md:321-322`, and the three tests that pin
       `"50"`: `crates/mokly-sidecar/src/_tests_/process_environment_tests.rs:113`,
       `crates/mokly-sidecar/tests/process_factory_environment_tests.rs:37`,
-      and `crates/mokly-cli/tests/changes_support/command_profile_tests.rs:92`.
+      and `crates/mokly-cli/tests/changes_support/command_profile_tests.rs:89`.
     - Risk: the diagnosis before #665 predicts that a smaller factor is
       slower, because V8 collects more often.
     - Effort: Medium.
@@ -196,25 +213,29 @@
       both modes: with `--debug-timings` and without it.
     - In both modes, record a timestamp for each line that the build writes
       to stdout. Mokly writes each line at once
-      (`crates/mokly-cli/src/terminal.rs:23-27`), so the timestamps mark the
+      (`crates/mokly-cli/src/terminal.rs:28-32`), so the timestamps mark the
       same phase boundaries in both modes, the writing phase included.
     - `--debug-timings` forces plain output
-      (`crates/mokly-cli/src/one_shot/mode.rs:29-31`). An untimed run prints
+      (`crates/mokly-cli/src/one_shot/mode.rs:30-32`). An untimed run prints
       the same plain lines only in plain mode: with `MOKLY_OUTPUT=plain`, in
       `CI`, or without a terminal, and without `MOKLY_OUTPUT=rich` and
-      `MOKLY_PROGRESS=redraw` (`crates/mokly-cli/src/output.rs:19-31`,
-      `crates/mokly-cli/src/one_shot/mode.rs:32-36`).
+      `MOKLY_PROGRESS=redraw` (`select` in `crates/mokly-cli/src/output.rs`,
+      `crates/mokly-cli/src/one_shot/mode.rs:33-38`).
     - Compare the wall times, the intervals between those lines, the garbage
       collection totals, and the sidecar starts in both modes. Plain output
       prints durations only for loading the configuration, for rendering the
       catalogue, and one total for the whole comparison. Its step lines carry
-      no duration (`crates/mokly-cli/src/one_shot/phases.rs:60-75`), and the
+      no duration (`crates/mokly-cli/src/one_shot/phases.rs:65-82`), and the
       last phase, writing, prints no end line
-      (`crates/mokly-cli/src/static_build.rs:192`,
-      `crates/mokly-cli/src/one_shot_summary.rs:14`).
-    - Compare head capture, base capture, view comparison, output stage, and
-      the render times only in the timed runs, because Mokly writes no timing
-      records without `--debug-timings`.
+      (the writing phase starts at `crates/mokly-cli/src/static_build.rs:202`,
+      and the plain completion line follows at
+      `crates/mokly-cli/src/one_shot_summary.rs:22-25`).
+    - Compare the phase times and the render times only in the timed runs,
+      because Mokly writes no timing records without `--debug-timings`. The
+      runs above timed the head capture, the base capture, the view
+      comparison, and the output stage. A build with Changes now runs the
+      view pass, so compare its base preparation, its view pass, and its
+      output stage instead.
     - Cost: a probe script outside the product, and template time for two
       arms, two modes, and three runs. Effort: Medium.
 - **Left out:**
@@ -252,6 +273,19 @@
     the sidecar environment that both items cite. The heap growth request
     adds a variable to it for `build` and `publish` only. So the environment
     digest of option B there differs between `build` and Serve.
+  - [measurement-workload-proof-count.md](./measurement-workload-proof-count.md):
+    the same measurement rule. It records Cal's rule of 2026-12-03, which says
+    how the memory bars of this item apply. That item asks whether a
+    measurement must show that its workload runs the changed code. Neither
+    item waits for the other.
+  - [graph-preparation-compiles-roots-twice.md](./graph-preparation-compiles-roots-twice.md):
+    the same measurement rule. It records the memory bars of 2026-12-03 for
+    its own options. Neither item waits for the other.
+  - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
+    the same measurement rule. Its option B must pass Cal's rule of
+    2026-12-03, which that item copies. Neither item waits for the other.
+  - `plans/follow-ups/view-pass-end-peak-memory.md`: the same sidecar memory. The sidecars of the view pass live through the whole pass, and the heap growth factor sets how fast they grow toward the recycle limit.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same phases and spans. Its work prints the progress lines and emits the timing records that Cal chose for builds with Changes on 2026-12-04: four phases, and one pass span, `output.views`. Option C here times the plain phase lines and splits the timed build into the base preparation, the view pass, and the output stage, so a run before that work and a run after it do not compare the same parts. Neither item waits for the other.
 - **Recommendation:** C. It shows which mechanism decides on the template
   before a branch spends a template check on B, whose effect the earlier
   diagnosis contradicts.

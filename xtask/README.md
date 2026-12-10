@@ -12,7 +12,7 @@ internal task runner and is not published to npm or crates.io.
   on new issues or audit errors. Strict mode serves release and dependency
   update checks.
 - Build the `mokly` binary for the host target and write the TypeScript types
-  that the model and sidecar crates generate. Compare their exact bytes with
+  that the catalogue, model, and sidecar crates generate. Compare their exact bytes with
   `check-generated-types`, also required by Repository and CI.
 - Enforce the 300-line limit on every Rust file under `xtask/` and `crates/`.
 - Enforce the limits on changed TypeScript and JavaScript files (300 lines)
@@ -37,7 +37,7 @@ internal task runner and is not published to npm or crates.io.
 | `cargo xtask executor`                                | Prints the executor that `check` selects, without warming boxes or running suites.                                                                                                                                                                                                                     |
 | `cargo xtask build-native`                            | Builds the `mokly` binary for the host target.                                                                                                                                                                                                                                                         |
 | `cargo xtask rust-test-shard --partition INDEX/TOTAL` | Runs the Rust test units of one weighted test shard with nextest. `--no-fail-fast` reports every failure. `--native` leaves out the platform-neutral tests of the [native test scope](../docs/protocol/ci-verification-repository.md#native-test-scope). The repository and native test shards run it. |
-| `cargo xtask generate-types`                          | Writes the TypeScript types that the model and sidecar crates generate.                                                                                                                                                                                                                                |
+| `cargo xtask generate-types`                          | Writes the TypeScript types that the catalogue, model, and sidecar crates generate.                                                                                                                                                                                                                    |
 | `cargo xtask mokly-fixtures [--check]`                | Builds workspace Mokly and regenerates the cloud contract fixtures, or rejects fixture drift.                                                                                                                                                                                                          |
 | `cargo xtask openapi [--check]`                       | Generates the Rust-owned OpenAPI document and app client, or rejects drift.                                                                                                                                                                                                                            |
 | `cargo xtask email-templates [--check]`               | Generates email templates, or checks drift and runs mutation tests.                                                                                                                                                                                                                                    |
@@ -149,8 +149,8 @@ The Testbox keeps the separate Mokly Node installation for report commands.
 `toolchain-pins` reads the cloud toolchain protocol and compares installed
 versions. It checks that the root Node range includes the cloud Node pin.
 It checks that `MIN_MOKLY_VERSION` names at most the next minor release of
-the workspace CLI. Published CLI consumers use npm `latest`, or the workspace
-CLI while `latest` is below that floor. Contract fixtures use fixed placeholder versions.
+the workspace CLI. Published CLI consumers use npm `latest`. The publication smoke chooses its CLI as
+[Live smoke](../docs/protocol/cloud/mokly-fixture-regeneration.md#live-smoke) says. Contract fixtures use fixed placeholder versions.
 It also checks image pins and the documented
 minimum-version messages. `migration-immutability` validates SQL pairs and
 checksums against the append-only migration lock on `origin/main`.
@@ -355,8 +355,10 @@ code.
   [`scripts/boundary-imports.mjs`](./scripts/boundary-imports.mjs) checks npm
   manifests and parses imports with TypeScript resolution.
 - [`scripts/mokly-fixtures.mjs`](./scripts/mokly-fixtures.mjs) generates cloud
-  fixtures from the workspace CLI and packages. Its runtime helper isolates
-  Git identity, cache state, and loopback uploads.
+  fixtures from the workspace CLI and a frozen viewer client. Its runtime helper
+  isolates Git identity, cache state, and loopback uploads.
+  [`scripts/mokly-fixture-viewer.mjs`](./scripts/mokly-fixture-viewer.mjs)
+  unpacks the frozen client for the export captures and refreshes it.
 - [`scripts/strict-command.mjs`](./scripts/strict-command.mjs) streams cloud
   commands and rejects reported test skips. [`scripts/testbox-cloud.mjs`](./scripts/testbox-cloud.mjs)
   validates the remote source fingerprint and attempts every cloud suite.

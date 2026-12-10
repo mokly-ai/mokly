@@ -4,7 +4,9 @@ use std::path::Path;
 use std::sync::{Arc, Weak};
 
 use mokly_cli::cancellation::Cancellation;
+use mokly_cli::fixed;
 use mokly_cli::output::Mode;
+use mokly_cli::redaction::Message;
 use mokly_cli::version::VERSION;
 use mokly_compare::cache::DiskCache;
 use mokly_compare::cache_types::Reporter;
@@ -26,14 +28,15 @@ use mokly_model::public_metadata::ChangesStatus;
 use mokly_platform::flush::SystemFlush;
 use mokly_platform::locks::SystemLocks;
 use mokly_server::publication::Publications;
-use mokly_sidecar::workers::Diagnostics;
+
+use crate::diagnostic_lines::DiagnosticLines;
 
 pub(super) fn store(
     repository: &Path,
     cancellation: Arc<dyn Cancellation>,
     cache: Arc<dyn RenderCache>,
     reporter: Arc<dyn Reporter>,
-    diagnostics: Arc<dyn Diagnostics>,
+    diagnostics: Arc<dyn DiagnosticLines>,
     mode: Mode,
 ) -> Arc<DocumentWriter> {
     let cancellation: Arc<dyn control::Cancellation> = Arc::new(CommandCancellation(cancellation));
@@ -119,7 +122,7 @@ impl DocumentBackend for Unavailable {
 }
 
 struct Reported {
-    diagnostics: Arc<dyn Diagnostics>,
+    diagnostics: Arc<dyn DiagnosticLines>,
     mode: Mode,
 }
 
@@ -131,17 +134,16 @@ impl StoreObserver for Reported {
         TraceStoreObserver.state(stats);
     }
     fn warning(&self, warning: StoreWarning) {
-        let prefix = if self.mode == Mode::Plain {
-            "[mokly/warning]"
-        } else {
-            "  !"
-        };
+        let prefix = self.mode.warning_prefix();
         let message = match warning {
-            StoreWarning::Entry(_) => "A cached document could not be reused. Rendering it again.",
+            StoreWarning::Entry(_) => {
+                fixed!("A cached document could not be reused. Rendering it again.")
+            }
             StoreWarning::Directory => {
-                "The rendered document cache is unavailable. Rendering without it."
+                fixed!("The rendered document cache is unavailable. Rendering without it.")
             }
         };
-        self.diagnostics.emit(&format!("{prefix} {message}"));
+        self.diagnostics
+            .line(&Message::new().fixed(prefix).fixed(message));
     }
 }

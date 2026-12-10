@@ -39,6 +39,7 @@ async fn queued_miss_releases_worker_and_usage_lock_then_skips_settled_foregroun
     for failed in [false, true] {
         let resumed = Arc::new(AtomicUsize::new(0));
         let artifact = Arc::new(Artifact {
+            elements: None,
             bytes: b"foreground".to_vec(),
             document: None,
             fragment: None,
@@ -149,7 +150,9 @@ async fn queued_miss_releases_worker_and_usage_lock_then_skips_settled_foregroun
             1,
             "a queued miss releases its lookup worker"
         );
-        assert_eq!(*documents.locks["view"].try_lock().unwrap(), None);
+        let slot = &documents.slots["view"];
+        assert!(slot.gate.try_lock().is_ok());
+        assert!(!slot.has_usage());
         assert_eq!(entered.load(Ordering::SeqCst), 1);
         assert_eq!(released.load(Ordering::SeqCst), 0);
         assert!(

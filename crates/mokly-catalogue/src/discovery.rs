@@ -12,6 +12,7 @@ use crate::config::{normalize, relative};
 use crate::config_types::ResolvedConfig;
 use crate::config_validation::invalid;
 use crate::discovery_folders::FolderRecords;
+use crate::discovery_non_native::validate_paths;
 use crate::discovery_walk::Walk;
 use crate::error::Result;
 use crate::folder_input::FolderInput;
@@ -126,20 +127,28 @@ impl Discovery for Discoverer {
             folders: Vec::new(),
         };
         let mut owners = BTreeMap::new();
+        let mut non_native_files = BTreeMap::new();
         let mut candidates = BTreeMap::new();
         let mut folders = FolderRecords::default();
         let mut root_start = 0;
         let mut file_start = 0;
+        let mut non_native_start = 0;
         let mut not_searched = Vec::new();
         for (index, root) in config.roots.iter().enumerate() {
             let configured = root.configured_index(index);
             if root.pending_storybook() {
-                let folder = display_folder(root.storybook.as_str());
+                let folder = config.storybook_folder(config.part_index_for_root(index));
+                let folder = display_folder(&folder);
                 return Err(invalid(format!("{folder}/main.* has not been loaded")));
             }
-            let globs = match globs::for_root(root) {
+            let (globs, patterns) = match globs::for_root_with_globs(root) {
                 Ok(globs) => globs,
-                Err(reason) => return Err(invalid(format!("roots[{configured}].files: {reason}"))),
+                Err(reason) => {
+                    return Err(invalid(format!(
+                        "{}.files: {reason}",
+                        config.root_setting(configured)
+                    )));
+                }
             };
             let mut walk = Walk {
                 tree: self.tree.as_ref(),
@@ -156,6 +165,7 @@ impl Discovery for Discoverer {
                 inventory: &mut inventory,
             };
             walk.directory(&root.directory)?;
+            walk.non_native_files(&patterns, &mut non_native_files)?;
             not_searched.extend(walk.not_searched);
             if config
                 .roots
@@ -171,7 +181,9 @@ impl Discovery for Discoverer {
                 files,
                 &mut inventory.folders,
             )?;
-            if !files.iter().any(|file| !file.excluded) {
+            if non_native_files.len() == non_native_start
+                && !files.iter().any(|file| !file.excluded)
+            {
                 not_searched.sort_by(|a, b| compare_utf16(a, b));
                 not_searched.dedup();
                 let suffix = if not_searched.is_empty() {
@@ -180,9 +192,10 @@ impl Discovery for Discoverer {
                     format!("; not searched: {}", not_searched.join(", "))
                 };
                 let directory = if root.from_storybook_main() {
-                    display_folder(root.storybook.as_str())
+                    let folder = config.storybook_folder(config.part_index_for_root(index));
+                    display_folder(&folder).to_owned()
                 } else {
-                    &root.input.dir
+                    root.input.dir.clone()
                 };
                 return Err(invalid(format!(
                     "root matches no file: {directory}{suffix}"
@@ -190,11 +203,19 @@ impl Discovery for Discoverer {
             }
             root_start = index + 1;
             file_start = inventory.files.len();
+            non_native_start = non_native_files.len();
             not_searched.clear();
         }
         inventory
             .files
             .sort_by(|a, b| compare_utf16(&a.path, &b.path));
+        validate_paths(
+            inventory
+                .files
+                .iter()
+                .map(|file| file.path.as_str())
+                .chain(non_native_files.values().map(|(path, _)| path.as_str())),
+        )?;
         inventory.sources.extend(
             inventory
                 .files
@@ -210,3 +231,7 @@ impl Discovery for Discoverer {
 #[cfg(test)]
 #[path = "_tests_/discovery_tests.rs"]
 mod discovery_tests;
+
+#[cfg(test)]
+#[path = "_tests_/discovery_storybook_tests.rs"]
+mod discovery_storybook_tests;

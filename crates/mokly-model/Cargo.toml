@@ -14,8 +14,8 @@ icu_locale_core = "2.3.0"
 jsonschema = { version = "0.58.6", default-features = false }
 num-cmp = "0.1.0"
 ryu-js = "1.0.3"
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = { version = "1.0.154", features = ["preserve_order", "raw_value", "unbounded_depth"] }
+serde = { version = "1.0.229", features = ["derive", "rc"] }
+serde_json = { version = "1.0.154", features = ["float_roundtrip", "preserve_order", "raw_value", "unbounded_depth"] }
 sha2 = "0.11.1"
 thiserror = "2.0.21"
 ts-rs = { version = "12.0.1", features = ["no-serde-warnings", "serde-json-impl"] }
@@ -25,5 +25,5 @@ url = "2.5.8"
 insta = "1.49.0"
 
 [features]
-# Exposes `canonical_view` to the snapshot tests of other crates.
+# Exposes `canonical_view` and `fixture_entry_details` to the tests of other crates.
 test-support = []

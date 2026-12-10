@@ -6,7 +6,8 @@ use mokly_html::error::Result;
 use mokly_html::fragment::{Fragment, FragmentRenderer, FragmentRequest, RenderKind};
 use mokly_model::material::props_key;
 
-use crate::cache::{Artifact, RenderCache};
+use crate::cache::Artifact;
+use crate::cache_handle::RenderCacheHandle;
 use crate::key::{NodeKind, key};
 use crate::render_inputs::RenderKeys;
 use crate::requests::{MemoryRequests, Requests};
@@ -14,15 +15,15 @@ use crate::requests::{MemoryRequests, Requests};
 /// Adapter around one sidecar bundle generation; consume through `dyn FragmentRenderer`.
 /// A component fragment key covers the render input key of the handle's entry module,
 /// the handle, effective entry and saved slots, props, render kind, viewport, scheme,
-/// ignore scope, and supplied slots, so equal requests share one successful render, also
-/// across generations and sides. A page key covers the render input key and handle.
+/// ignore scope, and supplied slots. The cache handle controls sharing across sides.
+/// A page key covers the render input key and handle.
 pub struct MemoFragments {
     /// Render input keys of the bundle's entry modules.
     pub keys: Arc<RenderKeys>,
     /// The actual sidecar rendering boundary.
     pub renderer: Arc<dyn FragmentRenderer>,
-    /// Shared byte-bounded process cache.
-    pub cache: Arc<dyn RenderCache>,
+    /// The generation's handle on the shared byte-bounded process cache.
+    pub cache: RenderCacheHandle,
     flights: Arc<dyn Requests>,
 }
 
@@ -31,7 +32,7 @@ impl MemoFragments {
     pub fn new(
         keys: Arc<RenderKeys>,
         renderer: Arc<dyn FragmentRenderer>,
-        cache: Arc<dyn RenderCache>,
+        cache: RenderCacheHandle,
     ) -> Self {
         Self {
             keys,
@@ -95,6 +96,7 @@ impl FragmentRenderer for MemoFragments {
                         key.clone(),
                         Arc::new(Artifact {
                             bytes: Vec::new(),
+                            elements: None,
                             document: None,
                             fragment: Some(fragment.clone()),
                             content_type: "text/html; charset=utf-8".into(),

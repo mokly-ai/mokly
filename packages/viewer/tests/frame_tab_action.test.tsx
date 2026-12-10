@@ -64,6 +64,8 @@ test("the embedded viewer opens the tab that a frame link asks for after a reade
       plan={plan}
       size={DESKTOP_FRAME_SIZE}
     />,
+    "",
+    undefined,
     recordingHost(opened),
   );
   const emit = (event: FrameEvent) => act(() => mounts[0]!.onEvent!(event));

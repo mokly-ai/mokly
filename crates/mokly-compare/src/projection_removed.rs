@@ -1,18 +1,20 @@
 //! Shared removed records, historical details, and preview metadata for publication.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::borrow::Cow;
+use std::collections::BTreeMap;
 
 use mokly_model::axes::EntryKind;
 use mokly_model::projection;
-use mokly_model::public_detail::{EntryDetailV4, Workspace};
+use mokly_model::public_detail::{EntryDetail, Workspace};
 use mokly_model::public_index::{CatalogueReadModel, RemovedEntry, RemovedPreview};
-use mokly_model::public_records::CatalogueRecord;
+use mokly_model::public_records::RemovedCatalogueRecord;
 use mokly_model::snapshot::RemovedPagePreview;
 use mokly_model::versions;
 
 use crate::comparison_error::CompareResult;
 use crate::comparison_types::ComparisonResult;
-use crate::error::Result;
+use crate::error::{InternalError, Result};
+use crate::projection_workspace::BeforeUsage;
 use crate::{projection_detail, projection_index};
 
 /// Select removed records from the matching projected base index in snapshot order.
@@ -28,17 +30,9 @@ pub fn records(result: &ComparisonResult, historical: CatalogueReadModel) -> Vec
             let mut entry = records
                 .remove(path)
                 .expect("the base projection contains every selected removed entry");
-            let metadata = match &mut entry {
-                CatalogueRecord::Screen(entry) => &mut entry.entry,
-                CatalogueRecord::Component(entry) => {
-                    entry.story = None;
-                    &mut entry.entry
-                }
-                CatalogueRecord::Page(entry) => &mut entry.entry,
-                CatalogueRecord::Document(entry) => &mut entry.entry,
-                CatalogueRecord::UseCase(entry) => &mut entry.entry,
-            };
-            metadata.details.related_docs = removed.entry.metadata().related_docs.clone();
+            if let RemovedCatalogueRecord::Component(component) = &mut entry {
+                component.fields.story = None;
+            }
             RemovedEntry {
                 entry,
                 folder_titles: removed.folder_titles.clone(),
@@ -61,47 +55,79 @@ pub fn records(result: &ComparisonResult, historical: CatalogueReadModel) -> Vec
 pub fn details(
     result: &ComparisonResult,
     historical: &CatalogueReadModel,
-) -> Result<BTreeMap<String, EntryDetailV4>> {
-    let mut details = projection::pending_details(
-        &result.before.catalogue().model,
-        historical,
-        &projection_index::keys(result.before.as_ref()),
-    );
-    let selected: BTreeSet<_> = result
-        .snapshot
-        .removed_entries
+) -> Result<BTreeMap<String, EntryDetail>> {
+    details_with(result, historical, None)
+}
+
+/// Build removed details with the before usage retained during the static view pass.
+pub fn details_from_usage(
+    result: &ComparisonResult,
+    historical: &CatalogueReadModel,
+    usage: &dyn BeforeUsage,
+) -> Result<BTreeMap<String, EntryDetail>> {
+    details_with(result, historical, Some(usage))
+}
+
+fn details_with(
+    result: &ComparisonResult,
+    historical: &CatalogueReadModel,
+    usage: Option<&dyn BeforeUsage>,
+) -> Result<BTreeMap<String, EntryDetail>> {
+    let model = &result.before.catalogue().model;
+    let entries: BTreeMap<_, _> = model
+        .entries
         .iter()
-        .map(|removed| removed.entry.metadata().path.as_str())
+        .map(|entry| (entry.metadata.path.as_str(), entry))
         .collect();
-    details.retain(|path, _| selected.contains(path.as_str()));
     let mut plans = BTreeMap::<_, Vec<_>>::new();
     for plan in result.before.plans().values() {
-        let entry = &result.before.catalogue().model.entries[plan.entry];
+        let entry = &model.entries[plan.entry];
         plans
             .entry(entry.metadata.path.as_str())
             .or_default()
             .push(plan);
     }
+    let mut details = BTreeMap::new();
     for removed in &result.snapshot.removed_entries {
-        let path = removed.entry.metadata().path.as_str();
-        let detail = details
-            .get_mut(path)
-            .expect("pending base details include every selected removed entry");
-        detail.detail_id.clear();
-        detail.revision = None;
-        detail.entry.snapshot_id = Some(removed.snapshot_id.clone());
-        for plan in plans.get(path).into_iter().flatten() {
-            let artifact = result.before.render(&plan.route).compare()?;
-            let document = artifact
-                .document
-                .as_ref()
-                .expect("the graph composes a document for every historical render plan");
+        let metadata = removed.entry.metadata();
+        let path = metadata.path.as_str();
+        let plans = plans.get(path).map_or(&[][..], Vec::as_slice);
+        let keys: Vec<_> = plans
+            .iter()
+            .map(|plan| projection_index::view_key(path, plan))
+            .collect();
+        let keys = keys.iter().collect::<Vec<_>>();
+        let mut detail = projection::historical_detail(
+            entries[path],
+            historical,
+            &keys,
+            &removed.snapshot_id,
+            metadata.related_docs.clone(),
+        );
+        for plan in plans {
+            let artifact;
+            let before_usage = if let Some(usage) = usage {
+                if plan.viewport.is_none() {
+                    continue;
+                }
+                usage.usage(&plan.route)?.map(Cow::Owned)
+            } else {
+                artifact = result.before.render(&plan.route).compare()?;
+                artifact
+                    .document
+                    .as_ref()
+                    .map(|document| Cow::Borrowed(&document.usage))
+            }
+            .ok_or_else(|| InternalError::MissingViewUsage {
+                route: plan.route.clone(),
+            })?;
             if let Some(view) = detail.views.iter_mut().find(|view| {
                 Some(view.viewport) == plan.viewport && view.color_scheme == plan.color_scheme
             }) {
-                view.usage = document.usage.clone();
+                view.usage = before_usage.into_owned();
             }
         }
+        details.insert(path.to_owned(), detail);
     }
     projection_detail::apply_evidence(&mut details, result);
     Ok(details)
@@ -124,8 +150,8 @@ pub fn previews(result: &ComparisonResult) -> Vec<RemovedPagePreview> {
 }
 
 /// Initialize comparison workspaces after historical usage has been proved.
-/// Removed screens and component parents and variants share this policy in every host.
-pub fn workspaces(details: &mut BTreeMap<String, EntryDetailV4>) {
+/// The workspace projection fills the affected rows for removed screens and components.
+pub fn workspaces(details: &mut BTreeMap<String, EntryDetail>) {
     for detail in details.values_mut() {
         if matches!(detail.entry.kind, EntryKind::Screen | EntryKind::Component) {
             detail.workspace = Some(Workspace {

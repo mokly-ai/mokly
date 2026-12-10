@@ -1,0 +1,37 @@
+# Ignored CSS discovery tests miss a branch
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from the branch `calummoore/high-component-usage-fgsr`, review findings 13 and 14.
+- **Location:** `crates/mokly-compare/tests/css_engine_tests.rs:187`, `crates/mokly-compare/src/css_documents.rs:41`, `crates/mokly-compare/src/_tests_/ignored_matching_tests.rs:43`, and `crates/mokly-compare/src/owned_style_chain_source.rs:26` and `:41`.
+- **Reason:** A review found it after the branch's two fix rounds, and it is not critical (not a security problem, not data loss, and not High with Common likelihood), so the review rules move it after the merge.
+
+- **Terms:**
+  - **Ignore region:** a `<mokly-ignore id="…">` region (`ReviewIgnore` in React) whose own differences Mokly leaves out of the comparison.
+  - **Match tree:** the element tree of one rendered view that Mokly builds to test CSS selectors. Since commit `3de924fc1` it keeps ignored content in place, marked `ignored`.
+  - **Discovery:** `css_documents::collect` in `crates/mokly-compare/src/css_documents.rs`, which lists the documents of a view and the stylesheets that each one links. It skips ignored elements (line 41).
+  - **Ownership index:** `DocumentIndex` in `owned_style_chain_source.rs`. It numbers elements in match tree order, and `crates/mokly-compare/src/owned_style_instances.rs:64` reads it by the element number of a CSS match to find the component instance.
+- **Background:**
+  - The engine test `ignored_siblings_shape_selectors_and_ignored_links_stay_ignored` links `chrome.css` only inside an ignore region. Resource collection already drops that reference (`crates/mokly-graph/src/closure_walk.rs:84`, `crates/mokly-compare/src/comparison_resources.rs:156-174`), so the test passes with or without the skip in discovery. No test puts a frame inside an ignore region.
+  - `ignored_siblings_keep_positions_and_supply_no_match` checks five selector cases, and its only ownership check compares the element counts of the ownership index and the match tree. Its fixture has no component instance.
+  - `DocumentIndex::build` carries an `ignored` flag that changes only an instance or slot inside an ignore region. Composition rejects that case (`crates/mokly-html/src/regions.rs:29-38`), and every tree that `DocumentIndex::build` reads (from `crates/mokly-compare/src/owned_styles.rs:76-77`) has passed that check (`crates/mokly-html/src/composition.rs:209`, `normalization.rs:79`).
+- **Problem:** No test fails when discovery reads ignored links or frames, or when the ownership index numbers ignored content in another order. The `ignored` flag of `DocumentIndex::build` never changes a result, and its doc comment at line 26 describes a case that cannot occur.
+- **Impact if no action:** A later change can apply a stylesheet from ignored content, or give an owned-style change to the wrong component, and every test still passes.
+- **Root question:** How can the tests prove that ignored content adds no stylesheet discovery and keeps the ownership numbers aligned?
+- **Options:**
+  - **A.** Three changes:
+    - Extend the engine test in `css_engine_tests.rs`: keep the ignored link, add a visible `srcdoc` frame that links `chrome.css` and holds no `.notice`, and add a frame inside the ignore region that links `chrome.css` and holds a `.notice`. Assert no changed entry.
+    - Add a case to `crates/mokly-compare/src/_tests_/owned_proof/` that matches an owned rule on a component after an ignored sibling through `owned_styles::compare` and asserts the exact instance key. Then remove the count assertion, because the new case fails for every break that the count catches and also for an order change, as the `testing` removal rule requires.
+    - Remove the `ignored` flag from `DocumentIndex::build` and let ignore regions pass through like other regions.
+    - Effort: Small.
+  - **B.** Do A, and move the element walk into one function that the match tree builder and the ownership index both run, so the numbering cannot differ. Cost: two state machines share one iterative driver, which must stay iterative for the 20,000-level depth tests. Effort: Medium.
+  - **C.** Build the ownership data from the ancestry already on each matched element and remove the second numbering. Cost: a change to how comparison keeps component ancestry. Effort: Large.
+- **Left out:** Compare more element counts: counts cannot show that a number names the same element.
+- **Wider fix:** C, because it removes the second numbering. B removes the class at a lower cost.
+- **Previous examples:** `plans/follow-ups/strict-output-tests-identical-inputs.md` records tests whose inputs give the same result when the guard fails.
+- **Related:**
+  - `plans/follow-ups/srcdoc-frames-pair-by-element-number.md`: same loop in discovery. Do both in one pass.
+  - `plans/follow-ups/one-sided-ignore-region-leaves-css-matching.md`: it changes which regions carry the `ignored` mark. It leaves `DocumentIndex::build` alone, so it does not conflict with the flag removal here.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items of `crates/mokly-compare/src/owned_styles.rs` out of the product code. Neither item waits for the other.
+- **Recommendation:** A. It proves both branches of the skip and the ownership alignment at the existing test levels for a Small effort. C best protects the codebase, but it is Large and changes how comparison keeps ancestry.
+- **Action:** fix after merge, apply A, because a review found it after the branch's two fix rounds and it is not critical.

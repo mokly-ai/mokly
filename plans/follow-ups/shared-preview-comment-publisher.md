@@ -9,7 +9,7 @@
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
-  - **Preview comment:** the bot comment that shows the state and the links of the preview of a pull request. `docs/ops/preview.md:35` asks for one such comment.
+  - **Preview comment:** the bot comment that shows the state and the links of the preview of a pull request. `docs/ops/preview.md:43` asks for one such comment.
   - **Upsert rule:** list the comments, update the first bot comment with the marker, or create one.
 - **Background:**
   - Six `actions/github-script` steps each hold their own copy of the upsert rule, with slightly different matches: four match `comment.user?.type === 'Bot'` and a body that contains the marker, two match `github-actions[bot]` and a body that starts with it.
@@ -25,6 +25,6 @@
 - **Left out:** A third-party sticky-comment action moves the same code outside the repository and still needs this rule, in jobs that hold write tokens.
 - **Wider fix:** B. One tested publisher covers every caller, also a new one.
 - **Previous examples:** Commit `37b7dc341` added the marker lookup to the first Preview workflow.
-- **Related:** `plans/follow-ups/preview-jobs-share-one-comment-marker.md`. Both change the same steps, so one branch can do both.
+- **Related:** `plans/follow-ups/preview-jobs-share-one-comment-marker.md`. Both change the same steps, so one branch can do both. `plans/follow-ups/preview-runs-cancel-privileged-deploy.md` changes the concurrency of the runs that write these comments.
 - **Recommendation:** B. The rule then has one place and one test.
 - **Action:** fix after merge, apply B, because it needs a new script, a test, and a checkout outside the steps that the finding changed.

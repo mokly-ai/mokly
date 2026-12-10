@@ -67,13 +67,17 @@ function ScreenLink({
  * in a tag leads the label, the step's title is the link that opens the
  * step's screen, and the step's description reads muted below the label. A
  * frame that keeps its light view under Dark, because its entry has no dark
- * view, adds `Light only` after its name, in a lighter weight.
+ * view, adds `Light only` after its name, in a lighter weight. While
+ * another frame of the canvas is active, the frame dims, as
+ * [Dimmed Frames](../../../../../../docs/protocol/mokly-shell-canvas-active-frame.md#dimmed-frames)
+ * says.
  */
 export function CanvasFrameView({
   before,
   children,
   compare,
   description,
+  dimmed,
   entry,
   height,
   kind,
@@ -110,6 +114,7 @@ export function CanvasFrameView({
   return (
     <figure
       className="cv-frame"
+      data-cv-dimmed={dimmed ? "" : undefined}
       data-cv-frame={name === undefined ? undefined : `${name}-${scheme}`}
       data-cv-kind={kind}
       data-cv-scheme={scheme}

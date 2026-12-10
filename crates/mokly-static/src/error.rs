@@ -4,6 +4,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use mokly_graph::error::GraphError;
+use mokly_model::detail_encoding::EncodeError;
 use mokly_model::output::error::FormatError;
 use thiserror::Error;
 
@@ -102,6 +103,12 @@ pub enum Error {
         /// Rejected file.
         path: String,
     },
+    /// A family file exceeds the export ceiling.
+    #[error("[mokly-static] {source}")]
+    FamilyTooLarge {
+        /// Family and how to reduce its size.
+        source: EncodeError,
+    },
     /// Recovery failed; both causes remain available for inspection.
     #[error(
         "[mokly-static] {primary}\nRecovery failed: {cleanup}\nInspect retained recovery path {}.", .path.display()
@@ -174,6 +181,18 @@ pub enum Error {
 /// Adapter causes retained for diagnostics.
 #[derive(Debug, Error)]
 pub enum InternalError {
+    /// The family layout names a detail missing from the projection.
+    #[error("missing projected detail for {path:?}")]
+    MissingDetail {
+        /// Missing entry path.
+        path: String,
+    },
+    /// The detail projection cannot be encoded.
+    #[error("cannot encode detail: {source}")]
+    Detail {
+        /// Original typed encoder failure.
+        source: EncodeError,
+    },
     /// An inventoried bundle module has no digest of its consumed source bytes.
     #[error("sidecar module digest is missing for {}", .path.display())]
     MissingModuleDigest {
@@ -192,6 +211,17 @@ pub enum InternalError {
     /// The projection tasks ended before every entry detail was projected.
     #[error("the workspace projection ended before every entry detail was projected")]
     IncompleteProjections,
+    /// The detail stream ended before it wrote every entry detail.
+    #[error("the entry detail stream ended before every entry detail was written")]
+    IncompleteDetails,
+    /// A private record of before usage could not be encoded or decoded.
+    #[error("before view usage could not be stored or restored for {route}: {source}")]
+    BeforeUsage {
+        /// Route whose usage could not round trip through the scratch store.
+        route: String,
+        /// Original codec failure.
+        source: serde_json::Error,
+    },
     /// Filesystem operation failed.
     #[error("{operation} failed at {}: {source}", .path.display())]
     Io {

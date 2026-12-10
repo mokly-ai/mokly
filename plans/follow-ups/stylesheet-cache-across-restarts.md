@@ -9,7 +9,7 @@
   chose the start, approved a stored layout, and then parked the store.
 - **Location:** `crates/mokly-render/src/stylesheet_store.rs:51`
   (`StylesheetCache::default`),
-  `crates/mokly-render/src/stylesheet_cache.rs:76`
+  `crates/mokly-render/src/stylesheet_cache.rs:81`
   (`CachedStylesheets::lookup`),
   `crates/mokly-render/src/stylesheet_record.rs:34` (`Record`) and line 21
   (`ContextEvidence`),
@@ -52,7 +52,7 @@
   - The [stable capture rule](../../docs/protocol/mokly-base-cache.md#stable-capture)
     checks each directory on the path to a recorded input. It also checks
     each recorded configuration or manifest file.
-  - The [prepared context rules](../../docs/protocol/mokly-sidecar-postcss.md#prepared-contexts)
+  - The [prepared context rules](../../docs/protocol/mokly-sidecar-postcss-preparation.md#prepared-contexts)
     now state the decision in force: no process keeps a stylesheet bundle or
     a PostCSS result for a later process. They reject reuse under an age
     limit and reuse that compiles again after readiness.
@@ -148,8 +148,18 @@
     stored record would digest again at each restart.
   - [timings-table-omits-capture-stages.md](./timings-table-omits-capture-stages.md):
     it adds one row to the core span table of `docs/protocol/mokly-timings.md`.
-    The page has four lines left before its cap, so the two items share that
+    The page has three lines left before its cap, so the two items share that
     room.
+  - [css-analysis-span-covers-whole-view.md](./css-analysis-span-covers-whole-view.md):
+    its option D adds one row to the core span table of
+    `docs/protocol/mokly-timings.md`, so it shares the same room.
+  - [view-pass-progress-and-timings.md](./view-pass-progress-and-timings.md):
+    the same cache line. Its row for the new `output.views` span is in the
+    core span table of `docs/protocol/mokly-timings.md` since 2026-12-07, so
+    it needs no more room on that page. It also
+    changes the cache directory rule of
+    `docs/protocol/mokly-terminal-cache.md` for builds with Changes, which
+    the parked store proposal here uses. Neither item waits for the other.
   - [graph-preparation-compiles-roots-twice.md](./graph-preparation-compiles-roots-twice.md):
     the same store and record files. Its option F makes the records compact,
     and a stored record format must follow it. Neither item waits for the
@@ -593,8 +603,8 @@ known limit of the stable capture rule.
 - `docs/protocol/mokly-timings.md` adds two budget rows: a 256 MiB
   (268,435,456 bytes) namespace with complete and staged entries together,
   and a 64 MiB (67,108,864 bytes) entry.
-- `docs/protocol/mokly-sidecar-postcss.md` replaces its decision that no
-  process keeps a stylesheet result for a later process.
+- `docs/protocol/mokly-sidecar-postcss-preparation.md` replaces its decision
+  that no process keeps a stylesheet result for a later process.
 
 ## Parked design notes
 

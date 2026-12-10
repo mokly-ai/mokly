@@ -29,9 +29,10 @@ its source readers, physical input reader, sidecar pool, worker scheduler, and
 byte-bounded render cache. Construction starts no sidecar. Description is serialized across clones of one
 runtime. Each attempt has fresh source and dependency snapshots. An HTML-only catalogue with no renderer has
 no bundle, class-map exchange, description, or render request. With one graph,
-a configured renderer is bundled and inventoried even without JavaScript
-entries. With several Vite folder graphs, each graph that renders a React
-screen or component bundles its own renderer stylesheet with its own setup.
+the renderer of each part is bundled and inventoried even without JavaScript
+entries. With several Vite folder graphs, the graph of each part bundles its
+own copy of the stylesheet of the part's renderer, with its own setup, when a
+screen, component, or story document of the part links that copy.
 Consumer PostCSS can run without a JavaScript bundle.
 
 Catalogue preparation resolves paths, variants, controls, schemas, props,
@@ -41,17 +42,28 @@ an inferred schema and story variants. Its `argTypes` supply control hints.
 The adapter preserves control and prop declaration order for the entry detail.
 Non-data inference warnings use the final entry path. Props diagnostics carry
 their detail separately from the module-and-export location, so Rust prints
-one location before the diagnostic code. Bundle requests name the renderer by
-`ResolvedConfig::renderer`, the resolved repository-relative path under which
-the module graph names it. Render input keys and stylesheet roots use the same
-renderer path. PostCSS requests carry logical stylesheet paths; the worker
-resolves their physical input on the chosen side. Each PostCSS request names
-the PostCSS module by `ResolvedConfig::postcss`, in the same form as the
-renderer. Each PostCSS context uses an owned child process in that side's
-source root. Runtime allocates context ids from one process-wide sequence.
+one location before the diagnostic code. Bundle requests list the parts, each
+with the renderer that `ResolvedModules::renderers` gives it, the resolved
+repository-relative path under which the module graph names it, with the
+effective Storybook folder of the part, and with its base folder. They give
+each entry module and stories file its part, from which the sidecar takes
+the Storybook folder of each stories file and, under the Vite adapter, the
+setup of each file. The render environment leaves out the folders of a part,
+which reach the keys through the folder graph, its setup digest, and the
+selected preview of each entry. Render input keys and stylesheet
+roots use the same form of the renderer of each part, which
+`ResolvedConfig::part_renderer` gives. PostCSS requests carry logical
+stylesheet paths; the worker resolves their physical input on the chosen side.
+Each stylesheet root carries the PostCSS module of its owner part, in the same
+form as the renderer, and each PostCSS request names the module of its root.
+`PostcssOwners` gives the module of each entry module, stories file, renderer,
+and preview root, and of each CSS Module that no root reaches. The PostCSS
+modules of all parts share the context of an attempt, and the sidecar keeps an
+owned child process for each pair of context and module in that side's source
+root. Runtime allocates context ids from one process-wide sequence.
 A Serve head, at startup or after an edit, and a Serve base graph preparation
 can start that child during their `bundle` request, under the
-[prepared context rules](../../docs/protocol/mokly-sidecar-postcss.md#prepared-contexts).
+[prepared context rules](../../docs/protocol/mokly-sidecar-postcss-preparation.md#prepared-contexts).
 A successful Serve head graph preparation ends its used context when its
 attempt-local stylesheet store kept every record, under the
 [used context rules](../../docs/protocol/mokly-sidecar-postcss.md#used-contexts).
@@ -76,8 +88,8 @@ directories before inherited values for package resolvers that read `NODE_PATH`.
 
 The graph installs every definition binding and uses `MemoFragments` for
 screens, components, stories, and pages. A fragment key uses the render input
-key of the handle's entry module: its module closure, the renderer or
-Storybook preview closure, the class maps, bindings, and resolution files of
+key of the handle's entry module: its module closure, the closure of the
+renderer of its part or of its Storybook preview, the class maps, bindings, and resolution files of
 that closure, and the bundle environment. The bundle environment names each
 path below the working repository root by its POSIX path relative to that
 root, and the root itself as `.`. It names each path below the cache namespace
@@ -169,12 +181,20 @@ additions.
 Each stylesheet root compiles through its own recording tree, resolver, and
 compiler, so roots that compile in parallel never share captured results.
 Class-map preparation compiles cold plain-CSS roots in bounded parallel chunks
-when both stylesheet stores are empty and no head store is live. It needs at
-least two distinct roots and two available workers. The worker
-bound is the available parallelism, four, or the root count, whichever is
-smallest. Other cases use serial preparation. Maps, records, observations,
-watch inputs, and dependency usage follow root order. A failed chunk can finish
-up to three later roots, but their dependency usage and records are discarded.
+when both stylesheet stores are empty and no head store is live. The batch
+needs at least two roots and two available workers. Each root must have a
+unique key. The worker count is the smallest of the available parallelism,
+four, and the root count. Other cases use serial preparation. The renderer
+or preview closure that later roots exclude compiles first. A cold
+plain-CSS attempt compiles it on a fork and applies its dependency usage at
+once. The attempt keeps each compilation outside the stores if it fits
+within the remaining byte budget. Serial preparation commits each kept
+compilation. It recompiles a closure root if its first compilation exceeded
+the remaining budget. The parallel batch compiles the root on a worker and
+releases the kept compilation when it commits the result. Maps, records,
+observations, watch inputs, and dependency usage follow root order. A failed
+chunk can finish up to three later roots. Preparation discards their dependency
+usage and records.
 The recording tree keeps each read, digest, unretained digest, and projection
 of the core CSS compiler, its resolver, and the nested-import check of
 PostCSS. A read keeps the digest of the returned bytes, so a `package.json`
@@ -216,8 +236,10 @@ Range digests never replace the whole-file cache stamp. Range admission checks
 one stream per path and keeps the original observations through cache hits.
 File-object stamps invalidate same-byte replacements. Base identity checks
 retain the extracted-file identity beside the pinned Git content proof.
-Shared and generation-local stylesheet result caches each have a 64 MiB bound.
-Their records share storage. Oversized results return without cache retention.
+The shared and attempt-local stylesheet stores each have a 64 MiB byte limit
+by default. A cold attempt uses the same limit for its kept closure
+compilations. The stores share record storage. Oversized results return
+without cache retention.
 Each record keeps the read evidence of its own inputs. The private PostCSS
 evidence of a context is kept once. When a later result of the context carries
 more private evidence, its entry links to the earlier entry and keeps only the
@@ -387,20 +409,27 @@ view after the edit and counts real process starts and hello calls.
   physical input reader, sidecar pool, workers, and render cache. Its
   `bundle_capture` field holds the `BundleCapture` of each core `bundle`
   request: `Full` by default, and `ServeEdit` when Serve prepares its head
-  after the first published state. `Runtime::with_serve_edit_plans` gives
-  the head runtime of Serve its plan record owner and the shared weak
+  after the first published state. Its `end_service` field marks each core
+  `bundle` request, which then asks the sidecar to end its idle esbuild
+  service, as the
+  [idle service end rules](../../docs/protocol/mokly-sidecar-kept-context.md#idle-service-end)
+  say. Build and publish set it, and Serve leaves it off.
+  `Runtime::with_serve_edit_plans` gives the head runtime of Serve its plan record owner and the shared weak
   reference to its latest render input keys. A base runtime never gets
   either. `Runtime::with_stylesheet_watching` turns on physical stylesheet watch
   mapping for a runtime without a `BaseSide`. Serve calls it for its working
-  side. `Runtime::for_base` builds the runtime of one base preparation, which
-  shares the services and the style memo of the head runtime. It starts its
-  own stores and keeps watch mapping off. Its `from_serve_head` field records
+  side. `Runtime::with_document_store` gives Serve its render store.
+- [`src/runtime_base.rs`](./src/runtime_base.rs) defines `Runtime::for_base`,
+  which builds the runtime of one base preparation. It shares the services
+  and the style memo of the head runtime, and it keeps the `end_service` mark
+  of the head runtime. It starts its own stores and keeps
+  watch mapping off. Its `from_serve_head` field records
   whether a Serve head made it. The `head_styles` field marks the
   origin. It is `None` in an original head. In a base, it holds a weak
   read-only reference to the stylesheet store of the original head, also
   when that reference is empty or expired.
-  `Runtime::with_document_store` gives the Serve runtime its render store, and
-  `Runtime::for_base` copies it, so the head and base graphs share one store.
+  It shares the render store in Serve. In a build with Changes, it gives
+  the base its own handle on the render cache, with head reuse under equal keys.
 - [`src/context_retention.rs`](./src/context_retention.rs) keeps the weak
   registry of Serve head PostCSS contexts in `Runtime`. `Runtime::serve_head`
   identifies a Serve head runtime, at startup and after edits.
@@ -414,15 +443,18 @@ view after the edit and counts real process starts and hello calls.
   JavaScript part of a render store identity: the toolchain identity and the
   metadata identity of a compilation with captured and durable reuse evidence,
   or none.
-- [`src/bundle_inputs.rs`](./src/bundle_inputs.rs) prepares the bundle request
-  and uses the resolved render settings for the bundle settings key.
+- [`src/bundle_inputs.rs`](./src/bundle_inputs.rs) prepares the bundle request,
+  with the renderer, the Storybook folder, and the base folder of each part,
+  and uses the resolved render settings and the roots of every part for the
+  bundle settings key.
   It also supplies the identity of preloaded Storybook main data for
   [`src/bundle.rs`](./src/bundle.rs) to use when reusing evaluated definitions.
 - [`src/edit_plans.rs`](./src/edit_plans.rs) defines `Records`, the plan
   record owner of a Serve head, and `Record`, which pairs a `ResolutionPlan`
   with the `ReuseEvidence` of its compilation. `Records` keeps each record by
   the resolution settings of its request: the bundle settings without the
-  entry files, the stories files, the renderer, and the evaluation digest.
+  entry files, the stories files, the parts, the part of each file, and the
+  evaluation digest.
   `Records::insert` keeps only captured and durable evidence, replaces the
   record of equal resolution settings, and removes the oldest records to keep
   the serialized total within `RECORD_BYTES`. A record that it cannot keep
@@ -455,9 +487,12 @@ view after the edit and counts real process starts and hello calls.
   `DependencyUsage`, which records the dependency directories that renders
   read.
 - [`src/error.rs`](./src/error.rs) defines `RenderError`, which keeps the
-  source of each subsystem failure.
+  source of each subsystem failure. `RenderError::Renderer` is the
+  `bundle-failed` failure of a renderer copy that a document links and that did
+  not compile in its folder graph.
 - [`src/graph.rs`](./src/graph.rs) resolves bindings before both sides use the
   same composition path and initializes their `DeliveryInputs` metadata.
+  It gives the graph and fragment provider the cache handle of their side.
   It gives `Fragments` the source root of its side. A base graph therefore
   records nothing as head, even when the generation ids are equal.
   `JavaScriptGraph::graph` builds each graph on the `StylesheetAttempt` of
@@ -494,8 +529,10 @@ view after the edit and counts real process starts and hello calls.
   check. A `ServeEdit` attempt still requires `stale_postcss` to find a stale
   PostCSS root. Both require an unused context and no older used head context
   with the same settings, as `Runtime::older_used_head_context` checks. The
-  second request of an evaluation change carries none. Its `record_usage`
-  adds each `unmappedDependencyDirectories` entry of a result to the side's
+  second request of an evaluation change carries none. The preparation names
+  each distinct PostCSS module of the parts. `record_usage` of
+  [`src/bundle_attempt.rs`](./src/bundle_attempt.rs) adds each
+  `unmappedDependencyDirectories` entry of a result to the side's
   `DependencyUsage`, also the directories that the framework fallback of
   `@storybook/react` reports.
 - [`src/bundle_styles.rs`](./src/bundle_styles.rs) prepares the CSS Modules
@@ -508,31 +545,49 @@ view after the edit and counts real process starts and hello calls.
   already covers the files that its transform reports as dependencies, in the
   keys of the documents that link it.
   `local_input_digest` covers the configured and declared stylesheet roots.
+  [`src/declarations.rs`](./src/declarations.rs) checks the stylesheets that
+  each component declares and resolves each from the base folder of the
+  component's part.
 - [`src/bundle_style_roots.rs`](./src/bundle_style_roots.rs) holds
-  `prepare_roots`, which excludes from each later root the stylesheets that
-  the renderer or the selected preview already delivers. It counts a CSS
+  `prepare_roots`, which excludes from each later root the stylesheets that a
+  renderer or the selected preview already delivers. It reads each such
+  closure with `ClassMapCompiler::closure_bundle`. It counts a CSS
   Module as delivered only when that earlier bundle has a class map for its
-  path. With several folder graphs, it reads the renderer, preview, and entry
-  roots from the module graph of their own graph and gives each root its
-  folder. Only a graph that has the renderer and a screen or component entry
-  gets a renderer root. Each such root after the first gets
-  `ViteStylesheetFolder::PrefixedRenderer` with the source path of its
-  Storybook folder, and `mokly-css` writes the route that names that folder.
-  Only the roots of screen and component entries leave out the files of the
-  renderer closure of their own graph. Preview and stories file roots keep
-  them.
+  path. An entry module or stories file root leaves out the closure of the
+  renderer of its own part, and a preview root only the files that the
+  closures of the renderers of all parts with its Storybook folder hold. With
+  several folder graphs, it reads the renderer, preview, and entry roots from
+  the module graph of their own graph, gives each root its folder, and leaves
+  out the closures of that graph. Each renderer copy that the stylesheet list
+  selects is a root of its graph, and a selected copy that did not compile
+  fails with `RenderError::Renderer`. Each copy of a renderer module after the
+  first gets `ViteStylesheetFolder::PrefixedRenderer` with the name of its
+  graph and the `ViteRouteSetup` that the name gives: the Storybook folder, or
+  the base folder of an app setup, whose name is `./` and that folder.
+  `mokly-css` writes the route that names that setup.
+- [`src/renderer_copies.rs`](./src/renderer_copies.rs) selects the renderer
+  stylesheets. `RendererRoots` holds the renderer roots of a generation and
+  the renderers whose closures the other roots leave out: each renderer once
+  with one graph, and under folder graphs the copy of each part whose
+  renderer stylesheet a document links, in the graph of the part's setup: the
+  graph of its Storybook folder, or else the graph of the app setup of its
+  base folder. `links` gives `mokly-graph` the `RendererLinks`
+  that select the renderer stylesheets of each document, and `linked_parts`
+  gives the parts with a screen, a component, or a story.
+  [`src/module_styles.rs`](./src/module_styles.rs) prepares the module roots of
+  a generation with both.
 - [`src/vite_folder_graphs.rs`](./src/vite_folder_graphs.rs) turns the folder
   graphs of a Vite result into the `JavaScriptFolderGraph` render inputs of
   `mokly-catalogue`. Each Vite folder graph gives its entries their import
-  closure, stylesheet order, CSS Module bindings, and render input keys.
-  `include_styles` adds the stylesheet inputs and the class map digests of
-  each folder. `react_entries` lists the modules that export a screen or a
-  component. `renderer_folders` gives the folders of the graphs in
-  configuration order and maps each such module of a graph to the folder of
-  that graph. `mokly-graph` uses them to select the renderer stylesheets that
-  each screen and component document links.
+  closure, stylesheet order, CSS Module bindings, and render input keys, and
+  the `FolderRenderer` state of each renderer that it defers. A render input
+  key of the graph holds the closure of the renderer of its part only when
+  that renderer is ready in the graph. `include_styles` adds the
+  stylesheet inputs and the class map digests of each folder.
+  `react_entries` lists the modules that export a screen or a component.
 - [`src/bundle_attempt.rs`](./src/bundle_attempt.rs) sends each core `bundle`
-  request with the `capture` mode of the runtime and its optional
+  request with the `capture` mode and the `end_service` mark of the runtime
+  and its optional
   `PostcssPreparation` in its `catalogue.bundle` span, gives each result's
   lifetime epoch to a `BundleEpoch`, and sends the served-generation notice
   after a core reuse, only in the `Full` mode.
@@ -548,7 +603,7 @@ view after the edit and counts real process starts and hello calls.
   `BundleLeases` finds the installed class-map digest and shared lease of
   each live generation.
   `ContextLease::prepare` reserves the one preparation of the PostCSS context
-  of an attempt. `ContextLease::begin_use` marks each real stylesheet request,
+  of an attempt, which names each distinct module once. `ContextLease::begin_use` marks each real stylesheet request,
   and `ContextLease::used_live` reports a used context whose child has not
   ended. `FinishPreparation`, which `JavaScriptGraph::prepare` in
   [`src/graph.rs`](./src/graph.rs) holds, ends an unused preparation when graph
@@ -563,7 +618,16 @@ view after the edit and counts real process starts and hello calls.
 - [`src/definition_input.rs`](./src/definition_input.rs) maps the sidecar's
   parent handle and the variant export names to story render sources.
 - [`src/postcss.rs`](./src/postcss.rs) runs consumer PostCSS in an explicit
-  side-specific context before scoping.
+  side-specific context before scoping. `result_key` in
+  [`src/postcss_cache.rs`](./src/postcss_cache.rs) builds the key of each
+  result and of its failure memo from the context and a digest of the whole
+  sidecar request, so the module of the root keys the result. A module that
+  fails to load names the `postcss` setting of the first part with that
+  module.
+- [`src/postcss_owners.rs`](./src/postcss_owners.rs) defines `PostcssOwners`,
+  the PostCSS module of the owner part of each module stylesheet root of a
+  generation. A CSS Module that no root reaches takes the owner part rule with
+  every part as a linking part.
 - [`src/stylesheets.rs`](./src/stylesheets.rs) lists the stylesheet roots of a
   module graph. Its `attempt` builds the stylesheet compiler of one side, the
   key of its records, and the `ContextLease` of the PostCSS context that the
@@ -573,9 +637,7 @@ view after the edit and counts real process starts and hello calls.
   kept every record. `attempt` passes the head store reference of the runtime
   to `CachedStylesheets::with_head`. Only a base runtime has one.
   Under the Vite adapter, `attempt` builds a `ViteRootCompiler` without
-  consumer PostCSS. With several Storybook folders, the key of its records
-  also holds the roots that select the setup of a stylesheet that no graph
-  imports.
+  consumer PostCSS.
 - [`src/stylesheet_resolution.rs`](./src/stylesheet_resolution.rs) maps the
   side's module resolution settings, with its ordered source package layouts,
   to the stylesheet compiler.
@@ -583,8 +645,8 @@ view after the edit and counts real process starts and hello calls.
   `CachedStylesheets`, which serves one attempt's stylesheet bundles from its
   attempt-local store, the shared store of its runtime, and, in a base
   runtime, the head store that `CachedStylesheets::with_head` adds as the
-  last read-only source. It times each real bundle as `css.bundle` with its
-  miss reason.
+  last read-only source. On a serial cache miss, it can commit a kept closure
+  compilation. It times each real bundle as `css.bundle` with its miss reason.
 - [`src/stylesheet_preparation.rs`](./src/stylesheet_preparation.rs)
   implements the `StylesheetPreparation` trait of
   [`src/stylesheet_compiler.rs`](./src/stylesheet_compiler.rs) for
@@ -599,35 +661,39 @@ view after the edit and counts real process starts and hello calls.
 - [`src/stylesheet_class_maps.rs`](./src/stylesheet_class_maps.rs) defines
   `ClassMapCompiler`, the bounded preparation boundary for class-map roots.
   It keeps serial preparation for warm stores, live head stores, and PostCSS.
+  Its `closure_bundle` applies dependency usage at once and keeps cold
+  plain-CSS closure compilations that fit within the separate byte budget.
+- [`src/stylesheet_closures.rs`](./src/stylesheet_closures.rs) defines
+  `ClosureCompilations`, which tracks the bytes of compilations kept for
+  serial preparation.
 - [`src/stylesheet_commit.rs`](./src/stylesheet_commit.rs) gives serial and
-  parallel preparation one record insertion and delivery path.
+  parallel preparation one record insertion and delivery path. It releases
+  the kept closure compilation and its byte charge for the root key at
+  commit. It replays record observations during delivery.
 - [`src/stylesheet_usage.rs`](./src/stylesheet_usage.rs) defines
   `BufferedUsage`, which retains raw dependency calls until their root's
   serial position, including the partial calls of a failing root.
 - [`src/stylesheet_compiler.rs`](./src/stylesheet_compiler.rs) defines
   `RootCompiler`, which compiles one stylesheet root, and `CapturingCompiler`.
   For each root, `CapturingCompiler` makes a new recording tree, resolver, and
-  compiler, and returns a `Compilation`: the bundle and its `Capture`. With
-  PostCSS, it uses `PostCss::for_root`, whose nested-import check reads
-  through that root's tree and resolver. The root still shares the PostCSS
-  state of its attempt. `ViteRootCompiler` works the same way, but it bundles
+  compiler, and returns a `Compilation`: the bundle and its `Capture`. For a
+  root with a PostCSS module, it uses `PostCss::for_root` with that module,
+  whose nested-import check reads through that root's tree and resolver. The
+  root still shares the PostCSS state of its attempt. `ViteRootCompiler` works the same way, but it bundles
   the root through `mokly_css::vite::bundle` with the `Transform` of the
-  root's folder graph, or of the side for a root without a folder.
+  owner of the root's setup: its folder graph or its owner part.
 - [`src/vite_base_env.rs`](./src/vite_base_env.rs) passes dotenv selection to
   the base setup. It validates the recorded physical read paths for bundle
   and stylesheet reuse and retains the working reads for base freshness.
 - [`src/vite_stylesheets.rs`](./src/vite_stylesheets.rs) defines
   `ViteStylesheets`, the `mokly_css::vite::Transform` of one side. It sends a
   `transformViteCss` request with the side's bundle settings and the selected
-  physical file. `for_folder` gives the transform of one folder graph, and an
-  imported stylesheet request then names the folder of its JavaScript root.
-  With several Storybook folders, a request without a folder names
-  `root_storybook_folder`: the Storybook folder of the deepest root whose
-  directory holds the stylesheet. It names none when no root holds the
-  stylesheet, or when the deepest roots name different folders. The sidecar
-  takes the other steps of the
+  physical file. `for_root` gives the transform of the owner of a root's setup,
+  which the request names: the folder graph that imports the stylesheet, or
+  the owner part of a stylesheet that no graph imports, under the
   [folder graph rules](../../docs/protocol/mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file).
-  It caches each result and its dotenv inputs by folder and stylesheet path.
+  A root of the one graph of a single setup names no owner. It caches each
+  result and its dotenv inputs by that owner and stylesheet path.
   `record_inputs` adds the dotenv inputs and the `storybook_setups` probes of
   each result to the stamp of the compilation, and each probed folder to its
   resolution files.

@@ -45,6 +45,7 @@ const target: ControlTarget = {
       ],
     },
   },
+  controlOrder: ["label", "count", "ratio", "on", "tone"],
   suppliedSlots: [],
   removed: false,
 };
@@ -179,6 +180,7 @@ function single(
     } as unknown as PropSchema,
     props: encodeProps({}),
     controls: { value: control },
+    controlOrder: ["value"],
   };
 }
 

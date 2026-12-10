@@ -17,6 +17,7 @@ import { createToken, publish } from "../publish";
 
 import { holdViewerRead } from "./held-reads";
 import { expectSharePreparing, publishedProject } from "./support";
+import { row } from "./switcher-active-row";
 
 /** A signed-in reader with a project whose entry state this test exercises. */
 async function project(page: Page, label: string): Promise<string> {
@@ -42,10 +43,9 @@ test("an unavailable publication offers the switcher as the way back", async ({
   await expect(page.getByText("This publication is unavailable")).toBeVisible();
   await expect(page.getByTestId("viewer-share")).toBeDisabled();
   await page.getByTestId("stage-choose-publication").click();
-  await expect(page.getByTestId("viewer-panel-switcher")).toBeVisible();
-  await expect(
-    page.getByRole("listitem").filter({ hasText: "main" }),
-  ).toBeVisible();
+  const switcher = page.getByTestId("viewer-panel-switcher");
+  await expect(switcher).toBeVisible();
+  await expect(row(switcher, /^main(?:\s|$)/)).toBeVisible();
 });
 
 test("a member is told who publishes, and is offered no way to do it", async ({

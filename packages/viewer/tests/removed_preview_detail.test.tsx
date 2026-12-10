@@ -4,12 +4,17 @@ import test from "node:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { act, fireEvent, render } from "@testing-library/react";
 
+import type { ViewerRead, ViewerTransport } from "../src/host/types.js";
+import {
+  previewMetadataPath,
+  snapshotDocumentPath,
+} from "../src/navigation/routes.js";
 import type { ComparisonEnvironment } from "../src/shell/comparison_context.js";
 import { RemovedPreviewStage } from "../src/shell/previews.js";
 import { routeFromUrl } from "../src/shell/routes.js";
 import { ShellStoreProvider } from "../src/shell/store.js";
 
-import { detailFixture, indexFixture } from "./catalogue_v10_fixture.js";
+import { detailFileFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import { FakeDataSource, flush } from "./data_fakes.js";
 import { unregisterDom } from "./dom_teardown.js";
 
@@ -37,14 +42,14 @@ function stubDocumentFonts(): void {
   });
 }
 
-test("a rejected removed detail shows no preview and Retry requests the route detail again", async (t) => {
+test("a rejected removed detail shows no preview and Try again requests the route detail again", async (t) => {
   const index = indexFixture();
   const record = index.removedEntries.find(
     (item) => item.entry.kind === "screen",
   );
   assert.ok(record?.snapshotId);
   const request = { path: record.entry.path, snapshotId: record.snapshotId };
-  const detail = detailFixture(request);
+  const detail = detailFileFixture(request);
   const rejected = { ...detail, detailId: "f".repeat(64) };
   const origin = "https://catalogue.test";
   const url = `${origin}/view/${request.path}/?snapshot=${request.snapshotId}`;
@@ -107,7 +112,7 @@ test("a rejected removed detail shows no preview and Retry requests the route de
   assert.equal(view.container.querySelector("iframe"), null);
   assert.deepEqual(source.detailFailures, [request]);
   assert.deepEqual([...requests], []);
-  fireEvent.click(view.getByRole("button", { name: "Retry" }));
+  fireEvent.click(view.getByRole("button", { name: "Try again" }));
   assert.deepEqual(
     source.details.map((item) => item.input),
     [request, request],
@@ -118,7 +123,7 @@ test("a rejected removed detail shows no preview and Retry requests the route de
     await flush();
   });
   assert.ok(view.container.querySelector("iframe[data-mokly-preview-frame]"));
-  assert.equal(requests.length, detail.views.length);
+  assert.equal(requests.length, detail.entries[0]!.views.length);
   for (const address of requests)
     assert.ok(
       address.startsWith(`${origin}/${index.comparisonUrl}snapshots/before/`),
@@ -126,7 +131,7 @@ test("a rejected removed detail shows no preview and Retry requests the route de
     );
 });
 
-test("a page keeps its preview metadata request when the routed detail arrives", async (t) => {
+test("a failed page transport can retry and keeps its metadata request when the routed detail arrives", async (t) => {
   const index = indexFixture();
   const record = index.removedEntries.find(
     (item) => item.entry.kind === "page",
@@ -135,16 +140,35 @@ test("a page keeps its preview metadata request when the routed detail arrives",
   const request = { path: record.entry.path, snapshotId: record.snapshotId };
   const origin = "https://catalogue.test";
   const url = `${origin}/view/${request.path}/?snapshot=${request.snapshotId}`;
+  const generation = new URL(index.comparisonUrl!, origin);
+  const metadata = new URL(previewMetadataPath(request.path), generation);
+  const historical = new URL(
+    snapshotDocumentPath("before", request.path, "light"),
+    generation,
+  );
   GlobalRegistrator.register({ url });
+  stubDocumentFonts();
   const source = new FakeDataSource();
-  const requests: string[] = [];
+  const reads: ViewerRead[] = [];
+  let resolveMetadata!: (response: Response) => void;
+  const heldMetadata = new Promise<Response>((resolve) => {
+    resolveMetadata = resolve;
+  });
+  const transport: ViewerTransport = (read) => {
+    reads.push(read);
+    if (reads.length === 1) throw new Error("The transport was refused");
+    if (read.url.href === metadata.href) return heldMetadata;
+    const document = new Response("<!doctype html><p>Previous</p>", {
+      headers: { "content-type": "text/html" },
+    });
+    Object.defineProperty(document, "url", { value: read.url.href });
+    return Promise.resolve(document);
+  };
   const environment: ComparisonEnvironment = {
     baseUrl: origin,
     delivery: () => ({ kind: "pinned", comparisonUrl: index.comparisonUrl }),
-    fetch: (input) => {
-      requests.push(String(input));
-      return new Promise<Response>(() => {});
-    },
+    fetch: () => new Promise<Response>(() => {}),
+    getTransport: () => transport,
   };
   const view = render(
     <ShellStoreProvider
@@ -169,12 +193,42 @@ test("a page keeps its preview metadata request when the routed detail arrives",
     view.unmount();
     await unregisterDom();
   });
-  assert.equal(requests.length, 1);
+  await act(flush);
+  assert.equal(
+    view.container.querySelector("h2")?.textContent,
+    "Previous version unavailable",
+  );
+  assert.equal(reads.length, 1);
+  fireEvent.click(view.getByRole("button", { name: "Try again" }));
+  assert.equal(reads.length, 2);
   await act(async () => {
     source
       .detail(request.path, request.snapshotId)
-      .resolve(detailFixture(request));
+      .resolve(detailFileFixture(request));
     await flush();
   });
-  assert.equal(requests.length, 1);
+  assert.equal(reads.length, 2);
+  assert.equal(reads[1]?.signal.aborted, false);
+  await act(async () => {
+    const response = Response.json({
+      schemaVersion: 3,
+      path: request.path,
+      baseCommit: "b".repeat(40),
+      baseRef: "main",
+    });
+    Object.defineProperty(response, "url", { value: metadata.href });
+    resolveMetadata(response);
+    await flush();
+  });
+  assert.deepEqual(
+    reads.map(({ url, kind }) => [url.href, kind]),
+    [
+      [metadata.href, "previous-version"],
+      [metadata.href, "previous-version"],
+      [historical.href, "previous-version"],
+    ],
+  );
+  assert.equal(reads[0]?.signal.aborted, true);
+  assert.equal(reads[2]?.signal, reads[1]?.signal);
+  assert.ok(view.container.querySelector("iframe[data-mokly-preview-frame]"));
 });

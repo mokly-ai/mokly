@@ -35,5 +35,6 @@
   - One real approach remains, because the defect is the form of one word.
 - **Wider fix:** None. The app has no other counted noun in its copy. The viewer and the UI package already choose the singular for one, for example `count` in `packages/ui/src/count/count.ts:7-9`.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/operation-unavailable-test-errors-mislabelled.md`: a weaker link, the same helper. That item changes the helper `failure` of `packages/app/src/_tests_/form-error.test.ts:13-21`, which the test of option A here calls.
 - **Recommendation:** A. It fixes the grammar and keeps the server's delay.
 - **Action:** fix after merge, apply A, because the sentence is unchanged by the branch that found it, and the case is rare and costs little.

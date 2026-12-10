@@ -5,7 +5,10 @@ use std::thread;
 
 use serde_json::{Value, json};
 
-use super::fixture_support::{FIXTURES, GENERATOR, prepare, prepared, with_output};
+use super::fixture_support::{
+    FIXTURES, GENERATOR, VIEWER_ARCHIVE, declares, frozen_stylesheet_digest, prepare, prepared,
+    replace_frozen_stylesheet, sha256_hex, with_output, workspace_stylesheet,
+};
 use super::support::{Fixture, FixtureFactory, TemporaryFixtures, failure, repository, success};
 
 #[test]
@@ -160,14 +163,14 @@ fn fixture_generation_is_identical_from_different_absolute_roots() {
         "cli-errors.json",
         "mokly-upload.json",
         "inventory.json",
-        "index-v10.json",
+        "index.json",
         "dogfood.tar.gz",
         "plan.tar.gz",
         "checksums.json",
         "export-ownership-v3.json",
         "upload-plan-v1.json",
-        "catalogue-v10.json",
-        "moves-index-v10.json",
+        "catalogue.json",
+        "moves-index.json",
         "moves-inventory.json",
         "moves-mokly-upload.json",
         "moves-plan.tar.gz",
@@ -184,9 +187,63 @@ fn fixture_generation_is_identical_from_different_absolute_roots() {
 }
 
 #[test]
+fn exports_carry_the_frozen_client_and_only_a_complete_refresh_replaces_it() {
+    let fixture = prepared();
+    let stylesheet = "/* frozen viewer client */\n";
+    let frozen = sha256_hex(stylesheet.as_bytes());
+    replace_frozen_stylesheet(fixture.as_ref(), stylesheet);
+    let archive = fixture.root().join(FIXTURES).join(VIEWER_ARCHIVE);
+    let committed = fs::read(&archive).unwrap();
+    success(fixture.run("node", &[GENERATOR]));
+    assert!(
+        fs::read(&archive).unwrap() == committed,
+        "regeneration replaced the frozen client"
+    );
+    assert!(
+        declares(fixture.as_ref(), "inventory.json", &frozen),
+        "the export does not carry the frozen stylesheet {frozen}"
+    );
+
+    fixture.write(&format!("{FIXTURES}/extra.json"), "{}\n");
+    failure(
+        fixture.run("node", &[GENERATOR, "--refresh-viewer"]),
+        "Unexpected fixtures",
+    );
+    for inventory in ["inventory.json", "moves-inventory.json"] {
+        assert!(
+            declares(fixture.as_ref(), inventory, &frozen),
+            "a failed refresh changed {inventory}"
+        );
+    }
+    fs::remove_file(fixture.root().join(FIXTURES).join("extra.json")).unwrap();
+    let last_output = fixture.root().join(FIXTURES).join("moves-checksums.json");
+    fs::remove_file(&last_output).unwrap();
+    fs::create_dir(&last_output).unwrap();
+    failure(
+        fixture.run("node", &[GENERATOR, "--refresh-viewer"]),
+        "EISDIR",
+    );
+    assert!(
+        fs::read(&archive).unwrap() == committed,
+        "a failed refresh replaced the frozen client"
+    );
+
+    fs::remove_dir(&last_output).unwrap();
+    success(fixture.run("node", &[GENERATOR, "--refresh-viewer"]));
+    let workspace = sha256_hex(&workspace_stylesheet());
+    assert_eq!(frozen_stylesheet_digest(fixture.as_ref()), workspace);
+    for inventory in ["inventory.json", "moves-inventory.json"] {
+        assert!(
+            declares(fixture.as_ref(), inventory, &workspace),
+            "the refreshed client does not reach {inventory}"
+        );
+    }
+}
+
+#[test]
 fn fixture_check_refuses_counts_the_public_reader_disagrees_with() {
     let fixture = with_output(&repository());
-    let path = &format!("{FIXTURES}/index-v10-cases.json");
+    let path = &format!("{FIXTURES}/index-cases.json");
     let original = fs::read_to_string(fixture.root().join(path)).unwrap();
     let mut corpus: Value = serde_json::from_str(&original).unwrap();
     corpus["cases"][0]["counts"]["changed"] = json!(999);
@@ -197,7 +254,7 @@ fn fixture_check_refuses_counts_the_public_reader_disagrees_with() {
 #[test]
 fn fixture_check_refuses_cloud_acceptance_of_viewer_invalid_input() {
     let fixture = with_output(&repository());
-    let path = &format!("{FIXTURES}/index-v10-cases.json");
+    let path = &format!("{FIXTURES}/index-cases.json");
     let mut corpus: Value =
         serde_json::from_str(&fs::read_to_string(fixture.root().join(path)).unwrap()).unwrap();
     corpus["cases"][0]["patch"] = json!([{ "op": "set", "path": "/schemaVersion", "value": 8 }]);

@@ -50,6 +50,11 @@
   font-weight: 600;
 }
 
+/* On a Browse artboard, a sketch's links follow, and keep its look. */
+a:is(.mbk-shot-link, .mbk-shot-action) {
+  text-decoration: none;
+}
+
 .mbk-shot-error {
   background: var(--mbk-screen-danger-bg);
   border: 1px solid var(--mbk-screen-danger-edge);

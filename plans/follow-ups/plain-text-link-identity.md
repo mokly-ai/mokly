@@ -5,7 +5,7 @@
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: option C of finding 2 of the decision work review of 2026-10-26, kept as a possible later change.
 - **Location:** `crates/mokly-graph/src/planning_resources.rs:75`,
   `crates/mokly-graph/src/planning_resources.rs:139`, and
-  `docs/protocol/mokly-documents.md:134`.
+  `docs/protocol/mokly-documents.md:135-145`.
 - **Reason:** On 2026-10-28 the user fixed the review finding with option A
   and left option C undecided as a possible later change.
 
@@ -61,8 +61,8 @@
     other.
 - **Recommendation:** C. It removes the path special case. The
   review that found the problem named C as the best protection.
-- **Action:** ask the user, because C changes the rule of
-  `docs/protocol/mokly-documents.md` that edits of a linked source file render
-  the document again.
+- **Action:** decide after merge, because C changes the rule of
+  `docs/protocol/mokly-documents.md` that an edit of a linked source file
+  renders the document again, and the user left C open on 2026-10-28.
 
 The full historical record is in the [Rust rebuild plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L5543).

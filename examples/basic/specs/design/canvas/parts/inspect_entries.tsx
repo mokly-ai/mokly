@@ -5,24 +5,21 @@ import {
   MetadataChips,
   MetadataCode,
 } from "../../../../../../packages/ui/src/metadata-row/metadata-row.js";
-import { NoPropsPanel } from "../../components/controls/parts/limits.js";
 import { PREVIOUS_PATHS } from "../../parts/entry_paths.js";
 import { MetaRow } from "../../parts/metadata_row.js";
 import { SUBJECTS, type ScreenSubject } from "../../parts/subjects.js";
 import { TagChips } from "../../parts/tag_filter.js";
 import type { CatalogueTag } from "../../parts/tags.js";
+import type { PendingDetails } from "../loading/parts/details.js";
 
 import { CANVAS_PAGES } from "./destinations.js";
 import { CANVAS_ENTRIES } from "./entries.js";
 import {
-  InspectFold,
   InspectFrames,
   InspectHead,
   InspectRationale,
-  InspectSelection,
   WrappingPath,
 } from "./inspect.js";
-import { NoComponents, ScreenUsage } from "./inspect_folds.js";
 import { InspectVariants } from "./inspect_variants.js";
 
 /**
@@ -31,13 +28,17 @@ import { InspectVariants } from "./inspect_variants.js";
  * the mono face. A related doc that no Canvas artboard shows is named as
  * text, because Canvas links stay inside the Canvas family. The use case in
  * Used by opens its Canvas artboard. The chip of the tag that the search
- * enters reads active.
+ * enters reads active. The related docs come with the route's details, so
+ * their row shows only once the details arrive.
  */
 export function SubjectRows({
   activeTag,
+  details,
   subject,
 }: {
   activeTag?: CatalogueTag | undefined;
+  /** The route's details while they load or failed; they arrived by default. */
+  details?: PendingDetails | undefined;
   subject: ScreenSubject;
 }) {
   const metadata = SUBJECTS[subject];
@@ -63,7 +64,7 @@ export function SubjectRows({
           <TagChips activeTag={activeTag} tags={metadata.tags} />
         </MetaRow>
       ) : null}
-      {metadata.relatedDocs ? (
+      {metadata.relatedDocs && details === undefined ? (
         <MetaRow name="related-docs" label="Related docs">
           <MetadataChips>
             <MetadataCode>Example notes</MetadataCode>
@@ -86,10 +87,10 @@ export function SubjectRows({
 }
 
 /**
- * Inspect for Profile: unmodified, light only, and rendering no registered
+ * Browse for Profile: unmodified, light only, and rendering no registered
  * component, so Highlight components is unavailable.
  */
-export function ProfileInspect() {
+export function ProfileBrowse() {
   const subject = SUBJECTS.profile;
   return (
     <>
@@ -119,25 +120,25 @@ export function ProfileInspect() {
           unavailable: "empty",
         }}
       />
-      <InspectSelection />
-      <InspectFold name="props" title="Props">
-        <NoPropsPanel />
-      </InspectFold>
-      <InspectFold name="usage" title="Usage">
-        <ScreenUsage />
-      </InspectFold>
-      <InspectFold count={0} name="components" title="Components">
-        <NoComponents />
-      </InspectFold>
     </>
   );
 }
 
-/** Inspect for the Payment terms document, which moved under Account. */
-export function PaymentTermsInspect() {
+/**
+ * Browse for the Payment terms document, which moved under Account: a
+ * document's Browse holds its head alone. Until the route's details arrive,
+ * the description's place holds their state.
+ */
+export function PaymentTermsBrowse({
+  details,
+}: {
+  /** The route's details while they load or failed; they arrived by default. */
+  details?: PendingDetails | undefined;
+}) {
   return (
     <InspectHead
       description="When an invoice is due, and what happens once it is late."
+      details={details}
       entry={CANVAS_ENTRIES.paymentTerms}
       rows={
         <MetaRow name="moved-from" label="Moved from">

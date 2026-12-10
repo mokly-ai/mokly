@@ -12,6 +12,10 @@ spec:
   {{- end }}
   revisionHistoryLimit: 3
   progressDeadlineSeconds: 600
+  {{- if and (eq $.Values.database.mode "cloudsql") (ne $name "app") }}
+  {{- /* Wait longer than the 30-second termination grace period so the previous pod can stop before the next rollout step. */}}
+  minReadySeconds: 35
+  {{- end }}
   selector:
     matchLabels: { app.kubernetes.io/name: {{ $name }} }
   strategy:
@@ -61,6 +65,9 @@ spec:
             {{- include "mkc.security" $ | nindent 12 }}
           ports:
             - { name: http, containerPort: {{ $workload.port }} }
+            {{- if eq $name "api" }}
+            - { name: connect, containerPort: {{ $.Values.api.connectPort }} }
+            {{- end }}
           env:
             {{- if eq $name "api" }}
             {{- include "mkc.apiEnv" $ | nindent 12 }}

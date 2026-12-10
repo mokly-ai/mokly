@@ -1,5 +1,7 @@
 # CLI Terminal Output
 
+Status: `build` and `publish` with Changes do not report the `Preparing catalogues` phase yet. The [view pass progress and timings item](../../plans/follow-ups/view-pass-progress-and-timings.md) adds it.
+
 ## Scope
 
 This contract defines the user-visible terminal behaviour of the `mokly` CLI
@@ -18,20 +20,22 @@ Every invocation selects one reporter before command work starts:
 1. `--debug-timings` always selects plain mode.
 2. `MOKLY_OUTPUT=plain` selects plain mode.
 3. `MOKLY_OUTPUT=rich` selects rich mode, including through a pipe.
-4. A nonempty `CI` value selects plain mode.
-5. Otherwise, a TTY stdout selects rich mode and any other stdout selects plain.
+4. `MOKLY_OUTPUT=json` selects the [JSON reporter](./mokly-serve-host.md#json-reporter) when the command is Serve.
+5. A nonempty `CI` value selects plain mode.
+6. Otherwise, a TTY stdout selects rich mode and any other stdout selects plain.
 
-Unknown `MOKLY_OUTPUT` values have no effect. Mode selection does not control
-colour. Help and version use the [fixed bytes](./mokly-terminal-help.md) in either
-mode and render no progress. Plain mode is the automation contract. Rich mode is the interactive
-developer experience. Stdin is never claimed in plain mode.
+Unknown `MOKLY_OUTPUT` values have no effect. For the other commands, for help
+and version, and for a command line that fails to parse, `json` has no effect,
+like an unknown value. Mode selection does not control colour. Help and version use
+the [fixed bytes](./mokly-terminal-help.md) in either mode and render no progress.
+Plain mode is the automation contract. Rich mode is the interactive developer experience.
+Stdin is never claimed in plain mode, unless a host asks for a [lifeline](./mokly-serve-host.md#lifeline).
 
 ## Colour, Glyphs, And Width
 
-Rich colour follows the terminal rules: styling is emitted only when the
-stream is a TTY that supports it, `NO_COLOR` disables it, and `FORCE_COLOR`
-enables it. Success glyphs are green when colour is supported and unstyled
-otherwise. Plain mode never emits styling.
+Rich styling is emitted only when the stream is a TTY that supports it.
+`NO_COLOR` disables it, and `FORCE_COLOR` enables it. Success glyphs are green
+when colour is supported and unstyled otherwise. Plain mode never emits styling.
 
 Modern terminals use these glyphs:
 
@@ -69,12 +73,11 @@ an immediate phase-label update, so a shorter label replaces every character
 of a longer one. Before any event, warning, diagnostic, error, or success
 line, the reporter performs the same erase. Completing a phase replaces the
 spinner with one durable line; failing or abandoning a phase clears it first.
-Shutdown always clears the timer and the current line. The comparing label
-also names the current [comparison step](./mokly-terminal-steps.md#comparison-steps).
+Shutdown always clears the timer and the current line. The `Comparing with <base>` and
+`Preparing catalogues` labels also name the current [comparison step](./mokly-terminal-steps.md#comparison-steps).
 
-When output is forced rich through a non-TTY pipe, progress frames are not
-animated. The starting line and the durable completion lines stay observable
-and deterministic.
+Rich output forced through a non-TTY pipe animates no progress frames. Its
+starting line and durable completion lines stay observable and deterministic.
 
 Durations below one second use rounded milliseconds, such as `312ms`. Durations
 from one second through 59.9 seconds use one decimal place, such as `4.9s`.
@@ -174,8 +177,8 @@ The [cache output contract](./mokly-terminal-cache.md) owns the directory line a
 
 ## One-Shot Commands
 
-Rich `build` and `publish` report only the phases they perform, with
-outcome-oriented labels: `Loading configuration`, `Rendering catalogue`,
+Rich `build` and `publish` report only the phases they perform, with outcome-oriented
+labels: `Loading configuration`, `Preparing catalogues`, `Rendering catalogue`,
 `Comparing with <base>`, `Writing static output`, `Preparing upload`, and
 `Uploading catalogue`. Ready and unavailable Changes end with the measured duration.
 The rich spinner also shows render counts, and plain `build` and `publish`
@@ -219,9 +222,9 @@ counted one only when Complete returns `200`.
 
 The [build warnings contract](./mokly-build-warnings.md) owns warning order,
 the exact stderr formats, and `--strict`. `build` and `publish` print their
-warnings after rendering and before the summary; with `--strict` they fail
-on counted warnings with `build-invalid` after printing them and before any
-file is written or uploaded. `serve` refuses `--strict` with `cli-invalid`.
+warnings after rendering and before the summary. With `--strict`, they fail
+on counted warnings with `build-invalid` after printing them and before
+installation or upload. `serve` refuses `--strict` with `cli-invalid`.
 
 ## Interactive Controls
 
@@ -242,6 +245,6 @@ piped or spawned process cannot be kept alive by shortcuts.
 
 `serve --open` invokes the same browser opener once, after the URL is ready.
 It works with `--no-watch`; the flag is rejected for other commands. macOS
-uses `open`, Linux uses `xdg-open`, and Windows uses
-`cmd.exe /d /s /c start "" <url>`, detached with ignored stdio. A launch
-failure is a warning and does not stop Serve.
+uses `open`, Linux uses `xdg-open`, and Windows uses `cmd.exe /d /s /c start "" <url>`,
+detached with ignored stdio. The [program lookup rule](./mokly-program-lookup.md) finds
+each opener program. A launch failure is a warning and does not stop Serve.

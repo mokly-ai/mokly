@@ -3,8 +3,8 @@
 - **Severity:** Low (estimate). **Effort:** Small (estimate). **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from the review of the branch `calummoore/reland-follow-ups`, finding 1, as its wider fix. Findings 7 and 8 of round 2 added cases.
-- **Location:** None in this repository. The change is in the shared `plans` skill of `futex-ai/skills`: `scripts/follow-ups.sh` and `references/follow-up-items.md`.
-- **Reason:** The fix changes rules that every repository shares, in another repository, so the user decides.
+- **Location:** None in this repository. The change is in the shared `plans` skill of `Firna-AI/skills`: `scripts/follow-ups.sh` and `references/follow-up-items.md`.
+- **Reason:** No branch waits for the fix, and it changes rules that every repository shares, in another repository, so the user decides after the merge.
 - **Checked:** 2026-10-31, at commit `f568853e`. The decision is still open. The shared `follow-ups.sh` still prints only the first-line grades and the kind, and it does not read the effort of the recommended option. Record cleanups in this repository do not complete this proposal.
 - **Category:** Process.
 
@@ -35,5 +35,14 @@
   - `plans/follow-ups/doc-splits-have-no-removal-audit.md`, the split-audit choice that the doc-fixes item first held as a paragraph.
   - `plans/follow-ups/query-parsers-bypass-contract-types.md`, same class. Its task stayed outside the follow-up list until the plans migration, as the previous examples above say.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): the same code. Its option B adds a report mode to `follow-ups.sh`, whose list options B and D here change.
+  - [plan-template-lacks-status-line-slot.md](./plan-template-lacks-status-line-slot.md): the same shared `plans` skill in `Firna-AI/skills`. That item adds a status-line slot to `skills/plans/templates/plan.md`, and D here changes `scripts/follow-ups.sh` and `references/follow-up-items.md` of the same skill. One skills pull request can carry both.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): a weak link, the same page. Its option C adds a rule for copied claims to `references/follow-up-items.md` of the `plans` skill, where C here adds a rule for open choices. Neither item waits for the other.
+  - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): the same fix. Its option B also makes the listing helper print the outcome of each **Action** line beside the kind, as option B here does. Both ask how the list shows pending choices, so one change of the script can serve both. Neither item waits for the other.
+  - [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md): the same code. Its option B changes the likelihood points of the score of `follow-ups.sh`, and option D here changes its effort points. Neither item waits for the other.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): a weak link, the same page `references/follow-up-items.md` at other sections. Its option B adds four upkeep rules there. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md): the same script. Its option D marks an item whose **Action** applies another letter than its **Wider fix**, and an item whose option efforts fall. B and D here also read the **Action** and the option grades. One change of the script can carry both. Neither item waits for the other.
+  - [added-waits-keep-stale-outcomes.md](./added-waits-keep-stale-outcomes.md): a weak link, the same script. Its option C prints each item that an item waits for beside the kind in `scripts/follow-ups.sh`, where B here prints the outcome of the **Action**. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [one-way-related-links-recur.md](./one-way-related-links-recur.md): a weak link, the same script. Its option F adds a report of one-way **Related** links to `scripts/follow-ups.sh`, where B here prints the outcome of the **Action**. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): a weak link. Its option C extends `follow-ups.sh` to mark items that break a rule of the item layout, and this item also changes that script. Neither answer depends on the other.
 - **Recommendation:** D. It fixes the rules and the score where every repository reads them.
-- **Action:** ask the user, because condition 6 holds: the item is about process, and the change lives in the shared skills repository.
+- **Action:** decide after merge, because D changes the shared skills repository, which every repository follows.

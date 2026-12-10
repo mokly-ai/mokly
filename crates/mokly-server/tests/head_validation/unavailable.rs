@@ -18,6 +18,9 @@ impl SourceTree for Unavailable {
     fn children(&self, path: &Path) -> Result<Vec<Child>> {
         WorkingTree.children(path)
     }
+    fn non_native_paths(&self, _path: &Path) -> Result<Vec<String>> {
+        Ok(Vec::new())
+    }
     fn read(&self, path: &Path) -> Result<Vec<u8>> {
         if let Some(message) = path
             .file_name()

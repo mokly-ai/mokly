@@ -9,8 +9,10 @@ use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
 use mokly_model::catalogue::{CatalogueModel, EntryContent, ModelEntry, VisualEntry};
 use mokly_model::evidence::ViewEvidence;
 use mokly_model::projection;
-use mokly_model::public_detail::EntryDetailV4;
+use mokly_model::public_detail::EntryDetail;
 use mokly_model::review::{ReviewResultV8, ReviewState};
+use mokly_model::review_affected::ReviewSide;
+use mokly_model::routes;
 use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
@@ -77,25 +79,57 @@ pub(crate) fn classified(path: &str, kind: EntryKind, state: ReviewState) -> Ent
         state,
         included: true,
         reasons: vec![],
-        documents: vec![DocumentComparison {
-            key: ViewKey {
-                viewport: Some(Viewport::Desktop),
-                color_scheme: ColorScheme::Light,
-            },
-            before_route: (state != ReviewState::Added)
-                .then(|| format!("{path}/index.desktop.html")),
-            after_route: (state != ReviewState::Removed)
-                .then(|| format!("{path}/index.desktop.html")),
+        documents: vec![document(
+            path,
+            Some(Viewport::Desktop),
+            ColorScheme::Light,
             state,
-            ignored_ids: vec![],
-            evidence: ViewEvidence {
-                rules: vec![],
-                resources: vec![],
-            },
-            same_document: false,
-            before_embed_markup: false,
-        }],
+        )],
     }
+}
+
+pub(super) fn document(
+    path: &str,
+    viewport: Option<Viewport>,
+    color_scheme: ColorScheme,
+    state: ReviewState,
+) -> DocumentComparison {
+    let route = viewport.map_or_else(
+        || routes::document(path, color_scheme),
+        |viewport| routes::view(path, viewport, color_scheme),
+    );
+    DocumentComparison {
+        key: ViewKey {
+            viewport,
+            color_scheme,
+        },
+        before_route: (state != ReviewState::Added).then(|| route.clone()),
+        after_route: (state != ReviewState::Removed).then_some(route),
+        state,
+        ignored_ids: vec![],
+        evidence: ViewEvidence {
+            rules: vec![],
+            resources: vec![],
+        },
+        same_document: false,
+    }
+}
+
+pub(super) fn keys(change: &EntryClassification, side: ReviewSide) -> Vec<projection::ViewKey> {
+    change
+        .documents
+        .iter()
+        .filter(|document| match side {
+            ReviewSide::Before => document.before_route.is_some(),
+            ReviewSide::After => document.after_route.is_some(),
+        })
+        .map(|document| projection::ViewKey {
+            path: change.path.clone(),
+            viewport: document.key.viewport,
+            color_scheme: document.key.color_scheme,
+            key: "c".repeat(64),
+        })
+        .collect()
 }
 
 pub(crate) fn result(
@@ -183,7 +217,7 @@ fn finish_result(
     }
 }
 
-pub(crate) fn details(model: &CatalogueModel) -> BTreeMap<String, EntryDetailV4> {
+pub(crate) fn details(model: &CatalogueModel) -> BTreeMap<String, EntryDetail> {
     let state = projection_index::publication("mokly.config.json".into(), "base");
     let index = projection::index(model, &[], &state);
     let mut details = projection::pending_details(model, &index, &[]);

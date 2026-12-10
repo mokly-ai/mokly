@@ -10,7 +10,7 @@
   `crates/mokly-html/src/links.rs:43` and `:61-66` (`rewrite`),
   `crates/mokly-graph/src/asset_base.rs:22-40` (`first_base_href`), `validate`
   in `crates/mokly-graph/src/rendering.rs`, and
-  `docs/protocol/mokly-navigation.md:71-76`.
+  `docs/protocol/mokly-navigation.md:74-79`, section "Logical Catalogue Links".
 - **Reason:** The recommended fix relaxes a rejection that `origin/main` has
   had since commit `d935e6a66`, which needs the user's approval.
 
@@ -77,9 +77,13 @@
     `<base href>`, because the base URL would change the browser's effective
     portable destination without changing the attribute bytes that Browse
     authenticates". A base that HTML ignores changes no destination.
-  - These pages repeat the rule: `docs/protocol/mokly-navigation.md:140-142`,
-    `docs/protocol/mokly-authoring.md:203-206`,
-    `docs/protocol/mokly-rendering.md:181-182`,
+  - These pages repeat the rule: `docs/protocol/mokly-navigation-presentation.md:40-42` (section "Browse Presentation"),
+    `docs/protocol/mokly-authoring.md:204-207`
+    ([Links](../../docs/protocol/mokly-authoring.md#links): "A document with an
+    activatable logical `href` ..."),
+    `docs/protocol/mokly-rendering.md:159-160`
+    ([Document Assembly](../../docs/protocol/mokly-rendering.md#document-assembly):
+    "A logical `href` is valid only on ..."),
     `docs/protocol/mokly-pages.md:119-120`,
     `docs/protocol/mokly-logical-links.md:22-23`,
     `docs/protocol/mokly-link-validation.md:25-26`, and
@@ -145,10 +149,17 @@
   - `foreign_plaintext_components_keep_later_escaped_text_inert`, in
     `crates/mokly-html/src/_tests_/foreign_plaintext_tests.rs`, covers another
     change of element placement after a component inside `<svg>`.
-- **Related:** [preview-srcdoc-data-base.md](./preview-srcdoc-data-base.md):
-  the same cause in the viewer. Its snapshot presentation also reads a
-  `<base>` that HTML ignores. Its option B, one shared table of base cases,
-  can also test the one lookup of option C here.
+- **Related:**
+  - [preview-srcdoc-data-base.md](./preview-srcdoc-data-base.md): the same
+    cause in the viewer. Its snapshot presentation also reads a `<base>` that
+    HTML ignores. Its option B, one shared table of base cases, can also test
+    the one lookup of option C here.
+  - [storybook-merge-small-costs.md](./storybook-merge-small-costs.md): the
+    same `validate` sequence in `crates/mokly-graph/src/rendering.rs`. Its
+    option A moves the asset token search into a walk of the final tree,
+    before the URL policy check. The asset base check after that search reads
+    `first_base_href`, which C here replaces. A change for either item must
+    keep the order that the other needs. Neither item waits for the other.
 - **Recommendation:** C. It fixes each case, a base that a component returns
   inside `<svg>` included, and it leaves one lookup for both base rules. D
   best protects the codebase, because the compiler then keeps every

@@ -20,7 +20,7 @@
   - **D.** Keep a visibility flag for each session, set by a `ResizeObserver` or `IntersectionObserver`, so that no subscriber reads layout per event. The flag must match the current rule, a connected frame with `getClientRects().length > 0`, and it updates asynchronously. Every other caller of `visibleSessions()` would also read it, such as `inspection_layer.tsx`, `host_bridge_evidence.ts`, `host_bridge_pick.ts`, and `frame_marker_layer.tsx`. Effort: Medium.
 - **Left out:** Debouncing a subscriber keeps the scans and delays link actions.
 - **Wider fix:** C. The registry then skips events that a subscriber does not handle. It does not help a subscriber that handles frequent events, such as the host bridge for `hover`.
-- **Previous examples:** `frame_event_router.tsx` read layout for every event on this branch until the type check moved first. `plans/follow-ups/probe-clip-reads-every-ancestor.md` records similar repeated layout reads in the probe.
-- **Related:** `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`, `plans/follow-ups/probe-highlight-double-measurement.md`, and `plans/follow-ups/viewer-label-click-shares-boxes.md` change the same block of `host_bridge_events.ts`. `plans/follow-ups/probe-clip-reads-every-ancestor.md` records the same class of repeated layout reads in the probe.
+- **Previous examples:** `frame_event_router.tsx` read layout for every event on this branch until the type check moved first.
+- **Related:** `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`, `plans/follow-ups/probe-highlight-double-measurement.md`, and `plans/follow-ups/viewer-label-click-shares-boxes.md` change the same block of `host_bridge_events.ts`.
 - **Recommendation:** B. Only a check of the sender's own layout stops the per-hover scan in the host bridge, and it is small.
 - **Action:** fix after merge, apply B, because the host bridge code is on `main` and this branch only moved the router's type check first.

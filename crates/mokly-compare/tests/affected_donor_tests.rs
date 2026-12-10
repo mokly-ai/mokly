@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use mokly_compare::comparison_types::ComparisonResult;
 use mokly_compare::{projection_index, projection_workspace};
 use mokly_model::projection;
-use mokly_model::public_detail::UsageLink;
+use mokly_model::public_detail::UsageRow;
 use mokly_model::review_affected::{ConsumerKind, ReviewSide};
 
 #[expect(
@@ -76,13 +76,13 @@ fn before_contexts(result: &ComparisonResult, consumer: &str) -> Vec<String> {
         .map(|evidence| {
             assert_eq!(evidence.context.kind, ConsumerKind::Component);
             assert_eq!(evidence.via.len(), 1);
-            assert_eq!(evidence.via[0].component_id, "badge");
+            assert_eq!(&*evidence.via[0].component_id, "badge");
             evidence.context.entry.path.clone()
         })
         .collect()
 }
 
-fn usage_links(result: &ComparisonResult) -> Vec<UsageLink> {
+fn usage_rows(result: &ComparisonResult) -> Vec<UsageRow> {
     let model = &result.after.catalogue().model;
     let state = projection_index::publication("mokly.config.json".into(), "fixture-base");
     let index = projection::index(model, &[], &state);
@@ -133,11 +133,10 @@ fn reused_donor_keeps_before_evidence_on_the_moved_and_removed_variants() {
             .collect::<Vec<_>>(),
         ["donor/secondary"]
     );
-    let links = usage_links(&result);
+    let rows = usage_rows(&result);
     assert_eq!(
-        links
-            .iter()
-            .map(|link| (link.entry_path.as_str(), link.removed))
+        rows.iter()
+            .map(|row| (row.entry_path.as_str(), row.removed))
             .collect::<BTreeSet<_>>(),
         BTreeSet::from([
             ("donor/secondary", true),
@@ -145,7 +144,7 @@ fn reused_donor_keeps_before_evidence_on_the_moved_and_removed_variants() {
             ("receiver/primary", false)
         ])
     );
-    assert!(links.iter().all(|link| link.entry_path != "donor"));
+    assert!(rows.iter().all(|row| row.entry_path != "donor"));
 }
 
 #[test]
@@ -165,9 +164,9 @@ fn an_available_removed_donor_keeps_the_existing_parent_grouping() {
     assert!(before_contexts(&result, "receiver/primary").is_empty());
     assert!(before_contexts(&result, "donor/secondary").is_empty());
     assert_eq!(
-        usage_links(&result)
+        usage_rows(&result)
             .iter()
-            .map(|link| (link.entry_path.as_str(), link.removed))
+            .map(|row| (row.entry_path.as_str(), row.removed))
             .collect::<BTreeSet<_>>(),
         BTreeSet::from([
             ("donor", true),

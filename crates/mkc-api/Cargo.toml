@@ -44,8 +44,11 @@ mkc-github-interface.workspace = true
 mkc-github.workspace = true
 mkc-email-interface.workspace = true
 mkc-email-postmark.workspace = true
+mkc-live = { workspace = true }
+mkc-live-interface = { workspace = true, features = ["openapi"] }
+mkc-live-pg = { workspace = true }
 internal-error.workspace = true
-axum = "0.8.9"
+axum = { version = "0.8.9", features = ["ws"] }
 tokio = { version = "1.53.1", features = ["macros", "rt-multi-thread", "net", "signal", "sync", "time"] }
 tower-http = { version = "0.7.1", features = ["cors", "request-id", "set-header"] }
 clap = { version = "4.6.7", features = ["derive"] }
@@ -63,11 +66,20 @@ bytes = "1.12.1"
 subtle = "2.6.1"
 unimock = "0.6.8"
 flate2 = "1.1.10"
+base64 = "0.23.1"
+hyper = "1.12.0"
+ring = "0.17.14"
+futures-util = "0.3.34"
+hyper-util = { version = "0.1.21", features = ["client-legacy", "http1", "tokio"] }
+tokio-util = { version = "0.7.20", features = ["rt"] }
+mokly-link = { workspace = true }
+tungstenite = { version = "0.29.0", default-features = false }
 
 [lints]
 workspace = true
 
 [dev-dependencies]
+mkc-live = { workspace = true, features = ["test-support"] }
 mkc-publications = { workspace = true, features = ["test-support"] }
 mkc-test-pg = { workspace = true }
 mkc-db = { workspace = true, features = ["unimock"] }
@@ -80,8 +92,9 @@ tiny_http = "0.12.0"
 unimock = "0.6.8"
 tower = { version = "0.5.3", features = ["util"] }
 http-body = "1.1.0"
-futures-util = "0.3.34"
+mokly-link = { workspace = true, features = ["mock"] }
 tokio = { version = "1.53.1", features = ["test-util"] }
 regex = "1.13.1"
 jsonschema = { version = "0.59.0", default-features = false }
 tempfile = "3.27.0"
+tokio-tungstenite = "0.29.0"

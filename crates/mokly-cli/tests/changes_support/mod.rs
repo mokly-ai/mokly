@@ -116,6 +116,13 @@ pub fn base(files: &[(&str, &str)]) -> TempDir {
         directory.path(),
         &["config", "--local", "core.excludesFile", ""],
     );
+    // Git for Windows sets `core.autocrlf=true` for the whole system, and base
+    // extraction applies checkout conversion. Pin identity conversion, so the
+    // base reads the bytes of the working files on every host.
+    git(
+        directory.path(),
+        &["config", "--local", "core.autocrlf", "false"],
+    );
     git(directory.path(), &["add", "."]);
     git(
         directory.path(),

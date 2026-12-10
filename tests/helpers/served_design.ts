@@ -6,10 +6,15 @@ import { parse, type DefaultTreeAdapterMap } from "parse5";
 import type {
   CatalogueReadModel,
   ColorScheme,
-  EntryDetailV4,
+  EntryDetail,
   Viewport,
 } from "../../packages/model/dist/index.js";
-import { readEntryDetail } from "../../packages/viewer/src/catalogue/detail_reader.js";
+import { familyDetailPath } from "../../packages/viewer/src/catalogue/delivery_paths.js";
+import { entryDetailRequest } from "../../packages/viewer/src/catalogue/detail_fences.js";
+import {
+  decodeEntryDetail,
+  readEntryDetail,
+} from "../../packages/viewer/src/catalogue/detail_reader.js";
 import { readCatalogueIndex } from "../../packages/viewer/src/catalogue/index_reader.js";
 import { spawnServe } from "../../scripts/verification/serve-process.mjs";
 
@@ -30,8 +35,31 @@ export interface ServedView {
 
 export interface ServedCatalogue {
   index: CatalogueReadModel;
-  details: ReadonlyMap<string, EntryDetailV4>;
+  details: ReadonlyMap<string, EntryDetail>;
   views: readonly ServedView[];
+}
+
+/**
+ * The served views of one entry, in the named viewports and schemes, or in
+ * every one. It fails when none matches, so that a check of a page that a
+ * rename or a filter removed cannot pass with nothing to check.
+ */
+export function servedViews(
+  catalogue: ServedCatalogue,
+  path: string,
+  only: {
+    viewports?: readonly Viewport[];
+    colorSchemes?: readonly ColorScheme[];
+  } = {},
+): ServedView[] {
+  const views = catalogue.views.filter(
+    (view) =>
+      view.path === path &&
+      (only.viewports?.includes(view.viewport) ?? true) &&
+      (only.colorSchemes?.includes(view.colorScheme) ?? true),
+  );
+  assert.ok(views.length > 0, `${path}: no view`);
+  return views;
 }
 
 export function viewRoute(
@@ -145,21 +173,26 @@ async function loadCatalogue(
       await events.read();
     }
     assert.equal(index.changesStatus, "unavailable");
-    const details = new Map<string, EntryDetailV4>();
-    let unsettled = visual.map(({ entry }) => entry.path);
+    const details = new Map<string, EntryDetail>();
+    let unsettled = [
+      ...new Set(
+        visual.map(({ entry }) => entryDetailRequest(entry, true).path),
+      ),
+    ];
     // Each publication can settle more usage, so recheck after every event.
     while (unsettled.length > 0) {
+      const pending = new Set<string>();
       await fetchAll(unsettled, async (path) => {
-        const detail = readEntryDetail(
-          await (await read(`mokly-viewer/entries/${path}.json`)).json(),
+        const file = readEntryDetail(
+          await (await read(familyDetailPath(path))).json(),
         );
-        details.set(path, detail);
+        for (const detail of decodeEntryDetail(file)) {
+          details.set(detail.entry.path, detail);
+          if (detail.views.some((view) => view.usage.status === "pending"))
+            pending.add(path);
+        }
       });
-      unsettled = unsettled.filter((path) =>
-        details
-          .get(path)!
-          .views.some((view) => view.usage.status === "pending"),
-      );
+      unsettled = unsettled.filter((path) => pending.has(path));
       if (unsettled.length > 0) await events.read();
     }
     views.sort((a, b) => a.route.localeCompare(b.route));

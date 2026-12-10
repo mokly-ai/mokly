@@ -1,5 +1,7 @@
 # Cache Output
 
+Status: A `build` or `publish` with Changes does not report the `Preparing catalogues` phase yet. It runs its head preparation in the `Rendering catalogue` phase, so its cache line waits while that phase runs. The [view pass progress and timings item](../../plans/follow-ups/view-pass-progress-and-timings.md) moves the head preparation, and the wait with it, to `Preparing catalogues`.
+
 The [terminal output contract](./mokly-terminal-output.md) owns modes and width.
 
 ## Cache Directory
@@ -8,30 +10,40 @@ The first time a command opens the base-side extraction cache, the dependency
 install cache, the bundle cache, or the
 [render store](./mokly-render-store.md) of the
 [cache contract](./mokly-base-cache.md), it writes one line that names the
-directory. All four caches share this line. While `build` or `publish`
-renders the head catalogue, the line waits. The command writes it before the
-next phase starts, or when rendering passes validation, whichever comes
-first. A failure or a cancellation while the line waits drops it. While Serve
+directory. All four caches share this line. In a `build` or `publish`
+without Changes, the line waits while the `Rendering catalogue` phase runs.
+The command writes the line before the next phase starts, or when rendering
+passes validation, whichever comes first. In a `build` or `publish` with
+Changes, the line waits until the head preparation ends, in the
+`Preparing catalogues` [phase](./mokly-terminal-progress.md#phases). A cache
+that opens later writes the line at once. A failure or a cancellation while
+the line waits drops it. While Serve
 starts, the line also waits. Serve writes it after its ready output: the
 listening line of the [compatibility contract](./mokly-terminal-errors.md) in
 plain mode, or the URL panel of the
 [Serve layout](./mokly-terminal-output.md#serve-layout) in rich mode. A Serve
 start that fails or is cancelled before that output drops the line. After the
-ready output, Serve writes the line at once, and so does every other phase.
+ready output, Serve writes the line at once, and so does every command outside
+these waits.
 Rich mode prints it dimmed before
 the next durable line; plain mode prints the exact string of the
 compatibility contract on stdout. The line appears at most once per process
 and names the directory so a reader can delete it, which is always safe.
-Decision: the line waits only while the head renders, so a build that fails
-there writes no cache line, and the base caches keep their timing. A wait
+Decision: in `build` and `publish`, the line waits only during the head work
+that comes before any base work, so a build that fails there writes no cache
+line, and the base caches keep their timing. In a build with Changes, that
+work is the head preparation, because the base caches open after it and before
+the head renders. A wait
 until validation for every cache was rejected, because it moves the line of
 the base caches and drops it when a later step fails. A deferring reporter
 for each cache kind was rejected, because each new kind then needs its own
 wiring. A line after the whole command and a buffer of all plain stdout were
 rejected, because they delay or hold unrelated output.
 Decision: a startup line of Serve waits for the ready output, so a failed start
-keeps stdout empty, and the listening line stays the first line. A line at once
-was rejected, because Serve opens the render store before it listens.
+writes no cache line. The line then follows the ready output on the same stream
+in every reporter mode, the [JSON reporter](./mokly-serve-host.md#json-reporter)
+included. A line at once was rejected, because Serve opens the render store
+before it listens.
 
 ```text
   cache ~/.cache/mokly/3f9c1a…

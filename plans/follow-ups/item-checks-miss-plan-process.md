@@ -1,0 +1,34 @@
+# Item checks miss a plan's own process
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`: a gap of the shared skills that the orchestrator of Milestone 19 of the element inspection plan reported.
+- **Location:** In the shared skills repository `Firna-AI/skills`, the prompt of the section "Checking new items" of `skills/plans/references/follow-up-items.md`.
+- **Reason:** The fix changes a prompt of the shared skills, which every repository that uses them follows.
+
+- **Source:** Implementation.
+- **Category:** Process.
+- **Terms:**
+  - **Check of new items:** the fresh read-only agent that the `plans` skill starts before a commit that adds or rewrites follow-up items. A fixed prompt in the skill tells it what to report.
+  - **Plan process:** a section of a plan that records how the user chose to run that plan, such as which questions go to the user.
+- **Background:**
+  - The prompt of "Checking new items" asks the check to report missing slots of the template, facts that the code contradicts, facts that the check had to look up, and missing **Related** links. It names no plan.
+  - The element inspection plan, [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md), has the section "Process from 2026-12-05". There Cal chose on 2026-12-05 how the rest of that plan runs: the orchestrator settles each edge case inside a recorded decision as a design call, and Cal answers only a fixed list of questions.
+  - On 2026-12-09 the orchestrator of Milestone 19 decided that each check of a new follow-up item or of a design call gets that section in its prompt. Reason: the fresh check of the new items of Milestone 19 applied the general rule on protocol changes without the process, and so sent a question of the orchestrator to Cal.
+  - The shared prompt does not carry that rule. Each orchestrator must add the process by hand.
+- **Problem:** The fixed prompt of the check of new items gives the check no plan process. A check then judges the **Action** of an item by the general rules only.
+- **Impact if no action:** A check of new items can report a correct **Action** as wrong, or move a design call of the orchestrator to the user, in each plan that has its own process.
+- **Root question:** How does the check of new items judge an item under the process that the user chose for its plan?
+- **Options:**
+  - **A.** Change nothing. Each orchestrator adds the plan process to the prompt by hand, as Milestone 19 decided. Effort: Small.
+  - **B.** Add one line to the prompt: when the items come from a plan with a process section, the writer gives that section, and the check judges each **Action** under it. Effort: Small.
+  - **C.** Add one rule to the `plans` skill: a plan's process section is part of every prompt of every check and review of that plan, not only of the check of new items. Effort: Small.
+- **Left out:** A copy of each plan's process in the shared skills, because each process belongs to its plan.
+- **Wider fix:** C. It covers every check and review of a plan, not only the check of new items.
+- **Previous examples:** On 2026-12-09 the fresh check of the new items of the Layers tree branch of the element inspection work, pull request #797, applied the general rule without the plan's process, and sent a question of the orchestrator to Cal.
+- **Related:**
+  - `plans/follow-ups/blocked-options-ignore-plan-process.md`: the same cause, a shared rule that does not read the plan's process. One skills branch can carry both. Neither answer depends on the other.
+  - `plans/follow-ups/item-check-skips-layout-rules.md`, `plans/follow-ups/moved-findings-leave-pages-without-status-lines.md`, `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`, and `plans/follow-ups/follow-up-reason-action-sentence-rule.md`: the same prompt. Their options add other points to it. One skills branch can carry all of them. Neither answer depends on the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): a case of this class. That item lists outcomes that no open task of a plan checks. Neither item waits for the other.
+- **Recommendation:** C. One rule carries the process into every check and review of the plan, for one sentence of the skill.
+- **Action:** ask the user, because C changes a rule of the shared skills, which live outside this repository and outside the process of any one plan, and no recorded user decision covers the change.

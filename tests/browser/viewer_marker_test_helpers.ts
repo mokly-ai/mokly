@@ -3,6 +3,8 @@ import type { Page } from "@playwright/test";
 
 import type { InstanceRef } from "@mokly/viewer";
 
+import { readDetailEntry } from "../helpers/detail_files.js";
+
 import type { markerFixture } from "./viewer_marker_fixture.js";
 
 import type {} from "./viewer_harness.js";
@@ -14,7 +16,7 @@ export function screenInstance(
   viewport: "mobile" | "desktop",
   id: string,
 ): InstanceRef {
-  const screen = fixture.details.current["home"]!;
+  const screen = readDetailEntry(fixture.details.current["home"]);
   const view = screen.views.find(
     (view) => view.viewport === viewport && view.colorScheme === "light",
   )!;
@@ -39,9 +41,15 @@ export function variantInstance(
     ({ path }) => path === "pane",
   )!;
   const variant = fixture.index.components
-    .filter((entry) => entry.variantOf === component.path)
+    .filter(
+      (entry) => "variantOf" in entry && entry.variantOf === component.path,
+    )
     .find(({ path }) => path === "pane/second")!;
-  const view = fixture.details.current[variant.path]!.views.find(
+  const detail = readDetailEntry(
+    fixture.details.current[component.path],
+    variant.path,
+  );
+  const view = detail.views.find(
     (view) => view.viewport === viewport && view.colorScheme === "light",
   )!;
   if (view.usage.status !== "ready") throw new Error("Expected ready usage");

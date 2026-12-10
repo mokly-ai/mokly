@@ -119,7 +119,10 @@ fallback match by component, local id, source line, text or DOM proximity.
 Within valid equal-key records the owner, local id and slot are already
 constrained by key validation; the explicit slot equality documents the input
 placement rule. `order` is the recorded zero-based encounter order in that
-input scope, not the index in the key-sorted `instances` array.
+input scope, not the index in the key-sorted `instances` array. A reader
+rebuilds `key`, `propsKey` and `order` from a detail file under the
+[encoded records](./mokly-component-usage-records.md#encoded-records), so the
+function keeps its inputs.
 
 Only `key`, `propsKey`, `order`, and normalized `slotKey` are compared. Neither
 raw `props`, `componentId`, `source`, nor any comparison result is consulted.
@@ -148,7 +151,7 @@ types are the shapes.
 
 `path` is a nonempty repository-relative POSIX path to the invocation site,
 not the component definition. `line` and `column` are positive safe integers,
-both 1-based. No absolute path, drive prefix, URL, backslash, NUL, empty or
+both 1-based. No absolute path, drive prefix, URL, backslash, colon, NUL, empty or
 dot segment, or `..` escape is permitted. A location is confined to `repoRoot`
 and serialized as the normalized relative path only; an escaping location
 fails validation, and an unavailable location is omitted, never guessed from
@@ -171,8 +174,9 @@ story component receives no location prop.
 
 `source` is excluded from instance and slot keys, `propsKey`, direct-input
 comparison, and every Changes projection. Line shifts and source moves alone
-are not material. The entry detail may carry the location as secondary
-metadata; it does not authorize serving the source file.
+are not material. A detail file never carries the location, because no reader
+of a detail uses it, and the location does not authorize serving the source
+file.
 
 ## Ownership Regions
 

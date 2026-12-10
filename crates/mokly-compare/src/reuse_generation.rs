@@ -43,6 +43,10 @@ impl GeneratedResources for RecordingGeneration<'_> {
     }
 }
 impl RenderGeneration for RecordingGeneration<'_> {
+    fn view_pass_session(&self) -> Option<mokly_graph::session::Session> {
+        None
+    }
+
     fn prepare_render_reuse(&self) {
         self.inner.prepare_render_reuse();
     }

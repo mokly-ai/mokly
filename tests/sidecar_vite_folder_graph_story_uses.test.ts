@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { EntryDetailV4 } from "../packages/model/dist/index.js";
 import type { Definitions } from "../packages/mokly/src/generated/sidecar/Definitions.js";
 import type { RenderResult } from "../packages/mokly/src/generated/sidecar/RenderResult.js";
 
@@ -10,12 +9,14 @@ import {
   appStory,
   central,
   folderGraphSidecar,
+  folderParts,
   uiStory,
 } from "./fixtures/storybook_folder_graphs.js";
 import { reactViteMain } from "./fixtures/storybook_vite.js";
+import { currentDetail } from "./helpers/detail_files.js";
 import { consumer } from "./helpers/mokly_serve.js";
 import { installBindings } from "./helpers/sidecar.js";
-import { build, json } from "./helpers/static_changes.js";
+import { build } from "./helpers/static_changes.js";
 import { withoutUsageMarkers } from "./helpers/story_use_render.js";
 
 test("a Vite screen records another folder's story components by their declaring paths", async (context) => {
@@ -59,11 +60,12 @@ test("a Vite screen records another folder's story components by their declaring
     ...fixture.params,
     entryFiles: [screen],
     storiesFiles: [appStory, tagStory, uiStory],
-    storybookFolders: { [appStory]: app, [tagStory]: app, [uiStory]: central },
-    viteInputs: {
-      ...fixture.params.viteInputs!,
-      entryFolders: { [screen]: central },
-    },
+    ...folderParts([central, app], {
+      [screen]: central,
+      [appStory]: app,
+      [tagStory]: app,
+      [uiStory]: central,
+    }),
   });
   const { sidecar } = fixture.worker;
   await sidecar.call("cssModules", { generation, classMaps: {} });
@@ -127,10 +129,10 @@ test("a named Vite folder records a story use from the repository-root graph", a
   const root = await consumer(context, {
     "package.json": '{"type":"module"}',
     "mokly.config.json": JSON.stringify({
-      vite: { config: "mokly.vite.mts" },
-      roots: [
-        { dir: "stories", storybook: "." },
-        { dir: "app/specs", storybook: "app/.storybook" },
+      compiler: { name: "vite", config: "mokly.vite.mts" },
+      parts: [
+        { roots: [{ dir: "stories" }], storybook: "." },
+        { roots: [{ dir: "app/specs" }], storybook: "app/.storybook" },
       ],
     }),
     "mokly.vite.mts": `import { defineMoklyVite } from '@mokly/mokly/vite';
@@ -152,10 +154,7 @@ test("a named Vite folder records a story use from the repository-root graph", a
     "plain",
     context.signal,
   );
-  const detail = await json<EntryDetailV4>(
-    result.output,
-    "mokly-viewer/entries/consumer.json",
-  );
+  const detail = await currentDetail(result.output, "consumer");
   const usage = detail.views[0]?.usage;
   assert.equal(usage?.status, "ready");
   assert.deepEqual(

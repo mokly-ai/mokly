@@ -7,7 +7,6 @@ import {
   folder,
   folderTitle,
   markDocument,
-  screenKeys,
   test,
   toggleFolder,
   watchedScreen,
@@ -35,14 +34,16 @@ test("watched path moves keep the missing old URL until the new row is selected"
       );
     },
     (index) =>
-      !screenKeys(index, "screens/home") &&
+      !index.screens.some((entry) => entry.path === "fixture/screens/home") &&
       index.screens.some(
         (entry) =>
           entry.path === "fixture/archive/moved" &&
           entry.title === "Moved home",
       ),
   );
-  expect(screenKeys(after, "screens/home")).toBeUndefined();
+  expect(
+    after.screens.some((entry) => entry.path === "fixture/screens/home"),
+  ).toBe(false);
   const moved = archive.locator(
     'a[data-route="fixture/archive/moved/index.html"]',
   );
@@ -55,7 +56,7 @@ test("watched path moves keep the missing old URL until the new row is selected"
   await moved.click();
   await expect(page).toHaveURL(/\/view\/fixture\/archive\/moved\/$/u);
   await expect(page.locator("#mb-main h2")).toHaveText("Moved home");
-  // Inspect's Path row names the moved screen's folders.
+  // The Path row names the moved screen's folders.
   const path = page.locator("[data-inspect-path]");
   await expect(path.locator("code")).toHaveText("fixture/archive/moved");
   await expect(
@@ -89,13 +90,14 @@ test("watched folder moves prune old disclosure keys and keep unrelated document
       "folder:specs:fixture/screens/states": true,
       "folder:specs:fixture/archive": true,
     });
-  const { before, after } = await watched.change(
+  const keys = await watched.screenKeys("other");
+  await watched.change(
     () => watched.move("specs/fixture/screens", "specs/fixture/panels"),
     (index) =>
       folderTitle(index, "panels") === "Screens" &&
       folderTitle(index, "screens") === undefined,
   );
-  expect(screenKeys(after, "other")).toEqual(screenKeys(before, "other"));
+  expect(await watched.screenKeys("other")).toEqual(keys);
   const panels = folder(page, "panels");
   await expect(panels).toHaveCount(1);
   await expect(screens).toHaveCount(0);

@@ -34,7 +34,7 @@ is required because `title` is required; a missing block fails with
 | `movedFrom`    | string           | previous complete path for the [move contract](./mokly-moves.md)                                  |
 | `rationale`    | string           | design rationale shown in Details                                                                 |
 | `relatedDocs`  | string list      | related document links                                                                            |
-| `address`      | string           | screens: the address that the Address row of Inspect's Details shows                              |
+| `address`      | string           | screens: the address that the Address row of the Browse tab's Details shows                       |
 | `useCasePaths` | string list      | screens: use cases the screen belongs to                                                          |
 | `colorSchemes` | string list      | screens and components: non-empty subset including `light`                                        |
 | `propSchema`   | map              | a JSON Schema object under the prop schema profile; optional for screens, required for components |
@@ -78,7 +78,7 @@ the `element` of an HTML component or JavaScript component; the sidecar
 `describe` call reports JavaScript names. An unknown hyphenated name fails with
 `html-element` because plain rendering would lose the component. Every `mokly-`
 name is reserved: `mokly-ignore` and `mokly-ignore-scope` are defined below,
-`mokly-slot` belongs to the [render sidecar](./mokly-sidecar.md), and any other `mokly-` name fails with `html-element`.
+`mokly-slot` belongs to the [render sidecar](./mokly-sidecar-fragments.md#slots-for-javascript-components), and any other `mokly-` name fails with `html-element`.
 
 ## Component Elements
 

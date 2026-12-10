@@ -17,6 +17,14 @@ import { viewEvidenceReasons } from "../packages/viewer/dist/review/view_evidenc
 import type { WorkspaceData } from "../packages/viewer/dist/shell/workspace_data.js";
 import { WorkspaceEvidence } from "../packages/viewer/dist/shell/workspace_evidence.js";
 
+import {
+  changedFileList,
+  evidenceCard,
+  evidenceFilePaths,
+  evidenceSelectorTexts,
+  examinedFiles,
+} from "./helpers/evidence_card_markup.js";
+
 const SHARED = "static/shared.css";
 const UNUSED = "static/unused.css";
 const page = { kind: "entry" } as const;
@@ -53,17 +61,40 @@ test("loaded comparison details merge with classification, deduplicate selectors
     ],
   });
   const markup = renderEvidence(data, true);
-  assert.match(markup, /Changed styles that apply to this screen:/);
-  assert.match(markup, /This change can apply anywhere on the screen/);
-  for (const selector of [".auth", ".global", ".saved"])
-    assert.equal(markup.split(`>${selector}</code>`).length - 1, 1);
-  assert.equal(
-    markup.split(`<li class="mbk-reset">${SHARED}<p class="mbk-reset">`)
-      .length - 1,
-    1,
+  assert.ok(
+    markup.includes(
+      changedFileList(
+        evidenceCard(SHARED, {
+          open: false,
+          count: 2,
+          outcomes: [
+            ["Changed styles that apply to this screen:", [".auth"]],
+            [
+              "This change can apply anywhere on the screen, so the screen stays in Changes:",
+              [".global"],
+            ],
+          ],
+        }),
+        evidenceCard(UNUSED, {
+          open: false,
+          count: 1,
+          outcomes: [["Changed styles that apply to this screen:", [".saved"]]],
+        }),
+      ),
+    ),
+    markup,
   );
+  assert.deepEqual(evidenceFilePaths(markup), [SHARED, UNUSED]);
+  assert.deepEqual(evidenceSelectorTexts(markup), [
+    ".auth",
+    ".global",
+    ".saved",
+  ]);
   assert.match(markup, /Excluded content: chrome/);
-  assert.doesNotMatch(markup, /Examined and excluded|Shared component changes/);
+  assert.doesNotMatch(
+    markup,
+    /Examined and excluded|mbk-evidence-excluded|Shared component changes/,
+  );
   assert.equal(
     markup.split('<h3 class="mbk-reset">Comparison details</h3>').length - 1,
     1,
@@ -79,19 +110,25 @@ test("loaded view resources remain visible without classification", () => {
   });
   const markup = renderEvidence(data, true);
   assert.doesNotMatch(markup, / hidden=/);
-  assert.match(markup, /static\/loaded\.svg/);
+  assert.ok(markup.includes(evidenceCard("static/loaded.svg")), markup);
   assert.doesNotMatch(markup, /Shared component changes/);
 });
 
 test("compared views add evidence only once the routed entry's comparison loads", () => {
   const data = workspace();
-  data.compared = compared([dependency("static/logo.svg")], {
-    resources: [resource("static/logo.svg")],
+  const logo = "static/logo.svg";
+  data.compared = compared([dependency(logo)], {
+    resources: [resource(logo)],
   });
-  assert.doesNotMatch(renderEvidence(data), /static\/logo\.svg/);
-  assert.match(renderEvidence(data, true), /static\/logo\.svg/);
+  const current = renderEvidence(data);
+  assert.doesNotMatch(current, /static\/logo\.svg/);
+  assert.ok(!evidenceFilePaths(current).includes(logo), current);
+  const loaded = renderEvidence(data, true);
+  assert.ok(loaded.includes(evidenceCard(logo)), loaded);
   delete data.compared;
-  assert.doesNotMatch(renderEvidence(data, true), /static\/logo\.svg/);
+  const missing = renderEvidence(data, true);
+  assert.doesNotMatch(missing, /static\/logo\.svg/);
+  assert.ok(!evidenceFilePaths(missing).includes(logo), missing);
 });
 
 test("workspace evidence keeps excluded stylesheets separate", () => {
@@ -108,11 +145,11 @@ test("workspace evidence keeps excluded stylesheets separate", () => {
   data.compared = compared([], { state: "unchanged" }, ["mobile", "desktop"]);
 
   const markup = renderEvidence(data, true);
-  assert.doesNotMatch(markup, /Changes to these files may affect this screen:/);
-  assert.match(
+  assert.doesNotMatch(
     markup,
-    /Examined and excluded:<\/p><ul class="mbk-reset"><li class="mbk-reset">static\/unused\.css<\/li><\/ul>/,
+    /Changes to these files may affect this screen:|mbk-evidence-files/,
   );
+  assert.ok(markup.includes(examinedFiles(UNUSED)), markup);
   assert.doesNotMatch(markup, /Changed styles that apply to this screen/);
 });
 
@@ -126,14 +163,14 @@ test("loaded evidence lists a resource that several views keep once", () => {
   );
   const markup = renderEvidence(data, true);
 
-  assert.match(
+  assert.ok(
+    markup.includes(
+      '<p class="mbk-reset">Changes to these files may affect this screen:</p>' +
+        changedFileList(evidenceCard(beta)),
+    ),
     markup,
-    /Changes to these files may affect this screen:<\/p><ul class="mbk-evidence-files mbk-reset"><li class="mbk-reset">static\/beta\.svg<\/li><\/ul>/,
   );
-  assert.equal(
-    markup.split(`<li class="mbk-reset">${beta}</li>`).length - 1,
-    1,
-  );
+  assert.deepEqual(evidenceFilePaths(markup), [beta]);
 });
 
 function renderEvidence(data: WorkspaceData, loaded = false): string {
@@ -173,16 +210,22 @@ function workspace(): WorkspaceData {
       kind: "screen",
       title: "Home",
       details: {
-        description: "Home",
-        relatedDocs: [],
         sourcePath: "entries/home.mockup.tsx",
+        status: "ready",
+        value: { description: "Home", relatedDocs: [] },
       },
       detailId: "a".repeat(64),
       changes: { status: "ready", kind: "changed", included: true },
       tags: [],
-      propSchema: { type: "object", additionalProperties: false },
-      props: {},
-      controls: {},
+      props: {
+        status: "ready",
+        value: {
+          propSchema: { type: "object", additionalProperties: false },
+          props: {},
+          controls: {},
+          controlOrder: [],
+        },
+      },
       views: [],
       useCasePaths: [],
     },

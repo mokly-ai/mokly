@@ -3,7 +3,7 @@
 - **Severity:** Low (estimate). **Effort:** Small (estimate). **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-03, from branch `conductor/follow-ups-mockup-overlay-focus`, outside its scope.
-- **Location:** `docs/mockups/src/screens/product/settings/surface.tsx:140-142` and `docs/mockups/src/_tests_/responsive.spec.ts:65-74`.
+- **Location:** the skip link at `docs/mockups/src/screens/product/settings/surface.tsx:180-182`, and the link rule of the responsive sweep, its comment at `docs/mockups/src/_tests_/responsive.spec.ts:61-64` and its check at `:70-76`.
 - **Reason:** The link predates that branch, which may fix only the layers beneath an open layer, and the fix needs the user's choice.
 - **Checked:** 2026-11-03, on the working tree of the branch above, after `LayerBeneath` landed.
 - **Category:** Mockup.
@@ -18,9 +18,9 @@
   - With a confirmation modal open, `LayerBeneath` covers the frame, and the modal sits in `main` beside it. The skip link stays outside both, so a keyboard reader can focus it. Its target, `main`, holds the modal.
   - The link skips nothing. On desktop the backdrop before `main` draws no control, and on mobile the link sits directly before `main`.
   - The helper's first comment said that focus stays in the modal. The branch narrowed that comment to the covered frame on 2026-11-03. It changed no focus behavior.
-  - `docs/protocol/cloud/product-navigation.md:216` and `docs/protocol/cloud/web-app.md:146` say that every product screen owns one `main` landmark, one `h1` and a skip link.
-  - `docs/protocol/cloud/viewer-chrome.md:196-198` says that the viewer overlay screens carry no skip link, because everything before the panel is the inert backdrop.
-  - `docs/protocol/cloud/web-product-shell.md:148-151` says that the live stage keeps its cloud skip link only while no panel or settings overlay is open.
+  - `docs/protocol/cloud/product-navigation.md:219-220` and `docs/protocol/cloud/web-app.md:146` say that every product screen owns one `main` landmark, one `h1` and a skip link.
+  - `docs/protocol/cloud/viewer-chrome.md:227-230` says that the viewer overlay screens carry no skip link, because everything before the panel is the inert backdrop.
+  - `docs/protocol/cloud/web-product-shell.md:149-152` says that the live stage keeps its cloud skip link only while no panel or settings overlay is open.
   - No protocol says whether a settings mockup keeps its skip link while a modal is open.
   - The responsive sweep requires at least one active plain link on each page without a viewer backdrop. Only an open viewer panel is exempt, because it carries no skip link. With the frame inert, the skip link can be the only active plain link of a settings modal page.
 - **Problem:** With a confirmation modal open, the settings skip link stays focusable outside the modal and the covered frame. The live app and the viewer overlay screens drop their skip link under an open layer.
@@ -34,8 +34,10 @@
   - Draw the skip link inside the layer that `LayerBeneath` covers. An inert link reaches no reader, and the sweep counts it as no link, so it meets the conflict of A with a link that does nothing.
   - Change nothing is B.
 - **Wider fix:** A. A page whose subject is an open layer then draws nothing focusable before it, as the viewer overlay screens do. Option E of `plans/follow-ups/settings-policy-skips-inert-layers.md`, one rule for every open modal without class names, would detect this case, and it fails first on this link.
-- **Previous examples:** The viewer overlay screens dropped their skip link for the same reason, as `docs/protocol/cloud/viewer-chrome.md:196-198` records. The frame beneath an open mobile row-menu sheet also took focus until commit [`88668a4b`](https://github.com/mokly-ai/mokly-cloud/commit/88668a4b71a9a1a83d2ce6c4554d1c8c2a553752), from PR #122 merged on 2026-11-04. That fix draws the sheet through the same `modal` slot as a confirmation modal. So an answer here also applies to the two menu pages, `product/settings/github/menu` and `product/settings/tokens/revoke/menu`.
+- **Previous examples:** The viewer overlay screens dropped their skip link for the same reason, as `docs/protocol/cloud/viewer-chrome.md:227-230` records. The frame beneath an open mobile row-menu sheet also took focus until commit [`88668a4b`](https://github.com/mokly-ai/mokly-cloud/commit/88668a4b71a9a1a83d2ce6c4554d1c8c2a553752), from PR #122 merged on 2026-11-04. That fix draws the sheet through the same `modal` slot as a confirmation modal. So an answer here also applies to the two menu pages, `product/settings/github/menu` and `product/settings/tokens/revoke/menu`.
 - **Related:**
   - `plans/follow-ups/settings-policy-skips-inert-layers.md`: its option E waits for this answer, because E fails on every desktop settings page while this link sits outside the dialog.
+  - `plans/follow-ups/test-helper-comments-cite-plan-calls.md`: the same lines. That item rewords the comment at `docs/mockups/src/_tests_/responsive.spec.ts:66`, which cites decision 38, inside the link rule at `:61-76` whose link check A here changes. The branch that comes second rewords the comment on the code of the other.
+  - `plans/follow-ups/row-link-press-sweep.md`: its options B and C extend the same link loop of the responsive sweep, `responsive.spec.ts:61-76`, that option A here changes.
 - **Recommendation:** A. It keeps focus inside the open modal, as the live app and the viewer overlay screens do, and it extends an exemption that the sweep already makes for the same reason. C matches the live app on desktop too.
-- **Action:** ask the user, because A loosens the link check of the responsive sweep and adds a mockup rule. The screen rule of `docs/protocol/cloud/product-navigation.md:216` keeps a skip link on every product screen, and only the viewer overlay screens have a written exception.
+- **Action:** decide after merge, because A loosens the link check of the responsive sweep and changes the skip link rule of `docs/protocol/cloud/product-navigation.md:219-220`.

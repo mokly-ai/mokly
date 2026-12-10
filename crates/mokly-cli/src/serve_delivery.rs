@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use mokly_cli::cancellation::Cancellation;
-use mokly_cli::grammar::Common;
+use mokly_cli::grammar::{Common, Serve};
 use mokly_cli::output::Style;
 use mokly_cli::redaction::Redactor;
 use mokly_compare::comparison_reuse;
@@ -19,8 +19,10 @@ use mokly_server::comparison_store::MemoryComparisons;
 use mokly_server::diagnostics::Diagnostics;
 use mokly_server::entropy::Entropy;
 use mokly_server::error::{Result, ServerError};
+use mokly_server::host_origin::HostHeaders;
 use mokly_server::preview::MemoryPreviews;
 use mokly_server::publication::SharedPublication;
+use mokly_server::rebuilds::Rebuilds;
 use mokly_server::snapshot::{Projector, Snapshot};
 use mokly_server::work::Workers;
 
@@ -30,7 +32,7 @@ use crate::serve_eager_native::NativeEagerFactory;
 use crate::serve_git::GitWork;
 use crate::serve_pool::PoolScheduling;
 use crate::serve_progress::Progress;
-use crate::serve_reporter::GitRefresh;
+use crate::serve_reporter::ServeLines;
 use crate::serve_services::ServeServices;
 use crate::serve_state::{NativeServeState, ServeStateFactory};
 use crate::serve_warnings::WarningScopes;
@@ -40,12 +42,15 @@ use crate::viewer_assets;
 pub(super) struct StateInputs<'a> {
     pub(super) services: &'a ServeServices,
     pub(super) common: &'a Common,
+    /// The external origin shared by each publication and the application.
+    pub(super) host_origin: Option<HostHeaders>,
     pub(super) style: &'a Style,
     pub(super) entropy: Arc<dyn Entropy>,
     pub(super) git: Arc<dyn GitWork>,
     pub(super) warnings: Arc<dyn WarningScopes>,
     pub(super) progress: Arc<dyn Progress>,
-    pub(super) reporter: Arc<dyn GitRefresh>,
+    /// Refreshes Git lines and words each failed render for the build state.
+    pub(super) reporter: Arc<ServeLines>,
     pub(super) cancellation: Arc<dyn Cancellation>,
     pub(super) terminal: Arc<dyn Terminal>,
     pub(super) redactor: Arc<Redactor>,
@@ -65,7 +70,7 @@ pub(super) fn states(input: StateInputs<'_>) -> Result<Arc<dyn ServeStateFactory
         kept_base: Arc::default(),
         sidecars: input.services.sidecars.clone(),
         progress: input.progress,
-        refreshes: input.reporter,
+        refreshes: input.reporter.clone(),
         cache_announced: input.services.cache_announced.clone(),
         extraction_snapshots: Arc::new(ProcessSnapshots::default()),
         warnings: input.warnings,
@@ -103,6 +108,8 @@ pub(super) fn states(input: StateInputs<'_>) -> Result<Arc<dyn ServeStateFactory
         }),
         assets: assets.load(&dist)?,
         base: input.common.base.clone(),
+        host_origin: input.host_origin,
+        failures: input.reporter,
     }))
 }
 
@@ -112,16 +119,20 @@ pub(super) struct Delivery {
     pub(super) app: Arc<Application>,
 }
 
+/// Create the delivery of one Serve process. Its `Application` answers the build state
+/// from `rebuilds`, the record that the rebuild queue writes.
 pub(super) fn create(
     snapshot: Arc<Snapshot>,
     workers: u32,
     entropy: Arc<dyn Entropy>,
     diagnostics: Arc<dyn Diagnostics>,
-    watching: bool,
-    sidecars: Arc<dyn PoolScheduling>,
+    options: &Serve,
+    rebuilds: Arc<dyn Rebuilds>,
     services: &ServeServices,
 ) -> Delivery {
+    let watching = !options.no_watch;
     let publications = Arc::new(SharedPublication::new(snapshot));
+    let sidecars = services.sidecars.clone();
     let activity = Some(services.activity());
     services.bind_publications(publications.clone());
     let capacity: Arc<dyn BackgroundCapacity> = Arc::new(UsageCapacity {
@@ -166,6 +177,8 @@ pub(super) fn create(
         diagnostics,
     );
     app.comparisons = Some(comparisons);
+    app.host_origin = options.host_origin.clone();
+    app.rebuilds = rebuilds;
     Delivery {
         publications,
         background,

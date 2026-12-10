@@ -115,6 +115,7 @@ fn cached_owner_keeps_ordinary_ownership_during_nested_anchor_work_without_hando
     cache.insert(
         NodeKey("caller".into()),
         Arc::new(Artifact {
+            elements: None,
             bytes: document("<p>Saved</p>").into_bytes(),
             content_type: "text/html".into(),
             fragment: None,

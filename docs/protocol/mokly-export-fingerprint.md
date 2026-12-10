@@ -1,13 +1,18 @@
 # Static Build Input Fingerprint
 
-Continuation of [Static Build](./mokly-export.md).
+This continues the [static build contract](./mokly-export.md#input-fingerprint).
+It defines which inputs `build` fingerprints and how it checks them again
+before installation.
+
+## Fingerprinted Inputs
 
 `build` fingerprints every inventoried source, the configuration, the renderer
-module, the configured stylesheets, the authored closure, Storybook discovery
-inputs, and each root's membership. It captures root membership at the start
-of the build, before catalogue preparation. An edit to a fingerprinted input
-during the build stops it with `export-invalid` and the instruction to build
-again. The earlier output stays in place.
+module and the configured stylesheets of each
+[part](./mokly-configuration-parts.md), the authored closure, Storybook
+discovery inputs, and each root's membership. It captures root membership at
+the start of the build, before catalogue preparation. An edit to a
+fingerprinted input during the build stops it with `export-invalid` and the
+instruction to build again. The earlier output stays in place.
 
 Root membership includes matching regular files and folder records under the
 discovery rules. Each root uses its own file patterns and resolved directory
@@ -34,6 +39,8 @@ inputs. A walk of every repository file was rejected because it hashes
 unrelated files on every build and stops a build when an unrelated file
 changes.
 
+## Baselines And The Final Check
+
 The baseline of a bundled JavaScript module is the digest of the exact bytes
 that the sidecar bundled. Ordinary reads keep the first captured digest.
 Before walking the roots, `build` checks every observed version and absent
@@ -55,3 +62,9 @@ excluded input does not fail the fingerprint check unless its marker changes.
 Before installation, `build` checks every input again: root membership,
 unreadable markers, resolved identities, and digests. Any change from a
 captured baseline aborts with the input-change outcome above.
+
+## Related Docs
+
+- [Static build](./mokly-export.md)
+- [PostCSS evidence](./mokly-sidecar-postcss.md)
+- [Imported stylesheet assets and delivery](./mokly-imported-styles-assets.md)

@@ -20,9 +20,9 @@
     of Storybook's setup. Option A adds a wrapper of the same kind there.
   - `tests/sidecar_vite_storybook.test.ts:172-183`, the render test of the
     `nextjs-vite` framework, beside which option A adds its test.
-  - `packages/mokly/src/sidecar/README.md:1056-1062`, the entry of
+  - `packages/mokly/src/sidecar/README.md:1090-1096`, the entry of
     `storybook-vite-next-io.ts`, which describes the SWC adapter, and
-    `:1079-1085`, the entry of `storybook-vite-plugins.ts`, which describes
+    `:1088-1094`, the entry of `storybook-vite-plugins.ts`, which describes
     `storybookEnvPlugin`.
   - `docs/protocol/mokly-vite-adapter-storybook.md`, section "Storybook's
     Merged Setup", where option A adds its rule.
@@ -46,9 +46,12 @@
     Next's SWC compiler and bring features such as `next/font`.
   - **SWC adapter:** the module that `swcAdapter` builds in place of the SWC
     module that this plugin imports from `next/dist/build/swc/index.js`.
-  - **Optional file:** the file that the `vite.config` field of the
-    configuration names, whose default export can change Storybook's setup
-    for Mokly.
+  - **Optional file:** the file that the `compiler.config` field of the
+    configuration names, as in
+    `{ "compiler": { "name": "vite", "config": "mokly.vite.config.ts" } }`,
+    whose default export can change Storybook's setup for Mokly. The user
+    chose the `compiler` field on 2026-12-06. It replaced the `vite` field
+    and its `vite.config` option.
 - **Background:**
   - On 2026-11-06 the user chose to keep the server render of stories.
     Mokly renders each story and screen to static HTML in Node, with no DOM
@@ -56,9 +59,15 @@
     stories.
   - On 2026-11-06 the user also chose that a catalogue with a Storybook
     folder loads Storybook's merged setup for every JavaScript entry. So
-    stories compile as in their own Storybook. The section "Storybook's
-    Merged Setup" of `docs/protocol/mokly-vite-adapter-storybook.md` states
-    the rule.
+    stories compile as in their own Storybook. On 2026-12-03 the user chose
+    parts, option E, "parts as the unit of setup", which replaced that rule.
+    A part is one product of the catalogue. Each Storybook folder of the
+    parts gets Storybook's merged setup, and the entries of a part without a
+    Storybook folder use the app setup of the part's base folder. The section
+    "Storybook's Merged Setup" of `docs/protocol/mokly-vite-adapter-storybook.md`
+    and `docs/protocol/mokly-vite-adapter-folder-graphs.md:81-85` state the
+    rule. Mokly builds the app setup of a part since 2026-12-08, so those
+    entries no longer run in the graph of the first Storybook folder.
   - Mokly already changes that setup for the Node render. A design call of
     2026-11-06 removes Storybook's browser-only plugins. A design call of
     2026-11-27 removes the define of the whole `import.meta.env` object of
@@ -156,11 +165,21 @@
   - `plans/follow-ups/vite-version-range-ci.md`: work that waits for the
     answer. Option C here needs Mokly's tests to cover a new Storybook
     release, and that item decides how the tests cover a Storybook release.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): a weak link, the same
+    file. Its options B and C move or rewrite the text of
+    `packages/mokly/src/sidecar/README.md` that the **Location** here names, so
+    a line pointer here can move. Neither item waits for the other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    the same file, `docs/guides/authoring/storybook.md`. That item splits the
+    guide into pages by concept. Its options A and B move the section "Use the
+    Storybook Vite setup", which the **Location** here names, to a new page,
+    such as `authoring/storybook-setup.md`. Option B here changes the text of
+    that section, and that text then goes to the page that takes the section.
+    The branch that lands second updates the path. Neither item waits for the
+    other.
 - **Recommendation:** A. At Small effort, it gives Next.js modules the server
   values of `typeof window` and `process.browser`, which every other compile
   path of Mokly already gives. C best protects the codebase, but it waits
   for a release of another project, so a Mokly branch cannot apply it alone.
-- **Action:** ask the user, because A compiles the project's modules
-  differently from their own Storybook, against the user's choice of
-  2026-11-06 that stories compile as in their own Storybook, and no user
-  decision covers that change.
+- **Action:** decide after merge, because A compiles the project's modules
+  differently from their own Storybook, against the user's choice of 2026-11-06.

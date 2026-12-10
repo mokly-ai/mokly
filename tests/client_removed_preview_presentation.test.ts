@@ -1,14 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import type { ViewerTransport } from "../packages/viewer/dist/host/types.js";
 import {
   MAX_SNAPSHOT_DOCUMENT_BYTES,
   createSnapshotPresentationLoader,
+  type SnapshotPresentationEnvironment,
 } from "../packages/viewer/dist/previews/presentation.js";
+import type { ComparisonDelivery } from "../packages/viewer/dist/shell/comparison_context.js";
 
 const GENERATION =
   "https://catalogue.test/mokly-viewer/diffs/generations/presentation/";
 const SNAPSHOT = `${GENERATION}snapshots/before/archive/removed.html`;
+const PINNED = { kind: "pinned", comparisonUrl: GENERATION } as const;
+const LIVE = { kind: "live" } as const;
 
 interface FetchCall {
   accept: string | null;
@@ -68,12 +73,13 @@ function response(
   return value;
 }
 
-function environment(value: () => Response) {
+function environment(value: () => Response, transport?: ViewerTransport) {
   const calls: FetchCall[] = [];
   return {
     calls,
     value: {
       baseUrl: GENERATION,
+      ...(transport ? { getTransport: () => transport } : {}),
       fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
         const headers = new Headers(init?.headers);
         calls.push({
@@ -89,14 +95,21 @@ function environment(value: () => Response) {
   };
 }
 
-test("pinned presentations accept extensionless delivery and cache by address", async () => {
-  const fetch = environment(() => response(SNAPSHOT.slice(0, -5)));
-  const loader = createSnapshotPresentationLoader(
+function removedLoader(
+  environment: SnapshotPresentationEnvironment,
+  delivery: ComparisonDelivery,
+) {
+  return createSnapshotPresentationLoader(
     GENERATION,
     "removed-preview",
-    { kind: "pinned", comparisonUrl: GENERATION },
-    fetch.value,
+    delivery,
+    environment,
   );
+}
+
+test("pinned presentations accept extensionless delivery and cache by address", async () => {
+  const fetch = environment(() => response(SNAPSHOT.slice(0, -5)));
+  const loader = removedLoader(fetch.value, PINNED);
   const signal = AbortSignal.timeout(15_000);
   const [first, second] = await Promise.all([
     loader.load(SNAPSHOT, signal),
@@ -126,12 +139,7 @@ for (const suffix of ["/index.html", "/index", "/", ""]) {
     const folder = `${GENERATION}snapshots/before/documents/removed`;
     const requested = `${folder}/index.html`;
     const fetch = environment(() => response(`${folder}${suffix}`));
-    const loader = createSnapshotPresentationLoader(
-      GENERATION,
-      "removed-preview",
-      { kind: "pinned", comparisonUrl: GENERATION },
-      fetch.value,
-    );
+    const loader = removedLoader(fetch.value, PINNED);
     const result = await loader.load(requested, AbortSignal.timeout(15_000));
     assert.equal(result.snapshotAddress, requested);
     assert.ok(
@@ -144,36 +152,48 @@ for (const suffix of ["/index.html", "/index", "/", ""]) {
 
 test("live presentations use same-origin credentials", async () => {
   const fetch = environment(() => response(SNAPSHOT));
-  const loader = createSnapshotPresentationLoader(
-    GENERATION,
-    "removed-preview",
-    { kind: "live" },
-    fetch.value,
-  );
+  const loader = removedLoader(fetch.value, LIVE);
   await loader.load(SNAPSHOT, AbortSignal.timeout(15_000));
   assert.equal(fetch.calls[0]?.credentials, "same-origin");
 });
 
-test("historical fetches reject responses outside the acceptance contract", async () => {
-  const cases = [
-    response(SNAPSHOT.replace("removed.html", "other.html")),
-    response(SNAPSHOT.replace("catalogue.test", "other.test")),
-    response(`${SNAPSHOT}?changed=1`),
-    response(SNAPSHOT, { contentType: "application/octet-stream" }),
-    response(SNAPSHOT, { status: 404 }),
-  ];
-  for (const candidate of cases) {
-    const fetch = environment(() => candidate);
-    const loader = createSnapshotPresentationLoader(
-      GENERATION,
-      "removed-preview",
-      { kind: "live" },
-      fetch.value,
-    );
-    await assert.rejects(
-      loader.load(SNAPSHOT, AbortSignal.timeout(15_000)),
-      /previous version is unavailable/i,
-    );
+function rejectsPresentation(
+  environment: SnapshotPresentationEnvironment,
+  delivery: ComparisonDelivery,
+) {
+  const loader = removedLoader(environment, delivery);
+  return assert.rejects(
+    loader.load(SNAPSHOT, new AbortController().signal),
+    /previous version is unavailable/i,
+  );
+}
+
+test("historical fetches reject responses outside the acceptance contract", async (t) => {
+  const cases = {
+    "another path, even if the transport edits its URL": response(
+      SNAPSHOT.replace("removed.html", "other.html"),
+    ),
+    "another origin": response(
+      SNAPSHOT.replace("catalogue.test", "other.test"),
+    ),
+    "a query": response(`${SNAPSHOT}?changed=1`),
+    "another content type": response(SNAPSHOT, {
+      contentType: "application/octet-stream",
+    }),
+    "an unsuccessful status": response(SNAPSHOT, { status: 404 }),
+  };
+  for (const [name, candidate] of Object.entries(cases)) {
+    await t.test(name, async () => {
+      const transport: ViewerTransport = async ({ url }) => {
+        url.href = candidate.url;
+        return candidate;
+      };
+      const fetch = environment(() => candidate).value;
+      await rejectsPresentation(fetch, LIVE);
+      await rejectsPresentation(fetch, PINNED);
+      const hosted = environment(() => response(SNAPSHOT), transport).value;
+      await rejectsPresentation(hosted, PINNED);
+    });
   }
 });
 
@@ -181,12 +201,7 @@ test("removed-preview failures keep their unavailable copy", async () => {
   const fetch = environment(() => {
     throw new Error("provider details");
   });
-  const loader = createSnapshotPresentationLoader(
-    GENERATION,
-    "removed-preview",
-    { kind: "pinned", comparisonUrl: GENERATION },
-    fetch.value,
-  );
+  const loader = removedLoader(fetch.value, PINNED);
   await assert.rejects(
     loader.load(
       "https://catalogue.test/static/mokly-generated/archive/index.html",
@@ -202,33 +217,26 @@ test("removed-preview failures keep their unavailable copy", async () => {
 });
 
 test("historical fetches count the body instead of trusting its headers", async () => {
-  const fetch = environment(() => {
+  const oversized = () => {
     const value = response(SNAPSHOT, {
       body: byteBody(MAX_SNAPSHOT_DOCUMENT_BYTES + 1),
     });
     value.headers.set("content-length", "1");
     return value;
-  });
-  const loader = createSnapshotPresentationLoader(
-    GENERATION,
-    "removed-preview",
-    { kind: "live" },
-    fetch.value,
-  );
-  await assert.rejects(
-    loader.load(SNAPSHOT, AbortSignal.timeout(15_000)),
-    /previous version is unavailable/i,
-  );
+  };
+  const fetch = environment(oversized).value;
+  await rejectsPresentation(fetch, LIVE);
+  await rejectsPresentation(fetch, PINNED);
+  const hosted = environment(
+    () => response(SNAPSHOT),
+    async () => oversized(),
+  ).value;
+  await rejectsPresentation(hosted, PINNED);
 });
 
 test("a loader never fetches outside its generation snapshot prefix", async () => {
   const fetch = environment(() => response(SNAPSHOT));
-  const loader = createSnapshotPresentationLoader(
-    GENERATION,
-    "removed-preview",
-    { kind: "live" },
-    fetch.value,
-  );
+  const loader = removedLoader(fetch.value, LIVE);
   for (const address of [
     `${GENERATION}snapshots/after/archive/removed.html`,
     `${GENERATION}snapshots/`,
@@ -268,12 +276,7 @@ test("cancellation stops a historical response body read", async () => {
       }),
     }),
   );
-  const loader = createSnapshotPresentationLoader(
-    GENERATION,
-    "removed-preview",
-    { kind: "live" },
-    fetch.value,
-  );
+  const loader = removedLoader(fetch.value, LIVE);
   const controller = new AbortController();
   const pending = loader.load(SNAPSHOT, controller.signal);
   await new Promise((resolve) => setImmediate(resolve));

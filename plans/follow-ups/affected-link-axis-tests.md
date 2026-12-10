@@ -49,6 +49,28 @@
 - **Wider fix:** B. One helper stops both suites from deriving expectations
   from the output.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/test-helper-comments-cite-plan-calls.md`:
+    the same files and the same facts. Its option C rewords the comments at
+    `tests/browser/branch_point_destinations.ts:6-7` and
+    `packages/viewer/tests/affected_comparison.test.ts:2-4`, which cite
+    decisions 20, 82 B, and 103 C. The comment at `:6-7` says which viewport
+    column an Affected link shows, which the independent viewport values of B
+    here check. The branch that comes second rewords those comments for the
+    tests of the other.
+  - [enclosing-component-rows-borrow-other-uses.md](./enclosing-component-rows-borrow-other-uses.md):
+    a weak link, the same links. Its option D makes the Affected row of an
+    enclosing component open the entry whose view holds the use, so the
+    expected destination of that row changes in the tests here. Neither item
+    waits for the other.
+  - [affected-view-check-has-two-copies.md](./affected-view-check-has-two-copies.md):
+    a weak link, the same tests. The tests of `affected_comparison.test.ts`
+    that check which views offer a comparison run through
+    `resolveWorkspaceView`. Line 120 of
+    `packages/viewer/src/shell/workspace_views.ts` holds its call of
+    `affectedViewShown`, and the copy that it calls is at `:133-149`. Its
+    option A moves that copy, and those tests keep their cases. Neither item waits for the
+    other.
 - **Recommendation:** B. Shared independent expectations protect every link
   axis.
 - **Action:** fix after merge, apply B, because the shared helper changes only

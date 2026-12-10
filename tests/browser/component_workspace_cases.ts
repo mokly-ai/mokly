@@ -11,11 +11,19 @@ function fold(page: Page, section: string) {
   return page.locator(`[data-cv-section="${section}"]`);
 }
 
-/** A leaf component and a component with nested components. */
+/**
+ * Inspect of a leaf component's chosen variant and of a component with
+ * nested components, each with a frame of its set selected.
+ */
 const COMPONENTS = {
-  leaf: "design/canvas/stage/component-set",
-  nested: ["design/canvas/stage/component-set/toolbar"],
+  leaf: "design/canvas/props/editing",
+  nested: ["design/canvas/stage/component-set/toolbar-primary"],
 } as const;
+
+/** The component rows of a Canvas artboard's Layers tree. */
+function componentRows(page: Page) {
+  return page.locator('.mbk-layers .mbk-layer[data-layer-kind="component"]');
+}
 
 /** Unchanged entries, also with temporary edits, which offer no comparison. */
 const UNCHANGED = [
@@ -41,53 +49,36 @@ export function registerComponentWorkspace() {
             : { width: 390, height: 844 },
       });
 
-      // The folds read the same on a phone, so the desktop alone checks them.
+      // The folds and the tree read the same on a phone, so the desktop
+      // alone checks them.
       if (viewport === "desktop")
-        test("component tabs distinguish leaves from nested components", async ({
+        test("the Layers tree distinguishes leaves from nested components", async ({
           page,
         }) => {
           const { leaf, nested } = COMPONENTS;
           await page.goto(designDocumentUrl(leaf, "desktop"));
           await expect(fold(page, "props"), leaf).toHaveCount(1);
-          await expect(fold(page, "nested"), leaf).toHaveCount(0);
+          await expect(componentRows(page), leaf).toHaveCount(0);
           for (const route of nested) {
             await page.goto(designDocumentUrl(route, "desktop"));
-            await fold(page, "nested").locator(":scope > summary").click();
-            await expect(fold(page, "nested"), route).toContainText("Action");
+            await expect(componentRows(page), route).toContainText([
+              "Action",
+              "Action",
+            ]);
           }
-          // A screen without registered components keeps its Components fold.
+          // A screen without registered components says so in the head of
+          // its Layers tree.
           await page.goto(
-            designDocumentUrl("design/canvas/inspect/unchanged", "desktop"),
+            designDocumentUrl(
+              "design/canvas/elements/outside/invoice",
+              "desktop",
+            ),
           );
-          await expect(
-            fold(page, "components").locator(":scope > summary"),
-          ).toBeVisible();
-          await expect(
-            fold(page, "components").locator(".cv-sec-count"),
-          ).toHaveText("0");
+          await expect(page.locator(".mbk-layers-head")).toContainText(
+            "No registered components are used in this view.",
+          );
+          await expect(componentRows(page)).toHaveCount(0);
         });
-
-      test("a Frames filter change keeps edited fields", async ({ page }) => {
-        await page.goto(
-          designDocumentUrl(
-            "design/canvas/stage/component-set/disabled",
-            viewport,
-          ),
-        );
-        const label = fold(page, "props").getByRole("textbox", {
-          name: "Label",
-          exact: true,
-        });
-        const light = page.locator('[data-cv-frames="light"]');
-        const frame = page.locator('.cv-frame[data-cv-frame="disabled-light"]');
-        await label.fill("Keep this edit");
-        await light.uncheck();
-        await expect(frame).toBeHidden();
-        await expect(label).toHaveValue("Keep this edit");
-        await light.check();
-        await expect(frame).toBeVisible();
-        await expect(label).toHaveValue("Keep this edit");
-      });
 
       // The tabs and the modes read the same on a phone, and the entry-bar
       // status is checked by the entry badges of the evidence cases.
@@ -121,23 +112,29 @@ export function registerComponentWorkspace() {
           ).toHaveText("Changed");
         });
 
-      test("only the panel body scrolls, and the tabs and the stage stay in place", async ({
+      test("only Inspect's details scroll, and the tabs, the Layers tree, and the stage stay in place", async ({
         page,
       }) => {
         await page.goto(
-          designDocumentUrl("design/canvas/inspect/sections", viewport),
+          designDocumentUrl("design/canvas/components/usage", viewport),
         );
         const panel = page.getByRole("region", { name: "Panel", exact: true });
         const tabs = panel.locator(".cv-ptabs");
+        const layers = panel.locator(".cv-layers");
         const stage = page.locator(".cv-canvas");
-        const body = panel.locator(".cv-float-body");
-        const last = fold(page, "components");
-        // Arrange the panel at its top, where its last fold is out of view.
+        const body = panel.locator(".cv-ins-details");
+        const last = fold(page, "usage").locator(
+          '[data-usage-section="affected"]',
+        );
+        // Arrange the details at their top, where the affected screens, the
+        // last list of the open Usage under the open Props form, are out of
+        // view.
         await body.evaluate((node) => {
           node.scrollTop = 0;
         });
         const before = {
           tabs: await tabs.boundingBox(),
+          layers: await layers.boundingBox(),
           stage: await stage.boundingBox(),
         };
         await expect(last).not.toBeInViewport();
@@ -146,6 +143,7 @@ export function registerComponentWorkspace() {
         });
         await expect(last).toBeInViewport();
         expect(await tabs.boundingBox()).toEqual(before.tabs);
+        expect(await layers.boundingBox()).toEqual(before.layers);
         expect(await stage.boundingBox()).toEqual(before.stage);
         const scroll = await page.evaluate(() => ({
           document: document.documentElement.scrollHeight - innerHeight,
@@ -185,7 +183,9 @@ export function registerComponentWorkspace() {
     expect(new Set(ids).size).toBe(ids.length);
     await toggle.uncheck();
     await expect(frame.locator(".mbk-highlight-mask:visible")).toHaveCount(0);
-    // A native fold of Inspect opens and closes.
+    await expect(frame.locator(unexpectedDesignScripts())).toHaveCount(0);
+    // A native fold of Inspect opens and closes, on Welcome's Inspect.
+    await page.goto("/view/design/canvas/inspect/props/");
     const usage = frame.locator('[data-cv-section="usage"]');
     await usage.locator(":scope > summary").click();
     await expect(usage.locator('[data-usage-section="used-by"]')).toBeVisible();

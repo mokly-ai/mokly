@@ -1,5 +1,68 @@
 # Changelog
 
+## [0.27.0](https://github.com/mokly-ai/mokly/compare/v0.26.0...v0.27.0) (2026-12-09)
+
+
+### Features
+
+* **app:** add key hints and an active row to the branch switcher ([#707](https://github.com/mokly-ai/mokly/issues/707)) ([812769a](https://github.com/mokly-ai/mokly/commit/812769a9922ffcf375d1ee876fbcac8edcd3da32))
+* **config:** add parts to mokly.config.json ([#789](https://github.com/mokly-ai/mokly/issues/789)) ([d18f307](https://github.com/mokly-ai/mokly/commit/d18f307dc8e7a757471e25be2a518c96b54e5c5a))
+* **connect:** mokly connect and the cloud link host ([#750](https://github.com/mokly-ai/mokly/issues/750)) ([50a48cb](https://github.com/mokly-ai/mokly/commit/50a48cbc5c31f221154fe6f138707520278ec88f))
+* **mockups:** draw the desktop download page ([#775](https://github.com/mokly-ai/mokly/issues/775)) ([b561a50](https://github.com/mokly-ai/mokly/commit/b561a50c64cd0afa24c4a2a607c7f41b53ad6d49))
+* **mokly-cli:** redact only the input of each terminal line ([#790](https://github.com/mokly-ai/mokly/issues/790)) ([3a7df65](https://github.com/mokly-ai/mokly/commit/3a7df65c59dac77dcca075001c039f1a8a4f7ffc))
+* **serve:** stop Serve when the stdin lifeline of its host ends ([#783](https://github.com/mokly-ai/mokly/issues/783)) ([fd1eb9a](https://github.com/mokly-ai/mokly/commit/fd1eb9a3d61cf16f4c6389a8b79b4dc4c07123a9))
+* **sidecar:** end the idle esbuild service of build and publish ([#802](https://github.com/mokly-ai/mokly/issues/802)) ([38e3755](https://github.com/mokly-ai/mokly/commit/38e3755f4c2e5236cc608825a21c70d19f1faf6b))
+
+
+### Bug Fixes
+
+* apply the answers to connect items 470, 472, 476, 500 and 536 ([#786](https://github.com/mokly-ai/mokly/issues/786)) ([4eb670d](https://github.com/mokly-ai/mokly/commit/4eb670d7feca35e2ffa61846542826e2ef38d7df))
+* **ci:** update serde_json for RUSTSEC-2026-0649 and -0650 ([#751](https://github.com/mokly-ai/mokly/issues/751)) ([45632e9](https://github.com/mokly-ai/mokly/commit/45632e91798a35914b4f4fc193541ae00a156abd))
+* **cloud:** reopen a refused live socket only after a project read ([#719](https://github.com/mokly-ai/mokly/issues/719)) ([49a2337](https://github.com/mokly-ai/mokly/commit/49a2337066b3d479f12334dff3e3f75e2ef828a0))
+* **deps:** resolve dependency audit findings ([a9ce3cd](https://github.com/mokly-ai/mokly/commit/a9ce3cdfe6836d3a1dae4997f808593d40def82f))
+* **static:** accept stylesheet edits that a reused bundle did not see ([#745](https://github.com/mokly-ai/mokly/issues/745)) ([fabae2d](https://github.com/mokly-ai/mokly/commit/fabae2d36de3934c9b8319eae0c37fbf9f287891)), closes [#743](https://github.com/mokly-ai/mokly/issues/743)
+* **viewer:** zoom the canvas, not the page, for a pinch over the chrome ([#763](https://github.com/mokly-ai/mokly/issues/763)) ([0a83e6a](https://github.com/mokly-ai/mokly/commit/0a83e6a0a28bf9e3ff2935b168ec20639ec5de8d))
+
+
+### Performance Improvements
+
+* **build:** encode entry details on the render workers ([#744](https://github.com/mokly-ai/mokly/issues/744)) ([1de5748](https://github.com/mokly-ai/mokly/commit/1de57485659075fa0d58a1190b2c41d5c94008bf))
+* cheaper instance props across the sidecar boundary ([#759](https://github.com/mokly-ai/mokly/issues/759)) ([678f5c3](https://github.com/mokly-ai/mokly/commit/678f5c30700a8e8de3b5b6c2c88e2f4aff70c991))
+* cut build memory when most views are added ([#769](https://github.com/mokly-ai/mokly/issues/769)) ([c9e86a6](https://github.com/mokly-ai/mokly/commit/c9e86a6cbe88cd814daf6d6d49c72c4f59aae92e))
+
+## [0.26.0](https://github.com/mokly-ai/mokly/compare/v0.25.1...v0.26.0) (2026-12-06)
+
+
+### Features
+
+* **app:** add Create workspace to the viewer and a way back ([#686](https://github.com/mokly-ai/mokly/issues/686)) ([5ce5d15](https://github.com/mokly-ai/mokly/commit/5ce5d15617f99f1aff4b3f666d59fc08c24f76b0))
+* **catalogue:** serve the cloud's own frame probe to every publication ([#677](https://github.com/mokly-ai/mokly/issues/677)) ([4db352f](https://github.com/mokly-ai/mokly/commit/4db352f823d0889859ccfe2434fd04dae9e99c9a))
+* **cloud-builds:** keep running builds alive through API deploys ([#668](https://github.com/mokly-ai/mokly/issues/668)) ([56c586e](https://github.com/mokly-ai/mokly/commit/56c586ed080c5ac1865f48d8ed68a3230301c47e))
+* **cloud:** add the live channel and live build updates ([#704](https://github.com/mokly-ai/mokly/issues/704)) ([e3f3c91](https://github.com/mokly-ai/mokly/commit/e3f3c91a1d3eb7d0c5541fb221ea40b0e13d9950))
+* **storybook:** support Storybook projects and the Vite adapter ([#664](https://github.com/mokly-ai/mokly/issues/664)) ([e7631be](https://github.com/mokly-ai/mokly/commit/e7631becff6bceedc0b64a2a218b4523b9e402fc))
+* **ui:** draw each comparison evidence file as a card ([#714](https://github.com/mokly-ai/mokly/issues/714)) ([a1c740c](https://github.com/mokly-ai/mokly/commit/a1c740caaa9ce66047d5225fd777597fd4d1e846))
+* **viewer:** keep the canvas view across entries of the same layout ([#691](https://github.com/mokly-ai/mokly/issues/691)) ([34d63bc](https://github.com/mokly-ai/mokly/commit/34d63bcf64feb2b67bcecd0064d745a50b73c221))
+* **viewer:** show how long a build ran on its card ([#694](https://github.com/mokly-ai/mokly/issues/694)) ([9feb888](https://github.com/mokly-ai/mokly/commit/9feb888ea08ce43e697b60a621683ed709671e06))
+
+
+### Bug Fixes
+
+* **css:** keep changed custom properties only where their rule matches ([#701](https://github.com/mokly-ai/mokly/issues/701)) ([668a8c6](https://github.com/mokly-ai/mokly/commit/668a8c65d7609bf4c46f70848e6faef3d7d65889))
+* **deps:** resolve dependency audit findings ([793055b](https://github.com/mokly-ai/mokly/commit/793055b91a403002f33389b82d2c67b7060b9b24))
+* **ui:** let the whole viewer top bar move the Mac window ([#692](https://github.com/mokly-ai/mokly/issues/692)) ([8e8b3d0](https://github.com/mokly-ai/mokly/commit/8e8b3d08b91f2374ec895dd2b8f24288cc4f6fe8))
+
+
+### Performance Improvements
+
+* **build:** send each view through all stages in one pass ([#734](https://github.com/mokly-ai/mokly/issues/734)) ([ddb4bd3](https://github.com/mokly-ai/mokly/commit/ddb4bd3109c9634ead612fc67e42421f387db0cd))
+* **capture:** keep more views within each capture's bound ([#681](https://github.com/mokly-ai/mokly/issues/681)) ([406de1f](https://github.com/mokly-ai/mokly/commit/406de1f5f08fa6ea4ec785306a82770d2d4235e5))
+* **cli:** turn off transparent huge pages for the core on Linux ([#687](https://github.com/mokly-ai/mokly/issues/687)) ([68a6f69](https://github.com/mokly-ai/mokly/commit/68a6f6904db2d017f418f0db39384970d11cb3e6))
+* **compare:** skip the base usage read of same-document views ([#680](https://github.com/mokly-ai/mokly/issues/680)) ([1a86f51](https://github.com/mokly-ai/mokly/commit/1a86f5182dc3a32e8d9b429c00f07017ba9049fc))
+* **css:** stop at the first match when one is enough ([668a8c6](https://github.com/mokly-ai/mokly/commit/668a8c65d7609bf4c46f70848e6faef3d7d65889))
+* **graph:** keep each generated stylesheet's text for the captures ([#684](https://github.com/mokly-ai/mokly/issues/684)) ([807aaed](https://github.com/mokly-ai/mokly/commit/807aaedcc6f776fb6f2081b6e02719ac4416ab7f))
+* **render:** win back the build time of the Storybook merge ([#698](https://github.com/mokly-ai/mokly/issues/698)) ([584b8cb](https://github.com/mokly-ai/mokly/commit/584b8cb1afde76cd5632109147087ae61dca0548))
+* **sidecar:** cheaper marker reads, source paths, and responses ([#674](https://github.com/mokly-ai/mokly/issues/674)) ([76ded24](https://github.com/mokly-ai/mokly/commit/76ded24d712ee91c326526fa42f2b5e457b01439))
+
 ## [0.25.1](https://github.com/mokly-ai/mokly/compare/v0.25.0...v0.25.1) (2026-12-02)
 
 

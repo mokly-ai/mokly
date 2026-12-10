@@ -1,19 +1,18 @@
 /**
- * Inspector copy and readers for the stylesheet Details specs on comparison
- * copies. The copy is fixed by docs/protocol/mokly-css-evidence-presentation.md
- * and docs/protocol/mokly-css-evidence-shell.md.
+ * Copy and actions shared by browser specs for comparison details.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { comparedRail } from "./changes_tab_ui.js";
+import { expectExcludedFiles } from "./comparison_evidence_cards.js";
 import { openPanelTab } from "./workspace_actions.js";
 
 /** The base that the copies name. */
 const BASE_NAME = "fixture-base";
 /** The branch-point sentence starts so. */
 const BRANCH_POINT = "Compared with the branch point";
-/** The details' branch-point sentence, which Inspect shows. */
+/** The details' branch-point sentence, which the Browse tab shows. */
 export const BASE = `${BRANCH_POINT} on ${BASE_NAME}.`;
 /**
  * The Compared rail's version before, which names the branch point in the
@@ -70,10 +69,10 @@ export const INSPECTOR_VIEWPORTS = [
 
 /**
  * The tab of the right panel that holds an entry's comparison details: its
- * Changes tab where the entry has one, and Inspect, after its head,
+ * Changes tab where the entry has one, and the Browse tab, after its head,
  * otherwise.
  */
-export type DetailsTab = "Changes" | "Inspect";
+export type DetailsTab = "Changes" | "Browse";
 
 /**
  * Expect the Changes tab to name the branch point in its Compared rail, in
@@ -97,7 +96,7 @@ export async function expectRailBase(
 /**
  * Show the comparison details that the data attribute `mark` names in `tab`,
  * opening the compact layout's panel sheet, and return them. They hold one
- * Comparison details heading. In Inspect they start with the branch-point
+ * Comparison details heading. In the Browse tab they start with the branch-point
  * sentence `base`, and an index without a base has none: pass `null`. In
  * Changes the Compared rail names the branch point in place of the sentence.
  */
@@ -124,14 +123,14 @@ async function showDetails(
 
 /**
  * Show the comparison details of a screen or a component without a Changes
- * tab, which Inspect holds after its head, and return them. They start with
+ * tab, which the Browse tab holds after its head, and return them. They start with
  * the branch-point sentence `base`; pass `null` for an index without a base.
  */
 export function openEvidence(
   page: Page,
   base: string | null = BASE,
 ): Promise<Locator> {
-  return showDetails(page, "data-workspace-evidence", "Inspect", base);
+  return showDetails(page, "data-workspace-evidence", "Browse", base);
 }
 
 /**
@@ -151,7 +150,7 @@ export function openChangesEvidence(
 
 /**
  * Show a whole page's comparison details in `tab` and return them: Changes
- * for a page that the Changes filter lists, and Inspect for any other page.
+ * for a page that the Changes filter lists, and the Browse tab for any other page.
  */
 export function openPageEvidence(
   page: Page,
@@ -171,58 +170,8 @@ export async function expectExcludedOnly(
 ): Promise<void> {
   await expect(evidence.locator(":scope > p")).toHaveText([...sentences]);
   await expect(evidence.locator(":scope > ul")).toHaveCount(1);
-  await expect(evidence.locator(":scope > ul > li")).toHaveText([...files]);
+  await expectExcludedFiles(evidence, files);
   await expect(evidence.locator(".mbk-evidence-files")).toHaveCount(0);
-}
-
-/** A listed file: its own path text, then each nested lead and its styles. */
-export type EvidenceFile = [path: string, outcomes: [string, string[]][]];
-
-/**
- * The one changed-files list as it is grouped. Any other number of lists
- * reads as that count alone, so a poll for the expected files keeps waiting.
- */
-export function evidenceFiles(scope: Locator): Promise<EvidenceFile[]> {
-  return scope.evaluate((panel) => {
-    const lists = panel.querySelectorAll(".mbk-evidence-files");
-    if (lists.length !== 1) return [[`${lists.length} file lists`, []]];
-    return [...lists[0]!.children].map((item): EvidenceFile => {
-      const outcomes: [string, string[]][] = [];
-      for (const child of item.children)
-        if (child.tagName === "P")
-          outcomes.push([child.textContent?.trim() ?? "", []]);
-        else
-          outcomes
-            .at(-1)?.[1]
-            .push(
-              ...[...child.querySelectorAll("code")].map(
-                (code) => code.textContent ?? "",
-              ),
-            );
-      return [item.firstChild?.textContent?.trim() ?? "", outcomes];
-    });
-  });
-}
-
-/**
- * The card's spacing: its first paragraph and list, the first file's nested
- * sentence and style list, and the first paragraph after a list. An absent
- * part reads as an empty string.
- */
-export function evidenceSpacing(scope: Locator) {
-  return scope.evaluate((panel) => {
-    const margin = (selector: string) => {
-      const element = panel.querySelector(selector);
-      return element ? getComputedStyle(element).marginTop : "";
-    };
-    return {
-      paragraph: margin("p"),
-      list: margin("ul"),
-      sentence: margin(".mbk-evidence-files > li > p"),
-      styles: margin(".mbk-evidence-files > li > ul"),
-      afterList: margin("ul + p"),
-    };
-  });
 }
 
 /** Status literals of the evidence format never reach the reader. */

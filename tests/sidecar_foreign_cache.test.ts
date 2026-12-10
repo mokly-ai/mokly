@@ -18,7 +18,7 @@ for (const reverse of [false, true]) {
       "bundle",
       bundleParams({
         entryFiles: ["foreign-cache.mockup.tsx"],
-        renderer: null,
+        parts: [{}],
         storiesFiles: [],
       }),
     );
@@ -76,7 +76,7 @@ for (const reverse of [false, true]) {
       "bundle",
       bundleParams({
         entryFiles: ["foreign-cache.mockup.tsx"],
-        renderer: null,
+        parts: [{}],
         storiesFiles: [],
       }),
     );

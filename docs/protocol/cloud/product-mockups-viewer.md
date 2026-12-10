@@ -1,28 +1,26 @@
 # Product Mockups: Viewer
 
+Status: The blocked-cookie card of the mockups still offers **Open catalogue in a new tab**, until [the blocked-cookie message item](../../../plans/follow-ups/blocked-cookie-message-has-no-words.md) gives the card its words.
+
 This inventory is part of [Product mockups](./product-mockups.md).
 Its paths match the current source and generated catalogue.
 
 ## Viewer
 
 Six screens on the [package host](./viewer-host.md#package-host): two
-entries into the stage, and the four panels its slots open. Screen modules live
-under `src/screens/product/viewer/`; each screen's entry is
-`src/entries/product/viewer/<screen>.mockup.tsx`, with the screens of
-Standalone and Pull request in `standalone/` and `pull-request/` directories
-matching their folders. Every one
+entries into the stage, and the four panels its slots open. Every one
 renders the same chrome, so the family reads as one application. Every viewer
 drawing draws the cloud's own chrome, panels and cards in the Canvas palette
 with Geist, and its `@mokly/ui` parts with the package's own stylesheet.
 
-| Path                          | Canonical content and action                                                   | Empty / missing data                           | Error recovery                                 |
-| ----------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------- | ---------------------------------------------- |
-| `product/viewer/standalone`   | A branch's ready publication on the stage                                      | No publication; Set up publishing              | Publication unavailable; choose another branch |
-| `product/viewer/pull-request` | A pull request entry with Changes preselected                                  | Pull request not published yet; switcher       | Publication unavailable; choose another branch |
-| `product/viewer/projects`     | Workspaces, their projects, Create project, Workspace settings                 | No projects in this workspace; create          | Projects couldn't load; retry                  |
-| `product/viewer/switcher`     | Branches then pull requests, each with its newest publication or build state   | No ref matches the search; clear it            | Branches couldn't load; retry                  |
-| `product/viewer/history`      | This branch's publications and builds, newest first, with each one's state     | No earlier publications; Choose another branch | History couldn't load; retry                   |
-| `product/viewer/share`        | The canonical link, its access sentence, the screen it points at and Copy link | Nothing published to share; set it up          | Link couldn't load; retry                      |
+| Path                          | Canonical content and action                                                     | Empty / missing data                           | Error recovery                                 |
+| ----------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------- |
+| `product/viewer/standalone`   | A branch's ready publication on the stage                                        | No publication; Set up publishing              | Publication unavailable; choose another branch |
+| `product/viewer/pull-request` | A pull request entry with Changes preselected                                    | Pull request not published yet; switcher       | Publication unavailable; choose another branch |
+| `product/viewer/projects`     | Workspaces, their projects, Create project, Create workspace, Workspace settings | No projects in this workspace; create          | Projects couldn't load; retry                  |
+| `product/viewer/switcher`     | Branches then pull requests, each with its newest publication or build state     | No ref matches the search; clear it            | Branches couldn't load; retry                  |
+| `product/viewer/history`      | This branch's publications and builds, newest first, with each one's state       | No earlier publications; Choose another branch | History couldn't load; retry                   |
+| `product/viewer/share`        | The canonical link, its access sentence, the screen it points at and Copy link   | Nothing published to share; set it up          | Link couldn't load; retry                      |
 
 `product/viewer/standalone` and `product/viewer/pull-request` carry the chrome and the stage,
 and their document heading is visually hidden in the top bar, which already
@@ -48,18 +46,20 @@ the publication pill, History with its history glyph, Share, the avatar, and
 More with its chevron. The layout also holds the catalogue navigation and the
 workspace on the canvas. A desktop drawing's canvas shows the current screen's
 section with its frames, Desktop beside Mobile and Light above Dark, the zoom
-pill, and the right panel with Inspect and Changes. A phone drawing shows the
-compact layout: the entry bar, the one frame of the document's scheme and the
-dock. A sample screen fills each frame in the frame's own scheme. The
+pill, and the right panel with Browse, Inspect, and Changes. A branch drawing
+shows the Browse tab, which a
+[full page load](../mokly-component-inspector-design.md#right-panel) opens. A
+phone drawing shows the compact layout: the entry bar, the one frame of the
+document's scheme and the dock. A sample screen fills each frame in the
+frame's own scheme. The
 navigation rows and the sample screen come from cloud fixtures, never from a
 fixture file of an installed package. A static document cannot measure its
 canvas, so the drawing keeps the view that Fit gives in a document of the size
 of Mokly's canvas frame, where every frame stands clear of the right panel and
 the floating controls.
 
-The parts draw their controls through the package's static props, so the
-drawing runs no script, and the layout states the drawing's color scheme as
-its appearance, never Auto. Decision: compose the package parts,
+The drawing runs no script, and the layout states the drawing's color scheme
+as its appearance, never Auto. Decision: compose the package parts,
 not a server render of the viewer or a stage slot on `MoklyViewer`, because
 the packages have neither. The parts are the elements that
 the viewer itself draws, so the drawing follows the package.
@@ -155,22 +155,14 @@ final message with no action.
 flight and the refusal as its variants, because the chrome and the branch are
 the same in each and only the card inside the stage differs.
 
-The `product/viewer/standalone/catalogue/comparison` variant draws the overlay
-that a failed private comparison read shows in the embedded layout's
-`stageOverlay` slot, over the shown preview, with no action. The
-package parts stay visible around it, and the drawing does not imply private
-comparison support. Neither this overlay nor the blocked-cookie card offers
-the catalogue in a new tab, under the
-[private artifact limit](./viewer.md#private-artifact-limit) of Viewer.
-The drawing shows that overlay over the shown preview in all four
-viewport/scheme documents, and a browser test requires each to match the
-preview rectangle. The real app browser smoke owns runtime
-geometry.
+A private comparison draws as a public one does, because the app reads its
+documents through the package's host transport, under the
+[private artifact limit](./viewer.md#private-artifact-limit) of Viewer. The
+blocked-cookie card offers no new tab, under the same section.
 
-The disk browser smoke opens each viewer drawing from the build output, and it
-fails on every browser error and on every request outside that output. The
-one exception is Mokly's frame probe script: Mokly links it from the site root,
-so the smoke serves that file from the output.
+Each viewer drawing opens from the build output with no browser error. It
+sends no request outside that output, except Mokly's frame probe script, which
+Mokly links from the site root.
 Every frame on the canvas must hold the sample screen and show it: each frame
 of a desktop drawing, and the one frame of a phone drawing, of its own
 viewport.
@@ -189,15 +181,13 @@ and the link points at the whole catalogue; `product/viewer/share/catalogue` dra
 as a variant of `product/viewer/share`.
 
 The version failure has its own sibling at
-`product/viewer/standalone/version`, with source entry
-`src/entries/product/viewer/standalone/version.mockup.tsx`. It composes the
-shared failure card with both viewports and schemes, uses the exact copy
+`product/viewer/standalone/version`. It composes the shared failure card
+with both viewports and schemes, uses the exact copy
 from [Viewer host](./viewer-host.md#version-failure), places `ViewerError.details` in a
-closed Details disclosure and offers one Reload action. One shared
-error-details component owns this markup and combines optional diagnostics
-and a request reference into one disclosure. The
+closed Details disclosure and offers one Reload action. One disclosure holds
+the optional diagnostics and the request reference. The
 `product/viewer/standalone/error` screen links to it with a catalogue-only
-`MockLink` below its artboard.
+link below its artboard.
 Its cloud chrome surrounds the cloud stage card; the package is not mounted
 for that failed source.
 The drawing and the app use the same version-failure card.

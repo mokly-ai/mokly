@@ -15,14 +15,32 @@ This applies with and without watch.
 The catalogue index describes the available views, not completed rendering.
 A view's usage in its entry detail is `pending` until that view has rendered,
 `ready` after it, and `unavailable` when its render failed; the shell never
-shows a pending view as zero consumers. `build` is exhaustive: it renders
-every view before it writes, so a built detail never carries a `pending`
-view.
+shows a pending view as zero consumers. Outside a probe verdict of a host
+origin, `unavailable` usage stays until the next render generation. With a
+host origin, a render whose document Serve refuses under the
+[frame probe rules](./mokly-serve-host.md#frame-probe) is a failed render, so
+its view is `unavailable`. A later render of the same view can get the
+opposite probe verdict. A refusal makes the view `unavailable`, also when
+Serve already published it as `ready`. A render that passes the probe after a
+refusal gives the view the usage of its document again. Serve publishes each
+such change under the
+[Serve update rules](./mokly-shell-delivery.md#updates-in-serve). The consumer
+lists follow the
+[workspace evidence rules](./mokly-live-evidence.md#workspace-evidence).
+Decision: the newer probe verdict replaces published usage. Keeping the first
+usage was rejected, because the detail could then show a view as `ready`
+while its document and its element map answer 500.
+
+`build` is exhaustive: it renders every view before it writes the entry
+details, so a built detail never carries a `pending` view.
 
 The scale target is command start to searchable navigation and a real selected
 preview visible in under five seconds, cold and warm, on the large fixture of
 the [timings contract](./mokly-timings.md). A listening socket or an empty
 stub does not satisfy that target. No validation is skipped to meet it.
+
+A [host origin](./mokly-serve-host.md) lets one host page on another origin
+read the catalogue, frame its documents, and call the render route.
 
 ## Foreground Documents
 
@@ -46,8 +64,14 @@ views waits until the first of them ends,
 active lookup or render is not interrupted. A failed
 render answers 500, enters no cache, and makes no other route unavailable.
 Its typed diagnostic goes to the selected CLI reporter on stderr; the HTTP
-response carries the safe error envelope. A render that passes its deadline
-fails the same way after the sidecar contract's one retry.
+response carries the safe error envelope. The
+[build state](./mokly-serve-build-state.md#views) of Serve lists the failed
+view with the same diagnostic. A render that passes its deadline fails the
+same way after the sidecar contract's one retry. A render whose document
+Serve refuses under the [frame probe rules](./mokly-serve-host.md#frame-probe)
+of a host origin answers 500 too. Its diagnostic goes to the reporter, and
+the build state lists its view, as for any other failed render. The render
+cache keeps the refused document, so each later request refuses it again.
 
 Stylesheet and asset routes answer from the same graph: a bundled stylesheet
 from the stylesheet bundle node with its CSS content type, an imported asset

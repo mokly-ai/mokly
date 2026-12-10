@@ -5,7 +5,7 @@
 - **Added:** 2026-11-20, from PR #394, review round 4, finding 4.
 - **Location:** `crates/mokly-compare/src/render_writer.rs:58`,
   `crates/mokly-compare/src/render_admission.rs:51`, and
-  `docs/protocol/mokly-timings.md:138-140`.
+  `docs/protocol/mokly-timings.md:139-142`.
 - **Reason:** The diagnostic omission affects no output or accepted performance,
   and the branch has used both review fix rounds.
 
@@ -97,15 +97,28 @@
     senders. The delayed-observer regression of that file waits on the
     snapshots that option A here publishes, so fix the two items one after the
     other and keep every assertion.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: a weak link, the
+    same page. Since #746 the core span table of
+    `docs/protocol/mokly-timings.md` has the row of the `output.views` span,
+    at line 70, and a later edit of that table moves the lines `:139-142`
+    that this item cites. Update them in the same change. Neither item waits
+    for the other.
+  - `plans/follow-ups/threaded-test-waits-without-exit.md`: the same test
+    file, `render_writer_state_tests.rs`. Neither item waits for the other.
+  - `plans/follow-ups/render-store-idle-work-owners.md`: a weak link, the
+    same code, `crates/mokly-compare/src/render_admission.rs`. Neither item
+    waits for the other.
 - **Recommendation:** A. It restores the promised event without a new record
   field, owner, or setting.
-- **Action:** fix after merge, apply A. The independent source check confirmed
-  the omission. Both review fix rounds are used, and the finding is noncritical.
+- **Action:** fix after merge, apply A, because both review fix rounds were
+  used and the confirmed omission is noncritical.
 - **Done when:**
   - An empty-queue resume publishes its complete snapshot through the existing
     sequence owner. The writer's admission and output behavior stay unchanged.
   - The extended test fails by assertion before the fix and passes afterward.
     Each new asynchronous test passes ten runs.
   - Existing delayed-observer and startup tests keep all assertions and pass.
-  - Remove the status line from `docs/protocol/mokly-timings.md` when its
-    resume-record guarantee holds.
+  - Remove the part of the status line of `docs/protocol/mokly-timings.md`
+    that links this item, the writer resume state item, when its
+    resume-record guarantee holds. Keep each part that links another item,
+    and remove the line when it then holds nothing else.

@@ -10,6 +10,8 @@ import { renderToString } from "react-dom/server";
 import {
   HighlightLabel,
   LabelLayer,
+  labelLayerBoxes,
+  labelLayerDepth,
 } from "../src/highlight-label/highlight-label.js";
 
 import { assertSameElement } from "./dom-assertions.js";
@@ -112,6 +114,55 @@ test("a static depiction's label without an address is a picture of itself", () 
   );
 });
 
+test("a label that only draws keeps the keys that name it, so that a host can measure it", () => {
+  assert.equal(
+    renderToString(
+      <HighlightLabel
+        instanceKey="a"
+        interactive={false}
+        labelKey="label-a"
+        left={20}
+        text="Toolbar · toolbar"
+        top={8}
+      />,
+    ),
+    '<span class="mbk-highlight-label mbk-reset" style="left:20px;top:8px" data-instance-key="a" data-mokly-label-key="label-a">Toolbar · toolbar</span>',
+  );
+});
+
+test("a layer marks the depth that its labels show, and its reader gives the id of each label that shows", () => {
+  const layer = createRef<HTMLDivElement>();
+  const plain = createRef<HTMLDivElement>();
+  render(
+    <>
+      <LabelLayer depth='["phone","instance","a"]' ref={layer}>
+        <HighlightLabel
+          instanceKey="a"
+          interactive={false}
+          labelKey="label-a"
+          left={0}
+          text="Action · primary"
+          top={0}
+        />
+      </LabelLayer>
+      <LabelLayer ref={plain} />
+    </>,
+  );
+  assert.ok(layer.current && plain.current);
+  screen.getByText("Action · primary").getBoundingClientRect = () =>
+    ({ top: 10, bottom: 29, height: 19, width: 96 }) as DOMRect;
+  assert.equal(labelLayerDepth(layer.current), '["phone","instance","a"]');
+  assert.equal(labelLayerDepth(plain.current), undefined);
+  assert.deepEqual(
+    labelLayerBoxes(layer.current).map(({ box, instanceKey, labelKey }) => ({
+      instanceKey,
+      labelKey,
+      width: box.width,
+    })),
+    [{ instanceKey: "a", labelKey: "label-a", width: 96 }],
+  );
+});
+
 test("each press of a label selects its instance", () => {
   let presses = 0;
   render(
@@ -129,4 +180,36 @@ test("each press of a label selects its instance", () => {
   fireEvent.click(label);
   fireEvent.click(label);
   assert.equal(presses, 2);
+});
+
+test("the layer's reader gives the box of each label that shows, with the instance that it names", () => {
+  const layer = createRef<HTMLDivElement>();
+  render(
+    <LabelLayer ref={layer}>
+      <HighlightLabel
+        instanceKey="toolbar"
+        left={0}
+        text="Toolbar · main"
+        top={0}
+      />
+      <HighlightLabel
+        instanceKey="action"
+        left={0}
+        text="Action · hidden"
+        top={0}
+      />
+    </LabelLayer>,
+  );
+  assert.ok(layer.current);
+  screen.getByRole("button", { name: "Toolbar · main" }).getBoundingClientRect =
+    () => ({ top: 330, bottom: 349, height: 19, width: 120 }) as DOMRect;
+  // The other label has no box, as happy-dom gives each element by default.
+  assert.deepEqual(
+    labelLayerBoxes(layer.current).map(({ box, instanceKey }) => ({
+      bottom: box.bottom,
+      instanceKey,
+      top: box.top,
+    })),
+    [{ bottom: 349, instanceKey: "toolbar", top: 330 }],
+  );
 });

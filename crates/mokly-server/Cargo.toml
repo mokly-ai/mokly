@@ -17,6 +17,7 @@ mokly-model = { workspace = true }
 mokly-catalogue = { workspace = true }
 mokly-graph = { workspace = true }
 mokly-source-interface = { workspace = true }
+mokly-static = { workspace = true }
 async-stream = "0.3.6"
 async-trait = "0.1.92"
 axum = "0.8.9"

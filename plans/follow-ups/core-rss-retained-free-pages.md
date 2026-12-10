@@ -315,6 +315,13 @@
   - [serve-edit-background-pass-split.md](./serve-edit-background-pass-split.md)
     holds the decision of 2026-11-22 that brings H back only after an
     allocator change removes the retained RSS that this item measures.
+  - The plan orchestrator's call of 2026-12-08 on the deleted item `connect-start-loads-work-tree-code.md`, option G, a design call that Cal can reverse, under his rule of 2026-12-08 that a question about work not yet on `origin/main` is a fix or a design call, not a question for him: the program that starts `connect` starts it from a folder outside the work tree with an absolute `--config`, passes only absolute `PATH`, `LD_` and `DYLD_` entries, none inside the work tree, and a branch sandbox starts it right after the clone, before the install; the section "Secrets" of `docs/protocol/mokly-connect.md` states these start rules.
+    A weak link, the same object: option C of that item, which filtered the
+    environment that `packages/mokly/src/runtime.mjs:43-56` gives the core,
+    was not chosen, so that environment stays as it is. Option A here is done,
+    and the core sets the purge delay itself with `mi_option_set_default`, at
+    `crates/mokly-cli/src/allocator.rs:101` and `:110`, not through that
+    environment, so the call does not reach this item.
 - **Recommendation:** B. Its split names the largest source of the gap that
   stays, so that F, C, or D runs only when its source is large. Until
   2026-11-22 the recommendation was A, with B in the same sessions.

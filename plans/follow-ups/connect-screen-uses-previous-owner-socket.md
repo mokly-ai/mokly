@@ -1,0 +1,55 @@
+# Screen routing can use the previous owner
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from branch `calummoore/mokly-connect-m9-replicas-and-kubernetes-4mgx`, item 302.
+- **Location:** `crates/mkc-api/src/connect/link/screen.rs:17` and `:45`, `crates/mkc-api/src/connect/link/check.rs:53` and `:69`, `crates/mkc-api/src/connect/link/task.rs:80-83`, `crates/mkc-api/src/connect/link/registry.rs:110-115`, `crates/mkc-api/src/application_server.rs:46`, and `crates/mkc-api/src/application_composition.rs:173`.
+- **Reason:** A Rare product bug of Medium severity waits until after the merge, and no production code calls `screen` until the agents panel adds its session host.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Socket claim:** the replica ID and change time in the link row that name the socket that owns the link, written by each socket at its start.
+  - **Registry:** the in-memory map of one replica from a link ID to the socket that this replica holds, in `crates/mkc-api/src/connect/link/registry.rs`.
+  - **The link's own check:** the check that each held socket runs every 30 seconds, as the section "The Link's Own Check" of `docs/protocol/cloud/connected-machines.md` says.
+  - **`connect-link` notice:** the live notice that the API sends when a link changes, also its replica, as the section "Notices" of the same page says.
+  - **Internal screen route:** the private HTTP/1.1 route through which one replica sends a screen request to the replica that holds the link.
+- **Background:**
+  - A branch sandbox runs `mokly connect`, which holds one link socket to an API replica. The replica that accepts the socket writes its socket claim to the link row in Postgres and adds the socket to its registry.
+  - `screen` sends one screen request to the serve of a link. It uses the socket in the registry of its own replica when there is one, at `screen.rs:17`. Else it reads the replica that the link row names and sends the request to the internal screen route of that replica.
+  - The internal screen route uses only the registry of its own replica, in `screen_local` at `screen.rs:45`.
+  - The machine dials a new socket only after its previous socket ended on its side, at `crates/mokly-cli/src/connect/link.rs:48`. So after a move, the socket on the previous replica cannot return data.
+  - The previous replica learns of the move only at the next run of the link's own check, up to 30 seconds later, at `check.rs:53`.
+  - The heartbeat deadline of a socket is 60 seconds after its last activity. `PONG_TIMEOUT` sets the 60 seconds, at `crates/mokly-link/src/limits.rs:24`. A close request keeps the current deadline, and later activity does not move it, at `crates/mokly-link/src/socket/lifecycle.rs:56-69` and `:89-97`.
+  - `send` of the host link does not refuse a request after a close request, at `crates/mokly-link/src/host/link.rs:73-83`. So a closing socket whose machine is gone ends up to 60 seconds after its last activity, and it takes screen requests until then.
+  - The socket task removes the registry entry only after the socket ends, at `task.rs:80-83`. It keeps its admission slot until the task ends, after the release of its claim, as the section "Limits" of the connected-machines page requires.
+  - The store already uses the socket claim to stop a replaced socket from writing status or releasing the new socket, through `claimed_link` at `crates/mkc-store-pg/src/connect_socket.rs:37`.
+  - A Postgres trigger sends a `connect-link` notice for each change of a link, a change of its replica included. Each replica receives the notices through `subscribe` of its live relay, at `crates/mkc-live-interface/src/relay.rs:85`, with a gap event after a reconnect.
+  - The API starts its live relay at serve time, in `LiveComposition::start` at `crates/mkc-api/src/live/handler.rs:49-57`, which `application_server.rs:46` calls. The link listener is built earlier, at `crates/mkc-api/src/application_composition.rs:173`, so it has no relay today.
+  - No production code calls `screen` yet. The session host of the agents panel will be its first caller.
+- **Problem:**
+  - Both screen entry points take a socket from the registry without a check of its claim. After a move, the previous replica keeps the earlier socket until its next check. A screen request there waits on that dead socket and then fails, while the current socket could answer.
+  - The same cause: after the link's own check closes a socket, for example with 4403, the task keeps the registry entry until the socket ends, at `check.rs:69`. So `screen` on that replica can send to a half-open socket for up to the 60-second pong timeout.
+- **Impact if no action:** After a move or a closing check, a reader's screen request can wait and then fail for up to 30 or 60 seconds, while the current socket could answer. A retry by the caller after that time succeeds.
+- **Root question:** How does each new screen request reach the connection that owns the link?
+- **Options:**
+  - **A.** Read the stored owner before the choice of the local or the remote route. This handles a move before routing, but a race remains before the receiving replica sends the request. It adds a Postgres read to each screen request. Effort: Small.
+  - **B.** Store the claim with each registered socket, and use one ownership check before either screen entry point sends to a socket. Test with the previous socket still present. It adds a Postgres read to each screen request, and it keeps the earlier socket in the registry. Effort: Medium.
+  - **C.** Wait for the previous replica to confirm that it stopped serving before the new owner is published. This adds coordination between replicas, and it can delay the recovery from a lost replica. Effort: Large.
+  - **D.** Let the link listener subscribe to the live relay. Give it the relay, or a subscription, after `LiveComposition::start` at `application_server.rs:46`, because the listener is built before the relay. A `connect-link` notice about a link that this replica holds runs the link's own check of that socket at once. When another claim holds the link, the listener removes the registry entry and closes the socket with 1001. A relay gap runs the check of every held socket, and the 30-second check stays as the fallback. Also remove the registry entry when the link's own check closes a socket, and keep the admission slot with the socket task until the task ends. A test can start the real application through `serve_on_until`, as `crates/mkc-api/tests/live/harness.rs:92` does. Effort: Medium.
+  - **E.** Check the ownership of each held socket every few seconds, beside the 30-second check. At the cap of 14 sockets and a 2-second interval, that is 7 Postgres reads a second for each replica. Effort: Small.
+- **Left out:**
+  - Shorter checks alone: E covers them.
+  - A close request from the claiming replica to the internal screen route of the previous owner: D is equal or better on every point.
+  - A retry inside `screen`: it fails the goal, because only the caller knows whether a request is safe to send again.
+- **Wider fix:** D. A move takes the earlier socket out of the registry at once, so neither entry point can find it. B was the first wider fix.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/connect-screen-request-keeps-connection-fields.md`: the same code path, `screen` and `screen_local`. The two fixes do not conflict.
+  - `plans/follow-ups/link-admission-ignores-api-memory.md`: a weak link, the same file `crates/mkc-api/src/connect/link/registry.rs`, because its option G changes `admit` there.
+  - `plans/follow-ups/connect-replica-hop-header-line-limit.md`: the same code. Its option E changes `State::screen` at `crates/mkc-api/src/connect/link/screen.rs:12-37` and `screen_local` at `:40-47`, which this item names at `screen.rs:17` and `:45`. The two fixes do not conflict.
+  - `plans/follow-ups/connect-member-link.md`: a weak link, the same check. That item adds a role check of the member to the link's own check in `crates/mkc-api/src/connect/link/check.rs`, whose timing options D and E here change.
+  - `plans/follow-ups/connect-link-writes-flood-notifying-commits.md`: the same code, the socket claim. Its option C thins the `connect-link` notices that option D here reads, and its options D and E delay the claim.
+  - `plans/follow-ups/connect-link-capacity-has-no-alert.md`: the same file, `crates/mkc-api/src/connect/link/registry.rs`. Its option E changes `admit`.
+  - `plans/follow-ups/flaky-mkc-api-link-shutdown-close.md`: the same file `crates/mokly-link/src/host/link.rs` and the same close deadline. Its option B makes the host wait for the close frame of the machine before it drops a socket, so a closing socket stays longer in the registry of its replica. That widens the window that this item describes.
+- **Recommendation:** D. It ends the registry entry of the earlier socket as soon as the link moves, with no Postgres read for each screen request. B was the first recommendation.
+- **Action:** fix after merge, apply D, because a Rare product bug of Medium severity waits until after the merge, and no production code calls `screen` before the agents panel adds its session host.

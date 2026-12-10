@@ -15,6 +15,7 @@ writes no files.
   graph. Compute these keys in full for each generation.
 - Keep rendered artifacts in a byte-bounded LRU process cache, with a compact
   tier for evicted documents.
+- Keep canonical element map bytes with rendered screen and component views.
 - Encode documents losslessly for the compact tier, the comparison capture,
   and the render store, and identify their exact codec input.
 - Read stored documents after a render cache miss and offer fresh documents
@@ -42,9 +43,10 @@ comparison, and static output can use to render documents and read resources.
 Preparation also keeps the compressed text and the digest of each bundle in
 its generation, in root order, within the bound of the
 [kept stylesheet text rules](../../docs/protocol/mokly-imported-styles-assets.md#kept-stylesheet-text).
-`Session::resource` reads a generated stylesheet from the render cache, then
-from that kept text, and only then calls the stylesheet bundler. A read of the
-kept text puts the bytes into the render cache, as a bundle does.
+`Session::resource` reads a generated stylesheet from the render cache by its
+prepared output identity, then from the kept text. On a miss it calls the
+stylesheet bundler and returns the rebuilt bytes. Reads from kept text and
+rebuilt bundles that match the prepared identity refill the cache.
 
 The [render workers and background views](./workers.md) page covers the Serve
 background pass, [comparison tasks and streams](./workers.md#comparison-tasks-and-streams),
@@ -63,6 +65,7 @@ let cache: Arc<dyn RenderCache> = Arc::new(MemoryCache::new(16 * 1024 * 1024, 4 
 let key = key(NodeKind::Document, &[b"entry-source", b"light"]);
 cache.insert(key.clone(), Arc::new(Artifact {
     bytes: b"<!doctype html>".to_vec(),
+    elements: None,
     document: None,
     fragment: None,
     content_type: "text/html; charset=utf-8".into(),
@@ -104,21 +107,60 @@ retention disabled.
   again. `FrozenResources` in `mokly-server` forwards it.
 - [`src/graph.rs`](./src/graph.rs) defines `Graph`, which prepares one
   immutable render generation from the injected services.
+- [`src/session_build.rs`](./src/session_build.rs) provides
+  `Graph::prepare_session` for callers that drive validation one view at a time.
+- [`src/workers.rs`](./src/workers.rs) defines `ComparisonWorker::input` for
+  a single document and its checked closure.
+  `ValidatedView::from_input` extracts its validation facts in
+  [`src/session_collection.rs`](./src/session_collection.rs).
+- [`src/validation_summary.rs`](./src/validation_summary.rs) provides
+  `Session::validation_summary` and `Summary::finish` to accumulate view
+  results and close validation for the generation.
+- [`src/view_validation.rs`](./src/view_validation.rs) provides
+  `ViewValidation`. It lends each slot its validated documents, closures,
+  and codec identities while keeping the facts for closing validation. It
+  also packs early head reads and installs them as slot inputs.
+- [`src/view_lead.rs`](./src/view_lead.rs) restores packed head artifacts and
+  closures for comparison slots and head output recovery.
+- [`src/view_pass.rs`](./src/view_pass.rs) provides `Session::for_view_pass`
+  and schedules the ordered comparison stream on pass workers.
+- [`src/session_persistence.rs`](./src/session_persistence.rs) provides
+  `Session::retain_validated_view` to record the closure and offer a fresh
+  document to the render store after validation succeeds.
 - [`src/delivery_inputs.rs`](./src/delivery_inputs.rs) defines
   `DeliveryInputs`, the supplied stylesheet and imported asset metadata of a
-  generation and the stores that related generations share. With several Vite
-  folder graphs, its `RendererFolders` gives the folders in configuration order
-  and the folder of each React screen and component module. `ImportedAsset`
-  holds metadata for one opaque asset import.
+  generation and the stores that related generations share. Its
+  `RendererLinks` gives the `RendererCopy` of the renderer stylesheet that the
+  documents of each part link, with the folder of its graph under several Vite
+  folder graphs, and the part of each React screen and component module. Its
+  `component_stylesheets` holds the `DeclaredStylesheets` of each component:
+  repository paths and the part of the component. `ImportedAsset` holds
+  metadata for one opaque asset import.
+- [`src/styles.rs`](./src/styles.rs) collects the configured and declared
+  stylesheet roots of every part with `local_roots`. Each root carries the
+  PostCSS module of the owner part of the parts that link it, and under the
+  Vite adapter that owner part, whose setup transforms the root. `Matchers`
+  compiles the `match` globs of each part. In
+  [`src/stylesheet_links.rs`](./src/stylesheet_links.rs), `links` orders the
+  stylesheet links of a document from the first matching rule of its entry's
+  part only. A configured path resolves from the base folder of that part, and
+  a declared path from the base folder of its own component's part.
 - [`src/key.rs`](./src/key.rs) provides `key` and `NodeKind`, the
   content-addressed node keys.
 - [`src/config_key.rs`](./src/config_key.rs) and
   [`src/session_proof.rs`](./src/session_proof.rs) use the resolved render
   settings for the configuration key and comparison policy identity.
-  The configuration key uses the resolved Storybook root directories and globs.
+  The configuration key includes every authored part and the resolved
+  Storybook root directories and globs.
 - [`src/cache.rs`](./src/cache.rs) defines `RenderCache`, `MemoryCache`,
   `Artifact`, and `CacheStats`, the render cache with its full and compact
-  tiers.
+  tiers. `RenderCache::contains` checks every tier without a restore.
+- [`src/cache_handle.rs`](./src/cache_handle.rs) gives the graph and fragment
+  renderer a handle on the shared cache. In a build with Changes, the base
+  checks head entries first and keeps its own renders in separate entries.
+  Stylesheets share cache entries by prepared output identity.
+- [`src/rendering.rs`](./src/rendering.rs) finishes a document and attaches
+  the canonical element map when the view has one.
 
 See [render graph modules](./code.md) for more entry points.
 
@@ -131,6 +173,7 @@ See [render graph modules](./code.md) for more entry points.
 - [On-demand Serve](../../docs/protocol/mokly-on-demand.md) and its
   [background pass](../../docs/protocol/mokly-on-demand-background.md).
 - [Render store](../../docs/protocol/mokly-render-store.md).
+- [Element maps](../../docs/protocol/mokly-element-map.md).
 - [Rendering](../../docs/protocol/mokly-rendering.md).
 - [Render input keys in Serve](../../docs/protocol/mokly-watch.md#invalidation-through-the-render-graph).
 - [Final logical link validation](../../docs/protocol/mokly-link-validation.md).

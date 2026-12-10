@@ -14,12 +14,16 @@
   - `crates/mokly-render/src/storybook_roots.rs:18`,
     `Runtime::expand_storybook_roots`, which adds the discovery directories
     of each expansion to that set at line 21.
-  - `crates/mokly-render/src/runtime.rs:119`, `Runtime::with_tree`, which
+  - `crates/mokly-render/src/runtime.rs:121`, `Runtime::with_tree`, which
     clones the runtime for each attempt and shares the set.
-  - `crates/mokly-render/src/bundle.rs:277`, `record_usage`, which adds the
+  - `crates/mokly-render/src/bundle.rs:281`, `record_usage`, which adds the
     directories of each bundle to the same set.
   - `crates/mokly-render/src/stylesheet_usage.rs:29`, `BufferedUsage::replay`,
-    which adds the stylesheet reads to the same set.
+    which adds the buffered stylesheet reads to the same set.
+  - Three more writers of stylesheet reads to the same set:
+    `crates/mokly-render/src/sources.rs:129-137`, `SideTree::record`,
+    `crates/mokly-render/src/vite_stylesheets.rs:159-161`, and
+    `crates/mokly-render/src/postcss.rs:248-256`.
   - The five reads of the set, when Changes selects the base dependencies or
     checks a base for reuse:
     - `crates/mokly-cli/src/changes_base.rs:124`
@@ -31,7 +35,7 @@
   - `crates/mokly-compare/src/dependencies.rs:121`, the loop that falls back
     to the working installation for a used directory that the base install
     lacks.
-  - `crates/mokly-catalogue/src/storybook_roots.rs:104`,
+  - `crates/mokly-catalogue/src/storybook_roots/inputs.rs:71`,
     `ResolvedConfig::storybook_discovery_dependency_directories`, and
     `crates/mokly-catalogue/src/preparation.rs:49`,
     `PreparedCatalogue::dependency_directories`.
@@ -47,16 +51,22 @@
 - **Terms:**
   - **Changes:** Mokly's comparison of the working catalogue, the head, with
     the catalogue at the merge-base commit, the base.
-  - **Base install:** The private install of the base commit's dependencies,
-    which Changes uses for a base that needs an extraction when the
-    dependency inputs differ.
+  - **Base install:** The private dependency install of a base whose files
+    Changes extracts to a private folder, used when the dependency inputs
+    differ.
   - **Used directory:** A repository `node_modules` directory that a read of
     the head uses, under the usage rule below.
-  - **Discovery root:** A root that names a Storybook folder and no `dir`. It
-    takes its directories from the `stories` entries of the folder's
-    `main.*`.
-  - **Link-only read:** A read of `main.*` for a root with `dir` and
-    `storybook.url`. It supplies only the titles of the Storybook ids.
+  - **Part:** One product of a catalogue, with its own roots and Storybook
+    folder. A flat configuration is one part. On 2026-12-03 the user chose
+    parts, option E, and moved the `storybook` field, with its `url`, from
+    each root to the part.
+  - **Discovery root:** A root without `dir` in a part that sets
+    `storybook`. It takes its directories from the `stories` entries of the
+    `main.*` of the part's Storybook folder.
+  - **Link-only read:** A read of `main.*` for a part whose `storybook` object
+    gives `url` and whose roots all have `dir`. It supplies only the titles of
+    the Storybook ids. The section "Reads Before Discovery" of
+    `docs/protocol/mokly-storybook-main.md` defines it.
 - **Background:**
   - The section "Installation And Bundle Settings" of
     `docs/protocol/mokly-base-dependencies.md` gives the rule. When the head
@@ -68,8 +78,10 @@
     `main.*` for a discovery root uses its directories. A link-only read uses
     none.
   - The rule dates from 2026-11-30. That day, the user chose to keep the
-    link-only read of a root with `dir` and `url`. The work for that choice
-    stopped counting its directories, and a review fix stated the rule.
+    link-only read of a root with `dir` and `url`. Since option E of
+    2026-12-03, the `url` sits on the part, and the read serves a part with
+    `url`. The work for that choice stopped counting its directories, and a
+    review fix stated the rule.
   - One `UsedDependencies` set holds the used directories of a runtime.
     Nothing removes an entry from it.
   - The set has two lists. `unmapped` puts a directory in the mapped list
@@ -77,7 +89,11 @@
     other directory in the unmapped list. Each read site passes both lists.
   - `expand_storybook_roots` adds the directories that the load of `main.*`
     of each discovery root read. `record_usage` adds the directories of each
-    bundle. `BufferedUsage::replay` adds the stylesheet reads.
+    bundle.
+  - `SideTree::record` adds each CSS file read. A deferred plain-CSS root
+    buffers those reads, and `BufferedUsage::replay` adds them later. The
+    Vite stylesheet loop and the PostCSS loops add their dependency reads
+    too.
   - In Serve, each attempt clones the runtime with `with_tree`, which shares
     the set. So the set holds the directories of every attempt of the
     session.
@@ -90,13 +106,14 @@
     discovery directories of one configuration.
     `PreparedCatalogue::dependency_directories` holds the directories that
     the completed bundles of one generation reached.
-  - `crates/mokly-cli/src/serve_base.rs:111` already reads
+  - `crates/mokly-cli/src/serve_base.rs:111-121` already reads
     `PreparedCatalogue::dependency_directories` for a base under the HTML
-    dependency policy, the policy for a base that needs no extraction.
-  - A reproduction: start Serve with a discovery root whose `main.*` imports
-    a helper from `packages/docs/node_modules`. Then change the root to an
-    explicit `dir` with a Storybook URL. The new expansion adds no discovery
-    directory.
+    dependency policy, the policy for a base whose files Changes does not
+    extract.
+  - A reproduction: start Serve with a discovery root whose `main.*` imports a
+    helper from `packages/docs/node_modules`. Then give the root an explicit
+    `dir`, and give its part's `storybook` object a `url`. The new expansion
+    adds no discovery directory.
   - `tests/storybook_base_dependencies.test.ts` starts a separate CLI process
     for each configuration, so no test covers a change in one session.
 - **Problem:** In Serve, a root that changes from a discovery root to an
@@ -127,7 +144,7 @@
     - The sites in `changes_base.rs`, `serve_base.rs`, and
       `serve_eager_adoption.rs` get the configuration from their request.
       `BaseRequest::working_config` is at
-      `crates/mokly-compare/src/base_render.rs:122`, and
+      `crates/mokly-compare/src/base_render.rs:123`, and
       `BaseRetentionRequest::working_config` is at
       `crates/mokly-compare/src/base_retention.rs:18`.
     - The eager work in `serve_eager_work.rs` holds its configuration at line 73.
@@ -142,8 +159,11 @@
     used it, starting from `PreparedCatalogue::dependency_directories`. The
     bundle, stylesheet, and discovery evidence then travel through cache
     reuse, and the five read sites read the evidence of the compared
-    catalogue. Cost: the compiler and stylesheet evidence must survive each
-    kind of cache reuse. Effort: Large.
+    catalogue. C changes each of the six writers in **Location**:
+    `record_usage`, `BufferedUsage::replay`, `SideTree::record`, the Vite
+    stylesheet loop, the PostCSS loops, and `expand_storybook_roots`. Cost:
+    the compiler and stylesheet evidence must survive each kind of cache
+    reuse. Effort: Large.
 - **Left out:** Clear the shared set when Serve reloads. It also discards the
   directories of retained JavaScript and stylesheet results, which can then
   keep a base install that lacks a used directory.

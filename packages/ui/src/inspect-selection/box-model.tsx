@@ -1,7 +1,8 @@
 /**
- * The selected instance's box model: the padding of each side on a hatched
- * band around the content box, which names the content size. The drawing is
- * one image whose accessible name gives the same numbers in words.
+ * The box model of a selected instance or element: the padding of each side
+ * on a hatched band around the content box, which names the content size.
+ * The drawing is one image whose accessible name gives the same numbers in
+ * words.
  */
 
 /** The padding of each side and the content size, in whole CSS pixels. */

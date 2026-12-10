@@ -13,8 +13,8 @@
   `crates/mokly-graph/src/closure_walk.rs:48-59`,
   `crates/mokly-graph/src/closure_prefetch.rs:33`,
   `crates/mokly-graph/src/planning_resources.rs:60-62`,
-  `crates/mokly-compare/src/css_documents.rs:74` and `:80`,
-  `crates/mokly-compare/src/comparison_resources.rs:179` and `:205-229`,
+  `crates/mokly-compare/src/css_documents.rs:77` and `:83`,
+  `crates/mokly-compare/src/comparison_resources.rs:186` and `:212-236`,
   `crates/mokly-compare/src/resource_memo.rs:101` and `:159`,
   `crates/mokly-compare/src/resource_comparison.rs:24` and `:69`,
   `crates/mokly-server/src/public_read.rs:63-67`,
@@ -63,10 +63,10 @@
       at `crates/mokly-graph/src/planning_resources.rs:60-62`.
   - The CSS evidence reads an embedded document only when its name ends in
     lowercase `.html` or `.htm`, at
-    `crates/mokly-compare/src/css_documents.rs:74`.
+    `crates/mokly-compare/src/css_documents.rs:77`.
   - The CSS evidence reads the rules of a changed stylesheet only when its
     name ends in lowercase `.css`:
-    - `crates/mokly-compare/src/comparison_resources.rs:179` sends only those
+    - `crates/mokly-compare/src/comparison_resources.rs:186` sends only those
       names to the rule diff.
     - `crates/mokly-compare/src/resource_memo.rs:101` reads every other file
       as an opaque file, and `:159` reads `url()` and `@import` references
@@ -74,7 +74,7 @@
     - `crates/mokly-compare/src/resource_comparison.rs:24` and `:69` compare
       every other file by its digest.
   - So a changed `.CSS` file goes to the file evidence of
-    `crates/mokly-compare/src/comparison_resources.rs:205-229`. It keeps each
+    `crates/mokly-compare/src/comparison_resources.rs:212-236`. It keeps each
     view that reaches it in Changes, also when no changed rule can apply.
   - `docs/protocol/mokly-public-closure.md:56-58` says that "authored HTML and
     CSS are walked transitively". It does not say which file names are HTML
@@ -102,7 +102,7 @@
     cannot resolve a local address, the build keeps every before snapshot.
   - The closure walk and the CSS evidence decode a public `.html` or `.htm`
     file as UTF-8, at `crates/mokly-graph/src/resource_edges.rs:27-30` and
-    `crates/mokly-compare/src/css_documents.rs:80`. A browser decodes a file
+    `crates/mokly-compare/src/css_documents.rs:83`. A browser decodes a file
     that starts with a UTF-16 byte-order mark as UTF-16, before it reads any
     other encoding source. Read as UTF-8, UTF-16 text has a NUL byte after
     each `<`, so the parser opens no tag and finds no reference.
@@ -201,6 +201,7 @@
   an earlier mismatch between Serve's MIME lookup and the generated asset
   table. The shared delivery lookup fixed that mismatch on 2026-11-25.
 - **Related:**
+  - `plans/follow-ups/consumer-thread-css-analysis.md`: it moves `comparison_resources::evidence` off the consumer. Whichever lands second carries the change of the other.
   - [embedded-document-closures.md](./embedded-document-closures.md): its
     option C reads embedded documents from the closure, so it waits for this
     fix, and it needs the address rules of E here.
@@ -213,14 +214,24 @@
     item waits for the other, because they change different lookups.
   - [css-evidence-skips-frame-documents.md](./css-evidence-skips-frame-documents.md):
     the same function, `collect` of `crates/mokly-compare/src/css_documents.rs`.
-    That item replaces its element rule, at lines 51-67, with one function of
+    That item replaces its element rule, at lines 54-70, with one function of
     `crates/mokly-html`. This item changes its lowercase HTML test at line
-    74, and E here its UTF-8 decoding at line 80. Both can use the same
+    77, and E here its UTF-8 decoding at line 83. Both can use the same
     `mokly-html` reader. Neither item waits for the other.
   - [style-memo-for-every-scan.md](./style-memo-for-every-scan.md): the same
     function, `urls` of `crates/mokly-graph/src/resource_edges.rs`. That
     item memoizes its parse, and every option here except A changes which
     files it parses. Neither item waits for the other.
+  - [comparison-reads-bypass-side-permits.md](./comparison-reads-bypass-side-permits.md):
+    the same function, `collect` of `crates/mokly-compare/src/css_documents.rs`.
+    Its option D scans the generated documents that a view embeds inside the
+    slot reads of the view pass, and that scan must follow the file-kind test
+    at line 77 that this item changes. Neither item waits for the other.
+  - [css-analysis-span-covers-whole-view.md](./css-analysis-span-covers-whole-view.md):
+    the same `evidence` call of `crates/mokly-compare/src/comparison_resources.rs`.
+    This item changes the resources that it reads, and so the stylesheet and
+    document pairs that options B and D of that item count. Neither item
+    waits for the other.
   - Other parts of the same files, with no shared cause or fix. Neither item
     of each pair waits for the other:
     - [plain-text-link-identity.md](./plain-text-link-identity.md) and
@@ -228,6 +239,17 @@
       `crates/mokly-graph/src/planning_resources.rs`.
     - [dev-preparation-partial-build.md](./dev-preparation-partial-build.md),
       in `crates/mokly-server/src/assets.rs`.
+  - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): its
+    option C joins the embed scan with the closure walk that this item
+    changes. Until this item lands, that walk reads only lowercase `.html`
+    and `.htm` files as HTML and decodes UTF-16 HTML as UTF-8, so C keeps
+    the scan for those files. Neither item waits for the other.
+  - [dot-route-loses-extension.md](./dot-route-loses-extension.md): the same
+    code and the same class. It names the same suffix checks in
+    `resource_edges.rs`, `resource_memo.rs` and `comparison_resources.rs`,
+    and the content type at `reserve.rs:213`. In both items a name rule
+    decides how Mokly reads or types a file. Neither item waits for the
+    other.
 - **Recommendation:** E. It makes the walk and the rule diff follow the table
   by which Serve and Mokly Cloud deliver each file, and read each file as a
   browser does, so every file that they serve as HTML or CSS gets the checks
@@ -235,6 +257,6 @@
   build. B, C, and D cost less, but they misread UTF-16 files and fail the
   build on directory and padded addresses that hosts serve, and B also
   leaves `.shtml` and `.xhtml` files unwalked.
-- **Action:** ask the user, because every option that walks these files
-  makes a broken reference in them fail the build, which is new validation
-  that only the user can add.
+- **Action:** decide after merge, because every option that walks these files
+  makes a broken reference in them fail the build, a new validation that only
+  the user adds.

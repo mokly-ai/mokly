@@ -1,0 +1,39 @@
+# CSS matching reads qualified attribute names
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-03, from the branch `calummoore/high-component-usage-fgsr`, the wider fix of review findings 2 and 6, and review finding 12 on 2026-12-04.
+- **Location:** `crates/mokly-html/src/html_sink.rs:160-168`, `crates/mokly-html/src/tree.rs:12-19`, `crates/mokly-css/src/match_tree.rs:29`, `crates/mokly-compare/src/matching_tree.rs:176-180`, and `crates/mokly-css/src/selector_element.rs:17-33` and `:98-126`.
+- **Reason:** A review found the `:xmlns` case after the branch's two fix rounds, and it is not critical (not a security problem, not data loss, and not High with Common likelihood), so the review rules move it after the merge. The wider change to the HTML tree touches several consumers.
+
+- **Terms:**
+  - **Changes:** the Mokly list of catalogue screens and components whose rendered views differ from the comparison base.
+  - **Match tree:** the element tree of one rendered view that Mokly builds to test CSS selectors.
+  - **Namespace wildcard:** the `*|` in a CSS attribute selector such as `[*|href]`. It accepts an attribute with that local name in any namespace.
+  - **Excluded:** evidence that a changed stylesheet has no changed rule that applies on a view. It gives the view no Changes row.
+- **Background:**
+  - The HTML parser, html5ever 0.39.0, puts some attributes of SVG and MathML elements in a namespace (its table at `src/tree_builder/mod.rs:1830-1840`, 11 entries), such as `xlink:href` (prefix `xlink`, local name `href`). It gives `xmlns` an empty prefix (`mod.rs:1839`).
+  - `attribute` in `html_sink.rs:160-168` keeps only a qualified string in `tree::Attribute`, so it writes `xmlns` as `:xmlns`. `Tag::write_start` (`crates/mokly-html/src/noscript_tags.rs:69-73`) writes that stored name as it is, and `matching_tree.rs:176-180` copies it into the match tree. `srcdoc` text goes through the same function (`crates/mokly-compare/src/css_documents.rs:59`, then `parse::html`).
+  - On 2026-12-03 and 2026-12-04 the branch fixed `a[*|href]` on `xlink:href` and `.icon:not([xml\:lang])` on SVG with a copied table at `selector_element.rs:17-33`. On SVG and MathML elements, `attr_matches` skips the table's stored names for a selector with no namespace and accepts them by local name for `*|`. The table holds `xmlns` in both spellings, `xmlns` and `:xmlns`.
+- **Problem:** The table treats every stored `:xmlns` as the namespace declaration `xmlns`, but a browser that parses a generated page sees the delivered `:xmlns` as a literal attribute with the local name `:xmlns`. So `svg:not([*|xmlns])` matches in the browser but not in Mokly, and an edit under it is excluded from Changes. Every lookup on SVG and MathML also depends on a copied table of the parser's names.
+- **Screenshot:** None, because nobody reproduced the problem end to end. The review traced it through the code and a parser probe.
+- **Impact if no action:** Changes can miss an SVG edit under a selector that tests `xmlns`, and the copied table can drift from a later parser version.
+- **Root question:** How should CSS matching know the namespace and local name that the browser gives each attribute of the document that it renders?
+- **Options:**
+  - **A.** Keep the copied table and add a test that compares it with the parser's foreign names. Cost: the `:xmlns` case stays wrong. Effort: Small.
+  - **B.** Carry the parsed local name and namespace of each attribute in `tree::Attribute` and in the match tree. Use them in `attr_matches`, write the qualified spelling only for HTML output, and delete the copied table. About 30 non-test files read `.attributes`. Those that need the full name must keep it: `crates/mokly-graph/src/reference_positions.rs:39`, which reads `"xlink:href"`, `AttributeRecord` in `crates/mokly-graph/src/document_annotations.rs:10-24`, `Tag::write_start` in `crates/mokly-html/src/noscript_tags.rs`, and `css_documents.rs:45` and `:49`. Risk: a wide change to a shared tree type. Effort: Medium.
+  - **C.** Fix the empty-prefix spelling in `attribute`, so generated pages and `srcdoc` documents store `xmlns` again, and remove the `:xmlns` table row. Both comparison sides render with the current Mokly version, so no older stored document needs handling. This is the recommended fix of `plans/follow-ups/svg-xmlns-gets-empty-prefix.md` plus the removal of one table row. Risk: the copied table stays. Effort: Small.
+- **Left out:**
+  - Split every stored name at a colon: an HTML attribute can hold a literal colon in its name, so `:not([*|x])` would miss on such an attribute, and the analysis would call a view unchanged where a rule applies.
+  - Keep every namespace-wildcard selector unresolved: the branch's lookup already matches these selectors as the browser does, so this would only add false Changes rows.
+- **Wider fix:** B, because the matcher then reads the parsed identity for every attribute.
+- **Previous examples:** `plans/follow-ups/svg-xmlns-gets-empty-prefix.md` comes from the same conversion of parsed names to qualified strings.
+- **Related:**
+  - `plans/follow-ups/svg-xmlns-gets-empty-prefix.md`: option C here is its option A plus one table row. Do both in one pass.
+  - `plans/follow-ups/callback-wrapper-warning-names.md`: its warnings read html5ever's adjusted names from `tree::Attribute.name`, which B changes.
+  - `plans/follow-ups/parsed-tree-memory.md`: B adds fields to each attribute in `crates/mokly-html/src/tree.rs`, so tree memory goes up.
+  - `plans/follow-ups/css-documents-reference-table.md`: its option A makes `css_documents.rs` read `reference_positions::kind`, which B must keep working.
+  - `plans/follow-ups/one-sided-ignore-region-leaves-css-matching.md`: its fix also changes `matching_tree.rs`.
+  - Both B and C must change the case `svg[*|xmlns]` with a stored `:xmlns` in `crates/mokly-css/src/_tests_/custom_property_tests.rs:154-161`.
+- **Recommendation:** C, then B. C fixes the `:xmlns` case for generated pages and `srcdoc` documents with a Small change. B best protects the codebase, because it removes the copied table.
+- **Action:** fix after merge, apply C, because a review found it after the branch's two fix rounds and it is not critical.

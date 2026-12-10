@@ -1,31 +1,47 @@
 # Host hover stays on after a frame error
 
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
-- **Kind:** Outside the scope.
+- **Kind:** Needs decision.
 - **Added:** 2026-12-01, from `calummoore/page-unresponsive-3p0k`, a finding check of review round 2.
-- **Location:** `packages/viewer/src/viewer/host_bridge_events.ts:89-97`, `packages/frame/src/probe/runtime.ts:111-118`
-- **Reason:** `main` before #634 already did this while the pointer stayed over the frame, and the fix belongs to the viewer or the probe tick.
+- **Location:** `packages/viewer/src/viewer/host_bridge_events.ts:121-129`, `packages/frame/src/probe/runtime.ts:80-88` (the `try` and `catch` of the tick), `packages/frame/src/probe/runtime_hit.ts:36-46` (the box-limit hover)
+- **Reason:** C changes the wire rule that a hover over a failed measurement reports the error, and A and B change host behaviour that no requirement covers.
 
 - **Terms:**
-  - **Host:** the page that embeds the Mokly viewer and passes `onInstanceHover` and `onError` (`packages/viewer/src/host/types.ts:101`).
+  - **Host:** the page that embeds the Mokly viewer and passes `onInstanceHover` and `onError` (`packages/viewer/src/host/types.ts:108` and `:113`).
   - **Probe tick:** the animation-frame callback in `runtime.ts` that sends at most one hover and one `geometry` event per frame.
   - **Owned error:** a frame error of a session that an active pick owns (`ownedPick`) or whose highlight layer owns it (`ownedPresentation`, from `geometry.owns` in `packages/viewer/src/viewer/inspection_geometry_ownership.ts:19`).
-- **Background:** The viewer forwards frame hover events to `onInstanceHover` (`host_bridge_events.ts:70`). It drops a frame `error` event that is not owned (`host_bridge_events.ts:93-94`). A measurement fails with `limit` when one instance has more than 64 boxes or one list has more than 8,192 (`packages/frame/src/probe/inspection.ts:30`).
-- **Problem:** In a session that uses hover only, each pointer move over a frame whose measurement fails sends an error from `runtime.ts:114-117`, and the viewer drops it. A pointer exit still sends a null hover, but while the pointer stays over the frame the host keeps showing the last instance.
+- **Background:**
+  - The viewer forwards frame hover events to `onInstanceHover` (`host_bridge_events.ts:87`). It drops a frame `error` event that is not owned (`host_bridge_events.ts:125-126`).
+  - A measurement fails with `limit` when one range has more than 64 boxes or one list has more than 8,192 boxes (`packages/frame/src/probe/box_budget.ts:1-11`, called at `packages/frame/src/probe/inspection.ts:41` and `:47-48`). An instance hit also fails with `limit` when the instance under the pointer has more than 64 boxes in all its ranges (`inspection.ts:107`).
+  - The wire reuse rule, at `docs/protocol/mokly-frame-probe-wire.md:120-123`, says: "pointer exit reports `key: null, boxes: []`. Re-measure after geometry events. `hover` and `click` use the result of the last measurement, its boxes or its error, until the next geometry event, `list`, or `highlight`."
+  - During an element pick, an instance box limit gives a hover with `key: null`, empty boxes, and the element under the pointer when the hover reports one (`packages/frame/src/probe/runtime_hit.ts:36-46`). The [element pick rules](../../docs/protocol/mokly-frame-elements.md#element-pick) define this exception.
+  - On 2026-12-03 Cal chose that hover and click carry `element` only when the mount's last runtime check passed and the document at the event still has that check's count and tag checksum. The section "Element Under The Pointer" of `docs/protocol/mokly-frame-elements.md` states the rule. So the hover of an element pick also has no `element` on a page that no longer matches the check.
+  - The selection contract, at `docs/protocol/mokly-viewer-selection.md:93-95`, says: "Instance hover and click report scoped keys and frame-relative boxes of the latest measurement, as the wire protocol says; hover exit uses null and empty boxes, clicks always have an instance."
+  - Line 110 of the same page says: "Hover names the instance that a click at the same point would report." Outside an element pick, a click over a failed measurement sends `error` (`runtime.ts:154-157` and `:168`).
+  - `docs/protocol/mokly-frame-elements.md:101` gives a hover exit `key: null`, empty `boxes`, and no `element`. A null hover with those fields looks the same to a host.
+  - On 2026-12-02 this item changed from `fix after merge, apply A` to Needs decision, with C recommended. Cal's choice of 2026-12-01 for the probe budget, "grow as needed", removed the probe-byte cost that held C back. Under that rule, a change that needs more room raises the budget to the measured size of the built probe, rounded up to the next 256 bytes. A fresh check of the item then found that C changes the wire reuse rule above, and that A and B also change host behaviour that no requirement covers.
+- **Problem:** In a session that uses hover only, a pointer move over a frame whose measurement fails sends an error from the tick's `catch` (`runtime.ts:84-88`). The viewer drops that error. The host keeps showing the last instance while the pointer stays over the frame.
 - **Impact if no action:** A host hover label can stay on a component while the pointer moves over a frame that cannot be inspected.
 - **Root question:** How does a hover-only host learn that the frame can no longer name the instance under the pointer?
 - **Options:**
-  - **A.** On an unowned frame error, send `onInstanceHover` a null hover when the last hover named an instance. It adds one piece of state per session in the viewer. Effort: Small.
-  - **B.** Report unowned frame errors through `onError`. The probe sends an error on each failing pointer frame, so this can call `onError` up to 60 times per second, and the old hover stays. Effort: Small.
-  - **C.** In the probe tick, send a null hover when the hit test fails. The tick sends no other hover in that frame, so the one-hover rule holds. Measure the built probe to see whether the change fits under the 13,312-byte cap. Effort: Small.
+  - **A.** On an unowned frame error, send `onInstanceHover` a null hover when the last hover named an instance. It adds one piece of state per session in the viewer. Hosts then get a null hover that is not a hover exit, which no requirement covers. Effort: Small.
+  - **B.** Report unowned frame errors through `onError`. The probe sends an error on each failing pointer frame, so this can call `onError` up to 60 times per second, and the old hover stays. Hosts then get `onError` calls for errors that the viewer drops today, which no requirement covers. Effort: Small.
+  - **C.** In the probe tick, send a null hover when the hit test fails. Keep one hover per frame. During an element pick, preserve its box-limit hover with `element` when the hover reports one under the rule "Element Under The Pointer". A usage or marker error still ends the pick. Update the [wire reuse rule](../../docs/protocol/mokly-frame-probe-wire.md#wire-protocol-v3) and keep the exception in the [element pick rules](../../docs/protocol/mokly-frame-elements.md#element-pick). Outside the element pick exception, a null hover looks like a pointer exit to the host. After `npm run build`, apply the [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints). Run `packages/frame/tests/probe_budget.test.ts`. Regenerate fixtures with `cargo xtask mokly-fixtures`. Effort: Small.
 - **Left out:** None.
 - **Wider fix:** C. Every host of the frame adapters gets the null hover, not only the viewer.
-- **Previous examples:** The pull request of `calummoore/page-unresponsive-3p0k` made a pointer exit send its null hover even when the kept measurement failed.
+- **Previous examples:** The pull request of `calummoore/page-unresponsive-3p0k` made a pointer exit send its null hover even when the kept measurement failed. Since 2026-12-02, an element pick sends a null instance hover with the element when the instance boxes pass a limit.
 - **Related:**
-  - `plans/follow-ups/probe-error-withholds-geometry.md`: the same failing tick. C would change the same `catch`.
+  - `plans/follow-ups/probe-error-withholds-geometry.md`: the same code, the failing tick. C here sends a null hover from the `catch` at `runtime.ts:84-88`, which its option A also changes. The change that lands second rebases on the first and measures the probe again.
   - `plans/follow-ups/viewer-label-click-shares-boxes.md`: its fix also edits `host_bridge_events.ts`.
   - `plans/follow-ups/probe-highlight-double-measurement.md`: its option A changes which errors reach `host_bridge_events.ts`.
-  - [probe-clip-reads-every-ancestor.md](./probe-clip-reads-every-ancestor.md): it also needs probe bytes under the same cap.
-  - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): its option A adds an estimated 55 bytes under the same cap.
-- **Recommendation:** A. It clears the viewer's hover without changing the probe's events. C changes the events that all adapter hosts receive and needs a byte count. B leaves the hover on.
-- **Action:** fix after merge, apply A, because it is outside that branch's diff.
+  - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): its fixes also add probe bytes under the same budget rule. Its option A alone costs about 55 bytes.
+  - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md): its option A also adds probe bytes under the same budget rule. The change that lands second measures the probe again.
+  - [private-frames-break-after-cookie-expiry.md](./private-frames-break-after-cookie-expiry.md): the same code. Its **Left out** says that the `onError` code `frame` covers only a navigation to a missing entry and a failure of a frame under inspection, at `host_bridge_events.ts:125-129`. Option B here would make that fact false.
+  - [frame-clip-edges-follow-containing-blocks.md](./frame-clip-edges-follow-containing-blocks.md), [frame-clip-ignores-transforms.md](./frame-clip-ignores-transforms.md), [frame-paint-rule-misses-css-cases.md](./frame-paint-rule-misses-css-cases.md), [frame-cover-check-follows-hits-not-paint.md](./frame-cover-check-follows-hits-not-paint.md), and [frame-clip-ignores-clip-path.md](./frame-clip-ignores-clip-path.md): the same probe budget. Each one changes the frame's clip or cover rules and adds probe bytes under the same budget rule. The change that lands second measures the probe again.
+  - [instance-list-box-total-untested.md](./instance-list-box-total-untested.md): the same code. Its option B rewrites `box_budget.ts:1-11` and the calls at `inspection.ts:41` and `:47-48`, which **Background** here cites. When that option lands, update the citations here.
+  - [frame-pick-cancels-unreported-clicks.md](./frame-pick-cancels-unreported-clicks.md): the same code. Its option B lets a click measure only while the subscription holds `click`, so such a click sends no measurement `error` from `runtime.ts:154-157`.
+  - [frame-tag-checksum-misses-sibling-swaps.md](./frame-tag-checksum-misses-sibling-swaps.md): the same code. Its options C, D, and E change the number that `runtimePoint` in `runtime_hit.ts` gives an event, and C here keeps `element` on the box-limit hover in that function. Both change the probe under the same budget rule, so the change that lands second measures the probe again.
+  - [pick-end-callback-runs-inside-viewer-work.md](./pick-end-callback-runs-inside-viewer-work.md): the same code. The frame `error` path at `packages/viewer/src/viewer/host_bridge_events.ts:125-129` calls `clearInspection`, which can run `onPickEnd`, before `report`. Neither answer depends on the other.
+  - [frame-probe-trusts-any-framing-origin.md](./frame-probe-trusts-any-framing-origin.md): a weak link. Its option C also adds probe bytes under the same budget rule.
+- **Recommendation:** C. It gives every host of the frame adapters the null hover, where A fixes only the viewer's hosts and B leaves the hover on, and its probe bytes need no decision of their own. Until 2026-12-02 this item recommended A, because nobody had counted whether C fit in the 37 bytes that were free under the probe budget of 2026-12-01.
+- **Action:** ask the user, because C changes the wire rule that a hover over a failed measurement reports the error, and no recorded decision covers it.

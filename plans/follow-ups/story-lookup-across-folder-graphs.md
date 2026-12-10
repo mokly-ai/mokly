@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 5, with its repeat, finding 84. Updated on 2026-11-30 from the re-check of finding 5 in review round 2.
-- **Location:** `packages/mokly/src/sidecar/story-components.ts:132-172`, the `matches` and `entry` methods, and `:96-121`, the `registrationInputs` method, `packages/mokly/src/sidecar/story-registration-inputs.ts:50-79`, the keys and the per-graph `modules` lists in `storyRegistrationInputs`, `packages/mokly/src/sidecar/registry-bridge.ts:137-144`, the `componentMatcher` method, and `:193-226`, the `get` method, `packages/mokly/src/sidecar/registry-paths.ts:81-91`, the `matchesComponentChain` function, `docs/protocol/mokly-vite-adapter-folder-graphs.md`, section "One Entry For Each Value", `docs/protocol/mokly-story-component-uses.md`, section "Story Components", and `docs/protocol/mokly-sidecar-definitions.md`, section "Story Registrations".
+- **Location:** `packages/mokly/src/sidecar/story-components.ts:132-172`, the `matches` and `entry` methods, and `:96-121`, the `registrationInputs` method, `packages/mokly/src/sidecar/story-registration-inputs.ts:50-79`, the keys and the per-graph `modules` lists in `storyRegistrationInputs`, `packages/mokly/src/sidecar/registry-bridge.ts:138-145`, the `componentMatcher` method, and `:194-227`, the `get` method, `packages/mokly/src/sidecar/registry-paths.ts:81-91`, the `matchesComponentChain` function, `docs/protocol/mokly-vite-adapter-graph-values.md`, section "One Entry For Each Value", `docs/protocol/mokly-story-component-uses.md`, section "Story Components", and `docs/protocol/mokly-sidecar-definitions.md`, section "Story Registrations".
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option drops the first-match fallback of the folder graph rule, and no recorded user decision covers that change.
 
 - **Source:** Review.
@@ -24,7 +24,7 @@
     in decision 18e of the Storybook work. The section "Folder Graphs" of
     `docs/protocol/mokly-vite-adapter-folder-graphs.md` states it.
   - The section "One Entry For Each Value" of
-    `docs/protocol/mokly-vite-adapter-folder-graphs.md` gives the match rule.
+    `docs/protocol/mokly-vite-adapter-graph-values.md` gives the match rule.
     A copy of a registered value matches its entry when any of its keys is
     also a key of the registered copy.
   - The keys of a copy can match several registered values. The copy then
@@ -36,7 +36,7 @@
   - The same section says that the lookup of the `component` of a stories
     meta uses these keys too.
   - The definition lookup applies this rule, in `get` at
-    `registry-bridge.ts:193-226`. Commit `bc8205768` of track H fixed the rule
+    `registry-bridge.ts:194-227`. Commit `bc8205768` of track H fixed the rule
     there, with the test at `tests/sidecar_registry_bridge.test.ts:209`.
   - When the metas of several stories entries name one component, its uses
     are instances of the entry whose path sorts first. The section "Story
@@ -84,7 +84,7 @@
   - Several registrations can pass the folder graph test. Neither protocol
     page says which rule a story lookup then applies: the first match by key,
     or the first path. See the section "One Entry For Each Value" of
-    `docs/protocol/mokly-vite-adapter-folder-graphs.md`.
+    `docs/protocol/mokly-vite-adapter-graph-values.md`.
 - **Impact if no action:** Usage lists and Changes can attribute a screen to
   the wrong story. The use can also take the `contentSlots` setting of that
   story. The per-graph `modules` lists use the same any-key rule, so they can

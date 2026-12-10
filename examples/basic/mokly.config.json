@@ -63,11 +63,11 @@
         "design-canvas-search.css",
         "design-canvas-components.css",
         "design-canvas-props.css",
-        "design-canvas-evidence.css",
         "design-documents.css",
         "$componentStylesheets",
         "design-canvas-shell.css",
-        "design-canvas-compact.css"
+        "design-canvas-compact.css",
+        "design-canvas-pan.css"
       ]
     },
     {

@@ -4,9 +4,10 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Arc, Weak};
 
+use mokly_catalogue::config_compiler::CompilerName;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::preparation::PreparedCatalogue;
-use mokly_graph::delivery_inputs::DeliveryInputs;
+use mokly_graph::delivery_inputs::{DeliveryInputs, RendererLinks};
 use mokly_graph::document_store::Persistence;
 use mokly_graph::error::{GraphError, InternalError};
 use mokly_graph::fragments::MemoFragments;
@@ -20,7 +21,6 @@ use mokly_model::material::digest;
 use mokly_sidecar::bindings::{Bindings, EntryBinding};
 use mokly_sidecar::methods::Call;
 
-use crate::bundle_style_roots::{ModuleRoots, prepare_roots};
 use crate::error::{RenderError, Result};
 use crate::fragments::Fragments;
 use crate::imported_assets;
@@ -28,10 +28,7 @@ use crate::leases::FinishPreparation;
 use crate::runtime::Runtime;
 use crate::source_lease::LeasedTree;
 use crate::stylesheets::StylesheetAttempt;
-use crate::{
-    bundle_attempt, bundle_styles, declarations, definition_handle, sources, stylesheets,
-    vite_folder_graphs,
-};
+use crate::{bundle_styles, declarations, module_styles, sources, stylesheets};
 
 pub(crate) struct JavaScriptGraph {
     pub(crate) runtime: Runtime,
@@ -44,6 +41,10 @@ impl RenderGraph for JavaScriptGraph {
         mut catalogue: PreparedCatalogue,
         output: Option<&Path>,
     ) -> mokly_graph::error::Result<Arc<dyn RenderGeneration>> {
+        let vite = match config.compiler() {
+            CompilerName::Mokly => false,
+            CompilerName::Vite => true,
+        };
         let _preparation = FinishPreparation(catalogue.javascript.generation.as_ref().and_then(
             |generation| {
                 self.runtime
@@ -55,8 +56,8 @@ impl RenderGraph for JavaScriptGraph {
                     .and_then(|prepared| prepared.context.clone())
             },
         ));
-        if (config.vite()
-            || config.modules.postcss.is_some()
+        if (vite
+            || config.modules.postcss_modules.iter().any(Option::is_some)
             || catalogue.javascript.generation.is_some())
             && let Some(warning) = self.runtime.base_warning()
             && !catalogue.warnings.contains(&warning)
@@ -78,7 +79,7 @@ impl RenderGraph for JavaScriptGraph {
             }
         };
         let warnings = catalogue.warnings.clone();
-        let vite_config = config.vite().then(|| config.file.clone());
+        let vite_config = vite.then(|| config.file.clone());
         match graph.prepare(config, catalogue, output) {
             Ok(generation) => {
                 if let Some(file) = vite_config {
@@ -108,7 +109,12 @@ impl JavaScriptGraph {
         config: &ResolvedConfig,
         catalogue: &mut PreparedCatalogue,
     ) -> Result<(Arc<dyn RenderGraph>, StylesheetAttempt)> {
+        let vite = match config.compiler() {
+            CompilerName::Mokly => false,
+            CompilerName::Vite => true,
+        };
         let mut side = self.runtime.side(config);
+        let cache = self.runtime.cache_handle();
         let assets = sources::reader(&self.runtime, config, &side);
         let mut inputs = DeliveryInputs {
             persistence: None,
@@ -118,7 +124,7 @@ impl JavaScriptGraph {
             dependency_aliases: side.dependency_aliases.clone(),
             render_keys: None,
             stylesheet_roots: Vec::new(),
-            renderer_folders: None,
+            renderer_links: RendererLinks::default(),
             story_previews: BTreeMap::new(),
             imported_assets: Vec::new(),
             component_stylesheets: BTreeMap::new(),
@@ -147,7 +153,7 @@ impl JavaScriptGraph {
                 .compiler
                 .as_ref();
             let mut vite_generation;
-            let generation = if config.vite()
+            let generation = if vite
                 && let Some(digest) =
                     bundle_styles::local_input_digest(compiler, config, &declarations)?
             {
@@ -187,12 +193,11 @@ impl JavaScriptGraph {
                 generation.class_maps_digest,
                 digest(&table)
             );
-            if config.vite() {
+            if vite {
                 identity.push(':');
                 identity.push_str(&generation.environment);
             }
             let fingerprint = digest(identity.as_bytes());
-            let renderer = config.renderer();
             let keys = with_catalogue_inputs(config, catalogue, generation, |inputs| {
                 self.runtime.render_keys(inputs, NodeKey(fingerprint))
             });
@@ -204,38 +209,15 @@ impl JavaScriptGraph {
                     source_root: side.source_root.clone(),
                     _lease: generation.lease.clone(),
                 }),
-                self.runtime.cache.clone(),
+                cache.clone(),
             ));
-            let entry_modules: BTreeMap<_, _> = catalogue
-                .javascript
-                .entries
-                .iter()
-                .map(|(path, source)| {
-                    (
-                        path.clone(),
-                        definition_handle::split(&source.handle).0.to_owned(),
-                    )
-                })
-                .collect();
-            let modules: Vec<_> = entry_modules.values().cloned().collect();
-            let react_entries = vite_folder_graphs::react_entries(&catalogue.javascript.entries);
-            let story_previews = bundle_attempt::story_previews(
-                &generation.storybook_previews,
-                &generation.modules,
-                &config.storybook_folders(&catalogue.inventory.files),
-            );
-            let stylesheet_roots = prepare_roots(
+            let styles = module_styles::prepare(
                 compiler,
-                ModuleRoots {
-                    modules: &generation.modules,
-                    graphs: &generation.folder_graphs,
-                    renderer: renderer.as_deref(),
-                    entries: &modules,
-                    react_entries: &react_entries,
-                    previews: &story_previews,
-                    loaders: &side.module_resolution.loaders,
-                    vite: config.vite(),
-                },
+                config,
+                catalogue,
+                generation,
+                &side.module_resolution.loaders,
+                vite,
             )?;
             inputs = DeliveryInputs {
                 persistence: None,
@@ -244,19 +226,16 @@ impl JavaScriptGraph {
                 style_references: self.runtime.style_references.clone(),
                 dependency_aliases: side.dependency_aliases.clone(),
                 render_keys: Some(keys),
-                stylesheet_roots,
-                renderer_folders: vite_folder_graphs::renderer_folders(
-                    &generation.folder_graphs,
-                    &react_entries,
-                ),
-                story_previews,
+                stylesheet_roots: styles.roots,
+                renderer_links: styles.renderer_links,
+                story_previews: styles.story_previews,
                 component_stylesheets: declarations,
                 imported_assets: imported_assets::prepare(
                     assets.as_ref(),
                     &config.repo_root,
                     generation,
                 )?,
-                entry_modules,
+                entry_modules: styles.entry_modules,
             };
         }
         inputs.persistence = self
@@ -281,7 +260,7 @@ impl JavaScriptGraph {
             }),
             composer: Arc::new(HtmlComposer { fragments }),
             stylesheets: attempt.compiler.clone(),
-            cache: self.runtime.cache.clone(),
+            cache,
             workers: self.runtime.workers.clone(),
             version: self.runtime.version.clone(),
         });

@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`: a new problem outside the scope that the check of finding 401 found. An offline npm probe of the same day confirmed it.
-- **Location:** `packages/mokly/package.json:50-65`, the peer declarations. `packages/viewer/package.json:32` and `packages/ui/package.json:225-228`, the required React peers of the viewer and the UI package. `scripts/release/manifest.mjs:9`, the `PEERS` constant, which the release checks of the viewer at line 31, of the UI package at line 89, and of `@mokly/mokly` at lines 232-237 use. `packages/mokly/src/sidecar/bundle-recipe.ts:141-145`, where the sidecar reads the React version. `docs/protocol/mokly-package.md:23-25`, the peer rule. `docs/guides/start/install.md:16-18`.
+- **Location:** `packages/mokly/package.json:50-65`, the peer declarations. `packages/viewer/package.json:32` and `packages/ui/package.json:225-228`, the required React peers of the viewer and the UI package. `scripts/release/manifest.mjs:13`, the `PEERS` constant, which the release checks of the viewer at line 35, of the UI package at line 93, and of `@mokly/mokly` at lines 239-244 use. `packages/mokly/src/sidecar/bundle-recipe.ts:141-145`, where the sidecar reads the React version. `docs/protocol/mokly-package.md:23-25`, the peer rule. `docs/guides/start/install.md:16-18`.
 - **Reason:** The React peers are on `origin/main` before this branch, so the problem is outside the scope of its review. Options B and C change the peer rule that `docs/protocol/mokly-package.md` states, and no recorded user decision covers that change.
 
 - **Source:** Review.
@@ -24,8 +24,8 @@
     catalogue runs without them.
   - `packages/mokly/package.json:50-61` declares both peers as optional with
     that range. The release check requires exactly these peers, through the
-    `PEERS` constant at `scripts/release/manifest.mjs:9` and the check at
-    lines 232-237.
+    `PEERS` constant at `scripts/release/manifest.mjs:13` and the check at
+    lines 239-244.
   - `@mokly/mokly` depends on the exact `@mokly/viewer` version, which
     depends on `@mokly/ui`. Both declare the same two peers as required
     ones, and the release checks at lines 31 and 89 require that too.
@@ -89,7 +89,7 @@
   project.
 - **Previous examples:** The same review found that an optional `vite` peer
   of `^8.1.6` made npm stop with `ERESOLVE` in a project on Vite 7.3.1.
-  The release check at `scripts/release/manifest.mjs:232` now requires
+  The release check at `scripts/release/manifest.mjs:239` now requires
   the `vite` peer in `packages/mokly/package.json:53` to use `*`.
 - **Related:**
   - [vite-version-range-ci.md](./vite-version-range-ci.md): the same peer

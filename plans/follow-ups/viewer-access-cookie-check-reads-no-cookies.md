@@ -2,7 +2,7 @@
 
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-11-26, from branch `calummoore/test-audit-app-and-cloud-rust-fl63`, review finding 4, which its finding check moved outside the scope.
+- **Added:** 2026-11-26, from branch `calummoore/test-audit-app-and-cloud-rust-fl63`, review finding 4, which its finding check moved outside the scope. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: a new **Related** link names the item that lists the overlay's leftovers.
 - **Location:** `packages/app/src/_tests_/viewer/access.spec.ts:31` and `:67`.
 - **Reason:** The same header read was already on `origin/main` (`access.spec.ts:19` before the audit). The audit only moved it into a merged test, so its fix belongs in its own branch.
 
@@ -22,5 +22,8 @@
 - **Left out:** Reading only the browser's stored cookies, because that leaves the outgoing requests unchecked.
 - **Wider fix:** B. One reader of complete headers for both checks removes the provisional-header path from the file.
 - **Previous examples:** None found.
+- **Related:**
+  - The deleted item `private-comparison-after-read-unchecked.md` added checks to the same spec file. The element inspection change, #808, closed it: `packages/app/src/_tests_/viewer/access.spec.ts:64-87` already reads the cookie names of each pane read with `allHeaders()`, so that check can use the helper of option B here too.
+  - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same lines: it lists the stale facts of this item that a later branch updates.
 - **Recommendation:** B. Both checks read the same request boundary, and one helper keeps them alike.
 - **Action:** fix after merge, apply B, because the problem was on `origin/main` before the audit and needs its own branch.

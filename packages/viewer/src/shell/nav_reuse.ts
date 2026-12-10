@@ -16,7 +16,6 @@ import type { NavLeafNode, NavNode, NavSectionNode } from "./nav_tree.js";
 export function sameNavigation(held: Catalogue, next: Catalogue): boolean {
   return (
     held.publicModel.tree === next.publicModel.tree &&
-    held.publicModel.treeOrder === next.publicModel.treeOrder &&
     held.entries.length === next.entries.length &&
     next.entries.every((entry, index) =>
       sameEntry(held.entries[index]!, entry),

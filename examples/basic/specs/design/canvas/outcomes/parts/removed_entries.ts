@@ -6,7 +6,7 @@ import type { CanvasEntry } from "../../parts/entries.js";
 /**
  * A removed entry as its artboards show it: the entry that the section head
  * names, the key of its row in the Changes filter, and the metadata of its
- * base-commit record, which Inspect keeps: the description, the rationale of
+ * base-commit record, which Browse keeps: the description, the rationale of
  * a screen, the source file, the schemes of its historical views, the
  * folders that held it, and its tags.
  */
@@ -21,7 +21,10 @@ export interface RemovedRecord {
   tags?: readonly CatalogueTag[] | undefined;
 }
 
-/** A removed entry, which keeps its Removed status and its Changes tab. */
+/**
+ * A removed entry, which keeps its Removed status and its Changes tab. Its
+ * previous version has nothing to inspect, so its panel has no Inspect tab.
+ */
 function removed(
   title: string,
   path: string,
@@ -33,6 +36,7 @@ function removed(
     path,
     kind,
     status: "removed",
+    inspectable: false,
     changed: true,
   };
 }

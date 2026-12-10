@@ -20,6 +20,12 @@ use crate::comparison_graph::FrozenResources;
 use crate::error::ServerError;
 
 #[test]
+fn frozen_resources_decline_the_static_view_pass() {
+    let graph: &dyn RenderGeneration = &FrozenResources::new(Arc::new(Unimock::new(())));
+    assert!(graph.view_pass_session().is_none());
+}
+
+#[test]
 fn frozen_resources_preserve_the_generation_cancellation_error() {
     let graph: &dyn RenderGeneration = &FrozenResources::new(Arc::new(Unimock::new(
         RenderGenerationMock::check_cancelled
@@ -46,6 +52,7 @@ fn capture_reuse_cannot_bypass_frozen_resource_checks() {
             .answers(&|_, _| {
                 Some(RetainedComparisonInput::Ready(ComparisonDocument {
                     artifact: Arc::new(Artifact {
+                        elements: None,
                         bytes: b"retained".to_vec(),
                         content_type: "text/html".into(),
                         document: None,
@@ -114,6 +121,7 @@ fn a_resource_absent_during_classification_cannot_appear_in_that_capture() {
 fn an_evicted_document_must_reproduce_the_accepted_document_bytes() {
     let artifact = |bytes: &[u8]| {
         Arc::new(Artifact {
+            elements: None,
             bytes: bytes.into(),
             document: None,
             fragment: None,
@@ -138,6 +146,7 @@ fn an_evicted_document_must_reproduce_the_accepted_document_bytes() {
 fn usage_reads_reject_document_mutation_with_the_existing_replacement_error() {
     let artifact = |bytes: &[u8]| {
         Arc::new(Artifact {
+            elements: None,
             bytes: bytes.into(),
             document: None,
             fragment: None,
@@ -220,6 +229,7 @@ fn validated_collection_preserves_frozen_document_and_resource_checks() {
                         "sample/index.html",
                         ComparisonDocument {
                             artifact: Arc::new(Artifact {
+                                elements: None,
                                 bytes: b"before".to_vec(),
                                 content_type: "text/html".into(),
                                 document: None,
@@ -244,6 +254,7 @@ fn validated_collection_preserves_frozen_document_and_resource_checks() {
         RenderGenerationMock::render
             .next_call(matching!("sample/index.html"))
             .returns(Ok(Arc::new(Artifact {
+                elements: None,
                 bytes: b"changed".to_vec(),
                 content_type: "text/html".into(),
                 document: None,

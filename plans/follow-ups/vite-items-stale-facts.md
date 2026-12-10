@@ -55,7 +55,7 @@
       `viteFile`, and `:37` → `:39`. `vite-setup.ts:111` → `:134`,
       `watch: null`. `vite-invalidation.ts:90` → `:126-139`.
       `vite-postcss-lookup.ts:114` → `:122-161`, `installHooks`.
-      `docs/guides/authoring/vite.md:92` → `:162-164`, and `:144` → `:221`,
+      `docs/guides/authoring/vite.md:92` → `:199-201`, and `:144` → `:221`,
       "Development changes". `postcss_inventory.rs:139` →
       `crates/mokly-render/src/postcss_inventory.rs:142-152`.
       `input_stamp.rs:167` → `crates/mokly-render/src/input_stamp.rs:188-190`.
@@ -67,15 +67,21 @@
       override. `vite-plugin-inputs.ts:20` → `:139-158`, the classification,
       and `:30` → `:172-185`, `reportFile`. `vite-css-transform.ts:92` →
       `:98-101`. `tests/sidecar_vite_plugin_inputs.test.ts:65` → `:186`.
-      `docs/guides/authoring/vite.md:92` → `:162-170`.
-      `docs/protocol/mokly-vite-adapter.md:158` → `:152-154`, the confinement
-      rule of "Module Graph", and `:109` → `:102-103`, the trust rule of "The
+      `docs/guides/authoring/vite.md:92` → `:199-207`.
+      `docs/protocol/mokly-vite-adapter.md:158` → `:134-136`
+      ([Module Graph](../../docs/protocol/mokly-vite-adapter.md#module-graph):
+      "Files outside the source root and the ..."), the confinement
+      rule of "Module Graph", and `:109` → `:82-83`
+      ([The Vite Server](../../docs/protocol/mokly-vite-adapter.md#the-vite-server):
+      "The plugins of each setup keep the ..."), the trust rule of "The
       Vite Server".
     - `vite-tailwind-source-edit-reload.md`: `vite-context.ts:113` → `:177`,
       the dispose on `stylesheetDependenciesChanged`, with the fresh worker at
       line 172. `tests/sidecar_vite_incremental.test.ts:121` → `:126`, with
       its checks at 156-160. `vite-css-transform.ts:89` → `:91-92`.
-      `docs/protocol/mokly-vite-adapter.md:109` → `:101`.
+      `docs/protocol/mokly-vite-adapter.md:109` → `:81`
+      ([The Vite Server](../../docs/protocol/mokly-vite-adapter.md#the-vite-server):
+      "Each sidecar process runs one Vite server ...").
     - `vite-plugin-report-hook-order.md`: `vite-plugin.ts:129` now falls in
       the `resolveId` of `mokly-first`. The `load` of `mokly` is at `:166` and
       records no reports. `:167` → `:155`, its `transform`. The report hooks
@@ -87,25 +93,32 @@
     - `vite-outside-env-directory.md`: `vite-working-env.ts:65` → `:93-94`,
       and `:91` → `:114-142`, `ViteEnv.snapshot`. `module-paths.ts:134` →
       `:129-131`. `vite-context.ts:106` → `:166-171`. `vite-setup.ts:70` →
-      `:84`. `docs/guides/authoring/vite.md:45` → `:60`.
+      `:84`. `docs/guides/authoring/vite.md:45` → `:65-66`.
       `tests/fixtures/vite_env_changes.ts:110` is an inside link target, and
       the outside targets are at 123-130 and 60-69. `bundle_finish.rs:61` →
       `crates/mokly-render/src/bundle_finish.rs:64-71`.
       `crates/mokly-watch/src/plan.rs:137` → `:47-48`, `Plan::resolution`.
-      `docs/protocol/mokly-vite-adapter-inputs.md:16` → `:15-16`, the env
+      `docs/protocol/mokly-vite-adapter-inputs.md:16` → `:19-21`
+      ([Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve):
+      "the env files that Vite reads for ..."), the env
       bullet.
     - `vite-static-build-input-evidence.md`: `vite-compiler.ts:82` →
       `vite-graph-compile.ts:75-76`, `vite-compiler.ts:95-96`, and the
       stylesheet check at `:155-156`.
-      `crates/mokly-cli/src/static_build.rs:207` → `:204`.
+      `crates/mokly-cli/src/static_build.rs:207` → `:235`, the final input
+      check before installation.
       `vite-context.ts:112` → `:172`. `vite-setup-snapshot.ts:154` → `:172`,
       `verifySetup`. `crates/mokly-static/src/fingerprint.rs:198` →
       `:205-206`. `crates/mokly-static/src/fingerprint_evidence.rs:76` →
       `:128-129`, the digests of `Evidence::verify`.
-      `docs/protocol/mokly-vite-adapter-inputs.md:13` → `:11-35`.
+      `docs/protocol/mokly-vite-adapter-inputs.md:13` → `:11-40`
+      ([Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve):
+      "These files are inputs of a Vite ...").
     - `vite-base-env-dir-in-checkout.md`: `vite-working-env.ts:71` → `:93-94`.
     - `vite-env-fifo-candidate.md`: `vite-working-env.ts:169` → `:198-199`.
-      `docs/protocol/mokly-vite-adapter-inputs.md:16` → `:15-16`.
+      `docs/protocol/mokly-vite-adapter-inputs.md:16` → `:19-21`
+      ([Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve):
+      "the env files that Vite reads for ...").
     - `vite-nested-css-url-escapes.md`, at its lines 54-55:
       `vite-css-hooks.ts:89` → `:96`, and `vite-css-transform.ts:94` → `:107`,
       the two `urls.owns` filters. At its lines 8 and 51:
@@ -122,12 +135,20 @@
       `vite-compiler.ts:76` and `:77`, at its lines 14, 29, and 64, →
       `vite-graph-compile.ts:75-76` and `vite-compiler.ts:155-156`, the setup
       check. `vite-context.ts:88` → `:154-172`, the reuse check. In
-      `docs/protocol/mokly-vite-adapter.md`, `:109` → `:101`, the one-server
-      rule, and `:104` → `:95`, the rule that Mokly's use of Vite writes no
+      `docs/protocol/mokly-vite-adapter.md`, `:109` → `:81`
+      ([The Vite Server](../../docs/protocol/mokly-vite-adapter.md#the-vite-server):
+      "Each sidecar process runs one Vite server ..."), the one-server
+      rule, and `:104` → `:75`
+      ([The Vite Server](../../docs/protocol/mokly-vite-adapter.md#the-vite-server):
+      "Mokly's use of Vite writes no file ..."), the rule that Mokly's use of
+      Vite writes no
       file.
     - `vite-base-env-link-target-names.md`: "lines 94 to 97" of
       `docs/protocol/mokly-vite-adapter-inputs.md`, at its lines 29-30, →
-      `:128-134`, the precedence rules. `vite-context.ts:82` → `:141-153`, the
+      `:136-142`
+      ([The Base Side](../../docs/protocol/mokly-vite-adapter-inputs.md#the-base-side):
+      "The base applies the following precedence rules ..."), the precedence
+      rules. `vite-context.ts:82` → `:141-153`, the
       setup key. `bundle_inputs.rs:30` → `:31-34`, the base env transport.
       `wire.rs:88` → `crates/mokly-sidecar/src/wire.rs:90`.
     - `vite-replaced-settings-act-as-inputs.md`, at its lines 72-76 and
@@ -135,7 +156,7 @@
       `resolveExtensions`, `vite-plugin.ts:187` → `:197`, `viteCssEnabled`,
       and `vite-compiler.ts:131` → `:108`, `restore`.
     - In `docs/protocol/mokly-vite-adapter.md`:
-      `vite-replay-computed-imports.md:58` cites `:161` for the logical module
+      `vite-replay-computed-imports.md:63` cites `:161` for the logical module
       of a diagnostic, now `:155-156`. `vite-setup-error-location.md:32` cites
       `:161` for a failed setup load, now `:156-157`.
       `worker-native-load-versions.md:34` cites `:156` for the load of an
@@ -148,7 +169,9 @@
       what Serve does when a file that `@tailwindcss/vite` scans changes. The
       second has no **Related** slot. Also `vite-sass-outside-root-reads.md`:
       the same code, the classification at `vite-plugin-inputs.ts:139-185` and
-      the rule at `docs/protocol/mokly-vite-adapter-inputs.md:94-102`. Also
+      the rule at `docs/protocol/mokly-vite-adapter-inputs.md:100-108`
+      ([Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve):
+      "A plugin's report of a file outside ..."). Also
       `vite-stylesheet-keys-copy-lookups.md`: a shared wider fix. Each adds a
       directory field to `ViteCss`.
     - `vite-sass-outside-root-reads.md` pairs with
@@ -184,10 +207,10 @@
       weak links, named in **Previous examples**.
   - Content problems:
     - The **Screenshot** is an instruction in `vite-tailwind-scan-scopes.md`,
-      `vite-plugin-report-hook-order.md`, `vite-outside-env-directory.md:82`,
+      `vite-plugin-report-hook-order.md`, `vite-outside-env-directory.md:87`,
       `vite-static-build-input-evidence.md:94`,
-      `vite-replaced-settings-act-as-inputs.md:134`, and
-      `vite-setup-read-time-evidence.md:79`. Lines 82 and 134 show terminal
+      `vite-replaced-settings-act-as-inputs.md:138`, and
+      `vite-setup-read-time-evidence.md:79`. Lines 87 and 138 show terminal
       output, so their slot goes. The others show a screen with no picture, so
       each gives "None, because" and a reason.
     - `vite-tailwind-scan-scopes.md`: option B names `ViteCssResult`, the
@@ -221,13 +244,16 @@
       `crates/mokly-sidecar/src/bundle_params.rs:79-88` has no cache path.
       Only the core has it, at `crates/mokly-compare/src/locations.rs:48-66`.
     - `vite-static-build-input-evidence.md`: the export page also checks the
-      Storybook discovery inputs, at `docs/protocol/mokly-export-fingerprint.md:5-7`
-      and `:39-40`, which bears on G. The inputs list also names the
+      Storybook discovery inputs, at `docs/protocol/mokly-export-fingerprint.md:9-12` ([Fingerprinted Inputs](../../docs/protocol/mokly-export-fingerprint.md#fingerprinted-inputs): "`build` fingerprints every inventoried source, the configuration ...")
+      and `:46-47`
+      ([Baselines And The Final Check](../../docs/protocol/mokly-export-fingerprint.md#baselines-and-the-final-check):
+      "Before walking the roots, `build` checks every ..."), which bears on G.
+      The inputs list also names the
       optional file, the Storybook folder candidates, the files of a loaded
       Storybook setup, and `__mocks__` files, so D must name those that take
       part, and G must say that the absent `main.*` candidates are checked.
       Undefined terms: the side tree, the dependency tree, and the pool are
-      fields of `Runtime` at `crates/mokly-render/src/runtime.rs:45-53`. The
+      fields of `Runtime` at `crates/mokly-render/src/runtime.rs:46-54`. The
       recipe and its metadata inputs are `CompiledGeneration` and its
       `metadata_inputs`, at `crates/mokly-sidecar/src/compiled.rs:115-160`.
     - `vite-storybook-setup-file-reads.md`: "plain options" is undefined. A
@@ -267,10 +293,9 @@
   decides the items that need a decision from their text, so it fails the
   goal. Code pointers with no line: no open item proposes that convention, and
   `folder-evidence-line-pointers.md` leaves it out.
-- **Wider fix:** None in this item. The open class fixes are option E of
-  `follow-up-protocol-pointers-by-section.md` and option B of
-  `item-fields-after-added-facts.md`, both in the shared skills. For code
-  lines that move, the `documentation` skill is the rule in force.
+- **Wider fix:** None in this item. Option E of
+  `follow-up-protocol-pointers-by-section.md` is open. For code lines that
+  move, the `documentation` skill is the rule in force.
 - **Previous examples:**
   [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md), with
   49 moved code pointers in 12 items. Commit `f0cc14f0a` of 2026-12-01 moved
@@ -285,12 +310,46 @@
     pointers of the first nine items here, and C takes that form.
   - [confined-inputs-line-references.md](./confined-inputs-line-references.md):
     the same class, in one more item. Neither waits for the other.
-  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a
-    shared wider fix. Its option B keeps the links and fields of an item true
-    when a change adds facts.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md):
+    its option B covered these stale links and fields. Cal declined it on
+    2026-12-03. Its status-line question stays open.
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md): a
     shared wider fix. Its option B keeps the list of the places that classify
     an env candidate complete, once `vite-env-fifo-candidate.md` adds it.
+  - [closure-read-items-stale-facts.md](./closure-read-items-stale-facts.md):
+    the same class and fix, for other items. It re-anchors pointers onto
+    `crates/mokly-render/src/bundle_style_roots.rs` and
+    `packages/mokly/src/sidecar/vite-css-transform.ts` at a later commit. One
+    branch can fix both, and neither item waits for the other.
+  - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md):
+    the same class. Its option C lists the code pointers that a change moves
+    at that change. Neither item waits for the other.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same class.
+    Its options add upkeep rules to the shared `plans` skill, so that fewer
+    items need such a fix by hand. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    the same class, for other items, and neither item waits for the other.
+  - [vite-replaced-settings-act-as-inputs.md](./vite-replaced-settings-act-as-inputs.md): B here fixes its sidecar pointers and its **Screenshot**. On 2026-12-09 the branch of pull request #798 corrected those pointers, to `vite-context.ts:48-49`, `vite-plugin.ts:197` and `vite-compiler.ts:118`, so only the **Screenshot** fix stays. Neither item waits for the other.
+  - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: the same
+    class. Its options D and E list or prevent the line pointers that later
+    commits move, such as the 78 here. Neither item waits for the other.
+  - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
+    the same class and fix, for the pointers that three branches moved. Both
+    items hold pointers in `evidence-metadata-fifo-open.md`,
+    `vite-setup-read-time-evidence.md`, and
+    `vite-tailwind-source-edit-reload.md`. One branch can fix both, and
+    neither item waits for the other.
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
+    a rule for code pointers. Its option B puts a symbol beside each code
+    pointer, and its option D proposes code pointers with no line. So the
+    **Left out** and the **Wider fix** here are no longer true.
+    `follow-up-text-errors-2026-12-03.md` corrects them. Neither item waits
+    for the other.
+  - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
+    the same class. Its option B corrects the **Left out** and the **Wider
+    fix** here on a rule for code pointers. Neither item waits for the
+    other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same class, stale facts and missing links in other items. Neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.

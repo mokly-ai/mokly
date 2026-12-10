@@ -89,6 +89,8 @@ impl Visit for Fields {
             | "candidate_bytes"
             | "accepted_bytes"
             | "admitted_views"
+            | "lead_views"
+            | "lead_peak_bytes"
             | "recording_identity_reads" => {
                 let name = match field.name() {
                     "input_paths" => "inputPaths",
@@ -103,6 +105,8 @@ impl Visit for Fields {
                     "candidate_bytes" => "candidateBytes",
                     "accepted_bytes" => "acceptedBytes",
                     "admitted_views" => "admittedViews",
+                    "lead_views" => "leadViews",
+                    "lead_peak_bytes" => "leadPeakBytes",
                     "recording_identity_reads" => "recordingIdentityReads",
                     name => name,
                 };

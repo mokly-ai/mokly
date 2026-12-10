@@ -1,0 +1,65 @@
+# CI timing report lacks the shard time target
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from pull request #700, branch `calummoore/ci-speed-viewer-shard-total-6u3x`, item 5 of its final report. On 2026-12-04 the parent workspace "optimize ci workflow", which gave pull request #700 its task, applied option B as a design call. The user has not answered this item.
+- **Location:** `scripts/verification/ci-budgets.json:12-13`, where option B applied, and the `shardGroups` field of the same file. Option D changes `scripts/verification/ci-timing-shards.mjs`, its type `ShardGroup` at `scripts/verification/ci-timing-shards.d.mts:3-16`, `tests/verification_ci_timing_shards.test.ts`, `scripts/verification/README.md:162-163`, and the sections Shard Balance and Warnings And The Failing Mode of `docs/protocol/ci-duration-budgets.md`.
+- **Reason:** Option D adds a field and a warning that `docs/protocol/ci-duration-budgets.md` must require, and the user decides each new requirement. The parent workspace kept D open on 2026-12-04.
+
+- **Terms:**
+  - **CI timing report:** the `CI timing` job of `.github/workflows/ci.yml`, which compares the run time of each CI job with its budget and warns above it.
+  - **Job budget:** a `pattern` and `minutes` pair in the `jobs` list of `scripts/verification/ci-budgets.json`.
+  - **Shard total:** the number of shards of the viewer suite or of the browser suite, in `scripts/verification/ci-shards.json`.
+  - **Shard group:** an entry of the `shardGroups` field of the budget file. It names the CI jobs of one split suite and gives their spread budget.
+  - **Spread warning:** the shard balance warning of the report. It names the slowest and the fastest passed shard of a group when they differ by more than the spread budget.
+- **Background:**
+  - On 2026-12-04 the parent workspace applied option B as a design call under the decision test, because the budgets only warn and no protocol doc states their values. Pull request #700 set the `Viewer *` and `Browser *` job budgets from 10 to 9 minutes and changed nothing else in the budget file.
+  - The reason of the parent workspace for B, in its words: "the budgets only warn, no protocol doc states their values, and B lines the warning up with the 7-minute rule in force while it keeps more than 80 s of margin for runner speed". The smallest margin of the three 5-shard runs before the change was 80 s.
+  - In run 47249498999, the first run with the 9-minute budgets, the slowest Viewer job took 7m 43s and the slowest Browser job took 8m 03s. They stayed 77 s and 57 s under the budgets, and neither warned.
+  - The parent workspace kept the wider fix, option D, open for after the merge. The user has not answered this item.
+  - The budget file is in `warn` mode. A job above its budget adds one warning annotation, as `docs/protocol/ci-duration-budgets.md` says.
+  - In `fail` mode, a job above its budget fails only the `CI timing` check. That job has `continue-on-error: true` at `.github/workflows/ci.yml:1114`, and the run stays green, as `docs/protocol/ci-duration-budgets.md:189-192` says.
+  - A job warns only when its run time is above its budget, at `scripts/verification/ci-timing-budgets.mjs:79`. The `minutes` field accepts fractions, at lines 98-102.
+  - The job budget warning, at `scripts/verification/ci-timing-summary.mjs:42-45`, names the job, its run time, and its budget. It does not say that a suite needs more shards.
+  - The spread warning can name a slow Viewer job, but it asks for a weight refresh, not for a higher shard total. In run 47218952880 it named shard 3 of 5 at 7m 40s.
+  - `docs/protocol/ci-duration-budgets.md:49-51` says that the first budget values came from a target of about 12 minutes for each job, and that they are "values to tune as the measured times change".
+  - Earlier changes lowered job budgets when they split jobs: #529 lowered Repository and Native from 12 to 9 minutes, #531 split Workspace checks into budgets of 9, 6, and 4, #533 lowered Repository to 6, and #566 lowered Workload image checks to 6. Their commit messages record no user decision.
+  - `docs/protocol/ci-suite-evidence.md`, section Shard Totals, holds the decision to shard the viewer and browser suites until each job takes about 7 minutes or less, including setup. No file that the report reads holds this target.
+  - With 3 viewer shards, pull request #693 ran CI runs 47188159997, 47197837131, and 47206417926. Their 9 Viewer jobs took 7m 20s to 10m 35s. Seven of them took more than 8 minutes, and the slowest job of each run took 9m 28s, 9m 53s, and 10m 35s.
+  - At the budget of 10 minutes, only the job of 10m 35s added a job budget warning. The spread warning also named Viewer jobs in two of these runs.
+  - Pull request #700 raised the viewer total to 5. Its runs 47218952880, 47226383384, and 47233449485 ran the same shard work, because only follow-up items changed between them.
+  - Their 15 Viewer jobs took 4m 32s to 7m 40s. The slowest job of each run took 7m 40s, 6m 51s, and 7m 32s. Shard 4 took 5m 03s to 7m 32s, so runner speed alone moves a job by more than 2 minutes.
+  - The slowest Browser job of each of the six runs took 6m 42s to 7m 15s. The Static delivery jobs took at most 5m 06s, under their own 10-minute budget at line 14.
+  - `Viewer *` also matches the Viewer jobs that the release profile runs on Node 24 for a Release Please pull request. None of these runs measured them.
+- **Problem:** The CI timing report does not know the 7-minute target of the shard rule. With option B, a Viewer or Browser job from 7 to 9 minutes adds no job budget warning, and no warning of the report says to raise the shard total.
+- **Impact if no action:** A drift from 7 to 9 minutes adds no job budget warning. A reader must know the shard rule to act on a budget warning or on a spread warning.
+- **Root question:** How does CI show that a Viewer or Browser job no longer meets the 7-minute rule?
+- **Options:**
+  - **A.** Keep both budgets at 10 minutes. A job between 7 and 10 minutes adds no job budget warning. Effort: Small. Not chosen: the parent workspace applied B on 2026-12-04.
+  - **B.** Lower the `Viewer *` and `Browser *` budgets to 9 minutes. Each of the three #693 runs would have warned. Before the change, the slowest Viewer job of each 5-shard run was 80 s to 129 s under 9 minutes, and the slowest Browser job of each of the six runs was 105 s or more under it. Effort: Small. Applied by pull request #700 on 2026-12-04, as a design call of the parent workspace.
+  - **C.** Lower the `Viewer *` and `Browser *` budgets to 8 minutes. The #693 runs would have warned for 7 of their 9 Viewer jobs. Before the change, the slowest Viewer job of each 5-shard run was only 20 s to 69 s under 8 minutes, so a slow runner can go above it. Effort: Small. Not chosen: the parent workspace applied B on 2026-12-04.
+  - **D.** Give the Viewer and Browser groups of `shardGroups` a time target, and make the CI timing report warn when the slowest passed shard of a group is above it. Effort: Medium. Open.
+    - The warning says to raise the shard total. Like a spread warning, it stays a warning in `fail` mode.
+    - The field holds the warning threshold, as the job budgets do today. The decision in `docs/protocol/ci-suite-evidence.md` keeps the 7-minute rule.
+    - The 9-minute job budgets of B stay as a ceiling.
+    - This changes the field, its parser and its type, its tests, the README line about `ci-timing-shards.mjs`, and the two sections of `docs/protocol/ci-duration-budgets.md` in **Location**.
+  - **E.** Keep the 9-minute job budgets of B as the only signal, and delete this item. A drift from 7 to 9 minutes still adds no job budget warning, and no warning names the shard total. Effort: Small.
+  - **F.** Let a job budget carry a hint, and give `Viewer *` and `Browser *` the hint to raise the shard total. The 9-minute warning then names the action, with no new time target. This changes the `jobs` field, its parser, its tests, and `docs/protocol/ci-duration-budgets.md`. Effort: Small.
+- **Left out:**
+  - For the budget value, which the choice of B settled: lowering only one of the two budgets, because the rule covers both suites, and a budget of 7.5 minutes or less, because the slowest Viewer job of two of the three 5-shard runs was above 7.5 minutes.
+  - The `fail` mode. A failing check needs the user too, and runner speed alone would fail the `CI timing` check of some runs.
+  - A warning that compares several runs. The report never compares runs, and option D of `plans/follow-ups/shard-spread-budget-values.md` already proposes that change for spreads.
+  - A shard time that the weight refresh predicts. The weights hold test time only, without setup and runner speed, and runner speed alone moved shard 4 by 2m 29s.
+- **Wider fix:** D. It puts the time target of the shard rule in one field that the report reads, and its warning names the shard total.
+- **Previous examples:**
+  - #537, commit `08cb2178c`, raised the viewer total from 2 to 3 after the Viewer jobs took 5.3 to 9 minutes, under the 10-minute budget, as `docs/protocol/ci-suite-evidence.md:185` records.
+  - #535, commit `8f267fd21`, split static delivery by mode after the combined job took 7.7 to 8.3 minutes, under its 10-minute budget.
+  - #693: the Viewer jobs drifted to 10m 35s with 3 shards, and one job warned.
+- **Related:**
+  - [shard-spread-budget-values.md](./shard-spread-budget-values.md): the same budget file and the same code. Option D here and option C there both change the `shardGroups` field and its parser. That item chooses the spread budgets. Neither item waits for the other, but one change of the field can serve both.
+  - [actions-cache-budget-failing-mode.md](./actions-cache-budget-failing-mode.md): options that conflict. Its option B makes the cache check fail through `mode: fail`, which also makes every job budget fail the `CI timing` check. Option B here set the Viewer and Browser job budgets to 9 minutes, so that mode would also fail the check of a run whose Viewer or Browser job goes above 9 minutes on a slow runner. The warning of D stays a warning in that mode. Neither item waits for the other, but the later decision must weigh the earlier one.
+  - [ci-timing-optional-field-parsers.md](./ci-timing-optional-field-parsers.md): the same code. Its option B changes how the report reads its optional fields, through `parseShardGroups` and the committed-file test, and D adds a field to that parser. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md): the same code and the same page. It rewords the comment above `shardWarnings` at `scripts/verification/ci-timing-shards.mjs:74` and lines of `docs/protocol/ci-duration-budgets.md`, where D adds a warning. Neither item waits for the other.
+  - [docs-copy-ci-shard-totals.md](./docs-copy-ci-shard-totals.md): a weak link, the same totals. Under D or F here, the report tells the reader to raise a shard total, and five doc places copy each total by hand until that item's option C lands. Neither item waits for the other.
+- **Recommendation:** D. It gives the report the target of the rule and a warning that says what to do, and B stays as the ceiling. F is a smaller step that names the action with no new target. The first recommendation was B, which the parent workspace applied by pull request #700.
+- **Action:** decide after merge, because option D adds a field and a warning that `docs/protocol/ci-duration-budgets.md` must require, and the user decides each new requirement.

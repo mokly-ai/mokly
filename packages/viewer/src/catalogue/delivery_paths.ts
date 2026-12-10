@@ -1,5 +1,6 @@
 import {
   GENERATED_DIRECTORY,
+  RENDERS_PATH,
   VIEWER_DIRECTORY,
   encodeUrlPath,
 } from "@mokly/model";
@@ -27,9 +28,9 @@ export const LIVE_PATH = `${VIEWER_DIRECTORY}/live.json` as const;
 /** The event stream route that only Serve answers. */
 export const EVENTS_PATH = `${VIEWER_DIRECTORY}/events` as const;
 
-/** A current entry's detail, relative to the artifact origin root. */
-export function entryDetailPath(path: string): string {
-  return `${VIEWER_DIRECTORY}/entries/${encodeUrlPath(path)}.json`;
+/** A current family's file, relative to the artifact origin root. */
+export function familyDetailPath(parentPath: string): string {
+  return `${VIEWER_DIRECTORY}/entries/${encodeUrlPath(parentPath)}.json`;
 }
 
 /**
@@ -41,4 +42,14 @@ export function removedEntryDetailPath(
   path: string,
 ): string {
   return `${comparisonUrl}entries/${encodeUrlPath(path)}.json`;
+}
+
+/** The map of a saved view, relative to the artifact origin root. */
+export function elementMapPath(documentKey: string): string {
+  return `${VIEWER_DIRECTORY}/elements/${documentKey}.json`;
+}
+
+/** The map of a temporary control render, relative to the artifact origin root. */
+export function renderElementMapPath(renderId: string): string {
+  return `${RENDERS_PATH}/${renderId}/elements.json`;
 }

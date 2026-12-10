@@ -111,7 +111,6 @@ pub(crate) fn accepted(
                             resources: vec![],
                         },
                         same_document: false,
-                        before_embed_markup: false,
                     }],
                 })
                 .to_vec(),
@@ -229,6 +228,7 @@ pub(crate) fn historical() -> Arc<Accepted> {
 /// The removed page's base document, parsed so its preview can be projected.
 pub(crate) fn history() -> Arc<Artifact> {
     Arc::new(Artifact {
+        elements: None,
         bytes: b"<p>History</p>".to_vec(),
         content_type: "text/html".into(),
         fragment: None,

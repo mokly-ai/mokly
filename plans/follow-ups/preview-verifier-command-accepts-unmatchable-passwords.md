@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-25, from the branch `calummoore/preview-password-sign-in-jofl`, round 1 review, finding 6, "Password trimming differs between command and browser", with the options and the two problems that its check added.
-- **Location:** `infra/scripts/preview-lifecycle.py:82-93` (`preview_verifier`), `packages/app/src/screens/account/preview-password.tsx:35-39`, `packages/app/src/components/field.tsx:143-167`, `crates/mkc-api/src/dispatch.rs` (the `VerifyPreviewSignIn` arm, which refuses a password outside 1 to 1024 bytes), `crates/mkc-auth/tests/preview_verifier_tests.rs:30`, `docs/protocol/cloud/preview-sign-in.md:69-76`, section "Password And Rotation", and `docs/ops/preview.md:96-128`, section "Preview Password".
+- **Location:** `infra/scripts/preview-lifecycle.py:82-93` (`preview_verifier`), `packages/app/src/screens/account/preview-password.tsx:35-39`, `packages/app/src/components/field.tsx:143-167`, `crates/mkc-api/src/dispatch.rs` (the `VerifyPreviewSignIn` arm, which refuses a password outside 1 to 1024 bytes), `crates/mkc-auth/tests/preview_verifier_tests.rs:30`, `docs/protocol/cloud/preview-sign-in.md:69-76`, section "Password And Rotation", and `docs/ops/preview.md:101-133`, section "Preview Password".
 - **Reason:** The recommended option makes the operator command refuse passwords that it accepts today, and the always-on rules leave a new refusal to the user.
 - **Category:** Product bug.
 
@@ -19,7 +19,7 @@
     - JavaScript trims U+FEFF, the byte-order mark. Python keeps it.
     - Python strips U+001C to U+001F and U+0085. JavaScript keeps them.
   - The Password field is an HTML password input, through `secureTextEntry` in `field.tsx:143-167`. An HTML password field strips line breaks from its value, so Sign in never sends a line break.
-  - The runbook makes the password with `python3 -c 'import secrets; print(secrets.token_urlsafe(24))'`, in `docs/ops/preview.md:108`. That gives 32 URL-safe ASCII characters, which meet none of these cases.
+  - The runbook makes the password with `python3 -c 'import secrets; print(secrets.token_urlsafe(24))'`, in `docs/ops/preview.md:113`. That gives 32 URL-safe ASCII characters, which meet none of these cases.
   - The only command test puts ASCII white space around the fixture password, in `preview_verifier_tests.rs:30`.
   - The deploy accepts any well-formed verifier. So a preview with such a verifier shows the password section.
 - **Problem:** The command can write a verifier for a password that Sign in can never send. This happens for a password file that starts with a byte-order mark, and for a password with a line break inside it. It also happens for an empty password and for one over 1024 bytes.
@@ -36,5 +36,6 @@
   - Use Python's rule in Sign in. Sign in would then trim the password differently from the email address.
 - **Wider fix:** C. Every password that the command accepts is then one that Sign in sends unchanged, whatever the input file holds.
 - **Previous examples:** The approval reason policy and its contract count white space differently, as `plans/follow-ups/foundation-approval-reason-rule-differs-from-policy.md` records.
+- **Related:** `plans/follow-ups/preview-password-rollout.md`: the post-merge task whose step 3 runs this command. Its password from `secrets.token_urlsafe(24)` holds no white space, so the difference does not touch it.
 - **Recommendation:** C. It covers every case with a small change in one script, and the runbook's passwords pass unchanged.
 - **Action:** ask the user, because option C makes the operator command refuse passwords that it accepts today, a new refusal that only the user can approve.

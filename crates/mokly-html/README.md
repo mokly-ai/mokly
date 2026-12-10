@@ -12,6 +12,7 @@ and the JavaScript fragment boundary. `mokly-catalogue` prepares definitions.
 - Coerce component attributes with the shared prop schemas.
 - Apply substitutions, conditions, viewports, slots, and ignore scopes.
 - Attach instance, slot, root, and ignore regions as tree nodes.
+- Number the normalized body of a view for its element map.
 - Adapt catalogue controls and rewrite logical links to portable URLs.
 - Render Markdown and apply its independent final safety allowlist.
 - Rebuild the root JavaScript request of a store-served view without
@@ -33,33 +34,9 @@ Named slots retain their supplier's props and owner. A repeated slot
 has one logical input and multiple physical ranges. A component's own page
 has the root range `r-0` and no root marker.
 
-`Composer::prepare_root` prepares the own root of a Serve background view whose
-lookup missed, before any tree work. `HtmlComposer` prepares only a screen, component, or
-page without an HTML template or saved slot fragments. It requests that root
-fragment once. An opaque `PreparedRoot` keeps the start state, the exact
-`FragmentRequest`, and the one result, a fragment or an error, and no parsed
-tree. `Composer::compose_prepared` starts from that state and gives the kept
-result to the root call, so composition never requests that root again.
-`compose` and `prepare_root` share one start builder. They and
-`Composer::record_served` share one root request builder, so each path builds
-the same request.
-
-`Composer::can_prepare_root` answers whether `prepare_root` can prepare one
-entry. Serve asks it when the lookup of a background view misses, to decide
-whether that miss prepares its own root and can hand off. It reads only the
-prepared catalogue and the entry. It takes no
-`ComposeRequest`, requests no fragment, and performs no IO. `HtmlComposer`
-applies the same pure rule that `prepare_root` checks first. So `prepare_root`
-prepares nothing for an entry that answers `false`.
-
-The trait default of `can_prepare_root` answers `false`, so the misses of a
-custom composer render without a prepared root and never hand off, unless it
-overrides that method. The trait
-default of `prepare_root` prepares nothing. The trait default of
-`compose_prepared` returns an internal error, because only `HtmlComposer`
-builds a `PreparedRoot`. `PreparedRoot::into_ready` returns a failed root's
-composition error. `PreparedRoot::input_bytes` and `PreparedRoot::fragment`
-give the capacities of the kept state for its charge.
+The [prepared roots and root requests](./prepared-roots.md) page covers the
+own root that a Serve background view prepares before composition, the root
+request builders that every path shares, and the trait defaults.
 
 `parse::html` reads HTML through the catalogue's shared HTML driver with
 scripting disabled, the same driver that the catalogue checks use. The input type chooses the parse. Catalogue templates and saved slots
@@ -84,34 +61,9 @@ and schemas retain their separate bounded validation contract.
 Link-control adaptation keeps one stack of ancestor features. It copies no
 ancestor lists or child subtrees while it walks the document.
 
-The serializer preserves the leading newline in `pre`, `textarea`, and
-`listing`. `plaintext` consumes the rest of the bytes. It has no synthetic end
-tag, and its ancestors have no end tags after it. Parsing applies one extra
-browser repair to documents with `plaintext`, including composed content that
-already carries private metadata. Formatting clones and later foster-parented
-nodes become stable literal text. While plaintext mode is active, serialization
-omits private normalization attributes from cloned tags and private markers.
-It writes all text raw, including text inside formatting clones and later
-nodes, so authored ampersands, markup, and entity spellings stay literal.
-Inside HTML `noscript`, raw text instead writes `</noscript` as `&lt;/noscript`,
-with case preserved, so scripting-enabled browsers cannot expose its payload.
-The shared writer checks adjacent text writes and keeps foreign `noscript`
-elements under their ordinary escaping rules.
-Serialization and metadata repair share the parser-context state. Foreign
-`plaintext` elements keep escaped text unless an HTML integration point or
-foreign-content repair puts the element in HTML parsing mode.
-End tags close the surviving matching parser ancestor after foreign-content
-repair. This keeps later text in the correct mode when a nested tag was popped.
-Normalization checks the predicted plaintext start against its reparsed repair
-identity in both the full document and the prefix through that start tag.
-Later literal text cannot provide a replacement identity. If the parser did
-not create an HTML `plaintext` element at the predicted point, normalization
-retries with every text node escaped before restoring metadata.
-Confirmed plaintext keeps the component's own-page root when it consumes the
-trailing repair marker. Root recovery changes no served bytes and keeps Usage
-ready. Split instance, slot, and ignore regions retain their existing policy.
-Every raw-text tag uses the namespace returned by the parser-context helper.
-An HTML tag grafted into foreign content therefore keeps its text escaped.
+The [serialization and normalization](./serialization.md) page covers the
+serializer's text modes, `plaintext`, nested `noscript` elements, the parser
+context, and the plaintext check of the normalization reparse.
 
 `tree::Node` has explicit region nodes. Comparison consumes those nodes.
 Sidecar style elements carry typed per-rule owner annotations through HTML
@@ -235,6 +187,8 @@ aligned byte must equal its source byte or be an LF from a CR.
 
 ### Key Code
 
+- [`src/element_map.rs`](./src/element_map.rs) builds the element map from
+  the normalized tree and its usage ranges.
 - [`src/composition.rs`](./src/composition.rs) defines `Composer` and
   `HtmlComposer`, which compose a screen, component, or page from a
   `ComposeRequest` into a `Composed` document. `Composer::prepare_root` and
@@ -245,31 +199,17 @@ aligned byte must equal its source byte or be an LF from a CR.
   boundary without composing it. An HTML template entry records nothing.
 - [`src/story_failure.rs`](./src/story_failure.rs) composes a saved story
   error document with its own style element, an empty root region, and a route warning.
-- [`src/prepared_root.rs`](./src/prepared_root.rs) defines `PreparedRoot`,
-  the opaque start state, root request, and single result of one prepared
-  root.
-- [`src/compose_start.rs`](./src/compose_start.rs) defines the crate-private
-  `Start`, the start state that `compose` and `prepare_root` share. Its
-  `Start::eligible` holds the one rule that `HtmlComposer::can_prepare_root`
-  and `PreparedRoot::prepare` apply.
-- [`src/root_context_weight.rs`](./src/root_context_weight.rs) computes the
-  capacity charge of the start state and the request that a `PreparedRoot`
-  keeps.
 - [`src/fragment.rs`](./src/fragment.rs) defines `FragmentRenderer`, the
   JavaScript fragment boundary, with its `FragmentRequest` and `Fragment`
   records. A failed story fragment carries its export ID, name, and reason.
   `FragmentRenderer::record_served` records a request without a render.
-- [`src/root_inputs.rs`](./src/root_inputs.rs) and
-  [`src/javascript_request.rs`](./src/javascript_request.rs) build the root
-  inputs and the `FragmentRequest` once, for a fresh render, a prepared root,
-  and a store-served record. A store-served record reads only the names of
-  the saved slots, and it parses no saved slot HTML.
 - [`src/tree.rs`](./src/tree.rs) defines `Node`, `Element`, and `Region`, the
   owned HTML5 tree with explicit composition regions.
 - [`src/embeds.rs`](./src/embeds.rs) names the elements that load another
   document: `source_attribute` gives the attribute of each one, and
   `holds_embed_markup` finds any of them, or a `base` element, in a tree. The
-  comparison and the comparison writer of a build use the same list.
+  before document writes of the view pass and the embed scan of static output
+  use the same list.
 - [`src/parse.rs`](./src/parse.rs) provides `html`, which parses authored or
   delivered HTML through the catalogue's shared driver with scripting disabled.
   The input type chooses the parse. Its crate-private `consumer` parses
@@ -309,6 +249,9 @@ aligned byte must equal its source byte or be an LF from a CR.
 - [`src/error.rs`](./src/error.rs) defines `HtmlError`, the typed composition
   failure with its authoring diagnostics.
 
+The [prepared roots](./prepared-roots.md#key-code) and
+[serialization](./serialization.md#key-code) pages name more entry points.
+
 ### Related Docs
 
 - [HTML screens](../../docs/protocol/mokly-html-screens.md).
@@ -316,5 +259,6 @@ aligned byte must equal its source byte or be an LF from a CR.
 - [Markdown documents](../../docs/protocol/mokly-documents.md).
 - [Link controls](../../docs/protocol/mokly-link-controls.md).
 - [Comparison tree](../../docs/protocol/mokly-comparison.md).
+- [Element maps](../../docs/protocol/mokly-element-map.md).
 - [Document safety](../../docs/protocol/mokly-document-safety.md).
 - [Rust core architecture](../../docs/architecture/rust-core.md).

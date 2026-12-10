@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-25, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan.
-- **Location:** `packages/mokly/src/sidecar/jsx-module-source.ts:10-58`, the `jsxModuleSource` function, `packages/mokly/src/sidecar/plugins.ts:143-159`, in the `consumerPlugins` function, and `packages/mokly/src/sidecar/vite-plugin.ts:171-177`, in the `load` hook of `moklyVitePlugin`.
+- **Location:** `packages/mokly/src/sidecar/jsx-module-source.ts:10-68`, the `jsxModuleSource` function, `packages/mokly/src/sidecar/plugins.ts:143-159`, in the `consumerPlugins` function, and `packages/mokly/src/sidecar/vite-plugin.ts:171-177`, in the `load` hook of `moklyVitePlugin`.
 - **Reason:** The record of story component uses works for every other JSX form, and a facade for `react` touches both compile paths.
 
 - **Source:** Design.
@@ -41,6 +41,8 @@
   check, and it does not cover installed code either.
 - **Wider fix:** B. Every element of a compiled module then reaches one hook.
 - **Previous examples:** None found.
+- **Related:**
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): a weak link, the same page, `docs/guides/authoring/storybook.md`. Option A here keeps the advice to put `key` before a spread, at `docs/guides/authoring/storybook.md:453`, and adds no text. That item splits the guide into pages by concept, and the advice then moves to the page that takes the section "JSX that records no use". Neither item waits for the other.
 - **Recommendation:** B. Prop order must not decide whether a use records.
 - **Action:** fix after merge, apply B, because the facade is its own change
   on both compile paths, and the guide states the limit until then.

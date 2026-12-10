@@ -11,11 +11,11 @@ use mokly_compare::cache_types::Reporter;
 use mokly_server::changes::ChangeToken;
 use mokly_sidecar::bundle_store::{BundleStore, BundleStoreMock, ReadMiss, ReadOutcome};
 use mokly_sidecar::methods::Bundle;
-use mokly_sidecar::workers::DiagnosticsMock;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::bundle_runtime::Reported;
 use crate::cache_directory::ServeDirectory;
+use crate::diagnostic_lines::DiagnosticLinesMock;
 use crate::serve_changes_base::CacheNotice;
 use crate::serve_eager_diagnostics::{DiagnosticRouting, RootDiagnostics};
 use crate::serve_eager_directory::RootDirectory;
@@ -53,7 +53,7 @@ fn eager_base_first_bundle_cache_reports_only_after_adoption() {
     let lines = output.clone();
     let routing: Arc<dyn DiagnosticRouting> =
         Arc::new(RootDiagnostics::new(Arc::new(Unimock::new(
-            DiagnosticsMock::emit
+            DiagnosticLinesMock::line
                 .each_call(matching!(_))
                 .answers_arc(Arc::new(move |_, _| lines.lock().unwrap().push("warning"))),
         ))));
@@ -85,10 +85,10 @@ fn eager_base_first_bundle_cache_reports_only_after_adoption() {
     let result = store.load(&Bundle {
         evaluation: None,
         entry_files: Vec::new(),
-        renderer: None,
+        parts: Vec::new(),
+        file_parts: Default::default(),
         stories_files: Vec::new(),
         instance_name_props: None,
-        storybook_folders: Default::default(),
         source_root: "/base".into(),
         configuration_directory: ".".into(),
         repository_roots: Vec::new(),

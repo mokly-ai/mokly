@@ -1,6 +1,6 @@
 # Static Build
 
-Status: A build checks the output against the roots from `main.*` only after it reserves the output and resolves Git. The [reservation order item](../../plans/follow-ups/output-reservation-before-storybook-roots.md) moves that check before both.
+Status: A build checks the output against the roots from `main.*` only after it reserves the output and resolves Git. The [reservation order item](../../plans/follow-ups/output-reservation-before-storybook-roots.md) moves that check before both. A build without Changes, and a build whose base preparation makes Changes unavailable, do not write during a view pass yet. They still write their views after a head capture, and their strict check still runs before any write. The [head-only builds item](../../plans/follow-ups/head-only-builds-view-pass.md) moves them into the view pass.
 
 ## Scope
 
@@ -67,17 +67,18 @@ build into a temporary directory.
 Paths are relative to the output directory. Every rendered file name derives
 from its entry's path under the [artifact path contract](./mokly-artifact-paths.md).
 
-| Path                                               | Content                                                                                         |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `index.html`, `view/<path>/index.html`, `404.html` | the shell stub, one file per shell route for every current and removed entry, identical bytes   |
-| `mokly-viewer/index.json`                          | the catalogue index with `revision: 0`, the stamped `deploymentId`, and no `live` field         |
-| `mokly-viewer/deployment.json`                     | the static deployment file with `schemaVersion: 1` and the index's `deploymentId`               |
-| `mokly-viewer/entries/<entry path>.json`           | one entry detail per current entry, with a content `detailId`                                   |
-| `static/mokly-generated/<route>`                   | every rendered view and document, with the instance and slot markers of the comparison contract |
-| `static/<closure path>`                            | the authored resources the documents reference                                                  |
-| `mokly-viewer/diffs/generations/<generation>/**`   | one comparison generation: removed entries' details, snapshots, resources, and previews         |
-| `mokly-viewer/client/**`, `shell.css`, `fonts/**`  | the standalone shell bundle, the frame probe, styles, and fonts under `mokly-viewer/`           |
-| `.mokly-export-artifact`                           | the [ownership marker](./mokly-export-ownership.md), written last                               |
+| Path                                               | Content                                                                                                                                 |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`, `view/<path>/index.html`, `404.html` | the shell stub, one file per shell route for every current and removed entry, identical bytes                                           |
+| `mokly-viewer/index.json`                          | the catalogue index with `revision: 0`, the stamped `deploymentId`, and no `live` field                                                 |
+| `mokly-viewer/deployment.json`                     | the static deployment file with `schemaVersion: 1` and the index's `deploymentId`                                                       |
+| `mokly-viewer/entries/<family path>.json`          | one family file per current family, with a content `detailId`                                                                           |
+| `mokly-viewer/elements/<document key>.json`        | one [element map](./mokly-element-map.md) per current screen and component view that has one, by the key of its view in the family file |
+| `static/mokly-generated/<route>`                   | every rendered view and document, with the instance and slot markers of the comparison contract                                         |
+| `static/<closure path>`                            | the authored resources the documents reference                                                                                          |
+| `mokly-viewer/diffs/generations/<generation>/**`   | one comparison generation: removed entries' historical files, snapshots, resources, and previews                                        |
+| `mokly-viewer/client/**`, `shell.css`, `fonts/**`  | the standalone shell bundle, the frame probe, styles, and fonts under `mokly-viewer/`                                                   |
+| `.mokly-export-artifact`                           | the [ownership marker](./mokly-export-ownership.md), written last                                                                       |
 
 The [format inventory](./mokly-format-versions.md) gives the version of each
 JSON file. The [shell delivery contract](./mokly-shell-delivery.md) owns the
@@ -127,17 +128,23 @@ Changes; Serve's watcher ignores the same paths.
 `build` validates the output boundary and the existing ownership marker, and
 reserves the resolved output against concurrent writers under the
 [safety contract](./mokly-export-safety.md), before it resolves Git or
-renders. It resolves the base commit without changing the checkout. With
-`--strict`, a warning fails the build before any write.
+renders. It resolves the base commit without changing the checkout. Every
+build writes to its private stage during the
+[view pass](./mokly-build-pass.md), with or without Changes. With `--strict`,
+[a counted warning](./mokly-build-warnings.md#strict-mode) fails the build
+in its [closing work](./mokly-build-pass-closing.md#closing-work), after the
+view pass and before installation, so its output directory stays unchanged.
 
 `build` writes each output file to its private stage as soon as it makes the
 file. Output assembly holds the bytes of one resource or public file at a time,
-while it writes that file. It holds at most twice the worker count of rendered
-views, which wait for their turn in route order. The comparison output holds
+while it writes that file. It holds its views in the
+[window of the view pass](./mokly-build-pass.md#window). The comparison output holds
 at most 16 MiB of before documents that repeat a current document, until it
-knows which ones the before side embeds. It keeps the rest in the
-private stage, and no such file enters the output. It keeps a record of each
-written file, its path, size, and digest, until it writes the ownership marker.
+knows which ones the before side embeds. The output also holds up to 8 MiB
+of serialized base view usage for closing projection. It keeps excess
+document bytes and usage in the private stage. Scratch files stay private.
+It keeps the path, size, and digest of each written file until it writes
+the ownership marker.
 It keeps the catalogue index and the entry details until it fixes the
 deployment identity. The memory of assembly therefore grows with the number of
 output files and entries and with the worker count, not with the total bytes of
@@ -149,8 +156,11 @@ grows with the catalogue and has no limit.
 
 ### Input Fingerprint
 
-The input fingerprint continues in
-[Static Build Input Fingerprint](./mokly-export-fingerprint.md).
+`build` fingerprints its inputs when it starts, and checks every input again
+before installation. An edit to a fingerprinted input during the build aborts
+with `export-invalid` and the instruction to build again, and the earlier
+output stays in place. The [input fingerprint contract](./mokly-export-fingerprint.md)
+defines the inputs, their baselines, and the final check.
 
 ### Assembly And Installation
 
@@ -193,7 +203,8 @@ C1 control, is written as lowercase `\uXXXX` before it reaches the terminal.
 private directory outside the repository. No option names that output. The
 `Mokly publish build` line of the [terminal errors contract](./mokly-terminal-errors.md) reports the output path. The command then
 uploads the result under the [upload contract](./mokly-upload.md). It needs a
-clean checkout, fails on warnings only with `--strict` before it writes or uploads, and
+clean checkout, with `--strict` stops installation and upload on
+[a counted warning](./mokly-build-warnings.md#strict-mode), and
 `publish --no-changes` builds current-only. Private-directory retention and
 cleanup follow the [upload cleanup rule](./mokly-upload.md#cli).
 
@@ -201,5 +212,8 @@ cleanup follow the [upload cleanup rule](./mokly-upload.md#cli).
 
 Output confinement and ownership reservations follow the separate
 [safety contract](./mokly-export-safety.md). The output inventory and the
-imported CSS capture continue in the [public files contract](./mokly-export-public-files.md);
-the [ownership marker](./mokly-export-ownership.md) records exact file bytes.
+imported CSS capture follow the
+[public files contract](./mokly-export-public-files.md).
+The [ownership marker](./mokly-export-ownership.md) records exact file bytes.
+The [input fingerprint contract](./mokly-export-fingerprint.md) defines the
+inputs that a build checks.

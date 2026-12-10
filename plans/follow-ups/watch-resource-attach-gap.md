@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-10-29, from PR #222 and its completed plan, which put the
   problem outside the scope of its first review.
-- **Location:** `crates/mokly-graph/src/session_render.rs:137`,
+- **Location:** `crates/mokly-graph/src/session_render.rs:136`,
   `crates/mokly-cli/src/serve_watch.rs:266`, and
   `crates/mokly-cli/src/serve_watch_events.rs:17` and line 52.
 - **Reason:** The gap exists on `origin/main` outside the diff of PR #222,
@@ -20,7 +20,7 @@
 - **Background:**
   - Watched Serve renders documents on demand. When a render reaches a
     resource, `ClosureObserver::observe` in
-    `crates/mokly-graph/src/session_render.rs:137` reads and digests the
+    `crates/mokly-graph/src/session_render.rs:136` reads and digests the
     file. It records the digest under the document's resource key.
   - It then reports the path to the watch layer. `WatchedInputs::observe`
     in `crates/mokly-cli/src/serve_watch.rs:266` queues the path.
@@ -65,15 +65,20 @@
 - **Previous examples:** PR #222 fixed the same class for the exact input
   files of a preparation on 2026-10-28, through the file-time check in
   `crates/mokly-cli/src/serve_watch_files.rs:55`.
-- **Related:** The
-  [native watch event recovery item at its last commit](https://github.com/mokly-ai/mokly/blob/c7e7d9b88efc84152eb33539ed8ed7ca2ad2bb93/plans/follow-ups/native-watch-event-recovery.md)
-  covered events that the native watcher lost on macOS and Windows in a
-  directory that it already observed. It closed on 2026-11-01, when the
-  branch `conductor/rust-rebuild-134-watch-event-loss` pinned `notify` to
-  `=9.0.0-rc.7`, which reports those losses as rescan events. This item
-  covers edits before the watcher observes the directory. Both are cases of
-  one class, a watched change that Serve misses, but their causes and fixes
-  differ.
+- **Related:**
+  - The
+    [native watch event recovery item at its last commit](https://github.com/mokly-ai/mokly/blob/c7e7d9b88efc84152eb33539ed8ed7ca2ad2bb93/plans/follow-ups/native-watch-event-recovery.md)
+    covered events that the native watcher lost on macOS and Windows in a
+    directory that it already observed. It closed on 2026-11-01, when the
+    branch `conductor/rust-rebuild-134-watch-event-loss` pinned `notify` to
+    `=9.0.0-rc.7`, which reports those losses as rescan events. This item
+    covers edits before the watcher observes the directory. Both are cases of
+    one class, a watched change that Serve misses, but their causes and fixes
+    differ.
+  - `plans/follow-ups/serve-extra-rebuild-after-start.md`: a weak link, the
+    same function `changed`. Option B here reuses the margins of its time
+    window, and option D there replaces that window for exact files with a
+    comparison of the files.
 - **Recommendation:** D. Observation before the read removes the attachment gap
   instead of inferring edits from modification times. The record first
   recommended B.

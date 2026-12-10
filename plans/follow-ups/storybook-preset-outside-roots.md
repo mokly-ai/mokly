@@ -107,9 +107,10 @@
     each external stylesheet input its admitting directory, through
     `admitted` in `crates/mokly-watch/src/stylesheet_inputs.rs:6`.
   - Other code also takes each entry of `resolution_files` as a name under
-    the repository: `stylesheet_cache.rs:200`, `stylesheet_compiler.rs:165`,
+    the repository: `stylesheet_commit.rs:60` in `CachedStylesheets::deliver`,
+    `stylesheet_compiler.rs:165`,
     `stylesheet_weight.rs:38`, and `vite_base_env.rs:88` in
-    `crates/mokly-render/src`, and `crates/mokly-graph/src/graph.rs:129`.
+    `crates/mokly-render/src`, and `crates/mokly-graph/src/graph.rs:130`.
   - The section "Inputs And Serve" of
     `docs/protocol/mokly-vite-adapter-inputs.md` makes "the files that
     `main.*` imports, the preset modules that Storybook's preset loader
@@ -261,7 +262,9 @@
     static build rule of that item must say whether they take part.
   - `plans/follow-ups/vite-virtual-module-entry-name.md`: a weak link. The
     error of `setupChanged` follows the rule of
-    `docs/protocol/mokly-vite-adapter.md:157-158` that no Vite diagnostic
+    `docs/protocol/mokly-vite-adapter.md:139-140`
+    ([Module Graph](../../docs/protocol/mokly-vite-adapter.md#module-graph): "No
+    Vite diagnostic or `diagnostic` event shows ...") that no Vite diagnostic
     shows a virtual module, and option C of that item changes that rule.
   - `plans/follow-ups/vite-storybook-setup-file-reads.md`: the same section
     and the same list of Storybook setup inputs. That item decides whether

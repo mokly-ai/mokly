@@ -38,10 +38,11 @@ because that is the per-file cost that the extraction removes. Rejected: a
 content manifest in the cache entry, because it changes the cache format. A
 complete cache entry is trusted when the process first leases it, as the
 sidecar trusts it. Before it loads the base
-configuration, a preparation leases an existing complete extraction when the
-working configuration names a renderer, or a PostCSS module on the default
-compiler. Under the Vite adapter, a local stylesheet that the working configuration names also selects
-that lease. That lookup never builds an extraction. Decision: lease only an
+configuration, a preparation leases an existing complete extraction when any
+[part](./mokly-configuration-parts.md) of the working configuration names a
+renderer, or a PostCSS module on the default compiler. Under the Vite adapter,
+a local stylesheet that any part of the working configuration names also
+selects that lease. That lookup never builds an extraction. Decision: lease only an
 existing extraction before the configuration loads. Rejected: a build at that
 point, because a base that needs no sidecar would then get an extraction.
 Rejected: a switch only after the dependency step, because configuration and
@@ -67,8 +68,9 @@ that Serve keeps follows the [kept base cancellation rule](#cancellation)
 instead. A base that needs no extraction under the [source rules](#sources)
 follows the [HTML dependency policy](./mokly-comparison.md#html-package-styles).
 
-Static commands verify their source evidence before early renders start.
-As soon as the fresh base preparation of a classification knows its document keys, it lists each
+`build` and `publish` start no early renders, under the [view pass order](./mokly-build-pass.md#order).
+They verify their source evidence before their first base render.
+As soon as the fresh base preparation of a Serve classification knows its document keys, it lists each
 view whose key is absent from the [render cache](./mokly-runtime.md#render-graph-and-cache)
 and the prepared [render store](./mokly-render-store.md). The listing restores no view. Early renders of the listed views then
 start immediately. The limit of early renders that run at the same time is at
@@ -119,7 +121,7 @@ leases, and its sidecar bundle. Serve keeps at most one base. `build` and
 A classification reuses the kept base while its key and its
 [freshness checks](#freshness-checks) hold. The key uses the merge-base
 commit, the effective install-scripts setting, and the adopted configuration.
-It uses each root's effective Storybook folder and omits [`storybook.url`](./mokly-storybook-links.md#the-storybook-url).
+It uses every part, each with its effective Storybook folder, and omits [`storybook.url`](./mokly-storybook-links.md#the-storybook-url).
 A reuse loads no base configuration, discovers and validates no base sources,
 and prepares no base graph. It captures no base view again, and it publishes
 no `preparing` status. A view that the kept capture does not hold renders
@@ -208,40 +210,14 @@ and memory after their classification ends.
 
 ### Release
 
-Serve releases the kept base on each of these events:
+The [kept base release rules](./mokly-kept-base-release.md) give the events
+that release the kept base, and the one new preparation after a failure of the
+kept base.
 
-- a merge-base move or another change of the key,
-- a failed freshness check,
-- a base error or a source failure,
-- a dependency fallback that Serve does not keep,
-- a failure of the kept base during a reuse,
-- the stop of Serve.
-
-A classification with another key releases the kept base before it prepares
-a new one. In-flight work, such as a selected capture, can still hold an
-older base until it ends. The kept capture stays within the
-[base capture bound](./mokly-comparison-serving.md#base-and-head-capture).
-
-When the kept base fails during a reuse, for example because a resource
-changed since its first read or its bundle cannot load again, Serve releases
-it. The same classification then prepares a new base once, and not more. A
-failure of the head side or a cancelled reader keeps the kept base.
-
-Decision: release the kept base with the state of Serve when Serve stops.
-Rejected: a separate release step in the shutdown order, because it frees
-nothing more. Rejected: an idle time limit, because the published
-classification holds the same base while it is current. Decision: one new
-preparation in the same
-classification after a failure of the kept base. Rejected: an unavailable
-result, because Changes would stay unavailable until the next edit.
-
-## Cache Location And Ownership
+## Cache And Dependency Identity
 
 The [cache contract](./mokly-base-cache.md) defines the location, bounds,
 ownership, completion, reuse, and cleanup of source and dependency entries.
-
-## Dependency Identity
-
 The [dependency contract](./mokly-base-dependencies.md#dependency-identity)
 defines clean identities, supported managers, and installation cache keys.
 

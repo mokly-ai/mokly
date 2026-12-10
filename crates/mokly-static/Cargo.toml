@@ -34,6 +34,7 @@ oxc_span = "0.146.0"
 sha2 = "0.11.1"
 
 [dev-dependencies]
+mokly-model = { workspace = true, features = ["test-support"] }
 insta = "1.49.0"
 tempfile = "3.27.0"
 
@@ -44,6 +45,10 @@ libc = "0.2.190"
 windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
 
 [dev-dependencies.mokly-graph]
+workspace = true
+features = ["mock"]
+
+[dev-dependencies.mokly-compare]
 workspace = true
 features = ["mock"]
 

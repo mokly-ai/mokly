@@ -1,5 +1,7 @@
 # Viewer Frame Adapter
 
+Status: During an element highlight or an element pick, the viewer still waits for the clear of every mounted frame and ignores a failed clear, until [the frame mode clears item](../../plans/follow-ups/frame-mode-clears-lack-one-owner.md) gives the clears one owner. Frame boxes still ignore `clip-path`, until [the clip path item](../../plans/follow-ups/frame-clip-ignores-clip-path.md) reads it. Frame boxes still ignore clip margins and clip at overflow ancestors that do not clip the box in CSS, until [the containing blocks item](../../plans/follow-ups/frame-clip-edges-follow-containing-blocks.md) follows the CSS model. A turned, mirrored, or skewed container still clips frame boxes and scrolls at a wrong client area, until [the transforms item](../../plans/follow-ups/frame-clip-ignores-transforms.md) maps them. Frame boxes still miss three paint cases of CSS, such as a visible child of a hidden wrapper, until [the paint rule item](../../plans/follow-ups/frame-paint-rule-misses-css-cases.md) applies them. The cover check still follows hit tests, not paint, until [the cover check item](../../plans/follow-ups/frame-cover-check-follows-hits-not-paint.md) decides occlusion by paint.
+
 ## Public Interface
 
 The [frame package](./mokly-frame-package.md) defines these types and the
@@ -56,8 +58,18 @@ type FrameErrorCode =
   | "disposed"
   | "version";
 type FrameEvent =
-  | { type: "hover"; key: string | null; boxes: readonly Box[] }
-  | { type: "click"; key: string; boxes: readonly Box[] }
+  | {
+      type: "hover";
+      key: string | null;
+      boxes: readonly Box[];
+      element?: number;
+    }
+  | {
+      type: "click";
+      key: string | null;
+      boxes: readonly Box[];
+      element?: number;
+    }
   | { type: "navigation"; navigation: FrameNavigation }
   | { type: "external-link"; url: string }
   | { type: "pick-end"; reason: "escape" }
@@ -75,6 +87,7 @@ interface MountedFrame {
   boxModel?(key: string): Promise<InstanceBoxModel | null>;
   contentBox?(): Promise<Box | null>;
   canvasScroll?(forward: boolean): Promise<void>;
+  inspect?(on: boolean): Promise<void>;
   subscribe(listener: (event: FrameEvent) => void): () => void;
   dispose(): void;
 }
@@ -90,32 +103,8 @@ declare function postMessageAdapter(options: {
 Current frames derive routes from `url` under `/static/mokly-generated/`; no prefix or route override exists.
 
 Mount validation follows the [artifact path contract](./mokly-artifact-paths.md#frames-and-reverse-mapping).
-A mount has no time limit while the frame's document loads. Until it settles,
-each load gives it 5,000 ms to accept a document or get a reply, or it rejects
-with `timeout`. A request without a reply in 5,000 ms rejects with `timeout`
-and disposes the mount, so every later request rejects with `disposed`.
-A mount rejects with `version` when its document's frame probe speaks an
-earlier wire version that the adapter recognises but does not run, so no mount
-of it can succeed.
-Decision: Serve renders pages on demand, so no fixed load limit fits.
 Caller-approved query parameters are retained; no selectors or comparison paths
-are accepted. Mount navigates with iframe history replacement semantics; the
-React shell retains its initial portable `src` after an adapter takes ownership.
-A ready same-origin document may be reused only after mount-scoped authentication
-accepts it. A superseded same-origin load may arrive during that handoff; it
-cannot fail or be adopted by the current mount, which remains pending for the
-exact assigned resource. A load, view/scheme swap or disposal invalidates the
-old session and its pending work; responses from it never update a new mount.
-The React shell supplies `onEvent` before calling `mount`. A conforming adapter
-records that receiver before it starts replacing an already-visible document.
-Passing the same callback to `MountedFrame.subscribe` adopts this mount-time
-subscription rather than installing a duplicate; the returned cleanup restores
-ordinary subscription semantics. This closes the interval between React session
-ownership and mount readiness without treating a loading frame as unenhanced.
-Callers that omit `onEvent` retain the explicit post-mount `subscribe` interface.
-An optional mount signal cancels both pending initialization and an active
-session. Built-in adapters remove cancellation listeners on disposal. Viewer
-cleanup also fences late custom-adapter results and disposes them immediately.
+are accepted.
 An inspection request applies only to the frames that it names. A sibling
 frame's missing evidence cannot fail a scoped request, and the viewer does not
 await pending unrelated mounts. The viewer clears an unrelated mounted frame
@@ -128,37 +117,6 @@ replacement's picking, labels or host events. A geometry event that arrives
 while host presentation activates or a measurement runs causes one trailing
 refresh of the current session. It starts no competing boundary list and is
 not lost behind a stale result.
-
-Automatic inspection subscriptions require that frame's own ready, validated,
-bounded usage. Pending or unavailable usage and usage limit failures still
-allow navigation, external links, and opted-in canvas input. Ordinary pointer input then
-triggers no hover or click measurement, geometry refresh, or instance event.
-Both adapters share this rule. Explicit inspection requests still reject
-unavailable usage.
-
-Both built-in adapters implement optional `updateUsage` for validated evidence
-on the same document. It clears that frame's old inspection state,
-replaces the usage snapshot and updates its event subscription. A
-pending/unavailable-to-ready update enables hover/click inspection without a
-document load or new session. The reverse transition disables inspection.
-Navigation and opted-in canvas input continue. The viewer calls `updateUsage`
-when the URL, viewport, scheme and step stay the same. A custom adapter that
-omits it receives a replacement mount
-for changed usage. Updates reject after disposal and their failures retain
-session cancellation ownership. `updateUsage` is a host-side method. The wire
-protocol has no message for it.
-
-When a frame's usage changes, the viewer invalidates its old inspection work.
-It restores valid masks, outlines and host labels after the selected sessions
-finish updating. Public highlights remain confined to their referenced frame,
-including when a sibling is pending or updates independently. Every previously
-referenced key must remain in ready usage; otherwise clear all current
-presentation and end an active pick once with the viewer's `evidence` reason.
-Pending pick activation is cancelled with `disposed` and no start/end event; a
-fresh activation waits for the updated sessions. Unrelated updates do not
-cancel or redraw inspection. Updates are ordered per session; superseded
-success/failure has no current host effects. This coordination belongs to the
-viewer, not the frame probe protocol.
 
 Boxes are finite CSS pixels relative to the frame's visible content viewport,
 after internal scrolling, clipping ancestors and occlusion, before host scaling.
@@ -173,7 +131,9 @@ under the [frame package contract](./mokly-frame-package.md#built-in-adapters).
 scroll containers; null output is a successful no-op, an absent key is an error.
 
 An adapter draws nothing in the host document or in the preview. Its
-`highlight` sets the keys and the mode of its pick listeners. The shell
+`highlight` sets the keys and the mode of its pick listeners. In
+`postMessageAdapter`, a `highlight` call settles under the rules of its
+[state channel](./mokly-frame-adapter-cross-origin.md#state-channel). The shell
 draws the mask and the labels of the
 [highlight visuals](./mokly-component-explorer.md#highlight-components) with
 components of the [shared UI package](./mokly-ui-package.md), from the boxes
@@ -183,17 +143,43 @@ adapter or the frame probe, because each of those drawings is a second
 implementation outside the shell's React tree.
 
 Highlighting preserves consumer pixels/layout/styles, and `off` restores
-normal link activation. Pick intercepts instance selection before product
-links; Escape emits `pick-end`. Every adapter follows the hover rule of the
+normal link activation unless the [Inspect state](#inspect-state) is on. Pick
+intercepts instance selection before product links, under the frame's [input listeners](./mokly-frame-canvas-input.md#input-listeners); Escape emits `pick-end`.
+Every adapter follows the hover rule of the
 [selection contract](./mokly-viewer-selection.md#selection-events-and-imperative-use):
 `hover` names the instance that a `click` at the same point would report.
 While the latest `highlight` call holds mode `highlight` or `pick`, hover and
 click report only its keys; in mode `off`, they report any instance. Of nested
-reportable instances under the pointer, the innermost wins. Subscriptions
-share one installation and return idempotent cleanup. Disposal removes
-listeners, observers and scheduled work, rejects pending operations, and is
-idempotent. Host-side errors use the codes above; diagnostics are not
-extracted from consumer text.
+reportable instances under the pointer, the innermost wins. A click without a
+pointer position, such as Enter or Space on a focused control, reports its
+target, not the point at the frame's top-left corner. A right-button
+`auxclick` is not a click. Subscriptions share one installation and return
+idempotent cleanup. Disposal removes listeners, observers and scheduled work,
+rejects pending operations, and is idempotent. Host-side errors use the codes
+above; diagnostics are not extracted from consumer text.
+
+## Mount Lifecycle
+
+After a mount settles, a later load of its frame ends the mount unless the
+mount accepts the new document. The mount then sends no event, and each later
+request rejects with `disposed`. The
+[frame mount lifecycle](./mokly-frame-mount-lifecycle.md) defines the time
+limits of a mount, how a new session replaces an old one, which later loads
+each built-in adapter accepts, and when a host and the React shell mount the
+frame again.
+
+## Usage
+
+Inspection needs the ready usage of the mount's document. The
+[frame usage contract](./mokly-frame-usage.md) defines when a mount inspects,
+the optional `updateUsage`, and how the viewer coordinates a usage change.
+
+## Elements
+
+The optional element methods check, measure, scroll to, and pick the elements
+of the mount's document, and `hover` and `click` can name the element under
+the pointer in `element`. The [frame elements contract](./mokly-frame-elements.md)
+defines them, and a click whose `key` is null.
 
 ## Box Model
 
@@ -214,6 +200,13 @@ wheel scrolls it or reaches the canvas. The
 [frame canvas input contract](./mokly-frame-canvas-input.md#events-and-adapters)
 defines `CanvasInputEvent`, both choices, and the subscription.
 
+## Inspect State
+
+The optional `inspect(on)` turns the frame's Inspect state on and off. While
+the state is on, the frame stops the default action and the propagation of
+each unmodified primary press and click, and it still reports the click. The
+[frame Inspect state contract](./mokly-frame-inspect-state.md) defines it.
+
 ## Same-Origin Documents
 
 `sameOriginAdapter` mounts documents on the viewer's origin. The
@@ -224,19 +217,21 @@ documents bypass it.
 ## Cross-Origin Adapter
 
 `postMessageAdapter` mounts a frame on a separate origin. The
-[frame probe handshake and wire protocol](./mokly-frame-probe-wire.md) define
-its mount, its handshake with the frame probe, its wire protocol, and its
-[earlier versions](./mokly-frame-probe-wire.md#earlier-probes). The
-[frame probe contract](./mokly-frame-probe.md) defines the frame probe script
-that the static build injects.
+[cross-origin frame adapter](./mokly-frame-adapter-cross-origin.md) contract
+defines its state channel and links the contracts of its mount and its wire.
 
 ## Related Docs
 
 - [Frame package](./mokly-frame-package.md)
+- [Frame mount lifecycle](./mokly-frame-mount-lifecycle.md)
+- [Frame usage](./mokly-frame-usage.md)
+- [Frame elements](./mokly-frame-elements.md)
 - [Frame box model](./mokly-frame-box-model.md)
 - [Frame canvas input](./mokly-frame-canvas-input.md)
+- [Frame Inspect state](./mokly-frame-inspect-state.md)
 - [Frame content box](./mokly-frame-content-box.md)
 - [Same-origin frame documents](./mokly-frame-adapter-same-origin.md)
+- [Cross-origin frame adapter](./mokly-frame-adapter-cross-origin.md)
 - [Frame probe handshake and wire protocol](./mokly-frame-probe-wire.md)
 - [Frame probe](./mokly-frame-probe.md)
 - [Frame link navigation](./mokly-frame-link-navigation.md)

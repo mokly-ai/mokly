@@ -117,6 +117,11 @@
   - [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md)
     measures the core RSS that freed pages keep. Lost purges can be part of
     that gap.
+  - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md):
+    a weak link, the allocator. Its option I comes back only
+    after an allocator change removes the retained core RSS, and this
+    upgrade is one possible allocator change.
+  - The closed [transparent huge pages item](https://github.com/mokly-ai/mokly/blob/e7631becff6bceedc0b64a2a218b4523b9e402fc/plans/follow-ups/build-publish-transparent-huge-pages.md) measured the same allocator in `build` and `publish`. #687 closed the item on 2026-12-03. An allocator upgrade changes the basis of those measurements.
   - [compact-payload-doubled-blocks.md](./compact-payload-doubled-blocks.md)
     uses the `realloc` rule and the size classes of mimalloc v3.3.2, and an
     upgrade changes the allocator under that measurement.
@@ -124,6 +129,9 @@
     and [capture-route-store-order-and-charge.md](./capture-route-store-order-and-charge.md)
     use the size classes of mimalloc v3.3.2 through `block_bytes`, and an
     upgrade changes them.
+  - [native-binary-notices-hand-kept.md](./native-binary-notices-hand-kept.md)
+    records that no package carries the license notice of the mimalloc C
+    code that this upgrade changes.
   - [capture-style-buffers-charge-length.md](./capture-style-buffers-charge-length.md)
     charges stylesheet buffers by their blocks through `block_bytes` in its
     options A, B, and C, so an upgrade changes those charges too.

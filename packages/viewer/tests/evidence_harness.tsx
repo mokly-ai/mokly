@@ -6,22 +6,26 @@ import { postMessageAdapter, sameOriginAdapter } from "@mokly/frame";
 import type {
   CatalogueReadModel,
   CatalogueUsage,
-  EntryDetailV4,
+  EntryDetailV5,
 } from "@mokly/model";
 
 import {
   detailKey,
   type DetailRequest,
 } from "../src/catalogue/detail_fences.js";
+import { holdDetail } from "../src/catalogue/held_details.js";
 import type { ShellCatalogueView } from "../src/catalogue/scoped_types.js";
 import { shellCatalogueModel } from "../src/catalogue/shell_model.js";
 import type { LoadedIndex } from "../src/catalogue/sources.js";
 import type {
+  ElementRef,
   InstanceRef,
   MarkerState,
+  PickTarget,
   ViewerMarker,
   ViewerSelection,
 } from "../src/host/types.js";
+import type { ComparisonEnvironment } from "../src/shell/comparison_context.js";
 import type { MarkerPlacement } from "../src/shell/marker_store.js";
 import { ShellStoreProvider } from "../src/shell/store.js";
 import { hostRoute } from "../src/shell/store_host_routes.js";
@@ -30,6 +34,7 @@ import { viewerShellEnvironment } from "../src/viewer/environment.js";
 
 import { evidenceAdapter } from "./evidence_frame_adapter.js";
 import { EvidenceRuntime } from "./evidence_runtime.js";
+import { heldDocumentKey } from "./held_document_key.js";
 
 export type EvidenceStatus = "ready" | "empty" | "pending" | "unavailable";
 
@@ -39,14 +44,18 @@ export interface EvidenceFrames {
   cancelPick(): void;
   highlight(instance: InstanceRef | null): Promise<void>;
   highlightInstances(instances: readonly InstanceRef[]): Promise<void>;
-  startPick(): Promise<void>;
+  startPick(target?: PickTarget): Promise<void>;
 }
 
 export interface EvidenceProbe {
   frames: EvidenceFrames;
   instance: InstanceRef;
   instances: readonly InstanceRef[];
+  /** The document key of each Light view, which its element map names. */
+  documentKeys: Readonly<Record<EvidenceViewport, string>>;
   events: string[];
+  /** The element of the latest pick end that selected an element. */
+  pickedElement?: ElementRef;
   calls: string[];
   mounts: number;
   updates: number;
@@ -71,7 +80,7 @@ export interface EvidenceRuntimeProbe extends EvidenceProbe {
 /** Mount the new registry owners with the same observable fixture controls. */
 export function startEvidenceHarness(
   index: CatalogueReadModel,
-  details: readonly (readonly [DetailRequest, EntryDetailV4])[],
+  details: readonly (readonly [DetailRequest, EntryDetailV5])[],
   origin: string,
   cross: boolean,
   sibling: "ready" | "pending" | "unavailable",
@@ -80,7 +89,12 @@ export function startEvidenceHarness(
   document.body.replaceChildren(root);
   const model = shellCatalogueModel(
     index,
-    new Map(details.map(([request, detail]) => [detailKey(request), detail])),
+    new Map(
+      details.map(([request, detail]) => [
+        detailKey(request),
+        holdDetail(request, detail),
+      ]),
+    ),
   );
   const home = model.screens[0]!;
   const original = home.views.map((view) => ({ ...view }));
@@ -101,10 +115,16 @@ export function startEvidenceHarness(
       };
     });
   let revision = 0;
+  const documentKeys = Object.fromEntries(
+    original
+      .filter((view) => view.colorScheme === "light")
+      .map((view) => [view.viewport, heldDocumentKey(view)]),
+  ) as Record<EvidenceViewport, string>;
   const probe: EvidenceRuntimeProbe = {
     frames: emptyFrames,
     instance: instances[0]!,
     instances,
+    documentKeys,
     events: [],
     calls: [],
     mounts: 0,
@@ -137,6 +157,12 @@ export function startEvidenceHarness(
   const adapter = evidenceAdapter(selected, probe);
   const baseUrl = cross ? origin : location.origin;
   const loaded: LoadedIndex = { index, root: new URL("/", baseUrl) };
+  // The frames read the element maps of their documents from the catalogue.
+  const comparisonEnvironment: ComparisonEnvironment = {
+    baseUrl: loaded.root,
+    delivery: () => ({ kind: "pinned", comparisonUrl: null }),
+    fetch: (input, init) => fetch(input, init),
+  };
   const selection: ViewerSelection = {
     colorScheme: "light",
     screenPath: home.path,
@@ -155,6 +181,7 @@ export function startEvidenceHarness(
   ) as Record<EvidenceViewport, CatalogueUsage>;
   createRoot(root).render(
     <ShellStoreProvider
+      comparisonEnvironment={comparisonEnvironment}
       context={{ embedded: true }}
       embeddedHost={viewerShellEnvironment(
         loaded,

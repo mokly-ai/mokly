@@ -20,6 +20,7 @@ use super::support::{captured, usage};
 
 fn document(usage: Option<CatalogueUsage>) -> Arc<Artifact> {
     Arc::new(Artifact {
+        elements: None,
         bytes: b"source document".to_vec(),
         content_type: "text/html".into(),
         fragment: None,

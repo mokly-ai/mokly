@@ -34,9 +34,7 @@ chooses the layout: the narrowest bar that keeps every control of the full
 layout whole beside the package's own, also with the Mac window's buttons at one
 side. It does not count the preview scheme switch that the package draws for a
 catalogue with dark previews, so just above it that catalogue's search can cut
-its placeholder; the switch leaves the bar later. As the full bar narrows, it
-drops the pill's short SHA, then History's label, which keeps its glyph,
-accessible name and tooltip, then the pill's state phrase, whose dot stays. When
+its placeholder; the switch leaves the bar later. When
 the bar's own width is too narrow for all five, as on mobile, the publication
 stays in `topBarCenter`, right after the mark, `topBarStart` stays empty, and a
 Firna **More** menu in `topBarEnd` carries the project, history and share, then
@@ -54,10 +52,10 @@ package loader, the ready package shell and a change between the two layouts.
 Restoration is bounded: it ends when the reader focuses another control,
 interacts again, opens another overlay or leaves the route. The package keeps
 its own top bar and catalogue. Cloud also fills the
-Changes tab's [check slot](./viewer-chrome-check.md) and, for a private
-comparison, `stageOverlay`, as the [private artifact
-limit](./viewer.md#private-artifact-limit) defines. It leaves `railStart`,
-`railEnd`, `sidePanel` and `emptyState` empty. Each panel trigger opens one
+Changes tab's [check slot](./viewer-chrome-check.md). It leaves `railStart`,
+`railEnd`, `sidePanel`, `stageOverlay` and `emptyState` empty, and a private
+comparison that fails shows the package's own failure state, as the [private
+artifact limit](./viewer.md#private-artifact-limit) defines. Each panel trigger opens one
 cloud overlay, the account trigger and **More** open a menu, and only one
 overlay is open at a time.
 
@@ -80,13 +78,13 @@ loader. A settled package control remains package-owned for its complete
 native pointer or keyboard activation and never causes the host to render the
 fallback again.
 
-| Slot          | Trigger                                                    | Opens                                                                                                           |
-| ------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `project`     | Workspace and project                                      | The workspaces the user can access, their projects, Create project, and Workspace settings for administrators   |
-| `publication` | The publication pill: the branch or pull request and state | Branches with the default first, then pull requests, each row showing its publication state, time and short SHA |
-| `history`     | History                                                    | This branch's publications and, for members, its builds, newest first, each an immutable link                   |
-| `share`       | Share                                                      | The canonical publication link with the API-supported screen/view projection and Copy link                      |
-| `account`     | The reader's avatar                                        | The account menu: who is signed in, Theme, Settings, Docs, Changelog and Sign out                               |
+| Slot          | Trigger                                                    | Opens                                                                                                                           |
+| ------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `project`     | Workspace and project                                      | The workspaces the user can access, their projects, Create project, Create workspace, and Workspace settings for administrators |
+| `publication` | The publication pill: the branch or pull request and state | Branches with the default first, then pull requests, each row showing its publication state, time and short SHA                 |
+| `history`     | History                                                    | This branch's publications and, for members, its builds, newest first, each an immutable link                                   |
+| `share`       | Share                                                      | The canonical publication link with the API-supported screen/view projection and Copy link                                      |
+| `account`     | The reader's avatar                                        | The account menu: who is signed in, Theme, Settings, Docs, Changelog and Sign out                                               |
 
 The project trigger uses the workspace display name when its authorized
 read succeeds and the readable slug while that optional read is pending or
@@ -95,8 +93,7 @@ unavailable.
 Every panel trigger says what it opens and whether it is open with
 `aria-haspopup="dialog"` and `aria-expanded`. The account trigger and, on
 compact widths, **More** use `aria-haspopup="menu"` and report the menu itself
-as expanded; More's rows open the same dialogs as the desktop triggers. One
-cloud overlay is open at a time. While an overlay is open the whole chrome
+as expanded. While an overlay is open the whole chrome
 beneath it is `aria-hidden`, which is what makes the overlay the only thing on
 the page: the expanded value is recorded rather than announced, and what the
 reader hears is the dialog's own name. The cloud stage's stable `div` gives up
@@ -108,13 +105,13 @@ Every panel is total over the states the route can be in: a panel that needs a
 publication the address does not have says so in its own body — share offers
 Set up publishing, history offers the switcher — rather than opening over an
 empty one, and `panel=share` on a reference with nothing published is an
-invalid optional value the route corrects away. A panel whose read fails
-replaces the body of that read with the failed operation and one Try again,
-which is what a settings pane already does; the panel and the chrome stay where
-they are. A panel that makes more than one read answers for each separately and
-keeps the sections that succeeded: share reads the link and, for a publication
-with a comparison, its screens, so a failed link leaves the screen choice
-standing and a failed screen list leaves the link.
+invalid optional value the route corrects away. A panel whose read fails, except
+in the Share case below, replaces the body of that read with the failed
+operation and one Try again, which is what a settings pane already does; the
+panel and the chrome stay where they are. A panel that makes more than one read
+answers for each separately and keeps the sections that succeeded: share reads
+the link and, for a publication with a comparison, its screens, so a failed link
+leaves the screen choice standing and a failed screen list leaves the link.
 
 Share waits while the route resolves the address. When the address names a
 screen of a publication with a comparison, Share also waits for the screen
@@ -124,7 +121,13 @@ requests no link, shows **Preparing the publication link** and offers no link
 to copy. When the screen list fails, Share offers the publication-level link.
 Decision: Share waits rather than showing the publication-level link first,
 because a reader who copies at once would share the publication instead of the
-screen.
+screen. When [`listScreens`](./viewer-read-model.md#screens--listscreens)
+answers `operation-unavailable`, Share hides its Screen group, as for a
+publication without a comparison, and offers no Try again for it. Every other
+failure of the list keeps its failed state and Try again. Decision: Share hides
+the group rather than offering Try again, because this answer says that the
+publication has no screen list to offer, as a publication without a comparison
+has none.
 
 ### Workspace Role
 
@@ -179,27 +182,21 @@ member access, switcher rows and history also carry
 Failed, and history reads `listHistory`, which joins the reference's builds to
 its publications.
 
-The package's catalogue is not cloud navigation. The switchers, history, share
-and the account sit in the package's three top-bar slots around its own mark and
-search above its stage, which takes the full remaining width. The switcher,
-history and share overlays open from that bar as the shared modal's centered
-frame on desktop and a bottom sheet on mobile. Back or Close dismisses an
-overlay without changing the publication. The live app makes the screen behind
-an overlay inert, traps focus and returns it to the trigger. Static mockups use
-the registered overlay layout described in [Shared
-controls](./shared-controls.md), because the package modal requires a browser
-portal. The exact geometry is the viewer top bar and panel compositions in
-[Viewer compositions](./folio-viewer.md).
+The package's catalogue is not cloud navigation. Its stage takes the full
+remaining width below the bar. Back or Close dismisses an overlay without
+changing the publication. The live app makes the screen behind an overlay inert,
+traps focus and returns it to the trigger. The exact geometry is the viewer top
+bar and panel compositions in [Viewer compositions](./folio-viewer.md).
+
+The search, the rows and the keys of the switcher are in [Viewer chrome:
+switcher](./viewer-chrome-switcher.md).
 
 ## Mockup Representation
 
 The ready canvas is a static depiction composed of the workspace `@mokly/ui`
 parts that the viewer renders its shell from, drawn with `interactive={false}`:
 the cloud controls sit in the embedded layout's host slots, and a sample screen
-fills each frame on the canvas. A desktop drawing shows the current screen's
-frames with the zoom pill and the right panel, and a phone drawing the compact
-layout's one frame with the entry bar and the dock. The package top bar draws
-no theme toggle, and its search field ends with the `⌘K` hint. Non-ready cloud states stay
+fills each frame on the canvas. Non-ready cloud states stay
 cloud-owned. The six entries adopt `product/viewer/standalone`,
 `product/viewer/pull-request`, `product/viewer/projects`,
 `product/viewer/switcher`, `product/viewer/history` and `product/viewer/share`.

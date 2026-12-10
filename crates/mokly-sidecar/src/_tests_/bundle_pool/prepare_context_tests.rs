@@ -25,7 +25,8 @@ fn resolution() -> ModuleResolution {
     }
 }
 
-pub(super) fn bundle_request(preparation: bool) -> BundleRequest {
+/// A bundle request whose preparation names `modules`, or none without modules.
+pub(super) fn bundle_request(modules: &[&str]) -> BundleRequest {
     let mut params = params();
     params.repository_roots = vec!["/workspace".into()];
     params.module_resolution = resolution();
@@ -33,10 +34,11 @@ pub(super) fn bundle_request(preparation: bool) -> BundleRequest {
         params,
         capture: None,
         plan: None,
-        preparation: preparation.then(|| PostcssPreparation {
+        preparation: (!modules.is_empty()).then(|| PostcssPreparation {
             context: "attempt".into(),
-            postcss: "postcss.config.mjs".into(),
+            modules: modules.iter().map(|module| (*module).into()).collect(),
         }),
+        end_service: false,
     }
 }
 
@@ -92,19 +94,23 @@ fn recorder(events: Events, prepared: Arc<Mutex<Vec<PrepareContext>>>) -> Unimoc
 }
 
 #[test]
-fn a_prepared_bundle_starts_its_context_before_the_cache_read_and_the_seed() {
+fn a_prepared_bundle_starts_each_module_of_its_context_before_the_cache_read_and_the_seed() {
     let events: Events = Arc::default();
     let prepared = Arc::default();
     let pool = pool(
         store(events.clone()),
         recorder(events.clone(), Arc::clone(&prepared)),
     );
-    let result = request(&pool, bundle_request(true));
+    let result = request(
+        &pool,
+        bundle_request(&["postcss.config.mjs", "docs/postcss.config.mjs"]),
+    );
     assert_eq!(result.generation, "seed");
     assert_eq!(result.cache, Some(CacheOutcome::Hit));
     assert_eq!(
         *events.lock().unwrap(),
         [
+            "prepare",
             "prepare",
             "load",
             "restore:disk:seed",
@@ -112,15 +118,19 @@ fn a_prepared_bundle_starts_its_context_before_the_cache_read_and_the_seed() {
             "dispose:disk:seed"
         ]
     );
+    let module = |postcss: &str| PrepareContext {
+        context: "attempt".into(),
+        postcss: postcss.into(),
+        source_root: "/repo".into(),
+        repository_roots: vec!["/workspace".into()],
+        module_resolution: resolution(),
+    };
     assert_eq!(
         *prepared.lock().unwrap(),
-        [PrepareContext {
-            context: "attempt".into(),
-            postcss: "postcss.config.mjs".into(),
-            source_root: "/repo".into(),
-            repository_roots: vec!["/workspace".into()],
-            module_resolution: resolution(),
-        }]
+        [
+            module("postcss.config.mjs"),
+            module("docs/postcss.config.mjs")
+        ]
     );
 }
 
@@ -133,7 +143,7 @@ fn a_bundle_without_a_preparation_sends_no_prepare_context() {
         recorder(events.clone(), Arc::clone(&prepared)),
     );
     assert_eq!(
-        request(&pool, bundle_request(false)).cache,
+        request(&pool, bundle_request(&[])).cache,
         Some(CacheOutcome::Hit)
     );
     assert_eq!(
@@ -213,7 +223,7 @@ fn a_worker_replaced_after_prepare_context_receives_it_again_before_the_bundle()
                 })
             })),
     ));
-    let result = request(&pool, bundle_request(true));
+    let result = request(&pool, bundle_request(&["postcss.config.mjs"]));
     assert_eq!(result.generation, "fresh");
     assert_eq!(result.cache, Some(CacheOutcome::Damaged));
     assert_eq!(

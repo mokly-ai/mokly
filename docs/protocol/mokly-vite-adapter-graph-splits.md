@@ -20,7 +20,7 @@ no warning. These errors can come from a split:
 When one of these errors occurs, and an import request that reaches the file
 of the failing value resolves in another graph to the file that declares the
 registered definition, the message of the error also names both files and
-both folders. The error keeps its code, and its message ends with this clause:
+both graphs. The error keeps its code, and its message ends with this clause:
 
 ```text
 ; the import {specifier} gives {file} in the Storybook folder {folder} and {other file} in {other folder}
@@ -32,6 +32,15 @@ the file and the Storybook folder of the graph of the failing value.
 `{other folder}` is the Storybook folder of its graph. Each path is a
 JSON-quoted repository-relative path. A use of a story component from the
 other file gives no message, because two files are two components.
+
+The clause names the graph of the
+[app setup](./mokly-vite-adapter-setups.md#the-setup-of-each-part) of a part
+without a Storybook folder as `the Vite setup of {base folder}`, in place of
+`the Storybook folder {folder}` for the graph of the failing value, and in
+place of `{other folder}` for the other graph. `{base folder}` is the
+JSON-quoted repository-relative base folder of that part. Decision: the clause
+names such a graph by its base folder, because the clause names both graphs,
+and an app setup has no Storybook folder.
 
 Decision: the existing errors name a split, and nothing new fails `--strict`.
 Rejected: a warning for each split, which fires on normal per-folder aliases,

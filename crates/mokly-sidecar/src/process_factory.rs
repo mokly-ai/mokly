@@ -1,12 +1,15 @@
 //! Node process composition with inherited environment and whole-tree ownership.
 
+use std::env;
 use std::fs;
 use std::io;
+use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::sync::{Arc, Mutex, mpsc};
 
 use mokly_platform::processes::ProcessGroups;
+use mokly_platform::programs;
 use mokly_platform::volumes::{CaptureVolumes, SystemCaptureVolumes};
 
 use crate::capture_hint::CaptureHint;
@@ -85,7 +88,10 @@ impl NodeFactory {
     /// Prepare Node with the canonical source directory as its working
     /// directory and `PWD`. `dunce::canonicalize` avoids the Windows `\\?\` verbatim form
     /// that `std::fs::canonicalize` returns, which many Node tools do not handle.
-    fn command(&self, launch: &Launch) -> Result<Command> {
+    /// Node resolves through the absolute entries of the inherited `PATH`, or
+    /// against the current folder for a relative path. The command comes back
+    /// with the resolved Node.
+    fn command(&self, launch: &Launch) -> Result<(Command, PathBuf)> {
         if !matches!(fs::metadata(&launch.entry), Ok(metadata) if metadata.is_file()) {
             return Err(Error::Unavailable {
                 part: launch.entry.display().to_string(),
@@ -104,7 +110,16 @@ impl NodeFactory {
                 });
             }
         };
-        let mut command = Command::new(&launch.node);
+        let path = env::var_os("PATH").unwrap_or_default();
+        let node = match programs::resolve(&launch.node, &path, &env::current_dir) {
+            Ok(node) => node,
+            Err(_) => {
+                return Err(Error::Unavailable {
+                    part: launch.node.display().to_string(),
+                });
+            }
+        };
+        let mut command = Command::new(&node);
         command
             .arg(&launch.entry)
             .current_dir(&repository)
@@ -121,7 +136,7 @@ impl NodeFactory {
         if let Err(source) = self.groups.configure(&mut command) {
             return Err(InternalError::Platform { source }.into());
         }
-        Ok(command)
+        Ok((command, node))
     }
 
     fn spawn_owned(
@@ -246,8 +261,8 @@ impl NodeFactory {
 
 impl WorkerFactory for NodeFactory {
     fn spawn(&self, launch: &Launch) -> std::result::Result<Spawned, SpawnFailure> {
-        let command = match self.command(launch) {
-            Ok(command) => command,
+        let (command, node) = match self.command(launch) {
+            Ok(prepared) => prepared,
             Err(error) => return Err(SpawnFailure::NotStarted(error)),
         };
         let startup = Arc::new(StartupTiming::default());
@@ -255,7 +270,7 @@ impl WorkerFactory for NodeFactory {
             Ok(child) => child,
             Err(_) => {
                 return Err(SpawnFailure::NotStarted(Error::Unavailable {
-                    part: launch.node.display().to_string(),
+                    part: node.display().to_string(),
                 }));
             }
         };

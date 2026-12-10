@@ -57,7 +57,7 @@
     proceeds. A base extraction then writes `mokly-git-converted-*` into the
     checkout. In a read-only checkout, the conversion fails.
   - The section Child Environment of `docs/protocol/mokly-git.md`, around
-    line 23, says: "Converted output stays in memory or in owned temporary
+    line 25, says: "Converted output stays in memory or in owned temporary
     storage outside the repository." The section No Writes of
     `docs/protocol/mokly-runtime.md`, around line 240, says: "No command
     writes into the repository except `build` into its output directory."
@@ -192,6 +192,9 @@
   - `plans/follow-ups/publish-directory-hint-misleads-system-services.md`: E
     here refuses with the hint that that item rewrites, so the quote in E
     must follow its answer.
+  - `plans/follow-ups/lookup-heap-test-misses-small-tables.md`: a shared
+    approach. Its option E adds a `disallowed-*` rule to the same new root
+    `clippy.toml`, and each needs the approval of a lint.
 - **Recommendation:** D. The cache check that already runs before every
   extraction confines both Git writers in every command, with no new root,
   check, or refusal.

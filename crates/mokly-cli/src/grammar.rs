@@ -1,7 +1,9 @@
 //! Complete end-state command grammar.
 
 use clap::{ArgAction, Args, Parser, Subcommand};
+use mokly_model::host_origin::{HostOrigin, HostOriginError};
 use mokly_publish::redaction::Secret;
+use mokly_server::host_origin::{HostHeaders, HostHeadersError};
 
 use crate::version::VERSION;
 
@@ -77,6 +79,9 @@ pub struct Serve {
     /// Starting port, 0 through 65535 (default 4173).
     #[arg(long)]
     pub port: Option<u16>,
+    /// Let one host page origin read and frame the catalogue.
+    #[arg(long, value_name = "ORIGIN", value_parser = host_origin)]
+    pub host_origin: Option<HostHeaders>,
     /// Watch source files (the default).
     #[arg(long, conflicts_with = "no_watch")]
     pub watch: bool,
@@ -108,7 +113,7 @@ pub struct Build {
     /// Static output directory (default mokly-static/).
     #[arg(long, value_parser = nonempty)]
     pub out: Option<String>,
-    /// Fail on warnings before writing output.
+    /// Fail on warnings before installing output.
     #[arg(long)]
     pub strict: bool,
     /// Skip comparisons and base lookup.
@@ -142,7 +147,24 @@ pub struct Publish {
     pub no_changes: bool,
 }
 
-/// Public commands.
+/// Options for the hidden Connect command.
+#[derive(Clone, Debug, Args)]
+pub struct Connect {
+    /// Exchange URL of the host; overrides MOKLY_ENDPOINT.
+    #[arg(long, value_parser = nonempty)]
+    pub endpoint: Option<String>,
+    /// One-use connect code; overrides MOKLY_CONNECT_CODE.
+    #[arg(long, value_parser = secret)]
+    pub code: Option<Secret>,
+    /// Configuration JSON path; otherwise search upward.
+    #[arg(long, value_parser = nonempty)]
+    pub config: Option<String>,
+    /// Machine label; defaults to the host name.
+    #[arg(long, value_parser = nonempty)]
+    pub name: Option<String>,
+}
+
+/// CLI commands.
 #[derive(Debug, Subcommand)]
 pub enum Verb {
     /// Serve the catalogue and comparisons; watch by default.
@@ -151,6 +173,9 @@ pub enum Verb {
     Build(Build),
     /// Build into a private directory and upload.
     Publish(Publish),
+    #[command(hide = true, about = "Link this checkout to a host")]
+    /// Link this checkout to a host.
+    Connect(Connect),
 }
 
 impl Verb {
@@ -160,6 +185,7 @@ impl Verb {
             Self::Serve(_) => "serve",
             Self::Build(_) => "build",
             Self::Publish(_) => "publish",
+            Self::Connect(_) => "connect",
         }
     }
 }
@@ -171,7 +197,7 @@ impl Cli {
             Some(Verb::Serve(command)) => &command.common,
             Some(Verb::Build(command)) => &command.common,
             Some(Verb::Publish(command)) => &command.common,
-            None => &self.common,
+            Some(Verb::Connect(_)) | None => &self.common,
         }
     }
 
@@ -181,7 +207,7 @@ impl Cli {
             Some(Verb::Serve(command)) => &mut command.common,
             Some(Verb::Build(command)) => &mut command.common,
             Some(Verb::Publish(command)) => &mut command.common,
-            None => &mut self.common,
+            Some(Verb::Connect(_)) | None => &mut self.common,
         }
     }
 }
@@ -222,6 +248,29 @@ fn positive(value: &str) -> std::result::Result<usize, String> {
     }
 }
 
+fn host_origin(value: &str) -> std::result::Result<HostHeaders, String> {
+    let invalid =
+        "host origin must have the form scheme://host[:port] and must not be a file: origin";
+    let origin = match value.parse::<HostOrigin>() {
+        Ok(origin) => origin,
+        Err(HostOriginError::Invalid) => return Err(invalid.into()),
+        Err(HostOriginError::Wildcard) => {
+            return Err("host origin must not have * in its host".into());
+        }
+        Err(HostOriginError::Separator) => {
+            return Err("host origin must not have ; or , in its host".into());
+        }
+    };
+    match HostHeaders::new(&origin) {
+        Ok(headers) => Ok(headers),
+        Err(HostHeadersError::HeaderValue) => Err(invalid.into()),
+    }
+}
+
 #[cfg(test)]
 #[path = "_tests_/grammar_tests.rs"]
 mod grammar_tests;
+
+#[cfg(test)]
+#[path = "_tests_/connect_grammar_tests.rs"]
+mod connect_grammar_tests;

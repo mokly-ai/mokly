@@ -19,6 +19,26 @@ probe never reads or changes `window.top` or `parent.location`. Cross-origin
 hosts grant `allow-same-origin allow-scripts` only under that explicit
 contract; default local Browse and all comparison snapshot restrictions apply.
 
+## Forwarded Activations
+
+A frame has a receiver while its mount has a listener, from `onEvent` or from
+`subscribe`. While it has a receiver, a frame forwards each valid marked
+activation that no frame rule takes. It stops the default action of that
+activation, and it sends `navigation` with the activation and target states.
+The host then acts on that `navigation` under the
+[navigation contract](./mokly-navigation.md#enhanced-navigation-and-safe-degradation).
+
+A frame sends no `navigation` for an activation that one of these frame rules
+takes:
+
+- the frame mode, under the [adapter contract](./mokly-frame-adapter.md#public-interface)
+- an [element pick](./mokly-frame-elements.md#element-pick)
+- the [Inspect state](./mokly-frame-inspect-state.md#presses-and-clicks)
+
+Without a receiver, a frame forwards no activation. A marked link that no
+frame rule takes then stays frame-owned under the
+[navigation contract](./mokly-navigation.md#enhanced-navigation-and-safe-degradation).
+
 ## Marked Link Activation
 
 Mokly owns the activation of a marked catalogue link. A page's own click
@@ -54,6 +74,9 @@ stay frame-owned.
   URL on the frame origin and reports `invalid-message`.
 - An external link stays frame-owned while the mount has no listener, and on
   a page whose probe speaks wire version 5 or 4.
+- A frame rule of [Forwarded Activations](#forwarded-activations) that takes
+  an activation, such as an element pick, also takes an external link, so no
+  tab opens.
 - The viewer opens the tab only while the reader's last action on the page is
   within the browser's user activation window. A click inside a frame counts.
   A browser that does not report user activation leaves the choice to its

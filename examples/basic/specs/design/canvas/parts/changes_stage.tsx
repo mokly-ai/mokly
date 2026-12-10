@@ -25,12 +25,17 @@ import { CanvasStage } from "./stage.js";
  * mode other than Current loads the comparison, whose details list the
  * outcome of each compared frame: all four frames on a desktop, and on a
  * phone the one frame that it shows. On a phone, Current shows the Changes
- * sheet open, and every other mode its one frame.
+ * sheet open, and every other mode its one frame. With an active frame,
+ * after a press in its page, the other frames dim, while both versions in
+ * the active frame stay clear.
  */
 export function WelcomeChangesArtboard({
+  active,
   mode,
   viewport,
 }: {
+  /** The active frame, if a press made one active. */
+  active?: CompareFrame | undefined;
   mode: CompareMode;
   viewport: ArtboardViewport;
 }) {
@@ -71,6 +76,7 @@ export function WelcomeChangesArtboard({
       zoom={zoom}
     >
       <CanvasStage
+        active={active}
         compare={mode}
         entry={entry}
         frames={welcomeChangesFrames(mode)}

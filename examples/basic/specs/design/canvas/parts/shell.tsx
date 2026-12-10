@@ -14,6 +14,7 @@ import {
   DesignNavigation,
   useDesignNavigation,
 } from "../../parts/design_navigation.js";
+import { DepictedTabScope } from "../../parts/sketch_links.js";
 import { TopBar } from "../../parts/top_bar.js";
 
 import { CanvasCatalogue, type CatalogueView } from "./catalogue.js";
@@ -34,17 +35,25 @@ export interface CanvasSearch {
   pickerOpen?: boolean | undefined;
 }
 
-interface CanvasShellProps {
+/**
+ * The selected entry, which the right panel shows, with its selected tab and
+ * that tab's body; on home and on a route that matches no entry, none.
+ */
+type CanvasSelected =
+  | {
+      entry: CanvasEntry;
+      /** The body of the right panel's selected tab. */
+      panel: ReactNode;
+      /** The right panel's selected tab, which the dock names. */
+      tab: PanelTab;
+    }
+  | { entry?: undefined; panel?: undefined; tab?: undefined };
+
+type CanvasShellProps = CanvasSelected & {
   design: CanvasDestination;
   viewport: ArtboardViewport;
   /** The catalogue's filter and its selected row. */
   catalogue: CatalogueView;
-  /** The selected entry, which the right panel inspects; none on home. */
-  entry?: CanvasEntry | undefined;
-  /** The body of the right panel's selected tab. */
-  panel?: ReactNode;
-  /** The right panel's selected tab, which the dock names; Inspect by default. */
-  tab?: PanelTab | undefined;
   /** The sheet that the compact form shows open. */
   sheet?: CanvasSheet | undefined;
   /** The open sheet takes its expanded height, as after a drag on its grabber. */
@@ -62,7 +71,7 @@ interface CanvasShellProps {
   search?: CanvasSearch | undefined;
   /** The stage on the canvas. */
   children: ReactNode;
-}
+};
 
 /** The id of the main region, one shell per document. */
 const MAIN_ID = "cv-main";
@@ -100,7 +109,8 @@ export function CanvasRoot({
  * the compact form's dock. A desktop render draws both floating panels and
  * the zoom pill, and turns compact below the shell's breakpoint. A mobile
  * render draws only the sheet it shows open, and the dock, whose Fit takes
- * the zoom pill's place.
+ * the zoom pill's place. The canvas knows the selected tab, so the page
+ * sketches on it follow their links on Browse alone.
  */
 export function CanvasShell(props: CanvasShellProps) {
   return (
@@ -133,20 +143,18 @@ function CanvasTopBar({ search, viewport }: CanvasShellProps) {
   );
 }
 
-function CanvasWork({
-  catalogue,
-  children,
-  compactZoom,
-  design,
-  entry,
-  expanded,
-  panel,
-  pill,
-  sheet,
-  tab = "inspect",
-  viewport,
-  zoom,
-}: CanvasShellProps) {
+function CanvasWork(props: CanvasShellProps) {
+  const {
+    catalogue,
+    children,
+    compactZoom,
+    design,
+    expanded,
+    pill,
+    sheet,
+    viewport,
+    zoom,
+  } = props;
   const transitions = useDesignNavigation().canvas ?? {};
   const compact = viewport === "mobile";
   const zoomInstance = useDesignInstance("zoom");
@@ -163,7 +171,9 @@ function CanvasWork({
       data-cv-sheet={expanded ? "expanded" : undefined}
       style={fit}
     >
-      <div className="cv-canvas">{children}</div>
+      <div className="cv-canvas">
+        <DepictedTabScope tab={props.tab}>{children}</DepictedTabScope>
+      </div>
       {!compact && zoom !== undefined ? (
         <div className="cv-zoom-place">
           <zoomPill.Component
@@ -179,20 +189,21 @@ function CanvasWork({
       {!compact || sheet === "catalogue" ? (
         <CanvasCatalogue
           sheet={compact}
+          tab={props.tab}
           view={catalogue}
           close={transitions.close}
           design={design}
         />
       ) : null}
-      {entry !== undefined && (!compact || sheet === "panel") ? (
+      {props.entry !== undefined && (!compact || sheet === "panel") ? (
         <RightPanel
           close={transitions.close}
           design={design}
-          entry={entry}
-          selected={tab}
+          entry={props.entry}
+          selected={props.tab}
           sheet={compact}
         >
-          {panel}
+          {props.panel}
         </RightPanel>
       ) : null}
       {pill === undefined ? null : <div className="cv-pill-place">{pill}</div>}
@@ -200,9 +211,12 @@ function CanvasWork({
         <phoneDock.Component
           moklyInstance={dockInstance}
           catalogueDestination={CANVAS_PAGES.catalogue}
-          {...optional("tab", entry === undefined ? undefined : tab)}
+          {...optional("tab", props.tab)}
           {...optional("tabDestination", transitions.panelSheet)}
-          {...optional("zoom", entry === undefined ? undefined : compactZoom)}
+          {...optional(
+            "zoom",
+            props.entry === undefined ? undefined : compactZoom,
+          )}
           {...optional("fitDestination", transitions.fit)}
         />
       </div>

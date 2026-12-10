@@ -4,11 +4,13 @@ mod base_reader_tests;
 mod bound_tests;
 mod control;
 mod order_tests;
+mod pass_tests;
 mod policy_support;
 mod support;
 
 mod mixed_fixture;
 mod mixed_tests;
+mod shared_identity_tests;
 
 mod trace_tests;
 

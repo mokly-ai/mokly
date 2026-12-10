@@ -6,11 +6,8 @@ use std::sync::{Arc, Mutex};
 
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_graph::source_snapshot::SourceSnapshot;
-use mokly_model::output::validation::digest;
 use mokly_source_interface::error;
-use mokly_source_interface::read_evidence::ReadBaseline;
-use mokly_source_interface::stream::SourceStream;
-use mokly_source_interface::tree::{Child, Node, SourceTree};
+use mokly_source_interface::tree::{Node, SourceTree};
 
 use crate::error::{Error, InternalError, Result};
 use crate::fingerprint_evidence::Evidence;
@@ -18,12 +15,18 @@ use crate::fingerprint_observation::Observation;
 use crate::fingerprint_walk::{self, Membership};
 use crate::input_selection::Selection;
 
+mod source_reads;
+
 /// Captured source reads. Rechecks include inputs beneath normally excluded directories.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = InputTreeMock))]
 pub trait InputTree: SourceTree {
     /// Select configured root members and authored configuration inputs before callbacks.
     fn begin(&self, config: &ResolvedConfig, excluded: &[PathBuf]) -> Result<()>;
     /// Capture inventoried sources and require the sidecar's consumed module digests.
+    ///
+    /// Stylesheet bytes belong to stylesheet processing, so a reused bundle can
+    /// hold an older stylesheet digest. A stylesheet keeps the digest of the
+    /// build's own read instead.
     fn capture(
         &self,
         root: &Path,
@@ -66,87 +69,6 @@ impl CapturedTree {
             nodes: Mutex::new(BTreeMap::new()),
             roots: Mutex::new(None),
         }
-    }
-}
-impl SourceTree for CapturedTree {
-    fn file_object(&self, path: &Path) -> error::Result<Option<String>> {
-        self.live.file_object(path)
-    }
-    fn observe_pinned_input(
-        &self,
-        path: &Path,
-        baseline: &ReadBaseline,
-        digest: Option<&str>,
-    ) -> error::Result<()> {
-        self.evidence.record_pinned(path, baseline, digest)
-    }
-    fn observe_input(&self, path: &Path, baseline: &ReadBaseline) -> error::Result<()> {
-        self.evidence.record(path, baseline);
-        Ok(())
-    }
-    fn prefetch(&self, paths: &[PathBuf]) -> error::Result<()> {
-        self.snapshot.prefetch(paths)
-    }
-    #[tracing::instrument(name = "output.input-read", skip_all, err, fields(action = "public", read_bytes = tracing::field::Empty, retained_bytes = tracing::field::Empty))]
-    fn read_public(&self, path: &Path) -> error::Result<Vec<u8>> {
-        let bytes = self.snapshot.read_public(path)?;
-        tracing::Span::current().record("read_bytes", bytes.len() as u64);
-        tracing::Span::current().record("retained_bytes", self.snapshot.retained_bytes() as u64);
-        self.reads
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .entry(path.into())
-            .or_insert_with(|| Observation::Value(digest(&bytes)));
-        Ok(bytes)
-    }
-    fn open_stream(&self, path: &Path) -> error::Result<Box<dyn SourceStream>> {
-        self.snapshot.open_stream(path)
-    }
-    fn digest_unretained(&self, path: &Path) -> error::Result<String> {
-        let hash = self.snapshot.digest_unretained(path);
-        self.reads
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .entry(path.into())
-            .or_insert_with(|| Observation::from(&hash));
-        hash
-    }
-    fn digest(&self, path: &Path) -> error::Result<String> {
-        let hash = self.snapshot.digest(path);
-        self.reads
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .entry(path.into())
-            .or_insert_with(|| Observation::from(&hash));
-        hash
-    }
-
-    fn project(&self, path: &Path) -> error::Result<Option<Node>> {
-        let result = self.snapshot.project(path);
-        self.nodes
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .entry(path.into())
-            .or_insert_with(|| Observation::from(&result));
-        result
-    }
-    fn children(&self, path: &Path) -> error::Result<Vec<Child>> {
-        self.snapshot.children(path)
-    }
-    fn read(&self, path: &Path) -> error::Result<Vec<u8>> {
-        Ok(self.read_shared(path)?.to_vec())
-    }
-    #[tracing::instrument(name = "output.input-read", skip_all, err, fields(action = "private", read_bytes = tracing::field::Empty, retained_bytes = tracing::field::Empty))]
-    fn read_shared(&self, path: &Path) -> error::Result<Arc<[u8]>> {
-        let bytes = self.snapshot.read_shared(path)?;
-        tracing::Span::current().record("read_bytes", bytes.len() as u64);
-        tracing::Span::current().record("retained_bytes", self.snapshot.retained_bytes() as u64);
-        self.reads
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .entry(path.into())
-            .or_insert_with(|| Observation::Value(digest(&bytes)));
-        Ok(bytes)
     }
 }
 impl InputTree for CapturedTree {
@@ -206,7 +128,9 @@ impl InputTree for CapturedTree {
                 return Err(Error::InputsChanged { path: absolute });
             }
             let captured = Observation::from(&self.digest(&node.identity));
-            if let Some(Some(expected)) = module_digests.get(path) {
+            if let Some(Some(expected)) = module_digests.get(path)
+                && !path.ends_with(".css")
+            {
                 let baseline = Observation::Value(expected.clone());
                 let previous = self
                     .reads

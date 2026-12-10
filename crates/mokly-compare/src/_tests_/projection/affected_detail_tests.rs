@@ -3,9 +3,10 @@
 //! component and can compare, and a moved consumer keeps its current detail.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
-use mokly_model::public_detail::EntryDetailV4;
+use mokly_model::public_detail::EntryDetail;
 use mokly_model::review::{ReviewEntryAddress, ReviewState};
 use mokly_model::review_affected::{
     AffectedConsumer, AffectedConsumerAddress, AffectedInstance, AffectedUsageEvidence,
@@ -24,18 +25,18 @@ fn evidence(side: ReviewSide, kind: ConsumerKind, path: &str) -> AffectedUsageEv
         side,
         context: ComponentUsageContext {
             kind,
-            entry: ReviewEntryAddress {
+            entry: Arc::new(ReviewEntryAddress {
                 path: path.into(),
                 title: path.into(),
                 props: None,
                 supplied_slots: None,
-            },
+            }),
             viewport: Viewport::Desktop,
             color_scheme: ColorScheme::Light,
         },
         via: vec![AffectedInstance {
             component_id: "badge".into(),
-            instance_key: "a".repeat(64),
+            instance_key: "a".repeat(64).into(),
         }],
     }
 }
@@ -78,7 +79,7 @@ fn project(result: &mut ComparisonResult) -> BTreeMap<String, (bool, Vec<String>
     projection_workspace::apply(&mut current, result).unwrap();
     current
         .into_iter()
-        .filter_map(|(path, detail): (String, EntryDetailV4)| {
+        .filter_map(|(path, detail): (String, EntryDetail)| {
             let workspace = detail.workspace?;
             let related = workspace
                 .related_components

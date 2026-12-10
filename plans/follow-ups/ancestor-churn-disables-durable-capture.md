@@ -171,6 +171,57 @@
       failures, one isolated run of the test passed. After the CI failure,
       attempt 2 of the run reran the failed jobs, and its full Node suite
       passed all 3130 tests.
+  - A natural failure of the test
+    `serve_edit_plans_follow_content_import_candidate_manifest_configuration_and_link_changes`
+    in `crates/mokly-render/tests/integration/plan_invalidation_tests.rs`,
+    on 2026-12-07:
+    - The run was the Rust test command of the repository suite,
+      `cargo nextest run --locked -p 'mokly-*' -p xtask --no-fail-fast`, on
+      the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`,
+      with uncommitted changes that do not touch `mokly-render` or the
+      sidecar.
+    - The failed case was "link", the ninth and last case. Just before its
+      `fixture.prepare()`, that case writes its files and makes the
+      directory link `alias` in the fixture root, at
+      `plan_invalidation_tests.rs:48-56`.
+    - The failure text, at `plan_invalidation_tests.rs:57:9`: "assertion
+      `left == right` failed: initial capture link". The message comes from
+      `"initial capture {name}"` at line 66.
+    - The first capture had `complete: true`, `durable: false`, no
+      `uncaptured` marker, `plan: false` and `toolchain: true`. The test
+      expected `durable: true` and `plan: true`. These are the flags of the
+      controlled runs above.
+    - 3732 of the 3733 tests of the run passed. The test then passed 10 of
+      10 runs alone, on the same build.
+    - During the run, an agent of a docs task edited Markdown files under
+      `docs/protocol`, `crates/mokly-cli`, `crates/mokly-cli/tests` and
+      `plans/follow-ups` of the same checkout. It also ran checks in a new
+      folder that `mktemp -d` made under `/tmp`. None of these folders is an
+      ancestor of the fixture. A witness changes only when an entry is
+      created, removed or renamed directly in an ancestor folder, such as
+      `target`, the checkout root, the home folder or `/`. So these known
+      writes do not fit the suspected source.
+    - Suspected source: a change in an ancestor folder of
+      `target/durable-capture-fixtures` during the first capture. Nobody
+      traced the run, so the changed folder is not known.
+  - A second natural failure of the same test, on 2026-12-08:
+    - The run was `cargo xtask check --suite repository`, with
+      `CARGO_INCREMENTAL=0`, `CARGO_PROFILE_DEV_DEBUG=0` and
+      `CARGO_PROFILE_TEST_DEBUG=0`, on the branch
+      `calummoore/mokly-connect-217-d-connect-smoke-checks-im9h`, whose
+      changes touch no Rust code.
+    - The failure text and the flags of the first capture were the same as
+      on 2026-12-07.
+    - The run started from an empty `target/`, because an earlier run had
+      filled the disk and its `target/` was deleted. The suite runs its
+      steps in order, at `xtask/src/check/runner.rs:97-110`: the test builds
+      of `test_builds()` come before the Rust tests of `rust_tests`, at
+      `xtask/src/check/commands.rs:96-101`. Nextest also builds every test
+      binary before it runs a test. So the builds of the suite did not write
+      to `target/` while the tests ran, and the writer of an ancestor folder
+      during the run is not known. Nobody traced the run.
+    - The test then passed 3 of 3 runs alone, and once more in a full
+      `cargo nextest run --locked -p 'mokly-*' -p xtask --no-fail-fast`.
   - Test isolation and its limit:
     - Two shared helpers give each owner its own folder under
       `target/durable-capture-fixtures` in the checkout. They serve 16 tests.
@@ -247,6 +298,31 @@
       loop, 6 of 6 runs passed. The branch
       `calummoore/mokly-storybook-integration` gave that build its own cache
       home.
+    - A further case on 2026-12-08: a local run of
+      `cargo nextest run -p mokly-css -p mokly-compare -p mokly-render -p mokly-server`
+      on the branch `calummoore/build-memory-when-most-views-are-added-i4cl`
+      failed `added_catalogue_entries_keep_only_current_plans_and_native_results`
+      in `crates/mokly-render/tests/integration/plan_candidate_tests.rs` at
+      line 161, with "assertion `left == right` failed: stale=false", left
+      `false`, and right `true`. The same test passed 5 of 5 runs alone and
+      two later full runs of the four crates. The branch does not touch the
+      bundle or plan code, and its checkout is not inside a `.context`
+      folder. A concurrent test of the four crates that writes in `target` or
+      in a folder above it is the likely writer.
+    - Another case on 2026-12-08: a local run of
+      `cargo xtask check --suite repository` on the branch
+      `calummoore/smaller-json-milestone-8-records-by-qmnl` failed
+      `serve_edit_plans_follow_content_import_candidate_manifest_configuration_and_link_changes`
+      in `crates/mokly-render/tests/integration/plan_invalidation_tests.rs` at
+      line 57, with "assertion `left == right` failed: initial capture
+      existing import". The first capture had `durable: false` and
+      `plan: false`, where the test expects `true` for both. The same test
+      passed 1 of 1 run alone, with the package selection of the suite,
+      `cargo nextest run --locked -p "mokly-*" -p xtask`, and a filter for its
+      name. The branch does not touch `mokly-render` or the sidecar, and
+      its checkout is not inside a `.context` folder. A writer in `target` or
+      in a folder above it, such as another test of the suite or another
+      process of the computer, is the likely source.
     - A checkout or worktree inside a `.context` folder still has that
       `.context` folder and its task folder as ancestors of `target`. Agents
       run many worktrees there. The helpers cannot isolate those ancestors
@@ -260,6 +336,19 @@
     shows that a shared ancestor can change during a capture with no
     controller. Nobody has seen this in real use or measured how often it
     happens.
+  - Gate runs on 2026-12-08, on the branch
+    `calummoore/mokly-config-parts-jx9q`, failed once each on three Rust
+    tests under the full parallel run. Only the first of them showed
+    `durable: false` in its output. For the other two, "not durable" is an
+    inference from their symptoms, a missed save and an extra compile. Each
+    one passed alone and in the next full run:
+    `plan_invalidation_tests::serve_edit_plans_follow_content_import_candidate_manifest_configuration_and_link_changes`
+    (`durable: false, plan: false`),
+    `plan_candidate_tests::an_unrelated_broken_link_rejects_the_plan_and_keeps_native_results`
+    (`BundleStore::save` never called), and
+    `postcss_restart_tests::a_warm_restart_takes_the_postcss_module_and_environment_of_its_process`
+    (compiles `(1, 1)` against `(0, 1)`). Nobody confirmed that ancestor churn
+    caused them.
 - **Task:**
   1. Reproduce and trace on a real repository with a Mokly catalogue. Run
      Serve with a bundle cache, once idle and once with controlled changes in
@@ -279,7 +368,9 @@
   5. Evaluate whether each ancestor witness of an absent lookup is necessary
      for coherence. Coherence means that a kept plan or a stored compilation
      never keeps a module selection that a fresh compile would change. The
-     decision at `docs/protocol/mokly-sidecar-plans.md:123` to line 126 states
+     decision at `docs/protocol/mokly-sidecar-plans.md:124` to line 127
+     ([Edit Requests](../../docs/protocol/mokly-sidecar-plans.md#edit-requests):
+     "Decision: a record needs complete and durable ...") states
      this need. Record the evidence for each kind of witness.
   6. Make no product change. Give the results to the performance
      orchestrator. Ask it before any change to a durability requirement in
@@ -331,3 +422,7 @@
   - [stylesheet-cache-across-restarts.md](./stylesheet-cache-across-restarts.md):
     the same stable capture rule, which its parked store would use to admit
     records.
+
+  - `plans/follow-ups/flaky-bundle-pool-restart-test.md`: the same mechanism.
+    Its `NoRecord` failure is the missing record of a first capture that is
+    not durable.

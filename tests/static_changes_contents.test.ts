@@ -3,9 +3,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import type { EntryDetailV4 } from "../packages/model/dist/index.js";
-
-import { build, fixture, json } from "./helpers/static_changes.js";
+import { detailJson } from "./helpers/detail_files.js";
+import { build, fixture } from "./helpers/static_changes.js";
 import { files } from "./helpers/static_faults.js";
 import { checkIdentity } from "./helpers/static_identity.js";
 import { command } from "./helpers/static_publication.js";
@@ -20,7 +19,6 @@ test(
       const ready = await build(root);
       assert.ok(ready.index.comparisonUrl);
       const prefix = ready.index.comparisonUrl.slice(0, -1);
-      assert.equal(ready.index.schemaVersion, 10);
       assert.deepEqual(
         [
           ...ready.index.screens,
@@ -66,14 +64,13 @@ test(
         /Before asset/u,
       );
       assert.match(output.get("static/logo.svg")!.toString(), /After asset/u);
-      const detail = await json<EntryDetailV4>(
+      const detail = await detailJson(
         ready.output,
         "mokly-viewer/entries/home.json",
       );
-      assert.equal(
-        detail.detailId,
-        ready.index.screens.find((entry) => entry.path === "home")!.detailId,
-      );
+      const home = ready.index.screens.find((entry) => entry.path === "home");
+      assert.ok(home && "detailId" in home);
+      assert.equal(detail.detailId, home.detailId);
       assert.deepEqual(detail.reasons, [
         { kind: "dependency", path: "static/logo.svg" },
         { kind: "material" },
@@ -90,7 +87,7 @@ test(
       );
       for (const removed of ready.index.removedEntries) {
         assert.ok(output.has(`view/${removed.entry.path}/index.html`));
-        const historical = await json<EntryDetailV4>(
+        const historical = await detailJson(
           ready.output,
           `${prefix}/entries/${removed.entry.path}.json`,
         );
@@ -124,15 +121,68 @@ test(
         "--debug-timings",
       ]).result;
       assert.equal(result.code, 0, result.stderr);
-      const starts = timings(result.stderr).filter(
-        (record) => record.event === "start",
-      );
+      const trace = timings(result.stderr);
+      const starts = trace.filter((record) => record.event === "start");
       const writes = starts.filter((record) => record.stage === "output.write");
       assert.equal(writes.length, 1);
       assert.equal(
         starts.filter((record) => record.stage === "review.base-commit").length,
         1,
       );
+      assert.equal(
+        trace.some((record) => record.stage === "review.capture-side"),
+        false,
+      );
+      const classification = starts.find(
+        (record) => record.stage === "changes.classify",
+      );
+      const preparation = starts.find(
+        (record) => record.stage === "review.base-tree",
+      );
+      const comparison = starts.find(
+        (record) => record.stage === "review.compare-views",
+      );
+      const assembly = starts.find((record) => record.stage === "output.stage");
+      assert.ok(classification && preparation && comparison && assembly);
+      for (const stage of [preparation, comparison]) {
+        assert.equal(stage.parentId, classification.id);
+        assert.equal(stage.session, classification.session);
+      }
+      const end = (start: (typeof starts)[number]) => {
+        const position = trace.findIndex(
+          (record) =>
+            record.event === "end" &&
+            record.session === start.session &&
+            record.id === start.id,
+        );
+        assert.ok(position > trace.indexOf(start), start.stage);
+        return position;
+      };
+      assert.ok(end(preparation) < trace.indexOf(comparison));
+      assert.ok(end(comparison) < end(classification));
+      assert.ok(end(classification) < trace.indexOf(assembly));
+      const documents = starts.filter(
+        (record) => record.stage === "render.document",
+      );
+      assert.ok(documents.length > 0, "core document renders were recorded");
+      for (const document of documents) {
+        assert.ok(trace.indexOf(comparison) < trace.indexOf(document));
+        assert.ok(end(document) < end(comparison));
+        let parent = document.parentId;
+        while (parent !== undefined && parent !== comparison.id) {
+          const record = starts.find(
+            (record) =>
+              record.session === document.session && record.id === parent,
+          );
+          assert.ok(record, `missing parent of render.document ${document.id}`);
+          parent = record.parentId;
+        }
+        assert.equal(
+          parent,
+          comparison.id,
+          "the comparison owns the document render",
+        );
+      }
       for (const stage of [
         "review.base-commit",
         "changes.classify",

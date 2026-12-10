@@ -99,7 +99,7 @@ def check_postgres(documents, image):
         "PGDATA": {"value": "/var/lib/postgresql/data/pgdata"},
         "POSTGRES_PASSWORD": {"valueFrom": {"secretKeyRef": {
             "name": "postgres-credentials", "key": "password"}}}}
-    assert postgres["resources"] == {"requests": {"cpu": "250m", "memory": "512Mi"},
+    assert postgres["resources"] == {"requests": {"cpu": "100m", "memory": "256Mi"},
                                       "limits": {"memory": "1Gi"}}
     assert postgres["volumeMounts"] == [
         {"name": "data", "mountPath": "/var/lib/postgresql/data"},
@@ -191,6 +191,18 @@ def check_ingress(documents):
     for rule, name in zip(spec["rules"], ("api", "app", "catalogue")):
         assert rule["http"]["paths"] == [{"path": "/", "pathType": "Prefix", "backend": {
             "service": {"name": name, "port": {"name": "http"}}}}]
+    connect = resource(documents, "Ingress", "mokly-cloud-connect")
+    assert connect["metadata"]["annotations"] == {
+        "nginx.ingress.kubernetes.io/proxy-read-timeout": "3600",
+        "nginx.ingress.kubernetes.io/proxy-send-timeout": "3600",
+    }
+    assert connect["spec"] == {
+        "ingressClassName": "mkc-preview",
+        "rules": [{"host": hosts[0], "http": {"paths": [{
+            "path": "/v1/connect/", "pathType": "Prefix",
+            "backend": {"service": {"name": "api", "port": {"name": "http"}}},
+        }]}}],
+    }
     certificate = resource(documents, "Certificate", "catalogue-tls")
     assert certificate["metadata"]["annotations"] == {"helm.sh/resource-policy": "keep"}
     assert certificate["spec"] == {

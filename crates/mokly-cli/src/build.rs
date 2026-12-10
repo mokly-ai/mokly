@@ -1,4 +1,4 @@
-//! Catalogue validation and complete in-memory rendering before static output.
+//! Catalogue validation, comparison, and preparation for static output.
 
 use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -20,8 +20,18 @@ use thiserror::Error;
 
 use crate::cancellation::Cancellation;
 use crate::changes_output::ChangeDiagnostic;
+use crate::fixed;
 use crate::grammar::Build;
 use crate::pre_installation;
+use crate::redaction::Fixed;
+
+/// The detail of a cancelled build. Each diagnostic of a cancelled build
+/// prints it.
+pub(crate) const BUILD_CANCELLED: Fixed = fixed!("build cancelled");
+
+/// The detail of an unavailable viewer package: the step that fixes it.
+pub(crate) const VIEWER_UNAVAILABLE: Fixed =
+    fixed!("Build or reinstall the matching @mokly/viewer package.");
 
 /// Validated catalogue counts and warnings for terminal presentation.
 #[derive(Clone, Debug)]
@@ -53,7 +63,7 @@ pub enum BuildError {
     #[error("[mokly-cli/serve] {setting} changed. Restart Serve to apply this setting.")]
     RestartRequired {
         /// Fixed process-level setting.
-        setting: &'static str,
+        setting: Fixed,
     },
     /// A signal stopped work before installation; the original diagnostic remains.
     #[error("[mokly-cli/build] {source}")]
@@ -80,7 +90,7 @@ pub enum BuildError {
         path: PathBuf,
     },
     /// The matching viewer package is unavailable.
-    #[error("[mokly-cli/build] Build or reinstall the matching @mokly/viewer package.")]
+    #[error("[mokly-cli/build] {}", VIEWER_UNAVAILABLE)]
     Viewer,
     /// Static output or its recovery failed.
     #[error("[mokly-cli/build] {source}")]
@@ -97,7 +107,7 @@ pub enum BuildError {
         source: mokly_git::error::Error,
     },
     /// The command was interrupted before successful completion.
-    #[error("[mokly-cli/build] build cancelled")]
+    #[error("[mokly-cli/build] {}", BUILD_CANCELLED)]
     Cancelled,
     /// Graph preparation or complete view rendering failed.
     #[error("[mokly-cli/build] rendering failed: {source}")]
@@ -137,13 +147,29 @@ pub struct PreparedBuild {
     pub generation: Arc<dyn RenderGeneration>,
     /// Validation counts, warnings, and retained Changes for static output.
     pub summary: BuildSummary,
+    /// Provisional view files ready for closing assembly.
+    pub views: Option<mokly_static::assembly_pass::ViewOutput>,
+}
+
+/// Opens a protected stage for the view pass.
+pub trait PassStage {
+    /// Protect the prepared sources and open a private output stage.
+    fn open(
+        &mut self,
+        head: &dyn RenderGeneration,
+    ) -> Result<mokly_static::stage_writer::StageWriter, BuildError>;
 }
 
 /// Build command service, consumed through `dyn BuildService` at the CLI root.
 #[cfg_attr(test, unimock::unimock(api = BuildServiceMock))]
 pub trait BuildService: Send + Sync {
     /// Keep the validated generation for static output assembly.
-    fn prepare(&self, cwd: &Path, options: &Build) -> Result<PreparedBuild, BuildError>;
+    fn prepare<'a>(
+        &self,
+        cwd: &'a Path,
+        options: &'a Build,
+        stage: Option<&'a mut dyn PassStage>,
+    ) -> Result<PreparedBuild, BuildError>;
     /// Discover and validate the catalogue in memory, with no file writes.
     fn run(&self, cwd: &Path, options: &Build) -> Result<BuildSummary, BuildError>;
 }
@@ -166,11 +192,16 @@ pub struct CatalogueBuild {
 
 impl BuildService for CatalogueBuild {
     fn run(&self, cwd: &Path, options: &Build) -> Result<BuildSummary, BuildError> {
-        Ok(self.prepare(cwd, options)?.summary)
+        Ok(self.prepare(cwd, options, None)?.summary)
     }
 
-    fn prepare(&self, cwd: &Path, options: &Build) -> Result<PreparedBuild, BuildError> {
-        let result = match catch_unwind(AssertUnwindSafe(|| self.attempt(cwd, options))) {
+    fn prepare<'a>(
+        &self,
+        cwd: &'a Path,
+        options: &'a Build,
+        stage: Option<&'a mut dyn PassStage>,
+    ) -> Result<PreparedBuild, BuildError> {
+        let result = match catch_unwind(AssertUnwindSafe(|| self.attempt(cwd, options, stage))) {
             Ok(result) => result,
             Err(_) => Err(runtime(InternalError::PreparationPanicked)),
         };
@@ -216,8 +247,9 @@ pub enum BuildChanges {
         base_ref: String,
         /// Full immutable historical commit.
         base_commit: String,
-        /// Short reason for the unavailable completion line.
-        reason: String,
+        /// Short reason for the unavailable completion line, in Mokly's own
+        /// words.
+        reason: Fixed,
         /// Preserved base validation diagnostic.
         diagnostics: Vec<ChangeDiagnostic>,
     },

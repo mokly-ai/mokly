@@ -118,6 +118,8 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
 - Contract fixtures: `cargo xtask mokly-fixtures` regenerates the cloud
   contract fixtures from the workspace build. Commit its output when a Mokly
   change changes them, because the drift check of the gate fails until then.
+  The fixtures carry a frozen viewer client, so a change that touches only
+  the viewer client leaves them unchanged.
 - Palette: `npm run palette:generate` writes the `@mokly/ui` theme and the
   Markdown document palette from `packages/ui/src/palette/palette.ts`. Run it
   after a palette change and commit its output, because `npm run
@@ -174,6 +176,12 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
   what the line links and when it goes. The guides under `docs/guides` ship
   with the npm package, describe the released product, and carry no status
   line.
+- When a plan records a change of a requirement, each protocol,
+  architecture, or README page that describes the behaviour states the new
+  behaviour at once. It does not wait for the milestone that changes the
+  code. The status line of the page links the plan milestone that builds the
+  change. A change of a requirement still waits for the user's answer, as
+  the `documentation` skill says.
 - A page names an earlier format number or a removed input only where its
   rule needs the name: a version gate that rejects the number, a
   removed-input warning, or a migration step in a guide.
@@ -222,7 +230,8 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
   comparison behaviour, and protocol alignment.
 - The end-state rule: a page describes the intended behaviour only, with the
   status line of the repository rules while that behaviour is not
-  implemented.
+  implemented. The intended behaviour includes each change of a requirement
+  that a plan records.
 - The boundary and the license scope of the
   [repository layout](./docs/protocol/repository-layout.md): Mokly never
   depends on the cloud, and every cloud path keeps its AGPL license.
@@ -231,6 +240,11 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
 - Publication files served from any origin other than the sandbox catalogue
   origin, and cloud chrome outside the viewer's slots or a reimplemented
   Browse, Changes, or catalogue tree.
+- A change that adds a crate with native code or a `-sys` crate, or that
+  changes a build host: check the shared-library list of each binary against
+  the platform set of
+  [Native Runtime Floors](./docs/protocol/npm-release.md#native-runtime-floors),
+  and check that the change records the call.
 - API error reasons that differ between the code,
   `docs/protocol/cloud/rest-api.md`, and the OpenAPI document. Migration
   safety: each new `down.sql` reverses its `up.sql`, and no merged migration

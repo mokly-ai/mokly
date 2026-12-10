@@ -183,9 +183,10 @@ serialized `restoreGeneration` envelope, with its private seed id and
 without the LF delimiter. `MAX_FRAME_BYTES` bounds the total. A use counter,
 not a clock, orders eviction. Keeping or seeding an entry counts as a use.
 For a `bundle` call with a PostCSS preparation, the pool records the context
-on the slot after the slot cleanup. It then sends `prepareContext` to the same
-slot, before the bundle cache read and any seed. An error reply that leaves the
-process usable does not fail the call.
+on the slot after the slot cleanup. It then sends one `prepareContext` for each
+module of the preparation to the same slot, in order, before the bundle cache
+read and any seed. An error reply that leaves the process usable does not fail
+the call.
 Before a `bundle` call, the pool restores the stored entry with equal
 settings under a private seed id. It first compares the entry with the newest
 live generation of equal settings. For each source that the two record with
@@ -305,6 +306,13 @@ only the memory bound. The CLI selects it for `build` and `publish`.
 PostCSS timeout diagnostics include phase timings for child spawn,
 configuration load, plugin construction, and the latest stylesheet run.
 
+At each start, `NodeFactory` resolves `Launch.node` with
+`mokly_platform::programs::resolve`, by the
+[program lookup rule](../../docs/protocol/mokly-program-lookup.md). A relative
+path with a folder part resolves against the current folder of the process,
+not the source working directory. When no program is found, the sidecar is
+unavailable.
+
 `NodeFactory` uses the selected source working directory. It removes every
 inherited variable whose name starts with `MOKLY_`, matched without case on
 Windows, and `INIT_CWD`, `npm_package_json`, and `npm_config_local_prefix`.
@@ -369,7 +377,7 @@ explicit incomplete coverage mark.
 ## Quick Start
 
 The executable composition root assembles the pool. It passes the installed
-`dist/sidecar.js` path, the source root, the Node executable, and the binary
+`dist/sidecar.js` path, the source root, the Node value, and the binary
 package version in `Launch`:
 
 ```rust
@@ -473,6 +481,9 @@ spawn the built sidecar and render a component, screen, story, and page. The
   `with_bundle_store`. Its `schedule_head_return` and `maintain_head_return`
   methods are the return pass boundary, and `ReturnWake` is the weak wake that
   Serve registers through `observe_head_return`.
+- [`src/pool_idle.rs`](./src/pool_idle.rs) defines `Pool::release_idle`, which
+  ends idle processes with the recycle grace period and keeps the slots available
+  for later requests.
 - [`src/pool_leases.rs`](./src/pool_leases.rs) defines `Pool::acquire`, the
   root-aware FIFO queue of waiting requests. It protects the warm head worker
   from base requests, removes each taken slot from the return pass, and fails
@@ -596,8 +607,9 @@ spawn the built sidecar and render a component, screen, story, and page. The
   the `WorkerFactory` that starts Node with whole-tree ownership. It sends the
   `CaptureHint` in `hello` when the launch asks for capture durability. Its
   `spawn` decides whether each failure is `SpawnFailure::NotStarted` or
-  `SpawnFailure::Started`. `NodeFactory::with_heap_growth` asks each sidecar
-  to use a fixed V8 heap growth factor.
+  `SpawnFailure::Started`. It resolves `Launch.node` at each start.
+  `NodeFactory::with_heap_growth` asks each sidecar to use a fixed V8 heap
+  growth factor.
 - [`src/process_threads.rs`](./src/process_threads.rs) defines the `PipeThreads`
   boundary and its `SystemPipeThreads` host implementation.
 - [`src/process_environment.rs`](./src/process_environment.rs) holds the pure
@@ -642,10 +654,16 @@ spawn the built sidecar and render a component, screen, story, and page. The
   inventory. `BundleRequest` flattens
   the persisted `Bundle` settings and adds the optional request-only
   `BundleCapture`, `Full` by default or `ServeEdit`, the optional
-  request-only `plan` of a Serve edit, and the optional request-only
-  `preparation`. [`src/postcss_preparation.rs`](./src/postcss_preparation.rs)
-  defines that `PostcssPreparation`. It also defines `PrepareContext`, the
-  params of `Call::PrepareContext`, which the pool builds from a prepared
+  request-only `plan` of a Serve edit, the optional request-only
+  `preparation`, and the request-only `end_service` flag. A request with
+  `end_service` asks the sidecar to end its idle esbuild service, as the
+  [idle service end rules](../../docs/protocol/mokly-sidecar-kept-context.md#idle-service-end)
+  say. The wire omits the flag when it is false, so a
+  request without it keeps its bytes.
+  [`src/postcss_preparation.rs`](./src/postcss_preparation.rs)
+  defines that `PostcssPreparation`, which names one context and each distinct
+  PostCSS module of the parts. It also defines `PrepareContext`, the params of
+  `Call::PrepareContext`, which the pool builds for each module of a prepared
   `bundle` request. `Call::postcss_context` gives the PostCSS context of a
   `processCss` call, a `prepareContext` call, or a prepared `bundle` call.
   The pool uses that context for its slot affinity and its release.
@@ -662,6 +680,10 @@ spawn the built sidecar and render a component, screen, story, and page. The
   typed decode falls back once to a generic JSON tree.
   The private [`src/wire_decode.rs`](./src/wire_decode.rs)
   decodes each envelope field by field, with no generic JSON tree.
+  The private [`src/draft_props.rs`](./src/draft_props.rs) decodes the
+  tagged props of each `InstanceDraft` in one pass, with no generic tree, and
+  fails each malformed value with the error text of the derived untagged
+  decode.
   `results::Bundle` and the `RestoreGeneration` of
   [`src/compiled.rs`](./src/compiled.rs) hold the compilation and the module
   graph in an `Arc` each, and a compilation holds its `ReuseEvidence` in an
@@ -678,38 +700,46 @@ spawn the built sidecar and render a component, screen, story, and page. The
   `ViteExternalType`. The recipe also keeps the Node built-ins of the side,
   the `storybook_setups` probes, and, for one graph, the declaring exports of
   its modules. Each probe gives the directory that a candidate Storybook
-  folder selects, or `None` when the folder is absent. With several Storybook
-  folders, its `folder_graphs` hold one `ViteFolderGraph` of
-  [`src/vite_folder_graph.rs`](./src/vite_folder_graph.rs) for each folder:
-  its entry modules and stories files, its `ViteRendererState`, its fetches,
-  its declaring exports, its `ViteImportResolution` records, its module graph,
-  its setup digest, and its metadata inputs. The renderer state is absent,
-  ready, or failed with its diagnostic. When it is ready, the fetches of the
-  graph hold the renderer and its imports. Replay loads a ready renderer
-  through the virtual entry when the graph needs it. A `ViteImportResolution`
+  folder selects, or `None` when the folder is absent. When the parts have
+  several setups, its `folder_graphs` hold one `ViteFolderGraph` of
+  [`src/vite_folder_graph.rs`](./src/vite_folder_graph.rs) for each setup.
+  Its `folder` names the setup: the Storybook folder, or `./` and the base
+  folder of an app setup, which `ViteFolderGraph::app_setup` forms and
+  `ViteFolderGraph::app_setup_base` reads. The graph
+  also holds its entry modules and stories files, the `ViteRendererState` of each
+  renderer that it defers, by renderer module, its fetches, its declaring
+  exports, its `ViteImportResolution` records, its module graph, its setup
+  digest, and its metadata inputs. A renderer state is ready, or failed with
+  its diagnostic. When it is ready, the fetches of the graph hold the renderer
+  and its imports. Replay loads a ready renderer through the virtual entry
+  when the graph needs it. A `ViteImportResolution`
   holds an importer, its written specifier, the module that the specifier
   selects, and the file of that module. A replay restores each graph from
   these fetches.
 - [`src/bundle_params.rs`](./src/bundle_params.rs) defines `Bundle`, the
   settings of one bundle, which the generated types name `BundleParams`.
-  `Bundle::storybook_folders` maps stories files to their folders. Under
-  the Vite adapter, its `ViteSetupInputs` carry the files of `rebuild` watch
-  rules, the Storybook folders in root configuration order, and the folder of
-  the root of each discovered JavaScript entry. For the base, `ViteBaseEnv`
-  also carries the working-tree root, index membership, and the pinned tree
-  entries for dotenv selection.
+  `Bundle::parts` lists the parts of the configuration in configuration order,
+  each a `BundlePart` with its optional renderer, its effective Storybook
+  folder, and its base folder, and `Bundle::file_parts` gives each entry
+  module and stories file its part. A stories file gets the preview of the
+  Storybook folder of its part. Under the Vite adapter, each file compiles
+  with the setup of its part, and its `ViteSetupInputs` carry the files of
+  `rebuild` watch rules and the optional setup file. For the base,
+  `ViteBaseEnv` also carries the working-tree root, index membership, and
+  the pinned tree entries for dotenv selection.
 - [`src/vite_env.rs`](./src/vite_env.rs) defines `ViteEnvInput`, the shared
   bundle and stylesheet record for a logical dotenv name, its consumed digest,
   and its physical read route.
 - [`src/vite_css.rs`](./src/vite_css.rs) defines `TransformViteCss`, the
   params of a `transformViteCss` call: the side's `Bundle` settings without
-  entries, the logical stylesheet path, and the selected physical file. For a
-  stylesheet that JavaScript imports, it also names the Storybook folder of
-  its graph. For another stylesheet under several Storybook folders,
-  `root_storybook_folder` can name the Storybook folder of the deepest root
-  that holds it. Its result is `results::ViteCss`: the CSS, the class map of a
+  entries, the logical stylesheet path, and the selected physical file. Its
+  `owner`, a `ViteCssOwner`, names the setup that transforms the stylesheet:
+  the graph that imports it, as the `folder` of a `ViteFolderGraph` does, or
+  the owner part of a stylesheet that no graph imports, by its position in the
+  parts of the request. A stylesheet of the one graph of a single setup names
+  no owner. Its result is `results::ViteCss`: the CSS, the class map of a
   CSS Module, and the digests of the inputs. When the request names no graph
-  folder and two or more Storybook folders are candidates, its
+  and two or more Storybook folders are candidates, its
   `storybook_setups` holds each candidate folder with the directory that it
   selects, or `None` when the folder is absent. The generated types name them
   `TransformViteCssParams` and `ViteCssResult`. The `imported_by` field,
@@ -741,6 +771,7 @@ spawn the built sidecar and render a component, screen, story, and page. The
 ### Related Docs
 
 - [Sidecar contract](../../docs/protocol/mokly-sidecar.md).
+- [Program lookup](../../docs/protocol/mokly-program-lookup.md).
 - [Bundle cache entries](../../docs/protocol/mokly-base-cache.md#bundle-entries).
 - [Compiled recipes and capture modes](../../docs/protocol/mokly-sidecar-recipes.md).
 - [Serve edit plans](../../docs/protocol/mokly-sidecar-plans.md).

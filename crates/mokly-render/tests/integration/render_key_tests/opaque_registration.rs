@@ -40,7 +40,7 @@ fn check_opaque_registration(vite: bool, barrel: &str) {
         consumer.replace(
             "mokly.config.json",
             "\"roots\":",
-            "\"vite\": true,\n  \"roots\":",
+            "\"compiler\": \"vite\",\n  \"roots\":",
         );
         consumer.write(
             "vite.config.ts",

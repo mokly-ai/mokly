@@ -1,0 +1,54 @@
+# Connect cannot tell a member's machine
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-07, from the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`: the first open question of `plans/follow-ups/connect-machine-logins.md`, which a fresh check of the new follow-up items found.
+- **Location:** The inputs of the command: the section "Usage" of `docs/protocol/mokly-connect.md`, `Connect` at `crates/mokly-cli/src/grammar.rs:152`, its help snapshot `crates/mokly-cli/src/_tests_/snapshots/mokly_cli__grammar__connect_grammar_tests__connect_has_its_own_help.snap`, and `settings` at `crates/mokly-cli/src/connect/runner/settings.rs:68-107`, which builds the runner settings of `connect`. The 200 answer of the exchange in the section "Exchange" of `docs/protocol/mokly-connect-link.md:49-68`, and the rule for a new answer field in the section "Versions" at `:249-250`. The answer of the host at `crates/mkc-api/src/connect/exchange.rs:73-83`, and its type `LinkGrant` at `crates/mkc-api/src/connect/views.rs:12-22`, the OpenAPI schema `ConnectLinkGrant` of `docs/api/openapi.json`. The parser of the machine, `ExchangeAnswer` at `crates/mokly-link/src/wire/exchange/answer.rs:17`. `LoginKind` at `crates/runner-protocol/src/credentials.rs:15-21` of `Firna-AI/agent-runner` at commit `00656b3`.
+- **Reason:** Decision 180 of 2026-12-04 limits v1 to Mokly's own sandboxes, which never use a machine login, so the question waits for the later work for members' own machines.
+
+- **Source:** Design.
+- **Category:** Security.
+- **Terms:**
+  - **Machine login:** the login that `claude` or `codex` already holds on a member's own machine.
+  - **Turn token:** a credential for one turn, signed by the API, that the gateway accepts and that expires a little after the 2-hour turn cap.
+  - **agent-runner:** the MIT runner of `Firna-AI/agent-runner`, embedded in the `mokly` binary, which runs `claude` and `codex` for the turns of a host.
+  - **Member's own machine:** a computer of a project member, such as a laptop or a server, that runs `mokly connect` itself.
+  - **Branch sandbox:** the E2B sandbox in which Mokly Cloud runs the agent sessions of one branch and starts `mokly connect`.
+- **Background:**
+  - Decision 15 D, Cal, 2026-12-04: agent-runner gains an opt-in turn with no turn token, behind a runner setting that a Mokly sandbox never sets. On a member's own machine, the machine login comes first.
+  - Decision 6 A, 2026-11-26: no model login enters a machine that runs customer code in a Mokly sandbox. A gateway in `mkc-api` adds the login, and each turn gets a one-turn token.
+  - So `connect` must turn the runner setting on for a member's machine, and never for a branch sandbox.
+  - `connect` names no host, by design call D1 of the Mokly connect plan, 2026-12-02. Its inputs are an endpoint, a code, a configuration, a label, and the global `--debug-timings`, which only selects plain output.
+  - So no input tells `connect` today whether it runs on a member's machine or in a branch sandbox.
+  - A new option of `connect` changes its help, which a snapshot test checks. The guide of `plans/follow-ups/connect-members-guide.md` then lists the option too.
+  - The host issues each code. In v1 each code belongs to a branch sandbox. `plans/follow-ups/connect-a-machine.md` adds codes that a member gets in the app.
+  - A 200 answer of the exchange holds `linkToken`, `linkUrl`, `hostOrigin` and `viewerUrl`. The machine ignores other fields.
+  - The answer of Mokly Cloud is the type `LinkGrant`, the OpenAPI schema `ConnectLinkGrant`. A new field changes the schema, so `cargo xtask openapi` must write `docs/api/openapi.json` and the generated client of the app again.
+  - The link page says: "A new answer field needs no new version only when the 200 answer stays within 64 KiB." The page has 250 lines, its cap.
+  - In v1 the session template of the branch sandbox starts `connect`. A member starts it by hand, with the command that the app gives.
+  - A code is 128 random bits in URL-safe base64, so `connect` cannot read the kind of a code.
+- **Problem:** Decision 15 D needs a runner setting that only a member's machine turns on, but no input of `connect` tells it where it runs.
+- **Impact if no action:** The machine login cannot be built. A guess, such as a check for a variable of the sandbox, could turn on a turn with no turn token in a Mokly sandbox, which decision 6 A forbids.
+- **Root question:** How does `connect` learn that it runs on a member's own machine, so that it allows the machine login there and never in a Mokly sandbox?
+- **Options:**
+  - **A.** Add an option of the command, such as `--machine-login`, which the command from the app includes and the session template never passes. It changes `Connect` and its help snapshot. Cost: a new input of the public command, and a member who leaves it out gets only the cloud gateway. Effort: Medium.
+  - **B.** Add a field to the 200 answer of the exchange, such as `machineLogin: true`, which the host sends only for a member's code. `connect` turns the setting on only when the field is true. It changes `LinkGrant`, the OpenAPI document and `ExchangeAnswer`, and it needs no new `linkVersion`, because the answer stays far below 64 KiB. Cost: a new field of the public link protocol, the host decides for the machine, and the new row needs other text of the link page to move. Effort: Medium.
+  - **C.** Do A and B together. `connect` turns the setting on only when the member passes the option and the host sends the field. Cost: two new inputs, and the member must pass the option each time. Effort: Medium.
+- **Left out:**
+  - A check for a mark of a Mokly sandbox, such as a variable of the E2B template, with the setting on everywhere else: it fails the goal, because a sandbox that lacks the mark turns the setting on.
+  - A code whose format shows its kind: B gives the same fact with less change, so B is better on every point.
+- **Wider fix:** None. The question is one input of one command, not a class of defects.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/connect-machine-logins.md`: the parent item. Its work waits for the answer.
+  - `plans/follow-ups/connect-shared-machine-subscription.md`: another decision item of the same work. Option A here and option B there each add an option of the command, and one option could carry both facts.
+  - `plans/follow-ups/connect-host-cannot-ask-machine-login.md`: another decision item of the same work. The setting that this item turns on decides which machines can offer a machine login to the host.
+  - `plans/follow-ups/connect-a-machine.md`: it adds the codes of members, which the host of option B knows.
+  - `plans/follow-ups/connect-member-link.md`: only a member's link may turn on the machine login.
+  - `plans/follow-ups/connect-members-guide.md`: a weak link. Option A adds an option of the command, which the option table of the guide then lists.
+  - Cal's answer of 2026-12-08 to the deleted item `connect-exchange-checks-body-before-version.md`, option C, applied in PR #750: a weak link, the same page. It added two lines to the section "Versions" of `docs/protocol/mokly-connect-link.md`, where option B here relies on the rule for a new answer field at `:249-250`. That page now has 250 lines, its cap, so text for option B must replace other text.
+  - `plans/follow-ups/connect-page-decisions-name-no-rejected-alternative.md`: a weak link, the same page. Option A here adds an option of the command to the section "Usage" of `docs/protocol/mokly-connect.md`, where that item edits the decision at `:41-42`. The page has room for both.
+- **Recommendation:** B. The host issues each code and knows whether it belongs to a member, so no input of a machine turns the setting on in a Mokly sandbox, and members pass no extra option.
+- **Action:** ask the user, because each option adds an input of the public command or of the link that no requirement covers, and that input decides where a turn may run with no turn token.
+
+Source: decision 15 D in [the Mokly connect plan](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L120-L132) at commit `b653d205a`, and [option D of decision 15](https://github.com/mokly-ai/mokly/blob/eb5e5a67c2e66dee3cab57eb4c0a4b5cc4b353e5/plans/agents-panel.md?plain=1#L468-L475) of the agents panel plan at commit `eb5e5a67c`.

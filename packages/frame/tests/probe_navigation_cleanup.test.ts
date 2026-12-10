@@ -11,6 +11,7 @@ import type { ProbeEnvironment } from "../src/probe/runtime_types.js";
  */
 function navigableFrame() {
   let navigated = false;
+  let wheelSignal: AbortSignal | undefined;
   const listeners = new Map<string, (event: Event) => void>();
   const environment: ProbeEnvironment = {
     AbortController,
@@ -34,7 +35,13 @@ function navigableFrame() {
       get document() {
         return doc;
       },
-      addEventListener() {},
+      addEventListener(
+        type: string,
+        _listener: EventListener,
+        options: AddEventListenerOptions,
+      ) {
+        if (type === "wheel") wheelSignal = options.signal;
+      },
     },
     {
       get(target, key) {
@@ -66,9 +73,9 @@ function navigableFrame() {
     () => undefined,
     () => {},
   );
-  runtime.__subscribe(["hover"]);
+  runtime.__subscribe(["hover", "canvas-scroll"]);
   return {
-    doc,
+    wheel: () => wheelSignal,
     move: () => listeners.get("pointermove")!({} as Event),
     navigate: () => {
       navigated = true;
@@ -83,4 +90,5 @@ test("the core ends quietly after its frame navigates to another origin", () => 
   frame.move();
   frame.navigate();
   assert.doesNotThrow(frame.abort);
+  assert.equal(frame.wheel()?.aborted, true);
 });

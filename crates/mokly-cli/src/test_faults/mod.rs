@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use mokly_cli::build::{BuildError, BuildService, BuildSummary, PreparedBuild};
+use mokly_cli::build::{BuildError, BuildService, BuildSummary, PassStage, PreparedBuild};
 use mokly_cli::grammar::Build;
 use mokly_platform::rename::Rename;
 use mokly_source_interface::error::SourceError;
@@ -167,6 +167,9 @@ impl SourceTree for InjectedTree {
     fn children(&self, path: &Path) -> mokly_source_interface::error::Result<Vec<Child>> {
         self.inner.children(path)
     }
+    fn non_native_paths(&self, path: &Path) -> mokly_source_interface::error::Result<Vec<String>> {
+        self.inner.non_native_paths(path)
+    }
     fn read(&self, path: &Path) -> mokly_source_interface::error::Result<Vec<u8>> {
         if path
             .file_name()
@@ -190,19 +193,20 @@ struct InjectedRender {
     faults: Faults,
 }
 impl BuildService for InjectedRender {
-    fn prepare(
+    fn prepare<'a>(
         &self,
-        cwd: &Path,
-        options: &Build,
+        cwd: &'a Path,
+        options: &'a Build,
+        stage: Option<&'a mut dyn PassStage>,
     ) -> std::result::Result<PreparedBuild, BuildError> {
-        let result = self.inner.prepare(cwd, options);
+        let result = self.inner.prepare(cwd, options, stage);
         if result.is_err() {
             let _ = self.faults.gate("compile");
         }
         result
     }
     fn run(&self, cwd: &Path, options: &Build) -> std::result::Result<BuildSummary, BuildError> {
-        Ok(self.prepare(cwd, options)?.summary)
+        Ok(self.prepare(cwd, options, None)?.summary)
     }
 }
 

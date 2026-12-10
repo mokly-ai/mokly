@@ -64,7 +64,7 @@
 
     Cost: CI time and a temporary job. Effort: Medium.
 
-  - **F.** Fix the stop in the guard for the case that the evidence names. Add a failing unit test on a mocked process table first. Git commands at `crates/mokly-git/src/system.rs:69` to line 80, render sidecars at `crates/mokly-sidecar/src/process_factory.rs:121` and line 132, and base installs at `crates/mokly-compare/src/process.rs:63` and line 73 attach the same guard. So the fix reaches them too. Cost: without evidence, a fix of the wrong case leaves the failure. Effort: Medium.
+  - **F.** Fix the stop in the guard for the case that the evidence names. Add a failing unit test on a mocked process table first. Git commands at `crates/mokly-git/src/system.rs:69` to line 80, render sidecars at `crates/mokly-sidecar/src/process_factory.rs:136` and line 132, and base installs at `crates/mokly-compare/src/process.rs:63` and line 73 attach the same guard. So the fix reaches them too. Cost: without evidence, a fix of the wrong case leaves the failure. Effort: Medium.
 - **Left out:**
   - Change nothing. It fails the goal, because each failure fails a required CI job.
   - A retry. It lets a real failure pass, so it fails the goal.
@@ -80,5 +80,6 @@
   - `plans/follow-ups/process-table-gone-mapping-test.md`: the same code. It names `classify` in `unix_group_members.rs`, and its option A adds a test seam for `SystemTable::signal`. A regression test of option F here can use that seam.
   - `plans/follow-ups/threaded-test-waits-without-exit.md`: a shared wider fix. Its option C asks for a deadline and a failure message on each wait for a thread that can block. The waits of this test have the deadline, but they fail with `Timeout` and no message. Option A here gives them the message.
   - `plans/follow-ups/detached-node-child-pid-wait-flaky-macos.md`: the same approach. It records another 10 s `Timeout` on the `macos-26` runner of the same day, and its option E also asks for a temporary CI job there. One temporary job can run both repeat runs.
+  - `plans/follow-ups/flaky-windows-strict-build-hang.md`: a weak link, a shared fix. A Windows test timed out at 300 s with an unknown source. Its option B prints the live processes of the tree at a deadline, as option A here does. One of its candidates is the Windows form of this failure: a process that keeps the test's pipe open.
 - **Recommendation:** E. The source is unknown, and each fix fits only some of the candidate sources. F best protects the codebase, because it fixes the stop of every owned process tree.
-- **Action:** ask the user, because no option is clearly best until a reproduction names the source, and the repeat run of E needs CI time on a macOS runner.
+- **Action:** decide after merge, because the source is unknown, so no option is clearly best until a reproduction names it.

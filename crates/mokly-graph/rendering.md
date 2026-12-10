@@ -27,8 +27,10 @@ glob matches.
 A JavaScript document key includes the render input keys of the definitions
 that it renders, so an edit moves only the keys whose module closures it
 reaches. Markdown document keys include no render input key.
-Document keys include component paths and element names. Logical links depend
-on their destination routes, including use-case first steps. An unresolved
+Entry source keys include the repository-relative POSIX path and the file
+digest. Document keys include the source keys of the HTML components they
+render, along with component catalogue paths and element names. Logical links
+depend on their destination routes, including use-case first steps. An unresolved
 link substitution inside a component depends on the routing inventory,
 including when a prop reaches it through another component. One immutable
 routing inventory serves each generation. Opaque entries share its complete
@@ -100,11 +102,9 @@ transient input or finished view for each render worker.
 cache tier or prepared render-store index holds. Its store probe uses the full
 native and JavaScript build identity and restores no document.
 `RenderGeneration::prefetch_comparison` starts their early renders through
-`RenderWorkers::prefetch_tasks` and returns a `PrefetchGuard`. The default
-`prefetch_tasks` gets the capture limit and asks
-`RenderWorkers::early_render_workers` for the batch's workers. The default
-selection uses the workers of the capture window. `mokly-cli` supplies
-separate threads for `build` and `publish`.
+`RenderWorkers::prefetch_tasks` and returns a `PrefetchGuard`.
+`prefetch_tasks` runs the batch on the workers of the capture window.
+Serve starts early renders when it prepares a fresh base.
 Each early render enters the render cache. A capture read of the same route
 waits for an early render that still runs and takes over one that has yet to
 start. When the guard drops, it stops new early renders and waits for every
@@ -114,7 +114,8 @@ running one.
 
 - [`src/render_inputs.rs`](./src/render_inputs.rs) defines `RenderInputs` and
   `RenderKeys`, the render input key of each entry module over its module
-  closure, resolution files, bindings, and bundle environment.
+  closure, the closure of the renderer of its part, resolution files, bindings,
+  and bundle environment.
   `RenderKeys::build_with_workers` calculates the same keys as
   `RenderKeys::build` on injected `RenderWorkers`.
   `RenderKeys::build_unseeded_with_workers` also adds an empty fact cell for a

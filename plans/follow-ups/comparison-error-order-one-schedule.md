@@ -14,7 +14,8 @@
     Changes, in `crates/mokly-compare`.
   - Completion order: the order in which the workers finish their jobs.
 - **Background:** The comparison prepares views on workers and consumes them in
-  pairing and view order (`crates/mokly-compare/src/comparison_views.rs:69-74`,
+  pairing and view order (`collect` at
+  `crates/mokly-compare/src/comparison_views.rs:119-120`, and `stream` at
   `crates/mokly-compare/src/comparison_routes.rs:17`). When two views fail, it
   must return the error of the earlier view. The test
   `later_preparation_failure_finishes_first_but_the_earlier_view_keeps_error_priority`

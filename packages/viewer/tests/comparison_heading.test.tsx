@@ -3,7 +3,9 @@ import { test } from "node:test";
 
 import type { CatalogueReadModel } from "@mokly/model";
 
-import { indexFixture, rawIndexFixture } from "./catalogue_v10_fixture.js";
+import { examinedFiles } from "../../../tests/helpers/evidence_card_markup.js";
+
+import { indexFixture, rawIndexFixture } from "./catalogue_reader_fixture.js";
 import {
   CHANGED,
   CHANGED_REASONS,
@@ -30,7 +32,7 @@ const ENTRIES = [
     rest:
       '<p class="mbk-reset">The previous version is at <code class="mbk-code mbk-reset">product/details</code>, where it was before the move.</p>' +
       '<p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this screen.</p>' +
-      '<p class="mbk-reset">Examined and excluded:</p><ul class="mbk-reset"><li class="mbk-reset">mockups/action.css</li></ul>' +
+      examinedFiles("mockups/action.css") +
       '<p class="mbk-reset">No changes to this screen.</p>',
   },
   {
@@ -41,7 +43,7 @@ const ENTRIES = [
     rest:
       '<dl class="mbk-props mbk-reset"><div class="mbk-reset"><dt class="mbk-reset">Saved variant</dt><dd class="mbk-reset">Default</dd></div></dl>' +
       '<p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this variant.</p>' +
-      '<p class="mbk-reset">Examined and excluded:</p><ul class="mbk-reset"><li class="mbk-reset">mockups/action.css</li></ul>' +
+      examinedFiles("mockups/action.css") +
       '<p class="mbk-reset">No changes to this variant.</p>',
   },
   {
@@ -51,7 +53,7 @@ const ENTRIES = [
     evidence: "data-page-evidence",
     rest:
       '<p class="mbk-reset">This stylesheet changed, but none of the changed styles apply to this page.</p>' +
-      '<p class="mbk-reset">Examined and excluded:</p><ul class="mbk-reset"><li class="mbk-reset">mockups/page.css</li></ul>' +
+      examinedFiles("mockups/page.css") +
       '<p class="mbk-reset">No changes to this page.</p>',
   },
 ] as const;

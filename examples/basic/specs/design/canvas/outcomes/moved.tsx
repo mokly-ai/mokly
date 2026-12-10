@@ -22,21 +22,21 @@ import {
   invoiceOverlayFrames,
 } from "./parts/invoice.js";
 import { InvoiceChanges } from "./parts/invoice_changes.js";
-import { InvoiceInspect } from "./parts/invoice_inspect.js";
+import { InvoiceBrowse } from "./parts/invoice_inspect.js";
 
 /** The tab that a state of the moved entry shows. */
-type MovedState = "changes" | "inspect";
+type MovedState = "changes" | "browse";
 
 /**
  * Invoice, which the canonical branch moved under Account with edits, on
  * its Light frames, with the catalogue in the Changes filter and
  * `Invoice · Moved` selected. On the Changes tab, Overlay compares every
  * frame with the version at its previous path, and the rows of Welcome and
- * Details keep the tab. Inspect keeps the filter, and the rows of the
- * Example tour and Farewell keep the Inspect tab. Overlay's comparison
+ * Details keep the tab. Browse keeps the filter, and the rows of the
+ * Example tour and Farewell keep the Browse tab. Overlay's comparison
  * details list the outcome of each compared frame: both Light frames on a
  * desktop, and on a phone the one frame that it shows. On a phone, the
- * Changes tab shows the one frame with the overlay, and Inspect opens the
+ * Changes tab shows the one frame with the overlay, and Browse opens the
  * panel sheet.
  */
 function Moved({
@@ -71,7 +71,7 @@ function Moved({
       design={changes ? OUTCOME_PAGES.moved : OUTCOME_PAGES.movedInspect}
       entry={INVOICE}
       panel={
-        changes ? <InvoiceChanges outcomes={outcomes} /> : <InvoiceInspect />
+        changes ? <InvoiceChanges outcomes={outcomes} /> : <InvoiceBrowse />
       }
       sheet={changes ? undefined : "panel"}
       tab={state}
@@ -108,11 +108,11 @@ export const canvasMovedScreen = defineScreen({
       {
         colorSchemes: canvasChangesMetadata.colorSchemes,
         description:
-          "Inspect of the moved Invoice: its Details add the Moved from row with its previous path, and its related Payment terms opens the document. On a phone, the panel sheet is open.",
-        desktop: <Moved state="inspect" viewport="desktop" />,
-        mobile: <Moved state="inspect" viewport="mobile" />,
+          "Browse of the moved Invoice: its Details add the Moved from row with its previous path, and its related Payment terms opens the document. On a phone, the panel sheet is open.",
+        desktop: <Moved state="browse" viewport="desktop" />,
+        mobile: <Moved state="browse" viewport="mobile" />,
         slug: "inspect",
-        title: "Inspect",
+        title: "Browse",
       },
     ],
   ),

@@ -1,5 +1,7 @@
 # Tree Comparison And Changes
 
+Status: Serve does not show the issues of a base catalogue that fails validation yet. It shows `catalogue validation failed` in their place. The [Serve base diagnostics item](../../plans/follow-ups/serve-hides-base-diagnostics.md) shows each issue.
+
 ## Purpose And Inputs
 
 Comparison decides, for every entry and view, whether the base and the head
@@ -167,9 +169,13 @@ head side renders from the working tree. The base side renders from the base
 commit's Git tree through the same render graph, with checkout-converted sources;
 HTML screens, components, and documents need no checkout. Both sides render
 with the current Mokly version, so a Mokly upgrade alone lists no change.
+Each side loads its own configuration, in either
+[shape](./mokly-configuration-parts.md#shapes), and renders its entries with
+the parts of that configuration. Changes pairs the entries of the two sides by
+path, never by part.
 
-React and Storybook components, React screens, the consumer renderer module,
-and consumer PostCSS at the base need the base's JavaScript on disk. The base
+React and Storybook components, React screens, the renderer modules of the
+parts, and consumer PostCSS at the base need the base's JavaScript on disk. The base
 commit's sources are extracted on demand into the
 [base preparation cache](./mokly-base-cache.md), outside the repository. The
 sidecar bundles the base side from those extracted sources.
@@ -214,7 +220,7 @@ The comparison classifies every entry and view into one review result v8 and
 pairs it with the base commit in the catalogue change snapshot v4. Both stay
 in memory: no host writes, serves, or uploads them. The
 [catalogue index](./mokly-catalogue.md) and the
-[entry details](./mokly-shell-delivery.md#entry-detail) are the only public
+[entry details](./mokly-entry-details.md) are the only public
 comparison records. A catalogue-wide comparison file is rejected: it would
 repeat the details' evidence and outgrow the per-file limits of static hosts.
 
@@ -227,8 +233,8 @@ reasons, views, and component variants grouped under their parent. Every
 evidence record names its owner. Serve, the static build, and publication
 project the same snapshot. The generated
 [`CatalogueReadModel`](../../packages/model/src/generated/catalogue/CatalogueReadModel.ts)
-and [`EntryDetailV4`](../../packages/model/src/generated/catalogue/EntryDetailV4.ts)
-types define the index and the detail.
+and [entry detail](../../packages/model/src/generated/catalogue/) types
+define the index and the detail files.
 
 `ignoredIds` lists the sorted unique ids of paired ignore regions removed for
 canonical equality, including equal regions in an `unchanged` view. Git

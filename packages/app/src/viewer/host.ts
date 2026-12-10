@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 
-import type { CatalogueReadModel, DetailSource } from "@mokly/viewer";
+import type {
+  CatalogueReadModel,
+  DetailSource,
+  ViewerTransport,
+} from "@mokly/viewer";
 
 import type { CatalogueSource } from "./source-store";
 
@@ -68,10 +72,11 @@ export type ViewerStatus = "ready" | "loading" | "unpublished" | "unavailable";
 export interface HostedCatalogue {
   /** The publication origin and the credential policy of every read. */
   source: CatalogueSource;
-  /** The catalogue index v10 copy the package is given as an object. */
+  /** The catalogue index v11 copy the package is given as an object. */
   index: CatalogueReadModel;
   /** The host's own entry detail reads, one identity per source. */
   detail: DetailSource;
+  transport?: ViewerTransport;
 }
 
 /**

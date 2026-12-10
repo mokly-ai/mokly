@@ -22,6 +22,16 @@ import { repositoryRoot } from "../helpers/fixture.js";
 
 import { expectNoComparison } from "./comparison_absence.js";
 import {
+  changedFileCards,
+  evidenceHeaders,
+  evidenceSelectors,
+  evidenceSpacing,
+  expectEvidenceFiles,
+  openStylesheetCards,
+  readEvidenceCards,
+  type EvidenceFile,
+} from "./comparison_evidence_cards.js";
+import {
   BASE,
   DESKTOP_INSPECTOR,
   PAGE_FILES_LEAD,
@@ -30,10 +40,7 @@ import {
   PAGE_TERMINAL,
   PAGE_UNRESOLVED_LEAD,
   SHARED,
-  evidenceFiles,
-  evidenceSpacing,
   openPageEvidence,
-  type EvidenceFile,
 } from "./comparison_evidence_page.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import {
@@ -91,16 +98,18 @@ function documentDesignUrl(): string {
 async function openHandbook(page: Page): Promise<Locator> {
   await page.goto(`/view/${HANDBOOK}/`);
   const evidence = await openPageEvidence(page, "Changes");
-  await expect.poll(() => evidenceFiles(evidence)).toEqual(HANDBOOK_FILES);
+  await openStylesheetCards(evidence, 2);
+  await expectEvidenceFiles(evidence, HANDBOOK_FILES);
   return evidence;
 }
 
 /**
- * How many lines Inspect's title takes; its status wraps before the title
- * does. Inspect shows first, because a hidden title has no lines.
+ * How many lines the Browse tab's title takes; its status wraps before the
+ * title does. The Browse tab shows first, because a hidden title has no
+ * lines.
  */
 async function titleLines(page: Page): Promise<number> {
-  await openPanelTab(page, "Inspect");
+  await openPanelTab(page, "Browse");
   return inspectTitle(page).evaluate((title) => {
     const range = document.createRange();
     range.selectNodeContents(title);
@@ -127,10 +136,19 @@ test.describe("desktop whole-page evidence", () => {
     await expect(
       evidence.getByText(PAGE_FILES_LEAD, { exact: true }),
     ).toBeVisible();
+    await expect(
+      evidenceHeaders(changedFileCards(evidence)).last(),
+    ).toHaveAccessibleName(/\b2 changed styles$/u);
     expect(await evidenceSpacing(evidence)).toMatchObject({
-      sentence: "8px",
-      styles: "8px",
-      afterList: "14px",
+      cards: {
+        gap: "10px",
+        bodyPadding: "0px 12px 12px",
+        sentenceMarginTop: "0px",
+        sentencePaddingTop: "10px",
+        sentenceBorderTop: "1px",
+        stylesMarginTop: "8px",
+        laterSentenceMarginTop: "12px",
+      },
     });
     await expect(evidence).not.toContainText(
       /Changed component|Shared component changes|this screen|saved view|this variant|[0-9a-f]{64}/u,
@@ -153,18 +171,15 @@ test.describe("desktop whole-page evidence", () => {
       card.getByText(PAGE_FILES_LEAD, { exact: true }),
     ).toBeVisible();
     // The design names the same files from its own folder.
-    const approved = await evidenceFiles(card);
+    const designCards = await openStylesheetCards(card, 2);
+    const approved = await readEvidenceCards(designCards);
     expect(approved.map(([file]) => path.posix.basename(file))).toEqual(
       HANDBOOK_FILES.map(([file]) => path.posix.basename(file)),
     );
     expect(approved.map(([, outcomes]) => outcomes)).toEqual(
       HANDBOOK_FILES.map(([, outcomes]) => outcomes),
     );
-    expect(await evidenceSpacing(card)).toMatchObject({
-      sentence: spacing.sentence,
-      styles: spacing.styles,
-      afterList: spacing.afterList,
-    });
+    expect((await evidenceSpacing(card)).cards).toEqual(spacing.cards);
     // The design's status sits beside its title in the section head.
     await expect(
       page.locator(".cv-canvas .mbk-entry-status:visible"),
@@ -176,17 +191,17 @@ test.describe("desktop whole-page evidence", () => {
   }) => {
     await page.goto(`/view/${CATALOG}/`);
     await expect(inspectStatus(page)).toHaveText("Unmodified");
-    const evidence = await openPageEvidence(page, "Inspect");
-    await expect
-      .poll(() => evidenceFiles(evidence))
-      .toEqual([
-        [configuredStylesheets.theme, [[PAGE_MATCHED_LEAD, [".accent"]]]],
-      ]);
+    const evidence = await openPageEvidence(page, "Browse");
+    await openStylesheetCards(evidence, 1);
+    await expectEvidenceFiles(evidence, [
+      [configuredStylesheets.theme, [[PAGE_MATCHED_LEAD, [".accent"]]]],
+    ]);
     await expect(evidence.locator(":scope > p")).toHaveText([
       BASE,
       PAGE_FILES_LEAD,
       PAGE_TERMINAL,
     ]);
+    expect((await evidenceSpacing(evidence)).afterList).toBe("14px");
     await expect(evidence).not.toContainText(/Changed component/u);
     await expect(evidence).not.toContainText(SHARED);
     // Card's Usage lists its consumers, and a page is none of them.
@@ -206,7 +221,7 @@ test.describe("whole-page evidence on a short screen", () => {
     page,
   }) => {
     const evidence = await openHandbook(page);
-    const last = evidence.locator("code").last();
+    const last = evidenceSelectors(changedFileCards(evidence)).last();
     await expect(last).toHaveText(":root");
     // The panel's sheet scrolls the comparison details under the pointer.
     await evidence.hover();
@@ -239,7 +254,8 @@ test.describe("whole-page evidence across navigation", () => {
     ).toHaveText(String(included.length));
     await expect(navRow(page, HANDBOOK)).toBeVisible();
     await expect(navRow(page, NOTES)).toBeHidden();
-    expect(await evidenceFiles(page.locator("[data-page-evidence]"))).toEqual(
+    await expectEvidenceFiles(
+      page.locator("[data-page-evidence]"),
       HANDBOOK_FILES,
     );
     await navRow(page, comparisonPaths.pageComponent).click();
@@ -248,6 +264,7 @@ test.describe("whole-page evidence across navigation", () => {
     await expect(inspectTitle(page)).toHaveText("Getting started");
     await expect(inspectStatus(page)).toHaveText("Changed");
     const evidence = await openPageEvidence(page, "Changes");
-    await expect.poll(() => evidenceFiles(evidence)).toEqual(HANDBOOK_FILES);
+    await openStylesheetCards(evidence, 2);
+    await expectEvidenceFiles(evidence, HANDBOOK_FILES);
   });
 });

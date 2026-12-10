@@ -2,12 +2,17 @@
 
 #![warn(unreachable_pub)]
 pub mod config;
+pub mod config_compiler;
 mod config_inputs;
 mod config_links;
+mod config_owner;
+pub mod config_parts;
 mod config_paths;
 mod config_postcss;
+mod config_roots;
 mod config_source_packages;
 pub mod config_types;
+pub mod config_typescript;
 pub mod config_validation;
 mod config_warnings;
 mod control_order;
@@ -17,9 +22,11 @@ mod declared_controls;
 #[path = "_tests_/declared_controls_tests.rs"]
 mod declared_controls_tests;
 pub mod definition_provider;
+pub mod detail_warnings;
 pub mod diagnostic;
 pub mod discovery;
 mod discovery_folders;
+mod discovery_non_native;
 mod discovery_walk;
 mod documents;
 mod entry_fields;

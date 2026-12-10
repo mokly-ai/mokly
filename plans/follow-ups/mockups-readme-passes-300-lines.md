@@ -3,12 +3,13 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, found while the closed [PR #70](https://github.com/mokly-ai/mokly-cloud/pull/70) edited the file, outside its scope.
-- **Location:** `docs/mockups/README.md:194-268`, the Key Code section, and the doc comments of the code files that it names. Option D also covers `docs/mockups/README.md:124-141` and `:154-171`.
+- **Location:** `docs/mockups/README.md:240-329`, the Key Code section, and the doc comments of the code files that it names. Option D also covers `docs/mockups/README.md:156-173`, the steps under "Add Or Change A Registered Component", and `:186-207`, the test harness paragraphs under Commands.
 - **Reason:** The user's approval of 2026-11-03 applied option A and kept B and C for the user, and the later options D and E each include B.
 - **Checked:** 2026-11-04, after option A and the merge of the overlay changes from `main` at `b2b30715`. The README has 290 lines. Its Key Code section at lines 195-262 still holds long entries of mechanics.
 - **Checked:** 2026-11-06, after the merge of `origin/main` at `967ab6c8` into `calummoore/skeleton-sizing-mismatch`. The README has 295 lines (291 on `main`). Its Key Code section is at lines 195-268 and still holds long entries of mechanics.
 - **Checked:** 2026-11-06, on the branch `calummoore/desktop-browser-authentication` after it merged `origin/main` at `194fdb78`. The README has 296 lines. Its Key Code section is at lines 195-269.
 - **Checked:** 2026-11-17, in this repository after the cloud moved in. The README still has 295 lines, and its Key Code section is still at lines 195-268.
+- **Checked:** 2026-12-02, on the branch `calummoore/json-optimisation-plan-4bg8`. The README has 361 lines, past the 300-line split limit again. It has 360 lines on `main`. #488, the Canvas redesign of 2026-11-24, took it from 297 to 345 lines. Its Key Code section is at lines 238-327, with 87 entries and 36,487 characters, 68% of the README. 42 entries pass 300 characters. The longest, for `src/screens/product/viewer/published-viewer.tsx` at line 273, has 2,412 characters. Checked again on 2026-12-08, on the branch `calummoore/element-inspection-browse-and-inspect-62jf` after it merged `calummoore/json-data-views-mm0d` at `5f12bb2dd`: 361 lines, with the Key Code section at lines 238-326, the registered component steps at lines 156-170, and the test harness paragraphs at lines 184-205. After the merge of `main` at `c11dea03e` into `calummoore/json-optimisation-plan-4bg8`, the README has 363 lines, with the Key Code section at lines 240-329, the registered component steps at lines 156-173, and the test harness paragraphs at lines 186-207.
 - **Category:** Repository rule.
 
 - **Terms:**
@@ -27,10 +28,11 @@
   - The README keeps the heading "Add Or Change A Screen" and a link to the authoring page. Links to `#add-or-change-a-screen` still resolve.
   - The same branch split two code modules. In Key Code, it replaced the one entry for `app-owners.ts` and `app-parity.ts` with six short entries, one for each app-parity file.
   - It also added two short entries for `stage.tsx` and `unpublished-stage.tsx`, which `main` did not list.
-  - The README now has 290 physical lines, after the merge kept three new Key Code entries from the overlay change on `main`. That is under the split limit of 300 and over the target of 200.
-  - Key Code, lines 195-262, has 66 entries with 16,875 characters. 17 entries pass 300 characters. The longest, for `src/screens/product/viewer/published-viewer.tsx` at line 219, has 1136 characters.
-  - Each entry stays on one source line, because Prettier keeps its default `proseWrap: "preserve"`. The root `.prettierrc.json` does not set it. So Key Code holds about 55% of the README's characters in 66 lines.
-  - Key Code names 138 distinct code files and 10 directories. The count takes each backticked name that ends in `.ts`, `.tsx`, `.mjs`, `.js`, `.css` or `.json`.
+  - On 2026-11-04 the README had 290 physical lines, after the merge kept three new Key Code entries from the overlay change on `main`. That was under the split limit of 300 and over the target of 200.
+  - On that day Key Code, lines 195-262, had 66 entries with 16,875 characters. 17 entries passed 300 characters. The longest, for `src/screens/product/viewer/published-viewer.tsx` at line 219, had 1136 characters.
+  - Each entry stays on one source line, because Prettier keeps its default `proseWrap: "preserve"`. The root `.prettierrc.json` does not set it. So on 2026-11-04 Key Code held about 55% of the README's characters in 66 lines.
+  - On 2026-11-04 Key Code named 138 distinct code files and 10 directories. The count takes each backticked name that ends in `.ts`, `.tsx`, `.mjs`, `.js`, `.css` or `.json`.
+  - On 2026-12-02 the README has 361 lines. #488 on 2026-11-24 added 48 lines: in "What This Catalogue Does", Development, Review Policy, Key Code and Related Docs. Later changes on `main` added 15 lines, and the change to one file for each family added one.
   - The item recorded 101 code files at `f568853e`. It did not record its counting method, so the two counts may differ in method.
   - An options check on 2026-11-03 sampled the doc comments. 113 of the 118 TypeScript and JavaScript files that Key Code names have a doc comment, and 108 have it in their first 25 lines.
   - The five files without one are four email and product test files and `src/components/review-illustration.tsx`.
@@ -40,13 +42,13 @@
     - No facts: `styles/components.css`, which has no header comment. `styles/product/inventory.css` has no header comment either.
   - A rough word-overlap check found 36 of the 63 entries with at least 60% of their words in the doc comments of their files.
   - Two passages outside Key Code also have a home elsewhere:
-    - The steps under "Add Or Change A Registered Component", lines 124-141, are the twin of the screen steps that moved to the authoring page.
-    - The test harness paragraphs under Commands, lines 154-171, repeat `apps/mockups/README.md` on the strict build comparison, the suite order, the missing base ref and the capture folder.
+    - The steps under "Add Or Change A Registered Component", lines 154-171 on 2026-12-02, are the twin of the screen steps that moved to the authoring page.
+    - The test harness paragraphs under Commands, lines 184-205 on 2026-12-02, repeat `apps/mockups/README.md` on the strict build comparison, the suite order, the missing base ref and the capture folder.
     - That README lacks two of their facts: the 390px mobile journey captures and the sorted order of the mismatch list.
-  - By the options check's estimate, B leaves about 20 Key Code entries and about 245 README lines. D leaves about 215 lines.
+  - By the options check's estimate, B leaves about 20 Key Code entries and about 245 README lines. D leaves about 215 lines. Those estimates came from the README of 290 lines. A rough count on 2026-12-02 gives about 295 lines for B and about 260 lines for D.
   - No option other than A is applied.
-- **Problem:** The README is still over the 200-line target. Many Key Code entries hold several sentences of mechanics instead of one sentence on what the entry point does. Doc comments already hold most of those mechanics.
-- **Impact if no action:** Each change to the catalogue makes Key Code longer, and readers must read mechanics to find an entry point. Key Code grew from 46 entries on 2026-10-21 to 66 on 2026-11-04.
+- **Problem:** The README has 363 lines, past the 300-line split limit and the 200-line target. Many Key Code entries hold several sentences of mechanics instead of one sentence on what the entry point does. Doc comments already hold most of those mechanics.
+- **Impact if no action:** Each change to the catalogue makes Key Code longer, and readers must read mechanics to find an entry point. Key Code grew from 46 entries on 2026-10-21 to 66 on 2026-11-04 and to 87 on 2026-12-02.
 - **Root question:** How does the mockups README stay short enough to read, and keep each fact in its home?
 - **Options:**
   - **A.** Move the authoring steps under "Add Or Change A Screen" into a linked page beside the README. Effort: Small. Applied on 2026-11-03: the steps and the entry sample are now in `docs/mockups/add-or-change-a-screen.md`.
@@ -54,12 +56,12 @@
   - **C.** Do A and B. A is already complete, so the remaining work of C is the work of B. C is now the same choice as B. Effort: Medium.
   - **D.** Do B, and move two more passages that have a home elsewhere. Effort: Medium.
     - Move the steps under "Add Or Change A Registered Component" to the authoring page or to a sibling page.
-    - Replace the test harness paragraphs under Commands, README lines 154-171, with the link to `apps/mockups/README.md`. That README already holds most of their facts. Move the other facts there.
-    - The README then has about 215 lines.
+    - Replace the test harness paragraphs under Commands, README lines 186-207, with the link to `apps/mockups/README.md`. That README already holds most of their facts. Move the other facts there.
+    - The README then has about 260 lines, by a rough count on 2026-12-02.
     - Cost: a wider title or a sibling page, and one more README edit.
   - **E.** Do B, but split Key Code by area. Effort: Medium.
     - The README keeps one entry for each area and the few files that a reader opens first.
-    - A large area gets its own README beside its code. Examples are `src/_tests_/`, with 138 files and 18 entries now, and `src/screens/product/viewer/`, with 9 entries.
+    - A large area gets its own README beside its code. Examples on 2026-12-02 are `src/_tests_/`, with 215 files and 22 Key Code entries, and `src/screens/product/viewer/`, with 13 Key Code entries.
     - Cost: two more READMEs to keep current, and one more link for a reader. An area README can also grow as this one did.
 - **Left out:** The list below gives the approaches that the options leave out.
   - Change nothing more. The README meets the split rule, but Key Code still repeats facts that doc comments hold. It fails the goal of keeping each fact in its home.
@@ -72,8 +74,17 @@
 - **Previous examples:** The combine branch `calummoore/combine-mokly-cloud-into-repo-704s` split every app test file of the same class to 300 lines or fewer, and deleted their follow-up item. Commit [`88668a4b`](https://github.com/mokly-ai/mokly-cloud/commit/88668a4b71a9a1a83d2ce6c4554d1c8c2a553752), from PR #122 merged on 2026-11-04, fixed a case of the same class in `docs/mockups/composition.md` and `apps/mockups/README.md`. It removed repeated mechanics from those guides and kept each fact in its home, mostly a code doc comment.
 - **Related:** The list below gives the links.
   - `plans/follow-ups/changed-files-have-no-length-check.md`, shared wider fix. It names this item as a current case of its class.
-- **Recommendation:** D. It moves the README toward the approximate 200-line target. It uses moves like A and leaves about 215 lines against about 245 for B. The recommendation was B before the options check of 2026-11-03.
-- **Action:** ask the user, because the user asked to decide these choices: the approval of 2026-11-03 applied A and kept B and C for the user, and D and E each include B.
+  - `plans/follow-ups/viewer-readme-passes-300-lines.md`, the same class and the same shared wider fix. Each item splits its own README, so neither waits for the other.
+  - `plans/follow-ups/site-readme-passes-300-lines.md`, the same class for the site README. It leaves out the cut of Key Code mechanics into doc comments, which options B to E here apply to the mockups README.
+  - `plans/follow-ups/shell-readme-length.md`, the same class and the same shared wider fix. `plans/follow-ups/changed-files-have-no-length-check.md` lists it with this item as a case of its class. Its option D moves the mechanics of the shell README into code comments, as B here moves Key Code mechanics into doc comments. Each item splits its own README, so neither waits for the other.
+  - `plans/follow-ups/operator-docs-pass-300-lines.md`, the same class and the same shared wider fix, for the runbooks under `docs/ops/`, `infra/terraform/README.md`, `xtask/README.md` and the root `README.md`. `plans/follow-ups/changed-files-have-no-length-check.md` lists it with this item as a case of its class. Each item splits its own files, so neither waits for the other.
+  - `plans/follow-ups/mockup-components-stylesheet-passes-300-lines.md`, the same file and the same shared wider fix. Options B to E here add a header comment to `docs/mockups/styles/components.css`, and that item splits the same file, which has 362 lines on 2026-12-02. The change that lands second adapts: after the split, each part gets its own header.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): the same class and the same shared wider fix, for `crates/mokly-model/README.md`. Each item splits its own README, so neither waits for the other.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): the same class, for `packages/mokly/src/sidecar/README.md`, which has 1,508 lines. Each item splits its own README, so neither waits for the other.
+  - `plans/follow-ups/tests-readme-repeats-connect-test-steps.md`, a weak link, the same class. `crates/mokly-cli/tests/README.md` copies the steps of tests, whose home is the tests. Neither item waits for the other.
+  - `plans/follow-ups/protocol-pages-pass-caps-through-long-lines.md`, the same cause. Under Prettier's default `proseWrap: "preserve"`, one-line prose there keeps 15 protocol pages under their cap.
+- **Recommendation:** D. It moves the README toward the approximate 200-line target. It uses moves like A and leaves about 260 lines against about 295 for B, by a rough count on 2026-12-02. The recommendation was B before the options check of 2026-11-03.
+- **Action:** decide after merge, because the user kept B and C for himself on 2026-11-03, and the recommended D includes B.
 
 History. The list below keeps the earlier record of this item.
 

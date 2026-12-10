@@ -54,6 +54,7 @@ export function SideComparisonFrame({
   const input = useCanvasFrameInput(frameKey);
   return (
     <CanvasFrame
+      dimmed={input.dimmed}
       focusVisible={input.focusVisible}
       height={cell.size.height}
       kind={cell.kind}

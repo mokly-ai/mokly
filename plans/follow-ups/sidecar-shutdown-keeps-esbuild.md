@@ -5,22 +5,24 @@
 - **Added:** 2026-11-30, from the branch
   `calummoore/storybook-track-h-storybook-setup-on-mc34`, track H of the
   Storybook support plan, while it built the `next/font` server form of
-  answer E of track H decision 1 in commit `aa2307144`.
+  answer E of track H decision 1 in commit `aa2307144`. No remote branch
+  holds that commit. Pull request #626 holds it.
 - **Location:**
   - `packages/mokly/src/sidecar.ts:73`, where the request loop stops after
     the `shutdown` reply, and `:89-100`, which destroys the input, disposes
     the session, and closes the input. The file calls no `process.exit()`.
-  - `packages/mokly/src/sidecar/session.ts:268-273`, the `shutdown` request,
-    which disposes the Vite servers, the kept esbuild context, and the
-    PostCSS workers.
-  - `tests/sidecar_vite_storybook_fonts.test.ts:89-94`, `stopSidecar`, which
+  - `packages/mokly/src/sidecar/session.ts:276-281`, the `shutdown` request
+    in the `case "shutdown"` of `Session.dispatch`, which disposes the Vite
+    servers, the kept esbuild context, and the PostCSS workers.
+  - `tests/sidecar_vite_storybook_fonts.test.ts:91-96`, `stopSidecar`, which
     sends `shutdown`, checks the `null` reply, and then sends `SIGKILL`.
-    Lines 177 and 190 call it.
+    Lines 178 and 191 call it.
   - `crates/mokly-sidecar/src/pool_shutdown.rs:75-86`, the graceful stop of
-    the pool, `crates/mokly-sidecar/src/pool_recycle.rs:70-74`, the recycle,
-    and `crates/mokly-sidecar/src/process_control.rs:68-80`, `finish`, which
+    the pool, `crates/mokly-sidecar/src/pool_recycle.rs:33`, `recycle`,
+    which sends `shutdown` through `drain_worker` at line 75, and
+    `crates/mokly-sidecar/src/process_control.rs:68-80`, `finish`, which
     kills a survivor at the deadline with no message.
-  - `docs/protocol/mokly-sidecar.md:32`, the lifecycle rule of `shutdown`.
+  - `docs/protocol/mokly-sidecar.md:34`, the lifecycle rule of `shutdown`.
   - Storybook 10.6.2: `importModule` at
     `node_modules/storybook/dist/_node-chunks/chunk-6KVIAW36.js:732-736`,
     which registers Storybook's TypeScript loader, and
@@ -44,6 +46,15 @@
   - **Storybook's merged Vite setup:** the Vite setup that Mokly loads for a
     Storybook folder under the Vite adapter, with the presets of the
     folder's framework.
+  - **Vite adapter:** the compile path of `compiler: "vite"`, which compiles
+    with the project's own Vite setup.
+  - **esbuild path:** the compile path of Mokly's own compiler, the default
+    `compiler: "mokly"` of the configuration.
+  - **`endService`:** the optional request-only boolean of a `bundle`
+    request, under the section "Idle Service End" of
+    `docs/protocol/mokly-sidecar-kept-context.md`. After a request with it on
+    the esbuild path, a sidecar that keeps no esbuild build context ends its
+    esbuild service.
   - **Storybook's TypeScript loader:** the Node module hook that Storybook
     registers with `module.register()` to import TypeScript presets, which
     Node runs on its own thread.
@@ -52,10 +63,11 @@
     end of a command or of Serve, and when it recycles a process.
   - The pool then waits for the exit until a shared deadline of 2,000 ms. At
     the deadline, `finish` kills the process tree and reports nothing.
-  - `docs/protocol/mokly-sidecar.md:32` allows this: "`shutdown` drains
+  - `docs/protocol/mokly-sidecar.md:34` allows this: "`shutdown` drains
     in-flight work; the binary kills survivors after two seconds."
   - A replacement after a failure and a root switch send no `shutdown`. They
-    kill the process at once, at `crates/mokly-sidecar/src/pool_recycle.rs:87-98`,
+    kill the process at once, at
+    `crates/mokly-sidecar/src/pool_recycle.rs:104-115`, `Pool::replace`,
     `crates/mokly-sidecar/src/pool_releases.rs:136-142`, and
     `crates/mokly-sidecar/src/pool_return.rs:130-140`.
   - On `shutdown`, the sidecar disposes its resources and replies `null`. It
@@ -68,10 +80,11 @@
   - Storybook 10.6.2 registers its TypeScript loader on its first preset
     import, and the loader calls esbuild's `transform`. Since commit
     `aed444f46` of 2026-11-28, on track H, the sidecar loads the presets of
-    each Storybook folder in its main thread under the Vite adapter.
+    each Storybook folder in its main thread under the Vite adapter. No
+    remote branch holds that commit. Pull request #618 holds it.
   - The shutdown path of the sidecar dates from commit `d935e6a66` of
-    2026-10-25, which is on `origin/main`. Storybook's merged Vite setup is
-    not on `origin/main`.
+    2026-10-25, which is on `origin/main`. Storybook's merged Vite setup
+    reached `origin/main` with #664, commit `e7631becf`, on 2026-12-03.
   - Commit `aa2307144` adds no esbuild call. Its server form of a font module
     parses the module with `@babel/parser`.
   - Its font test is the first test that waits for a sidecar with a Vite
@@ -80,7 +93,7 @@
     exit after a `shutdown` call. That sidecar loads no generation and exits
     with the code 1.
   - The other tests leave the process to the `SIGKILL` of `startSidecar` at
-    `tests/helpers/sidecar.ts:33-35`.
+    `tests/helpers/sidecar.ts:32-34`.
   - So the problem predates commit `aa2307144`, and no earlier test could
     show it. A run on `origin/main` with a Vite setup and no Storybook folder
     would show whether it also predates track H.
@@ -115,7 +128,7 @@
     - It does this after the session dispose and the input close, when its
       two output streams have drained. The frame writer is the saved
       `process.stdout.write` at `packages/mokly/src/sidecar.ts:24`, and line
-      25 sends every other stdout write to stderr.
+      28 sends every other stdout write to stderr.
     - The drain step is necessary, because a pipe write can be asynchronous,
       as on macOS.
     - No handle that a library leaves open can then keep the process alive.
@@ -139,7 +152,7 @@
 - **Left out:**
   - A shorter deadline in the pool: it also cuts short a sidecar whose
     dispose still runs, such as a PostCSS child stop, and it changes the
-    two-second rule of `docs/protocol/mokly-sidecar.md:32`.
+    two-second rule of `docs/protocol/mokly-sidecar.md:34`.
   - A message when the pool kills a survivor: it shows the case but ends no
     process sooner, and B removes the case.
   - The load of Storybook's presets in a worker thread that ends after the
@@ -150,14 +163,25 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/vite-server-close-failures.md`: the same code, the
-    `shutdown` request at `packages/mokly/src/sidecar/session.ts:268-273`. A
+    `shutdown` request of `packages/mokly/src/sidecar/session.ts`. A
     rejected Vite server close there skips the later disposes, which can
     leave a handle open. In the run of this item the reply was `null`, so
     every dispose finished. B ends the process in both cases, and the fixes
     do not conflict.
   - `plans/follow-ups/esbuild-memory-after-bundle.md`: the same esbuild
-    service. That item weighs a call of esbuild's `stop()` after each bundle.
-    Option C here can call `stop()` at `shutdown`.
+    service. Since 2026-12-09, after a `bundle` request with `endService` on
+    the esbuild path, a sidecar that keeps no esbuild build context ends its
+    service, and the core sets `endService` only in `build` and `publish`.
+    That item weighs the same end after the bundles of a Serve base process.
+    Option C here can call `stop()` at `shutdown` for a service of the
+    sidecar thread.
+  - `plans/follow-ups/one-shot-esbuild-services-outside-compile.md`: the same
+    services of the Vite adapter and of Storybook's TypeScript loader, which
+    the rule of 2026-12-09 leaves running in `build` and `publish`. Its option
+    B proposes to end the service of the Vite adapter after its last call,
+    while the command runs. Option C here can end that service at
+    `shutdown`. Neither option can end the service of the TypeScript loader
+    on Node's hook thread. The fixes do not conflict.
   - `plans/follow-ups/forced-kill-reap-wait.md` and
     `plans/follow-ups/root-switch-reap-wait.md`: the same kill path of the
     pool. While a sidecar stays alive after its reply, each graceful stop and
@@ -171,6 +195,12 @@
     Storybook's TypeScript loader, which the `main.*` worker keeps local to
     one read. That item changes what the worker returns when it exits. The
     two fixes share no code.
+  - `plans/follow-ups/idle-release-loses-stop-control.md`: the same drain. The
+    idle release of a build with Changes waits up to two seconds for each idle
+    sidecar in turn, so a sidecar that stays alive after its reply delays the
+    remaining writes of the build. B makes that wait rare again.
+  - `plans/follow-ups/flaky-windows-strict-build-hang.md`: a weaker link, a possible same cause. A Windows test of three builds timed out at 300 s with an unknown source. Each of its builds drains its sidecar at the idle release and at the stop, so a sidecar that stays alive after its reply reaches the kill and the wait after it.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items of `crates/mokly-sidecar/src/pool_releases.rs` out of the product code. Neither item waits for the other.
 - **Recommendation:** B. One exit ends the process whatever a library leaves
   open, at Small effort, and the two-second kill stays as the backstop.
 - **Action:** fix after merge, apply B, because the pool already kills such a

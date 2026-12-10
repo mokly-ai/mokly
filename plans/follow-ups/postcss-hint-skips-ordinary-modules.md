@@ -19,5 +19,7 @@
   - **C.** Do B together with a guard that makes `GitTree::hint_metadata` decline in a repository with a promisor remote, so that a hint never starts a fetch. Effort: Medium (estimate).
 - **Left out:** Hinting every dependency alias, because a later alias is projected only when the first candidate is missing, and a wider hint in a partial clone can fetch objects that no read needs.
 - **Wider fix:** B, because one routing decision keeps the hint and the projection aligned.
+- **Related:**
+  - `plans/follow-ups/projection-hint-forwarding-untested.md`: the same code and the same review. Its option A runs one inventory case through the hint path of `SideTree`, `SideTree::hint_sources` in `crates/mokly-render/src/sources_hint.rs`, which B and C here change. No option of either item depends on the other.
 - **Recommendation:** C (estimate). It batches ordinary modules in full clones and keeps fetches at their original read boundary in partial clones.
 - **Action:** fix after merge, with option C.

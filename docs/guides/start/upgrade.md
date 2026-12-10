@@ -39,8 +39,9 @@ with no JavaScript fallback.
   names another JSON file.
 - Point `$schema` at the shipped `config.schema.json` for editor checks.
 - Write filesystem paths, such as root directories and the renderer, relative
-  to the configuration file. Write root `files` globs relative to their root,
-  and `watch.rules` paths relative to the repository root.
+  to the configuration file, or to the part's base folder in a configuration
+  with `parts`. Write root `files` globs relative to their root, and
+  `watch.rules` paths relative to the repository root.
 - Replace the `componentStylesheets` export with the `$componentStylesheets`
   token in the `stylesheets` list.
 - Replace extglob stylesheet matches such as `@(a|b)` with brace alternatives
@@ -49,6 +50,25 @@ with no JavaScript fallback.
   `product/**/index.html`.
 - Remove `.css: "text"` loader overrides. Import CSS normally, so that Mokly
   delivers the stylesheet and the assets that it references.
+- Move the `storybook` field of each root to its part. A root `storybook`
+  field fails with `unknown configuration field: storybook`. In a flat
+  configuration, set `storybook` once at the top level. If roots named
+  different Storybook folders, list one part for each folder under `parts`,
+  each with its own `dir`, its roots, and its `storybook`. See
+  [Parts](/docs/authoring/config/#parts).
+- Check the default Storybook folder. A part without `storybook` uses
+  `.storybook` in its base folder, not in the repository root. When
+  `mokly.config.json` is not in the repository root, name the folder in
+  `storybook`.
+- Replace `vite` with `compiler`. Replace `"vite": true` and `"vite": {}` with
+  `"compiler": "vite"`. Replace `"vite": { "config": "{file}" }` with
+  `"compiler": { "name": "vite", "config": "{file}" }`. Remove
+  `"vite": false`.
+- Rename the configuration file, or a directory above it, when its path in
+  the repository has a backslash (`\`). On Linux and macOS, `publish` now
+  fails with `export-invalid` for such a path after it renders the catalogue.
+  Then give the new path to `--config` and to the configuration path of your
+  receiver project, such as a Mokly Cloud project.
 
 ## Stop committing generated output
 
@@ -83,6 +103,15 @@ operating system's cache directory.
   route to `static/{repository path}`.
 - Keep fixture data in your own source tree. Do not import fixture files from
   the installed package.
+- Remove each backslash (`\`) and each colon (`:`) from the repository paths
+  of your sources. Rename the file or the directory that has one. The build
+  fails with `invalid-source-path` for each file that a root matches, also a
+  file that a folder record excludes. It also fails for each module that calls
+  a definition function, such as `defineScreen`, also a module outside every
+  root. When you rename the directory of a root, change its `dir` in
+  `mokly.config.json` too.
+- Commit these renames on your base branch before you upgrade. Changes is
+  unavailable while the base commit of a comparison has such a path.
 
 ## Update your renderer
 
@@ -165,8 +194,14 @@ subpaths and exports:
 - `SavedPropsPanel` of `@mokly/ui/controls-panel` no longer takes `current`,
   `currentHref`, or `onCurrent`, and it draws no Switch to Current action.
 - `NavigationList` of `@mokly/ui/catalogue-tree`. A `NavigationLeaf` no longer
-  takes `list`, because the catalogue tree lists no variants. Inspect's
-  Variants list opens them.
+  takes `list`, because the catalogue tree lists no variants. The
+  Browse tab's Variants list opens them.
+- The subpath `@mokly/ui/instance-tree`, with `InstanceTree`, `InstanceNode`,
+  `InstanceViewport`, and `InstanceTreeUsage`. Inspect lists a frame's
+  component instances in the Layers tree of `@mokly/ui/layers-tree` instead.
+
+Handle the new value `"browse"` of `PanelTab` from `@mokly/ui/panel-tabs` in
+each `switch` or `Record` that covers every tab.
 
 ## Republish hosted catalogues
 
@@ -188,22 +223,108 @@ Where a page gets its probe depends on the host:
   `@mokly/viewer` before, or together with, each catalogue that it shows.
   Otherwise its frames show no preview.
 
+## Update host picks and canvas views
+
+A host highlight now ends an active pick. Picks and markers can name an
+element as well as an instance. In the Browse tab, a host highlight only
+draws. `CanvasView` of `@mokly/ui/canvas-stage` names who placed the view in
+one field.
+
+- Expect `onPickEnd({ reason: "cancelled" })` when you highlight during an
+  active instance pick. Before, an instance pick stayed active under a host
+  highlight. Each call of `highlightInstance`, `highlightInstances`, or
+  `highlightElements` ends an active pick of either target once, also a call
+  that clears with `null` or an empty list.
+- Expect the same end when the reader turns on the Highlight components switch
+  of the Frames filter.
+- Do not wait for the highlight promise to see the end. The end comes during
+  the highlight call, before its promise settles. A highlight call that rejects
+  before it takes over, such as one whose reference matches no mounted frame,
+  keeps the pick.
+- Expect a `startPick` promise to reject with the `disposed` code when a
+  highlight or the Highlight components switch takes over before
+  `onPickStart` runs. The pick then never starts, and no start or end event
+  fires.
+- Check `"instance" in end` before you read `end.instance` of a `PickEnd`
+  with `reason: "selected"`. After `startPick("element")`, that end carries
+  `element` in place of `instance`.
+- Check `"instance" in marker` before you read `marker.instance` of a
+  `ViewerMarker`. `ViewerMarker` is now a union of an instance marker and an
+  element marker. Replace an interface that extends `ViewerMarker` with one
+  that extends `Extract<ViewerMarker, { instance: unknown }>`.
+- Filter `onInstanceHover` and `onInstanceClick` by the instances that you
+  highlight. The viewer opens the Browse tab first. In that tab, a host
+  instance highlight only draws its masks and labels. Hover and click report
+  any instance, and a click on a link in a highlighted instance follows the
+  link. In Inspect and Changes, a host instance highlight still limits hover
+  and click to the highlighted instances.
+- Replace each read of `view.fitted` with `view.placedBy === "fit"`.
+  `CanvasView`, which `onViewChange` of `CanvasStage` gives and
+  `CanvasKeptView` holds, no longer has `fitted`.
+- Write the required field `placedBy` in each `CanvasView` that you create. It
+  is `"fit"` when Fit placed the view, and `"reader"` after a pan or a zoom of
+  the reader. It is `"host"` after your own move, such as
+  `panBy(dx, dy, "host")`, of a view that Fit or the host placed.
+- Keep `placedBy` when you keep a view and give it back.
+
 ## Upgrade to frame wire version 6
 
-A click on a link to another website in a frame now opens that site in a new
-browser tab. Before, the site loaded inside the frame, and most sites refuse
-that. The frame probe reports these links to the host, so its wire version
-moves from 5 to 6. Version 6 adds the `external-link` event, and a
-subscription holds at most 13 names. `postMessageAdapter` still shows pages
-that releases with wire version 5 or 4 built. Their external links still load
-in the frame. It rejects pages of wire version 3.
+Frame wire version 6 lets Mokly inspect individual HTML elements in previews
+hosted on a separate origin. The viewer still opens a preview that serves a
+version 5 probe with component inspection and canvas scrolling. The frame
+probe of this release accepts only version 6, so an earlier viewer cannot open
+a preview of this release through `postMessageAdapter`.
 
+Version 6 also reports a click on a link to another website. The viewer opens
+that site in a new browser tab with no opener and no referrer, after a recent
+click of the reader. Before, the site loaded inside the frame, and most sites
+refuse that. A page that a version 5 or 4 probe serves still loads its
+external links in the frame.
+
+- Mokly Cloud serves the new probe to existing publications when it deploys.
+  A desktop app with a version 5 adapter shows a frame error until it updates.
+  Reload an open browser tab to get the viewer for the new probe.
+- Upgrade `@mokly/viewer` in each application that embeds it and opens
+  catalogues on a separate origin. Do it before you publish catalogues that
+  this release builds. Do it also before the application embeds
+  `mokly serve --host-origin` of this release.
+- To inspect elements in a Mokly Cloud catalogue, publish a build with
+  element maps. Publish a new commit if the old commit already has a
+  publication. Existing publication links keep opening the previous build.
+- On another host, rebuild and publish the catalogue with a Mokly CLI that
+  writes element maps and a version 6 probe.
+- Copy and serve the new element maps with the rest of the output. `build`
+  and `publish` write at most one map for each current screen and component
+  view, at `mokly-viewer/elements/{documentKey}.json`. Serve answers the same
+  paths. A host that serves only listed paths serves `mokly-viewer/elements/**`
+  too.
+- If the catalogue and the embedding application use different origins, send
+  the CORS headers of `mokly-viewer/entries/**` on the element maps under
+  `mokly-viewer/elements/**` too. Use `X-Content-Type-Options: nosniff` and
+  `Content-Type: application/json`. Without these headers, the viewer shows
+  no element details. See
+  [static delivery](/docs/reference/export-delivery/#headers-caching-and-revalidation).
+- Count the output files of a large catalogue before you publish it. Each
+  element map is one more file to upload. `publish` fails with
+  `upload-too-large` when the output holds more than 60,000 files, the
+  ownership marker included. A receiver can set a lower limit.
 - Update the frame probe of each hosted catalogue, as
   [Update the frame probe](/docs/start/upgrade/#update-the-frame-probe) says.
-- Update each custom frame adapter that sends wire messages to the frame
-  probe. Use version 6.
 - A host that handles `FrameEvent` itself gets the new `external-link` event.
   The Mokly viewer opens its URL in a new tab.
+- If you wrote a custom adapter that sends messages directly to the frame
+  probe, use version 6 for the new previews. Join the parts of a list reply,
+  such as `boundaries`. Each part except the last carries `more: true`, and a
+  boundary of one key can continue in the next part.
+- Type the `key` of a `click` event of `FrameEvent` as `string | null`. A
+  click with `key: null` names an element outside every instance in its
+  `element` field.
+- If you use `sameOriginAdapter` directly, expect a load of another document
+  in the frame to end its mount. The mount sends no event, and each later
+  call rejects with the `disposed` code. Before, the mount stayed and took the
+  assigned page again. Mount the frame again when you need it, such as after
+  the reader goes back to the assigned page. `MoklyViewer` mounts its frames
+  again itself.
 
 ## Upgrade to frame wire version 5
 
@@ -318,22 +439,22 @@ unreadable file does not change viewer state.
 
 ## Upgrade to catalogue index 10
 
-A folder with its own page now stays a folder row, also when that page is a
+An earlier release introduced index version 10. A folder with its own page stays a folder row, also when that page is a
 screen or component. When a screen or component is its folder's own page and
 the folder's only member, its row takes the folder's place, unless a folder
 record names the folder. A folder record can set `title` for such a folder.
-The catalogue tree lists no variants. Open a variant from Inspect's Variants
-list.
+The catalogue tree lists no variants. Open a variant from the Browse tab's
+Variants list.
 
-- `readCatalogueIndex` reads index version 10 only. In the index tree, an
+- In that release, `readCatalogueIndex` reads index version 10 only. In the index tree, an
   entry node holds only its variants. It never holds a folder member, `hidden`,
   or `order`. A folder's own page is that folder node's first child.
 - `NavigationList` of `@mokly/ui/catalogue-tree` is removed, as the section
   on `@mokly/ui` imports above says.
 - Update each receiver that validates catalogue versions before you deploy a
-  catalogue of this release. Mokly Cloud accepts index version 10 only.
+  catalogue built with that release. The receiver for that release accepts index version 10 only.
 - Rebuild and republish hosted catalogues that use an earlier index version.
-  A published index 9 catalogue cannot open in this viewer.
+  A published index 9 catalogue cannot open in the index 10 viewer.
 
 ## Upgrade to comparisons that reuse current pages
 
@@ -341,13 +462,15 @@ With Changes enabled, `mokly build` and `mokly publish` omit after snapshots
 from `mokly-viewer/diffs/generations/{generation}/`. The after pane fetches the
 current page under `static/mokly-generated/`.
 
-The generation stores before snapshots for documents that other before
-documents or public files embed. It also stores them for moved, renamed, and
-removed entries. For other views, pages, and Markdown documents, Mokly omits
-the before snapshot when both sides render the same document bytes. The
-generation holds all before stylesheets, assets, and public files.
+A generation that holds files stores before snapshots for documents that
+other before documents or public files embed. It also stores them for moved,
+renamed, and removed entries. For other views, pages, and Markdown documents,
+Mokly omits the before snapshot when both sides render the same document
+bytes. Such a generation holds all before stylesheets, assets, and public
+files. The section on index version 11 and entry detail version 5 says when a
+generation holds no file.
 
-The catalogue uses index version 10 and entry detail version 4. A view with
+This layout first shipped with index version 10 and entry detail version 4. A view with
 `sameDocument: true` has matching document bytes.
 
 A viewer of an earlier release that reads index version 10 requests an after
@@ -360,13 +483,149 @@ says.
 
 - When you upgrade the CLI, upgrade `@mokly/viewer` in each embedding
   application to the same release.
-- If the catalogue and the embedding application use different origins, check
-  the headers on HTML under `static/mokly-generated/**`. Send the same CORS
-  headers as for comparison HTML under `mokly-viewer/diffs/generations/**`.
-  Use `X-Content-Type-Options: nosniff` and `Content-Type: text/html`.
-  See [static delivery](/docs/reference/export-delivery/#headers-caching-and-revalidation).
+- If the catalogue and the embedding application use different origins,
+  follow the cross-origin rule in the section on index version 11 and entry
+  detail version 5. That rule covers the HTML under `static/mokly-generated/`.
 - If your integration shows comparisons from entry details, read each view's
   optional `sameDocument` field. When it is `true`, load the current page for
   the before pane. Use the before snapshot path as the base for its resources.
 - You can keep publications that already use index version 10 and entry
-  detail version 4. The upgraded viewer can show their comparisons.
+  detail version 4 when your viewer still reads those versions.
+
+## Upgrade to index version 11 and entry detail version 5
+
+This release makes the catalogue index and the entry details smaller. A family
+is a parent entry and its variants. An entry without variants is a family of
+one.
+
+- Use a CLI that writes index version 11 and entry detail version 5. Upgrade
+  your viewer to read both. Republish catalogues that an earlier release built
+  to open them in this viewer. Update receivers that check the index version
+  before you upload.
+- A current family has one file at `mokly-viewer/entries/{parent path}.json`.
+  The index record of a current variant carries no `detailId`. A removed entry
+  keeps its own file in its comparison generation.
+- If you read the index, read the moved fields from the detail file of the
+  entry: the file of its family, or the historical file of a removed entry.
+  Index records no longer carry `propSchema`, `props`, `controls`,
+  `details.description`, `details.rationale`, or `details.relatedDocs`.
+  Views and pages no longer carry `documentKey`, and documents no longer carry `documentKeys`.
+- A folder node of `tree` has no `order`, and the index has no top-level
+  `treeOrder`. Take the folder order from `tree`: the top-level nodes and the
+  children of each folder node come in their authored order. The folder record
+  in `_folder.json` or `defineFolder` keeps its `order`.
+- Import `EntryDetailV5` in place of `EntryDetailV4`. The new type describes a
+  family file, `FamilyDetailFile`, or a historical file, `HistoricalDetailFile`.
+  Use `EntryDetail` for one decoded entry.
+  Use `decodeEntryDetail` from `@mokly/viewer` to expand a file into its
+  entries.
+- The viewer calls the `detail` source with the path of the family parent. For
+  a removed entry, it calls the source with the path of the entry and its
+  `snapshotId`. Return the file of that family or of that removed entry.
+- Replace `UsageLink` with `UsageRow` in imports from `@mokly/model` or
+  `@mokly/viewer`. In entry details, `usedBy` and `affected` hold one row per
+  consumer group. Each row counts distinct instances and views and opens the
+  view and instance of the first use.
+- In a detail file, the records of `records.instances`, `records.slots`, and
+  `records.ranges` name an instance or a slot by its zero-based position in
+  `records.instances` or `records.slots`. Each view names its records by their
+  positions. The records hold no `key`, `propsKey`, `order`, or `source`.
+  `decodeEntryDetail` computes each key, each `propsKey`, and each `order`. A
+  decoded instance record carries no `source`.
+- `@mokly/model` exports the encoded record types `DetailInstanceRecord`,
+  `DetailSlotRecord`, `DetailRangeRecord`, `DetailInputOwner`, and
+  `DetailRangeTarget`, and the position types `InstancePosition`,
+  `SlotPosition`, and `RangePosition`. `@mokly/viewer` does not re-export
+  them. Each record position has the type of its table. This covers the owner
+  instance and the receiving slot of a record, the receiving instance and the
+  source slot of a slot record, the target of a range, and the `instances`,
+  `slots`, and `ranges` lists of a ready view. In the file, a position is a
+  JSON number. Its brand exists only in the types. Code that writes a plain
+  number as a position, or uses a position of one table in place of another,
+  no longer compiles. Read positions from a file, for example through
+  `readEntryDetail` of `@mokly/viewer`.
+- When a detail file holds a position that names no record, or records name
+  each other in a cycle, `decodeEntryDetail` throws. The viewer shows that
+  entry as unavailable, as it does when the fetch of the file fails. The rest
+  of the catalogue stays open.
+- `@mokly/model` exports the record types `CatalogueScreenParent`,
+  `CatalogueScreenVariant`, `CatalogueComponentParent`,
+  `CatalogueComponentVariant`, `RemovedCatalogueScreen`,
+  `RemovedCatalogueComponent`, and `RemovedCatalogueRecord`. `@mokly/viewer`
+  re-exports them. `CatalogueScreen`, `CatalogueComponent`, and
+  `CatalogueRecord` name only current records. The `entry` of a `RemovedEntry`
+  is a `RemovedCatalogueRecord`. `CatalogueScreenParent` and
+  `CatalogueComponentParent` have the field `variantOf?: never`.
+  `CatalogueScreenVariant` and `CatalogueComponentVariant` have the field
+  `detailId?: never`. A value typed `CatalogueScreen` or `CatalogueComponent`
+  that sets both `detailId` and `variantOf` no longer compiles. The JSON does
+  not change, because these fields are never present.
+- The parent and the variant types now both declare `detailId` and
+  `variantOf`, so an `in` check no longer tells a parent from a variant. Code
+  that uses the record as a parent or a variant after such a check no longer
+  compiles, with or without `exactOptionalPropertyTypes`. Check the value of
+  the field instead:
+  - For a `CatalogueScreen` or a `CatalogueComponent`, replace
+    `"variantOf" in record` with `record.variantOf !== undefined`, and
+    `"detailId" in record` with `record.detailId !== undefined`.
+  - In a `filter` or `find` callback, use the same checks, so that the result
+    keeps the variant or the parent type.
+  - For a `CatalogueRecord`, which also holds pages, documents, and use cases,
+    check `"variantOf" in record && record.variantOf !== undefined`.
+  - Replace the read
+    `"variantOf" in record ? record.variantOf : record.detailId` with
+    `record.variantOf !== undefined ? record.variantOf : record.detailId`.
+    The `in` form gives a `string` only with `exactOptionalPropertyTypes`.
+- A `RemovedCatalogueRecord` no longer passes as a `CatalogueRecord`. A
+  `RemovedCatalogueScreen` or a `RemovedCatalogueComponent` no longer passes
+  as a `CatalogueScreen` or a `CatalogueComponent`. Give a parameter that
+  takes a removed record the removed type, or
+  `CatalogueRecord | RemovedCatalogueRecord` when it takes both.
+- `CatalogueComponentVariant` from `@mokly/viewer` is now the generated type.
+  The viewer type `CatalogueEntry` has no `detailId`.
+- A family file must fit in 64 MiB. `mokly build` and `mokly publish` fail
+  with `export-invalid` when a family file is larger. The error names the
+  family. Move variants to another entry, or pass less nested data. The upload
+  and the receiver apply the same 64 MiB limit to each file. `mokly serve`
+  warns and still delivers a larger file. `build`, `publish`, and `serve` give
+  the `detail-size` warning when a family file is larger than 32 MiB.
+- With Changes enabled, the Changes row of a current screen or component
+  compares when its entry detail has `workspace.comparisonEligible: true`. It
+  also compares when the index gives its component record, or one of its
+  views, a ready `comparison` with `eligible: true`. When no row compares and
+  no entry is removed, `mokly build` and `mokly publish` write no file into the
+  comparison generation. The index still names the generation in
+  `comparisonUrl`.
+- In the index, a ready `comparison` has `eligible: true` only when a reader
+  can select the comparison. A view is eligible when its `comparison.kind` is
+  `changed`, or `removed` for a component, and the viewer shows the view. The
+  viewer shows every view of a screen, but only the Desktop views of a
+  component, so the Mobile view of a component is never eligible. A ready
+  component record is eligible exactly when one of its views is eligible. Its
+  `comparison.kind` gives the rendered change of its views, so it aggregates
+  the review states of all its views, including the views that an edit
+  removed, while its `changes.kind` gives the change of the entry. When the
+  only change of a component removes its Dark scheme, the record's
+  `comparison.kind` reads `changed`, while the `comparison.kind` of each view
+  that the record lists reads `unmodified`. A component record can read
+  `comparison.kind: "changed"` with `comparison.eligible: false`. A change
+  only in a component's Mobile view, or a new Dark view beside Unmodified
+  Light views, no longer makes the component's flags true on its own, in the
+  index or in `workspace.comparisonEligible` of its detail. Such a component
+  does not make its own row compare, so it alone writes no file into the
+  comparison generation. A changed component that an entry uses only in an
+  Added view, or only in another entry's view, for example with the props
+  that a screen passes to the entry, no longer makes
+  `workspace.comparisonEligible` of that entry true. If your code reads
+  `comparison.eligible` to learn whether an entry changed, read
+  `changes.kind` for the change of the entry, and `changes.included` while
+  `changes.status` is `ready` for its membership in Changes.
+- If the catalogue and the embedding application use different origins, serve
+  the catalogue from its own origin. Send these headers on every response of
+  that origin, GET, HEAD, and error responses included: the correct
+  `Content-Type`, `Access-Control-Allow-Origin` with the exact application
+  origin, `Vary: Origin`, and `X-Content-Type-Options: nosniff`. These
+  headers now cover the whole origin, not a list of paths, so a file that a
+  later release adds needs no host change. Do not use wildcard CORS, cookies,
+  authorization headers, or credentials. See
+  [static delivery](/docs/reference/export-delivery/#headers-caching-and-revalidation).

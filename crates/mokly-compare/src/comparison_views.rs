@@ -21,6 +21,7 @@ use crate::comparison_routes;
 use crate::comparison_slots::Slots;
 use crate::comparison_types::{DocumentComparison, ViewKey};
 use crate::error::Result;
+use crate::identity_interning::IdentityInterner;
 use crate::instance_policy;
 use crate::instance_proof::InstanceProof;
 use crate::move_inventory::PlanIndex;
@@ -34,8 +35,9 @@ use crate::reuse_digest;
 pub(crate) struct UsageView {
     /// Side that supplied the instance links.
     pub(crate) side: ReviewSide,
-    /// Original view entry address on that side.
-    pub(crate) entry: ReviewEntryAddress,
+    /// Original view entry address on that side, made once for this view and
+    /// shared with each evidence item that names it.
+    pub(crate) entry: Arc<ReviewEntryAddress>,
     /// Whether the entry supplies a component context.
     pub(crate) component: bool,
     /// Axes of this usage view.
@@ -44,12 +46,13 @@ pub(crate) struct UsageView {
     pub(crate) instances: Option<Vec<InstanceLink>>,
 }
 
-/// The only usage instance fields that affected-consumer collection reads.
+/// The only usage instance fields that affected-consumer collection reads. Each
+/// evidence item that names this instance shares its key and component path.
 pub(crate) struct InstanceLink {
     /// Instance identity within its view.
-    pub(crate) key: String,
+    pub(crate) key: Arc<str>,
     /// Component path on the view's own side.
-    pub(crate) component_id: String,
+    pub(crate) component_id: Arc<str>,
     /// Input owner's instance key, absent for entry-owned inputs.
     pub(crate) parent: Option<String>,
 }
@@ -64,8 +67,8 @@ impl InstanceLink {
             instances
                 .iter()
                 .map(|instance| Self {
-                    key: instance.key.clone(),
-                    component_id: instance.component_id.clone(),
+                    key: Arc::from(instance.key.as_str()),
+                    component_id: Arc::from(instance.component_id.as_str()),
                     parent: match &instance.owner {
                         ComponentInputOwner::Instance { instance_key } => {
                             Some(instance_key.clone())
@@ -121,7 +124,10 @@ pub(crate) fn collect(
     memo: &dyn ResourceMemo,
     plans: [&PlanIndex<'_>; 2],
     mut reuse: Option<&mut Collection>,
-    policy: UncapturedPreparation,
+    (policy, sink): (
+        UncapturedPreparation,
+        Option<&dyn crate::comparison_pipeline::view_sink::ViewSink>,
+    ),
 ) -> Result<Vec<PairViews>> {
     let [before, after] = generations;
     let pairs = &pairing.entries;
@@ -143,10 +149,18 @@ pub(crate) fn collect(
             transparent.each_ref().map(|policy| policy.cache_identity()),
         ));
     }
-    let reads = (policy == UncapturedPreparation::Workers)
+    let view_pass_window = if policy == UncapturedPreparation::Workers && sink.is_some() {
+        before
+            .view_pass_session()
+            .and_then(|session| session.view_pass_window())
+    } else {
+        None
+    };
+    let reads = (policy == UncapturedPreparation::Workers && view_pass_window.is_none())
         .then(|| SideReadLimit::new(before.capture_parallelism()));
     let preparation: &dyn ViewPreparation = &Preparation {
         reads: reads.as_ref(),
+        view_pass: view_pass_window.is_some(),
         probes: probes.as_ref(),
         recording: recording.as_deref(),
         before: before.as_ref(),
@@ -155,6 +169,7 @@ pub(crate) fn collect(
         transparent: &transparent,
         paths_preserved,
     };
+    let identities = IdentityInterner::default();
     let consumers: Vec<_> = pairs
         .iter()
         .map(|pair| {
@@ -181,6 +196,7 @@ pub(crate) fn collect(
                 paths,
                 transparent: &transparent,
                 memo,
+                identities: &identities,
             }
         })
         .collect();
@@ -188,12 +204,14 @@ pub(crate) fn collect(
         preparation,
         before.as_ref(),
         after.as_ref(),
-        before.comparison_parallelism().max(1).saturating_mul(2),
+        view_pass_window
+            .unwrap_or_else(|| before.comparison_parallelism().max(1).saturating_mul(2)),
         probes.as_deref(),
         policy,
     );
     let (outcome, admitted_views) = {
         let mut stream = ViewStream {
+            sink,
             reuse,
             routes: Box::new(routes),
             slots: &slots,

@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-26, from round 2 of the review of the branch `calummoore/builds-keep-the-template-s-compiler-and-csnm`: its list of problems outside the scope, and the wider fix of its finding 7, which the finding check found in five more items.
 - **Location:** `plans/follow-ups/template-release-proves-no-comparison.md`, its **Background** line on rotations and its **Wider fix**; line 3 of `plans/follow-ups/browser-integrity-check-unmanaged.md`, `plans/follow-ups/desktop-release-misses-site-route-changes.md`, `plans/follow-ups/rollout-skips-secret-shape-checks.md`, `plans/follow-ups/marked-hidden-basename-reuse.md`, and `plans/follow-ups/variant-set-compare-capture-deadline.md`; `scripts/follow-ups.sh` and `references/follow-up-items.md` of the `plans` skill in the shared skills repository.
-- **Reason:** The text predates the branch that found it, and the script lives in another repository.
+- **Reason:** The text predates the branch that found it and no branch waits for it, and B changes a script that lives in another repository, so the user decides.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
@@ -25,5 +25,17 @@
 - **Left out:** Fewer than three approaches are real, because each text is right or wrong, and the grade rule is already written. Change nothing: it keeps the errors.
 - **Wider fix:** B. The script stops a likelihood on another category from lowering a score, whoever writes the item.
 - **Previous examples:** `plans/follow-ups/follow-up-text-errors-2026-11-22.md` holds an earlier set of text errors in follow-up items.
+- **Related:**
+  - [follow-up-items-cite-conditions-by-number.md](./follow-up-items-cite-conditions-by-number.md): the same files. That item rewrites the numbered reason of `browser-integrity-check-unmanaged.md` and `rollout-skips-secret-shape-checks.md`, whose line 3 this item changes, so one branch can fix both.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same page. Its option C changes "Writing an item" of `references/follow-up-items.md` in the shared `plans` skill, the reference whose Likelihood row of "The priority score" B here changes. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): the same code. Its option C changes how `follow-ups.sh` scores the effort of an item, and B here changes how it scores the likelihood. One change of the script can carry both. Neither item waits for the other.
+  - [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md): the same code. Its option D changes the effort points of the score of `follow-ups.sh`, and B here changes its likelihood points. Neither item waits for the other.
+  - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): a weak link, the same script. Its option B changes the list of `follow-ups.sh`, and B here changes its score. Neither item waits for the other.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): a weak link, the same script. Its option B adds a report mode to `follow-ups.sh`, and B here changes its score. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md): a weak link, the same script. Its option B adds a report to `follow-ups.sh`, and B here changes its score. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md): the same class, and that item adds reverse links to the **Related** slot here.
+  - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md): the same class, a grade that its scale does not support. Its options B, C and D let the item check test each first-line grade against the scales, and its option D adds marks to `follow-ups.sh`, whose score B here changes. Neither item waits for the other.
+  - [one-way-related-links-recur.md](./one-way-related-links-recur.md) and [added-waits-keep-stale-outcomes.md](./added-waits-keep-stale-outcomes.md): a weak link, the same script. Options E and F of the first and option C of the second change `scripts/follow-ups.sh`, which option B here changes too. One pull request to the skills repository can carry them. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same class, from a later item check. It records other text problems of some of the items that this item names, so one branch can fix both. Neither item waits for the other.
 - **Recommendation:** B. Six items broke the likelihood rule, so the written rule alone does not hold.
-- **Action:** ask the user, because B changes a tool of the shared skills repository. A can go ahead in a separate branch.
+- **Action:** decide after merge, because B changes a tool of the shared skills repository. A can go ahead in a separate branch.

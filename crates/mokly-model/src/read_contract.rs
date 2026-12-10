@@ -1,8 +1,8 @@
-//! Typed public payload contract failures shared by index, detail, and live readers.
+//! Typed public payload contract failures.
 
 use thiserror::Error;
 
-/// A specific semantic rule violated by a decoded public payload.
+/// A specific rule violated by a public payload.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Error)]
 pub enum ContractViolation {
     /// Invalid catalogue or deployment identity.
@@ -47,10 +47,10 @@ pub enum ContractViolation {
     /// Invalid view order or document key.
     #[error("invalid view order or document key")]
     Views,
-    /// Component own comparison eligibility differs from its ready kind.
+    /// A ready component flag disagrees with its views or allows an ineligible kind.
     #[error("invalid component comparison eligibility")]
     ComponentComparisonEligibility,
-    /// View comparison eligibility differs from its ready kind and entry type.
+    /// A ready view flag disagrees with its kind, entry type, or viewport.
     #[error("invalid comparison eligibility")]
     ComparisonEligibility,
     /// Invalid public prop schema.
@@ -83,9 +83,6 @@ pub enum ContractViolation {
     /// Empty entry children.
     #[error("empty entry children")]
     EmptyChildren,
-    /// Invalid tree order.
-    #[error("invalid tree order")]
-    TreeOrder,
     /// Current and removed fences are exclusive.
     #[error("current and removed fences are exclusive")]
     DetailFence,
@@ -146,6 +143,9 @@ pub enum ContractViolation {
     /// Workspace lists must be present only on their detail owner.
     #[error("workspace lists are misplaced or incomplete")]
     Workspace,
+    /// A usage row has an invalid instance key or a zero count.
+    #[error("invalid usage row")]
+    UsageRow,
     /// Detail control order must list every editable property exactly once.
     #[error("detail control order must list every editable property exactly once")]
     ControlOrder,
@@ -184,4 +184,37 @@ pub enum ContractViolation {
     /// Invalid recorded usage props.
     #[error("invalid recorded usage props")]
     UsageProps,
+    /// Element map exceeds the regular-file byte limit.
+    #[error("file size limit exceeded")]
+    ElementMapSize,
+    /// Element map has a value outside its format's shape.
+    #[error("invalid map shape")]
+    ElementShape,
+    /// Element map exceeds the row limit.
+    #[error("row limit exceeded")]
+    ElementRows,
+    /// Element map count differs from the number of rows.
+    #[error("count does not match rows")]
+    ElementCount,
+    /// Element map tag checksum differs from the checksum of its rows.
+    #[error("tag checksum does not match rows")]
+    ElementChecksum,
+    /// An element row refers to an absent string or region.
+    #[error("row references an absent string or region")]
+    ElementReference,
+    /// An element row names a parent outside its open ancestors.
+    #[error("parent must be an open ancestor in element order")]
+    ElementParent,
+    /// A region has an invalid key or a root is outside index zero.
+    #[error("invalid element region key or root position")]
+    ElementRegion,
+    /// A row's owner is absent or comes before its parent's owner region.
+    #[error("owner region must be at or after the parent's owner region")]
+    ElementOwner,
+    /// A region has an invalid place or names a place while it owns an element.
+    #[error("invalid place for an element region")]
+    ElementPlace,
+    /// An element source path violates the repository-relative path grammar.
+    #[error("invalid element source path")]
+    ElementSourcePath,
 }

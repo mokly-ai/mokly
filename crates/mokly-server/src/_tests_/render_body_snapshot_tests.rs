@@ -31,7 +31,7 @@ fn request(body: Body) -> Request<Body> {
 
 fn body_bytes(revision: u64) -> Bytes {
     serde_json::to_vec(&json!({
-        "entryPath": "components/action", "viewport": "mobile", "colorScheme": "light",
+        "entryPath": "screen-0", "viewport": "mobile", "colorScheme": "light",
         "revision": revision, "pageId": "a".repeat(32), "overrides": {}
     }))
     .unwrap()
@@ -111,21 +111,21 @@ async fn stalled_body_releases_the_replaced_snapshot_and_base_capture() {
 async fn completed_body_uses_the_current_backend_and_keeps_the_revision_fence() {
     for replace_during_render in [false, true] {
         let publications = Arc::new(SharedPublication::new(snapshot(
-            0,
+            1,
             Arc::new(Unimock::new(())),
         )));
-        let next = snapshot(0, Arc::new(Unimock::new(()))).at_revision(2);
+        let next = snapshot(1, Arc::new(Unimock::new(()))).at_revision(2);
         let work = Unimock::new(
             WorkMock::preview
-                .next_call(matching!(_, _, _, _, _))
+                .next_call(matching!(_))
                 .answers_arc(Arc::new({
                     let publications = publications.clone();
                     let next = next.clone();
-                    move |_, documents, _, route, _, lease| {
-                        assert!(Arc::ptr_eq(&documents, &next.documents));
-                        assert!(Arc::ptr_eq(&lease, &next.lease));
-                        assert!(lease.valid());
-                        assert_eq!(route, "components/action/index.mobile.html");
+                    move |_, job| {
+                        assert!(Arc::ptr_eq(&job.documents, &next.documents));
+                        assert!(Arc::ptr_eq(&job.lease, &next.lease));
+                        assert!(job.lease.valid());
+                        assert_eq!(job.route, "screen-0/index.mobile.html");
                         if replace_during_render {
                             assert!(publications.replace(next.at_revision(3)));
                         }

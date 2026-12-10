@@ -1,11 +1,14 @@
 //! Assembly consumes only the injected generation, source closure, and package inventory.
 
+use std::cell::RefCell;
 use std::io::Cursor;
 use std::path::Path;
 use std::sync::Arc;
 
+use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_graph::types::RenderGenerationMock;
 use mokly_model::canonical;
+use mokly_model::detail_encoding::EncodeError;
 use mokly_model::namespace;
 use mokly_model::output::ownership::Ownership;
 use mokly_model::output::validation::{MARKER, digest};
@@ -32,7 +35,7 @@ fn builds_complete_current_bytes_from_a_mocked_generation_without_disk_access() 
     let assembler: &dyn Assembler = &assembler();
     let (stage, writes) = writer(active());
     let output = assembler
-        .assemble(request(&config(), &graph), stage)
+        .assemble(request(&config(), &graph), stage, None)
         .unwrap();
     assert_eq!(output.directory, Path::new("/repo/site"));
     let writes = writes.lock().unwrap();
@@ -47,7 +50,7 @@ fn builds_complete_current_bytes_from_a_mocked_generation_without_disk_access() 
     let deployment =
         readers::deployment(std::str::from_utf8(files["mokly-viewer/deployment.json"]).unwrap())
             .unwrap();
-    assert_eq!(detail.detail_id, index.pages[0].entry.detail_id);
+    assert_eq!(detail.detail_id(), index.pages[0].detail_id);
     assert_eq!(deployment.deployment_id, index.deployment_id);
     assert_eq!(deployment.schema_version, 1);
     assert_eq!(
@@ -103,6 +106,7 @@ fn rejects_an_empty_catalogue_before_output() {
         .assemble(
             request(&config(), &graph),
             writer_without_files(Unimock::new(())),
+            None,
         )
         .unwrap_err();
     assert!(matches!(error, Error::Empty));
@@ -111,13 +115,53 @@ fn rejects_an_empty_catalogue_before_output() {
 #[test]
 fn rejects_a_current_index_above_the_output_file_limit() {
     let mut catalogue = prepared();
-    catalogue.model.entries[0].metadata.description = "a".repeat(64 * 1024 * 1024);
+    catalogue.model.entries[0].metadata.title = "a".repeat(64 * 1024 * 1024);
     let graph = graph_with_catalogue(catalogue);
-    let result = assembler().assemble(request(&config(), &graph), writer(active()).0);
+    let result = assembler().assemble(request(&config(), &graph), writer(active()).0, None);
     assert!(matches!(
         result,
         Err(Error::TooLarge { path }) if path == namespace::viewer("index.json")
     ));
+}
+
+#[test]
+fn rejects_a_current_family_above_the_output_file_limit_with_its_path() {
+    let mut catalogue = prepared();
+    catalogue.model.entries[0].metadata.description = "a".repeat(64 * 1024 * 1024);
+    let graph = graph_with_catalogue(catalogue);
+    let result = assembler().assemble(request(&config(), &graph), writer(active()).0, None);
+    assert!(
+        matches!(
+            &result,
+            Err(Error::FamilyTooLarge {
+                source: EncodeError::TooLarge { path }
+            }) if path == "home"
+        ),
+        "{result:?}"
+    );
+}
+
+#[test]
+fn reports_a_detail_size_warning_when_assembling_a_large_page() {
+    let mut catalogue = prepared();
+    catalogue.model.entries[0].metadata.description = "a".repeat(32 * 1024 * 1024);
+    let graph = graph_with_catalogue(catalogue);
+    let config = config();
+    let warnings = RefCell::new(Vec::new());
+    let mut assembly = request(&config, &graph);
+    let record_warning = |warning| warnings.borrow_mut().push(warning);
+    assembly.warnings = &record_warning;
+    assembler()
+        .assemble(assembly, writer(active()).0, None)
+        .unwrap();
+    assert_eq!(
+        warnings.into_inner(),
+        [Warning {
+            code: "detail-size",
+            subject: WarningSubject::Entry("home".into()),
+            message: "Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.".into(),
+        }]
+    );
 }
 
 #[test]
@@ -126,7 +170,7 @@ fn streams_public_file_bytes_into_the_stage_and_records_their_digest() {
     let graph = graph_with_public_files(prepared(), [ASSET.into()].into());
     let (stage, writes) = writer_with_stream(active());
     let output = assembler
-        .assemble(request(&config(), &graph), stage)
+        .assemble(request(&config(), &graph), stage, None)
         .unwrap();
 
     let writes = writes.lock().unwrap();
@@ -150,7 +194,7 @@ fn rejects_a_public_file_changed_since_its_first_read() {
     let assembler = public_assembler(b"<svg>edited</svg>");
     let graph = graph_with_public_files(prepared(), [ASSET.into()].into());
     let (stage, writes) = writer_with_stream(active());
-    let result = assembler.assemble(request(&config(), &graph), stage);
+    let result = assembler.assemble(request(&config(), &graph), stage, None);
 
     assert!(
         matches!(result, Err(Error::InputsChanged { path }) if path == Path::new("/repo/image.svg"))

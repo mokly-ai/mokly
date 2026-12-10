@@ -7,7 +7,9 @@
   finding checks of findings 107 and 134 found.
 - **Location:** `packages/mokly/src/sidecar/vite-context.ts:113`,
   `tests/sidecar_vite_incremental.test.ts:121`, and the reload rule at
-  `docs/protocol/mokly-vite-adapter-inputs.md:37-40`, in the section "Inputs
+  `docs/protocol/mokly-vite-adapter-inputs.md:42-45`
+  ([Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve):
+  "A change to one of them causes ..."), in the section "Inputs
   And Serve".
 - **Reason:** Nobody has measured the cost of the reload, and each option
   that removes it changes a rule of the adapter protocol.
@@ -22,7 +24,7 @@
   - **In-process reload:** Mokly closes the Vite server of the setup and
     loads the setup again in the same sidecar process.
 - **Background:**
-  - `docs/protocol/mokly-vite-adapter-inputs.md:33-35`, in the section
+  - `docs/protocol/mokly-vite-adapter-inputs.md:38-40`, in the section
     [Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve),
     makes each file that a plugin reports while Vite transforms a module an
     input of the compile. A change to it reloads the setup and moves every
@@ -71,9 +73,11 @@
     server. The inline stylesheet transform then runs again, because it
     invalidates the inline module, at
     `packages/mokly/src/sidecar/vite-css-transform.ts:89`. Change the reload
-    rule at `docs/protocol/mokly-vite-adapter-inputs.md:37-40` for these files,
-    the README sentences at `packages/mokly/src/sidecar/README.md:793`, the
-    in-process replacement of the server, and lines 959-962, the entry of
+    rule at `docs/protocol/mokly-vite-adapter-inputs.md:42-45`
+    ([Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve):
+    "A change to one of them causes ...") for these files,
+    the README sentences at `packages/mokly/src/sidecar/README.md:821`, the
+    in-process replacement of the server, and lines 968-971, the entry of
     `vite-watch-events.ts`, and the process assertion at
     `tests/vite_stylesheet_watch.test.ts:71`. Cost: Tailwind's candidate set
     keeps the utilities of a removed class until a reload, so the Serve CSS

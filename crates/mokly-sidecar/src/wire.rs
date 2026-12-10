@@ -214,6 +214,10 @@ fn decode<T: DeserializeOwned>(value: &RawValue) -> Result<T> {
 mod wire_tests;
 
 #[cfg(test)]
+#[path = "_tests_/wire_props_decode_tests.rs"]
+mod wire_props_decode_tests;
+
+#[cfg(test)]
 #[path = "_tests_/definition_tests.rs"]
 mod definition_tests;
 

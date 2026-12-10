@@ -3,6 +3,7 @@
 use mokly_model::usage_context;
 use serde_json::{Value, json};
 
+use super::response_headers;
 use super::support;
 
 #[tokio::test]
@@ -17,6 +18,7 @@ async fn html_screen_component_and_variant_edits_are_isolated() {
         .bytes()
         .await
         .unwrap();
+    let details = support::published_details(&harness.snapshot);
     for path in ["home", "home/hidden", "components/button"] {
         let response = harness.client.post(format!("{}/mokly-viewer/components/render", harness.url))
             .header("origin", &harness.url).header("x-mokly-render-token", &harness.snapshot.render_token)
@@ -27,7 +29,7 @@ async fn html_screen_component_and_variant_edits_are_isolated() {
             "{path}: {}",
             response.text().await.unwrap()
         );
-        support::headers(&response);
+        response_headers::headers(&response);
         let result: Value = response.json().await.unwrap();
         assert_eq!(result["revision"], 1);
         assert_eq!(result["props"]["label"], json!(["string", "Edited label"]));
@@ -40,6 +42,7 @@ async fn html_screen_component_and_variant_edits_are_isolated() {
                 mokly_model::axes::EntryKind::Screen
             },
             &harness.snapshot.index.components,
+            &details,
         )
         .unwrap();
         let preview = harness
@@ -53,7 +56,7 @@ async fn html_screen_component_and_variant_edits_are_isolated() {
             .await
             .unwrap();
         assert_eq!(preview.status(), 200);
-        support::headers(&preview);
+        response_headers::headers(&preview);
         let html = preview.text().await.unwrap();
         assert!(html.contains("Edited label"));
         assert!(!html.contains("frame-probe.js"));
@@ -111,7 +114,7 @@ async fn render_method_body_origin_token_view_and_revision_are_fenced() {
             .await
             .unwrap();
         assert_eq!(response.status(), status);
-        support::headers(&response);
+        response_headers::headers(&response);
     }
     let post = |body: Value| {
         harness

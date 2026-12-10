@@ -13,6 +13,7 @@ import {
   publishedProject,
   publishedViewerReady,
 } from "./support";
+import { closeKeys, row } from "./switcher-active-row";
 
 /**
  * Every viewer wait draws the layout that it waits for, as Wait in
@@ -162,18 +163,27 @@ test("a pull request alias names its pull request while it waits, and each panel
     );
     await page.getByTestId("viewer-publication").click();
     let panel = page.getByTestId("viewer-panel-switcher");
-    await read.arrived;
-    await expectOneHeading(page, "Branches and pull requests");
-    await expect(heardIn(panel)).toHaveText("Loading branches…");
-    for (const name of ["Branches", "Pull requests"])
-      await expect(
-        panel.getByRole("list", { name }).getByRole("listitem"),
-      ).toHaveCount(1);
-    await expect(panel.getByRole("listitem").getByRole("link")).toHaveCount(0);
-    read.release();
-    await expect(
-      panel.getByRole("listitem").filter({ hasText: "main" }),
-    ).toBeVisible();
+    try {
+      await read.arrived;
+      await expectOneHeading(page, "Branches and pull requests");
+      await expect(heardIn(panel)).toHaveText("Loading branches…");
+      for (const name of ["Branches", "Pull requests"])
+        await expect(
+          panel.getByRole("list", { name }).getByRole("listitem"),
+        ).toHaveCount(1);
+      await expect(panel.getByRole("listitem").getByRole("link")).toHaveCount(
+        0,
+      );
+      await expect
+        .soft(
+          panel.getByTestId("panel-keys"),
+          "only Close shows while the switcher loads",
+        )
+        .toHaveText(closeKeys, { useInnerText: true });
+    } finally {
+      read.release();
+    }
+    await expect.soft(row(panel, /^main(?:\s|$)/)).toBeVisible();
     await page.getByTestId("close-switcher").click();
 
     // History: one row stands for this reference's publications.
@@ -203,10 +213,16 @@ test("a pull request alias names its pull request while it waits, and each panel
     await read.arrived;
     await expectOneHeading(page, "Projects");
     await expect(heardIn(panel)).toHaveText("Loading projects…");
+    await expect(panel.getByRole("list", { name: "Projects" })).toBeVisible();
     await expect(
       panel.getByRole("list", { name: "Projects" }).getByRole("listitem"),
     ).toHaveCount(1);
     await expect(panel.getByRole("listitem").getByRole("link")).toHaveCount(0);
+    // A failed read removes the footer, so the wait holds it and both of
+    // its actions wait.
+    const busy = panel.locator("[aria-busy=true]");
+    for (const name of ["Create project", "Create workspace"])
+      await expect(busy.getByRole("button", { name })).toBeDisabled();
     read.release();
     await expect(panel.getByText(made.workspaceName)).toBeVisible();
     await page.getByTestId("close-projects").click();

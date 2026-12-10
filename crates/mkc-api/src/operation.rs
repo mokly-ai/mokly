@@ -35,6 +35,8 @@ pub(crate) enum Operation {
     /// Read the public API configuration.
     #[serde(rename = "getConfiguration")]
     GetConfiguration,
+    #[serde(rename = "openLiveChannel")]
+    OpenLiveChannel,
     #[serde(rename = "uploadPublication")]
     UploadPublication,
     #[serde(rename = "uploadPublicationBlob")]
@@ -57,6 +59,12 @@ pub(crate) enum Operation {
     IssueDesktopGrant,
     #[serde(rename = "exchangeDesktopGrant")]
     ExchangeDesktopGrant,
+    /// Exchange a branch sandbox's code for a link grant.
+    #[serde(rename = "exchangeConnectCode")]
+    ExchangeConnectCode,
+    /// Upgrade a sandbox link to its WebSocket.
+    #[serde(rename = "openConnectLink")]
+    OpenConnectLink,
     #[serde(rename = "connectGitHub")]
     ConnectGitHub,
     #[serde(rename = "startGitHubSignIn")]

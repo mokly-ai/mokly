@@ -1,0 +1,159 @@
+//! A composed artifact still needs the probe check before it can settle hosted usage.
+
+use std::sync::Arc;
+
+use mokly_catalogue::diagnostic::{Warning, WarningSubject};
+use mokly_graph::background::{self, BackgroundMissMock};
+use mokly_graph::cache::Artifact;
+use mokly_graph::types::RenderGenerationMock;
+use mokly_html::composition::Composed;
+use mokly_html::tree;
+use mokly_model::usage::CatalogueUsage;
+use mokly_static::error::Error;
+use mokly_static::frame_probe_error::FrameProbeFailure;
+use unimock::{MockFn, Unimock, matching};
+
+use crate::backend::{Documents, GraphDocuments, RenderState};
+use crate::background_read::BackgroundRead;
+use crate::error::ServerError;
+use crate::host_origin::HostHeaders;
+use crate::warnings::{RenderWarnings, RenderWarningsMock};
+
+use super::{ROUTE, diagnostic, plans, text};
+
+fn warning() -> Warning {
+    Warning {
+        code: "marker-in-raw-text",
+        subject: WarningSubject::Route(ROUTE.into()),
+        message: "marker in raw text <textarea> is ignored".into(),
+    }
+}
+
+fn artifact() -> Arc<Artifact> {
+    Arc::new(Artifact {
+        bytes: Vec::new(),
+        elements: Some(Arc::from(b"{}".as_slice())),
+        fragment: None,
+        content_type: "text/html".into(),
+        document: Some(Composed {
+            tree: vec![
+                tree::element("head", &[], vec![]),
+                tree::element("main", &[("data-mokly-frame-probe-link", "0")], vec![]),
+            ],
+            usage: CatalogueUsage::Ready {
+                instances: vec![],
+                slots: vec![],
+                ranges: vec![],
+            },
+            warnings: vec![warning()],
+            resources: vec![],
+            components: vec![],
+            links: vec![],
+        }),
+    })
+}
+
+fn hosted(generation: Unimock, warnings: Arc<dyn RenderWarnings>) -> GraphDocuments {
+    let origin = "https://host.example".parse().unwrap();
+    GraphDocuments::new(
+        Arc::new(generation),
+        Arc::new(Unimock::new(())),
+        warnings,
+        Arc::new(Unimock::new(())),
+    )
+    .with_failure_text(text())
+    .with_host_origin(Some(HostHeaders::new(&origin).unwrap()))
+}
+
+fn assert_refusal(documents: &GraphDocuments, error: ServerError) {
+    let ServerError::FrameProbe { source, warnings } = error else {
+        panic!("expected a frame probe refusal, got {error:?}");
+    };
+    assert!(matches!(
+        *source,
+        Error::FrameProbe {
+            route,
+            reason: FrameProbeFailure::Reserved { attribute: "data-mokly-frame-probe-link" },
+        } if route == ROUTE
+    ));
+    assert_eq!(warnings, [warning()]);
+    assert_eq!(documents.usage(ROUTE), Some(CatalogueUsage::Unavailable));
+    assert_eq!(
+        documents.render_state(ROUTE),
+        Some(RenderState::Failed(Arc::from([diagnostic("frame probe")])))
+    );
+}
+
+#[test]
+fn a_hosted_foreground_probe_refusal_reports_warnings_and_settles_failure() {
+    let generation = Unimock::new((
+        RenderGenerationMock::plans
+            .each_call(matching!())
+            .returns(plans()),
+        RenderGenerationMock::render
+            .some_call(matching!("home/index.mobile.html"))
+            .answers(&|_, _| Ok(artifact())),
+    ));
+    let warnings = Unimock::new(
+        RenderWarningsMock::report
+            .some_call(matching!(_, _))
+            .answers(&|_, warnings, failed| {
+                assert_eq!(warnings, [warning()]);
+                assert!(failed, "a probe refusal must report failed render warnings");
+            }),
+    );
+    let documents = hosted(generation, Arc::new(warnings));
+    assert_refusal(&documents, documents.generated(ROUTE).unwrap_err());
+}
+
+#[test]
+fn a_hosted_background_lookup_settles_a_probe_refusal() {
+    let generation = Unimock::new((
+        RenderGenerationMock::plans
+            .each_call(matching!())
+            .returns(plans()),
+        RenderGenerationMock::read_background
+            .some_call(matching!("home/index.mobile.html"))
+            .answers(&|_, _| Ok(Some(background::BackgroundRead::Complete(artifact())))),
+    ));
+    let documents = hosted(generation, Arc::new(Unimock::new(())));
+    assert_refusal(&documents, documents.background_read(ROUTE).unwrap_err());
+}
+
+#[test]
+fn a_hosted_background_miss_settles_a_probe_refusal_after_admission() {
+    let miss = Unimock::new(
+        BackgroundMissMock::complete
+            .some_call(matching!(None))
+            .answers(&|_, _| Ok(artifact())),
+    );
+    let generation = Unimock::new((
+        RenderGenerationMock::plans
+            .each_call(matching!())
+            .returns(plans()),
+        RenderGenerationMock::read_background
+            .some_call(matching!("home/index.mobile.html"))
+            .returns(Ok(Some(background::BackgroundRead::Miss(Box::new(miss))))),
+    ));
+    let documents = hosted(generation, Arc::new(Unimock::new(())));
+    let Some(BackgroundRead::Miss(miss)) = documents.background_read(ROUTE).unwrap() else {
+        panic!("the lookup must miss");
+    };
+    assert_eq!(documents.usage(ROUTE), None);
+    assert_eq!(documents.render_state(ROUTE), Some(RenderState::Pending));
+    assert_refusal(&documents, miss.complete(None).unwrap_err());
+}
+
+#[test]
+fn a_hosted_background_fallback_settles_a_probe_refusal() {
+    let generation = Unimock::new((
+        RenderGenerationMock::plans
+            .each_call(matching!())
+            .returns(plans()),
+        RenderGenerationMock::render
+            .some_call(matching!("home/index.mobile.html"))
+            .answers(&|_, _| Ok(artifact())),
+    ));
+    let documents = hosted(generation, Arc::new(Unimock::new(())));
+    assert_refusal(&documents, documents.background(ROUTE).unwrap_err());
+}

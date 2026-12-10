@@ -12,6 +12,7 @@ use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::cache::{Artifact, MemoryCache, RenderCache, RenderCacheMock};
+use crate::cache_handle::RenderCacheHandle;
 use crate::fragments::MemoFragments;
 use crate::key::NodeKey;
 use crate::render_inputs::RenderKeys;
@@ -74,7 +75,7 @@ fn successful_and_failed_fragment_renders_release_request_metadata() {
         let memo = MemoFragments {
             keys: whole("generation"),
             renderer,
-            cache,
+            cache: RenderCacheHandle::new(cache),
             flights: flights.clone(),
         };
         let result = memo.render(&request());
@@ -94,10 +95,11 @@ fn a_cached_fragment_releases_its_registration_without_a_provider_call() {
     let memo = MemoFragments::new(
         whole("generation"),
         Arc::new(Unimock::new(())),
-        Arc::new(Unimock::new(
+        RenderCacheHandle::new(Arc::new(Unimock::new(
             RenderCacheMock::get
                 .next_call(matching!(_))
                 .returns(Some(Arc::new(Artifact {
+                    elements: None,
                     bytes: vec![],
                     content_type: "text/html".into(),
                     document: None,
@@ -106,7 +108,7 @@ fn a_cached_fragment_releases_its_registration_without_a_provider_call() {
                         ..Default::default()
                     }),
                 }))),
-        )),
+        ))),
     );
     assert_eq!(memo.render(&request()).unwrap().html, "<p>cached</p>");
     assert_eq!(memo.flights.len(), 0);
@@ -117,12 +119,12 @@ fn fragment_adapters_keep_independent_request_registries() {
     let first = MemoFragments::new(
         whole("same"),
         Arc::new(Unimock::new(())),
-        Arc::new(Unimock::new(())),
+        RenderCacheHandle::new(Arc::new(Unimock::new(()))),
     );
     let second = MemoFragments::new(
         whole("same"),
         Arc::new(Unimock::new(())),
-        Arc::new(Unimock::new(())),
+        RenderCacheHandle::new(Arc::new(Unimock::new(()))),
     );
     let key = NodeKey("same request".into());
     let left = first.flights.acquire(&key);
@@ -144,12 +146,12 @@ fn adapters_with_equal_render_input_keys_share_one_cached_fragment() {
                     ..Default::default()
                 })),
         )),
-        cache.clone(),
+        RenderCacheHandle::new(cache.clone()),
     );
     let base = MemoFragments::new(
         whole("equal inputs"),
         Arc::new(Unimock::new(())),
-        cache.clone(),
+        RenderCacheHandle::new(cache.clone()),
     );
     assert_eq!(head.render(&request()).unwrap().html, "<p>head</p>");
     assert_eq!(base.render(&request()).unwrap().html, "<p>head</p>");
@@ -163,7 +165,7 @@ fn adapters_with_equal_render_input_keys_share_one_cached_fragment() {
                     ..Default::default()
                 })),
         )),
-        cache,
+        RenderCacheHandle::new(cache),
     );
     assert_eq!(other.render(&request()).unwrap().html, "<p>other</p>");
 }

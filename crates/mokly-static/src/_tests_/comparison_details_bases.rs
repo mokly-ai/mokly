@@ -1,14 +1,15 @@
-//! Mocked base sides: no read, reads in order, or one read held until released.
+//! Mocked retained base usage, with recordable reads and one optional held read.
 
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex};
 
+use mokly_compare::error::Error;
+use mokly_compare::projection_workspace::BeforeUsageMock;
 use mokly_graph::error::GraphError;
-use mokly_graph::types::RenderGenerationMock;
 use unimock::{MockFn, Unimock, matching};
 
-use super::comparison_details_support::{catalogue, usage};
+use super::comparison_details_support::usage;
 
 /// The base reads of one fixture, in the order the projection made them.
 #[derive(Clone, Default)]
@@ -20,16 +21,7 @@ impl Reads {
     }
 }
 
-/// A base side that allows no usage read.
-pub(super) fn unread() -> Unimock {
-    Unimock::new(
-        RenderGenerationMock::catalogue
-            .each_call(matching!())
-            .returns(catalogue()),
-    )
-}
-
-/// The base side answers each read with `{path} before`, or fails the listed routes.
+/// Each read gives `{path} before` or fails for a listed route.
 pub(super) fn reading(reads: Reads, failing: &'static [&'static str]) -> Unimock {
     holding(reads, failing, None)
 }
@@ -63,11 +55,8 @@ pub(super) fn holding(
     failing: &'static [&'static str],
     hold: Option<Hold>,
 ) -> Unimock {
-    Unimock::new((
-        RenderGenerationMock::catalogue
-            .each_call(matching!())
-            .returns(catalogue()),
-        RenderGenerationMock::comparison_usage
+    Unimock::new(
+        BeforeUsageMock::usage
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, route: &str| {
                 reads.0.lock().unwrap().push(route.to_owned());
@@ -78,12 +67,14 @@ pub(super) fn holding(
                     let _ = hold.release.lock().unwrap().recv();
                 }
                 if failing.contains(&route) {
-                    return Err(GraphError::InputsChanged {
-                        path: PathBuf::from(route),
+                    return Err(Error::Graph {
+                        source: GraphError::InputsChanged {
+                            path: PathBuf::from(route),
+                        },
                     });
                 }
                 let path = route.trim_end_matches("/index.desktop.html");
                 Ok(Some(usage(&format!("{path} before"))))
             })),
-    ))
+    )
 }

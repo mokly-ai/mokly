@@ -5,8 +5,8 @@
 - **Added:** 2026-11-17, from `calummoore/mokly-comparison-reuse-1see`, a
   problem outside the scope that the options check of the proof-cost item
   found.
-- **Location:** `crates/mokly-graph/src/session_render.rs:59-66` and
-  `:68-107`, `crates/mokly-graph/src/session.rs:189-191`,
+- **Location:** `crates/mokly-graph/src/session_render.rs:60-68` and
+  `:69-109`, `crates/mokly-graph/src/session.rs:190-192`,
   `crates/mokly-compare/src/comparison_resources.rs:43` and `:48`,
   `crates/mokly-compare/src/move_fingerprint.rs:18`,
   `crates/mokly-server/src/comparison_capture.rs:178`, and
@@ -95,12 +95,13 @@
     selected capture at `crates/mokly-server/src/comparison_capture.rs:178`.
     Its option B changes the loop at line 181 after that read, and its option
     C changes the closure walk. Neither item waits for the other.
+  - The 2026-12-01 equal-before proposal also addressed this walk. #667
+    kept both live sides and skipped equal before snapshots in static output.
   - `rebuild-rehashes-unchanged-resources.md`: the checked digest read of
     each closure edge in `FrozenResources::closure` is one of the digest-only
     reads that item lists. Neither item waits for the other.
 - **Recommendation:** B, after a later branch shows that each caller still
   catches an input change between the two walks. Otherwise keep A.
-- **Action:** ask the user, because B removes a failure path for inputs that
-  change between the two walks, and no requirement says whether a closure
-  read must report that change. The question belongs to a later branch. This
-  item makes no change to the reuse pull request.
+- **Action:** decide after merge, because B removes a failure path on
+  `origin/main` for inputs that change between the two walks, and no requirement
+  says whether a closure read must report that change.

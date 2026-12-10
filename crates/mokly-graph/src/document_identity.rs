@@ -4,6 +4,7 @@ use std::io::{self, BufWriter, Write};
 
 use sha2::{Digest, Sha256};
 
+use crate::cache::Artifact;
 use crate::comparison_proof::ContentIdentity;
 use crate::document_error::{CodecResult, Result};
 use crate::document_metadata::Metadata;
@@ -14,15 +15,21 @@ pub(crate) struct IdentityWriter<'a> {
 }
 
 impl<'a> IdentityWriter<'a> {
-    pub(crate) fn new(writer: &'a mut dyn Write, bytes_len: usize) -> Self {
+    pub(crate) fn new(writer: &'a mut dyn Write, artifact: &Artifact) -> Self {
         let mut hash = Sha256::new();
-        hash.update(b"mokly-comparison-document-v1");
-        hash.update(bytes_len.to_le_bytes());
+        hash.update(b"mokly-comparison-document-v2");
+        hash.update(artifact.bytes.len().to_le_bytes());
+        hash.update(
+            artifact
+                .elements
+                .as_deref()
+                .map_or(0, <[u8]>::len)
+                .to_le_bytes(),
+        );
         Self { writer, hash }
     }
 
-    /// Raw bytes have a length prefix. Flat records start with their record count.
-    /// The encoded tree length ends that self-delimiting section before JSON metadata.
+    /// The preimage frames the HTML, flat tree, map bytes, and JSON metadata.
     pub(crate) fn finish(
         mut self,
         tree_len: usize,

@@ -1,6 +1,6 @@
 /**
  * The right panel and the sheets of the compact layout in a browser spec:
- * the dock's controls, the panel's tabs, Inspect and Changes, and the
+ * the dock's controls, the panel's tabs, Browse, Inspect, and Changes, and the
  * reveal of a control that the panel holds.
  */
 
@@ -33,7 +33,7 @@ export async function openCatalogueSheet(scope: Page | Locator): Promise<void> {
 function dockTab(scope: Page | Locator): Locator {
   return scope
     .getByRole("group", { name: "Canvas controls" })
-    .getByRole("button", { name: /^(?:Inspect|Changes)$/u });
+    .getByRole("button", { name: /^(?:Browse|Inspect|Changes)$/u });
 }
 
 /**
@@ -46,12 +46,12 @@ export async function openPanelSheet(scope: Page | Locator): Promise<void> {
 }
 
 /**
- * Select a tab of the right panel, Inspect or Changes, after opening the
- * panel's sheet in the compact layout.
+ * Select a tab of the right panel, Browse, Inspect, or Changes, after opening
+ * the panel's sheet in the compact layout.
  */
 export async function openPanelTab(
   scope: Page | Locator,
-  name: "Inspect" | "Changes",
+  name: "Browse" | "Inspect" | "Changes",
 ): Promise<void> {
   const tab = scope.getByRole("tab", { name, exact: true });
   await revealInPanel(scope, tab);
@@ -60,12 +60,12 @@ export async function openPanelTab(
 }
 
 /**
- * Open one of Inspect's folded sections, Props, Usage or Components, and
- * return its content; a press on an open section's head would fold it.
+ * Open one of Inspect's folded sections, Props or Usage, and return its
+ * content; a press on an open section's head would fold it.
  */
 export async function openInspectFold(
   scope: Page | Locator,
-  name: "components" | "props" | "usage",
+  name: "props" | "usage",
 ): Promise<Locator> {
   const section = scope.locator(`[data-inspect-section="${name}"]`);
   const head = section.locator(":scope > summary");

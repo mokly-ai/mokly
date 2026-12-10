@@ -113,7 +113,7 @@ export function nativeParams(
     sourceRoot,
     entryFiles: ["entry.mjs"],
     storiesFiles: [],
-    renderer: null,
+    parts: [{}],
     ...overrides,
     moduleResolution: {
       ...bundleParams().moduleResolution,

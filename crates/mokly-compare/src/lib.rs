@@ -23,6 +23,7 @@ pub mod dependency_paths;
 pub mod error;
 pub mod extraction;
 pub mod extraction_snapshots;
+mod git_directories;
 pub mod git_tree;
 pub mod inputs;
 pub mod locations;
@@ -97,6 +98,7 @@ mod capture_generation;
 mod capture_restore;
 mod capture_styles;
 mod comparison_capture;
+mod comparison_closing;
 mod comparison_consumer;
 mod comparison_documents;
 mod comparison_error;
@@ -128,6 +130,7 @@ mod snapshots;
 
 pub mod ancestor_roots;
 mod base_classification;
+mod base_for_build;
 pub mod base_freshness;
 mod base_reader;
 pub mod base_render;
@@ -135,9 +138,14 @@ pub mod base_retention;
 pub mod base_selection;
 pub mod base_sources;
 pub mod base_vite_env;
+pub mod build_comparison;
 pub mod comparison;
 mod ignored_modules;
 pub mod install_inputs;
+mod pass_lead_buffer;
+mod pass_read_limit;
+mod pass_read_state;
+mod pass_slot_reads;
 
 pub mod lookup;
 
@@ -167,6 +175,7 @@ mod resource_comparison;
 pub mod resource_memo;
 mod resource_memo_state;
 
+mod identity_interning;
 mod inline_styles;
 mod instance_proof;
 

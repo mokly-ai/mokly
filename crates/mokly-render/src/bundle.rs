@@ -14,14 +14,14 @@ use mokly_sidecar::compiled::ReuseEvidence;
 use mokly_sidecar::definitions::Definitions;
 use mokly_sidecar::methods::{BundleCapture, Call, CssModules, Describe};
 use mokly_sidecar::postcss_preparation::PostcssPreparation;
-use mokly_sidecar::results;
 
 use crate::error::{RenderError, Result};
 use crate::input_stamp::InputStamp;
 use crate::leases::{BundleLease, ContextLease};
+use crate::postcss_owners::PostcssOwners;
 use crate::render_environment::RenderEnvironment;
+use crate::renderer_copies::RendererRoots;
 use crate::runtime::Runtime;
-use crate::side::SideInputs;
 use crate::stylesheet_compiler::StylesheetPreparation;
 use crate::{
     bundle_attempt, bundle_finish, bundle_inputs, bundle_styles, persistent_identity,
@@ -90,17 +90,23 @@ pub(crate) fn describe(
     let attempt = stylesheets::attempt(runtime, config, &side);
     let compiler = attempt.compiler;
     let context = attempt.context;
-    let story_previews = |selected, modules| {
-        bundle_attempt::story_previews(selected, modules, &params.storybook_folders)
-    };
+    let story_folders = config.storybook_folders(files);
+    let story_previews =
+        |selected, modules| bundle_attempt::story_previews(selected, modules, &story_folders);
+    let renderers =
+        |selected, graphs| RendererRoots::new(config, files, selected, graphs, &BTreeSet::new());
+    let owners = |selected| PostcssOwners::new(config, files, selected);
     let mut prepared_maps = None;
     if let Some(previous) = candidates.first() {
+        let selected = &previous.render.storybook_previews;
         let maps = bundle_styles::prepare(
             compiler.as_ref(),
             &previous.modules,
             &previous.folder_graphs,
             &params,
-            &story_previews(&previous.render.storybook_previews, &previous.modules),
+            &renderers(selected, &previous.folder_graphs),
+            &story_previews(selected, &previous.modules),
+            &owners(selected),
         )?;
         let digest = maps.fingerprint();
         if let Some(existing) = candidates
@@ -131,18 +137,23 @@ pub(crate) fn describe(
     let preparation = attempt_preparation(runtime, config, compiler.as_ref(), context.as_ref());
     let live_leases = runtime.bundle_leases.live();
     let (mut result, mut epoch) = bundle_attempt::request(runtime, &params, preparation)?;
-    record_usage(runtime, &side, &result);
+    bundle_attempt::record_usage(runtime, &side, &result);
     let mut modules = bundle_attempt::modules(&result);
     let mut folder_graphs = vite_folder_graphs::graphs(&result);
     let maps = match prepared_maps {
         Some(maps) => maps,
-        None => bundle_styles::prepare(
-            compiler.as_ref(),
-            &modules,
-            &folder_graphs,
-            &params,
-            &story_previews(&bundle_attempt::selected_previews(&result), &modules),
-        )?,
+        None => {
+            let selected = bundle_attempt::selected_previews(&result);
+            bundle_styles::prepare(
+                compiler.as_ref(),
+                &modules,
+                &folder_graphs,
+                &params,
+                &renderers(&selected, &folder_graphs),
+                &story_previews(&selected, &modules),
+                &owners(&selected),
+            )?
+        }
     };
     let class_maps_digest = maps.fingerprint();
     let needs_evaluation = match live_leases.get(&result.generation) {
@@ -155,7 +166,7 @@ pub(crate) fn describe(
     if needs_evaluation {
         params.evaluation = Some(evaluation(&class_maps_digest));
         (result, epoch) = bundle_attempt::request(runtime, &params, None)?;
-        record_usage(runtime, &side, &result);
+        bundle_attempt::record_usage(runtime, &side, &result);
         modules = bundle_attempt::modules(&result);
         folder_graphs = vite_folder_graphs::graphs(&result);
     }
@@ -275,16 +286,5 @@ fn attempt_preparation(
     } else {
         None
     };
-    lease.and_then(|lease| config.postcss().and_then(|postcss| lease.prepare(postcss)))
-}
-
-fn record_usage(runtime: &Runtime, side: &SideInputs, result: &results::Bundle) {
-    for directory in result.unmapped_dependency_directories.iter().flatten() {
-        runtime.dependency_usage.unmapped(directory);
-    }
-    for module in result.modules.iter() {
-        runtime
-            .dependency_usage
-            .record(&side.dependency_aliases, &module.path);
-    }
+    lease.and_then(|lease| lease.prepare(config.modules.postcss_modules.iter().flatten()))
 }

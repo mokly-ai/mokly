@@ -124,6 +124,7 @@ test("the Props panel edits only a current entry with controls in Serve", () => 
     propSchema: { type: "object", additionalProperties: false },
     props: encodeProps({ label: "Go" }),
     controls: { label: { kind: "text" } },
+    controlOrder: ["label"],
     suppliedSlots: [],
     removed: false,
   };
@@ -134,7 +135,7 @@ test("the Props panel edits only a current entry with controls in Serve", () => 
   const removed = { ...target, removed: true };
   assert.equal(controlsMode(removed, "ready"), "removed");
   assert.equal(controlsMode(removed, undefined), "removed");
-  const readOnly = { ...target, controls: {} };
+  const readOnly = { ...target, controls: {}, controlOrder: [] };
   assert.equal(controlsMode(readOnly, "ready"), "read-only");
   assert.equal(controlsMode(readOnly, undefined), "read-only");
   const slotsOnly = { ...readOnly, props: {}, suppliedSlots: ["header"] };

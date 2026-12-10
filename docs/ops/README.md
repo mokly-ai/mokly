@@ -2,13 +2,15 @@
 
 - [Publication smoke](./publish-smoke.md) — real CLI, isolated hosting and retention verification.
 - [Deployment](./deploy.md) — automated stable apply, three-image release and publish proof.
-- [Mokly release cutover](./mokly-release-cutover.md) — the ordered cutover after a Mokly format change, with the 0.19.0 frame upgrade and the earlier format cutover, for stable and preview environments.
+- [Connect checks](./connect-checks.md) — the connect smoke requests after each rollout, the main-preview probe of the internal connect route, and their failures.
+- [Mokly release cutover](./mokly-release-cutover.md) — the ordered cutover after a Mokly format change, with the frame upgrade and the earlier format cutover, for stable and preview environments.
 - [Repository cutover](./repository-cutover.md) — move cloud delivery from `mokly-ai/mokly-cloud` to this repository: trust, secrets, variables, environments, Apps, Conductor and the cutover switch.
 - [Repository retirement](./repository-retirement.md) — retire `mokly-ai/mokly-cloud` after production runs here: old workflows, leftover previews, the old trust and the archive.
 - [Foundation apply](./foundation.md) — the Foundation workflow, the Deploy wait, trust-set changes and the one-time bootstrap.
 - [Production](./production.md) — provisioned resources, GitHub App and release evidence.
 - [Environments](./environment.md) — domains, runtime settings and retention boundaries.
 - [Previews](./preview.md) — review a labelled PR, retrieve sign-in links, read test evidence and retry cleanup.
+- [Preview costs](./preview-costs.md) — the cost drivers of the preview environments and their certificate limits.
 - [Preview verification record](./preview-verification.md) — operator-run proofs of the preview environments.
 - [GitHub App smoke](./github-app-smoke.md) — App registration values and the live sign-in, connect and installation walkthrough.
 - [Stripe billing catalogue](../protocol/cloud/billing-catalogue.md) — product and price identity, reconciliation and runtime resolution.

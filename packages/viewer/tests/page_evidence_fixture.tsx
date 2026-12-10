@@ -4,24 +4,26 @@ import type {
   CataloguePage,
   CatalogueReadModel,
   EntryChangeReason,
-  EntryDetailV4,
+  EntryDetailV5,
   ViewEvidence,
 } from "@mokly/model";
 
 import {
-  detailKey,
-  type DetailRequest,
-} from "../src/catalogue/detail_fences.js";
+  changedFileList,
+  evidenceCard,
+} from "../../../tests/helpers/evidence_card_markup.js";
+import type { DetailRequest } from "../src/catalogue/detail_fences.js";
 import type { ShellCatalogueReadModel } from "../src/catalogue/scoped_types.js";
 import type { Catalogue } from "../src/shell/catalogue.js";
 import { ShellMain } from "../src/shell/views.js";
 
 import {
   detailPairs,
+  heldFiles,
   indexFixture,
   rawDetailFixtures,
   shellModelFixture,
-} from "./catalogue_v10_fixture.js";
+} from "./catalogue_reader_fixture.js";
 import { storeMarkup } from "./shell_markup.js";
 
 export const BASE = "origin/main";
@@ -72,14 +74,29 @@ export const CHANGED_SECTION =
   '<h3 class="mbk-reset">Comparison details</h3>' +
   `<p class="mbk-reset">Compared with the branch point on ${BASE}.</p>` +
   '<p class="mbk-reset">Changes to these files may affect this page:</p>' +
-  '<ul class="mbk-evidence-files mbk-reset"><li class="mbk-reset">mockups/actions.css' +
-  '<p class="mbk-reset">These changed styles also apply outside the changed components on this page:</p>' +
-  '<ul class="mbk-reset"><li class="mbk-reset"><code class="mbk-code mbk-reset">.action</code></li></ul></li>' +
-  '<li class="mbk-reset">mockups/handbook.css' +
-  '<p class="mbk-reset">Changed styles that apply to this page:</p>' +
-  '<ul class="mbk-reset"><li class="mbk-reset"><code class="mbk-code mbk-reset">article h2</code></li></ul>' +
-  '<p class="mbk-reset">This change can apply anywhere on the page, so the page stays in Changes:</p>' +
-  '<ul class="mbk-reset"><li class="mbk-reset"><code class="mbk-code mbk-reset">:root</code></li></ul></li></ul>' +
+  changedFileList(
+    evidenceCard("mockups/actions.css", {
+      open: false,
+      count: 1,
+      outcomes: [
+        [
+          "These changed styles also apply outside the changed components on this page:",
+          [".action"],
+        ],
+      ],
+    }),
+    evidenceCard("mockups/handbook.css", {
+      open: false,
+      count: 2,
+      outcomes: [
+        ["Changed styles that apply to this page:", [["article", " ", "h2"]]],
+        [
+          "This change can apply anywhere on the page, so the page stays in Changes:",
+          [":root"],
+        ],
+      ],
+    }),
+  ) +
   "</section>";
 
 /**
@@ -104,9 +121,9 @@ export function publishedIndex(
 export function publishedDetails(
   evidence?: ViewEvidence,
   reasons?: EntryChangeReason[],
-): (readonly [DetailRequest, EntryDetailV4])[] {
+): (readonly [DetailRequest, EntryDetailV5])[] {
   const fixtures = rawDetailFixtures();
-  const guide = fixtures.current["guide"];
+  const guide = fixtures.current["guide"]?.entries[0];
   assert.ok(guide);
   delete guide.resourceEvidence;
   if (evidence) guide.resourceEvidence = evidence;
@@ -121,12 +138,7 @@ export function published(
 ): ShellCatalogueReadModel {
   return shellModelFixture(
     publishedIndex(page),
-    new Map(
-      publishedDetails(evidence).map(([request, detail]) => [
-        detailKey(request),
-        detail,
-      ]),
-    ),
+    heldFiles(publishedDetails(evidence)),
   );
 }
 

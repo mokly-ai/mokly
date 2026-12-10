@@ -24,10 +24,12 @@ test.afterAll(async () => fixture?.close());
  * Two cases for each operation that a replaced pick started: a geometry read,
  * a label read, a highlight, and a scroll. Each operation runs once with a
  * frame change and once with `cancelPick()`, and once with a late failure and
- * once with a late success. The wrapper holds the old work after the real
- * adapter call, so the cases run on one adapter. Unit tests of
- * `InspectionWork`, the inspection controller, the geometry scheduler, and
- * `Picking` cover each operation with both late outcomes.
+ * once with a late success. The highlight and labels cases call
+ * `highlightInstance`, which takes the inspection claim, so it ends the pick
+ * with `cancelled` at its call, before the replacement. The wrapper holds the
+ * old work after the real adapter call, so the cases run on one adapter. Unit
+ * tests of `InspectionWork`, the inspection controller, the geometry
+ * scheduler, and `Picking` cover each operation with both late outcomes.
  */
 const CASES = [
   { operation: "geometry", fail: true, replacement: "frame" },
@@ -44,8 +46,14 @@ for (const { operation, fail, replacement } of CASES)
   test(`same-origin obsolete ${operation} ${fail ? "failure" : "success"} preserves ${replacement} replacement pick`, async ({
     page,
   }) => {
+    const highlighted = operation === "highlight" || operation === "labels";
     await page.goto(fixture.host.url);
-    await startInspection(page);
+    await startInspection(page, fixture);
+    // In the Browse tab a highlight leaves its frames in mode `off`, so a
+    // highlight case holds its call in Inspect, where it gives mode
+    // `highlight`.
+    if (operation === "highlight")
+      await page.getByRole("tab", { name: "Inspect", exact: true }).click();
     await startViewerPick(page);
     await page.evaluate((operation) => {
       const host = window.viewerHarness.get("one");
@@ -101,7 +109,10 @@ for (const { operation, fail, replacement } of CASES)
       {
         name: "pick-end",
         value: {
-          reason: replacement === "frame" ? "navigation" : "cancelled",
+          reason:
+            highlighted || replacement === "request"
+              ? "cancelled"
+              : "navigation",
         },
       },
       { name: "pick-start", value: null },

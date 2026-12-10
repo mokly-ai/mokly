@@ -1,19 +1,19 @@
 /** Coalesced authenticated geometry for React-owned frame sessions. */
 
-import type { InstanceBoundary } from "@mokly/frame";
+import type { InstanceBoundary, MountedFrame } from "@mokly/frame";
 
 import { validFrameUsage } from "./frame_instances.js";
 import type { ShellFrameSession } from "./frame_registry.js";
 
-export type ShellGeometryResult =
-  | { kind: "ready"; boundaries: readonly InstanceBoundary[] }
+export type ShellGeometryResult<Boundary> =
+  | { kind: "ready"; boundaries: readonly Boundary[] }
   | { kind: "unavailable" }
   | { kind: "error"; error: unknown };
 
-export interface ShellGeometrySnapshot {
+export interface ShellGeometrySnapshot<Boundary = InstanceBoundary> {
   pending: boolean;
   cycle: number;
-  result?: ShellGeometryResult;
+  result?: ShellGeometryResult<Boundary>;
 }
 
 /** Expected cancellation when newer evidence replaces an in-flight read. */
@@ -25,7 +25,7 @@ interface Waiter {
   reject(error: unknown): void;
 }
 
-interface GeometryEntry {
+interface GeometryEntry<Boundary> {
   session: ShellFrameSession;
   generation: number;
   requested: number;
@@ -34,13 +34,13 @@ interface GeometryEntry {
   running: boolean;
   pending: boolean;
   frame?: number;
-  result?: ShellGeometryResult;
+  result?: ShellGeometryResult<Boundary>;
   waiters: Waiter[];
 }
 
 /** One dirty-bit boundary reader per mounted registry session. */
-export class ShellFrameGeometry {
-  private entries = new Map<ShellFrameSession, GeometryEntry>();
+export class ShellFrameGeometry<Boundary> {
+  private entries = new Map<ShellFrameSession, GeometryEntry<Boundary>>();
   private readonly listeners = new Set<(cycle: number) => void>();
   private demand: () => readonly ShellFrameSession[] = () => [];
   private readonly resize: ResizeObserver;
@@ -49,7 +49,14 @@ export class ShellFrameGeometry {
   private disposed = false;
   private readonly win: Window & typeof globalThis;
 
-  constructor(private readonly root: HTMLElement) {
+  constructor(
+    private readonly root: HTMLElement,
+    private readonly measure: (
+      session: ShellFrameSession,
+      mounted: MountedFrame,
+      current: () => boolean,
+    ) => Promise<readonly Boundary[] | undefined>,
+  ) {
     this.win = root.ownerDocument.defaultView! as Window & typeof globalThis;
     this.resize = new this.win.ResizeObserver(() => this.invalidate());
     root.addEventListener("scroll", this.invalidate, {
@@ -68,7 +75,7 @@ export class ShellFrameGeometry {
     this.demand = demand;
   }
 
-  snapshot(session: ShellFrameSession): ShellGeometrySnapshot {
+  snapshot(session: ShellFrameSession): ShellGeometrySnapshot<Boundary> {
     const entry = this.entries.get(session);
     return entry
       ? {
@@ -80,7 +87,7 @@ export class ShellFrameGeometry {
   }
 
   sync(sessions: readonly ShellFrameSession[]): void {
-    const retained = new Map<ShellFrameSession, GeometryEntry>();
+    const retained = new Map<ShellFrameSession, GeometryEntry<Boundary>>();
     for (const session of sessions)
       retained.set(session, this.entries.get(session) ?? this.create(session));
     for (const [session, entry] of this.entries)
@@ -130,7 +137,7 @@ export class ShellFrameGeometry {
     }
   }
 
-  private create(session: ShellFrameSession): GeometryEntry {
+  private create(session: ShellFrameSession): GeometryEntry<Boundary> {
     return {
       session,
       generation: 0,
@@ -143,7 +150,10 @@ export class ShellFrameGeometry {
     };
   }
 
-  private request(entry: GeometryEntry, cycle: number): Promise<void> {
+  private request(
+    entry: GeometryEntry<Boundary>,
+    cycle: number,
+  ): Promise<void> {
     const target = ++entry.requested;
     entry.cycle = cycle;
     entry.dirty = true;
@@ -154,7 +164,7 @@ export class ShellFrameGeometry {
     });
   }
 
-  private schedule(entry: GeometryEntry): void {
+  private schedule(entry: GeometryEntry<Boundary>): void {
     if (entry.frame !== undefined || entry.running || this.disposed) return;
     entry.frame = this.win.requestAnimationFrame(() => {
       delete entry.frame;
@@ -162,14 +172,14 @@ export class ShellFrameGeometry {
     });
   }
 
-  private async run(entry: GeometryEntry): Promise<void> {
+  private async run(entry: GeometryEntry<Boundary>): Promise<void> {
     if (this.disposed || this.entries.get(entry.session) !== entry) return;
     entry.running = true;
     entry.dirty = false;
     const generation = entry.generation;
     const requested = entry.requested;
     const cycle = entry.cycle;
-    let result: ShellGeometryResult;
+    let result: ShellGeometryResult<Boundary>;
     try {
       let mounted;
       try {
@@ -189,10 +199,12 @@ export class ShellFrameGeometry {
         this.schedule(entry);
         return;
       } else {
-        result = {
-          kind: "ready",
-          boundaries: await mounted.listInstanceBoundaries(),
-        };
+        const boundaries = await this.measure(entry.session, mounted, () =>
+          this.current(entry, generation),
+        );
+        result = boundaries
+          ? { kind: "ready", boundaries }
+          : { kind: "unavailable" };
       }
     } catch (error) {
       result = { kind: "error", error };
@@ -219,7 +231,7 @@ export class ShellFrameGeometry {
     this.announce(cycle);
   }
 
-  private current(entry: GeometryEntry, generation: number): boolean {
+  private current(entry: GeometryEntry<Boundary>, generation: number): boolean {
     return (
       !this.disposed &&
       entry.generation === generation &&
@@ -238,7 +250,7 @@ export class ShellFrameGeometry {
     if (!this.disposed) void this.refresh().catch(() => undefined);
   };
 
-  private cancel(entry: GeometryEntry): void {
+  private cancel(entry: GeometryEntry<Boundary>): void {
     entry.generation += 1;
     if (entry.frame !== undefined) this.win.cancelAnimationFrame(entry.frame);
     const error = new SupersededFrameGeometry("Geometry superseded.");

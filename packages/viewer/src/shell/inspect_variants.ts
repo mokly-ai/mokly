@@ -1,5 +1,5 @@
 /**
- * The rows of Inspect's Variants list: the entry itself first, then its
+ * The rows of the Variants list: the entry itself first, then its
  * saved variants. A screen's variant is a link that opens it, and the shown
  * one is checked. In a variant set, a saved variant's row is a link too: its
  * own page opens the set with that variant's frame selected. The set's own
@@ -15,6 +15,7 @@
 import type { InspectVariant } from "@mokly/ui/inspect-panel";
 
 import type { ShellCatalogueRoutedEntry } from "../catalogue/scoped_types.js";
+import { isComponentVariant } from "../catalogue/variants.js";
 import { viewHref } from "../navigation/routes.js";
 
 import type { Catalogue } from "./catalogue.js";
@@ -114,7 +115,7 @@ export function setVariants(
   return rows.map(({ removed, value }) => ({
     ...rowState(catalogue, value, removed === true, marks),
     current: value.path === chosen,
-    ...(value.variantOf === undefined && removed !== true
+    ...(!isComponentVariant(value) && removed !== true
       ? { onChoose: () => choose(value.path) }
       : { href: entryHref(catalogue, value) }),
     key: value.path,

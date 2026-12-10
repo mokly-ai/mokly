@@ -2,13 +2,14 @@
 
 use std::collections::BTreeMap;
 
-use mokly_model::public_detail::{EntryDetailV4, InputChange, Workspace};
+use mokly_model::public_detail::{EntryDetail, InputChange, Workspace};
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner};
 
 use crate::comparison_error::CompareResult;
 use crate::comparison_types::{ComparisonResult, EntryClassification};
-use crate::error::Result;
+use crate::error::{InternalError, Result};
 use crate::projection_context::Context;
+use crate::projection_workspace::BeforeUsage;
 
 /// Append the caller input changes of the paired views of one entry.
 ///
@@ -17,11 +18,12 @@ use crate::projection_context::Context;
 /// key. It skips the base usage read, which can compose the base document again.
 pub(crate) fn append(
     path: &str,
-    detail: &EntryDetailV4,
+    detail: &EntryDetail,
     workspace: &mut Workspace,
     classification: &EntryClassification,
     context: &Context<'_>,
     result: &ComparisonResult,
+    before_usage: Option<&dyn BeforeUsage>,
 ) -> Result<()> {
     for document in &classification.documents {
         if document.same_document {
@@ -44,13 +46,17 @@ pub(crate) fn append(
         else {
             continue;
         };
-        let previous = result.before.comparison_usage(route).compare()?;
-        let usage = previous
-            .as_ref()
-            .expect("the graph composes a document for every comparison view plan");
+        let usage = if let Some(usage) = before_usage {
+            usage.usage(route)?
+        } else {
+            result.before.comparison_usage(route).compare()?
+        }
+        .ok_or_else(|| InternalError::MissingViewUsage {
+            route: route.clone(),
+        })?;
         let CatalogueUsage::Ready {
             instances: before, ..
-        } = usage
+        } = &usage
         else {
             continue;
         };

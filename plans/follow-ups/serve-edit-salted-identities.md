@@ -10,11 +10,11 @@
   - `packages/mokly/src/sidecar/bundle-recipe.ts:176` to line 185 and line 262
     to line 270 (`bundleRecipe`): the salt, the identity inputs, and the late
     salt.
-  - `crates/mokly-render/src/graph.rs:184` to line 198.
-  - `crates/mokly-graph/src/graph.rs:259` to line 269
+  - The render input key in `crates/mokly-render/src/graph.rs:190-203` and
+    the generation key in `crates/mokly-graph/src/graph.rs:261-271`
     (`Graph::prepare_generation`).
-  - `crates/mokly-server/src/changes_execution.rs:141` to line 150
-    (`ChangesPass::prepare`).
+  - `crates/mokly-server/src/changes_execution.rs:142` to line 150: the
+    classification id in `ChangesPass::prepare`, which starts at line 126.
   - `crates/mokly-render/src/persistent_identity.rs:6`.
   - The section "Reuse And Identity" of
     `docs/protocol/mokly-sidecar-recipes.md`.
@@ -50,29 +50,29 @@
     identity, and unchanged inputs, directory membership, and private lookup
     files. Source:
     [Reuse And Identity](../../docs/protocol/mokly-sidecar-recipes.md#reuse-and-identity).
-  - The identity chain on `main` at `793d0c77d1b096eb988e681963be4bca7a8df353`:
-    - `packages/mokly/src/sidecar/bundle.ts:185` makes a new runtime key for
-      each compile attempt. `bundle-recipe.ts:137` to line 138 hashes it into
+  - The identity chain on 2026-12-09:
+    - `packages/mokly/src/sidecar/bundle.ts:176` makes a new runtime key for
+      each compile attempt. `bundle-recipe.ts:175` to line 176 hashes it into
       the compilation identity when the reuse evidence is not complete.
-    - Lines 214 to 222 do the same when the frame limit drops the evidence. A
+    - Lines 262 to 270 do the same when the frame limit drops the evidence. A
       Serve edit compile records no capture evidence, so it always gets the
       salt.
     - The frame limit is the 64 MiB cap on the JSON bytes of one sidecar
       frame, under [Transport](../../docs/protocol/mokly-sidecar.md#transport).
-    - `generationId` at `packages/mokly/src/sidecar/compiled.ts:31` hashes the
-      identity. `crates/mokly-render/src/graph.rs:149` to line 161 hashes the
+    - `generationId` at `packages/mokly/src/sidecar/compiled.ts:38` hashes the
+      identity. `crates/mokly-render/src/graph.rs:190` to line 203 hashes the
       generation id, the class maps, and the bindings into the whole-bundle key.
     - The generation key hashes the config key, each document key, each
       resource document key, and the whole-bundle key, at
-      `crates/mokly-graph/src/graph.rs:269` to line 279.
+      `crates/mokly-graph/src/graph.rs:261` to line 271.
     - Serve publishes the generation key as `live.generation` and in
       `live.json`, at `crates/mokly-server/src/snapshot.rs:147`.
     - The classification id hashes the review, the snapshot record, and the
-      head generation key, at `changes_execution.rs:133` to line 143.
-      `crates/mokly-server/src/changes.rs:187` puts it in `comparisonUrl`.
-    - A static build names its generation from its files, in
+      head generation key in `crates/mokly-server/src/changes_execution.rs`.
+      `crates/mokly-server/src/changes.rs` puts it in `comparisonUrl`.
+    - A static build names its generation from the files it keeps, in
       `PendingComparison::finish` at
-      `crates/mokly-static/src/stage_writer.rs:187`, where #629 moved that
+      `crates/mokly-static/src/stage_writer.rs:250-273`, where #629 moved that
       naming on 2026-11-30. Serve captures snapshots on demand, so it hashes
       the classification inputs instead.
   - The purpose of the salt:
@@ -105,13 +105,13 @@
       `packages/mokly/src/sidecar/workspace-lookups.ts:223`
       (`WorkspaceLookups.marked`). So the removal of the salt alone would not
       make a warm root and a fresh root equal.
-  - `crates/mokly-graph/src/render_inputs.rs:147` to line 171 gives the
+  - `crates/mokly-graph/src/render_inputs.rs:148` to line 172 gives the
     whole-bundle key to each module without its own key:
     - Stories files use it when the module graph does not name the preview.
       Entry modules use it when the graph does not name the renderer. All
       modules use it when the key calculation fails.
-    - Document keys read it at `crates/mokly-graph/src/planning.rs:163`, and
-      fragment keys at `crates/mokly-graph/src/fragments.rs:65`. No other
+    - Document keys read it at `crates/mokly-graph/src/planning.rs:170`, and
+      fragment keys at `crates/mokly-graph/src/fragments.rs:66`. No other
       document or fragment key contains a generation id.
   - The control of 2026-11-21 used the release core and the npm packages of
     `793d0c77d`, with no change:
@@ -163,11 +163,11 @@
       `crates/mokly-server/src/comparison_requests.rs:206` (`retain`). So its
       files never match across a restart, with or without the salt.
     - Each process has its own `deploymentId`, from
-      `crates/mokly-cli/src/serve_delivery.rs:101` (`states`). So an open
+      `crates/mokly-cli/src/serve_delivery.rs:104` (`states`). So an open
       shell reloads the whole page after a restart. A reload keeps the browser
       cache. So the reload does not prevent that reuse.
-    - The sidecar part of a render store key hashes the toolchain and the
-      metadata identity, from `persistent_identity.rs:6`. That part exists
+    - The sidecar inputs of a render store key hash the toolchain and the
+      metadata identity, from `persistent_identity.rs:6`. They exist
       only for captured, durable evidence, under the store's
       [identity rule](../../docs/protocol/mokly-render-store.md#identity).
     - So Serve never reads or writes the sidecar-rendered documents of a Serve
@@ -329,6 +329,11 @@
   fresh identity for `full` compiles with a package-name `extends`. There the
   core describes the bundle again, and whole-bundle views render again.
 - **Related:**
+  - [side-specific-render-store-identity.md](./side-specific-render-store-identity.md):
+    the same identity code in `packages/mokly/src/sidecar/bundle-recipe.ts`
+    and `crates/mokly-render/src/persistent_identity.rs`. That item names the
+    identity inputs independently of the side, and this item covers the salt
+    of a Serve edit compile. Neither item waits for the other.
   - [fallback-keys-checkout-folder.md](./fallback-keys-checkout-folder.md):
     the same code. That item removes the checkout folder from document keys,
     and this item covers the runtime key. Each item can merge alone.
@@ -355,6 +360,18 @@
     shared trigger: in one process, an editor file in a consumed-module
     directory gives the next Serve edit compile a new salt. Of the options of
     that item, only option B would remove this salt case.
+  - [comparison-generation-name-rule.md](./comparison-generation-name-rule.md):
+    the same code, the id of the Serve comparison root, which that item calls
+    the generation name. #667 removed the sentence of Generation And Serving
+    that said the generation name hashes the files, and that item decides
+    whether the page states how Serve names its advertised generation. This
+    item leaves those words open. Serve names the root before it
+    captures the files, also under option C here, so neither item waits for
+    the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    it records text problems of this item that a later branch fixes. Neither
+    item waits for the other.
+  - [serve-map-404-outlives-undo.md](./serve-map-404-outlives-undo.md): the same keys. That item asks how long the viewer keeps a 404 of a saved map in Serve, where a document key can leave the index and come back after an undo. A view whose key uses the salt here gets a new key after an undo, so stable keys make that item matter for more views.
 - **Recommendation:** B. No option is clearly best until a count shows work
   that only the salt repeats. Since #485, code reading finds one possible loss
   across a restart: the browser cannot reuse comparison files under a new root.

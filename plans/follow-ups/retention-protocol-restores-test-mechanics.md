@@ -75,6 +75,9 @@ documentation rule. Their fixes do not conflict with this item.
 `plans/follow-ups/storage-cursor-stall-is-not-tested.md` show the coverage
 overstatement. Removing the protocol case list keeps those test fixes
 independent of this document.
+`plans/follow-ups/prune-deletes-lack-planner-checks.md` proposes planner checks
+for the prune deletes, of the kind that protects the selection-cost rule of
+option C here.
 
 **Action:** Fix after merge in separate work requested by the user. Confirm
 the approach and any new requirement when that work starts. Do not change

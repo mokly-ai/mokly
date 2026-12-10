@@ -9,7 +9,7 @@
   finding check. The update added the supported Storybook range, with two
   sentences outside the scope of that review that call the range tested.
 - **Location:**
-  - `packages/mokly/package.json:53`, `scripts/release/manifest.mjs:232`,
+  - `packages/mokly/package.json:53`, `scripts/release/manifest.mjs:239`,
     `package-lock.json:26233-26234`, `.github/workflows/ci.yml:175-179`, and the section
     "Loading Vite" of `docs/protocol/mokly-vite-adapter.md`, for Vite.
   - `testedViteRange` in `packages/mokly/src/sidecar/load-storybook-main.ts`
@@ -19,8 +19,12 @@
     `testedStorybookRange`, and `:51`, the failure message of a `main.*`
     read. `packages/mokly/src/sidecar/storybook-vite.ts:159`, the failure
     message of a Storybook setup load.
-  - `docs/protocol/mokly-storybook-main.md:105-107` and
-    `docs/protocol/mokly-vite-adapter-storybook.md:44-46`, which call the
+  - `docs/protocol/mokly-storybook-main.md:108-110`
+    ([Failures](../../docs/protocol/mokly-storybook-main.md#failures): "When
+    Storybook's loader fails on a `main.*` ...") and
+    `docs/protocol/mokly-vite-adapter-storybook.md:45-47`
+    ([Storybook's Merged Setup](../../docs/protocol/mokly-vite-adapter-storybook.md#storybooks-merged-setup):
+    "The message names the folder and says ..."), which call the
     Storybook range tested.
   - `package.json:79-82` and `package-lock.json:24576-24577`, the Storybook
     packages of the workspace.
@@ -53,7 +57,7 @@
   - CI installs Vite 8.3.8 from the one workspace lockfile, at
     `package-lock.json:26233-26234`. The runtime matrix of the viewer job, at
     `.github/workflows/ci.yml:175-179`, varies Node only. The release check at
-    `scripts/release/manifest.mjs:232` requires the optional Vite peer to use
+    `scripts/release/manifest.mjs:239` requires the optional Vite peer to use
     `*`.
   - The guide `docs/guides/authoring/vite.md:17` tells users to install
     `vite@^8`, which gives the newest Vite 8. No workflow moves the lockfile
@@ -91,14 +95,23 @@
     failure message of a `main.*` read in `loadMain` and of a Storybook setup
     load, at `storybook-vite.ts:159`, give the installed Storybook version
     and then `(tested ^10.6.2)`.
-  - `docs/protocol/mokly-storybook-main.md:105-107` says that the message names
+  - `docs/protocol/mokly-storybook-main.md:108-110`
+    ([Failures](../../docs/protocol/mokly-storybook-main.md#failures): "When
+    Storybook's loader fails on a `main.*` ...") says that the message names
     "the Storybook range that Mokly's tests cover", with no version.
-    `docs/protocol/mokly-vite-adapter-storybook.md:44-46` calls `^10.6.2` the
+    `docs/protocol/mokly-vite-adapter-storybook.md:45-47`
+    ([Storybook's Merged Setup](../../docs/protocol/mokly-vite-adapter-storybook.md#storybooks-merged-setup):
+    "The message names the folder and says ...") calls `^10.6.2` the
     tested Storybook range.
-  - `docs/protocol/mokly-storybook-main.md:108-110` rejects a version check,
+  - `docs/protocol/mokly-storybook-main.md:111-113`
+    ([Failures](../../docs/protocol/mokly-storybook-main.md#failures):
+    "Decision: Mokly reads `main.*` with Storybook's own ...") rejects a version
+    check,
     because it adds a new error. `docs/protocol/mokly-vite-adapter.md:54-55`
     rejects one for Vite in the same words.
-    `docs/protocol/mokly-vite-adapter-storybook.md:46-47` rejects a new error
+    `docs/protocol/mokly-vite-adapter-storybook.md:46-49`
+    ([Storybook's Merged Setup](../../docs/protocol/mokly-vite-adapter-storybook.md#storybooks-merged-setup):
+    "When Storybook's preset loader fails, the message ...") rejects a new error
     for a folder whose Storybook setup does not load.
   - The workspace installs `@storybook/builder-vite`, `@storybook/nextjs-vite`,
     and `@storybook/react-vite` at exactly 10.6.2, and `@storybook/react` at
@@ -148,8 +161,10 @@
     refuse an install with a peer conflict for each newer Vite 8. For
     Storybook, `testedStorybookRange` and the two messages then name the
     locked release in place of `^10.6.2`. The sentence at
-    `docs/protocol/mokly-vite-adapter-storybook.md:46` names it too, and
-    `docs/protocol/mokly-storybook-main.md:107` names a tested release in place of a
+    `docs/protocol/mokly-vite-adapter-storybook.md:46-48`
+    ([Storybook's Merged Setup](../../docs/protocol/mokly-vite-adapter-storybook.md#storybooks-merged-setup):
+    "When Storybook's preset loader fails, the message ...") names it too, and
+    `docs/protocol/mokly-storybook-main.md:110` ([Failures](../../docs/protocol/mokly-storybook-main.md#failures): "Decision: Mokly reads `main.*` with Storybook's own ...") names a tested release in place of a
     range. Effort: Medium.
   - **C.** Add version profiles for the adapter integration suite. For
     Storybook, the profiles run the render test of the two frameworks with
@@ -180,8 +195,9 @@
   - **E.** Add a Vite build and a Storybook render to the release smoke:
     - Install the declared floor in the smoke consumer, then the newest
       release of the range.
-    - For each version, run `mokly build` with `"vite": true` on a fixture
-      with a CSS Module and a stylesheet URL.
+    - For each version, run `mokly build` with `"compiler": "vite"` on a
+      fixture with a CSS Module and a stylesheet URL. The user chose the
+      `compiler` field on 2026-12-06, in place of the `vite` field.
     - Check the class names and the asset route in the output.
     - Install the newest Storybook 10 release in the same consumer, and
       render the `react-vite` and `nextjs-vite` fixtures there.
@@ -252,6 +268,12 @@
     newest Storybook 10 and Vite releases in a new project, which CI does not
     test. The options for the newest end here would automate a part of that
     run.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    a weak link, the same page, `docs/guides/authoring/storybook.md`. The
+    **Background** here names the guide for its sentence on the Storybook 10.6
+    release, in the section "Use the Storybook Vite setup". That item splits the
+    guide into pages by concept. Its option A moves that section to a new page,
+    such as `authoring/storybook-setup.md`. Neither item waits for the other.
 - **Design call:** D for the floor. The working agent of the branch that
   found this item chose it on 2026-11-25. It waits until after the merge,
   because it adds a second Vite to the lockfile. D adds no CI job and no
@@ -264,9 +286,9 @@
   and a declared floor that cannot drift from the tested floor. Only E or F
   runs a release that is newer than the lockfile. E stops a release that
   breaks, and F reports a break soon after a publish and blocks nothing.
-- **Action:** ask the user, because no option for the newest end is clearly
-  best: E makes the release check stricter, and F adds a scheduled job. The
-  same answer applies to the Storybook range.
+- **Action:** decide after merge, because no option for the newest end of each
+  range is clearly best: E makes the release check stricter, and F adds a
+  scheduled job.
 - **Answer:** On 2026-11-30 the user chose D for the floor of each range. Track
   H applies it. The Vite part of D is built with the floor 8.1.6 that the
   user chose on 2026-12-01. The newest end of each range still waits for the

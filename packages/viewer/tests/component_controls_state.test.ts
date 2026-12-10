@@ -118,6 +118,7 @@ test("edits and a reset confirmation outlive the target built on each render", (
       propSchema: { type: "object", additionalProperties: false },
       props: encodeProps({ label }),
       controls: { label: { kind: "text" } },
+      controlOrder: ["label"],
       suppliedSlots: [],
       removed: false,
     };

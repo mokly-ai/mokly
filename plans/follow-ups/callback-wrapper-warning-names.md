@@ -7,7 +7,7 @@
   implementation review.
 - **Location:** `crates/mokly-html/src/javascript.rs:115-128`,
   `crates/mokly-html/src/ignore_checks.rs:16-52`, and
-  `docs/protocol/mokly-html-screens.md:139-141` and `:194`.
+  `docs/protocol/mokly-html-screens.md:139-141` and `:197`.
 - **Reason:** The defect needs an ignore wrapper inside SVG, MathML, or a
   table in a page callback document, and the fix costs the same after the
   merge.
@@ -34,9 +34,9 @@
     It names the wrapper whose start tag comes first in the HTML text, also
     when HTML parsing moves a wrapper, as authored bodies do.
   - `docs/protocol/mokly-html-screens.md:139-141` states these rules. Line
-    139 says: "When several wrappers carry the same unknown attribute, its
+    141 says: "When several wrappers carry the same unknown attribute, its
     warning names the wrapper whose start tag comes first in the HTML text.
-    This rule applies also when HTML parsing moves a wrapper." `:194` says
+    This rule applies also when HTML parsing moves a wrapper." `:197` says
     that the attribute name in the message is in ASCII lowercase.
   - Authored bodies: `crates/mokly-catalogue/src/templates.rs:46-58` reads
     the html5gum tokens in source order. The tokenizer gives each attribute
@@ -125,10 +125,20 @@
 - **Wider fix:** C. A and B work only because the tree names differ from the
   token names in ASCII case alone. Only C also prevents the table form.
 - **Related:**
-  [reserved-navigation-names-in-authored-html.md](./reserved-navigation-names-in-authored-html.md)
-  waits for the user. Its option C removes the reserved-name form of
-  `html-ignore-attribute`. Until it is answered, C here keeps the reserved
-  navigation names out of callback warnings.
+  - [reserved-navigation-names-in-authored-html.md](./reserved-navigation-names-in-authored-html.md)
+    waits for the user. Its option C removes the reserved-name form of
+    `html-ignore-attribute`. Until it is answered, C here keeps the reserved
+    navigation names out of callback warnings.
+  - [warning-subject-type-picked-by-hand.md](./warning-subject-type-picked-by-hand.md):
+    a weak link, the same code. Its option D picks the subject type of each
+    warning about an entry with one constructor. It changes the
+    `html-ignore-attribute` warning of page callback documents at
+    `crates/mokly-html/src/javascript.rs:91-95`, and
+    `TemplateRole::warning_subject`, which gives the subject of the token
+    collector of authored bodies at
+    `crates/mokly-catalogue/src/templates.rs:56`. C here moves the callback
+    warnings to that collector. The change that lands second adapts. Neither
+    item waits for the other.
 - **Previous examples:** Commit `02eec937` made the checks and the tree read
   one token stream. No earlier warning-name case after SVG or MathML name
   adjustment was found.

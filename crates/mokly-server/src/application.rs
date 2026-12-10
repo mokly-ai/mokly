@@ -11,27 +11,35 @@ use axum::response::Response;
 use axum::{Router, routing};
 use mokly_model::namespace::{generated, viewer};
 use mokly_model::paths::is_entry_path;
+use mokly_model::routes;
 use tokio::sync::watch;
 
 use crate::application_evidence::{CompletionQueue, EvidencePublisher};
 use crate::diagnostics::Diagnostics;
+use crate::host_origin::HostHeaders;
 use crate::json_delivery::JsonBody;
 use crate::preview::PreviewStore;
 use crate::publication::Publications;
+use crate::rebuilds::{MemoryRebuilds, Rebuilds};
 use crate::snapshot::Snapshot;
 use crate::work::Work;
 use crate::{
-    asset_response, comparison_routes, generated_routes, live, preview_route, response, security,
+    asset_response, build_state, comparison_routes, generated_routes, live, preview_route,
+    response, security,
 };
 
 /// Application services are independent of socket and signal ownership.
 pub struct Application {
+    /// The headers of the external origin allowed to use the catalogue.
+    pub host_origin: Option<HostHeaders>,
     /// Retained Changes and on-demand comparison generations.
     pub comparisons: Option<Arc<dyn crate::comparison_store::Comparisons>>,
     /// One atomic source for every route and event.
     pub publications: Arc<dyn Publications>,
     /// Isolated bounded temporary documents.
     pub previews: Arc<dyn PreviewStore>,
+    /// The rebuild record that the build state route reports.
+    pub rebuilds: Arc<dyn Rebuilds>,
     pub(crate) diagnostics: Arc<dyn Diagnostics>,
     pub(crate) work: Arc<dyn Work>,
     pub(crate) publisher: Arc<dyn EvidencePublisher>,
@@ -45,6 +53,7 @@ impl Application {
         diagnostics: Arc<dyn Diagnostics>,
     ) -> Self {
         Self {
+            host_origin: None,
             comparisons: None,
             publisher: Arc::new(CompletionQueue::new(
                 publications.clone(),
@@ -52,6 +61,7 @@ impl Application {
             )),
             publications,
             previews,
+            rebuilds: Arc::new(MemoryRebuilds::default()),
             work,
             diagnostics,
         }
@@ -101,6 +111,9 @@ async fn dispatch(
 ) -> Response {
     let head = request.method() == Method::HEAD;
     let mut result = route(&app, request, stop).await;
+    if let Some(origin) = &app.host_origin {
+        origin.apply(result.headers_mut());
+    }
     if head {
         *result.body_mut() = Body::empty();
     }
@@ -127,6 +140,9 @@ async fn route(app: &Application, request: Request, stop: watch::Receiver<bool>)
     if request.method() != Method::GET && request.method() != Method::HEAD {
         return response::method("GET, HEAD");
     }
+    if path == viewer("build.json") {
+        return build_state::route(app, request.headers()).await;
+    }
     if path == viewer("events") {
         if request.method() == Method::HEAD {
             return response::bytes(StatusCode::OK, "text/event-stream", Bytes::new());
@@ -145,6 +161,9 @@ async fn route(app: &Application, request: Request, stop: watch::Receiver<bool>)
     let snapshot = &delivery.snapshot;
     if let Some(status) = shell(&path, snapshot) {
         return response::bytes(status, "text/html; charset=utf-8", snapshot.stub.clone());
+    }
+    if let Some(key) = routes::element_map_key(&path) {
+        return generated_routes::element_map(app, &delivery, &path, key, request.headers()).await;
     }
     if let Some(file) = snapshot.files.get(&path) {
         let body = file.body(snapshot.index.revision);
@@ -199,23 +218,7 @@ fn shell(path: &str, snapshot: &Snapshot) -> Option<StatusCode> {
                 .index
                 .removed_entries
                 .iter()
-                .any(|removed| match &removed.entry {
-                    mokly_model::public_records::CatalogueRecord::Screen(entry) => {
-                        entry.entry.path == path
-                    }
-                    mokly_model::public_records::CatalogueRecord::Component(entry) => {
-                        entry.entry.path == path
-                    }
-                    mokly_model::public_records::CatalogueRecord::Page(entry) => {
-                        entry.entry.path == path
-                    }
-                    mokly_model::public_records::CatalogueRecord::Document(entry) => {
-                        entry.entry.path == path
-                    }
-                    mokly_model::public_records::CatalogueRecord::UseCase(entry) => {
-                        entry.entry.path == path
-                    }
-                })
+                .any(|removed| removed.entry.path() == path)
         {
             StatusCode::OK
         } else {
@@ -223,3 +226,7 @@ fn shell(path: &str, snapshot: &Snapshot) -> Option<StatusCode> {
         }
     })
 }
+
+#[cfg(test)]
+#[path = "_tests_/element_delivery/mod.rs"]
+mod element_delivery_tests;

@@ -20,19 +20,24 @@
     - `extglob_warns_once_across_all_views_and_strict_preserves_existing_output` compares the index and the export marker.
     - `page_callback_warnings_print_and_strict_keeps_existing_output` compares the index and the export marker.
   - `finalize` in `crates/mokly-static/src/identity.rs` stamps a deterministic deployment identity, which is a digest of the bytes of each output file. So two builds from the same inputs write the same index and marker bytes.
-  - On 2026-11-26 the review branch fixed the same gap in its own strict test of the `ignored-module` warning. That test changes `specs/home.screen.html` before the strict run, so an install changes the deployment identity.
+  - On 2026-11-26 the review branch fixed the same gap in its own strict test of the `ignored-module` warning, `build_warns_only_for_ignored_imports_and_strict_preserves_the_output` at `crates/mokly-cli/tests/changes_ancestor_tests.rs:154`. That test now writes a changed `specs/home.screen.html` at lines 182-186, before the strict run, so an install changes the deployment identity.
+  - `crates/mokly-cli/tests` has six support directories, each for one family of fixtures: `changes_support`, `containment_support`, `design_support`, `diagnostic_support`, `process_support` and `publish_support`. A test binary declares one with `mod`, as `callback_diagnostics_tests.rs:5` declares `diagnostic_support`. Three of the four tests build their fixtures in their own file.
 - **Problem:** A strict build that installed a fresh copy of the same site would write the same bytes, so each comparison still passes. The tests do not prove that a strict build keeps the installed output.
 - **Impact if no action:** A change that lets a strict build replace the output can pass these four tests. New strict tests can copy the same pattern, as the review branch did first.
 - **Root question:** Which test fails when a strict build writes its output after it counts a warning?
 - **Options:**
   - **A.** In each of the four tests, change an input that loads no module before the strict run, such as the text of a page. Keep the exit, warning, index, and marker checks. Effort: Small.
-  - **B.** Add one shared helper to the CLI test support code, and move the four tests and the strict test of the `ignored-module` warning to it. Effort: Small.
+  - **B.** Add one shared helper in a new support module, `crates/mokly-cli/tests/strict_support/mod.rs`, and move the four tests and `build_warns_only_for_ignored_imports_and_strict_preserves_the_output` to it. Effort: Small.
     - The helper runs the normal build, changes an input, runs the strict build, and checks that the output did not change.
     - Each test gives its own fixture, warning lines, and strict count.
+    - Each of the five test binaries declares `mod strict_support;`. The module holds only the helper, so each binary uses all of it. None of the six fixture modules gains a part that some binaries do not use.
   - **C.** Compare the identity of the output directory before and after the strict run, through `mokly_static::filesystem::SystemFiles`. The install moves a staged directory into place, so each install changes the identity. The check depends on that install method. Effort: Small.
   - **D.** Test the install boundary in `crates/mokly-static/tests/transaction_tests.rs`, where a strict refusal must make no install call. Keep the CLI checks as they are. Effort: Medium.
 - **Left out:** A check that the standard output is empty. Three of the tests check it already, and a run can install the output and still fail before it prints.
 - **Wider fix:** B. Each strict output test then uses the helper, so a new test cannot compare two builds from identical inputs.
-- **Previous examples:** The strict test of the `ignored-module` warning on the review branch copied this pattern, and the branch fixed it on 2026-11-26.
+- **Previous examples:** `build_warns_only_for_ignored_imports_and_strict_preserves_the_output` at `crates/mokly-cli/tests/changes_ancestor_tests.rs:154` copied this pattern on the review branch. The branch fixed it on 2026-11-26 and merged as #596, commit `c345aa04a`, on 2026-11-27.
+- **Related:**
+  - [static-sequence-tests-untyped-errors.md](./static-sequence-tests-untyped-errors.md): the same class, a static build test that passes when the build does the wrong thing. There a failure loop accepts any error kind. Here a strict test compares the output of identical inputs. The code differs, and one branch that hardens the static build tests can fix both.
+  - [input-failures-discard-warnings.md](./input-failures-discard-warnings.md): the same rule, a strict build fails before it writes its output directory. Its options B and E move the strict decision after assembly, so a strict build then writes its private stage before it fails. The strict output tests here must then prove that a strict run installs nothing, which a comparison of identical inputs cannot.
 - **Recommendation:** B. It fixes the four tests and stops new copies of the pattern, at the cost of A.
-- **Action:** fix after merge, apply B, because the four tests are on `origin/main` and outside the files of this branch.
+- **Action:** fix after merge, apply B, because the four tests are on `origin/main`, outside the files of the branch that found the gap.

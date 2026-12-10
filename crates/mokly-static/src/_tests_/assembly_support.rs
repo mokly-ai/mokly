@@ -16,30 +16,12 @@ use mokly_model::axes::ColorScheme;
 use mokly_model::catalogue::{
     CatalogueModel, EntryContent, EntryMetadata, ModelEntry, SourceLocation,
 };
-use mokly_model::public_metadata::ChangesStatus;
 use mokly_model::usage::CatalogueUsage;
 use mokly_source_interface::tree::SourceTreeMock;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::assembly::{Assembly, CatalogueAssembler};
-use crate::changes::ChangeState;
 use crate::fingerprint::CapturedTree;
-
-struct Disabled;
-
-impl ChangeState for Disabled {
-    fn status(&self) -> ChangesStatus {
-        ChangesStatus::Disabled
-    }
-
-    fn base(&self) -> Option<&str> {
-        None
-    }
-
-    fn ready(&self) -> Option<&mokly_compare::comparison_types::ComparisonResult> {
-        None
-    }
-}
 
 pub(crate) fn config() -> ResolvedConfig {
     ResolvedConfig {
@@ -118,8 +100,8 @@ pub(crate) fn request<'a>(
         generation,
         config_path: "mokly.config.json".into(),
         viewer: vec![],
-        changes: &Disabled,
         publication: None,
+        warnings: &|_| {},
     }
 }
 
@@ -141,6 +123,7 @@ pub(crate) fn graph_with_public_files(
         RenderGenerationMock::render
             .next_call(matching!("home/index.html"))
             .returns(Ok(Arc::new(Artifact {
+                elements: None,
                 bytes: vec![],
                 document: Some(Composed {
                     tree: parse::html(DeliveredHtml::document("<h1>Home</h1>")),

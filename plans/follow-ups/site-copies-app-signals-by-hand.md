@@ -20,7 +20,10 @@
   - **C.** Put the values in a JSON file under `packages/app` that both projects read. It avoids the typecheck reach, but it gives the values no TypeScript names. Effort: Medium.
 - **Left out:** Putting the values in `@mokly-cloud/tokens`: the package holds design tokens, so it is the wrong owner, and B is better on every point. A generated inventory with a drift check, as the origin router's site-segment list has (`apps/site/scripts/generate-site-segments.ts`, `apps/worker/src/site-segments.ts`, `apps/site/tests/site_segments.test.ts`): it adds a generator and a gate, and B removes the copy without one.
 - **Wider fix:** B. One module removes every copy.
-- **Previous examples:** `APP_PATHS.signUp` in `apps/site/src/navigation.ts:44`; `plans/follow-ups/api-status-overrides-copied-by-hand.md`; `plans/follow-ups/callback-reason-maps-are-not-type-checked.md`.
+- **Previous examples:**
+  - `APP_PATHS.signUp` in `apps/site/src/navigation.ts:44`.
+  - The HTTP status overrides of `crates/mkc-api/src/response.rs`. Two tests and the OpenAPI text copied them by hand until decision 201 D of 2026-12-04 gave them one function. [The closed item](https://github.com/mokly-ai/mokly/blob/218468b1e5ddebe420a6b21bc3f15081825d6f87/plans/follow-ups/api-status-overrides-copied-by-hand.md) recorded them.
+  - `plans/follow-ups/callback-reason-maps-are-not-type-checked.md`.
 - **Related:** `plans/follow-ups/app-device-storage-guards-repeat.md`, same code: its fix adds a storage import to `signed-in-flag.ts`, so the shared values of option B must stay in a module with no imports.
 - **Recommendation:** B. One source with no imports removes the class of drift and passes the site typecheck.
 - **Action:** fix after merge, apply B, because it changes how the site build assembles the home's head script.

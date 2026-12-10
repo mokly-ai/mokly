@@ -31,6 +31,7 @@ impl Metadata {
     pub(crate) fn capture(artifact: &Artifact) -> Self {
         let Artifact {
             bytes: _,
+            elements: _,
             document,
             fragment: _,
             content_type,
@@ -74,7 +75,10 @@ impl Metadata {
     }
 }
 
-fn warnings<S: Serializer>(warnings: &[Warning], serializer: S) -> Result<S::Ok, S::Error> {
+pub(crate) fn warnings<S: Serializer>(
+    warnings: &[Warning],
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
     let mut sequence = serializer.serialize_seq(Some(warnings.len()))?;
     for Warning {
         code,

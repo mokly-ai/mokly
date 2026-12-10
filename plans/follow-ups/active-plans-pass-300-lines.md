@@ -1,0 +1,39 @@
+# Two active plans pass 300 lines
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-04, from the review of pull request #705 on the branch `calummoore/process-answers-rules-references-matrix-lxlr`, a problem outside the scope of both review rounds.
+- **Location:** `plans/commit-ordered-catalogue.md`, with its section "Decisions" at lines 110-469, and `plans/loading-states-match-content.md`, with its section "Design" at lines 113-366.
+- **Reason:** The always-on rules and the `plans` skill disagree on a long plan, so the fix waits until the user chooses which rule wins.
+
+- **Terms:**
+  - **Always-on rules:** the rules that every agent follows in every repository. `AGENTS.md:35` says that they live in the shared skills of `Firna-AI/skills`.
+  - **Active plan:** a plan under `plans/` whose status paragraph starts with `Status: Active`. The pull request that completes its work deletes it.
+  - **History:** in an active plan, the completed milestones and the checked TODOs. The `plans` skill says: "Do not change the words of history."
+- **Background:**
+  - The always-on rules say: "Keep files short. Target about 200 lines and split a file that passes 300."
+  - The `plans` skill keeps "One plan file per change". Its section "Evidence" says: "Agents read the whole plan, so logs in a plan slow every session."
+  - The changed-file length audit of the Repository suite checks only TypeScript, JavaScript, and Markdown under `docs/protocol/`. No check reads the length of a plan.
+  - `plans/commit-ordered-catalogue.md` holds the design of a catalogue that follows commit order. Every design decision of it waits for the user, and none of its 79 top-level TODOs is checked. Its section "Decisions" has 360 lines.
+  - `plans/loading-states-match-content.md` waits for two answers of the user: whether a test checks that each wait keeps the geometry of its loaded screen, and where the account panel sits. 70 of its 75 top-level TODOs are checked, so most of its milestones are history. Its section "Design" has 254 lines.
+  - The completed plan `plans/privacy-retention-alignment.md` has 394 lines. A user decision of 2026-10-31 keeps it on `main`, as its status paragraph says.
+- **Problem:** On 2026-12-04, `plans/commit-ordered-catalogue.md` had 646 lines, and `plans/loading-states-match-content.md` had 675 lines. Both pass the 300-line split limit of the always-on rules.
+- **Impact if no action:** Each agent that works on either plan reads more than 600 lines in each session. The next agent that edits either plan meets two rules that disagree.
+- **Root question:** How does a plan stay short enough to read in each session, when the always-on rules split a long file and the `plans` skill keeps one file per change?
+- **Options:**
+  - **A.** Leave both plans as they are. The pull request that completes the work of each plan deletes it. Effort: Small.
+  - **B.** Split each plan. The plan file keeps its status, its summary, its open decisions, and its open milestones. It links a page under `plans/{plan-name}/` that takes its longest section: "Decisions" of the commit-ordered plan, and "Design" of the loading-states plan. Move the text word for word, so that no word of history changes, and check that the move drops no rule. Effort: Small.
+  - **C.** B, and add a rule to the `plans` skill that says how a plan past 300 lines splits, so that every plan follows one rule. The rule also says whether it covers a completed plan that a user decision keeps, such as `plans/privacy-retention-alignment.md`. A change of the shared skills makes it. Effort: Small.
+  - **D.** Add a rule to the `plans` skill that exempts plans from the split limit, because the pull request of each plan deletes it. The plans stay as they are. Effort: Small.
+- **Left out:**
+  - Shorten the history of the loading-states plan, because the `plans` skill forbids a change to the words of history.
+  - Finish the work of both plans, because that work waits for the user's answers to the decisions of each plan.
+- **Wider fix:** C. A rule in the `plans` skill settles the conflict for every later plan. D settles it too, but it keeps the long plans.
+- **Previous examples:** `plans/follow-ups/operator-docs-pass-300-lines.md` records four long operator docs. `plans/follow-ups/changed-files-have-no-length-check.md` records long docs outside `docs/protocol/`, and it counts no plan.
+- **Related:**
+  - `plans/follow-ups/operator-docs-pass-300-lines.md`: the same class for operator docs. Both ask whether to split a long doc that no repository rule caps.
+  - `plans/follow-ups/changed-files-have-no-length-check.md`: its option B adds a length check for changed docs outside `docs/protocol/`, but it gives a plan no limit. If it also gives a plan a limit, it reports a plan that grows past it.
+  - `plans/follow-ups/doc-splits-have-no-removal-audit.md`: it asks how a move of text between documents keeps every rule. Option B here is such a move.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md): a weak link, the same class, a file past the 300-line split limit. It splits `crates/mokly-model/README.md`. Each item splits its own files, so neither waits for the other.
+- **Recommendation:** C. One rule in the `plans` skill ends the conflict for every plan, and B applies it to the two plans of today.
+- **Action:** decide after merge, because the always-on rules and the `plans` skill disagree on a long plan, and only the user chooses which rule wins.

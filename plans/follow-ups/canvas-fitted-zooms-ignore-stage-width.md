@@ -7,25 +7,26 @@
   finding 7. Its finding check moved the finding outside the review scope,
   because every fitted Canvas artboard has the problem.
 - **Location:**
-  - `examples/basic/specs/design/canvas/parts/sketches.tsx:15-31`, `FITS`,
-    and `:33-54`, `SetFit` and `SET_FITS`, whose comment names the stage of
-    a 1440 × 900 window.
+  - `examples/basic/specs/design/canvas/parts/sketches.tsx:16-25`, `FITS`,
+    `:34-38`, `SetFit`, whose comment names the stage of a 1440 × 900
+    window, and `:45-48`, `SET_FITS`.
   - `examples/basic/specs/design/canvas/components/parts/sketches.tsx:22-32`,
     `PAIR_FITS`.
   - `examples/basic/specs/design/canvas/stories/parts/sketches.tsx:31-38`,
     `MENU_FITS`, and
-    `examples/basic/specs/design/canvas/outcomes/parts/invoice.tsx:23`,
+    `examples/basic/specs/design/canvas/outcomes/parts/invoice.tsx:24`,
     `INVOICE_FIT`.
-  - `examples/basic/specs/design/canvas/parts/stage.tsx:224` and `:273`,
-    where `CanvasStage` sets the tags rule and the frame scale from its
-    `zoom`.
+  - `examples/basic/specs/design/canvas/parts/stage.tsx:252` and
+    `examples/basic/specs/design/canvas/parts/stage_frame.tsx:76`, where
+    `CanvasStage` sets the tags rule and each frame takes its scale from the
+    stage's `zoom`.
   - `examples/basic/specs/design/canvas/parts/frames.tsx:51-66`, `TAG_ZOOM`
     and `stageTags`, which hide the tags of the frames below 60%.
-  - `examples/basic/specs/design/canvas/parts/shell.tsx:167-178`, where
+  - `examples/basic/specs/design/canvas/parts/shell.tsx:177-188`, where
     `CanvasShell` prints its own `zoom` in the zoom pill.
-  - `examples/basic/design-canvas-shell.css:42-51` and `:140-158`, the stage
+  - `examples/basic/design-canvas-shell.css:42-51` and `:149-167`, the stage
     between the panels.
-  - `docs/protocol/mokly-shell-canvas-stage.md:115-133`, the section "Pan,
+  - `docs/protocol/mokly-shell-canvas-stage.md:121-169`, the section "Pan,
     Zoom And Fit".
 - **Reason:** The fix reaches the shared stage and every fitted artboard of
   the Canvas family, not only the Storybook mockups that the branch draws.
@@ -75,6 +76,11 @@
     much of each outer frame the panels cover, at each side of the section.
     The values follow from the frame sizes, the gaps of 40 px and 44 px, and
     the padding. At 1440 px no panel covers a frame.
+  - The section's other sizes, which B needs, keep their size at every zoom.
+    They are in `examples/basic/design-canvas.css`: the top padding of a
+    section of 64 px, at line 131, the row gap of 48 px between the rows of a
+    screen, at lines 190-195, and the row gap of 64 px between the rows of a
+    variant set, at lines 256-259.
 
     | Artboard                                                                                       | Zoom | Frame width       | At 1280 px | At 1024 px |
     | ---------------------------------------------------------------------------------------------- | ---- | ----------------- | ---------- | ---------- |
@@ -86,10 +92,11 @@
     | `design/canvas/overview`, Welcome's Desktop and Mobile frames                                  | 38%  | 486 px and 148 px | 0 px       | 89 px      |
     | `design/canvas/stage/component-set`, the Action's set                                          | 100% | 141 px to 234 px  | 0 px       | 4 px       |
 
-  - The browser case "both artboards fit their viewport's width" in
-    `tests/browser/component_design_cases.ts:50-68` opens each desktop
-    document at 1440 × 1000 only. It checks the document width, which cannot
-    show a frame under a panel, because the canvas clips its overflow.
+  - The browser sweep "every Canvas {viewport} artboard of {folder} fits its
+    viewport's width" in `tests/browser/component_design_cases.ts:59-75`
+    opens each desktop document at 1440 × 1000 only. It checks the document
+    width, which cannot show a frame under a panel, because the canvas clips
+    its overflow.
 - **Problem:** Every fitted zoom fits a 1440 px window only. In a narrower
   desktop window, and in the viewer's own 1280 × 800 frame, the panels cover
   the outer frames of the wider sections. Fit opens the same artboard, so it
@@ -148,6 +155,21 @@
 - **Previous examples:** Every fitted artboard since commit `6d4f4f6cf`.
   Commit `477767fc8` checked a narrow stage by the bounds of the stage and
   its frames, for another layout rule.
+- **Related:**
+  - [canvas-side-by-side-pair-rules.md](canvas-side-by-side-pair-rules.md):
+    the same stage. Both items come from the review of the branch
+    `calummoore/storybook-milestone-1a-canvas-mockups-omnr`, and both
+    rewrite `CanvasStage` in
+    `examples/basic/specs/design/canvas/parts/stage.tsx`. Both use the Side
+    by side pairs. B here must fit only the pair that the stage shows, which
+    option B there marks.
+  - `plans/follow-ups/compare-controls-cover-small-frames.md`: the same section
+    and the same Fit calculation. That item asks how a reader reads the labels
+    of a very small frame and compares its two versions. Its option B changes
+    the Fit rule of the section "Pan, Zoom And Fit" of
+    `docs/protocol/mokly-shell-canvas-stage.md`, which this item works on. Its
+    option C also changes the Fit calculation, because it adds label widths to
+    the Fit that option B here computes without scripts.
 - **Recommendation:** B. The shared stage then fits each artboard at the
   width of the reader's window, as the product does.
 - **Action:** fix after merge, apply B, because B changes the shared stage

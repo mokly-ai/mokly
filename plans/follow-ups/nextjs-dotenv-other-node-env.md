@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 201, its option D, which the fix round split off.
-- **Location:** `packages/mokly/src/sidecar/vite-working-env.ts:69-80`, the `storybook` method, which sets the accepted dotenv names at lines 70-72, and `:82-108`, the `observation` method. `packages/mokly/src/sidecar/storybook-vite-files.ts:69`, where the Storybook read wrapper skips each `.env*` read. `packages/mokly/src/sidecar/storybook-vite-adapters.ts:58-80`, the `refreshNextEnv` function. `node_modules/@next/env/dist/index.js`, version 16.4.6, the `loadEnvConfig` function. `crates/mokly-compare/src/base_vite_env.rs:60-98`, the Git inventory of the base. `docs/protocol/mokly-vite-adapter-inputs.md:20-24`, the Storybook bullet of section "Inputs And Serve", and `:125-134`, the env candidates of section "The Base Side". `tests/sidecar_vite_storybook_changes.test.ts:87` and `:139`.
+- **Location:** `packages/mokly/src/sidecar/vite-working-env.ts:69-80`, the `storybook` method, which sets the accepted dotenv names at lines 70-72, and `:82-108`, the `observation` method. `packages/mokly/src/sidecar/storybook-vite-files.ts:69`, where the Storybook read wrapper skips each `.env*` read. `packages/mokly/src/sidecar/storybook-vite-adapters.ts:58-80`, the `refreshNextEnv` function. `node_modules/@next/env/dist/index.js`, version 16.4.6, the `loadEnvConfig` function. `crates/mokly-compare/src/base_vite_env.rs:60-98`, the Git inventory of the base. `docs/protocol/mokly-vite-adapter-inputs.md:25-29` ([Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve): "for each Storybook folder whose Storybook setup ..."), the Storybook bullet of section "Inputs And Serve", and `:133-142` ([The Base Side](../../docs/protocol/mokly-vite-adapter-inputs.md#the-base-side): "An env candidate keeps its own logical ..."), the env candidates of section "The Base Side". `tests/sidecar_vite_storybook_changes.test.ts:87` and `:139`.
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option D changes the Storybook env input rule of `docs/protocol/mokly-vite-adapter-inputs.md`, and no recorded user decision covers that change.
 
 - **Source:** Review.
@@ -24,7 +24,9 @@
   - Under the Vite adapter, Mokly loads Storybook's merged setup for each
     Storybook folder. Under `@storybook/nextjs-vite`, Next.js loads dotenv
     files for the setup of each folder, under
-    `docs/protocol/mokly-vite-adapter-storybook.md:78-81`.
+    `docs/protocol/mokly-vite-adapter-storybook.md:79-82`
+    ([Storybook Env Values](../../docs/protocol/mokly-vite-adapter-storybook.md#storybook-env-values):
+    "Under `@storybook/nextjs-vite`, Next.js loads dotenv files for ...").
   - `refreshNextEnv` calls `loadEnvConfig` of `@next/env` with `dev` set to
     `process.env.NODE_ENV === "development"`, at
     `storybook-vite-adapters.ts:70-79`.
@@ -76,7 +78,7 @@
     tracked `.env.production` that is a regular file still reads right on
     both sides. A committed symbolic link does not: the extraction keeps
     regular files only, at `crates/mokly-git/src/extraction.rs:31` and
-    `docs/protocol/mokly-git.md:152`, and the hook does not observe the read,
+    `docs/protocol/mokly-git.md:154`, and the hook does not observe the read,
     so the base side reads the file as absent.
   - This comes from a read of the code and of `@next/env` 16.4.6. Nobody ran
     it.
@@ -130,7 +132,9 @@
     Effort: Small.
 - **Left out:**
   - Force the `development` mode for every loader. It breaks the decision of
-    `docs/protocol/mokly-vite-adapter-storybook.md:83-84`: each folder gets
+    `docs/protocol/mokly-vite-adapter-storybook.md:84-85`
+    ([Storybook Env Values](../../docs/protocol/mokly-vite-adapter-storybook.md#storybook-env-values):
+    "Decision: each folder gets the values that ..."): each folder gets
     the values that its own Storybook reads when it runs from its package.
   - State the limit in the docs only. It fails the goal, because Serve and
     Changes still read the wrong values.

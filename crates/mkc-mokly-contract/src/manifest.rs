@@ -10,6 +10,9 @@ use crate::json_integer;
 use crate::limits::Limits;
 use crate::paths;
 
+/// The upload envelope schema accepted by the receiver.
+pub const ENVELOPE_VERSION: u64 = 3;
+
 /// Producer-asserted repository identity; authorization belongs to the API.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -63,7 +66,7 @@ impl UploadManifest {
 
     pub(crate) fn probe(bytes: &[u8], limits: Limits) -> Result<()> {
         limits.check_file(bytes.len() as u64, Some(ArtifactKind::Envelope))?;
-        match json::schema_version(bytes, 3)? {
+        match json::schema_version(bytes, ENVELOPE_VERSION)? {
             SchemaVersion::Missing => return Err(invalid(Rejection::Manifest)),
             SchemaVersion::Unsupported(version) => {
                 return Err(Error::UnsupportedVersion {

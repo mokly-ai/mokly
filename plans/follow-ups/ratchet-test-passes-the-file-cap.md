@@ -1,0 +1,81 @@
+# Repository checks test file passes 300 lines
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-06, from the review of branch `calummoore/mokly-connect-201-d-connect-routes-o7bs`, round 2, outside the scope.
+- **Location:** `tests/repository_ratchets.test.ts:166-301`, the tests that option B moves, and `:4-9`, the import that option B narrows. For option C: `xtask/src/check/commands.rs:153`, `xtask/src/check/_tests_/repository_tests.rs:71`, `AGENTS.md:151-155`, `xtask/README.md:18-20` and `:185-192`, `docs/protocol/verification-ratchets.md:37-40`, and `docs/protocol/ci-verification-repository.md:25-26` and `:217-233`.
+- **Reason:** The file already had 301 lines on `origin/main`, and the branch of the Added line does not edit it.
+- **Category:** Repository rule.
+
+- **Terms:**
+  - **Length audit:** the script `scripts/verification/source-file-length.mjs`. It fails on a TypeScript or JavaScript file with more than 300 lines, or on a protocol page past its limit.
+  - **Changed-file run:** the default mode of the length audit. It reads only the files changed against the fetched `origin/main`, plus working-tree and untracked files.
+  - **`--all` run:** the length audit with the `--all` flag. It reads every tracked file and every untracked file that Git does not ignore.
+  - **Repository suite:** the suite of `cargo xtask check` that runs the format checks, the lints, the changed-file run and other checks of the repository. CI runs it at `.github/workflows/ci.yml:168`.
+  - **Shard weight:** the measured duration of one test file in `scripts/verification/viewer-shard-weights.json`. The viewer suite, which runs the Node test files, uses the weights to split them over parallel CI jobs.
+- **Background:**
+  - `AGENTS.md:151-155`, under "Repository rules", says: "The repository gate caps changed TypeScript and JavaScript files at 300 lines and protocol Markdown at 250 lines." The same rule names the only exceptions: the caps in `xtask/protocol-document-caps.json` and the generated files that the audit excludes by path.
+  - The always-on rules of `Firna-AI/skills` say: "Keep files short. Target about 200 lines and split a file that passes 300. Do not remove blank lines or compact code to stay under a limit." The `typescript` skill calls 300 lines the hard limit. It says to split a larger file by responsibility.
+  - The length audit reads the `--all` flag at `scripts/verification/source-file-length.mjs:12`. At line 28, it selects every tracked and untracked file with the flag, and only the changed files without it.
+  - The Repository suite runs only the changed-file run, at `xtask/src/check/commands.rs:153`. No CI job and no other script runs the `--all` run. A developer runs it with `cargo xtask source-file-length-lint --all`, as `xtask/README.md:48` says.
+  - The Rust file-length audit already checks every Rust file under `xtask/` and `crates/` on every run, as `AGENTS.md:156-158` says.
+  - Other texts also say that the gate checks only changed files:
+    - `xtask/README.md:18-20` and `:185-192`.
+    - `docs/protocol/verification-ratchets.md:37-40`: "The repository suite also runs the changed-file length audit, which fails every changed module above 300 lines." That page has 236 lines.
+    - `docs/protocol/ci-verification-repository.md:25-26` and `:217-233`. That page has 250 lines, the limit of a protocol page. `xtask/protocol-document-caps.json` is empty, so the page has no higher cap.
+  - `scripts/verification/repository-ratchets.mjs` runs four repository checks, which `docs/protocol/ci-verification-repository.md:26-29` lists: JavaScript and TypeScript file length, protocol document caps, unused internal exports, and public package exports.
+  - Commit `b4314fec7` of PR #123, on 2026-09-30, added `tests/repository_ratchets.test.ts` with 301 lines. At that time, the only TypeScript and JavaScript length check was the file length check in `scripts/verification/ratchets/typescript-length.mjs`. It reads only changed files under `src`, `packages/viewer/src` and `scripts`.
+  - Commit `ff376d711` of PR #125, on 2026-10-02, added the length audit for every TypeScript and JavaScript file. No commit has changed the test file since `b4314fec7`.
+  - The test file holds 13 tests of three repository checks. It imports their functions from `scripts/verification/repository-ratchets.mjs` at lines 4-9:
+    - Lines 13-100: four tests of `countPhysicalLines` and of the file length check, `typeScriptLengthFindings`.
+    - Lines 102-164: four tests of the protocol document cap check, `protocolCapFindings`.
+    - Lines 166-301: five tests of the unused internal export check, `internalExportAudit`. They do not use the helper `lines` at line 11.
+  - Three files share the `repository_ratchets_` prefix, and each holds one concern:
+    - `tests/repository_ratchets_commonjs.test.ts`, 127 lines: the CommonJS and dynamic import cases of `internalExportAudit`.
+    - `tests/repository_ratchets_git.test.ts`, 265 lines: `runRepositoryRatchets` in temporary Git repositories.
+    - `tests/repository_ratchets_merge.test.ts`, 117 lines: the comparison commit of `scripts/verification/ratchets/git.mjs` and of the length audit during a merge. It does not import `scripts/verification/repository-ratchets.mjs`.
+  - Five more test files import `scripts/verification/repository-ratchets.mjs`:
+    - `tests/public_export_ratchet_git.test.ts`, `tests/public_export_star_ratchet_git.test.ts` and `tests/public_export_relocation.test.ts` test `publicPackageExportAudit`. They have 260, 145 and 217 lines.
+    - `tests/ui_export_ratchets.test.ts`, 125 lines, tests `internalExportAudit` and `publicPackageExportAudit` for the UI package.
+    - `tests/protocol_caps_table.test.ts`, 114 lines, tests `parseProtocolCapTable` and `protocolCapAudit`.
+  - `discoverNodeFiles` at `scripts/verification/evidence.mjs:8-25` finds each `*.test.ts` file under `tests/`. So a new test file there runs in the viewer suite, and no list names it. No README names these test files.
+  - `scripts/verification/viewer-shard-weights.json:455-458` gives the test file 41 milliseconds, and the three files with the `repository_ratchets_` prefix 28, 2,363 and 3,152. `scripts/verification/viewer-partition.mjs:10-13` gives a file with no weight the median weight. `docs/development/shard-weights.md:103-104` states this rule, and `tests/verification_viewer_partition.test.ts:25` tests it.
+  - So a new test file needs no shard weight. A weight changes only the balance of the shards. `npm run ci:refresh-shard-weights` adds the weight of a new file at the next refresh.
+  - On 2026-12-06, the `--all` run and the changed-file run each took well under a second.
+- **Problem:** The `--all` run fails with `tests/repository_ratchets.test.ts: 301 lines (limit 300)`. On 2026-12-06, this was its only finding, at `origin/main` commit `ddb4bd310` and at the branch head. The gate passes, because its changed-file run reads only edited files, and no change has edited this file since `ff376d711` added the audit.
+- **Impact if no action:** The `--all` run keeps failing, and each review that runs it reports the file again. The next change that edits the file fails the gate, and it must split the file first, whatever its own purpose.
+- **Root question:** How does every TypeScript and JavaScript file stay within the 300-line cap, also a file that no change edits?
+- **Options:**
+  - **A.** Change nothing. The changed-file run fails the next change that edits the file, and that change splits it. Cost: the `--all` run fails until then, and the split falls on a change with another purpose. Effort: Small.
+  - **B.** Split the file by concern, as the three files with the `repository_ratchets_` prefix do. Move the five tests of `internalExportAudit` at lines 166-301 word for word into a new file, `tests/repository_ratchets_internal_exports.test.ts`. Give the new file the imports that these tests use: `assert`, `test` and `internalExportAudit`. Remove `internalExportAudit` from the import at lines 4-9 of the old file. After Prettier, the old file has 163 lines and the new file 141. Test discovery finds the new file, and it needs no shard weight. Cost: one more test file. Effort: Small.
+    - The new file holds the general cases of `internalExportAudit`. Its CommonJS cases stay in `tests/repository_ratchets_commonjs.test.ts`, and its UI case stays in `tests/ui_export_ratchets.test.ts`.
+    - Another split moves the four protocol document cap tests into `tests/protocol_caps_table.test.ts`, which tests the same check. It adds no file, but the old file then keeps about 236 lines, above the 200-line target.
+  - **C.** Do B. Then make the Repository suite run the length audit with `--all`, in place of its changed-file run, at `xtask/src/check/commands.rs:153`. The `--all` run also reads every changed file. Change the expected command at `xtask/src/check/_tests_/repository_tests.rs:71`. Cost: the gate gets stricter, and a requirement changes, so C needs the user. Both runs take well under a second. Effort: Small. C makes these texts false, so update them:
+    - `AGENTS.md:151-155`, the rule that caps changed files.
+    - `xtask/README.md:18-20` and `:185-192`.
+    - `docs/protocol/verification-ratchets.md:37-40`.
+    - `docs/protocol/ci-verification-repository.md:25-26` and `:217-233`. Keep that page at 250 lines.
+- **Left out:**
+  - Compact the file by one line, for example by removing a blank line or joining two lines. The always-on rules forbid it: "Do not remove blank lines or compact code to stay under a limit."
+  - Add an exception for this file, such as an exact path beside the generated OpenAPI schema at `scripts/verification/ratchets/length-policy.mjs:12-15`. The file then stays past the cap, so it fails the goal. `AGENTS.md:151-155` also allows no exception for a hand-written file.
+  - Remove a test to get under the cap. It weakens the tests of live code. B is better on every point, because it keeps every test.
+  - Check every file only in a change that edits the length rules, such as `length-policy.mjs` or the cap table. C is better on every point: it also catches that case, and it needs no new logic.
+- **Wider fix:** C, a detection fix. The gate then checks every file on each run, so a file past its cap cannot wait for a change that edits it. A later widening of the audit, such as that of `ff376d711`, then fails at once on each long file that it newly covers. C waits for the user, because it makes the gate stricter. The branch that applies B records C as its own item, with the kind Needs decision, unless the user has decided C by then.
+- **Previous examples:**
+  - At `ff376d711`, which added the length audit, 38 TypeScript and JavaScript files had more than 300 lines.
+  - At commit `1ca3cd28d` of PR #175, on 2026-10-08, five files had more than 300 lines:
+    - `tests/browser/viewer_evidence.spec.ts`, 397 lines.
+    - `tests/verification_evidence.test.ts`, 335 lines.
+    - `tests/release_evidence.test.ts`, 329 lines.
+    - `scripts/verification/process-owner-records.mjs`, 301 lines.
+    - `tests/repository_ratchets.test.ts`, 301 lines.
+  - Commit `d935e6a66` of PR #199, on 2026-10-25, was the next change to the first four files. It brought each of them under 300 lines. After that commit, and again at `ddb4bd310`, this file was the only one past the cap.
+- **Related:**
+  - `plans/follow-ups/changed-files-have-no-length-check.md`: the same code. Its option B adds changed Markdown outside `docs/protocol/` to the length audit, with a cap table for each file past its limit today. If option B there and option C here both apply, the gate checks those Markdown files on each run. So that cap table must hold each of them, as option B there already plans. Neither item waits for the other. Both options change these texts:
+    - The rule at `AGENTS.md:151-155`.
+    - The summary at `xtask/README.md:18-20` and the scope paragraph at `xtask/README.md:185-192`.
+    - The Length Audits section of `docs/protocol/ci-verification-repository.md`, which has 250 lines, its limit.
+  - `plans/follow-ups/python-code-has-no-unused-import-lint.md`: the same code. Its option B changes the ast-grep scan in the group of checks at `xtask/src/check/commands.rs:142-155` and in the expected group at `xtask/src/check/_tests_/repository_tests.rs:66-73`. Option C here changes the length audit command in the same two groups. Its options C and D add a check to the Repository suite. Each of its lint options and option C here also change the ordered gate list of `docs/protocol/ci-verification-repository.md`, which has 250 lines, its limit. Neither item waits for the other.
+  - `plans/follow-ups/mockup-components-stylesheet-passes-300-lines.md`: a shared wider fix. Its option C adds a length check for changed CSS files. If that check joins the length audit and option C here applies, the gate reads every CSS file on each run. Seven tracked CSS files pass 300 lines today, for example `docs/mockups/styles/components.css` with 356. So that check then needs a cap table, or splits first. Both items also wait for the same reason: the file was already past 300 lines on `origin/main`.
+- **Recommendation:** B. It is the smallest option that makes the `--all` run pass, and it keeps every test. C best protects the codebase, because the gate then holds every file, but it needs the user.
+- **Action:** fix after merge, apply B, because the split is outside the scope of the branch that found it and touches none of its files.

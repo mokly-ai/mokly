@@ -19,16 +19,14 @@
  * reach beyond the frame's edges.
  */
 
-import { useId, type CSSProperties, type ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode, type Ref } from "react";
 
-import {
-  FrameFailure,
-  FrameOutdated,
-  FrameUnavailable,
-  type FrameRetry,
-  type FrameScheme,
+import type {
+  FrameRetry,
+  FrameScheme,
 } from "../preview-frame/preview-frame.js";
 
+import { FrameBox } from "./frame-box.js";
 import {
   FrameLabel,
   type CanvasFrameLink,
@@ -71,47 +69,17 @@ function sizeStyle(
   } as CSSProperties;
 }
 
-/**
- * The frame's box: its document, or the line of a missing or failed one, and
- * what lies over the document at the frame's size.
- */
-function FrameBox({
-  children,
-  error,
-  outdated,
-  overlay,
-  retry,
-}: {
-  children: ReactNode;
-  error: boolean;
-  outdated: boolean;
-  overlay: ReactNode;
-  retry: FrameRetry | undefined;
-}) {
-  const unavailable = children === undefined || children === null;
-  return (
-    <div className="mbk-canvas-frame-clip mbk-reset">
-      <div className="mbk-canvas-frame-document mbk-reset">{children}</div>
-      {overlay}
-      {unavailable || error || outdated ? (
-        <div className="mbk-canvas-frame-note mbk-reset">
-          {unavailable ? <FrameUnavailable /> : null}
-          {error ? <FrameFailure retry={retry} /> : null}
-          {outdated ? <FrameOutdated /> : null}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 export function CanvasFrame({
   children,
   description,
+  dimmed = false,
   error = false,
   focusVisible = false,
   height,
+  held = false,
   kind,
   label,
+  labelRef,
   lightOnly = false,
   link,
   marks,
@@ -133,6 +101,13 @@ export function CanvasFrame({
    * muted, and a line too long for the frame ends in an ellipsis.
    */
   description?: string | undefined;
+  /**
+   * Whether the frame dims, such as while another frame of the canvas is
+   * active: a veil of the canvas colour lies over its document. Its label,
+   * its description, its overlay, and its marks stay clear. The dimming
+   * changes no input.
+   */
+  dimmed?: boolean;
   /** Whether the frame's document failed to load. */
   error?: boolean;
   /**
@@ -146,9 +121,19 @@ export function CanvasFrame({
    * and takes the reading size that its section gives.
    */
   height?: number | undefined;
+  /**
+   * Whether the frame's page takes no input, such as while the host waits
+   * for its document to apply a state. A press, a drag, or a swipe that
+   * starts over the frame's box then moves nothing, and the wheel and a
+   * pinch there move the canvas. The host keeps the document itself from
+   * input, such as with the `inert` of `PreviewIframe`.
+   */
+  held?: boolean;
   kind: CanvasFrameKind;
   /** The frame's name, such as `Desktop · Light` or `payment-terms.md`. */
   label: string;
+  /** Receives the frame's label, such as for a host that places it in view. */
+  labelRef?: Ref<HTMLElement> | undefined;
   /**
    * Whether the frame keeps its light view while Dark is chosen, because its
    * view has no dark render. The label then adds `Light only`.
@@ -215,6 +200,7 @@ export function CanvasFrame({
       data-canvas-frame={kind}
       data-canvas-place={placed ? "" : undefined}
       data-canvas-side={side}
+      data-dimmed={dimmed ? "" : undefined}
       data-focus-visible={focusVisible ? "" : undefined}
       data-preview-color-scheme={scheme}
       data-selected={selected ? "" : undefined}
@@ -223,6 +209,7 @@ export function CanvasFrame({
       <FrameLabel
         kind={kind}
         label={label}
+        labelRef={labelRef}
         lightOnly={lightOnly}
         link={link}
         onSelect={onSelect}
@@ -251,6 +238,7 @@ export function CanvasFrame({
       ) : (
         <FrameBox
           error={error}
+          held={held}
           outdated={outdated}
           overlay={overlay}
           retry={retry}

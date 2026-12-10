@@ -6,13 +6,13 @@
   `calummoore/storybook-track-f-failed-stories-omid`, finding 2 of round 1,
   with the options and the facts of its finding check.
 - **Location:**
-  - `crates/mokly-graph/src/validation.rs:69-88`, `links`, the on-demand
-    anchor check, and `:90-119`, `completed`, the complete anchor check.
-    `:62-67`, `missing`, gives the error of both checks.
+  - `crates/mokly-graph/src/validation.rs:70-89`, `links`, the on-demand
+    anchor check, and `:91-120`, `completed`, the complete anchor check.
+    `:63-68`, `missing`, gives the error of both checks.
   - The callers of the on-demand check:
-    - `crates/mokly-graph/src/session_render.rs:95`, for each saved view
+    - `crates/mokly-graph/src/session_render.rs:97`, for each saved view
       that Serve renders.
-    - `crates/mokly-graph/src/session.rs:183`, `comparison_document`, for
+    - `crates/mokly-graph/src/session.rs:218`, `comparison_document`, for
       both sides of Changes.
     - The two `closure_job` methods in `crates/mokly-graph/src/temporary.rs`,
       for the live props preview.
@@ -20,7 +20,7 @@
     `crates/mokly-graph/src/validation_summary.rs:54`.
   - `crates/mokly-html/src/story_failure.rs:44-91`, `compose`, which writes
     the error document of a failed view.
-  - `docs/protocol/mokly-navigation.md:86`, section "Fragments", and
+  - `docs/protocol/mokly-navigation.md:89`, section "Fragments", and
     `docs/protocol/mokly-link-validation.md:12`, section "Reference
     Records": the two pages that own the fragment rule.
   - `docs/protocol/mokly-storybook-failures.md`, sections "Failed Views" and
@@ -128,13 +128,13 @@
     to a story whose composition fails while Mokly lists the stories. A link
     to an anchor of such a story then meets the problem here. Neither item
     waits for the other.
+  - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md): a weak link, the same file at other lines. Its option D changes Serve's temporary render at `crates/mokly-graph/src/temporary.rs:108-110`, so that it reads the parent's schema. Neither item waits for the other.
 - **Recommendation:** C. It keeps the non-strict catalogue and the anchor
   check for every view that renders, and the failed story still fails
   `--strict` through its own warning.
-- **Action:** ask the user, because C adds an exception to the fragment rule
-  of link validation, a requirement in force, and no user decision covers it.
-  Each other option also changes the fragment rule or narrows the failure
-  rule, which the user chose on 2026-11-06.
+- **Action:** decide after merge, because C adds an exception to the fragment
+  rule of link validation, a requirement in force, and no user decision covers
+  it.
 - **Done when:** A logical link to a fragment in a view of a failed story
   behaves as the answer chooses, and a test shows it. The status line of
   `docs/protocol/mokly-storybook-failures.md` then no longer names this case.

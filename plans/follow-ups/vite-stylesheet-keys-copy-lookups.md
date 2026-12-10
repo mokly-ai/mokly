@@ -26,14 +26,15 @@
     probe.
   - `packages/mokly/src/sidecar/vite-context.ts:207-222`, the reuse of the
     transformed modules of a setup.
-  - `crates/mokly-sidecar/src/results.rs:143`, `ViteCss`, which generates
+  - `crates/mokly-sidecar/src/results.rs:147`, `ViteCss`, which generates
     `packages/mokly/src/generated/sidecar/ViteCssResult.ts`.
-  - `crates/mokly-render/src/vite_stylesheets.rs:193-201`, the mapping into
+  - `crates/mokly-render/src/vite_stylesheets.rs:162-170`, the mapping into
     the `Stylesheet` struct of `crates/mokly-css/src/vite.rs:15-30`.
-  - `crates/mokly-css/src/vite.rs:127`, `crates/mokly-css/src/types.rs:120`,
+  - `crates/mokly-css/src/vite.rs:127`, `crates/mokly-css/src/types.rs:149`,
     `crates/mokly-render/src/stylesheet_record.rs:162-163`,
     `crates/mokly-graph/src/stylesheet_keys.rs:34`, and
-    `crates/mokly-render/src/stylesheet_cache.rs:94`, the read evidence, the
+    `crates/mokly-render/src/stylesheet_cache.rs:99`, in
+    `CachedStylesheets::lookup`, the read evidence, the
     stamp, and the key of a stylesheet.
 - **Reason:** The fix changes the lookup records that both sidecar requests
   report and that the core keeps, and it must land with or after the fix of
@@ -69,7 +70,8 @@
     read evidence enters the stylesheet key, at
     `crates/mokly-graph/src/stylesheet_keys.rs:34`, and the stylesheet stamp,
     at `crates/mokly-render/src/stylesheet_record.rs:163`. The cache checks
-    the stamp at `crates/mokly-render/src/stylesheet_cache.rs:94`.
+    the stamp in `CachedStylesheets::lookup` at
+    `crates/mokly-render/src/stylesheet_cache.rs:99`.
   - The lookup directories of a stylesheet do not reach the core:
     - A bundle result reports them as `inputDirectories` and
       `metadataDirectories`, at
@@ -79,23 +81,27 @@
     - The stylesheet result reports its lookup files as `metadataInputs`,
       but it has no field for lookup directories, at
       `packages/mokly/src/sidecar/vite-css-transform.ts:154-162`.
-    - `ViteCss` at `crates/mokly-sidecar/src/results.rs:143` and the
+    - `ViteCss` at `crates/mokly-sidecar/src/results.rs:147` and the
       `Stylesheet` struct at `crates/mokly-css/src/vite.rs:15-30` have no
       such field either. So the mapping at
-      `crates/mokly-render/src/vite_stylesheets.rs:193-201` carries none.
+      `crates/mokly-render/src/vite_stylesheets.rs:162-170` carries none.
     - The stamp reads directories only from `Bundle.directories`, at
-      `crates/mokly-css/src/types.rs:120` and
+      `crates/mokly-css/src/types.rs:149` and
       `crates/mokly-render/src/stylesheet_record.rs:162`.
   - `resolveViteStylesheet` at
     `packages/mokly/src/sidecar/vite-stylesheet-lookup.ts:17-56` runs the
     resolutions of each stylesheet request. It applies an owner alias first.
   - Two rules name the inputs of a stylesheet:
-    - `docs/protocol/mokly-imported-styles-postcss.md:139-141` says that a
+    - `docs/protocol/mokly-imported-styles-postcss.md:147-149`
+      ([Dependency Retention](../../docs/protocol/mokly-imported-styles-postcss.md#dependency-retention):
+      "A stylesheet bundle is reused across preparations ...") says that a
       stylesheet bundle is reused while its sources, its assets, each
       reported file, the file list and the file contents of each reported
       directory, and its private read evidence are unchanged. No rule makes
       the lookups of another request an input of a stylesheet.
-    - `docs/protocol/mokly-vite-adapter-folder-graphs.md:118-122` says that
+    - `docs/protocol/mokly-vite-adapter-folder-graphs.md:127-131`
+      ([Workspace Package Aliases](../../docs/protocol/mokly-vite-adapter-folder-graphs.md#workspace-package-aliases):
+      "For an importer inside the package, a ...") says that
       each directory and `package.json` that the package lookup of an owner
       alias probes, present or absent, is a compile input. It also says that
       a `package.json` input uses the requested path and its state at lookup
@@ -205,7 +211,9 @@
 - **Left out:**
   - Keep the copy, and state it as an over-approximation. It gives a
     stylesheet the inputs of other requests, against the reuse rule of
-    `docs/protocol/mokly-imported-styles-postcss.md:139-141`, and two
+    `docs/protocol/mokly-imported-styles-postcss.md:147-149`
+    ([Dependency Retention](../../docs/protocol/mokly-imported-styles-postcss.md#dependency-retention):
+    "A stylesheet bundle is reused across preparations ..."), and two
     workers then give different keys for equal inputs.
   - Report the lookup directories in the stylesheet result only. Each
     stylesheet key then still holds the lookups of earlier JavaScript
@@ -251,6 +259,10 @@
     candidates and directory lists from the evidence of a static build. D
     here adds the lookup directories of a stylesheet to its stamp and its
     watch. Give the two changes one design.
+  - `plans/follow-ups/standalone-css-misses-single-folder-probe.md`: the
+    same class. A stylesheet record of one Storybook folder candidate holds
+    no folder probe, so Serve misses the change of that folder. Neither item
+    waits for the other.
   - `plans/follow-ups/stylesheet-key-unread-settings.md`: the same class. A
     stylesheet record holds inputs that the compiler does not read, so reuse
     misses. Both items change what `CachedStylesheets::lookup` in

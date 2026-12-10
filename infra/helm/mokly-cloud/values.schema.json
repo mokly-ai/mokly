@@ -244,8 +244,24 @@
     },
     "api": {
       "type": "object",
-      "required": ["ingestWorkers", "uploadMemoryBytes", "uploadBlobGzip"],
+      "required": [
+        "connectPort",
+        "connectLinksPerProcess",
+        "ingestWorkers",
+        "uploadMemoryBytes",
+        "uploadBlobGzip"
+      ],
       "properties": {
+        "connectPort": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 65535
+        },
+        "connectLinksPerProcess": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
         "ingestWorkers": {
           "type": "integer",
           "minimum": 1,

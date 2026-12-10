@@ -217,9 +217,10 @@ npm run start --workspace @mokly-cloud/app
 Add `--debug-timings` to the capture command to print Mokly's timing events
 and the capture summary. Sign in on `http://localhost:8081/sign-in`: type the
 password from `.context/preview-password` in **Password** and select
-**Continue as preview@mokly.ai**. The project is private, and the viewer
-cannot load its private comparison, so Changes show an overlay without an
-action.
+**Continue as preview@mokly.ai**. The project is private. In Changes, its
+comparisons and previous versions load, but their documents show fallback
+fonts, because of the
+[private artifact limit](../protocol/cloud/viewer.md#private-artifact-limit).
 
 ### API Contract
 
@@ -268,6 +269,9 @@ directories and the [architecture doc](../architecture/cloud.md) the components.
 | [mkc-db](../../crates/mkc-db/README.md)                                           | The Diesel migrations, the generated schema and the migration runner                                       |
 | [mkc-auth](../../crates/mkc-auth/README.md)                                       | The magic-link, preview and session authentication policy                                                  |
 | [mkc-publications](../../crates/mkc-publications/README.md)                       | Publication ingest, catalogue access, cloud build scheduling, check delivery and retention                 |
+| [mkc-live-interface](../../crates/mkc-live-interface/README.md)                   | Live channel messages and the relay contract                                                               |
+| [mkc-live](../../crates/mkc-live/README.md)                                       | The project socket hub, tick and limits                                                                    |
+| [mkc-live-pg](../../crates/mkc-live-pg/README.md)                                 | The Postgres relay for live notices and client events                                                      |
 | [mkc-build-interface](../../crates/mkc-build-interface/README.md)                 | The contracts for one cloud build attempt: runner, steps, outcomes, redacted output                        |
 | [mkc-build-sandbox](../../crates/mkc-build-sandbox/README.md)                     | The runner that executes one build in a one-shot sandbox                                                   |
 | [mkc-mokly-contract](../../crates/mkc-mokly-contract/README.md)                   | Validation of the Mokly upload artifacts within fixed limits                                               |

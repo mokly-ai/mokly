@@ -13,7 +13,8 @@ import { removedMetadata, removedState } from "./parts/metadata.js";
 import { PendingArtboard, PreviousArtboard } from "./parts/removed_artboard.js";
 import { CANONICAL_STEPS, canonicalRemoved } from "./parts/removed_branches.js";
 import { REMOVED_SCREEN_RECORDS as R } from "./parts/removed_entries.js";
-import { RemovedChanges, RemovedScreenInspect } from "./parts/removed_panel.js";
+import { RemovedChanges, RemovedScreenBrowse } from "./parts/removed_panel.js";
+import { pendingInspectStates } from "./parts/removed_pending.js";
 import {
   MissingView,
   farewellFrames,
@@ -31,7 +32,7 @@ const LIGHT_ROW = { count: 2, lightOnly: true } as const;
  * Farewell, which the canonical branch removed, selected from the Changes
  * filter: its previous version on its two Light frames. On the Changes tab,
  * the rail holds the version before alone, no compare mode shows, and a
- * phone shows the one frame. Inspect keeps the record of the branch point,
+ * phone shows the one frame. Browse keeps the record of the branch point,
  * and a phone opens it in the panel sheet.
  */
 function Farewell({
@@ -41,22 +42,22 @@ function Farewell({
   tab: PanelTab;
   viewport: ArtboardViewport;
 }) {
-  const inspect = tab === "inspect";
+  const browse = tab === "browse";
   return (
     <PreviousArtboard
       catalogue={canonicalRemoved(R.farewell, tab)}
       compactZoom={FITS.phone}
-      design={inspect ? O.removedInspect : O.removed}
+      design={browse ? O.removedInspect : O.removed}
       frames={farewellFrames()}
       panel={
-        inspect ? (
-          <RemovedScreenInspect frames={LIGHT_ROW} record={R.farewell} />
+        browse ? (
+          <RemovedScreenBrowse frames={LIGHT_ROW} record={R.farewell} />
         ) : (
           <RemovedChanges step={CANONICAL_STEPS.farewell} />
         )
       }
       record={R.farewell}
-      sheet={inspect ? "panel" : undefined}
+      sheet={browse ? "panel" : undefined}
       tab={tab}
       viewport={viewport}
       zoom={FITS.profile}
@@ -86,8 +87,8 @@ function Survey({ viewport }: { viewport: ArtboardViewport }) {
 
 /**
  * Invite while its previous version loads, and Archive after its request
- * failed. No artboard shows Archive loading again, so its Retry is a
- * picture. The compact frame picker lists the views that the catalogue
+ * failed. No artboard shows Archive loading again, so its Try again is
+ * a picture. The compact frame picker lists the views that the catalogue
  * index names.
  */
 function Pending({
@@ -117,7 +118,7 @@ function Pending({
 }
 
 /**
- * Timeline, which was only ever drawn at desktop width, on Inspect: its
+ * Timeline, which was only ever drawn at desktop width, on Browse: its
  * Desktop · Light frame, and in the place of its Mobile · Light frame the
  * note that no previous mobile version was captured. The note's second
  * sentence names Desktop, so it shows only while no Desktop frame shows:
@@ -127,14 +128,14 @@ function Pending({
 function NoView({ viewport }: { viewport: ArtboardViewport }) {
   return (
     <PreviousArtboard
-      catalogue={canonicalRemoved(R.timeline, "inspect")}
+      catalogue={canonicalRemoved(R.timeline, "browse")}
       compactZoom={FITS.phone}
       design={O.removedNoView}
       frames={timelineFrames()}
       overlays={{ "mobile-light": <MissingView viewport="mobile" /> }}
-      panel={<RemovedScreenInspect frames={LIGHT_ROW} record={R.timeline} />}
+      panel={<RemovedScreenBrowse frames={LIGHT_ROW} record={R.timeline} />}
       record={R.timeline}
-      tab="inspect"
+      tab="browse"
       viewport={viewport}
       zoom={FITS.profile}
     />
@@ -155,9 +156,9 @@ export const canvasRemovedScreen = defineScreen({
     [
       removedState(
         "inspect",
-        "Inspect",
-        "Farewell's Inspect keeps the record of the branch point: its description, path, source, schemes and folders. Highlight components is unavailable, and no Selection, Props, Usage or Components section shows. On a phone, the panel sheet is open.",
-        (viewport) => <Farewell tab="inspect" viewport={viewport} />,
+        "Browse",
+        "Farewell's Browse keeps the record of the branch point: its description, path, source, schemes and folders. Highlight components is unavailable, and its panel has no Inspect tab, because a previous version has nothing to inspect. On a phone, the panel sheet is open.",
+        (viewport) => <Farewell tab="browse" viewport={viewport} />,
       ),
       removedState(
         "long",
@@ -174,7 +175,7 @@ export const canvasRemovedScreen = defineScreen({
       removedState(
         "unavailable",
         "Unavailable",
-        "Archive after its previous version could not be loaded: the canvas says so, and Retry repeats the request. Current output never stands in for the missing history.",
+        "Archive after its previous version could not be loaded: the canvas says so, and Try again repeats the request. Current output never stands in for the missing history.",
         (viewport) => <Pending failed viewport={viewport} />,
       ),
       removedState(
@@ -182,6 +183,30 @@ export const canvasRemovedScreen = defineScreen({
         "No mobile view",
         "Timeline was only ever drawn at desktop width, so the place of its mobile frame holds the note. Its second sentence shows only while no Desktop frame shows, as on a phone or with Desktop hidden.",
         (viewport) => <NoView viewport={viewport} />,
+      ),
+      ...pendingInspectStates(
+        {
+          record: R.farewell,
+          catalogue: canonicalRemoved(R.farewell, "browse"),
+          frames: () => screenFrames(() => null, ["light"]),
+          pages: {
+            loading: O.removedInspectLoading,
+            unavailable: O.removedInspectUnavailable,
+          },
+          inspect: (details) => (
+            <RemovedScreenBrowse
+              details={details}
+              frames={LIGHT_ROW}
+              record={R.farewell}
+            />
+          ),
+        },
+        {
+          loading:
+            "Farewell on Browse while its previous version loads: the canvas holds the status line in place of the section. Browse shows the record of the branch point that the catalogue index gives at once, its title, status, path, source, schemes and folders, and Loading description… where the description stands. The rationale waits too. On a phone, the panel sheet is open.",
+          unavailable:
+            "Farewell on Browse after its previous version could not be loaded: the canvas says so, and the head reads Description couldn’t be loaded. Each Try again loads the previous version again, which shows it loading.",
+        },
       ),
     ],
   ),

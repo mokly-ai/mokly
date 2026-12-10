@@ -42,11 +42,13 @@ zoom, its limits and its speed.
 
 `FrameMount.canvasScroll: true` asks a mount with `canvasInput` to forward
 `canvas-scroll` from the start. `MountedFrame.canvasScroll(forward)` turns the
-forwarding on or off for a mounted frame, and resolves when the frame applies
-the choice. Without `canvasInput`, both are ignored. A mount of a version 4
-probe never forwards `canvas-scroll`, and its `canvasScroll` resolves without a
-change. Decision: the host turns the scroll forwarding on and off, not the
-frame itself, because only the host knows which frame is active.
+forwarding on or off for a mounted frame. In `postMessageAdapter`, a call
+settles under the rules of its
+[state channel](./mokly-frame-adapter-cross-origin.md#state-channel).
+Without `canvasInput`, both are ignored. A mount of a version 4 probe never
+forwards `canvas-scroll`, and its `canvasScroll` resolves without a change.
+Decision: the host turns the scroll forwarding on and off, not the frame
+itself, because only the host knows which frame is active.
 
 The frame holds no wheel or gesture listener while the subscription names
 none of `canvas-wheel`, `canvas-pinch` and `canvas-scroll`. A wheel or gesture
@@ -92,10 +94,10 @@ and at most 60 of each per second.
 
 While the subscription names `canvas-scroll`, the frame cancels each wheel
 without Ctrl or Command and reports it as `canvas-scroll`. The frame also stops
-the propagation of that wheel, so the document's own wheel listeners do not
-hear it. Decision: an inactive frame hides the wheel from its document, not
-only its scroll, because a map or a carousel in the page would otherwise move
-while the canvas pans.
+the propagation of that wheel, so the page's own wheel listeners do not hear
+it, except as the [input listeners](#input-listeners) say. Decision: an
+inactive frame hides the wheel from its document, not only its scroll, because
+a map or a carousel in the page would otherwise move while the canvas pans.
 
 `deltaX` and `deltaY` add the signed deltas of consecutive wheel events with
 the same `deltaMode`, as `canvas-wheel` does. When the mode changes, the
@@ -105,10 +107,52 @@ delta as horizontal, as the canvas's own wheel does. The frame sends at most
 one scroll report per animation frame and at most 60 per second.
 
 `canvas-press` reports each `pointerdown` in the document of the primary
-button, or of any touch or pen contact. The frame hears it before the
-document does and sends it immediately. The press keeps its default action
-and its propagation. The frame sends no press while the subscription does not
-name `canvas-press`.
+button, or of any touch or pen contact. The frame hears it before every
+listener of the document, under the [input listeners](#input-listeners), and
+sends it immediately. Sending the report changes neither the press's default
+action nor its propagation. The frame sends no press while the subscription
+does not name `canvas-press`.
+
+While the [Inspect state](./mokly-frame-inspect-state.md#presses-and-clicks)
+is on, the frame stops the default action and the propagation of each
+unmodified primary press. The press still reaches the canvas as
+`canvas-press` where the subscription names it. While the state is off, and
+on a mount without `inspect`, the press keeps its default action and its
+propagation.
+
+### Input Listeners
+
+The frame listens for the press, the click, and the wheel on its `window`, in
+the capture phase. A frame on a separate origin adds its press and click
+listeners at the
+[handshake](./mokly-frame-probe-wire.md#cross-origin-mount-and-handshake). A
+same-origin mount adds them when its readiness installs inspection over its
+[authenticated document](./mokly-frame-adapter-same-origin.md#document-authentication).
+The wheel listener runs while the subscription names `canvas-wheel` or
+`canvas-scroll`, as [Events And Adapters](#events-and-adapters) says. Each stop
+of the propagation of such an input is the immediate stop, so no later
+listener hears it, also on `window`.
+
+So a listener of the page hears such an input before the frame only when it is
+a capture listener on `window` that the page added before the frame began to
+listen for that input. Such a listener keeps the frame from hearing the input
+only when it stops the immediate propagation. The frame then neither stops
+nor reports that input. Consumer scripts stay disabled in a same-origin
+document, under its
+[sandbox rule](./mokly-frame-adapter-same-origin.md#sandbox-and-viewer-owned-documents),
+so no listener of its page comes first.
+
+Decision by Cal on 2026-12-04: the frame listens on `window` in the capture
+phase, from the handshake on, and stops these inputs with the immediate stop,
+because the wheel rule and the press rule then hold for every listener of the
+document, with no wire change. Listeners on the document, with their limits
+stated on the pages, were rejected, because each gap would stay. A probe that
+starts first in the page's head and listens before the handshake was rejected,
+because it breaks the rule that the probe is inert before the handshake, and a
+page that was built earlier keeps its order until it is built again.
+
+A page that an earlier release built keeps the input rules of its release, under
+the [earlier probe rules](./mokly-frame-probe-wire-earlier.md#pages-of-earlier-releases).
 
 ## Keys
 
@@ -166,7 +210,7 @@ forwards such an Escape, because no listener handled it.
 The viewer treats a forwarded `escape` or `search` from any canvas frame as the
 same key pressed in the shell, under the
 [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) and the
-[search keys](./mokly-shell-design.md#layout).
+[search keys](./mokly-shell-design-top-bar.md#search-keys).
 
 ## Focus
 
@@ -201,4 +245,5 @@ the mount.
 
 - [Viewer frame adapter](./mokly-frame-adapter.md)
 - [Frame probe handshake and wire protocol](./mokly-frame-probe-wire.md)
+- [Frame Inspect state](./mokly-frame-inspect-state.md)
 - [Canvas pan, zoom and fit](./mokly-shell-canvas-stage.md#pan-zoom-and-fit)

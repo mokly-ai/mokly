@@ -44,37 +44,68 @@ The `design/canvas/**` route links the Canvas viewer's shared sheets in this
 order: `design.css`, `design-preview.css`, `design-shots.css` with the mini
 screen sketches and the component documents that a frame holds, and
 `design-canvas.css`, which holds the roles that the Canvas palette lacks and
-the stage. Then come
-`design-canvas-inspect.css`, Inspect's sections; `design-canvas-sections.css`,
-the sections that a selection and an unfolded section fill, which imports the
-package stylesheets of the instance tree, the supplied props, the usage list,
-and the props form; and `design-canvas-changes.css`, the Changes tab's
-Compared rail and comparison details and Side by side on the stage. One sheet
-for the states of each Canvas folder follows: `design-canvas-outcomes.css`,
+the stage. It imports `design-canvas-active.css`, which keeps every frame of
+the compact form clear, because every frame is active there, and every frame
+clear while the Frames filter hides the active frame, which the stage marks
+on its slot.
+
+`design-canvas-inspect.css` styles the right panel's sections.
+`design-canvas-sections.css` splits Inspect between the Layers tree and the
+details. It also lays out the selection and unfolded sections. The compact
+form uses its copy of Inspect with a cleared selection after a pick of
+another frame. The sheet imports the package stylesheets of the supplied
+props, the usage list, and the props form. It also imports
+`design-canvas-elements.css`, which styles the selected element's source line
+and the loading and unavailable states of the frame's element details. A
+panel that a state draws open at a section, and the selected row of the
+Layers tree, open in view through `scroll-initial-target`, which this sheet
+and the package stylesheet of the Layers tree set. Chromium supports the property, and
+Safari, Firefox, and the browsers of iPhone and iPad do not. There, such a
+panel opens at its top.
+
+`design-canvas-changes.css` comes next. It styles the Changes tab's Compared
+rail, the comparison details, and Side by side on the stage. It imports the
+package stylesheet of the comparison evidence. The sheets for individual
+Canvas folders follow in order. They are `design-canvas-outcomes.css`,
 `design-canvas-flows.css`, `design-canvas-loading.css`,
-`design-canvas-search.css`, `design-canvas-components.css`,
-`design-canvas-props.css` and `design-canvas-evidence.css`.
+`design-canvas-search.css`, `design-canvas-components.css`, and
+`design-canvas-props.css`. The Element selection, Browse, and Layers folders
+need no sheet of their own, because their states draw only the selection,
+the pointer, and the panel's sections.
 `design-documents.css` sets the Markdown of a
 reading frame. After the `$componentStylesheets` marker,
 `design-canvas-shell.css` imports the shipped shell layout and holds the
-shell's layout and the package parts that it restyles, and
-`design-canvas-compact.css` holds its compact form.
+shell's layout, the package parts that it restyles, and the highlight of a
+view that the shell highlights where no switch is drawn, and
+`design-canvas-compact.css` holds its compact form. `design-canvas-pan.css`
+comes last: in a mobile render, while the panel sheet is open on the Browse
+tab or on Inspect, it moves the selected frame up until the selection's
+marks stand above the sheet at its first height. For marks that do not fit
+between the entry bar and the sheet, it moves the frame until the top of the
+selection's name tag, or of a selected frame's label, meets the bottom of the
+entry bar.
 
 The Canvas part sheets under `canvas/`, `panels/`, `inspector/frames-filter.css`,
 and `inspector/box-model.css` read the `--cv-*` roles, and a frame's document
 reads the preview tokens of its own scheme; a selection's handles and the
-Swipe divider's line and grip take the surface of the document under them.
+Swipe divider's line and grip take the surface of the document under them,
+and the pointer's hand takes the Canvas surface with an ink outline.
 `canvas/canvas-frame.css` imports the package stylesheets of the comparison
-panes and stage, whose stacked layers a frame holds in a comparison. No
+panes and stage, whose stacked layers a frame holds in a comparison.
+`inspector/layers-tree.css` imports the package stylesheet of the Layers
+tree. Its own rules lay out the tree's part of the mockups' split of Inspect
+and the labels of the compact frame picker in the tree's head. No
 Canvas sheet names a colour: a role that the Canvas palette lacks mixes
 Canvas roles with `color-mix()`. A focused control of a part draws the
 shell's focus glow, not an outline: the package's `--mbk-focus-glow`, or the
 same mix of `--cv-signal-deep` where no package element passes that property
 down, and a 2px `Highlight` outline in forced colours.
 
-`design-canvas-changes.css` sets the shipped comparison evidence in Inspect's
-type without the evidence's package stylesheet. No design sheet imports that
-stylesheet.
+The package stylesheet of the comparison evidence draws each file's card and
+spaces the evidence's own paragraphs and lists. `design-canvas-changes.css`
+adds only the type of the evidence's own heading, sentences, outcome lines,
+code chip and links, and the frame of its section, so each card keeps the
+package's spacing and type.
 
 Keep shared host resets at zero specificity so component styles render
 identically in standalone samples and in-screen compositions.

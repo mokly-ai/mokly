@@ -3,8 +3,8 @@
 - **Severity:** High. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review round 2, finding 92, with a new problem of its check and of the check of finding 91.
-- **Location:** `packages/mokly/src/sidecar/story-use-refs.ts:55-98`, the `match` and `find` methods, `packages/mokly/src/sidecar/story-use.ts:260-280`, the `forBody` method, `docs/protocol/mokly-story-component-uses.md`, section "Explicit Refs", which states design call I17 of track I, `packages/mokly/src/sidecar/README.md:1455-1462`, the entry of `story-use-refs.ts`, `docs/guides/authoring/storybook.md`, section "JSX that records no use", and `tests/sidecar_story_component_refs.test.ts:171-183`, the `ambiguousProjected` and `retry` cases.
-- **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option changes the explicit-ref rule of the story uses page, the Storybook guide, and design call I17, and no recorded user decision covers that change.
+- **Location:** `packages/mokly/src/sidecar/story-use-refs.ts:55-98`, the `match` and `find` methods, `packages/mokly/src/sidecar/story-use.ts:260-280`, the `forBody` method, `docs/protocol/mokly-story-component-uses.md`, section "Explicit Refs", which states design call I17 of track I, `packages/mokly/src/sidecar/README.md:1493-1500`, the entry of `story-use-refs.ts`, `docs/guides/authoring/storybook.md`, section "JSX that records no use", and `tests/sidecar_story_component_refs.test.ts:171-183`, the `ambiguousProjected` and `retry` cases.
+- **Reason:** The recommended option changes the explicit-ref rule of the story uses page, the Storybook guide, and design call I17, and no recorded user decision covers that change.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -46,7 +46,7 @@
     - The Storybook guide: a compiled `forwardRef` use "has no record if it
       shares that ref and equal props with another use."
     - The entry of `story-use-refs.ts` in
-      `packages/mokly/src/sidecar/README.md:1455-1462`: "No match, or more
+      `packages/mokly/src/sidecar/README.md:1493-1500`: "No match, or more
       than one, gives no use."
   - The decision of the section "Explicit Refs" says that a wrong instance
     is worse than a missing one. It also says that a missing instance keeps
@@ -169,11 +169,19 @@
   - [story-ref-number-equality.md](./story-ref-number-equality.md) shares
     code. It makes the matcher compare each prop with `Object.is`, which
     works with each option here.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): a weak link, the same file. Its options B and C move or rewrite the text of `packages/mokly/src/sidecar/README.md` that the **Location** here names, so a line pointer here can move. Neither item waits for the other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    the same file, `docs/guides/authoring/storybook.md`. That item splits the
+    guide into pages by concept. Its options A and B move the section "JSX that
+    records no use", which the **Location** here names, to a new page, such as
+    `authoring/story-uses.md`. Each option here except C changes the text of
+    that section, and that text then goes to the page that takes the section.
+    The branch that lands second updates the path. Neither item waits for the
+    other.
 - **Recommendation:** D. One rule in both paths removes the shared cause of
   the pass-through case and of the first case of the empty-refs item. C
   protects the codebase best, because it also fixes the order case and the
   container case, but it waits for the empty-refs item.
-- **Action:** ask the user, because D changes the explicit-ref rule from
-  "another use" to "another use of the same component". The section "Explicit
-  Refs" of the story uses page and the Storybook guide state that rule, and no
-  recorded user decision covers the change.
+- **Action:** decide after merge, because D changes the explicit-ref rule that
+  the section "Explicit Refs" and the Storybook guide state, and no recorded
+  user decision covers that change.

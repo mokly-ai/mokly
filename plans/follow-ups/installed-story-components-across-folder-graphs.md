@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review round 2, the check of finding 95.
-- **Location:** `packages/mokly/src/sidecar/vite-evaluate.ts:177-207`, the `runInlinedModule` and `runExternalModule` methods of the evaluator in `replayGraph`, `packages/mokly/src/sidecar/vite-declaring-exports.ts:11-40`, the `viteDeclaringExports` function, `packages/mokly/src/sidecar/registry-paths.ts:25-43`, the `DeclaringPathIndex` class, `packages/mokly/src/sidecar/story-registration-inputs.ts:27-90`, the `storyRegistrationInputs` function, `packages/mokly/src/sidecar/story-components.ts:132-158`, the `matches` method, `docs/protocol/mokly-vite-adapter-folder-graphs.md`, section "One Entry For Each Value", and `docs/protocol/mokly-sidecar-definitions.md`, section "Story Registrations", which states design call I21 of track I.
+- **Location:** `packages/mokly/src/sidecar/vite-evaluate.ts:177-207`, the `runInlinedModule` and `runExternalModule` methods of the evaluator in `replayGraph`, `packages/mokly/src/sidecar/vite-declaring-exports.ts:11-40`, the `viteDeclaringExports` function, `packages/mokly/src/sidecar/registry-paths.ts:25-43`, the `DeclaringPathIndex` class, `packages/mokly/src/sidecar/story-registration-inputs.ts:27-90`, the `storyRegistrationInputs` function, `packages/mokly/src/sidecar/story-components.ts:132-158`, the `matches` method, `docs/protocol/mokly-vite-adapter-graph-values.md`, section "One Entry For Each Value", and `docs/protocol/mokly-sidecar-definitions.md`, section "Story Registrations", which states design call I21 of track I.
 - **Reason:** Only a setup with two or more Storybook folders and a story whose meta names an installed component meets the bug. The fix costs the same after the merge.
 
 - **Source:** Review.
@@ -21,7 +21,7 @@
     maps each value that an export reaches to its declaring keys.
 - **Background:**
   - The section "One Entry For Each Value" of
-    `docs/protocol/mokly-vite-adapter-folder-graphs.md` has this rule. Each
+    `docs/protocol/mokly-vite-adapter-graph-values.md` has this rule. Each
     copy of a registered value matches the same catalogue entry in each graph
     that loads its module. The `component` of a stories meta is a registered
     value. A copy matches by a declaring key.
@@ -122,6 +122,7 @@
     shares a wider fix. Its option D classifies the exports of each module at
     evaluation, which also gives installed packages their keys. Neither item
     waits for the other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): a weak link, the same page, `docs/guides/authoring/storybook.md`. Option A here adds text to the Storybook guide, and that item splits the guide into pages by concept. The text then goes to the page that takes its section. Neither item waits for the other.
 - **Recommendation:** B. It gives installed values the keys that the section
   "One Entry For Each Value" already requires, with no rule change.
 - **Action:** fix after merge, apply B, because the likelihood is Rare, the

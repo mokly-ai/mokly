@@ -16,11 +16,12 @@ import { createInitialShellState } from "../src/shell/store_initial.js";
 import {
   publishedComponent,
   publishedDocument,
-  publishedModel,
   publishedScreen,
+  publishedScreenVariant,
   removedEntry,
   removedScreenVariant,
 } from "./published_entries_fixture.js";
+import { publishedModel } from "./published_model_fixture.js";
 import { entryNode as e, folderNode as f } from "./tree_fixture.js";
 
 /** A removed variant of Profile, which joins Profile's list. */
@@ -68,7 +69,7 @@ const model = publishedModel({
   removedEntries: [locked, terms],
   screens: [
     publishedScreen("account/profile", "Profile"),
-    publishedScreen(
+    publishedScreenVariant(
       "account/profile/unverified",
       "Unverified email",
       "changed",
@@ -150,7 +151,7 @@ test("an entry's previous and next changes are the entries around it, at the add
       entryId: "account/profile/locked",
       snapshotId: locked.snapshotId,
       // The tree lists no variants, so the removed variant has no row; its
-      // address is the one that Inspect's Variants list links.
+      // address is the one that the Variants list links.
       href: `/view/account/profile/locked/?snapshot=${locked.snapshotId}`,
     },
     next: {

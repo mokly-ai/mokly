@@ -1,7 +1,9 @@
 //! Historical eligibility and deduplicated affected consumers use one shared policy.
 
+use std::sync::Arc;
+
 use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
-use mokly_model::public_detail::{InputChange, UsageLink, VisualKind};
+use mokly_model::public_detail::{InputChange, UsageRow, VisualKind};
 use mokly_model::review::{ReviewEntryAddress, ReviewState};
 use mokly_model::review_affected::{
     AffectedConsumer, AffectedConsumerAddress, AffectedInstance, AffectedUsageEvidence,
@@ -23,18 +25,18 @@ pub(super) fn effect(path: &str, kind: ConsumerKind) -> AffectedConsumer {
             side: ReviewSide::Before,
             context: ComponentUsageContext {
                 kind,
-                entry: ReviewEntryAddress {
+                entry: Arc::new(ReviewEntryAddress {
                     path: path.into(),
                     title: path.into(),
                     props: None,
                     supplied_slots: None,
-                },
+                }),
                 viewport: Viewport::Desktop,
                 color_scheme: ColorScheme::Light,
             },
             via: vec![AffectedInstance {
                 component_id: "button".into(),
-                instance_key: "a".repeat(64),
+                instance_key: "a".repeat(64).into(),
             }],
         }],
     }
@@ -81,7 +83,7 @@ fn removed_components_can_compare_but_removed_screens_cannot() {
             .used_by
             .as_mut()
             .unwrap()
-            .push(UsageLink {
+            .push(UsageRow {
                 entry_path: path.into(),
                 entry_kind: if kind == EntryKind::Screen {
                     VisualKind::Screen
@@ -95,6 +97,8 @@ fn removed_components_can_compare_but_removed_screens_cannot() {
                 direct: true,
                 removed: true,
                 comparison_eligible: !eligible,
+                instances: 1,
+                views: 1,
             });
         projection_workspace::apply(&mut historical, &result).unwrap();
         assert_eq!(

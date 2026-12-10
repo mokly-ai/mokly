@@ -1,0 +1,48 @@
+# Two packages copy the instance key form
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`, round 6 of the review of the complete element inspection branch: a problem outside the scope of that review.
+- **Location:**
+  - `packages/frame/src/probe/values.ts:17` (`const KEY = /^[a-f\d]{64}$/`) and lines 54-55 (`key`, which checks each instance key of a frame message).
+  - `packages/viewer/src/shell/routes.ts:56` (`routeFromUrl`, which keeps the `instance` query parameter only when it is one 64-hex key).
+  - `packages/model/src/catalogue/element_map.ts:18` (`REGION_KEY`) and lines 43-46 (`isRegionKey`), and `packages/model/src/index.ts:9-15`, which exports it.
+  - Option B only: `docs/protocol/mokly-model-package.md:23-26` and `packages/model/README.md:40` and `:114`, which name the rule as the key form of a region.
+- **Reason:** Both copies are on `main` and older than the element inspection branch, which only added `isRegionKey` with the same rule.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Instance key:** the lowercase 64-hex SHA-256 key of one rendered component instance, under `docs/protocol/mokly-component-usage-records.md:19-23`.
+  - **Region key:** the key of an `instance` or a `slot` region of an element map, which is the instance key or the slot key, under `docs/protocol/mokly-element-map.md:135-138`.
+  - **`@mokly/model`:** the npm package under `packages/model` that holds the catalogue rules that `@mokly/frame` and `@mokly/viewer` share.
+  - **Frame probe:** the built script of `@mokly/frame` that each published page loads, and that answers the frame messages of the viewer.
+- **Background:**
+  - `docs/protocol/mokly-model-package.md`, section "Package Boundary", records the decision of one home for each rule that the frame package and the viewer share: "a separate lockstep package, not a home inside the frame package, rules that the viewer passes in, or one private source built into each package, so that each rule has one home that later packages can use". Both packages depend on `@mokly/model`.
+  - On 2026-12-09, commit `1327763c2` of the element inspection branch moved the element map rules into `packages/model/src/catalogue/element_map.ts`. `isRegionKey` checks that a key has 64 lowercase hexadecimal digits, with `/^[0-9a-f]{64}$/`. The map reader of the viewer calls it (`packages/viewer/src/catalogue/element_map_validation.ts:46`). The commit message says that the two older copies below stay as they are. It gives no reason.
+  - The frame probe checks each instance key of a frame message with `key` at `packages/frame/src/probe/values.ts:54-55`: `textMatch(value, KEY, 64)`, a string of at most 64 characters that matches `/^[a-f\d]{64}$/`. `docs/protocol/mokly-frame-probe-wire.md:93` states the same form. The pattern has its current text since commit `6d4f4f6cf` of #488, of 2026-11-24.
+  - `routeFromUrl` at `packages/viewer/src/shell/routes.ts:56` keeps the `instance` query parameter of a route only when there is one and it matches `/^[a-f0-9]{64}$/`. This copy dates from commit `b5c9f07dc` of #95, of 2026-09-21.
+  - The three patterns accept the same strings today.
+  - The built probe has a byte budget of 18,688 bytes, minified and uncompressed (`packages/frame/tests/probe_budget.test.ts:11`). A change that needs more room raises the budget to the measured size of the built probe, rounded up to the next 256 bytes, under `docs/protocol/mokly-frame-probe.md:99-103`.
+  - The cloud contract fixtures carry a frozen viewer client, so a change of the probe source leaves them unchanged (`crates/mkc-mokly-contract/fixtures/README.md:77-79`).
+- **Problem:** The instance key form has three copies in three packages: `isRegionKey` in `@mokly/model`, `KEY` in the frame probe, and an inline pattern in the viewer routes. Two copies stand beside the shared rule, against the decision of one home for each shared rule.
+- **Impact if no action:** A later change of the key form in one copy leaves the other two behind, so a frame message or a route could accept a key that the map reader rejects, or the reverse. The keys are SHA-256 digests, so the form changes only with the key scheme of the usage records, and the harm is small.
+- **Root question:** Where does each package of the frame and the viewer read the form of an instance key?
+- **Options:**
+  - **A.** Use `isRegionKey` of `@mokly/model` in both places. `key` in the probe keeps its type check and its length bound before the pattern, as `typeof value === "string" && value.length <= 64 && isRegionKey(value)`. `routeFromUrl` calls `isRegionKey(instances[0] ?? "")`. Run `npm test -- packages/frame/tests/probe_budget.test.ts`. Cost: the name says "region key" where the caller reads an instance key. Effort: Small.
+  - **B.** A, and give the rule a name for the instance and slot keys of the usage records. `@mokly/model` exports `isInstanceKey`, which holds the pattern, and `isRegionKey` calls it. The probe, the routes, and the map reader then read the name that their code means. Name the new export in `docs/protocol/mokly-model-package.md:23-26` and `packages/model/README.md:40` and `:114`. Cost: one more public export of `@mokly/model`, and the same run as A. Effort: Small.
+  - **C.** Keep the three copies. Cost: the copies can drift, and the code keeps a known exception to the decision of the model package page. Effort: Small.
+- **Left out:**
+  - A shared pattern constant in place of a function, because a function keeps the pattern private and lets the probe keep its length bound before the pattern, and both other packages already import functions from `@mokly/model`.
+  - One general 64-hex rule for every 64-hex identity, such as `HASH_64` of snapshot ids at `packages/viewer/src/catalogue/snapshot_identity.ts:7`, because a snapshot id is another identity with its own contract, and its form can change apart from the key scheme of the usage records.
+- **Wider fix:** B. It gives the key form one named home in `@mokly/model` that each caller reads, so a later caller finds the rule by its name and does not copy the pattern.
+- **Previous examples:** `plans/follow-ups/repository-path-rule-copies-differ.md`, the same class in Rust: copies of the repository path rule beside `is_repository_path`.
+- **Related:**
+  - `plans/follow-ups/repository-path-rule-copies-differ.md`: the same class, a shared rule with copies beside its home, in the Rust crates. Neither answer depends on the other.
+  - `plans/follow-ups/element-request-codes-differ-by-adapter.md`: the same files. Its option B adds a helper to `packages/frame/src/probe/values.ts`, and its option E reads its bounds from `packages/model/src/catalogue/element_map.ts`. Both items change the built probe under the same budget. Neither answer depends on the other.
+  - `plans/follow-ups/frame-probe-host-check-admits-invalid-origins.md`: the same file, `values.ts`, which holds `hostOrigin`. Its option D moves a probe check into `@mokly/model`, the same kind of fix. Neither answer depends on the other.
+  - `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md`: a weak link. Its options change the tag checksum, whose steps live in `packages/model/src/catalogue/element_map.ts`, the file that holds `isRegionKey`. Neither answer depends on the other.
+  - [record-types-lack-variant-guards.md](./record-types-lack-variant-guards.md): the same kind of fix. Its option B makes type guards new exports of `@mokly/model` and edits the same lists of `packages/model/README.md` and `docs/protocol/mokly-model-package.md`. Neither item waits for the other.
+- **Recommendation:** B. It gives the key form one home with the name that every caller means, for one small export more than A.
+- **Action:** fix after merge, apply B, because both copies are older than the branch that found them, and the change reaches the probe and the viewer routes outside the diff of that review.
+- **Done when:** The frame probe and the viewer routes take the key form from `@mokly/model`, and the status lines of `docs/protocol/mokly-model-package.md` and `packages/model/README.md` are gone.

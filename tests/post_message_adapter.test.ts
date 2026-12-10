@@ -162,16 +162,17 @@ test("requests authenticate source/origin/nonce and match response type and usag
 
 test("subscriptions share one replaceable event installation with idempotent cleanup", async () => {
   const fake = await mounted();
+  const before = fake.posts.length;
   const events: FrameEvent[] = [];
   const off1 = fake.mounted.subscribe((event) => events.push(event));
   const off2 = fake.mounted.subscribe((event) => events.push(event));
-  assert.equal(fake.posts.length, 6);
+  assert.equal(fake.posts.length, before + 1);
   fake.send({ type: "ack", requestId: 1 }, fake.sessionNonce);
   fake.send({ type: "geometry" }, fake.sessionNonce);
   assert.equal(events.length, 2);
   off1();
   off1();
-  assert.equal(fake.posts.length, 6);
+  assert.equal(fake.posts.length, before + 1);
   off2();
   off2();
   assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data).events, []);
@@ -183,6 +184,7 @@ test("subscriptions share one replaceable event installation with idempotent cle
 
 test("requests are monotonic and limited to 16; timeout disposes all pending work", async () => {
   const fake = await mounted();
+  const before = fake.posts.length;
   const requests = Array.from({ length: 16 }, () =>
     fake.mounted.listInstanceBoundaries(),
   );
@@ -191,7 +193,7 @@ test("requests are monotonic and limited to 16; timeout disposes all pending wor
     code: "limit",
   });
   assert.deepEqual(
-    fake.posts.slice(5).map((post) => JSON.parse(post.data).requestId),
+    fake.posts.slice(before).map((post) => JSON.parse(post.data).requestId),
     Array.from({ length: 16 }, (_, index) => index + 1),
   );
   fake.expire();
@@ -220,54 +222,6 @@ test("a response resolved just before disposal cannot escape its old mount", asy
   );
   fake.mounted.dispose();
   await assert.rejects(pending, { code: "disposed" });
-});
-
-test("contentBox sends exact requests without ready usage and returns a box or null", async (t) => {
-  const fake = await mounted({ status: "pending" });
-  t.after(fake.mounted.dispose);
-  const box = { x: 10, y: 20, width: 160, height: 40 };
-  for (const [requestId, contentBox] of [
-    [1, box],
-    [2, null],
-  ] as const) {
-    const result = fake.mounted.contentBox!();
-    assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data), {
-      channel: "mokly-frame-probe",
-      version: 6,
-      nonce: fake.sessionNonce,
-      type: "measure-content",
-      requestId,
-    });
-    fake.send(
-      { type: "content-box", requestId, contentBox },
-      fake.sessionNonce,
-    );
-    assert.deepEqual(await result, contentBox);
-  }
-});
-
-test("contentBox rejects a wrong reply and preserves a wire error code", async (t) => {
-  const fake = await mounted({ status: "unavailable" });
-  t.after(fake.mounted.dispose);
-  const wrong = fake.mounted.contentBox!();
-  fake.send({ type: "ack", requestId: 1 }, fake.sessionNonce);
-  await assert.rejects(wrong, { code: "invalid-message" });
-  const error = fake.mounted.contentBox!();
-  fake.send({ type: "error", requestId: 2, code: "limit" }, fake.sessionNonce);
-  await assert.rejects(error, { code: "limit" });
-});
-
-test("contentBox rejects a reply settled just before disposal and any later request", async (t) => {
-  const fake = await mounted();
-  t.after(fake.mounted.dispose);
-  const pending = fake.mounted.contentBox!();
-  fake.send(
-    { type: "content-box", requestId: 1, contentBox: null },
-    fake.sessionNonce,
-  );
-  fake.mounted.dispose();
-  await assert.rejects(pending, { code: "disposed" });
-  await assert.rejects(fake.mounted.contentBox!(), { code: "disposed" });
 });
 
 test("the load has no time limit; handshake timeout, view replacement and disposal invalidate old sessions", async () => {

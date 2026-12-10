@@ -63,17 +63,16 @@
   - `plans/follow-ups/threaded-test-waits-without-exit.md`: the class of this
     item. Its option C asks for the deadline of option B here when no thread
     end can break a wait.
-  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: its option
-    B removes the default body of `comparison_tasks`, so a lost override can
-    no longer compile. An override that runs the indexes in series still
-    hangs this test.
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: it names
+    this test as the one that covers the `ThreadWorkers` link of the indexed
+    tasks. A lost wrapper forward and a lost override have the same cause: the
+    trait default runs every index on the calling thread. Its option B removes
+    the default body of `comparison_tasks`, so a lost override can no longer
+    compile. An override that runs the indexes in series still hangs this
+    test.
   - `plans/follow-ups/indexed-results-helper.md`: its option C adds the overlap
     test of a new helper beside this file. That test can use the same
     deadline.
-  - `plans/follow-ups/stream-forwarders-untested.md`: it names this test as the
-    one that covers the `ThreadWorkers` link of the indexed tasks. A lost
-    wrapper forward and a lost override have the same cause: the trait default
-    runs every index on the calling thread.
 - **Recommendation:** B. One deadline makes every series run fail with a
   cause, and the testing rules allow it.
 - **Action:** fix after merge, apply B, because the test predates the branch

@@ -1,0 +1,67 @@
+# Published source paths have no validated type
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-05, from the branch `calummoore/element-inspection-answers-of-2026-12-05-qgcr`, Milestone 31 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-31-answers-of-2026-12-05): the blocked wider fix E of item 135, whose other option Cal chose on 2026-12-05.
+- **Location:**
+  - The types that hold a plain `String` path: the entry `sourcePath`, `CatalogueDetails.source_path` at `crates/mokly-model/src/public_metadata.rs:92`, `SourceLocation` at `crates/mokly-model/src/catalogue.rs:17-28`, and `ComponentSourceLocation` at `crates/mokly-model/src/usage.rs:44-51`. `ElementSource`, at `crates/mokly-model/src/element_map.rs:78-88`, names its path by an index into the string table of the map instead.
+  - The writers: `location` at `crates/mokly-render/src/definition_input.rs:19-30`, the row source in `number_body` at `crates/mokly-html/src/element_map.rs:151-153`, the instance record source at `crates/mokly-html/src/components.rs:148-152`, and the invocation source copy at `crates/mokly-render/src/transport_values.rs:85-91`.
+  - The 112-byte row slot at `crates/mokly-model/src/element_map_decode.rs:103`.
+  - The path rule `is_repository_path` at `crates/mokly-model/src/paths.rs:34-39`.
+  - The two checks of today: `validate_paths` at `crates/mokly-catalogue/src/discovery_non_native.rs:119-131`, called from `crates/mokly-catalogue/src/discovery.rs:212-218`, and the check of the defining modules at `crates/mokly-catalogue/src/prepare_definitions.rs:77-82` and lines 184-186. Both build the issue with `invalid_source_path` at `crates/mokly-catalogue/src/diagnostic.rs:185-201`.
+  - The readers: `crates/mokly-model/src/public_validation.rs:170-172`, `crates/mokly-model/src/public_privacy.rs:87-92` and lines 119-124, `crates/mokly-model/src/element_map_validation.rs:64-69`, and `crates/mokly-model/src/usage_context.rs:79-86`.
+  - `docs/protocol/mokly-paths.md`, section "Diagnostics".
+- **Reason:** The fix adds a build error at each writer, which only Cal can approve, and on 2026-12-05 he chose the narrower check of the defining modules.
+
+- **Source:** Implementation.
+- **Category:** Code structure.
+- **Terms:**
+  - **Entry `sourcePath`:** the field `details.sourcePath` of each entry of the catalogue index `mokly-viewer/index.json`, the repository path of the authored file of the entry.
+  - **Path rule:** the rule for a published source path in `docs/protocol/mokly-instances.md`, section "Optional Invocation Source". It permits no absolute path, drive prefix, URL, backslash, colon, NUL, empty or dot segment, or `..` escape.
+  - **Source location:** a published repository path with a line and a column, such as the source of an element map row or of an instance record.
+  - **Writer:** code of the build that puts a source path into the published output.
+  - **Receiver:** a service that accepts an uploaded build, such as Mokly Cloud.
+- **Background:**
+  - The four readers of the published output reject a source path that breaks the path rule. The strict index reader `readers::index` rejects the entry `sourcePath` with `ContractViolation::SourcePath`. The lenient reader `readers::index_lenient` rejects it in its privacy scan with `ContractViolation::PublicPath`. The element map reader rejects a row source with `ContractViolation::ElementSourcePath`. The usage reader rejects an invocation source with `ContractViolation::UsageSource`.
+  - The build applies the path rule in two checks. Discovery checks the repository path of each file that a root matches. Catalogue preparation checks the defining module of each JavaScript definition: the module that calls the definition function, such as `defineScreen`. Its path is the entry `sourcePath`. Both checks fail the build with `invalid-source-path`, as the section "Diagnostics" of `docs/protocol/mokly-paths.md` says.
+  - Cal chose the discovery check on 2026-12-04, and the check of the defining modules on 2026-12-05. Each answer approved its new build error.
+  - The two checks cover every writer of today. Element maps and HTML usage records take their sources only from discovered HTML files. The entry `sourcePath` names a matched file or a checked defining module. JavaScript usage records take their invocation sources from the sidecar, which rejects a backslash, a colon, and a NUL.
+  - For that reason, on 2026-12-04 the orchestrator of the parent workspace W-440 deleted the earlier item `builds-write-source-paths-readers-reject.md`. That item recorded source locations of element maps and usage records that the readers reject, and it recommended a validated type for them.
+  - The entry `sourcePath`, `SourceLocation`, and `ComponentSourceLocation` hold their path as a plain `String`. `ElementSource` names its path by an index into the string table of the map, which holds plain strings. So no type stops a writer from publishing a path that breaks the rule.
+  - The reader charges each element map row a 112-byte slot. If the fix changes `ElementSource`, the new source must fit inside that slot.
+  - `SourceLocation`, `ComponentSourceLocation`, and `ElementSource` derive `TS`, so the generated TypeScript types under `packages/model/src/generated/` follow a change of their fields.
+- **Problem:** No type keeps a published source path inside the path rule. Only the two checks apply it. A writer that a later change adds, with a path from another place, can publish a path that the readers reject, and the build reports nothing.
+- **Impact if no action:** Each new writer needs its own check, and only a review can find a missing one. A missed check lets a receiver refuse the whole catalogue for one path, while the build passes.
+- **Root question:** How does every published source path stay inside the path rule, also for a writer that a later change adds?
+- **Options:**
+  - **A.** Change nothing. The two checks cover every writer of today. A later writer adds its own check, and a review must find a writer without one. Effort: Small.
+  - **B.** Give the entry `sourcePath` and the source locations one validated repository path type, whose constructor applies `is_repository_path`. Effort: Medium.
+    - No writer can then publish a path outside the rule. A writer that gets such a path fails the build with `invalid-source-path`, as the two checks do.
+    - It changes the four types in the **Location**, the four writers, and the readers that build these types. The generated TypeScript keeps a `string` field.
+    - A new `ElementSource` must fit inside the 112-byte row slot.
+    - It is a new build error at each writer, so it needs Cal.
+  - **C.** Add a guard at the end of each build that reads the written index, element maps, and usage records with the strict readers. A path outside the rule then fails the build. Effort: Medium.
+    - It detects the class, and it does not stop a writer from building such a path.
+    - It reads the whole output again, which adds time to each build.
+    - It is a new build error, so it needs Cal.
+  - **D.** Add a test for the class that builds a catalogue with such paths at each kind of source and checks that the build fails. Effort: Medium.
+    - It finds a writer that a later change adds only when the test covers that writer.
+    - A test for the class needs Cal.
+- **Left out:**
+  - An escaped published path or a path rule that allows a colon, because Cal chose on 2026-12-04 that such a file fails the build. The section "Diagnostics" of `docs/protocol/mokly-paths.md` records that decision.
+  - A writer that drops a source outside the rule and warns, because a new warning fails `build --strict`, and a source location that disappears gives the reader no place to look.
+- **Wider fix:** B. A type that cannot hold a path outside the rule removes the class at each writer. C and D only detect it.
+- **Previous examples:**
+  - The deleted item `colon-source-paths-break-the-index.md`: a strict build of `report:2026.screen.html` with the declared path `demo` wrote such a `sourcePath`. The discovery check of 2026-12-04 fixed that case.
+  - The deleted item `builds-write-source-paths-readers-reject.md` of 2026-12-03: source locations of element maps and usage records that the readers reject.
+  - The deleted item `defining-module-paths-break-the-index.md`: on 2026-12-04, an entry `specs/entry.mockup.ts` re-exported a definition that `specs/helper:page.ts` created. No root matched the helper, and the strict build exited 0 with `"sourcePath": "specs/helper:page.ts"` in the index. The check of the defining modules of 2026-12-05 fixed that case.
+- **Related:**
+  - `plans/follow-ups/repository-path-rule-copies-differ.md`: the same rule. That item moves the last three Rust copies of the rule to `is_repository_path`, which the constructor of B applies. No option of either item depends on the other.
+  - `plans/follow-ups/backslash-conversions-split-file-names.md`: a step that the two wider fixes can share. Its option D gives every consumer of a repository path one type, built from a native path and a root. B here can take the text that D there spells, and then apply the path rule. They stay two steps, because the path rule rejects the `\` and the `:` that the spelling of D keeps. No option of either item depends on the other.
+  - `plans/follow-ups/renamed-tags-lose-their-source.md` and `plans/follow-ups/element-map-parser-copies-take-authored-source.md`: the same code under B. B gives the path of the source of each row in `number_body` a validated type, and those items change which elements get a source. No option of either item depends on the other.
+  - `plans/follow-ups/layout-test-checks-copied-slot-costs.md`: the same row layout. Its option B checks the slot costs that the reader uses. Each change can land on its own.
+  - `plans/follow-ups/map-integers-depend-on-pointer-width.md`: the same source records. Its option B gives the source coordinates a fixed-width type. Each change can land on its own.
+  - `plans/follow-ups/catalogue-diagnostics-print-location-twice.md`: the same code. B fails the build at each writer through the one builder of the `invalid-source-path` issue, so each issue follows the placement of the location that that item chooses. No option of either item depends on the other.
+  - `plans/follow-ups/receiver-read-model-validation.md`: work that interacts. That task makes Mokly Cloud read each upload with `readers::index_lenient`, which refuses an index with a `sourcePath` outside the rule. No option of either item depends on the other.
+- **Recommendation:** B, because a type that cannot hold a path outside the rule protects each later writer, with the same failure as the two checks of today. B best protects the codebase.
+- **Action:** ask the user, because B adds a build error at each writer, and the always-on rules give a new build error to the user.

@@ -16,6 +16,19 @@ shell declares the Browse brand SVG at `/mokly-viewer/client/brand.svg`, and
 the asset loader serves the matching packaged icon for both Serve and static
 output.
 
+Without a host origin, Serve delivers document and preview HTML without frame
+probe injection. With a host origin, `GraphDocuments` gives each current
+document and each preview document to `frame_probe::inject` of `mokly-static`,
+as the static build does. Before that, `Renders::settle` runs
+`frame_probe::check` on each completed render of a current view, also in the
+background pass and for an element map request. A document that cannot take
+the probe, such as consumer markup with a reserved probe attribute, then fails
+with `ServerError::FrameProbe`. Its view gets `unavailable` usage, and the
+request answers as a failed render. A preview runs the same check inside
+`inject`. The
+[frame probe rules](../../docs/protocol/mokly-serve-host.md#frame-probe) of the
+serve host contract say which responses get the probe.
+
 ## Generated assets
 
 Generated opaque assets follow the
@@ -55,8 +68,7 @@ a new SHA-256 tag. Serve hashes during the capture when it already knows
 the version changed. Otherwise it hashes the private copy after the digest
 shows a change. A 200 streams the request's copy, with no new read of the
 source and no file-size limit. A 304 discards staging before it replies.
-HEAD sends no bytes. The last owner of a response copy closes it. Serve
-delivers document and preview HTML without frame probe injection.
+HEAD sends no bytes. The last owner of a response copy closes it.
 
 ## Cache headers
 
@@ -82,8 +94,8 @@ When the request accepts gzip, a JSON body goes out with
 publication compresses each of its JSON files at most once, at a fast level,
 on the first request that accepts gzip. Concurrent requests wait for that one
 encoding and share its bytes. The bytes drop with their publication, after its
-last response ends. Each comparison and temporary preview JSON response
-uses its own encoding. The stores retain only the identity bytes. An authored
+last response ends. Each comparison, temporary preview, and build state
+JSON response uses its own encoding. The stores retain only the identity bytes. An authored
 JSON response uses a request-owned gzip file and takes its tag and length
 from the matching record when available. A matching gzip validator returns
 304 without encoding again. Compression runs on a blocking thread and takes
@@ -139,4 +151,6 @@ admission take the current snapshot after the body arrives, so a stalled body
 cannot retain a replaced snapshot or its comparison capture. The CLI supplies
 the shared JavaScript runtime, so React entries use the same pool, cache,
 renderer, PostCSS, and fragment keys as their saved views. `MemoryPreviews`
-holds the preview bundles.
+holds the preview bundles. With a host origin, the render route also accepts
+render calls from that origin and answers its preflight, under the
+[serve host contract](../../docs/protocol/mokly-serve-host.md).

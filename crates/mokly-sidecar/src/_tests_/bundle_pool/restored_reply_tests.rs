@@ -83,6 +83,7 @@ fn call() -> Call {
         preparation: None,
         plan: None,
         capture: None,
+        end_service: false,
     })
 }
 

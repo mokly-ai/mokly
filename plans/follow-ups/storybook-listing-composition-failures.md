@@ -3,8 +3,8 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 452, its code part, which is also option C of the check of finding 301. Review round 2 of the same milestone added option E, from the check of finding 552.
-- **Location:** `packages/mokly/src/sidecar/describe.ts:33-45`, the `withSource` function, and `:207-218`, the loop over the stories files. `packages/mokly/src/sidecar/story-reader.ts:89-114`, where `readStories` reads the inclusion of each story, and `:142-161`, where it composes each included story for the listing. `packages/mokly/src/sidecar/story-render.ts:55-59`, where `renderStory` gives a failed view, `:65-73`, the `isFatalRenderError` function, and `:151`, where `prepareStory` wraps an error as the story's own work. `tests/sidecar_methods.test.ts:153-170`, the test `describe names only the stories file whose collection fails`. `docs/protocol/mokly-storybook-failures.md:10-16` and `:26-33`, section "Failed Views". `docs/protocol/mokly-sidecar.md:229`, the `bundle-failed` row of the fail-closed rules. `docs/guides/authoring/storybook.md`, section "When a story cannot render".
-- **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option B adds listing rules for a story whose name, args, or inclusion Mokly cannot read, and no requirement covers them.
+- **Location:** `packages/mokly/src/sidecar/describe.ts:33-45`, the `withSource` function, and `:207-218`, the loop over the stories files. `packages/mokly/src/sidecar/story-reader.ts:89-114`, where `readStories` reads the inclusion of each story, and `:142-161`, where it composes each included story for the listing. `packages/mokly/src/sidecar/story-render.ts:55-59`, where `renderStory` gives a failed view, `:65-73`, the `isFatalRenderError` function, and `:151`, where `prepareStory` wraps an error as the story's own work. `tests/sidecar_methods.test.ts:153-170`, the test `describe names only the stories file whose collection fails`. `docs/protocol/mokly-storybook-failures.md:10-16` and `:26-33`, section "Failed Views". `docs/protocol/mokly-sidecar.md:220` ([Fail-Closed Rules](../../docs/protocol/mokly-sidecar.md#fail-closed-rules)), the `bundle-failed` row of the fail-closed rules. `docs/guides/authoring/storybook.md`, section "When a story cannot render".
+- **Reason:** The recommended option B adds listing rules for a story whose name, args, or inclusion Mokly cannot read, and no requirement covers them.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -39,7 +39,9 @@
   - `describe` turns each error that is not Mokly's own into `bundle-failed`
     for its stories file, at `describe.ts:33-45` and `:207-218`. The
     fail-closed rules give `bundle-failed` the condition "bundling or
-    evaluation fails", at `docs/protocol/mokly-sidecar.md:229`. No rule names
+    evaluation fails", at `docs/protocol/mokly-sidecar.md:220`
+    ([Fail-Closed Rules](../../docs/protocol/mokly-sidecar.md#fail-closed-rules):
+    the row "`bundle-failed`"). No rule names
     a composition error while Mokly lists the stories.
   - Since the commit `fix(sidecar): compose eligible stories individually` of
     2026-12-01, `readStories` reads the inclusion of each story with
@@ -162,14 +164,21 @@
     a weak link, the same failed views. Under B here, a story whose listing
     fails gets failed views, but a link to an anchor of such a story still
     stops the build until that item has an answer.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    the same file, `docs/guides/authoring/storybook.md`. That item splits the
+    guide into pages by concept. Its options A and B move the section "When a
+    story cannot render", which the **Location** here names, to a new page, such
+    as `authoring/story-rendering.md`. Option B here changes the text of that
+    section, and that text then goes to the page that takes the section. The
+    branch that lands second updates the path. Neither item waits for the other.
 - **Recommendation:** B, on the composition path of each story that the
   branch built, changed from the review's A by its check. It keeps the
   user's promise of a failed view for an error while Mokly lists the
   stories. If the user wants the boundary written as it is today, choose C.
   E adds the recovery step to the error, but it can also give the hint for
   an error of the meta or the preview.
-- **Action:** ask the user, because B adds listing rules for a story whose
-  name, args, or inclusion Mokly cannot read, and no requirement covers them.
+- **Action:** decide after merge, because B adds listing rules for a story whose
+  name, args or inclusion Mokly cannot read, and no requirement covers them.
 - **Done when:** The failures page and the guide state the chosen boundary,
   and the code and a test agree with it. The status line of
   `docs/protocol/mokly-storybook-failures.md` then no longer names this case.

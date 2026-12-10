@@ -48,12 +48,6 @@
 .fo-published-viewer > div {
   height: 100%;
 }
-.fo-viewer-overlay {
-  display: flex;
-  width: 100%;
-  height: 100%;
-  background: color-mix(in srgb, var(--mk-color-background) 92%, transparent);
-}
 .fo-stage-card {
   display: flex;
   flex: 1;
@@ -100,6 +94,8 @@
 }
 .fo-panel-foot {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--mk-space-3);
   justify-content: flex-start;
 }
 .fo-ref-group {

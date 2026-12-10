@@ -35,21 +35,21 @@ member, its row takes the folder's place, unless a folder record names the
 folder.
 
 The head of the entry's section names it and carries its path as a chip you
-can copy, so the name to use in a link is always in front of you. In Inspect,
-each folder in the entry's path is a breadcrumb. A breadcrumb folder opens the
-folder's page when it has one; otherwise it opens the folder in the tree,
-bringing up the catalogue sheet on a narrow screen. A link inside a screen
-opens its destination's canonical page, carries its fragment and reveals it in
-the tree.
+can copy, so the name to use in a link is always in front of you. In the
+Browse tab, each folder in the entry's path is a breadcrumb. A breadcrumb
+folder opens the folder's page when it has one; otherwise it opens the folder
+in the tree, bringing up the catalogue sheet on a narrow screen. A link inside
+a screen opens its destination's canonical page, carries its fragment and
+reveals it in the tree.
 
 ## Variants
 
 The tree shows one row for a screen or registered component, also when it
-declares variants. Open the entry, then choose a variant in Inspect's Variants
-list. The list names the entry first and then its saved variants, with a dot
-beside each one that changed. A screen variant opens as its own page, and a
-component variant opens the component's variant set at the variant's own
-address, with its Light frame selected.
+declares variants. Open the entry, then choose a variant in the Browse tab's
+Variants list. The list names the entry first and then its saved variants,
+with a dot beside each one that changed. A screen variant opens as its own
+page, and a component variant opens the component's variant set at the
+variant's own address, with its Light frame selected.
 While a variant is open, its parent's row is the selected row.
 [Search](/docs/catalogue/search-and-filters/) can find a variant and keeps its
 parent in view.
@@ -68,8 +68,8 @@ bar's Appearance selector chooses Auto, Light or Dark for the interface. An
 embedded viewer takes its appearance from its host, and keeps a Dark preview
 control for a Markdown document when the catalogue has dark views.
 
-In Inspect, Frames turns the Mobile, Desktop, Light and Dark frames on and
-off, and the canvas refits around the frames that stay. A screen without a
+In the Browse tab, Frames turns the Mobile, Desktop, Light and Dark frames on
+and off, and the canvas refits around the frames that stay. A screen without a
 dark view reads Light only on its Dark toggle, and a toggle that hides a
 changed view carries a dot. The Highlight components switch beside the toggles
 marks the registered components on every shown frame. Your choice stays as
@@ -81,16 +81,26 @@ An entry opens fitted: the largest zoom, up to 100%, at which every shown
 frame fits. Drag the canvas around the frames, or scroll it with the wheel or
 two fingers, to pan; on a touch screen, one finger pans. The wheel over a
 frame pans the canvas too, until you click in that frame or move into it with
-Tab. The click also reaches the page. The frame then scrolls its own document
-until you click the empty canvas, press Escape, or click in another frame. In
-Inspect, the frame that holds the selection scrolls its document. On a narrow
-screen, the one frame always scrolls its document. Hold ⌘ or Ctrl while you
-scroll, or pinch, to zoom about the pointer, over a frame too.
+Tab. In the Browse tab, the click also reaches the page. The frame then
+scrolls its own document until you click the empty canvas, press Escape, or
+click in another frame. While it scrolls, the page of every other frame dims,
+so you can see which frame takes the wheel. The dimming changes nothing about what a
+click does. In Inspect, the frame that holds the selection scrolls
+its document. There, an Escape that steps the selection up one level keeps the
+frame scrolling, and an Escape that clears the selection stops it. In every
+tab, an Escape that turns off Highlight components keeps the frame scrolling.
+On a narrow screen, the one frame always scrolls its document, and nothing
+dims.
+Hold ⌘ or Ctrl while you scroll, or pinch, to zoom about the pointer, over a
+frame too. Over a panel or the top bar, ⌘ or Ctrl with the wheel and a
+trackpad pinch zoom the canvas about its centre, not the page.
 
 The zoom pill at the bottom of the canvas holds Zoom out, the zoom, Zoom in
 and Fit. Outside a text field, `+` and `-` step the zoom, Shift+0 shows 100%
 and Shift+1 fits again. After you pan or zoom, the canvas stays where you put
-it until you fit it again, change the frames or open another entry.
+it until you fit it again or change the frames. Another entry with the same
+frames, such as the screen that a link in a frame opens, keeps the zoom and the
+position. An entry with other frames, or another component, opens fitted.
 
 ## Components, flows and documents
 
@@ -114,21 +124,33 @@ light document, labelled Light only. A page keeps its one light document.
 Below 900px wide, the canvas shows one frame at a time. The bar at the top
 names the entry, and its Frame picker chooses the frame. A screen opens on its
 Mobile frame in the appearance's scheme, such as Mobile · Dark in a Dark
-appearance, and a pinch zooms. The dock at the bottom holds
-Catalogue, the right panel's current tab, Inspect or Changes, and Fit.
-Catalogue and the tab each open their panel as a sheet from the bottom of the
-screen, and the sheet's grabber expands it. While you have an element
-selected, a pill above the dock names it and opens the panel.
+appearance, and a pinch zooms. The dock at the bottom holds Catalogue, the
+right panel's current tab, Browse, Inspect or Changes, and Fit. Its Browse
+button shows an open eye. Catalogue and the tab each open their panel as a
+sheet from the bottom of the screen, and the sheet's grabber expands it. The
+panel's tabs at the top of its sheet switch the tab. In Inspect, while you
+have an element selected, a pill above the dock names it and opens the panel.
 
-## Inspect and Changes
+## Browse, Inspect and Changes
 
-The right panel holds the Inspect tab. The Changes tab appears when Changes
-lists the entry or a shown view can compare. In a component's variant set,
-that view can be in any shown row. Inspect describes the entry and the
-element you select on a frame, as [Details](/docs/catalogue/details/)
-explains. Changes holds the entry's comparison with your base, as
-[Changes](/docs/catalogue/changes/) explains. The selected tab also sets what
-a click on a frame does: Inspect selects, and Changes only compares.
+The right panel holds the Browse tab, Inspect and Changes, in that order.
+Every entry has the Browse tab. A page, a Markdown document, a flow and a
+removed screen's previous version have no Inspect tab. The Changes tab appears
+when Changes lists the entry or a shown view can compare. In a component's
+variant set, that view can be in any shown row. The Browse tab describes the
+entry, and Inspect describes the element you select on a frame, as
+[Details](/docs/catalogue/details/) explains. Changes holds the entry's
+comparison with your base, as [Changes](/docs/catalogue/changes/) explains.
+
+The selected tab also sets what a click on a frame does. In the Browse tab,
+you use the page: a click acts on it, and a link follows. In Inspect, a click
+selects, and the page's links and controls do nothing. In Changes, a click
+selects nothing. In every tab, a ⌘ or Ctrl click or a middle click on a link
+to another entry opens it in a new browser tab.
+
+With Highlight components on in the Browse tab, the highlight only draws, so
+the page keeps its links. Click a highlight label to select its component and
+open Inspect.
 
 ## While you work
 

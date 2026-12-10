@@ -9,8 +9,9 @@ use mokly_graph::comparison_stream::ComparisonConsumer;
 use mokly_graph::types::{DocumentPlan, RenderGeneration};
 use mokly_graph::workers::ComparisonTask;
 use mokly_model::catalogue::CatalogueModel;
-use mokly_model::namespace;
-use mokly_model::public_detail::EntryDetailV4;
+use mokly_model::public_detail::EntryDetail;
+use mokly_model::usage::CatalogueUsage;
+use mokly_model::{namespace, routes};
 
 use crate::error::{Error, InternalError, Result};
 use crate::frame_probe;
@@ -23,8 +24,8 @@ type Rendered = mokly_graph::error::Result<Arc<Artifact>>;
 /// window of documents on its workers while this thread writes them in order.
 pub(crate) fn write(
     generation: &dyn RenderGeneration,
-    details: &mut BTreeMap<String, EntryDetailV4>,
-    writer: &mut StageWriter,
+    details: &mut BTreeMap<String, EntryDetail>,
+    writer: &StageWriter,
 ) -> Result<()> {
     let reads = Reads {
         generation,
@@ -88,12 +89,12 @@ impl ComparisonTask for Reads<'_> {
     }
 }
 
-/// Calling-thread side: the only owner of the stage writer and the details.
+/// Calling-thread side: write head documents and update their details in route order.
 struct Writes<'a, 'w> {
     reads: &'a Reads<'a>,
     model: &'a CatalogueModel,
-    details: &'w mut BTreeMap<String, EntryDetailV4>,
-    writer: &'w mut StageWriter,
+    details: &'w mut BTreeMap<String, EntryDetail>,
+    writer: &'w StageWriter,
     written: usize,
     outcome: Result<()>,
 }
@@ -127,21 +128,67 @@ impl Writes<'_, '_> {
             }
             None => return Err(InternalError::IncompleteDocuments.into()),
         };
-        let document = rendered
-            .document
-            .as_ref()
-            .expect("A rendered document plan retains its composed document");
-        let entry = &self.model.entries[plan.entry];
-        if let Some(detail) = self.details.get_mut(&entry.metadata.path)
-            && let Some(view) = detail.views.iter_mut().find(|view| {
-                Some(view.viewport) == plan.viewport && view.color_scheme == plan.color_scheme
-            })
-        {
-            view.usage = document.usage.clone();
+        let usage = write_current_view(self.writer, plan, &rendered)?;
+        if plan.viewport.is_some() {
+            apply_usage(self.model, self.details, plan, usage.clone());
         }
-        self.writer.write(
-            &namespace::generated(&plan.route),
-            &frame_probe::inject(document, &plan.route)?,
-        )
+        Ok(())
+    }
+}
+
+/// Write the outputs of one current view: its document with the frame probe,
+/// then its element map when the view has one. The head-only build and the
+/// view pass both write each current view here, so neither writes a document
+/// without its map. See the section "Writes" of
+/// `docs/protocol/mokly-build-pass.md`. Returns the usage of the document.
+pub(crate) fn write_current_view<'a>(
+    writer: &StageWriter,
+    plan: &DocumentPlan,
+    artifact: &'a Artifact,
+) -> Result<&'a CatalogueUsage> {
+    let route = plan.route.as_str();
+    let document = artifact
+        .document
+        .as_ref()
+        .ok_or_else(|| Error::Invalid { path: route.into() })?;
+    writer.write_file(
+        &namespace::generated(route),
+        &frame_probe::inject(document, route)?,
+    )?;
+    if let Some(elements) = &artifact.elements {
+        writer.write_file(&routes::element_map(&plan.key.0), elements)?;
+    }
+    Ok(&document.usage)
+}
+
+/// Attach the staged usage of every planned view before projecting the details.
+pub(crate) fn apply_staged_usage(
+    generation: &dyn RenderGeneration,
+    details: &mut BTreeMap<String, EntryDetail>,
+    usage: &mut BTreeMap<String, CatalogueUsage>,
+) -> Result<()> {
+    let model = &generation.catalogue().model;
+    for plan in generation.plans().values() {
+        let usage = usage
+            .remove(&plan.route)
+            .ok_or(InternalError::IncompleteDocuments)?;
+        apply_usage(model, details, plan, usage);
+    }
+    Ok(())
+}
+
+fn apply_usage(
+    model: &CatalogueModel,
+    details: &mut BTreeMap<String, EntryDetail>,
+    plan: &DocumentPlan,
+    usage: CatalogueUsage,
+) {
+    let entry = &model.entries[plan.entry];
+    if let Some(detail) = details.get_mut(&entry.metadata.path)
+        && let Some(view) = detail.views.iter_mut().find(|view| {
+            Some(view.viewport) == plan.viewport && view.color_scheme == plan.color_scheme
+        })
+    {
+        view.usage = usage;
     }
 }

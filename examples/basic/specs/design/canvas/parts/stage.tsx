@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 
-import { canvasFrame } from "../../library/canvas/canvas-frame.js";
 import { CanvasGlyph } from "../../library/canvas/glyphs.js";
-import { optional, useDesignInstance } from "../../library/composition.js";
+import { useDesignInstance } from "../../library/composition.js";
 import { changeStatusBadge } from "../../library/controls/change-status.js";
 import type { CompareModesProps } from "../../library/panels/compare-modes.js";
 import { useRenderedAppearance } from "../../parts/appearance.js";
@@ -14,6 +13,9 @@ import {
 import type { CanvasEntry } from "./entries.js";
 import { stageTags, type CanvasFrameSpec } from "./frames.js";
 import { openingFrame, pickerFrames } from "./picked_frames.js";
+import { drawnFrame, type DrawnSelection } from "./selection.js";
+import { useSheetPan, type SheetPan } from "./sheet_pan.js";
+import { StageFrame, type FrameActiveState } from "./stage_frame.js";
 
 /** A compare mode of the Changes tab. */
 type CompareMode = CompareModesProps["mode"];
@@ -108,6 +110,20 @@ interface CanvasStageProps {
    */
   pan?: "end" | "start" | undefined;
   /**
+   * How the canvas of a phone pans the drawn selection above the panel
+   * sheet. By default, on the Browse tab and on Inspect, while the panel
+   * sheet is open, the selection's frame moves up the least distance that
+   * puts the selection's box, its tags, and the highlight labels at its
+   * depth 8px above the top of the sheet at its first height, also while
+   * the sheet is expanded. Where those marks do not fit between the entry
+   * bar and that place, it moves until the top of the selection's name tag,
+   * or of a selected frame's label, meets the bottom of the entry bar, and
+   * the lower part of the marks stays under the sheet. `kept` keeps that pan
+   * with the sheet closed. A desktop render, the Changes tab, and a stage
+   * without a drawn selection keep the rest position.
+   */
+  sheetPan?: SheetPan | undefined;
+  /**
    * The frame that the compact form picks: by default, the frame that holds
    * the selection, else the frame that a screen opens on, its Mobile frame
    * in the scheme that the artboard renders in. A variant set shows its
@@ -115,16 +131,33 @@ interface CanvasStageProps {
    */
   picked?: string | undefined;
   /**
-   * The frame that holds the selection, a selected instance's frame or a
-   * selected frame, whose label takes the signal.
+   * The selection that the stage draws over its frame, whose label takes the
+   * signal: an instance's, as Inspect draws it, an element's, or a whole
+   * frame's. An instance's name tag takes the place of the instance's
+   * highlight label, so that frame's highlight draws no label for it, while
+   * every other frame keeps the label. A tab that keeps a selection without
+   * drawing it, as Browse and Changes do with an instance, passes none, so
+   * its highlight keeps every label.
    */
-  selected?: string | undefined;
+  selection?: DrawnSelection | undefined;
+  /**
+   * The active frame, by its id, which stays clear while every other frame
+   * dims: by default the frame that holds the drawn `selection`, because a
+   * selection makes its frame active. A tab that keeps a selection without
+   * drawing it, or a press in a frame's page, names the frame. In Side by
+   * side, both versions of the compared frame stay clear. Nothing dims in
+   * the compact form, where every frame is active.
+   */
+  active?: string | undefined;
   /**
    * The frames that the compact frame picker lists, every frame by default,
    * in the shell's order: a screen's Mobile frames first.
    */
   pickable?: readonly CanvasFrameSpec[] | undefined;
-  /** What lies over a frame, by the frame's id, such as the selection. */
+  /**
+   * What else lies over a frame, by the frame's id, such as the pointer or
+   * the outline under it, above a drawn `selection`.
+   */
   overlays?: Readonly<Record<string, ReactNode>> | undefined;
   /** The depicted view, whose regions the Highlight components switch reveals. */
   view?: DepictedView | undefined;
@@ -142,15 +175,33 @@ interface CanvasStageProps {
 }
 
 /**
+ * A frame's part in the stage's active frame: active, dimmed while another
+ * frame is active, or neither while no frame is active. Both versions of a
+ * Side by side pair belong to the one compared frame.
+ */
+function activeState(
+  frame: CanvasFrameSpec,
+  active: string | undefined,
+): FrameActiveState {
+  if (active === undefined) return undefined;
+  if (frame.id === active) return "active";
+  return frame.side !== undefined && frame.id === `${active}-${frame.side}`
+    ? "active"
+    : "dimmed";
+}
+
+/**
  * The selected entry on the canvas: the section box with its head and its
  * frames at one zoom, and, for the compact form, the entry bar with the
  * title, the status, and the frame picker of a screen, or of a variant set
  * with a frame picked. A depicted view that the shell highlights shows its
  * highlight also where no switch is drawn, as in the compact form while the
  * panel sheet is closed. Below 60%, the frames draw no tags: the highlight
- * keeps its outlines and cutouts without its labels.
+ * keeps its outlines and cutouts without its labels. While one frame is
+ * active, every other frame dims.
  */
 export function CanvasStage({
+  active: named,
   compare,
   entry,
   frames,
@@ -159,11 +210,15 @@ export function CanvasStage({
   pickable = frames,
   picked: pick,
   previous,
-  selected,
+  selection,
+  sheetPan,
   view,
   zoom,
 }: CanvasStageProps) {
   const scheme = useRenderedAppearance();
+  const panned = useSheetPan(selection, frames, view, sheetPan);
+  const selected = selection === undefined ? undefined : drawnFrame(selection);
+  const active = named ?? selected;
   const picked =
     pick ??
     selected ??
@@ -189,11 +244,13 @@ export function CanvasStage({
       >
         {frames.map((frame) => (
           <StageFrame
+            active={activeState(frame, active)}
             entry={entry}
             frame={frame}
+            frames={frames}
             key={frame.id}
             overlay={overlays[frame.id]}
-            selected={frame.id === selected}
+            selection={frame.id === selected ? selection : undefined}
             zoom={zoom}
           />
         ))}
@@ -222,6 +279,7 @@ export function CanvasStage({
         data-cv-highlight={view?.highlight === "on" ? "on" : undefined}
         data-cv-pan={pan}
         data-cv-tags={stageTags(zoom)}
+        {...panned}
       >
         {view === undefined ? (
           section
@@ -230,57 +288,5 @@ export function CanvasStage({
         )}
       </div>
     </>
-  );
-}
-
-/**
- * One frame of the stage, holding its sketch and what lies over it, in a
- * slot that draws no box of its own. The Frames filter hides the slot, so a
- * frame that the filter turns off stays hidden whatever rule shows the
- * frame, such as the compact frame picker's.
- */
-function StageFrame({
-  entry,
-  frame,
-  overlay,
-  selected,
-  zoom,
-}: {
-  entry: CanvasEntry;
-  frame: CanvasFrameSpec;
-  overlay: ReactNode;
-  selected: boolean;
-  zoom: number;
-}) {
-  const viewport =
-    frame.kind === "desktop" || frame.kind === "mobile"
-      ? frame.kind
-      : undefined;
-  return (
-    <div
-      className="cv-frame-slot"
-      data-cv-scheme={frame.scheme}
-      data-cv-viewport={viewport}
-    >
-      <canvasFrame.Component
-        moklyInstance={useDesignInstance(`frame-${frame.id}`)}
-        kind={frame.kind}
-        scheme={frame.scheme}
-        label={frame.label}
-        entry={entry.slug}
-        width={frame.width}
-        height={frame.height}
-        zoom={zoom / 100}
-        {...optional("compare", frame.compare)}
-        {...optional("side", frame.side)}
-        {...optional("before", frame.before)}
-        {...optional("variant", frame.variant)}
-        {...(frame.lightOnly ? { lightOnly: true } : {})}
-        {...(selected ? { selected } : {})}
-        {...optional("overlay", overlay ?? undefined)}
-      >
-        {frame.content}
-      </canvasFrame.Component>
-    </div>
   );
 }

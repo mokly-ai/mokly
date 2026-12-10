@@ -24,12 +24,12 @@
   `crates/mokly-watch/src/plan.rs:132` and line 147,
   `crates/mokly-watch/src/native_scan.rs:11` and line 17,
   `packages/mokly/src/sidecar/module-paths.ts:151` (`ModulePaths.name`),
-  `crates/mokly-render/src/runtime.rs:215`,
+  `crates/mokly-render/src/runtime.rs:216`,
   `crates/mokly-render/src/side.rs:160`,
   `crates/mokly-render/src/stylesheet_watch.rs:14`,
   `crates/mokly-css/src/watch_inputs.rs:8`,
   `crates/mokly-watch/src/stylesheet_inputs.rs:6`,
-  `packages/mokly/src/sidecar/vite-graph.ts:48`, and
+  `packages/mokly/src/sidecar/vite-graph.ts:142`, and
   `crates/mokly-cli/tests/serve_js/watch_tests.rs:60`.
 - **Reason:** The stylesheet resolution fix of 2026-11-20 changes only CSS
   watch inputs, and this work changes JavaScript watch inputs outside its
@@ -85,11 +85,11 @@
     `SideTree::mapped` at `crates/mokly-render/src/sources.rs:37`. So the
     input check of a bundle reads the right file. The watcher does not use
     that map.
-  - `Runtime::side`, at `crates/mokly-render/src/runtime.rs:215`, selects
+  - `Runtime::side`, at `crates/mokly-render/src/runtime.rs:216`, selects
     the dependency roots of a side. It resolves each root to its canonical
-    path at line 239. It merges roots with one canonical path at line 243.
+    path at line 241. It merges roots with one canonical path at lines 245-251.
     It records each authored alias in `SideInputs.dependency_aliases`, at
-    line 251. So two authored aliases can name one logical root.
+    line 253. So two authored aliases can name one logical root.
   - Containment checks compare canonical paths, in `SideTree::project` at
     `crates/mokly-render/src/sources.rs:234` and in
     `SideInputs::logical_dependency` at `crates/mokly-render/src/side.rs:134`.
@@ -146,8 +146,9 @@
     `crates/mokly-render/src/watch_candidate.rs:14`. The required readers
     stay strict, at `crates/mokly-render/src/postcss_nested.rs:39` and
     `crates/mokly-render/src/sources.rs:78`.
-  - The stylesheet cache maps the logical inputs again at each delivery, at
-    `crates/mokly-render/src/stylesheet_cache.rs:155`. So a cache hit after
+  - The stylesheet cache maps the logical inputs again at each delivery, in
+    `CachedStylesheets::deliver` at
+    `crates/mokly-render/src/stylesheet_commit.rs:60`. So a cache hit after
     a link retarget names the current installation. Only Serve opts in to
     this mapping, through `Runtime::with_stylesheet_watching()` at
     `crates/mokly-cli/src/serve_services.rs:152`. `build` and `publish` leave
@@ -161,7 +162,7 @@
     the watch plan ignored. Serve kept the old CSS.
   - The stylesheets that the renderer and the entry modules import become
     stylesheet roots of the render graph, at
-    `crates/mokly-render/src/graph.rs:183`. So the stylesheet watch covers
+    `crates/mokly-render/src/graph.rs:184`. So the stylesheet watch covers
     them. The class-map pass drops the watch result of its compiles, at
     `crates/mokly-render/src/bundle.rs:257` and line 272. Nobody checked
     whether a watch covers a CSS Module that only that pass compiles, at
@@ -174,7 +175,7 @@
     root or a nested `node_modules` directory to that directory, also outside
     the repository.
   - The Vite adapter names an installed module in the same way. `viteGraph`,
-    at `packages/mokly/src/sidecar/vite-graph.ts:48`, names the child of a
+    at `packages/mokly/src/sidecar/vite-graph.ts:142`, names the child of a
     package in a configured package root
     `node_modules/.mokly-roots/1/fixture-native/child.mjs`. `stamp` and
     `finish` keep that name, and `Plan::resolution` joins it to the
@@ -368,6 +369,14 @@
     list. Its option C watches a setup file that no dependency directory
     admits, outside the repository. The fix that lands second must keep the
     dependency admission of E and that watch.
+  - `plans/follow-ups/serve-extra-rebuild-after-start.md`: the same Serve
+    test and the same manifest. When the fixture writes
+    `installed/node_modules/fixture-native/package.json` just before Serve
+    starts, Serve rebuilds once more after its first build, with the warm
+    worker and the old `Before`. Since 2026-12-07 the test waits for the
+    document text `>After</h1>`. Each watch-only case of option E must also
+    wait for the text `After`, not only for a new revision, unless that item
+    lands first.
 - **Recommendation:** E. It gives JavaScript inputs the alias-aware mapping,
   the advisory rule, the Serve-only rule, and the per-path admitting
   directory of stylesheet inputs. So one rule covers both kinds. It replaces

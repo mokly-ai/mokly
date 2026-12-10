@@ -1,6 +1,10 @@
+import { MAX_ELEMENT_COUNT } from "@mokly/model";
+
 import type {
   FrameEvent,
   FrameNavigation,
+  ElementBoundary,
+  ElementCheck,
   InstanceBoundary,
   InstanceBoxModel,
   Box,
@@ -8,6 +12,8 @@ import type {
 
 import {
   array,
+  boundedInteger,
+  elementNumber,
   key,
   object,
   requestId,
@@ -20,6 +26,12 @@ import {
 } from "./values.js";
 export type ProbeError =
   "unavailable" | "invalid-boundary" | "limit" | "missing-instance";
+export type ElementRequest =
+  | ({ type: "check-elements" } & ElementCheck)
+  | { type: "list-elements"; elements: readonly number[] }
+  | { type: "measure-element" | "scroll-to-element"; element: number }
+  | { type: "pick-elements"; active: boolean };
+export type InspectRequest = { type: "inspect"; on: boolean };
 export type MessageBody =
   | {
       type: "hello";
@@ -41,6 +53,14 @@ export type MessageBody =
       type: "boundaries";
       requestId: number;
       boundaries: readonly InstanceBoundary[];
+      more?: true;
+    }
+  | ((ElementRequest | InspectRequest) & { requestId: number })
+  | {
+      type: "element-boundaries";
+      requestId: number;
+      boundaries: readonly ElementBoundary[];
+      more?: true;
     }
   | {
       type: "highlight";
@@ -68,16 +88,7 @@ export type MessageBody =
       requestId: number;
       events: readonly ProbeEventType[];
     }
-  | {
-      type: "hover";
-      key: string | null;
-      boxes: readonly Box[];
-    }
-  | {
-      type: "click";
-      key: string;
-      boxes: readonly Box[];
-    }
+  | Extract<FrameEvent, { type: "hover" | "click" }>
   | {
       type: "navigation";
       navigation: FrameNavigation;
@@ -105,12 +116,11 @@ export type HostMessage = Message & {
     | "scroll-to"
     | "measure"
     | "measure-content"
-    | "subscribe";
+    | "subscribe"
+    | InspectRequest["type"]
+    | ElementRequest["type"];
 };
-/**
- * A wire version that a host speaks: 6, the probe's own, and 5 and 4, which
- * pages that earlier Mokly releases built still speak.
- */
+/** The current and earlier wire versions supported in a mounted session. */
 export type WireVersion = 4 | 5 | 6;
 /** The wire version of this probe. */
 export const WIRE_VERSION = 6;
@@ -147,8 +157,22 @@ export const validHostMessage = (
         ? !value.keys.length
         : value.mode === "highlight" || value.mode === "pick")
     );
+  if (version === 6 && type === "check-elements")
+    return (
+      shape(value, 7) &&
+      boundedInteger(value.count, MAX_ELEMENT_COUNT) &&
+      boundedInteger(value.tagChecksum, 0xffffffff)
+    );
   if (!shape(value, 6)) return false;
   if (type === "scroll-to" || type === "measure") return key(value.key);
+  if (version === 6) {
+    if (type === "list-elements")
+      return uniqueList(value.elements, 1024, elementNumber);
+    if (type === "measure-element" || type === "scroll-to-element")
+      return elementNumber(value.element);
+    if (type === "pick-elements") return typeof value.active === "boolean";
+    if (type === "inspect") return typeof value.on === "boolean";
+  }
   return (
     type === "subscribe" &&
     uniqueList(value.events, EVENTS.length, (event) =>

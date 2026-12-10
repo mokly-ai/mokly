@@ -18,6 +18,10 @@ viewport: Viewport,
  */
 colorScheme: ColorScheme,
 /**
+ * Render graph document input hash.
+ */
+documentKey: string,
+/**
  * Usage readiness, never absent.
  */
 usage: CatalogueUsage,

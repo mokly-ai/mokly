@@ -20,9 +20,14 @@ is the historical record of that scope.
    approvals, and two-way sync with the pull request review. The drafted
    contracts are [Screen comments](./protocol/cloud/screen-comments.md) and
    [Approvals](./protocol/cloud/approvals.md), both deferred.
-3. **Edit.** Live branch sessions running Mokly serve in a sandbox, an agent
-   chat beside the viewer that edits the mockup source, click-to-reference an
-   element in the conversation, and publish-from-session back to the branch.
+3. **Edit.** Live branch sessions in a Mokly sandbox, an agent chat beside
+   the viewer that edits the mockup source, and click-to-reference an element
+   in the conversation. The sandbox runs
+   [`mokly connect`](./protocol/mokly-connect.md), which serves its live
+   screens to the viewer and runs the agent sessions over one outbound link.
+   The agent commits and pushes to the branch with `git` and `gh`, so a
+   session has no publish step. Later, a member runs the same command on
+   their own machine.
 4. **Native.** Desktop is an Electron shell under `packages/desktop` that ships
    the web build inside the app, serves it from its own origin so the product
    opens offline, and signs in through the browser, which hands a one-use

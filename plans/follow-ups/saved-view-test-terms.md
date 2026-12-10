@@ -3,9 +3,9 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: outside the scope of the W2 viewer review.
-- **Location:** `tests/browser/react_comparison_evidence.spec.ts:69`,
-  `tests/browser/comparison_outside_evidence.spec.ts:118`, and
-  `tests/browser/comparison_stylesheet_details.spec.ts:141`.
+- **Location:** `tests/browser/react_comparison_evidence.spec.ts:79`,
+  `tests/browser/comparison_outside_evidence.spec.ts:125`, and
+  `tests/browser/comparison_stylesheet_details.spec.ts:148`.
 - **Reason:** A viewer review found the old term in test files that its
   change did not touch, so a separate branch renames them.
 
@@ -21,8 +21,8 @@
     it was "saved view".
   - Three comments also use the old term, at
     `tests/browser/comparison_outside_evidence.spec.ts:6` and
-    `tests/browser/details_implementation.spec.ts:2` and `:71`.
-  - `tests/browser/comparison_page_evidence.spec.ts:132` asserts that the
+    `tests/browser/details_implementation.spec.ts:2` and `:89`.
+  - `tests/browser/comparison_page_evidence.spec.ts:153-155` asserts that the
     product shows no "saved view" text. That assertion must stay.
 - **Problem:** The record counted about eight test titles that still call a
   variant a "saved view". Three test titles use it, at the three paths of
@@ -41,6 +41,12 @@
 - **Wider fix:** B. A check catches the old term in later titles, but it is
   a detection fix for wording only.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/test-helper-comments-cite-plan-calls.md`:
+  the same file and the same kind of fix. Its option C rewords the comment
+  at `tests/browser/details_implementation.spec.ts:64`, which cites decision
+  20, and A here rewords the comments at `:2` and `:89` of the same file.
+  Its option D, a lint of decision numbers in test comments, matches B here,
+  so one approval can cover both checks.
 - **Recommendation:** A. The rename is enough, and B adds a check
   for a rare wording slip.
 - **Action:** fix after merge, apply A, because the rename preserves every

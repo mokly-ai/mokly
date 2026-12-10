@@ -1,28 +1,31 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { detailKey } from "../src/catalogue/detail_fences.js";
 import { readCatalogueIndex } from "../src/catalogue/index_reader.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
 import { publicWorkspace } from "../src/shell/public_workspace.js";
 
 import {
-  detailPairs,
-  rawDetailFixtures,
+  heldFiles,
+  decodedDetailFixtures,
   rawIndexFixture,
   shellModelFixture,
-} from "./catalogue_v10_fixture.js";
+} from "./catalogue_reader_fixture.js";
+import { fixtureDetailFiles } from "./detail_file_fixture.js";
 
 test("a removed component variant keeps its own workspace lists", () => {
   const snapshotId = "f".repeat(64);
   const rawIndex = rawIndexFixture();
-  const rawDetails = rawDetailFixtures();
+  const rawDetails = decodedDetailFixtures();
+  const historical = Object.values(rawDetails.removed)[0]!;
   const variant = rawIndex.components.find(
     (entry) => entry.path === "components/action/default",
   )!;
+  assert.ok("variantOf" in variant);
   const removedVariant = {
     ...structuredClone(variant),
     path: "components/action/retired",
+    detailId: historical.detailId,
     title: "Retired Action",
     changes: { status: "ready", kind: "removed", included: true } as const,
   };
@@ -35,9 +38,11 @@ test("a removed component variant keeps its own workspace lists", () => {
       snapshotId,
     },
   ];
-  const historical = Object.values(rawDetails.removed)[0]!;
   assert.ok(historical.detailId);
   const removedDetail = structuredClone(rawDetails.current[variant.path]!);
+  const parent = rawDetails.current[variant.variantOf]!;
+  const { propSchema, controls, controlOrder } = parent;
+  Object.assign(removedDetail, { propSchema, controls, controlOrder });
   delete removedDetail.revision;
   delete removedDetail.before;
   removedDetail.entry = {
@@ -59,6 +64,8 @@ test("a removed component variant keeps its own workspace lists", () => {
         direct: true,
         removed: false,
         comparisonEligible: false,
+        instances: 1,
+        views: 2,
       },
     ],
     affected: [],
@@ -67,19 +74,14 @@ test("a removed component variant keeps its own workspace lists", () => {
   const index = readCatalogueIndex(rawIndex);
   const model = shellModelFixture(
     index,
-    new Map(
-      detailPairs(undefined, rawDetails).map(([request, detail]) => [
-        detailKey(request),
-        detail,
-      ]),
-    ),
+    heldFiles(fixtureDetailFiles(index, rawDetails)),
   );
   const historicalCatalogue = createCatalogue(model);
   const entry = historicalCatalogue.byPath.get("components/action/retired");
   assert.ok(entry?.kind === "component");
   const data = publicWorkspace(historicalCatalogue, model, entry);
   assert.deepEqual(
-    data.usedBy.map((link) => link.title),
+    data.usedBy.map((row) => row.title),
     ["Historical consumer"],
   );
 });

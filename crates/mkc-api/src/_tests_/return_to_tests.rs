@@ -125,6 +125,7 @@ async fn magic_link_issue_and_exchange_preserve_the_exact_return_destination() {
         trusted_proxies: TrustedProxies::default(),
         dispatcher: Arc::new(ApiDispatcher {
             preview_hash_slots: Default::default(),
+            connect: Arc::new(Unimock::new(())),
             builds: Arc::new(Unimock::new(())),
             auth: Arc::new(auth),
             platform: Arc::new(platform),
@@ -135,6 +136,8 @@ async fn magic_link_issue_and_exchange_preserve_the_exact_return_destination() {
             billing: None,
         }),
         upload: Arc::new(Unimock::new(())),
+        live: Arc::new(Unimock::new(())),
+        link: Arc::new(Unimock::new(())),
         origins: AdmittedOrigins::new(APP_ORIGIN.into(), false),
         billing_configured: false,
     }

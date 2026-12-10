@@ -16,6 +16,7 @@ use crate::input_stamp::InputStamp;
 use crate::leases::BundleEpoch;
 use crate::plan_inputs;
 use crate::runtime::Runtime;
+use crate::side::SideInputs;
 
 /// Request a bundle and immediately own its returned lifetime epoch.
 pub(crate) fn request(
@@ -34,6 +35,7 @@ pub(crate) fn request(
         plan: edit_plan(runtime, params),
         params: params.clone(),
         capture: Some(runtime.bundle_capture),
+        end_service: runtime.end_service,
     })) {
         Ok(result) => result.into_bundle(),
         Err(source) => return Err(RenderError::Sidecar { source }),
@@ -194,6 +196,18 @@ pub(crate) fn stamp(result: &results::Bundle, repository: &Path) -> InputStamp {
     stamp
 }
 
+/// Record the dependency usage of the module graph of a bundle result.
+pub(crate) fn record_usage(runtime: &Runtime, side: &SideInputs, result: &results::Bundle) {
+    for directory in result.unmapped_dependency_directories.iter().flatten() {
+        runtime.dependency_usage.unmapped(directory);
+    }
+    for module in result.modules.iter() {
+        runtime
+            .dependency_usage
+            .record(&side.dependency_aliases, &module.path);
+    }
+}
+
 #[cfg(test)]
 #[path = "_tests_/bundle_trace_tests.rs"]
 mod bundle_trace_tests;
@@ -229,3 +243,7 @@ mod bundle_preparation_tests;
 #[cfg(test)]
 #[path = "_tests_/base_preparation_tests.rs"]
 mod base_preparation_tests;
+
+#[cfg(test)]
+#[path = "_tests_/bundle_end_service_tests.rs"]
+mod bundle_end_service_tests;

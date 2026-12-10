@@ -9,12 +9,14 @@ import tempfile
 
 import chart_support
 from build_contract import ENABLED, check_builds
+from connect_contract import check_connect_port_rejections, check_connect_workload, check_stable_connect_route
 from maintenance_contract import check_maintenance
 from namespace_contract import (
     check_namespace,
     check_preview_seed,
     check_preview_sign_in_rollout_marker,
 )
+from network_contract import check_stable_network_without_hooks, check_stable_port_collision
 from runtime_settings import check_runtime_settings
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -77,10 +79,25 @@ def check(update=False):
             rendered = run(["helm", "template", "mokly-cloud", *options]).rstrip() + "\n"
             renders[environment] = rendered
             documents = chart_support.parse_yaml(rendered)
+            check_connect_workload(documents, 8090, 14)
+            if environment != "preview-pr":
+                check_stable_network_without_hooks(documents)
+                print(f"PASS Helm {environment} network without hooks, builds enabled")
+            for workload in ("api", "app", "catalogue"):
+                spec = chart_support.resource(documents, "Deployment", workload)["spec"]
+                min_ready = spec.get("minReadySeconds", 0)
+                grace = spec["template"]["spec"]["terminationGracePeriodSeconds"]
+                uses_cloud_sql = environment != "preview-pr" and workload != "app"
+                assert (min_ready > grace if uses_cloud_sql else min_ready == 0), (
+                    environment, workload, min_ready, grace
+                )
             check_preview_seed(documents, environment)
             marker = ROLLOUT_MARKER if environment == "preview-pr" else None
             check_preview_sign_in_rollout_marker(documents, marker)
-            check_builds(rendered, options, run, GOLDEN, environment, update)
+            builds_disabled = check_builds(rendered, options, run, GOLDEN, environment, update)
+            if builds_disabled is not None:
+                check_stable_network_without_hooks(chart_support.parse_yaml(builds_disabled))
+                print(f"PASS Helm {environment} network without hooks, builds disabled")
             api = chart_support.resource(documents, "Deployment", "api")
             catalogue = chart_support.resource(documents, "Deployment", "catalogue")
             api_container = api["spec"]["template"]["spec"]["containers"][0]
@@ -94,7 +111,7 @@ def check(update=False):
                 resources["requests"]["memory"],
                 api_env.get("MALLOC_ARENA_MAX"),
             )
-            assert api_memory == ("1536Mi", "512Mi", {"value": "2"}), (
+            assert api_memory == ("2048Mi", "2048Mi", {"value": "2"}), (
                 environment, api_memory
             )
             desktop_client = "false" if environment == "preview-pr" else "true"
@@ -119,11 +136,19 @@ def check(update=False):
             )
             assert disabled_env["MKC_UPLOAD_BLOB_GZIP"] == {"value": "false"}
             if environment == "production":
+                collision = run([
+                    "helm", "template", "mokly-cloud", *options,
+                    "--set", "app.port=8090,api.connectPort=8090",
+                ])
+                check_stable_port_collision(chart_support.parse_yaml(collision))
+                print("PASS Helm production network with matching app and connect port numbers")
                 maximum = "9007199254740991"
                 tuning = Path(temporary) / "tuning.yaml"
                 tuning.write_text(
                     "api:\n"
                     "  ingestWorkers: 32\n"
+                    "  connectPort: 18090\n"
+                    "  connectLinksPerProcess: 4096\n"
                     f"  uploadMemoryBytes: {maximum}\n"
                     "catalogue:\n"
                     f"  hotCacheBytes: {maximum}\n"
@@ -133,6 +158,7 @@ def check(update=False):
                     "-f", str(tuning),
                 ])
                 tuned_documents = chart_support.parse_yaml(tuned)
+                check_connect_workload(tuned_documents, 18090, 4096)
                 tuned_api = chart_support.resource(tuned_documents, "Deployment", "api")
                 tuned_catalogue = chart_support.resource(
                     tuned_documents, "Deployment", "catalogue"
@@ -188,7 +214,7 @@ def check(update=False):
                 assert "preview-sign-in" not in rendered
                 assert 'automountServiceAccountToken: true' not in rendered
                 assert 'helm.sh/hook-weight: "0"' in migration
-                for kind, count in (("SecretProviderClass", 2), ("BackendConfig", 3),
+                for kind, count in (("SecretProviderClass", 2), ("BackendConfig", 5), ("NetworkPolicy", 4),
                                     ("HorizontalPodAutoscaler", 3), ("PodDisruptionBudget", 3), ("Job", 1)):
                     assert rendered.count(f"\nkind: {kind}\n") == count, kind
                 assert 'securityPolicy:' in rendered
@@ -257,6 +283,7 @@ def check(update=False):
             if environment == "preview-pr":
                 assert "MKC_SITE_ORIGIN" not in rendered
             else:
+                check_stable_connect_route(documents, api_host)
                 assert 'name: MKC_SITE_ORIGIN' in rendered
                 assert 'value: "https://example.invalid"' in rendered
             assert "EXPO_PUBLIC_MKC_SITE_ORIGIN" not in rendered
@@ -301,6 +328,12 @@ def check(update=False):
                 (["--set", "api.ingestWorkers=0"], "ingestWorkers"),
                 (["--set", "api.ingestWorkers=33"], "ingestWorkers"),
                 (["--set-json", "api.ingestWorkers=1.5"], "ingestWorkers"),
+                (["--set", "api.connectPort=1023"], "connectPort"),
+                (["--set", "api.connectPort=65536"], "connectPort"),
+                (["--set-json", "api.connectPort=8090.5"], "connectPort"),
+                (["--set", "api.connectLinksPerProcess=0"], "connectLinksPerProcess"),
+                (["--set", "api.connectLinksPerProcess=4097"], "connectLinksPerProcess"),
+                (["--set-json", "api.connectLinksPerProcess=1.5"], "connectLinksPerProcess"),
                 (["--set", "api.uploadMemoryBytes=0"], "uploadMemoryBytes"),
                 (["--set-json", "api.uploadMemoryBytes=1.5"], "uploadMemoryBytes"),
                 (["--set-json", "api.uploadMemoryBytes=9007199254740992"],
@@ -341,6 +374,7 @@ def check(update=False):
                     flag = "--set-json" if change.endswith(".5") else "--set"
                     failure = run(["helm", "template", "mokly-cloud", *options, flag, change, *extra], False)
                     assert message in failure, failure
+            check_connect_port_rejections(options, environment, run)
             pending = run(["helm", "template", "mokly-cloud", *options,
                            "--set", "app.enabled=false,catalogue.enabled=false"])
             assert pending.count("\nkind: Deployment\n") == 1

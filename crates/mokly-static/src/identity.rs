@@ -2,15 +2,18 @@
 
 use std::collections::BTreeMap;
 
+use mokly_catalogue::diagnostic::Warning;
+use mokly_graph::types::RenderGeneration;
 use mokly_model::canonical;
-use mokly_model::namespace::viewer;
+use mokly_model::detail_encoding::{self, EncodeError};
 use mokly_model::output::validation::{INDEX, digest};
 use mokly_model::projection;
-use mokly_model::public_detail::EntryDetailV4;
+use mokly_model::public_detail::EntryDetail;
 use mokly_model::public_index::CatalogueReadModel;
 use serde::Serialize;
 
-use crate::error::Result;
+use crate::detail_files;
+use crate::error::{Error, InternalError, Result};
 use crate::stage_writer::StageWriter;
 
 pub(crate) fn json(value: &impl Serialize) -> Vec<u8> {
@@ -19,34 +22,22 @@ pub(crate) fn json(value: &impl Serialize) -> Vec<u8> {
         .into_bytes()
 }
 
-pub(crate) fn detail_id(detail: &EntryDetailV4) -> String {
-    canonical::detail_id(detail)
-        .expect("EntryDetailV4 has only typed JSON fields and string map keys")
-}
-
-/// Stamp one deterministic identity before ownership or publication metadata is added.
+/// Stamp deterministic identities before ownership or publication metadata is added.
+/// The generation's workers encode the family detail files, and this thread writes them
+/// in path order before the index. The index records the content id of each family file
+/// and the deployment id.
 pub(crate) fn finalize(
     index: &mut CatalogueReadModel,
-    details: &mut BTreeMap<String, EntryDetailV4>,
+    details: &BTreeMap<String, EntryDetail>,
     writer: &mut StageWriter,
+    generation: &dyn RenderGeneration,
+    warnings: &dyn Fn(Warning),
 ) -> Result<()> {
-    for detail in details.values_mut() {
-        detail.detail_id = detail_id(detail);
-    }
-    projection::set_detail_ids(index, details);
+    let ids = detail_files::write(generation, index, details, writer, warnings)?;
+    projection::set_detail_ids(index, &ids);
     index.deployment_id = "0".repeat(64);
-    for (path, detail) in details {
-        let bytes = tracing::info_span!("detail.build").in_scope(|| json(detail));
-        writer.write(&viewer(&format!("entries/{path}.json")), &bytes)?;
-    }
     let index_digest = digest(&json(index));
-    index.deployment_id = digest_paths(
-        writer
-            .entries()
-            .iter()
-            .map(|entry| (entry.path.as_str(), entry.sha256.as_str()))
-            .chain([(INDEX, index_digest.as_str())]),
-    );
+    index.deployment_id = writer.deployment_id(&index_digest);
     writer.write(INDEX, &json(index))
 }
 
@@ -54,4 +45,14 @@ pub(crate) fn digest_paths<'a>(hashes: impl IntoIterator<Item = (&'a str, &'a st
     let mut hashes: Vec<_> = hashes.into_iter().collect();
     hashes.sort_by(|a, b| canonical::compare_utf16(a.0, b.0));
     digest(&json(&hashes))
+}
+
+pub(crate) fn encoded_detail(
+    result: std::result::Result<detail_encoding::EncodedDetail, EncodeError>,
+) -> Result<detail_encoding::EncodedDetail> {
+    match result {
+        Ok(encoded) => Ok(encoded),
+        Err(source @ EncodeError::TooLarge { .. }) => Err(Error::FamilyTooLarge { source }),
+        Err(source) => Err(InternalError::Detail { source }.into()),
+    }
 }

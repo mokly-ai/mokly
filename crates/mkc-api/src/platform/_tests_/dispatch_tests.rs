@@ -33,7 +33,7 @@ fn every_implemented_platform_operation_executes_a_handler() {
     let mut auth_operations = BTreeSet::new();
     for route in routes()
         .into_iter()
-        .filter(|route| route.implemented && !route.operation_id.upload())
+        .filter(|route| route.implemented && route.uses_endpoint_action())
     {
         let operation = route.operation_id;
         let bytes = if operation == Operation::CancelBuild {

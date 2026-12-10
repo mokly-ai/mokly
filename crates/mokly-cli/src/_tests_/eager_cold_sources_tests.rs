@@ -75,8 +75,8 @@ fn eager_complete_source_lease_reaches_admission_before_discovery() {
         let config = ResolvedConfig {
             input: Config::default(),
             modules: ResolvedModules {
-                renderer: Some("renderer.tsx".into()),
-                postcss: None,
+                renderers: vec![Some("renderer.tsx".into())],
+                postcss_modules: vec![None],
                 ..ResolvedModules::default()
             },
             file: "/repo/mokly.config.json".into(),
@@ -159,5 +159,8 @@ fn source_tree(events: Events) -> Unimock {
                     kind: FileKind::File,
                 }])
             })),
+        SourceTreeMock::non_native_paths
+            .each_call(matching!((path) if *path == Path::new("/repo/specs")))
+            .answers(&|_, _| Ok(Vec::new())),
     ))
 }

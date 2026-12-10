@@ -1,8 +1,12 @@
 /** Resolve and fetch one removed entry's previous version. */
 
 import { encodeUrlPath } from "@mokly/model";
-import type { ColorScheme, EntryDetailV4, Viewport } from "@mokly/model";
+import type { ColorScheme, EntryDetail, Viewport } from "@mokly/model";
 
+import {
+  readCatalogueResponse,
+  type CatalogueReadEnvironment,
+} from "../catalogue/catalogue_response.js";
 import { removedEntryDetailPath } from "../catalogue/delivery_paths.js";
 import { historicalSnapshotId } from "../catalogue/snapshot_identity.js";
 import {
@@ -59,8 +63,7 @@ export interface PreviewDelivery {
 }
 
 /** Fetch boundary supplied by the shell that owns the preview. */
-export interface PreviewRequestEnvironment {
-  fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
+export interface PreviewRequestEnvironment extends CatalogueReadEnvironment {
   deploymentCheck?: DeploymentCheck;
 }
 
@@ -93,8 +96,8 @@ function unavailable(): never {
 
 /**
  * Whether a page descriptor's base commit derives the selected snapshot id, so
- * a late response or Retry cannot replace an open historical record after the
- * baseline changes.
+ * a late response or Try again cannot replace an open historical record after
+ * the baseline changes.
  */
 function baseMatches(data: RemovedPreviewData, baseCommit: string): boolean {
   if (data.snapshotId === undefined && data.catalogueIdentity === undefined)
@@ -116,7 +119,7 @@ export async function requestPreview(
   request: PreviewRequest,
   environment: PreviewRequestEnvironment,
   signal: AbortSignal,
-  detail?: EntryDetailV4,
+  detail?: EntryDetail,
 ): Promise<LoadedPreview> {
   if (
     environment.deploymentCheck &&
@@ -140,8 +143,12 @@ async function pageRequest(
   environment: PreviewRequestEnvironment,
   signal: AbortSignal,
 ): Promise<PreviewContent> {
-  const { value } = await fetchJson(request.endpoint, signal, (input, init) =>
-    environment.fetch(input, init),
+  const { value } = await readCatalogueResponse(
+    environment,
+    "previous-version",
+    request.endpoint,
+    { credentials: "omit", signal },
+    (response) => fetchJson(request.endpoint, signal, async () => response),
   );
   const parsed = pageContent(data, value, request.generation.href);
   if (!baseMatches(data, parsed.baseCommit)) unavailable();

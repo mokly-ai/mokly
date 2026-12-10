@@ -7,8 +7,8 @@ use mokly_compare::cache_types::Reporter;
 use mokly_compare::comparison_steps::Steps;
 use mokly_server::changes::{ChangeCancellation, ChangeProgress};
 use mokly_server::error::Result;
-use mokly_sidecar::workers::Diagnostics;
 
+use crate::diagnostic_lines::DiagnosticLines;
 use crate::serve_eager_events::{PreparationEvent, PreparationSink};
 use crate::serve_progress::TerminalEvent;
 use crate::serve_warnings::AttemptWarnings;
@@ -18,7 +18,7 @@ pub(super) struct CurrentPreparation {
     pub(super) progress: Arc<dyn ChangeProgress>,
     pub(super) cache: Arc<dyn Reporter>,
     pub(super) warnings: Arc<Mutex<Vec<Warning>>>,
-    pub(super) diagnostics: Arc<dyn Diagnostics>,
+    pub(super) diagnostics: Arc<dyn DiagnosticLines>,
     pub(super) attempt: Arc<dyn AttemptWarnings>,
     pub(super) cancel: Arc<dyn ChangeCancellation>,
 }
@@ -39,7 +39,7 @@ impl PreparationSink for CurrentPreparation {
                 .extend_from_slice(warnings),
             PreparationEvent::Diagnostic(message) => {
                 return Ok(self.cancel.commit(&TerminalEvent(&|| {
-                    self.attempt.event(&|| self.diagnostics.emit(message))
+                    self.attempt.event(&|| self.diagnostics.line(message))
                 })));
             }
         }

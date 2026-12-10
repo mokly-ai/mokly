@@ -1,0 +1,51 @@
+# Related links between items lack return entries
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-02, from round 1 of the review of the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: the older one-way links that the scan of its finding 1 found. Updated on 2026-12-02 on the same branch: the counts include the four one-way links that its merge of the primary branch brought.
+- **Location:** The **Related** fields of the 99 items under `plans/follow-ups/` that lack at least one return entry, for example `plans/follow-ups/preview-sample-project-needs-log-access.md`, `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, and `plans/follow-ups/private-frames-break-after-cookie-expiry.md`.
+- **Reason:** Each of these links was already one-way on the primary branch `calummoore/json-data-views-mm0d`: 132 of them at commit `63caf05e2`, before the branch that found them, and the other 4 at commit `4ac47c7d0`, which that branch merged.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Related field:** the slot of a follow-up item that names each linked item, the kind of link, and what it means. It is a bullet that starts with `- **Related:**`, with its nested lines, or a paragraph that starts with `**Related:**`.
+  - **Return entry:** the entry in the **Related** field of the named item that names back the item that holds the link.
+  - **One-way link:** a link whose named item has no return entry.
+- **Background:**
+  - "Writing an item" in `references/follow-up-items.md` of the shared `plans` skill says: "When two linked items stay apart, give each a **Related** line. Name the other file, and say what the link means."
+  - On 2026-12-02 the review of the branch `calummoore/element-inspection-answered-follow-ups-b9o4` found seven **Related** links that the branch had added with no return entry. The branch then added the return entries.
+  - The method of the scan, so that a reader can repeat it:
+    - Read the **Related** field of each item under `plans/follow-ups/`. Read a bullet field with its nested lines, and a paragraph field up to the next blank line. Skip fenced code.
+    - Take each item that the field names, in one of these forms:
+      - a code span with the path `plans/follow-ups/{name}.md`, with or without a line suffix
+      - a relative Markdown link, `[{name}.md](./{name}.md)` or `[{name}.md]({name}.md)`
+      - a code span with the bare file name `{name}.md`
+    - Leave out a GitHub permalink, which names an old version of a file. Keep only names of items that exist.
+    - For each named item, check whether its own **Related** field names back the item that holds the link, in one of those forms. A link without such a name is one-way.
+  - At commit `1990fd180` of that branch, on 2026-12-02, the scan found 1,396 links between the 798 open items. 136 of them were one-way. They involve 157 items: 82 items name an item that does not name them back, and 99 items lack at least one return entry. That commit merged the primary branch, which brought 4 of the 136: `plans/follow-ups/screens-read-fails-on-old-index.md` and `plans/follow-ups/search-misses-lone-index-folder-title.md`, which #646 added, each name two items that do not name them back.
+  - A scan that read only the code-span paths reported 119 one-way links at the same point. It counted 47 links whose return entry is a relative Markdown link or a bare file name. It did not see 64 one-way links that use a relative Markdown link or a bare file name.
+  - Examples:
+    - `plans/follow-ups/app-policy-blocks-comparison-media.md` names `plans/follow-ups/preview-sample-project-needs-log-access.md`, `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, and `plans/follow-ups/private-frames-break-after-cookie-expiry.md`. None of the three names it back.
+    - `plans/follow-ups/input-changes-from-view-comparison.md` names eight items, and six of them do not name it back.
+    - `plans/follow-ups/private-reads-renew-twice-after-a-late-401.md` names `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md` and `plans/follow-ups/private-frames-break-after-cookie-expiry.md`, and neither names it back. Option A of `plans/follow-ups/private-comparison-overlay-leftovers.md` adds both return entries.
+- **Problem:** 136 **Related** links between open items have no return entry, which the pairing rule of the `plans` skill requires.
+- **Impact if no action:** A reader of the named item does not learn of the linked item. A fix of one item can then miss the work, the answer, or the shared fix that the other item holds.
+- **Root question:** How does each **Related** link between open items get its return entry?
+- **Options:**
+  - **A.** Read both items of each one-way link, and add the return entry with its kind of link and what it means. When the meaning of a link no longer holds, remove the link instead, and say so in the commit message. Cost: about 136 entries in 99 items. Effort: Medium.
+- **Left out:**
+  - Change nothing. It fails the goal, because the links stay one-way.
+  - A script that writes the return entries. It fails the goal, because each entry needs the kind and the meaning of its own link, which only a reader of both items can write.
+  - A repository check that fails on a one-way link. It breaks a rule that stays: the `testing` skill gives plans no test apart from a link check. A return entry is item content, not a path that resolves.
+- **Wider fix:** None. The shared wider fix was a writer rule and a step of the item check that reports each one-way link. On 2026-12-03 Cal chose to change nothing in the shared skills for it, so the pairing rule of the `plans` skill stays the only rule for this class. `one-way-related-links-recur.md` holds the open options that reopen that choice.
+- **Previous examples:** `plans/follow-ups/experiment-records-related-lines.md` records four experiment records that do not link the item that decides their kind. On 2026-12-02 the branch `calummoore/element-inspection-answered-follow-ups-b9o4` added seven one-way links and fixed them after its review.
+- **Related:**
+  - `plans/follow-ups/follow-up-fact-and-link-errors-2026-12-02.md`: the same check. It holds the other problems that the check of 2026-12-02 found in the items of the same branch, and it leaves their one-way links to this item.
+  - `plans/follow-ups/experiment-records-related-lines.md`: the same files. Both fixes change the **Related** fields of two of its four experiment records.
+  - `plans/follow-ups/private-comparison-overlay-leftovers.md`: a shared fix. Its option A adds the return entries of two of the one-way links here, as the third example above says.
+  - `plans/follow-ups/follow-up-text-errors-2026-12-08-pr-787.md`: the same item. Its option A runs the scan here again, because a scan at commit `798503991` on 2026-12-08 found 279 one-way links in 191 items, and updates the counts, the examples, the size of option A, and the effort here. Do it before the fix here, or in the same branch.
+  - [one-way-related-links-recur.md](./one-way-related-links-recur.md): the same class and the same answer of 2026-12-03. Its option F reports the links that A here pairs by hand, and its other options keep new links from going one way. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same fix. That item lists one-way links in other items, and this item adds their return entries one by one. Neither item waits for the other.
+- **Recommendation:** A. It applies a rule that is in force, one link at a time.
+- **Action:** fix after merge, apply A, because the links were one-way before this branch and the fix edits 99 items outside its purpose, and the pairing rule of the `plans` skill is in force, so the fix needs no decision.

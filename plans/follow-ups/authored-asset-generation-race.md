@@ -5,7 +5,7 @@
 - **Added:** 2026-10-29, from PR #222 and its completed plan. The CI fix
   milestone of that plan put the problem outside the scope.
 - **Location:** `crates/mokly-server/src/backend.rs:186`,
-  `crates/mokly-graph/src/session.rs:236`,
+  `crates/mokly-graph/src/session.rs:235`,
   `crates/mokly-graph/src/public_inputs.rs:1`, and
   `docs/protocol/mokly-public-closure.md:71`.
 - **Reason:** The 404 comes from closure membership on `origin/main`, outside
@@ -25,7 +25,7 @@
     current generation, and only after the policy of that generation
     accepts the path. `GraphDocuments::authored` in
     `crates/mokly-server/src/backend.rs:186` asks `contains_public_file` in
-    `crates/mokly-graph/src/session.rs:236`.
+    `crates/mokly-graph/src/session.rs:235`.
   - In on-demand mode, the closure of a document joins its generation when
     the document renders.
   - On 2026-10-28, the CI browser test "large watch delivers browser
@@ -45,8 +45,8 @@
   render of the new generation reaches the file.
 - **Impact if no action:** A page that loads during a publication can show a
   missing image or style until the shell reloads its frame. The shell reloads
-  only frames whose `documentKey` changed, under
-  `docs/protocol/mokly-shell-delivery.md:182`. A browser test that edits a
+  only frames whose `documentKey` in the refreshed details changed, under
+  `docs/protocol/mokly-shell-delivery.md:174-176`. A browser test that edits a
   document while its page loads can record the 404 as a browser error.
 - **Root question:** How does a page that loads during a publication get the
   authored files that it references?
@@ -73,10 +73,13 @@
 - **Previous examples:** PR #244 fixed the same class for unchanged documents
   on 2026-10-29. Before that, PR #222 narrowed its startup replay window on
   2026-10-28, which removed the extra rebuild that exposed the 404.
+- **Related:**
+  - `plans/follow-ups/serve-extra-rebuild-after-start.md`: the same kind of extra rebuild at the start of Serve. That item records one that still happens on 2026-12-07, inside the 100 ms window of `docs/protocol/mokly-watch.md`.
 - **Recommendation:** B. It closes the 404 window of a changed
   document with the existing closure records and keeps the policy check. D
   best protects the codebase, but it changes every authored URL.
-- **Action:** ask the user, because B changes the rule that a changed document
-  does not carry its closure, which PR #244 set on 2026-10-29.
+- **Action:** decide after merge, because B changes the rule of
+  `docs/protocol/mokly-public-closure.md:71` that a changed document does not
+  carry its closure, which PR #244 set on 2026-10-29.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/render-cache-weight-and-watch-recheck.md?plain=1#L485).

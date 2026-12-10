@@ -2,14 +2,17 @@
 
 use std::collections::BTreeMap;
 
-use mokly_graph::types::RenderGeneration;
+use mokly_graph::types::{DocumentPlan, RenderGeneration};
 use mokly_model::axes::EntryKind;
 use mokly_model::projection::{self, Publication, ViewKey};
 use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::public_metadata::{
-    CatalogueChanges, CatalogueEntry, ChangeKind, ChangesStatus, ComparisonSelection,
+    CatalogueChanges, CatalogueEntry, ChangesStatus, ComparisonSelection,
 };
-use mokly_model::public_records::{CatalogueRecord, CatalogueVisual};
+use mokly_model::public_records::{
+    CatalogueComponent, CatalogueScreen, CatalogueVisual, RemovedCatalogueComponent,
+    RemovedCatalogueRecord, RemovedCatalogueScreen,
+};
 
 use crate::comparison_types::{ComparisonResult, EntryClassification};
 use crate::projection_context::Context;
@@ -31,6 +34,7 @@ pub fn apply(index: &mut CatalogueReadModel, result: &ComparisonResult) {
         .map(|entry| ((entry.kind, entry.path.as_str()), entry))
         .collect();
     for entry in &mut index.screens {
+        let entry = entry.fields_mut();
         if let Some(change) = entries
             .get(&(EntryKind::Screen, entry.entry.path.as_str()))
             .copied()
@@ -40,6 +44,7 @@ pub fn apply(index: &mut CatalogueReadModel, result: &ComparisonResult) {
         }
     }
     for entry in &mut index.components {
+        let entry = entry.fields_mut();
         if let Some(change) = entries
             .get(&(EntryKind::Component, entry.entry.path.as_str()))
             .copied()
@@ -48,7 +53,7 @@ pub fn apply(index: &mut CatalogueReadModel, result: &ComparisonResult) {
             visual(&mut entry.visual, change);
             entry.comparison = ComparisonSelection::Ready {
                 kind: context.comparison_kind(change),
-                eligible: context.eligible(change),
+                eligible: entry.has_eligible_comparison_view(),
             };
         }
     }
@@ -89,11 +94,10 @@ fn visual(visual: &mut CatalogueVisual, change: &EntryClassification) {
             document.key.viewport == Some(view.viewport)
                 && document.key.color_scheme == view.color_scheme
         }) {
+            let kind = Context::view_kind(document.state);
             view.comparison = ComparisonSelection::Ready {
-                kind: Context::view_kind(document.state),
-                eligible: Context::view_kind(document.state) == ChangeKind::Changed
-                    || (change.kind == EntryKind::Component
-                        && Context::view_kind(document.state) == ChangeKind::Removed),
+                kind,
+                eligible: kind.view_comparison_eligible(change.kind, Some(view.viewport)),
             };
         }
     }
@@ -112,45 +116,64 @@ pub fn base_index(result: &ComparisonResult, state: &Publication) -> CatalogueRe
 
 /// Read document keys without rendering or retaining any document bytes.
 pub fn keys(generation: &dyn RenderGeneration) -> Vec<ViewKey> {
+    let entries = &generation.catalogue().model.entries;
     generation
         .plans()
         .values()
-        .map(|plan| ViewKey {
-            path: generation.catalogue().model.entries[plan.entry]
-                .metadata
-                .path
-                .clone(),
-            viewport: plan.viewport,
-            color_scheme: plan.color_scheme,
-            key: plan.key.0.clone(),
-        })
+        .map(|plan| view_key(&entries[plan.entry].metadata.path, plan))
         .collect()
 }
 
-/// Index previewable public records by their unique catalogue path.
-pub fn records(index: CatalogueReadModel) -> BTreeMap<String, CatalogueRecord> {
+pub(crate) fn view_key(path: &str, plan: &DocumentPlan) -> ViewKey {
+    ViewKey {
+        path: path.to_owned(),
+        viewport: plan.viewport,
+        color_scheme: plan.color_scheme,
+        key: plan.key.0.clone(),
+    }
+}
+
+/// Project previewable base records as candidates for historical publication.
+pub fn records(index: CatalogueReadModel) -> BTreeMap<String, RemovedCatalogueRecord> {
     index
         .screens
         .into_iter()
-        .map(|entry| (entry.entry.path.clone(), CatalogueRecord::Screen(entry)))
-        .chain(
-            index
-                .components
-                .into_iter()
-                .map(|entry| (entry.entry.path.clone(), CatalogueRecord::Component(entry))),
-        )
-        .chain(
-            index
-                .pages
-                .into_iter()
-                .map(|entry| (entry.entry.path.clone(), CatalogueRecord::Page(entry))),
-        )
+        .map(|entry| {
+            RemovedCatalogueRecord::Screen(match entry {
+                CatalogueScreen::Parent(parent) => RemovedCatalogueScreen {
+                    fields: parent.fields,
+                    detail_id: parent.detail_id,
+                    variant_of: None,
+                },
+                CatalogueScreen::Variant(variant) => RemovedCatalogueScreen {
+                    fields: variant.fields,
+                    detail_id: String::new(),
+                    variant_of: Some(variant.variant_of),
+                },
+            })
+        })
+        .chain(index.components.into_iter().map(|entry| {
+            RemovedCatalogueRecord::Component(match entry {
+                CatalogueComponent::Parent(parent) => RemovedCatalogueComponent {
+                    fields: parent.fields,
+                    detail_id: parent.detail_id,
+                    variant_of: None,
+                },
+                CatalogueComponent::Variant(variant) => RemovedCatalogueComponent {
+                    fields: variant.fields,
+                    detail_id: String::new(),
+                    variant_of: Some(variant.variant_of),
+                },
+            })
+        }))
+        .chain(index.pages.into_iter().map(RemovedCatalogueRecord::Page))
         .chain(
             index
                 .documents
                 .into_iter()
-                .map(|entry| (entry.entry.path.clone(), CatalogueRecord::Document(entry))),
+                .map(RemovedCatalogueRecord::Document),
         )
+        .map(|entry| (entry.path().to_owned(), entry))
         .collect()
 }
 

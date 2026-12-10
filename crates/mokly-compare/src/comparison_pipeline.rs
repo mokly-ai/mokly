@@ -16,7 +16,31 @@ use crate::reuse_collection::Collection;
 use crate::reuse_memo::RecordingMemo;
 use crate::reuse_usage;
 
+pub(crate) mod view_sink {
+    //! An ordered view handoff while both compared artifacts are still available.
+
+    use mokly_graph::cache::Artifact;
+
+    use crate::comparison_types::ViewKey;
+    use crate::error::Result;
+
+    /// Read artifacts after their comparison, in stream order.
+    #[cfg_attr(test, unimock::unimock(api = ViewSinkMock))]
+    pub trait ViewSink {
+        /// Receive the view's key, routes, and available artifacts.
+        fn view(
+            &self,
+            key: ViewKey,
+            before: Option<(&str, &Artifact)>,
+            after: Option<(&str, &Artifact)>,
+        ) -> Result<()>;
+    }
+}
+
+use self::view_sink::ViewSink;
+
 pub(crate) struct ViewStream<'a> {
+    pub(crate) sink: Option<&'a dyn ViewSink>,
     pub(crate) reuse: Option<&'a mut Collection>,
     pub(crate) routes: Box<dyn Iterator<Item = ViewRoutes> + 'a>,
     pub(crate) slots: &'a Slots<'a>,
@@ -84,23 +108,29 @@ impl ViewStream<'_> {
             paths: original.paths,
             transparent: original.transparent,
             memo,
+            identities: original.identities,
         });
         let consumer: &dyn ViewConsumer = recording.as_ref().map_or(original, |consumer| consumer);
-        let warnings = self.results[route.pair].warnings.len();
+        let result = &mut self.results[route.pair];
+        let warnings = result.warnings.len();
         let admitted = prepared.equal_document;
-        consumer.consume(
-            &mut self.results[route.pair],
-            route.key,
-            route.before,
-            route.after,
-            *prepared,
-        )?;
+        let artifacts = self.sink.map(|_| prepared.artifacts.clone());
+        consumer.consume(result, route.key, route.before, route.after, *prepared)?;
+        if let (Some(sink), Some(artifacts), Some(view)) =
+            (self.sink, &artifacts, result.views.last())
+        {
+            let [before, after] = artifacts.each_ref().map(Option::as_deref);
+            sink.view(
+                route.key,
+                view.document.before_route.as_deref().zip(before),
+                view.document.after_route.as_deref().zip(after),
+            )?;
+        }
         self.admitted_views += usize::from(admitted);
-        if let Some(reuse) = &mut self.reuse {
-            let result = &self.results[route.pair];
-            if let Some(view) = result.views.last() {
-                reuse.compared(slot.key, view, &result.warnings[warnings..], recorder);
-            }
+        if let Some(reuse) = &mut self.reuse
+            && let Some(view) = result.views.last()
+        {
+            reuse.compared(slot.key, view, &result.warnings[warnings..], recorder);
         }
         Ok(())
     }

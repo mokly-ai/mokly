@@ -10,7 +10,9 @@
   `packages/mokly/src/sidecar/vite-urls.ts:27`,
   `crates/mokly-css/src/vite.rs:62`,
   `crates/mokly-render/src/stylesheet_record.rs:162`, and the plugin report
-  rule at `docs/protocol/mokly-vite-adapter-inputs.md:94-102`, in the section
+  rule at `docs/protocol/mokly-vite-adapter-inputs.md:100-108`
+  ([Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve):
+  "A plugin's report of a file outside ..."), in the section
   "Inputs And Serve".
 - **Reason:** Each option adds a rule for the scan patterns that plugins
   report, and the input rules of the Vite adapter cover only reported
@@ -38,7 +40,7 @@
     example uses the PostCSS form on the esbuild path, at
     `examples/basic/postcss.config.mjs:1`.
   - The plugin report rule at
-    `docs/protocol/mokly-vite-adapter-inputs.md:94-102`, in the section
+    `docs/protocol/mokly-vite-adapter-inputs.md:100-108`, in the section
     [Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve),
     keeps each reported regular file or absent path inside the roots. It
     skips each other existing path, such as a directory, with a `diagnostic`
@@ -63,7 +65,8 @@
     Each matching file is also a protected input there, at
     `crates/mokly-render/src/postcss_inventory.rs:139`.
   - On a rebuild, the stylesheet cache serves a record while its stamp holds,
-    at `crates/mokly-render/src/stylesheet_cache.rs:94`. The stamp reads the
+    in `CachedStylesheets::lookup` at
+    `crates/mokly-render/src/stylesheet_cache.rs:99`. The stamp reads the
     reported files and `Bundle.directories`, at
     `crates/mokly-render/src/stylesheet_record.rs:152` and line 162. The Vite
     bundle leaves `Bundle.directories` empty, at
@@ -104,12 +107,14 @@
   - **A.** Keep the file rule. Send one `diagnostic` event for each pattern
     report that Mokly drops. Name the pattern and a `watch.rules` `rebuild`
     rule that covers it. State the rule at
-    `docs/protocol/mokly-vite-adapter-inputs.md:94-102`, in the section
+    `docs/protocol/mokly-vite-adapter-inputs.md:100-108`, in the section
     [Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve),
     and in the Vite guide. Cost: the author must keep the rule in step with
     Tailwind's `@source` paths. Each file that starts to match the rule
     reloads the setup and moves every render key, under
-    `docs/protocol/mokly-vite-adapter-inputs.md:37-40` of the same section.
+    `docs/protocol/mokly-vite-adapter-inputs.md:42-45`
+    ([Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve):
+    "A change to one of them causes ...") of the same section.
     The PostCSS form sends
     no pattern, so it gets no diagnostic. Effort: Small.
   - **B.** Keep a relative scan pattern of a stylesheet transform as a scope
@@ -232,6 +237,12 @@
   - `plans/follow-ups/stylesheet-cache-across-restarts.md`: if a stylesheet
     store across restarts lands, `build` also reuses records, so its stamp
     also needs the scope. B, D, and E give it.
+  - [standalone-css-misses-single-folder-probe.md](./standalone-css-misses-single-folder-probe.md):
+    the same class. There, the candidate Storybook folder of a one-part
+    catalogue is not an input of a standalone stylesheet record. Both records
+    fail at the same stamp check, in `CachedStylesheets::lookup` at
+    `crates/mokly-render/src/stylesheet_cache.rs:99`. Neither item waits for
+    the other.
 - **Recommendation:** D. It fixes both Tailwind forms that the adapter
   supports, through the record that already gives the esbuild path this
   behaviour. B misses `@tailwindcss/postcss` under the adapter. If the user

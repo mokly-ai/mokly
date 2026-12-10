@@ -17,82 +17,12 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
       "comparison": {
         "status": "pending"
       },
-      "controls": {
-        "count": {
-          "kind": "number",
-          "step": 1
-        },
-        "disabled": {
-          "kind": "boolean"
-        },
-        "label": {
-          "kind": "text"
-        }
-      },
-      "detailId": "2ecef1a056da3610e1267541d802f3cdf542abfc46a373005b18e3c7c62ecf7b",
+      "detailId": "6e7ad6fc05378fddfbb22fc946b1a6d89a4bc7961e4194d9561a3a6d48101578",
       "details": {
-        "description": "",
-        "relatedDocs": [],
         "sourcePath": "specs/components/button.component.html"
       },
       "kind": "component",
       "path": "components/button",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {
-          "badge": {
-            "additionalProperties": false,
-            "properties": {
-              "text": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "text"
-            ],
-            "type": "object"
-          },
-          "count": {
-            "type": "integer"
-          },
-          "disabled": {
-            "type": "boolean"
-          },
-          "label": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "label"
-        ],
-        "type": "object"
-      },
-      "props": {
-        "badge": [
-          "object",
-          [
-            [
-              "text",
-              [
-                "string",
-                "New"
-              ]
-            ]
-          ]
-        ],
-        "count": [
-          "number",
-          "2"
-        ],
-        "disabled": [
-          "boolean",
-          false
-        ],
-        "label": [
-          "string",
-          "Save"
-        ]
-      },
       "slots": [
         "children",
         "trailing"
@@ -106,7 +36,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "f637216d9eadaedb7fccb453a35544b20df040632c66da685af936169d37fdef",
           "viewport": "mobile"
         },
         {
@@ -114,7 +43,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "bc342472c01fa42aac04886e3a9172d9df73017acda75b71d309b5646b64e350",
           "viewport": "mobile"
         },
         {
@@ -122,7 +50,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "619f1539f0badcd3045addb7cec1e106e605394a4524b8999edada6e472211c8",
           "viewport": "desktop"
         },
         {
@@ -130,7 +57,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "bbbe4a116a3308a328cf329dfe818a2fbb9a45eb00b0b7271d0f9508e5c8360b",
           "viewport": "desktop"
         }
       ]
@@ -146,82 +72,11 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
       "comparison": {
         "status": "pending"
       },
-      "controls": {
-        "count": {
-          "kind": "number",
-          "step": 1
-        },
-        "disabled": {
-          "kind": "boolean"
-        },
-        "label": {
-          "kind": "text"
-        }
-      },
-      "detailId": "c2e38d90556ae91bbb2bcc46f30692e133ac1202ec1f326d0f2df0541d55265e",
       "details": {
-        "description": "",
-        "relatedDocs": [],
         "sourcePath": "specs/components/button.component.html"
       },
       "kind": "component",
       "path": "components/button/disabled",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {
-          "badge": {
-            "additionalProperties": false,
-            "properties": {
-              "text": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "text"
-            ],
-            "type": "object"
-          },
-          "count": {
-            "type": "integer"
-          },
-          "disabled": {
-            "type": "boolean"
-          },
-          "label": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "label"
-        ],
-        "type": "object"
-      },
-      "props": {
-        "badge": [
-          "object",
-          [
-            [
-              "text",
-              [
-                "string",
-                "New"
-              ]
-            ]
-          ]
-        ],
-        "count": [
-          "number",
-          "2"
-        ],
-        "disabled": [
-          "boolean",
-          true
-        ],
-        "label": [
-          "string",
-          "Save"
-        ]
-      },
       "slots": [
         "children",
         "trailing"
@@ -238,7 +93,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0b58dc5de093278b251aaaea8a96c514c2f26ef87c8642017843c3dc6f84c56d",
           "viewport": "mobile"
         },
         {
@@ -246,7 +100,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "ba39b62b44a152a06d4fd4d781306f86447055718ff741865771a2cfc5c83754",
           "viewport": "mobile"
         },
         {
@@ -254,7 +107,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "f802c0cc19ad447c64ceafde0a3843cd28d3c7c12b2d86e588f9be6a51838d2c",
           "viewport": "desktop"
         },
         {
@@ -262,7 +114,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "ddbe21c8d3843e0bf41b2de1fdefe412161629ef62d82b5d9ee821118ac8c64c",
           "viewport": "desktop"
         }
       ]
@@ -278,47 +129,12 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
       "comparison": {
         "status": "pending"
       },
-      "controls": {
-        "ignored": {
-          "kind": "boolean"
-        },
-        "title": {
-          "kind": "text"
-        }
-      },
-      "detailId": "ed16b5be9a5b8698a482486d2095f7a6697b2e0658e5f6b84ef914ee7b77c6e7",
+      "detailId": "dee160f3d978e6979ae706f8acaa2bdff6d439d51a7fcf1b4f9105edf90b51ee",
       "details": {
-        "description": "",
-        "relatedDocs": [],
         "sourcePath": "specs/components/card.component.html"
       },
       "kind": "component",
       "path": "components/card",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {
-          "ignored": {
-            "type": "boolean"
-          },
-          "title": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "title"
-        ],
-        "type": "object"
-      },
-      "props": {
-        "ignored": [
-          "boolean",
-          false
-        ],
-        "title": [
-          "string",
-          "Card"
-        ]
-      },
       "slots": [
         "children",
         "header"
@@ -332,7 +148,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "4c9e6464e25ff15514997b6cec4e1667ac3333b50df90fff61a10c380e8048fb",
           "viewport": "mobile"
         },
         {
@@ -340,7 +155,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "1e6307c3a148b9ad831b7b60001dfa95ba7796271fe254282594e7a7c0a97fcd",
           "viewport": "mobile"
         },
         {
@@ -348,7 +162,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "21dd54e1d553bd120993dfe52095aeed7afdb0b48c7b68b2133a760650054994",
           "viewport": "desktop"
         },
         {
@@ -356,7 +169,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "58b96c25bd1cbf34bb7cc5c2d53335d7ecd359ffcaeb218af9a98dc5208d1bba",
           "viewport": "desktop"
         }
       ]
@@ -372,22 +184,10 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
         "light",
         "dark"
       ],
-      "detailId": "77df9bcb299ce496812b6e4eedd2d680cc1b07f0233e9139caa5e4b032e71a26",
+      "detailId": "9d7998a7ea5c5d2d43735200abc96512e75edec77253a89fcb142fb544289ab4",
       "details": {
-        "description": "",
-        "relatedDocs": [],
         "sourcePath": "specs/guide.md"
       },
-      "documentKeys": [
-        {
-          "colorScheme": "light",
-          "documentKey": "e80a0b45eea96928c7ca0e3e6cb2d39cef5469e0ccf9d105071fe61ba1047ec0"
-        },
-        {
-          "colorScheme": "dark",
-          "documentKey": "3b2907f6f7e917554080cebbbff8d898c7fe54abacfe1be006b94726f3fe1d36"
-        }
-      ],
       "kind": "document",
       "path": "guide",
       "tags": [],
@@ -399,20 +199,17 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
     "title": "Mokly"
   },
   "live": {
-    "generation": "cd33bfbe91ead0354ca4a493e6ebd8cdf099dffbd409c8591c2f091783c015fd"
+    "generation": "4c7fbe6be3f2c54ffcd2ea4135755bacbfc29a38e85989d8d6ee8a5196fb2837"
   },
   "pages": [
     {
       "changes": {
         "status": "pending"
       },
-      "detailId": "4acdf907cc3ef1a7ea019e95b53e7f753803a8dfed901e5ce20a5ba2f174a967",
+      "detailId": "04a25816f5df25344afbfa3ec08d4e069a778e6fa8ffb83444765f8b3b667899",
       "details": {
-        "description": "",
-        "relatedDocs": [],
         "sourcePath": "specs/page.page.html"
       },
-      "documentKey": "e8bbd800fa9fe5c6e5b743ece57be53facb1bb0c0158ad12637d594d07d0b493",
       "kind": "page",
       "path": "page",
       "tags": [],
@@ -421,7 +218,7 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
   ],
   "removedEntries": [],
   "revision": 1,
-  "schemaVersion": 10,
+  "schemaVersion": 11,
   "screens": [
     {
       "changes": {
@@ -431,84 +228,12 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
         "light",
         "dark"
       ],
-      "controls": {
-        "label": {
-          "kind": "text"
-        },
-        "resource": {
-          "kind": "text"
-        },
-        "visible": {
-          "kind": "boolean"
-        }
-      },
-      "detailId": "afd56fdaeea5ac8b9442be59c2057914ea982705acbb39763132ed66fe154310",
+      "detailId": "52aa75658d971fdefb5ddae482db40d093428f3050ba80548d74dd12277fde06",
       "details": {
-        "description": "",
-        "relatedDocs": [],
         "sourcePath": "specs/home.screen.html"
       },
       "kind": "screen",
       "path": "home",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {
-          "badge": {
-            "additionalProperties": false,
-            "properties": {
-              "text": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "text"
-            ],
-            "type": "object"
-          },
-          "label": {
-            "type": "string"
-          },
-          "resource": {
-            "type": "string"
-          },
-          "visible": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "badge",
-          "label",
-          "resource",
-          "visible"
-        ],
-        "type": "object"
-      },
-      "props": {
-        "badge": [
-          "object",
-          [
-            [
-              "text",
-              [
-                "string",
-                "Ready"
-              ]
-            ]
-          ]
-        ],
-        "label": [
-          "string",
-          "<Save & \"go\">"
-        ],
-        "resource": [
-          "string",
-          "../../specs/assets/public.svg"
-        ],
-        "visible": [
-          "boolean",
-          true
-        ]
-      },
       "tags": [],
       "title": "Home & account",
       "useCasePaths": [],
@@ -518,7 +243,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "2fced9b6ad4ab81683d47b5624f436eadb3abe45dd6ef370bcda6047c57b02b8",
           "viewport": "mobile"
         },
         {
@@ -526,7 +250,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "b53c86ed5f6c28cd4c98a01155c064bc6ca9a07701ae5980e2e9b5ca68150639",
           "viewport": "mobile"
         },
         {
@@ -534,7 +257,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "5697d94bda456dd1794695f61df5da38abc7695b4e54b845442cf240499c4d7e",
           "viewport": "desktop"
         },
         {
@@ -542,7 +264,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "dcb7ea9e81fa2faae9db67c5bd0837fa7837817dd0df4776bcf962908de36ba2",
           "viewport": "desktop"
         }
       ]
@@ -555,84 +276,11 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
         "light",
         "dark"
       ],
-      "controls": {
-        "label": {
-          "kind": "text"
-        },
-        "resource": {
-          "kind": "text"
-        },
-        "visible": {
-          "kind": "boolean"
-        }
-      },
-      "detailId": "d68cd09fd83dd629c9f6b7fb370f58d9b1cab2eb15a14eb602fd4152822b6b01",
       "details": {
-        "description": "",
-        "relatedDocs": [],
         "sourcePath": "specs/home.screen.html"
       },
       "kind": "screen",
       "path": "home/hidden",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {
-          "badge": {
-            "additionalProperties": false,
-            "properties": {
-              "text": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "text"
-            ],
-            "type": "object"
-          },
-          "label": {
-            "type": "string"
-          },
-          "resource": {
-            "type": "string"
-          },
-          "visible": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "badge",
-          "label",
-          "resource",
-          "visible"
-        ],
-        "type": "object"
-      },
-      "props": {
-        "badge": [
-          "object",
-          [
-            [
-              "text",
-              [
-                "string",
-                "Ready"
-              ]
-            ]
-          ]
-        ],
-        "label": [
-          "string",
-          "<Save & \"go\">"
-        ],
-        "resource": [
-          "string",
-          "../../../specs/assets/public.svg"
-        ],
-        "visible": [
-          "boolean",
-          false
-        ]
-      },
       "tags": [],
       "title": "Hidden",
       "useCasePaths": [],
@@ -643,7 +291,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "da65dbc010bfb9c8d2894281dc500afe0a7e8fcc87cf5cbdd7a76c62661d2188",
           "viewport": "mobile"
         },
         {
@@ -651,7 +298,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "9262ec4538e50e92ea7b0a228d1a0d7c9802ae9fc1e2339f4c0e1ff1d0eb400a",
           "viewport": "mobile"
         },
         {
@@ -659,7 +305,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "8c037825bd533671ebd4bc94ca2f195dd87d82d2bb33bb667f6dc3b9262334ed",
           "viewport": "desktop"
         },
         {
@@ -667,7 +312,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "17277bfa18df0a1b12bf026c950556bd8a7945af968aa7bcb73979ce940a4985",
           "viewport": "desktop"
         }
       ]

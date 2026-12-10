@@ -277,7 +277,7 @@ test("the core cancels pending measurements and listeners on disposal", (t) => {
   const { runtime, signals, cancelled, frames } = fixture;
   fixture.changed();
   assert.equal(frames.size, 1);
-  assert.equal(signals.length, 5);
+  assert.equal(signals.length, 8);
   assert.ok(signals.every((signal) => !signal.aborted));
   runtime.__dispose();
   assert.ok(signals.every((signal) => signal.aborted));

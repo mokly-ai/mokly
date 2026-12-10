@@ -74,7 +74,7 @@ unknown field regardless of TypeScript inference.
 
 A variant's document routes derive from its own path under the
 [artifact path contract](./mokly-artifact-paths.md); the parent's path is the
-prefix and plays no other part.
+prefix and has no other effect.
 
 A variant's `title` is its own. Its `description`, `tags`, `relatedDocs`, and
 `colorSchemes` default to the parent's, and a screen variant's `address` does
@@ -159,7 +159,14 @@ other entry.
 The [variant navigation contract](./mokly-variant-navigation.md) owns variant
 navigation, Changes, and Viewer projection. The public model carries `variantOf`
 exactly on variants and places current variants in their parent's tree node;
-catalogue v10 readers validate those relationships.
+the catalogue readers validate those relationships. A current variant has no
+detail file of its own: the [family file](./mokly-entry-details.md#files) of
+its parent holds it after the parent, in authored order, and its index record
+carries no `detailId`. It uses its parent's prop schema and control order. It
+uses its parent's controls, except that a component variant whose controls
+differ from its parent's uses its own, under the
+[family schema rule](./mokly-catalogue-serialization.md#family-schema). A
+removed variant keeps its own historical file.
 
 ## Related Docs
 

@@ -1,10 +1,10 @@
 //! Compose one immutable render generation from injected runtime boundaries.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 use std::sync::Arc;
 
+use mokly_catalogue::config_compiler::CompilerName;
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_css::names::ModuleNames;
@@ -14,7 +14,8 @@ use mokly_model::canonical::compare_utf16;
 use mokly_model::catalogue::EntryContent;
 use mokly_source_interface::tree::SourceTree;
 
-use crate::cache::{Artifact, RenderCache};
+use crate::cache::Artifact;
+use crate::cache_handle::RenderCacheHandle;
 use crate::comparison_input;
 use crate::delivery_inputs::DeliveryInputs;
 use crate::error::Result;
@@ -40,8 +41,8 @@ pub struct Graph {
     pub composer: Arc<dyn Composer>,
     /// Stylesheet delivery with the matching source and PostCSS boundaries.
     pub stylesheets: Arc<dyn StylesheetBundler>,
-    /// Process-memory cache shared across generations and comparison sides.
-    pub cache: Arc<dyn RenderCache>,
+    /// The side's handle on the shared process-memory cache.
+    pub cache: RenderCacheHandle,
     /// Dedicated parallel worker scheduler.
     pub workers: Arc<dyn RenderWorkers>,
     /// Current Mokly package version in every config node key.
@@ -56,22 +57,17 @@ impl RenderGraph for Graph {
         catalogue: PreparedCatalogue,
         output: Option<&Path>,
     ) -> Result<Arc<dyn RenderGeneration>> {
-        match catch_unwind(AssertUnwindSafe(|| {
-            self.prepare_generation(config, catalogue, output)
-        })) {
-            Ok(result) => result,
-            Err(_) => Err(error::InternalError::PreparationPanicked.into()),
-        }
+        Ok(Arc::new(self.prepare_session(config, catalogue, output)?))
     }
 }
 
 impl Graph {
-    fn prepare_generation(
+    pub(crate) fn prepare_generation(
         &self,
         config: ResolvedConfig,
         mut catalogue: PreparedCatalogue,
         output: Option<&Path>,
-    ) -> Result<Arc<dyn RenderGeneration>> {
+    ) -> Result<Session> {
         let config_key = config_key::resolved(&config, &self.version);
         let matchers = styles::Matchers::new(&config)?;
         let markdown_assets = markdown_assets::collect(&config, &catalogue, self.tree.as_ref())?;
@@ -139,9 +135,10 @@ impl Graph {
             let stylesheet_key = stylesheet_keys::input(&config_key, &root, &bundle);
             let document_key = stylesheet_keys::output(&bundle);
             stylesheet_text.keep(&bundle.route, &bundle.css);
-            self.cache.insert(
-                stylesheet_key.clone(),
+            self.cache.insert_stylesheet(
+                document_key.clone(),
                 Arc::new(Artifact {
+                    elements: None,
                     bytes: bundle.css.into_bytes(),
                     document: None,
                     fragment: None,
@@ -183,8 +180,10 @@ impl Graph {
                     .chain(bundle.dependency_digests.keys().cloned())
                     .filter(|path| {
                         let reported = bundle.plugin_inputs.contains_key(path);
-                        let vite_dependency =
-                            config.vite() && bundle.dependency_digests.contains_key(path);
+                        let vite_dependency = match config.compiler() {
+                            CompilerName::Mokly => false,
+                            CompilerName::Vite => bundle.dependency_digests.contains_key(path),
+                        };
                         let protected = reported || bundle.imported_by.contains_key(path);
                         (!vite_dependency || protected)
                             && (!path.split('/').any(|part| part == "node_modules")
@@ -270,7 +269,7 @@ impl Graph {
             generation_inputs.push(keys.fallback().0.as_bytes());
         }
         let generation_key = key(NodeKind::Document, &generation_inputs).0;
-        Ok(Arc::new(Session::new(
+        Ok(Session::new(
             self,
             SessionInput {
                 config,
@@ -286,6 +285,6 @@ impl Graph {
                 stylesheet_resolution_roots,
                 stylesheet_text,
             },
-        )))
+        ))
     }
 }

@@ -11,7 +11,9 @@
   `jsonText`, which writes each string with `JSON.stringify`.
   `packages/mokly/src/sidecar/story-parameters.ts:22` and `:39`, which avoid
   the failure for parameter paths with `toWellFormed()`.
-  `docs/protocol/mokly-sidecar.md:227`, the `sidecar-protocol` row of the
+  `docs/protocol/mokly-sidecar.md:218`
+  ([Fail-Closed Rules](../../docs/protocol/mokly-sidecar.md#fail-closed-rules)),
+  the `sidecar-protocol` row of the
   fail-closed rules.
 - **Reason:** The failure is older than the branch that found it, and the
   recommended fix adds a build warning, which waits for the user.
@@ -87,6 +89,17 @@
     other.
   - [slot-marker-free-text.md](./slot-marker-free-text.md): a weak link, the
     same class. One character in a slot name stops the build there.
+  - [storybook-merge-small-costs.md](./storybook-merge-small-costs.md): the
+    same `decode` function in `crates/mokly-sidecar/src/wire.rs`. Its option A
+    gives `decode` a `from_str` path that keeps both fallbacks, and D here
+    changes how `decode` reads a lone surrogate. A change for either item must
+    keep the rule of the other. Neither item waits for the other.
+  - [warning-subject-type-picked-by-hand.md](./warning-subject-type-picked-by-hand.md):
+    a weak link, a shared rule. Its option D adds one constructor that gives
+    each warning about an entry the subject of its entry type. The warning of
+    B here names the entry of a sidecar definition, so it takes its subject
+    through that constructor. The change that lands second adapts. Neither
+    item waits for the other.
 - **Recommendation:** B. The input is recoverable, because a UTF-8 document
   can only show U+FFFD for a lone surrogate. So Mokly can continue and tell
   the author where the string is, as the user chose on 2026-11-25 for

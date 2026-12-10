@@ -44,9 +44,10 @@ function target() {
   const calls: unknown[][] = [];
   const handle: CanvasStageHandle = {
     fit: () => calls.push(["fit"]),
-    panBy: (dx, dy) => calls.push(["panBy", dx, dy]),
+    panBy: (dx, dy, by) => calls.push(["panBy", dx, dy, by]),
     run: (command) => calls.push(["run", command]),
     zoomAt: (factor, x, y) => calls.push(["zoomAt", factor, x, y]),
+    zoomBy: (factor) => calls.push(["zoomBy", factor]),
     zoomIn: () => calls.push(["zoomIn"]),
     zoomOut: () => calls.push(["zoomOut"]),
     zoomTo: (zoom) => calls.push(["zoomTo", zoom]),
@@ -54,7 +55,6 @@ function target() {
   const control: CanvasInputTarget = {
     canvas: { current: { clientHeight: 600 } },
     handle: { current: handle },
-    zoom: { current: 0.5 },
   };
   return { calls, control };
 }
@@ -108,9 +108,9 @@ test("the forwarded plain wheel of a frame that is not active pans the canvas at
   // The canvas moves against the wheel, as its own wheel moves it. Lines
   // count 16 pixels and pages the canvas's height.
   assert.deepEqual(calls, [
-    ["panBy", -3, -40],
-    ["panBy", 32, -48],
-    ["panBy", -600, 600],
+    ["panBy", -3, -40, "reader"],
+    ["panBy", 32, -48, "reader"],
+    ["panBy", -600, 600, "reader"],
   ]);
 });
 
@@ -133,16 +133,17 @@ test("a forwarded pinch zooms by its scale about its point, and a key runs its c
 });
 
 /**
- * A canvas at a zoom, whose handle records what it is asked to do, for input
- * from a frame that the route does not know.
+ * A canvas whose handle records what it is asked to do, for input from a
+ * frame that the route does not know.
  */
-function canvasAt(zoom: number) {
+function canvasWithoutFrame() {
   const calls: (readonly [string, number | string])[] = [];
   const handle: CanvasStageHandle = {
     fit: () => calls.push(["fit", ""]),
     panBy: () => calls.push(["panBy", ""]),
     run: (command) => calls.push(["run", command]),
     zoomAt: (factor) => calls.push(["zoomAt", factor]),
+    zoomBy: (factor) => calls.push(["zoomBy", factor]),
     zoomIn: () => calls.push(["zoomIn", ""]),
     zoomOut: () => calls.push(["zoomOut", ""]),
     zoomTo: (value) => calls.push(["zoomTo", value]),
@@ -150,7 +151,6 @@ function canvasAt(zoom: number) {
   const control = {
     canvas: { current: { clientHeight: 500 } },
     handle: { current: handle },
-    zoom: { current: zoom },
   };
   return {
     calls,
@@ -159,7 +159,7 @@ function canvasAt(zoom: number) {
 }
 
 test("a canvas key from inside a frame runs the canvas's own command", () => {
-  const canvas = canvasAt(0.4);
+  const canvas = canvasWithoutFrame();
   for (const key of ["zoom-in", "zoom-out", "zoom-100", "fit"] as const)
     canvas.route({ type: "canvas-key", key });
   assert.deepEqual(canvas.calls, [
@@ -170,8 +170,8 @@ test("a canvas key from inside a frame runs the canvas's own command", () => {
   ]);
 });
 
-test("a pinch and a zoom wheel from inside a frame zoom the canvas from its current zoom", () => {
-  const canvas = canvasAt(0.4);
+test("a pinch and a zoom wheel from a frame that the route does not know zoom the canvas by their factor about the stage's centre", () => {
+  const canvas = canvasWithoutFrame();
   canvas.route({ type: "canvas-pinch", scale: 1.25, x: 10, y: 20 });
   // The wheel zooms by e to the power of minus 0.008 for each pixel; a line
   // is 16 pixels, and a page the canvas's height.
@@ -182,9 +182,9 @@ test("a pinch and a zoom wheel from inside a frame zoom the canvas from its curr
   ] as const)
     canvas.route({ type: "canvas-wheel", deltaY, deltaMode, x: 0, y: 0 });
   const [pinch, ...wheels] = canvas.calls.map(([, value]) => Number(value));
-  assert.ok(Math.abs(pinch! - 0.5) < 1e-9, `pinch ${pinch}`);
-  // 0.4 times e to the power of 0.4, of minus 0.384 and of minus 4.
-  const expected = [0.596729879, 0.272452571, 0.007326256];
+  assert.ok(Math.abs(pinch! - 1.25) < 1e-9, `pinch ${pinch}`);
+  // e to the power of 0.4, of minus 0.384 and of minus 4.
+  const expected = [1.491824698, 0.681131427, 0.018315639];
   wheels.forEach((zoom, index) =>
     assert.ok(
       Math.abs(zoom - expected[index]!) < 1e-8,
@@ -193,7 +193,7 @@ test("a pinch and a zoom wheel from inside a frame zoom the canvas from its curr
   );
   assert.deepEqual(
     canvas.calls.map(([name]) => name),
-    ["zoomTo", "zoomTo", "zoomTo", "zoomTo"],
+    ["zoomBy", "zoomBy", "zoomBy", "zoomBy"],
   );
 });
 

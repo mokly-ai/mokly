@@ -19,7 +19,7 @@
   (`Session::digest_resource`), `crates/mokly-graph/src/stylesheet_text.rs`
   (`StylesheetTexts` and `KeptStylesheet`),
   `crates/mokly-graph/src/types.rs:53` (`ResourcePlan`),
-  `crates/mokly-graph/src/graph.rs:144-163` and
+  `crates/mokly-graph/src/graph.rs:145-164` and
   `crates/mokly-graph/src/stylesheet_jobs.rs:48-58` (where preparation keeps
   the text and builds each `ResourcePlan`),
   `crates/mokly-graph/src/_tests_/stylesheet_text_tests.rs:185` (the test
@@ -93,7 +93,7 @@
     and the SHA-256 digest of each generated stylesheet, up to 64 MiB of
     compressed text. `StylesheetTexts` in
     `crates/mokly-graph/src/stylesheet_text.rs` holds this kept text, and
-    graph preparation fills it at `crates/mokly-graph/src/graph.rs:144`. A
+    graph preparation fills it at `crates/mokly-graph/src/graph.rs:145`. A
     text past the bound stays out. The section "Kept Stylesheet Text" of
     `docs/protocol/mokly-imported-styles-assets.md` states these rules.
   - The kept digest comes from `mokly_model::material::digest`, the same
@@ -101,9 +101,14 @@
     digest answers a digest read of a kept stylesheet whenever the read
     returns the kept bytes. Option F says when a read can return other bytes.
     The comparison capture already takes the kept digest through
-    `RenderGeneration::kept_stylesheet`, in place of its own hash. That
-    capture runs for both sides of `build` and `publish`, and for the base
-    side of Serve.
+    `RenderGeneration::kept_stylesheet`, in place of its own hash, at
+    `crates/mokly-compare/src/capture_styles.rs:96-100`. Since #734 merged the
+    view pass on 2026-12-06, a `build` or `publish` with Changes captures no
+    side. The capture runs for the head side of a `build` or `publish` without
+    Changes, at `crates/mokly-cli/src/build_prepare.rs:133`, and of one whose
+    base preparation makes Changes unavailable, at
+    `crates/mokly-cli/src/build_changes.rs:80`. It also runs for the base side
+    of Serve, at `crates/mokly-compare/src/base_classification.rs:161`.
   - A digest-only read asks for the digest of a resource, not for its bytes.
     Only Serve makes such reads of generated stylesheets, and `mokly build`
     makes none. Serve wraps its head and its base generations in
@@ -198,14 +203,24 @@
   - **F.** Return the kept digest for a kept generated stylesheet.
     `Session::digest_resource` checks the kept text of its generation before
     it reads the CSS, at `crates/mokly-graph/src/resource_access.rs:23`. The
-    kept digest is the SHA-256 of the kept bytes. A byte read can return
-    other bytes on a render cache hit. All generations and both sides share
-    the render cache, at `crates/mokly-graph/src/graph.rs:43`. An insert
-    under the same stylesheet key replaces a different value, at
-    `crates/mokly-graph/src/cache.rs:190-210`. So bytes that another
-    generation stored equal the kept bytes only with deterministic plugins,
-    which the Bundling section makes the consumer's responsibility. F relies
-    on that rule, as G does. A digest-only read of a kept stylesheet then
+    kept digest is the SHA-256 of the kept bytes. All generations and both
+    sides share the stylesheet entries of the render cache, at
+    `crates/mokly-graph/src/graph.rs:44` and
+    `crates/mokly-graph/src/cache_handle.rs:97-103`. A
+    deterministic PostCSS plugin still gets a different physical `from` on
+    each side, so equal stylesheet input keys do not prove equal bytes. Since
+    2026-12-04, the render cache keys each shared stylesheet entry by its
+    output identity, `ResourcePlan.document_key`, a hash of the route, the
+    CSS, and the asset digests, at
+    `crates/mokly-graph/src/stylesheet_keys.rs:63-72`, after review finding 6
+    of round 2 of the branch `calummoore/screen-capture-optimization-dtjg`. So
+    a byte read returns the prepared bytes on a render cache hit. Only a
+    rebuild after an eviction can give other bytes: it delivers its bytes, and
+    it fills the cache only when its output matches the prepared identity, at
+    `crates/mokly-graph/src/evaluation.rs:30-55`. The bytes of that rebuild
+    equal the kept bytes only with deterministic plugins, which the Bundling
+    section makes the consumer's responsibility. F relies on that rule for
+    that rebuild only, as G does. A digest-only read of a kept stylesheet then
     decompresses nothing and puts no CSS into the render cache. Before
     2026-12-03, such a read compiled the stylesheet on a miss and put it into
     the render cache. A stylesheet past the bound still reads and hashes its
@@ -298,7 +313,7 @@
     stylesheet a map lookup. Neither item waits for the other.
   - `plans/follow-ups/generated-asset-media-types.md`: the same struct. G
     adds a field to `ResourcePlan` at `crates/mokly-graph/src/types.rs:53`
-    and changes both of its builders, `crates/mokly-graph/src/graph.rs:156`
+    and changes both of its builders, `crates/mokly-graph/src/graph.rs:157`
     and `crates/mokly-graph/src/stylesheet_jobs.rs:50`. That item changes the
     asset `ResourcePlan`. Neither item waits for the other.
   - `plans/follow-ups/duplicate-head-closure-walk.md`: the same reader. It
@@ -306,7 +321,7 @@
     `FrozenResources::closure`, one of the digest-only reads here. Neither
     item waits for the other.
   - `plans/follow-ups/preparation-passes-skip-cancel-check.md`: the same
-    loop, `crates/mokly-graph/src/graph.rs:129-203`. G here adds a hash of
+    loop, `crates/mokly-graph/src/graph.rs:130-204`. G here adds a hash of
     every root to that loop. Option A there checks cancellation at the top of
     each pass, so it also stops that hash. Neither item waits for the other.
   - `plans/follow-ups/stylesheet-rebuild-cache-insert-untested.md`: the same
@@ -324,6 +339,29 @@
     store file. Its options A and F change
     `crates/mokly-render/src/stylesheet_store.rs`, which B here can reach.
     Neither item waits for the other.
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: the same
+    kept digest and the same file. The capture takes the kept digest only
+    through `RenderGeneration::kept_stylesheet`, whose default gives no kept
+    text. A wrapper that drops that forward makes the capture hash each kept
+    stylesheet again, with no error. Option B of that item removes that
+    default. `FrozenResources` writes that forward at
+    `crates/mokly-server/src/comparison_graph.rs:100-102`, beside the digest
+    reads that the Location here names. Neither item waits for the other.
+  - `plans/follow-ups/head-only-builds-view-pass.md`: the same capture. Its
+    work deletes the head capture of a build without Changes, at
+    `crates/mokly-cli/src/build_prepare.rs:133` and
+    `crates/mokly-cli/src/build_changes.rs:80`, which the Background here
+    names as a reader of the kept digest. After that work, only the base
+    capture of Serve reads it. Neither item waits for the other.
+  - `plans/follow-ups/hosted-html-revalidation-keeps-an-old-policy.md`:
+    options that conflict. Its option E puts the host policy of Serve into
+    each asset `ETag`. A tag then stops being the SHA-256 of the sent bytes,
+    which the shared assumptions here name. Choose E there and the options
+    here together.
+  - `plans/follow-ups/rebuild-misses-verdict-after-install.md`: the same
+    kind of fix. Its option A keeps the render record of a reused view across
+    a rebuild, as options B and D here keep records of the replaced
+    generation. Neither item waits for the other.
 - **Recommendation:** B. It gives Serve, build, and comparison one source of
   the bytes and the digest of each stylesheet version, and it keeps each tag
   across a rebuild, so each tag is computed once for each version. D is the

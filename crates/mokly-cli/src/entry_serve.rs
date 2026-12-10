@@ -10,34 +10,38 @@ use mokly_cli::cancellation::{Cancellation, ServeCancellation};
 use mokly_cli::codes::Code;
 use mokly_cli::grammar::{Common, Serve};
 use mokly_cli::output::{Mode, Style};
-use mokly_cli::redaction::Redactor;
-use mokly_cli::{serve_errors, serve_output};
+use mokly_cli::redaction::{Message, Redactor};
+use mokly_cli::{computed_values::ServeUrl, serve_errors, serve_output};
 use mokly_server::entropy::{Entropy, RandomEntropy};
 use mokly_server::error::{InternalError, ServerError};
 use mokly_server::runtime::{ServerRuntime, TokioServer};
-use tokio::sync::{mpsc, watch};
+use tokio::sync::watch;
 
 use crate::serve_candidates::{CandidateWork, ManualCandidates};
 use crate::serve_delivery::{self, StateInputs};
 use crate::serve_git::{ServeGit, SystemRunners};
 use crate::serve_lifecycle::{self, ServeLifecycle};
+use crate::serve_lifeline::Lifeline;
 use crate::serve_progress::{Progress, ServeProgress};
-use crate::serve_rebuild::{ManualRebuilds, ServeActions};
+use crate::serve_rebuild::{self, ManualRebuilds, ServeActions};
 use crate::serve_reporter::ServeLines;
 use crate::serve_services::{ServeOutput, ServeServices};
+use crate::serve_terminal::ServeTerminal;
 use crate::serve_timing::ServeTiming;
 use crate::serve_warnings::{ServeWarnings, WarningScopes};
-use crate::serve_watch::{WatchInputs, WatchedInputs};
 use crate::terminal::Terminal;
 use crate::{render_runtime, serve_controls, serve_preparation, serve_shutdown, serve_signals};
 
+/// Run Serve through startup, HTTP delivery, and ordered shutdown.
 pub(super) fn run(
     common: &Common,
     options: &Serve,
     style: &Style,
     redactor: Arc<Redactor>,
-    terminal: Arc<dyn Terminal>,
+    reporter_output: Arc<ServeTerminal>,
+    lifeline: Lifeline,
 ) -> ExitCode {
+    let terminal: Arc<dyn Terminal> = reporter_output.clone();
     let entropy: Arc<dyn Entropy> = Arc::new(RandomEntropy);
     let cache = render_runtime::cache();
     let Some(mut timing) = ServeTiming::start(
@@ -53,7 +57,8 @@ pub(super) fn run(
     let cwd = match env::current_dir() {
         Ok(cwd) => cwd,
         Err(error) => {
-            terminal.stderr(&style.error(Code::ConfigInvalid, &error.to_string(), &redactor));
+            let message = Message::new().input(error);
+            terminal.stderr(&style.error(Code::ConfigInvalid, message, &redactor));
             return ExitCode::FAILURE;
         }
     };
@@ -62,9 +67,10 @@ pub(super) fn run(
         style.clone(),
         terminal,
         cancellation.clone(),
+        redactor.clone(),
         std::io::stdout().is_terminal(),
     ));
-    let diagnostics = progress.clone().diagnostics(redactor.clone());
+    let diagnostics = progress.clone().diagnostics();
     let terminal: Arc<dyn Terminal> = progress.clone();
     let progress: Arc<dyn Progress> = progress;
     let warnings: Arc<dyn WarningScopes> = Arc::new(ServeWarnings::new(
@@ -74,7 +80,7 @@ pub(super) fn run(
         redactor.clone(),
     ));
     let attempt = warnings.begin();
-    let (rebuild, requests) = mpsc::channel(1);
+    let (rebuild, requests, rebuilds) = serve_rebuild::queue();
     let reporter = Arc::new(ServeLines {
         rebuild: (!options.no_watch).then(|| rebuild.clone()),
         cwd: cwd.clone(),
@@ -105,13 +111,14 @@ pub(super) fn run(
     let (workers, runtime) = match serve_lifecycle::runtime() {
         Ok(runtime) => runtime,
         Err(error) => {
-            terminal.stderr(&style.error(Code::ServerFailed, &error.to_string(), &redactor));
+            let message = Message::new().input(error);
+            terminal.stderr(&style.error(Code::ServerFailed, message, &redactor));
             return ExitCode::FAILURE;
         }
     };
     let result = runtime.block_on(async {
         let (stop, receiver) = watch::channel(false);
-        let signals = match serve_signals::install(stop.clone()) {
+        let signals = match serve_signals::install(stop.clone(), lifeline) {
             Ok(signals) => signals,
             Err(source) => return Err(ServerError::Internal(InternalError::Io { source })),
         };
@@ -129,7 +136,7 @@ pub(super) fn run(
         let shutdown = serve_shutdown::start(receiver.clone(), candidates.clone(), phase.clone());
         let mut reserved = None;
         let result = async {
-            let watching: Option<Arc<dyn WatchInputs>> = {
+            let watching = {
                 let mut slot = lifecycle
                     .watch
                     .lock()
@@ -137,20 +144,14 @@ pub(super) fn run(
                 if !phase.starting() || *receiver.borrow() {
                     return Ok(ExitCode::SUCCESS);
                 }
-                let watching: Option<Arc<dyn WatchInputs>> = if options.no_watch {
-                    None
-                } else {
-                    Some(Arc::new(WatchedInputs::new(
-                        services.tree.clone(),
-                        &services.config,
-                    )?))
-                };
+                let watching = serve_preparation::watching(&services, options.no_watch)?;
                 *slot = watching.clone();
                 watching
             };
             let states = serve_delivery::states(StateInputs {
                 services: &services,
                 common,
+                host_origin: options.host_origin.clone(),
                 style,
                 entropy: entropy.clone(),
                 git,
@@ -196,8 +197,8 @@ pub(super) fn run(
                 workers,
                 entropy.clone(),
                 reporter.clone(),
-                !options.no_watch,
-                services.sidecars.clone(),
+                options,
+                rebuilds.clone(),
                 &services,
             );
             let publications = delivery.publications;
@@ -205,12 +206,12 @@ pub(super) fn run(
             let app = delivery.app;
             let transport: &dyn ServerRuntime = &TokioServer;
             let server = transport.bind(options.port.unwrap_or(4173)).await?;
-            let url = format!("http://{}", server.address());
+            let url = ServeUrl(server.address());
             let interactive =
                 style.mode == Mode::Rich && !options.no_watch && std::io::stdin().is_terminal();
             let layout = serve_output::ready(
                 style,
-                &url,
+                url,
                 &configuration,
                 &base,
                 !options.no_watch,
@@ -220,6 +221,7 @@ pub(super) fn run(
             if *receiver.borrow()
                 || !phase.serve(&|| {
                     progress.ready(&layout);
+                    reporter_output.ready(url);
                     attempt.finish(&summary.warnings, false, &|warnings| {
                         terminal.stderr(&build_output::warnings(style, warnings, &redactor));
                         terminal.stdout(&serve_output::catalogue(
@@ -236,14 +238,14 @@ pub(super) fn run(
             timing.ready();
             services.head_published();
             if options.open {
-                serve_controls::open(&url, style, &redactor, terminal.as_ref());
+                serve_controls::open(&url.to_string(), style, &redactor, terminal.as_ref());
             }
             let controls = serve_controls::start(
                 interactive,
                 serve_controls::Controls {
                     stop: stop.clone(),
                     rebuild,
-                    url,
+                    url: url.to_string(),
                     layout,
                     style: style.clone(),
                     redactor: redactor.clone(),
@@ -260,6 +262,7 @@ pub(super) fn run(
                 publications: publications.clone(),
                 writer: publications,
                 reporter: reporter.clone(),
+                rebuilds,
                 cwd: cwd.clone(),
                 options: common.clone(),
             };
@@ -290,11 +293,8 @@ pub(super) fn run(
         finished?;
         result
     });
-    match result {
-        Ok(status) => status,
-        Err(error) => {
-            terminal.stderr(&serve_errors::failure(style, &error, &redactor));
-            ExitCode::FAILURE
-        }
-    }
+    result.unwrap_or_else(|error| {
+        terminal.stderr(&serve_errors::failure(style, &error, &redactor));
+        ExitCode::FAILURE
+    })
 }

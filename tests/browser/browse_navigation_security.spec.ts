@@ -145,6 +145,23 @@ test("modified and explicit targets open only canonical parent-owned contexts", 
       .toEqual([[DETAILS_VIEW, "DetailsFrame", "noopener"]]);
   });
 
+  // A modified click opens a new tab whatever target the link requests. A
+  // check that only waits for a new tab would pass for the named link with
+  // the old routing too, because no shell tab has the link's name.
+  for (const selector of ["#top-link", "#parent-link", "#named-link"]) {
+    await test.step(`Shift-click on ${selector} opens a new tab`, async () => {
+      await clearOpenCalls(page);
+      await page
+        .frameLocator(canvasFrame("mobile"))
+        .locator(selector)
+        .click({ modifiers: ["Shift"] });
+      await expect
+        .poll(() => openCalls(page))
+        .toEqual([[DETAILS_VIEW, "_blank", "noopener"]]);
+      await expect(page).toHaveURL(/\/view\/fixture\/nested\/home\/$/);
+    });
+  }
+
   for (const selector of ["#top-link", "#parent-link"]) {
     await page.goto(`${suiteState.navigation.url}/view/fixture/nested/home/`);
     await page.frameLocator(canvasFrame("mobile")).locator(selector).click();

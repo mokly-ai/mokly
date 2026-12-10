@@ -49,8 +49,9 @@
   - Stop or slow the workers in this test. It hides a race that users may meet.
   - A retry of the test. It lets a real 500 pass.
 - **Wider fix:** A, if the subscriber goes into a helper that every API test server uses. Each 500 in an API test then shows its cause.
-- **Previous examples:** Commit `1578b776f` (#556) found build tests of this harness that failed with "could not serialize access due to concurrent update". The conflicts came from the API's own workers, after the worker pauses became 20 ms. `crates/mkc-api/README.md:301-305` keeps the rule of that fix: a test operation returns each store error, so that the store retries a serialization failure.
+- **Previous examples:** Commit `1578b776f` (#556) found build tests of this harness that failed with "could not serialize access due to concurrent update". The conflicts came from the API's own workers, after the worker pauses became 20 ms. `crates/mkc-api/README.md:469-473` keeps the rule of that fix: a test operation returns each store error, so that the store retries a serialization failure.
 - **Related:**
+  - `plans/follow-ups/supersession-lock-order-test-flakes.md`: the supersession lock-order test failed once under load, and its option B can change the lock order of supersession that this item asks about.
   - `plans/follow-ups/transaction-callbacks-can-hide-store-failures.md`: the same code. It describes the retry rule of `crates/mkc-store-pg/src/retry.rs`. With option C here, a deadlock becomes a store failure, and a callback that turns it into a rejection hides it from the retry.
   - `plans/follow-ups/transaction-callbacks-keep-outer-state.md`: the same code. Its option B moves the claim callback at `crates/mkc-publications/src/build_worker/claim.rs:51-168`, which option D here can change.
   - [Claims, leases and retries](../../docs/protocol/cloud/cloud-build-lifecycle.md#claims-leases-and-retries) defines the capacity rule for the claim path that option D can change. The count includes every running build, so a change to a lease expiry cannot add a build to that count.

@@ -6,6 +6,8 @@ import tarfile
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
+from publication_artifact_versions import INDEX_VERSION, MARKER_VERSION
+
 from publication_exchange import (
     ENVELOPE,
     INDEX,
@@ -69,11 +71,12 @@ def transport_rejections(api, project, secret, files):
 
 
 def marker_rejections(api, project, secret, files):
-    for version in [1, 2, "3", 4]:
+    # Each older version, the supported version as a string, and the next version.
+    for version in [*range(1, MARKER_VERSION), str(MARKER_VERSION), MARKER_VERSION + 1]:
         changed = marker(files, schemaVersion=version)
         refused = plan(api, project, secret, plan_archive(changed), 426)
         assert reason(refused) == "upload-unsupported-version"
-        assert refused["error"]["message"] == "Update Mokly to 0.25.0 and publish again."
+        assert refused["error"]["message"] == "Update Mokly to a release newer than 0.27.0, then publish again."
         assert "data" not in refused["error"]
     entry = {"path": "index.html", "sha256": "0" * 64, "size": 1}
     for entries in [[dict(entry, path="p" + str(index) + ".html") for index in range(60_000)],
@@ -99,10 +102,10 @@ def content_rejections(api, project, secret, files):
     names = [ENVELOPE, MARKER, INDEX]
     for body in [plan_archive(with_marker(envelope(files, schemaVersion=1)))] + [
             plan_archive(with_marker(dict(files, **{names[2]: json.dumps({"schemaVersion": version}).encode()})))
-            for version in [5, 8]]:
+            for version in [5, INDEX_VERSION - 1]]:
         refused = plan(api, project, secret, body, 426)
         assert reason(refused) == "upload-unsupported-version"
-        assert refused["error"]["message"] == "Update Mokly to 0.25.0 and publish again."
+        assert refused["error"]["message"] == "Update Mokly to a release newer than 0.27.0, then publish again."
         assert "data" not in refused["error"]
     extra = archive(dict({name: files[name] for name in names}, **{"index.html": files["index.html"]}))
     invalid = [extra, plan_archive(envelope(files, branch="unlisted-digest"))]
@@ -147,7 +150,7 @@ def idempotency(api, project, token, files):
     assert api.sql("SELECT count(*) FROM publication_files f JOIN publications p ON p.id=f.publication_id WHERE p.project_id='" + project["id"] + "' AND p.state='failed'") == "0"
     assert api.sql("SELECT count(*) FROM blobs b WHERE b.ref_count<>(SELECT count(*) FROM publication_files f WHERE f.project_id=b.project_id AND f.blob_hash=b.hash)") == "0"
     connections = int(api.sql("SELECT count(*) FROM pg_stat_activity WHERE application_name='mkc_api_smoke' AND pid<>pg_backend_pid()"))
-    assert connections <= 9
-    print("MEASURE concurrent publication writes: retained_api_database_connections=" + str(connections) + " pool_capacity=8 health_capacity=1")
+    assert connections <= 11, connections
+    print("MEASURE concurrent publication writes: retained_api_database_connections=" + str(connections) + " pool_capacity=8 health_capacity=1 relay_capacity=2")
     print("PASS keep-first completion: one 201, superseded 200, repeated completion statuses, empty replay plans and reference counts")
     return first

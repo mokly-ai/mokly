@@ -28,7 +28,7 @@ test("every site screen owns its folder, viewports and schemes", () => {
     assert.equal(entry.kind, "screen", id);
     if (entry.kind !== "screen") continue;
     assert.equal(entry.path.split("/").slice(0, 2).join("/"), "design/site");
-    assert.equal(entry.variantOf, undefined);
+    assert.equal("variantOf" in entry ? entry.variantOf : undefined, undefined);
     assert.deepEqual(entry.colorSchemes, ["light", "dark"]);
     for (const viewport of ["mobile", "desktop"] as const)
       for (const scheme of ["light", "dark"] as const)
@@ -39,7 +39,7 @@ test("every site screen owns its folder, viewports and schemes", () => {
   }
 });
 
-test("the Site folder holds the eight canonical screens, the open menu and their tour in order", () => {
+test("the Site folder holds the nine canonical screens, the open menu and their tour in order", () => {
   assert.deepEqual(
     catalogueEntries()
       .filter((entry) => entry.path.startsWith("design/site/"))
@@ -56,7 +56,10 @@ test("the Site folder holds the eight canonical screens, the open menu and their
   );
   const menu = siteEntry("design/site/home/menu");
   assert.equal(menu.kind, "screen");
-  if (menu.kind === "screen") assert.equal(menu.variantOf, "design/site/home");
+  assert.equal(
+    "variantOf" in menu ? menu.variantOf : undefined,
+    "design/site/home",
+  );
 
   const tour = siteEntry("design/site/tour");
   assert.equal(tour.kind, "use-case");
@@ -179,6 +182,7 @@ const areaModules: Record<SiteScreenPath, string> = {
   "design/site/docs": "docs",
   "design/site/changelog": "changelog",
   "design/site/pricing": "pricing",
+  "design/site/download": "download",
   "design/site/terms": "legal",
   "design/site/privacy": "legal",
   "design/site/complaints": "legal",

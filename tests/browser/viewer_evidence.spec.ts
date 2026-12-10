@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import { evidenceFixture, presentation } from "./viewer_evidence_fixture.js";
+import { awaitViewerWork } from "./viewer_work.js";
 const start = evidenceFixture();
 // The viewer adopts the evidence, and the wrapper holds the adapter calls
 // after the real ones, so these cases run on one adapter. The adapters have
@@ -91,6 +92,51 @@ test("same-origin ready evidence restores active pick on retained frames", async
   ]);
   await page.evaluate(() => window.evidence.frames.startPick());
   await presentation(page, 2);
+});
+
+test("same-origin ready evidence starts an active element pick again on its retained frame", async ({
+  page,
+}) => {
+  await start(page);
+  const picks = () =>
+    page.evaluate(
+      () =>
+        window.evidence.calls.filter((call) => call === "mobile:pick:true")
+          .length,
+    );
+  await awaitViewerWork(page, () =>
+    window.holdViewerWork(window.evidence.frames.startPick("element")),
+  );
+  expect(await picks()).toBe(1);
+  await page.evaluate(() => window.evidence.update("mobile"));
+  await expect.poll(() => page.evaluate(() => window.evidence.updates)).toBe(1);
+  // The frame picks again after the runtime check of its new usage.
+  await expect.poll(picks).toBe(2);
+  expect(await page.evaluate(() => window.evidence.events)).toEqual(["start"]);
+  await page
+    .frameLocator('iframe[data-workspace-frame="mobile"]')
+    .getByRole("button", { name: "Visible", exact: true })
+    .click();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.evidence.events.filter((event) => !event.startsWith("hover:")),
+      ),
+    )
+    .toEqual(["start", "click:mobile", "end:selected"]);
+  const { documentKey, picked } = await page.evaluate(() => ({
+    documentKey: window.evidence.documentKeys.mobile,
+    picked: window.evidence.pickedElement,
+  }));
+  // Element 1 of the page is the Action's Visible button.
+  expect(picked).toEqual({
+    screenPath: "home",
+    viewport: "mobile",
+    colorScheme: "light",
+    documentKey,
+    element: 1,
+  });
+  expect(await page.evaluate(() => window.evidence.mounts)).toBe(2);
 });
 
 for (const pending of [false, true]) {

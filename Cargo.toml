@@ -12,6 +12,7 @@ rust-version = "1.98.1"
 [workspace.dependencies]
 mokly-test-support = { path = "crates/mokly-test-support" }
 mokly-model = { path = "crates/mokly-model" }
+mokly-element-match = { path = "crates/mokly-element-match" }
 mokly-content-types = { path = "crates/mokly-content-types" }
 mokly-platform = { path = "crates/mokly-platform" }
 
@@ -19,6 +20,7 @@ mokly-sidecar = { path = "crates/mokly-sidecar" }
 mokly-git = { path = "crates/mokly-git" }
 mokly-compare = { path = "crates/mokly-compare" }
 mokly-publish = { path = "crates/mokly-publish" }
+mokly-link = { path = "crates/mokly-link" }
 mokly-source-interface = { path = "crates/mokly-source-interface" }
 mokly-catalogue = { path = "crates/mokly-catalogue" }
 mokly-html = { path = "crates/mokly-html" }
@@ -30,6 +32,13 @@ mokly-server = { path = "crates/mokly-server" }
 
 mokly-static = { path = "crates/mokly-static" }
 mokly-watch = { path = "crates/mokly-watch" }
+
+# Agent runner embedded by the Unix connect command.
+runner-cli = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "c853e2ff31a5f3b3f6eef832f907520a4fa49809" }
+runner-core = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "c853e2ff31a5f3b3f6eef832f907520a4fa49809" }
+runner-agents = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "c853e2ff31a5f3b3f6eef832f907520a4fa49809" }
+runner-transport = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "c853e2ff31a5f3b3f6eef832f907520a4fa49809" }
+runner-receiver = { git = "https://github.com/Firna-AI/agent-runner.git", rev = "c853e2ff31a5f3b3f6eef832f907520a4fa49809" }
 
 # Mokly Cloud crates and their shared dependencies.
 utoipa = { version = "6.0.0", features = ["uuid", "chrono", "preserve_order", "preserve_path_order"] }
@@ -57,6 +66,9 @@ mkc-file-store-local = { path = "crates/mkc-file-store-local" }
 mkc-github = { path = "crates/mkc-github" }
 mkc-github-double = { path = "crates/mkc-github-double" }
 mkc-github-interface = { path = "crates/mkc-github-interface" }
+mkc-live = { path = "crates/mkc-live" }
+mkc-live-interface = { path = "crates/mkc-live-interface" }
+mkc-live-pg = { path = "crates/mkc-live-pg" }
 mkc-mokly-contract = { path = "crates/mkc-mokly-contract" }
 mkc-publications = { path = "crates/mkc-publications" }
 mkc-store-interface = { path = "crates/mkc-store-interface" }

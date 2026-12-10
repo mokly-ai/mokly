@@ -25,7 +25,7 @@
   - After the first `@mokly/mokly` release that prints the progress lines, read its version with `npm view @mokly/mokly version`.
   - Replace `"0.18.0"` with that version in the three calls of `cliOutput` in `docs/mockups/src/fixtures/builds.ts`.
   - Run `npm run build`, because the mockup builds use the built workspace packages.
-  - Run the commands of `docs/mockups/README.md:101` to `:106` in this order: `npm run mockups:build`, `npm run mockups:check`, `npm run mockups:test`, `npm run mockups:typecheck`, and `npm run lint`.
+  - Run the commands of `docs/mockups/README.md:104` to `:108` in this order: `npm run mockups:build`, `npm run mockups:check`, `npm run mockups:test`, `npm run mockups:typecheck`, and `npm run lint`.
   - Run `npm run mockups:serve`, and open the Browse URL that it prints.
   - Open the three pages above in their desktop and mobile views. Check the version line of each.
 - **Impact if no action:** The drawings show progress lines under a CLI version that prints none. A reader who compares them with a real build can think that 0.18.0 prints progress.
@@ -34,3 +34,4 @@
 - **Related:**
   - `plans/follow-ups/cloud-progress-folding-unproven.md`: it waits for the same release.
   - `plans/follow-ups/cloud-cache-line-names-unreachable-directory.md`: its options change the same fixture, `docs/mockups/src/fixtures/build-publish-output.ts`, and the same published and timed-out pages. Check both pages after either change.
+  - `plans/follow-ups/view-pass-progress-and-timings.md`: the same build log pages. It changes the drawn progress lines of a Changes build. Neither item waits for the other.

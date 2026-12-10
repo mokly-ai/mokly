@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review round 2, the re-checks of findings 82 and 4.
-- **Location:** `packages/mokly/src/sidecar/story-use.ts:203-204`, the `factoryCopies` entry in the `element` method, `:84-85`, the `readInvocation` field, and `:47`, the `factoryCopies` field, `packages/mokly/src/sidecar/jsx-module-source.ts:10-58`, the `jsxModuleSource` function, and `docs/protocol/mokly-story-component-uses.md`, section "Compiled JSX Only", which states design call I20 of track I.
+- **Location:** `packages/mokly/src/sidecar/story-use.ts:203-204`, the `factoryCopies` entry in the `element` method, `:84-85`, the `readInvocation` field, and `:47`, the `factoryCopies` field, `packages/mokly/src/sidecar/jsx-module-source.ts:10-68`, the `jsxModuleSource` function, and `docs/protocol/mokly-story-component-uses.md`, section "Compiled JSX Only", which states design call I20 of track I.
 - **Reason:** Only a module whose JSX runtime copies the props, with a clone by a parent that has no story, meets the bug. The fix costs the same after the merge.
 
 - **Source:** Review.
@@ -105,6 +105,7 @@
     shares the clone path. A makes such clones record as React clones do, so
     two clones with different inputs then also meet the build stop of that
     item.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): a weak link, the same page, `docs/guides/authoring/storybook.md`. Option B here adds text to the Storybook guide, and that item splits the guide into pages by concept. The text then goes to the page that takes its section. Neither item waits for the other.
 - **Recommendation:** A. It removes the cause with one Small change, and a
   clone then records as it does under React's runtime, as design call I20
   requires.

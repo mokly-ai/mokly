@@ -77,6 +77,7 @@ function handleShellClick(
   const activated = changesRow(anchor, input.elements)
     ? changesActivation(input.catalogue, input.context, state.selection, route)
     : route;
+  input.elements?.pressRoute(anchor, activated);
   if (activated === route || activated.view.kind !== "target") {
     void input.navigate(requested.href);
     return;

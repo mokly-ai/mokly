@@ -47,8 +47,16 @@
   bodies.
 - **Related:**
   - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md):
-    another rule for the shared `plans` skill from the same reviews. The two
-    can change the skill in one pull request.
+    another rule for the shared `plans` skill from the same reviews. Its open
+    choice concerns the status lines that link follow-up items. The two can
+    change the skill in one pull request, and neither item waits for the
+    other.
+  - [follow-up-items-cite-conditions-by-number.md](./follow-up-items-cite-conditions-by-number.md):
+    the same kind of fix, the reason of an item in plain words. That item
+    needs no skill change, because the item layout already says it.
+  - [plan-template-lacks-status-line-slot.md](./plan-template-lacks-status-line-slot.md):
+    another change to the shared `plans` skill: a status-line slot in the
+    plan template. One skills pull request can carry both.
   - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
     the same code, the template `templates/follow-up.md` of the shared `plans`
     skill. B here changes the placeholders of the body and of the
@@ -59,6 +67,41 @@
     the same template, `skills/plans/templates/follow-up.md`. Its option C
     adds fields to the placeholders that B here edits, so one pull request
     can change both.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
+    a weak link, the same template text. Its option C, which Cal chose on
+    2026-12-05, changes the sentence of the body placeholder about a link,
+    which B here also edits. One pull request to the skills repository can
+    carry both changes. Neither item waits for the other.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): a weak link, the
+    same template at other placeholders. Its option B gives the **Terms** slot
+    the cap of five and adds a **Done when** rule. One pull request to the
+    skills repository can carry both. Neither item waits for the other.
+  - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md):
+    a weak link, the same template at other placeholders. Its option C
+    changes the **Action** placeholder of the template, and B here changes the
+    body and **Reason** placeholders. One pull request to the skills
+    repository can carry both. Neither item waits for the other.
+  - [option-order-conflicts-with-added-letters.md](./option-order-conflicts-with-added-letters.md):
+    a weak link, the same template at other placeholders. Its options B, D and
+    E change the **Options** placeholder of the template, and B here changes
+    the body and **Reason** placeholders. One pull request to the skills
+    repository can carry both. Neither item waits for the other.
+  - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): the same template of the `plans` skill. That item asks which step of the shared skills catches an item that breaks a rule of the item layout. Neither answer depends on the other.
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
+    the same template. Its option B changes the **Location** slot, and B
+    here changes the body and **Reason** placeholders. One pull request to
+    the skills repository can carry both changes. Neither item waits for the
+    other.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md):
+    the same placeholder. Its option B limits the **Reason** of the template
+    to one sentence of 25 words or fewer, and B here also changes the
+    **Reason** placeholder. One pull request to the skills repository can
+    carry both changes. Neither item waits for the other.
+  - [closed-experiment-record-kind.md](./closed-experiment-record-kind.md):
+    a weak link, the same template. Its option A adds a kind to
+    `skills/plans/templates/follow-up.md`, and B here changes the body
+    placeholder. One pull request to the skills repository can carry both.
+    Neither item waits for the other.
 - **Recommendation:** B. One phrase makes the template match the rule.
-- **Action:** ask the user, because B changes the shared skills of every
-  repository that uses them.
+- **Action:** decide after merge, because B changes the template of the shared
+  `plans` skill, the user's rules for every repository.

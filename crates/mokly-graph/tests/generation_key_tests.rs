@@ -13,6 +13,7 @@ use mokly_css::compiler::Compiler;
 use mokly_css::resolver::SourceResolver;
 use mokly_css::types::{Bundle, IdentityProcessor, StylesheetBundler, StylesheetRoot};
 use mokly_graph::cache::MemoryCache;
+use mokly_graph::cache_handle::RenderCacheHandle;
 use mokly_graph::graph::Graph;
 use mokly_graph::source_snapshot::SourceSnapshot;
 use mokly_graph::types::{RenderGeneration, RenderGraph};
@@ -79,7 +80,7 @@ fn prepare(root: &Path, versions: &Arc<AtomicUsize>) -> Arc<dyn RenderGeneration
             }),
             versions: versions.clone(),
         }),
-        cache: Arc::new(MemoryCache::new(1024 * 1024, 0)),
+        cache: RenderCacheHandle::new(Arc::new(MemoryCache::new(1024 * 1024, 0))),
         workers: Arc::new(ThreadWorkers::new(2).unwrap()),
         version: "fixture".into(),
     };
@@ -119,7 +120,7 @@ fn equal_vite_stylesheet_output_keeps_the_linked_html_document_key() {
     fs::create_dir(root.join("specs")).unwrap();
     fs::write(
         root.join("mokly.config.json"),
-        r#"{"vite":true,"stylesheets":[{"match":"**","stylesheets":["a.css"]}]}"#,
+        r#"{"compiler":"vite","stylesheets":[{"match":"**","stylesheets":["a.css"]}]}"#,
     )
     .unwrap();
     fs::write(

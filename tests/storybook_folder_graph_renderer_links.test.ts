@@ -3,12 +3,11 @@ import test from "node:test";
 
 import { currentDocumentPath } from "@mokly/model";
 
-import { readCatalogueIndex } from "../packages/viewer/src/catalogue/index_reader.js";
-
 import {
   aliasedRendererStyleFiles,
   legacyRoute,
   moduleRoute,
+  previewRoute,
   rendererClass,
   rendererStyleFiles,
   stylesheetLinks,
@@ -16,12 +15,16 @@ import {
   uiInk,
   uiRoute,
   uiScreen,
+  uiStory,
   web,
   webScreen,
+  webStory,
 } from "./fixtures/storybook_renderer_styles.js";
+import { reactViteMain, storySource } from "./fixtures/storybook_vite.js";
 import { generated } from "./fixtures/vite_stylesheets.js";
 import { completed, consumer, serve } from "./helpers/mokly_serve.js";
 import { build, write } from "./helpers/static_changes.js";
+import { command } from "./helpers/static_publication.js";
 import { timings } from "./helpers/static_timings.js";
 
 const buildArgs = ["--no-changes", "--strict", "--sidecars=1"];
@@ -64,7 +67,7 @@ async function readServedView(
   return response.text();
 }
 
-test("HTML links the renderer sheets of its React content in folder order, and plain HTML keeps the standard link", async (context) => {
+test("HTML links the renderer sheet of its own part first, then those of its React content, and plain HTML links that of its own part", async (context) => {
   const root = await consumer(context, rendererLinkFiles());
   await build(root, buildArgs, "plain", context.signal);
 
@@ -81,10 +84,10 @@ test("HTML links the renderer sheets of its React content in folder order, and p
     );
   const initial = await entryLinks((route) => generated(root, route));
   assert.deepEqual(initial, [
+    [legacyRoute, uiRoute],
+    [legacyRoute, uiRoute],
+    [legacyRoute, uiRoute],
     [uiRoute],
-    [legacyRoute, uiRoute],
-    [legacyRoute, uiRoute],
-    [legacyRoute],
     [uiRoute, moduleRoute(uiScreen)],
   ]);
 
@@ -131,11 +134,82 @@ test("a first React folder without renderer CSS leaves the standard route absent
   await build(root, buildArgs, "plain", context.signal);
 
   await assert.rejects(generated(root, legacyRoute), { code: "ENOENT" });
-  assert.deepEqual(stylesheetLinks(await generated(root, view("plain"))), []);
+  assert.deepEqual(stylesheetLinks(await generated(root, view("plain"))), [
+    uiRoute,
+  ]);
   assert.deepEqual(stylesheetLinks(await generated(root, view("ui"))), [
     uiRoute,
   ]);
   assert.match(await generated(root, uiRoute), /color: maroon/u);
+});
+
+test("a story of each part links the renderer copy of its own graph, and its preview and stories file stylesheets leave out the renderer files", async (context) => {
+  const files = rendererStyleFiles();
+  files[webStory] = storySource(
+    '"Web story"',
+    "import '../../../src/renderer-shared.css';",
+  );
+  const root = await consumer(context, files);
+  await build(root, buildArgs, "plain", context.signal);
+
+  assert.deepEqual(stylesheetLinks(await generated(root, view("all"))), [
+    legacyRoute,
+  ]);
+  assert.deepEqual(stylesheetLinks(await generated(root, view("preview"))), [
+    uiRoute,
+    previewRoute,
+  ]);
+  for (const [route, color] of [
+    [legacyRoute, "teal"],
+    [uiRoute, "maroon"],
+  ] as const) {
+    const css = await generated(root, route);
+    assert.match(css, new RegExp(`color: ${color}`, "u"), route);
+    assert.match(css, /\.renderer-shared\s*\{/u, route);
+  }
+  assert.equal(await generated(root, previewRoute), "\n");
+  for (const story of [webStory, uiStory])
+    await assert.rejects(generated(root, moduleRoute(story)), {
+      code: "ENOENT",
+    });
+});
+
+/** The renderer files without the JavaScript files of the UI part, which keeps an HTML screen. */
+function htmlOnlyUiFiles() {
+  const files = rendererStyleFiles();
+  for (const file of [uiScreen, uiStory]) delete files[file];
+  return { ...files, ...plainScreen };
+}
+
+test("an HTML screen of a part with only HTML entries links the renderer copy of its own graph after the graph of the other part", async (context) => {
+  const root = await consumer(context, htmlOnlyUiFiles());
+  await build(root, buildArgs, "plain", context.signal);
+
+  assert.deepEqual(stylesheetLinks(await generated(root, view("plain"))), [
+    uiRoute,
+  ]);
+  assert.match(await generated(root, uiRoute), /color: maroon/u);
+  assert.match(await generated(root, legacyRoute), /color: teal/u);
+});
+
+test("an HTML screen of a part whose graph cannot compile its renderer fails the build", async (context) => {
+  const root = await consumer(context, {
+    ...htmlOnlyUiFiles(),
+    [`${ui}/.storybook/main.ts`]: reactViteMain,
+  });
+  const result = await command(
+    root,
+    "build",
+    buildArgs,
+    "plain",
+    {},
+    context.signal,
+  ).result;
+  assert.equal(result.code, 1, result.stderr);
+  assert.match(
+    result.stderr,
+    /\[mokly\/build-invalid\][^\n]*src\/renderer\.tsx[\s\S]*#renderer-style/u,
+  );
 });
 
 test("a cross-folder JSX wrapper and HTML custom element link the stylesheets of their renderers", async (context) => {
@@ -157,7 +231,7 @@ test("a cross-folder JSX wrapper and HTML custom element link the stylesheets of
   assert.deepEqual(stylesheetLinks(wrapper), [legacyRoute]);
   const embedded = await generated(root, view("embedded"));
   assert.match(embedded, /<span>From HTML<\/span>/u);
-  assert.deepEqual(stylesheetLinks(embedded), [uiRoute]);
+  assert.deepEqual(stylesheetLinks(embedded), [legacyRoute, uiRoute]);
 });
 
 test("editing a linked renderer stylesheet moves the HTML document key in Serve", async (context) => {
@@ -171,15 +245,10 @@ test("editing a linked renderer stylesheet moves the HTML document key in Serve"
   const after = await completed(url, running.signal, "embedded", fetch, {
     afterRevision: before.index.revision,
   });
-  const keys = ({ index }: typeof before) => {
-    const entry = readCatalogueIndex(index).screens.find(
-      ({ path }) => path === "embedded",
-    );
-    assert.ok(entry);
-    return entry.views.map(({ documentKey }) => documentKey);
-  };
+  const keys = ({ detail }: typeof before) =>
+    detail.views.map(({ documentKey }) => documentKey);
   assert.notDeepEqual(keys(after), keys(before));
-  assert.deepEqual(beforeLinks, [uiRoute]);
+  assert.deepEqual(beforeLinks, [legacyRoute, uiRoute]);
   assert.deepEqual(stylesheetLinks(await read(view("embedded"))), beforeLinks);
   assert.match(await read(uiRoute), /color: olive/u);
   await running.close();

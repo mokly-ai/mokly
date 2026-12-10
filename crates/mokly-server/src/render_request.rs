@@ -4,12 +4,13 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use mokly_model::axes::{ColorScheme, Viewport};
-use mokly_model::controls::{self, ControlInput};
+use mokly_model::controls::{self, ComponentControl, ControlInput};
 use mokly_model::data::{DataValue, Props};
 use mokly_model::diagnostic::{AuthoringKind, Context};
+use mokly_model::member_controls::MemberControls;
 use mokly_model::prop_schema::{JsonType, PropSchema, Types};
+use mokly_model::public_detail::EntryDetail;
 use mokly_model::public_index::CatalogueReadModel;
-use mokly_model::public_records::CatalogueVisual;
 use mokly_model::validation::{PropValidator, accepts};
 use mokly_model::{routes, wire_decode};
 use serde::{Deserialize, Serialize};
@@ -80,21 +81,24 @@ pub struct ValidatedRender {
 pub fn validate(
     request: &RenderRequest,
     index: &CatalogueReadModel,
+    details: &BTreeMap<String, Arc<EntryDetail>>,
 ) -> Result<ValidatedRender, Rejection> {
-    validate_with(request, index, None)
+    validate_with(request, index, details, None)
 }
 
 pub(crate) fn validate_prepared(
     request: &RenderRequest,
     index: &CatalogueReadModel,
+    details: &BTreeMap<String, Arc<EntryDetail>>,
     validators: &BTreeMap<String, Arc<PropValidator>>,
 ) -> Result<ValidatedRender, Rejection> {
-    validate_with(request, index, Some(validators))
+    validate_with(request, index, details, Some(validators))
 }
 
 fn validate_with(
     request: &RenderRequest,
     index: &CatalogueReadModel,
+    details: &BTreeMap<String, Arc<EntryDetail>>,
     validators: Option<&BTreeMap<String, Arc<PropValidator>>>,
 ) -> Result<ValidatedRender, Rejection> {
     if request.revision != index.revision {
@@ -104,17 +108,17 @@ fn validate_with(
     {
         return Err(Rejection::InvalidInput);
     }
-    let visual = index
+    let (visual, parent) = index
         .screens
         .iter()
-        .find(|entry| entry.entry.path == request.entry_path)
-        .map(|entry| &entry.visual)
+        .find(|entry| entry.fields().entry.path == request.entry_path)
+        .map(|entry| (&entry.fields().visual, None))
         .or_else(|| {
             index
                 .components
                 .iter()
-                .find(|entry| entry.entry.path == request.entry_path)
-                .map(|entry| &entry.visual)
+                .find(|entry| entry.fields().entry.path == request.entry_path)
+                .map(|entry| (&entry.fields().visual, entry.variant_of()))
         })
         .ok_or(Rejection::UnknownEntry)?;
     if !visual
@@ -124,12 +128,29 @@ fn validate_with(
     {
         return Err(Rejection::InvalidInput);
     }
-    let mut props = match wire_decode::decode(&visual.props) {
+    let detail = details
+        .get(&request.entry_path)
+        .ok_or(Rejection::UnknownEntry)?;
+    let family_parent = parent
+        .map(|path| {
+            details
+                .get(path)
+                .map(Arc::as_ref)
+                .ok_or(Rejection::UnknownEntry)
+        })
+        .transpose()?;
+    let MemberControls {
+        prop_schema: schema,
+        controls,
+        ..
+    } = MemberControls::of_detail(detail, family_parent).ok_or(Rejection::InvalidInput)?;
+    let saved = detail.props.as_ref().ok_or(Rejection::InvalidInput)?;
+    let mut props = match wire_decode::decode(saved) {
         Ok(props) => props,
         Err(_) => return Err(Rejection::InvalidInput),
     };
     for (name, edit) in &request.overrides {
-        let control = visual.controls.get(name).ok_or(Rejection::InvalidInput)?;
+        let control = controls.get(name).ok_or(Rejection::InvalidInput)?;
         match edit {
             Override::Set { value } => {
                 if !controlled(&control.input, value) {
@@ -138,8 +159,7 @@ fn validate_with(
                 props.insert(name.clone(), value.clone());
             }
             Override::Unset {} => {
-                if visual
-                    .prop_schema
+                if schema
                     .required
                     .as_ref()
                     .is_some_and(|required| required.contains(name))
@@ -159,7 +179,7 @@ fn validate_with(
         ),
         None => None,
     };
-    if !valid_props(visual, &props, &request.entry_path, original) {
+    if !valid_props(schema, controls, &props, &request.entry_path, original) {
         return Err(Rejection::InvalidInput);
     }
     Ok(ValidatedRender {
@@ -169,7 +189,8 @@ fn validate_with(
 }
 
 fn valid_props(
-    visual: &CatalogueVisual,
+    schema: &PropSchema,
+    controls: &BTreeMap<String, ComponentControl>,
     props: &Props,
     path: &str,
     original: Option<&PropValidator>,
@@ -185,7 +206,7 @@ fn valid_props(
     let validator = if let Some(original) = original {
         original
     } else {
-        let schema = serde_json::to_value(&visual.prop_schema)
+        let schema = serde_json::to_value(schema)
             .expect("PropSchema contains typed schema fields and string map keys");
         let Ok(validator) = PropValidator::compile(&schema, &context) else {
             return false;
@@ -196,7 +217,7 @@ fn valid_props(
     if validator.validate(&props, &context).is_err() {
         return false;
     }
-    let narrowed = controls::with_bounds(&visual.prop_schema, &visual.controls);
+    let narrowed = controls::with_bounds(schema, controls);
     let schema = serde_json::to_value(narrowed)
         .expect("PropSchema contains typed schema fields and string map keys");
     let Ok(validator) = PropValidator::compile(&schema, &context) else {

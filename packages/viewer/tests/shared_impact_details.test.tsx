@@ -8,19 +8,20 @@ import { test } from "node:test";
 
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetail } from "@mokly/model";
 
-import { detailKey } from "../src/catalogue/detail_fences.js";
+import { evidenceCard } from "../../../tests/helpers/evidence_card_markup.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
 import { publicWorkspace } from "../src/shell/public_workspace.js";
 import { WorkspaceEvidence } from "../src/shell/workspace_evidence.js";
 
 import {
-  detailPairs,
-  rawDetailFixtures,
+  heldFiles,
+  decodedDetailFixtures,
   rawIndexFixture,
   shellModelFixture,
-} from "./catalogue_v10_fixture.js";
+} from "./catalogue_reader_fixture.js";
+import { fixtureDetailFiles } from "./detail_file_fixture.js";
 
 const SCREEN = "product/browse/home/empty";
 const SHARED = "Changed components that this screen uses affect its preview.";
@@ -30,21 +31,16 @@ const ACTION = { path: "components/action", title: "Action" } as const;
 /** The routed screen's Details after one edit of its index record and detail. */
 function details(edit: {
   changes?: CatalogueReadModel["screens"][number]["changes"];
-  detail?: (detail: EntryDetailV4) => void;
+  detail?: (detail: EntryDetail) => void;
 }): string {
   const index = rawIndexFixture();
   const record = index.screens.find(({ path }) => path === SCREEN)!;
   if (edit.changes) record.changes = edit.changes;
-  const fixtures = rawDetailFixtures();
+  const fixtures = decodedDetailFixtures();
   edit.detail?.(fixtures.current[SCREEN]!);
   const model = shellModelFixture(
     index,
-    new Map(
-      detailPairs(undefined, fixtures).map(([request, detail]) => [
-        detailKey(request),
-        detail,
-      ]),
-    ),
+    heldFiles(fixtureDetailFiles(index, fixtures)),
   );
   const catalogue = createCatalogue(model);
   const entry = catalogue.byPath.get(SCREEN);
@@ -61,12 +57,12 @@ function details(edit: {
 }
 
 /** The detail of a screen that uses changed Action. */
-function usesAction(detail: EntryDetailV4) {
+function usesAction(detail: EntryDetail) {
   detail.workspace!.relatedComponents = [ACTION];
 }
 
 /** A view rule that changed Action owns, which the screen keeps. */
-function keepsActionRule(detail: EntryDetailV4) {
+function keepsActionRule(detail: EntryDetail) {
   detail.views[0]!.resourceEvidence = {
     rules: [
       {
@@ -93,7 +89,16 @@ test("an affected-only screen explains the shared change in place of its no-chan
     markup,
     /Changed component: <a class="mbk-reset" href="[^"]*">Action<\/a>/,
   );
-  assert.match(markup, /Changed styles that apply to this screen:/);
+  assert.ok(
+    markup.includes(
+      evidenceCard("mockups/action.css", {
+        open: true,
+        count: 1,
+        outcomes: [["Changed styles that apply to this screen:", [".action"]]],
+      }),
+    ),
+    markup,
+  );
 });
 
 test("the explanation needs no stylesheet when the screen uses a changed component", () => {

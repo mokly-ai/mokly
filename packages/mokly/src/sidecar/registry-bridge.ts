@@ -10,6 +10,7 @@ import {
   componentValues,
   DeclaringPathIndex,
   matchesComponentChain,
+  objectValue,
   valueAtPath,
   walkDeclaringPaths,
 } from "./registry-paths.js";
@@ -18,6 +19,7 @@ import type {
   DeclaringExports,
   ValueKey,
 } from "./registry-paths.js";
+import { appSetupFolder } from "./vite-setups.js";
 
 export interface StyleAdapters {
   styled?: unknown;
@@ -47,6 +49,17 @@ function firstMatch(previous: Match | undefined, next: Match): Match {
 
 function preferredKey(keys: ValueKey[], module: string | undefined) {
   return keys.find((key) => key.module === module) ?? keys[0];
+}
+
+/**
+ * The name of a graph in a split clause: `the Vite setup of` and the base
+ * folder of an app setup, or `folder` and the Storybook folder.
+ */
+function graphName(graph: string, folder: string): string {
+  const base = appSetupFolder(graph);
+  return base === undefined
+    ? `${folder}${JSON.stringify(graph)}`
+    : `the Vite setup of ${JSON.stringify(base)}`;
 }
 
 function sameImport(a: ViteImportResolution, b: ViteImportResolution): boolean {
@@ -191,10 +204,10 @@ export class RegistryBridge {
 
   /** Use object identity locally and read registered paths in the live graph. */
   get(value: unknown, graph = ""): Registration | undefined {
-    const values = [...componentValues(value)];
-    if (!values.length) return;
-    const local = this.local.get(graph)?.get(values[0]!);
+    if (!objectValue(value)) return;
+    const local = this.local.get(graph)?.get(value);
     if (local) return local;
+    const values = [...componentValues(value)];
     const definition = definitionData(value);
     const defining = definition?.definingModule ?? definition?.source;
     const modules = this.modules.get(graph);
@@ -269,7 +282,7 @@ export class RegistryBridge {
                 record.file !== request.file && sameImport(request, record),
             );
           if (match)
-            return `; the import ${JSON.stringify(request.specifier)} gives ${JSON.stringify(request.file)} in the Storybook folder ${JSON.stringify(graph)} and ${JSON.stringify(match.file)} in ${JSON.stringify(folder)}`;
+            return `; the import ${JSON.stringify(request.specifier)} gives ${JSON.stringify(request.file)} in ${graphName(graph, "the Storybook folder ")} and ${JSON.stringify(match.file)} in ${graphName(folder, "")}`;
         }
       }
     }

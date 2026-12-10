@@ -1,23 +1,28 @@
 //! CLI composition between rendered catalogues, static assembly, and transactions.
 
+use std::cell::RefCell;
 use std::path::Path;
 use std::sync::Arc;
 
 use mokly_catalogue::config::relative;
 use mokly_catalogue::config_types::ResolvedConfig;
+use mokly_catalogue::diagnostic::normalize_warnings;
 use mokly_compare::comparison_steps::Step;
 use mokly_model::output::artifact::{Artifact, File};
 use mokly_model::output::upload::Publication;
 use mokly_static::assembly::{Assembler, Assembly};
+use mokly_static::assembly_pass::PassChanges;
 use mokly_static::changes::PublicationInput;
 use mokly_static::error;
 use mokly_static::fingerprint::InputTree;
-use mokly_static::transaction::{self, Transaction};
+use mokly_static::transaction::Transaction;
 
-use crate::build::{BuildChanges, BuildError, BuildService, BuildSummary};
+use crate::build::{BuildChanges, BuildError, BuildService, BuildSummary, strict_count};
 use crate::cancellation::Cancellation;
 use crate::grammar::Build;
 use crate::pre_installation;
+use crate::redaction::{Message, SafeText};
+use crate::static_build_stage::{ProtectedStage, StaticCancellation, static_result};
 
 /// One-shot phase reporting shared by build and publish.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -54,10 +59,11 @@ pub trait Phases: Send + Sync {
     fn step(&self, step: Step);
     /// Record the newest document count of the running phase or step.
     fn render_count(&self, count: RenderCount);
-    /// Emit consumer diagnostics through the same terminal owner.
-    fn diagnostic(&self, message: &str);
+    /// Emit consumer diagnostics through the same terminal owner. Mokly's
+    /// own words are fixed parts, and sidecar text is input.
+    fn diagnostic(&self, message: &Message);
     /// Emit a formatted stdout note under the phase reporter lock.
-    fn note(&self, message: &str);
+    fn note(&self, message: &SafeText);
     /// Print validation warnings before installation and before a summary.
     fn warnings(&self, warnings: &[mokly_catalogue::diagnostic::Warning]);
     /// Report the retained comparison result and historical diagnostics.
@@ -69,6 +75,8 @@ pub trait Phases: Send + Sync {
 /// the build while the earlier output is still in place.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = DrainMock))]
 pub trait Drain: Send + Sync {
+    /// Release the idle sidecars after a comparison view pass.
+    fn release_idle(&self);
     /// Stop render work and sidecars before the transaction's commit point.
     fn stop(&self) -> Result<(), BuildError>;
 }
@@ -175,16 +183,19 @@ impl Builder {
         let excluded = vec![transaction.output().into()];
         static_result(self.inputs.begin(request.config, &excluded))?;
         self.phases.start(Phase::Rendering);
-        let rendered = self.render.prepare(request.cwd, request.options)?;
-        let protected = rendered
-            .generation
-            .catalogue()
-            .model
-            .sources
-            .iter()
-            .map(|path| request.config.repo_root.join(path))
-            .collect();
-        static_result(transaction.protect(protected))?;
+        let mut stage = ProtectedStage {
+            transaction,
+            root: &request.config.repo_root,
+            cancellation: self.cancellation.clone(),
+        };
+        let rendered = self
+            .render
+            .prepare(request.cwd, request.options, Some(&mut stage))?;
+        if rendered.views.is_some() {
+            self.drain.release_idle();
+        } else {
+            stage.protect(rendered.generation.as_ref())?;
+        }
         self.phases.warnings(&rendered.summary.warnings);
         if !matches!(rendered.summary.changes, BuildChanges::Disabled) {
             self.phases.changes(&rendered.summary.changes);
@@ -198,37 +209,44 @@ impl Builder {
                 config_path: relative(&request.config.file, request.repository),
                 exported_at: self.timestamp.now(),
             });
-        let writer = static_result(
-            transaction.open_stage(Arc::new(StaticCancellation(self.cancellation.clone()))),
-        )?;
-        let artifact = static_result(self.assembler.assemble(
-            Assembly {
-                config: request.config,
-                generation: rendered.generation.as_ref(),
-                config_path: relative(&request.config.file, &request.config.repo_root),
-                viewer: request.viewer.clone(),
-                changes: &rendered.summary.changes,
-                publication,
-            },
-            writer,
-        ))?;
+        let warnings = RefCell::new(Vec::new());
+        let assembly = Assembly {
+            config: request.config,
+            generation: rendered.generation.as_ref(),
+            config_path: relative(&request.config.file, &request.config.repo_root),
+            viewer: request.viewer.clone(),
+            publication,
+            warnings: &|warning| warnings.borrow_mut().push(warning),
+        };
+        let artifact = match (rendered.views, &rendered.summary.changes) {
+            (Some(views), BuildChanges::Ready(result)) => {
+                self.assembler
+                    .assemble_pass(assembly, views, PassChanges::Ready(result))
+            }
+            (Some(views), BuildChanges::Unavailable { base_ref, .. }) => self
+                .assembler
+                .assemble_pass(assembly, views, PassChanges::Unavailable(base_ref)),
+            (None, BuildChanges::Unavailable { base_ref, .. }) => {
+                let writer = stage.writer()?;
+                self.assembler.assemble(assembly, writer, Some(base_ref))
+            }
+            (None, BuildChanges::Disabled) => {
+                let writer = stage.writer()?;
+                self.assembler.assemble(assembly, writer, None)
+            }
+            _ => Err(error::InternalError::IncompleteDocuments.into()),
+        };
+        let mut warnings = warnings.into_inner();
+        normalize_warnings(&mut warnings);
+        if artifact.is_ok() && request.options.strict && strict_count(&warnings) > 0 {
+            return Err(BuildError::Strict { warnings });
+        }
+        if !warnings.is_empty() {
+            self.phases.warnings(&warnings);
+        }
+        let artifact = static_result(artifact)?;
         static_result(self.inputs.verify())?;
         Ok((artifact, rendered.summary))
-    }
-}
-
-fn static_result<T>(result: error::Result<T>) -> Result<T, BuildError> {
-    match result {
-        Ok(value) => Ok(value),
-        Err(source) => Err(BuildError::Static { source }),
-    }
-}
-/// Static transaction adapter shares the command's delivered signal state.
-struct StaticCancellation(Arc<dyn Cancellation>);
-impl transaction::Cancellation for StaticCancellation {
-    fn requested(&self) -> bool {
-        self.0.drain();
-        self.0.requested()
     }
 }
 

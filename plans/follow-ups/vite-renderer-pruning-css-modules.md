@@ -51,10 +51,17 @@
     class names match the delivered CSS.
   - These rules stay:
     - The renderer and each entry keep separate bundles, and the renderer's
-      bundle comes first. See `docs/protocol/mokly-rendering.md:135` and
-      `docs/protocol/mokly-imported-styles.md:72`.
+      bundle comes first. See
+      `docs/protocol/mokly-renderer-stylesheets.md:24-34`
+      ([Stylesheet List](../../docs/protocol/mokly-renderer-stylesheets.md#stylesheet-list):
+      "The bundled stylesheet of the renderer of ...") and
+      `docs/protocol/mokly-imported-styles.md:105-119`
+      ([Roots, Collection And Deduplication](../../docs/protocol/mokly-imported-styles.md#roots-collection-and-deduplication):
+      "The delivery roots are each configured or ...").
     - Mokly removes whole files from an entry, never single rules. See
-      `docs/protocol/mokly-imported-styles.md:94`: nothing is pruned by
+      `docs/protocol/mokly-imported-styles.md:148`
+      ([Roots, Collection And Deduplication](../../docs/protocol/mokly-imported-styles.md#roots-collection-and-deduplication):
+      "Before a preview root or an entry ..."): nothing is pruned by
       selector or by emitted text.
     - Mokly keeps the rules of Vite's inline output and changes only its
       asset URLs. The user's decision of 2026-11-06 chose the Vite adapter
@@ -73,7 +80,7 @@
     JavaScript imports its class map.
   - The fallback builds the scoped map for the entry without its stylesheet.
     The delivery roots come from `prepare_roots` at
-    `crates/mokly-render/src/graph.rs:226`.
+    `crates/mokly-render/src/graph.rs:227`.
   - The same cause has two more cases. A renderer `.less` stylesheet can use
     `@import (reference)` on a file that an entry imports from JavaScript.
     Vite reports such an import as a dependency, at `node.js:31188`, but Less
@@ -103,8 +110,10 @@
       `@import`, as in the project's own Vite build.
     - B reverses the assertion at `tests/vite_stylesheets.test.ts:87`.
     - B changes the design call on the renderer's closure,
-      `docs/protocol/mokly-vite-adapter-styles.md:64` to line 72,
-      `docs/guides/authoring/styles.md:28` to line 33, and
+      `docs/protocol/mokly-vite-adapter-styles.md:64` to line 75
+      ([Imports Inside Stylesheets](../../docs/protocol/mokly-vite-adapter-styles.md#imports-inside-stylesheets):
+      "The setup resolves and inlines every import ..."),
+      `docs/guides/authoring/styles.md:36` to line 41, and
       `docs/guides/authoring/vite.md:102` to line 105.
     - B deletes the extra renderer compile at
       `crates/mokly-render/src/bundle_styles.rs:77` to line 90, because
@@ -189,6 +198,14 @@
   - `plans/follow-ups/vite-lazy-css-order.md`: its option D changes the
     renderer exclusion that this item also changes, so decide the two
     together.
+  - `plans/follow-ups/stylesheet-delivery-record.md`: the same cause, and the
+    fixes overlap. `stylesheet_closure` in
+    `crates/mokly-render/src/bundle_style_roots.rs` builds each drop set from
+    the names that a bundle recorded, and under the adapter it adds the
+    reported dependencies. Option A there gives each bundle a record of what
+    it delivered and keeps the watch names out of the drop set, as B here
+    keeps nested dependencies watched but out of the pruning. A change for
+    either item must keep the rule of the other.
 - **Recommendation:** B, as the review says. B gives the CSS of the
   project's own Vite build. Vite loads a JavaScript-imported stylesheet
   module once. A JavaScript import of a file that a stylesheet inlines with

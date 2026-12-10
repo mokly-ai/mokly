@@ -1,7 +1,8 @@
 /** Source and usage projection for saved and temporary stage views. */
 
 import {
-  VIEWER_DIRECTORY,
+  RENDERS_PATH,
+  RENDER_ID,
   currentDocumentPath,
   encodeUrlPath,
 } from "@mokly/model";
@@ -18,6 +19,7 @@ import { viewRoute } from "../navigation/routes.js";
 export const unavailableUsage: CatalogueUsage = { status: "unavailable" };
 const pendingUsage: CatalogueUsage = { status: "pending" };
 const generatedUsages = new WeakMap<ComponentViewRecord, CatalogueUsage>();
+const renderPrefix = `/${RENDERS_PATH}/`;
 
 export function framePath(path: string, fragment?: string): string {
   const source = `/${encodeUrlPath(path)}`;
@@ -98,15 +100,24 @@ export function resolvedFrameSource(
 export function temporaryView(
   view: GeneratedComponentView | undefined,
 ): boolean {
-  return (
-    view?.path.startsWith(`/${VIEWER_DIRECTORY}/components/renders/`) ?? false
-  );
+  return view?.path.startsWith(renderPrefix) ?? false;
 }
 
-/** Saved workspace views retain their index key; temporary documents own their URL. */
+/** Saved workspace views get their key from the detail. Temporary documents have their own URL. */
 export function stageDocumentKey(
   view: ShellCatalogueView | undefined,
   preview: GeneratedComponentView | undefined,
 ): string | undefined {
-  return temporaryView(preview) ? undefined : view?.documentKey;
+  const key = view?.documentKey;
+  return temporaryView(preview) || key?.status !== "ready"
+    ? undefined
+    : key.value;
+}
+
+/** The render route gives a temporary view its map identity. */
+export function stageRenderId(path: string | undefined): string | undefined {
+  if (!path?.startsWith(renderPrefix)) return;
+  const [id, document] = path.slice(renderPrefix.length).split("/", 2);
+  if (id && document && RENDER_ID.test(id) && id !== "." && id !== "..")
+    return id;
 }

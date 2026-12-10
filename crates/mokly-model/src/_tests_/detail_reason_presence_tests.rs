@@ -1,30 +1,29 @@
 //! Current details follow their own index record's ready and included membership.
 
 use crate::axes::EntryKind;
-use crate::public_detail::{DetailEntry, DetailView, EntryDetailV4};
+use crate::public_detail::EntryDetail;
 use crate::public_index::CatalogueReadModel;
 use crate::public_metadata::{CatalogueChanges, ChangeKind, ComparisonSelection};
 use crate::read_contract::ContractViolation;
+use crate::readers::reader_fixtures::current_details;
 use crate::readers::{self, ReadError};
 use crate::review::ReviewEntryAddress;
 use crate::usage::CatalogueUsage;
 
 use super::validate;
 
-fn fixture(kind: EntryKind, changes: CatalogueChanges) -> (CatalogueReadModel, EntryDetailV4) {
+fn fixture(kind: EntryKind, changes: CatalogueChanges) -> (CatalogueReadModel, EntryDetail) {
     let mut index = readers::index(include_str!(
-        "../../../../docs/protocol/fixtures/catalogue-v10.json"
+        "../../../../docs/protocol/fixtures/catalogue.json"
     ))
     .unwrap();
-    let identity = index.identity.clone();
-    let revision = index.revision;
     let (entry, visual) = match kind {
         EntryKind::Screen => {
-            let record = &mut index.screens[0];
+            let record = index.screens[0].fields_mut();
             (&mut record.entry, Some(&mut record.visual))
         }
         EntryKind::Component => {
-            let record = &mut index.components[0];
+            let record = index.components[0].fields_mut();
             (&mut record.entry, Some(&mut record.visual))
         }
         EntryKind::Page => (&mut index.pages[0].entry, None),
@@ -35,51 +34,26 @@ fn fixture(kind: EntryKind, changes: CatalogueChanges) -> (CatalogueReadModel, E
         && matches!(changes, CatalogueChanges::Ready { kind, .. } if kind != ChangeKind::Added);
     entry.changes = changes;
     let path = entry.path.clone();
-    let detail_id = entry.detail_id.clone();
-    let before = based.then(|| ReviewEntryAddress {
-        path: path.clone(),
+    let mut detail = current_details().remove(&path).unwrap();
+    detail.reasons = None;
+    detail.before = based.then(|| ReviewEntryAddress {
+        path,
         title: entry.title.clone(),
         props: None,
         supplied_slots: None,
     });
-    let control_order = visual
-        .as_ref()
-        .map(|visual| visual.controls.keys().cloned().collect());
-    let views = visual.map_or_else(Vec::new, |visual| {
-        visual
-            .views
-            .iter_mut()
-            .map(|view| {
-                view.comparison = ComparisonSelection::Unavailable;
-                DetailView {
-                    viewport: view.viewport,
-                    color_scheme: view.color_scheme,
-                    usage: CatalogueUsage::Pending,
-                    state: None,
-                    ignored_ids: None,
-                    resource_evidence: None,
-                    same_document: None,
-                }
-            })
-            .collect()
-    });
-    let detail = EntryDetailV4 {
-        schema_version: 4,
-        control_order,
-        identity,
-        detail_id,
-        revision: Some(revision),
-        entry: DetailEntry {
-            path,
-            kind,
-            snapshot_id: None,
-        },
-        reasons: None,
-        views,
-        before,
-        resource_evidence: None,
-        workspace: None,
-    };
+    for (view, detail_view) in visual
+        .into_iter()
+        .flat_map(|visual| &mut visual.views)
+        .zip(&mut detail.views)
+    {
+        view.comparison = ComparisonSelection::Unavailable;
+        detail_view.usage = CatalogueUsage::Pending;
+        detail_view.state = None;
+        detail_view.ignored_ids = None;
+        detail_view.resource_evidence = None;
+        detail_view.same_document = None;
+    }
     (index, detail)
 }
 
@@ -114,7 +88,7 @@ fn every_entry_kind_requires_reasons_exactly_for_ready_included_membership() {
             let (index, mut detail) = fixture(kind, changes);
             for present in [false, true] {
                 detail.reasons = present.then(Vec::new);
-                let result = validate(&detail, &index);
+                let result = validate(&detail, &index, &current_details());
                 if present == included {
                     result.unwrap();
                 } else {
