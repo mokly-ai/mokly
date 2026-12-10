@@ -75,6 +75,15 @@ export async function fetchJson(
   fetchImpl: JsonFetch = (input, init) => fetch(input, init),
 ): Promise<{ value: FetchedJson; url: URL }> {
   const response = await fetchImpl(url, { credentials: "omit", signal });
+  return readJsonResponse(url, signal, response);
+}
+
+/** Apply the delivery checks to a JSON response from the selected transport. */
+export async function readJsonResponse(
+  url: URL,
+  signal: AbortSignal,
+  response: Response,
+): Promise<{ value: FetchedJson; url: URL }> {
   const final = new URL(response.url || url.href);
   const type = response.headers.get("content-type") ?? "";
   if (
@@ -109,13 +118,12 @@ export async function loadDeploymentFile(
 
 /** Build a deployment check for a static catalogue origin. */
 export function deploymentCheck(
-  root: URL,
   expected: string,
-  fetchImpl: JsonFetch | undefined,
+  load: (signal: AbortSignal) => Promise<DeploymentFileV1 | undefined>,
   changed: () => void,
 ): DeploymentCheck {
   return async (signal) => {
-    const deployment = await loadDeploymentFile(root, signal, fetchImpl);
+    const deployment = await load(signal);
     if (deployment === undefined || deployment.deploymentId === expected)
       return true;
     changed();

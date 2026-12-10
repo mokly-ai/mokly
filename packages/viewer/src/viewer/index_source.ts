@@ -17,11 +17,16 @@ import {
   type LoadedIndex,
 } from "../catalogue/sources.js";
 import type { ViewerLiveSource } from "../host/live_source.js";
-import type { ViewerCredentials, ViewerSelection } from "../host/types.js";
+import type { ViewerSelection, ViewerTransport } from "../host/types.js";
 import type { ShellDataSource } from "../shell/data_source.js";
-import { serveLiveTransport } from "../standalone/live_source.js";
 
-import { embeddedFetch } from "./environment.js";
+import {
+  liveDetailLoader,
+  loadLiveDeployment,
+  loadLiveIndex,
+} from "./embedded_live_reads.js";
+import { embeddedLiveSource } from "./embedded_live_source.js";
+import { embeddedReads } from "./environment.js";
 
 /** The identity whose change remounts the shell: object, URL value, or origin. */
 function sourceIdentity(
@@ -41,15 +46,12 @@ function sourceIdentity(
 export function useIndexSource(
   source: IndexSource,
   baseUrl: string | URL | undefined,
-  credentials: ViewerCredentials = "omit",
-  live?: ViewerLiveSource,
+  live: ViewerLiveSource | undefined,
+  getTransport: () => ViewerTransport | undefined,
 ) {
   const [first, second] = sourceIdentity(source, baseUrl);
   const liveOrigin = live?.origin;
-  const identity = useMemo(
-    () => ({}),
-    [credentials, first, second, liveOrigin],
-  );
+  const identity = useMemo(() => ({}), [first, second, liveOrigin]);
   const [attempt, setAttempt] = useState<{
     identity: object;
     selection?: ViewerSelection;
@@ -61,7 +63,9 @@ export function useIndexSource(
     try {
       if (
         liveOrigin !== undefined &&
-        (isObjectSource(source) || sourceUrl(source).origin !== liveOrigin)
+        (isObjectSource(source) ||
+          baseUrl !== undefined ||
+          sourceUrl(source).origin !== liveOrigin)
       )
         throw new DeliveryFetchError(
           "The live source must use the catalogue origin.",
@@ -83,12 +87,16 @@ export function useIndexSource(
     // StrictMode discards its first effect before this turn. Do not start its transport.
     queueMicrotask(() => {
       if (controller.signal.aborted) return;
-      void loadIndexSource(
-        source,
-        baseUrl,
-        controller.signal,
-        embeddedFetch(credentials),
-      ).then(
+      const { signal } = controller;
+      const load =
+        liveOrigin !== undefined && !isObjectSource(source)
+          ? loadLiveIndex(
+              embeddedReads(liveOrigin, getTransport),
+              source,
+              signal,
+            )
+          : loadIndexSource(source, baseUrl, signal);
+      void load.then(
         (loaded) => {
           if (!controller.signal.aborted) setResult({ key, loaded });
         },
@@ -114,41 +122,42 @@ export function useIndexSource(
 export function embeddedDataSource(
   source: IndexSource,
   loaded: LoadedIndex,
-  detail: DetailSource,
+  detail: DetailSource | undefined,
   events: { deploymentChanged(): void; detailFailed(): void },
   {
-    credentials = "omit",
     live,
+    getTransport,
   }: {
-    credentials?: ViewerCredentials | undefined;
     live?: ViewerLiveSource;
+    getTransport?: () => ViewerTransport | undefined;
   } = {},
 ): ShellDataSource {
-  const fetch = embeddedFetch(credentials);
+  const reads = live && embeddedReads(loaded.root, getTransport);
   return {
     async loadIndex(signal): Promise<CatalogueReadModel> {
       if (isObjectSource(source)) return loaded.index;
-      return (await loadIndexSource(source, undefined, signal, fetch)).index;
+      const refreshed = reads
+        ? await loadLiveIndex(reads, source, signal)
+        : await loadIndexSource(source, undefined, signal);
+      return refreshed.index;
     },
-    async loadDetail(request, _index, signal) {
-      const result = await detail(request.path, request.snapshotId);
-      signal.throwIfAborted();
-      return loadDetailResult(result, loaded.root, signal, fetch);
-    },
+    loadDetail: reads
+      ? liveDetailLoader(reads)
+      : async (request, _index, signal) => {
+          if (!detail) throw new DeliveryFetchError();
+          const result = await detail(request.path, request.snapshotId);
+          signal.throwIfAborted();
+          return loadDetailResult(result, loaded.root, signal);
+        },
     deploymentChanged: () => events.deploymentChanged(),
     detailFailed: () => events.detailFailed(),
-    ...(live && loaded.index.live
-      ? {
-          live: serveLiveTransport(new URL("/", live.origin), credentials, {
-            fetch: (input, init) => globalThis.fetch(input, init),
-            EventSource: globalThis.EventSource,
-          }),
-        }
-      : {}),
+    ...(reads && loaded.index.live ? { live: embeddedLiveSource(reads) } : {}),
     ...(!isObjectSource(source) && loaded.index.live === undefined
       ? {
           loadDeployment: (signal: AbortSignal) =>
-            loadDeploymentFile(loaded.root, signal, fetch),
+            reads
+              ? loadLiveDeployment(reads, signal)
+              : loadDeploymentFile(loaded.root, signal),
         }
       : {}),
   };

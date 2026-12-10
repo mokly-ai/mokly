@@ -28,11 +28,13 @@ import { ReadyViewer } from "./ready.js";
 export function MoklyViewer(props: MoklyViewerProps) {
   const identifierPrefix = `mokly-${useId().replace(/[^A-Za-z0-9_-]/g, "")}-`;
   const liveSource = "live" in props ? props.live : undefined;
+  const callbacks = useRef(props);
+  callbacks.current = props;
   const source = useIndexSource(
     props.index,
     props.baseUrl,
-    props.credentials,
     liveSource,
+    () => callbacks.current.transport,
   );
   const [errors] = useState(hostErrors);
   const hosted = useHostProps(props, errors);
@@ -105,8 +107,6 @@ export function MoklyViewer(props: MoklyViewerProps) {
     controlled.current !== (props.selection !== undefined) ||
     (props.selection !== undefined &&
       (!props.onSelectionChange || props.defaultSelection !== undefined));
-  const callbacks = useRef(props);
-  callbacks.current = props;
   const reported = useRef<
     { key: unknown; invalid: boolean; version: unknown } | undefined
   >(undefined);

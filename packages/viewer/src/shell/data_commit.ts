@@ -23,6 +23,7 @@ import {
   shareNavSections,
 } from "./nav_model.js";
 import { routeFromUrl, type ShellRoute } from "./routes.js";
+import { hostRoute, withHostSnapshot } from "./store_host_routes.js";
 import type { ShellState } from "./store_state.js";
 import { toRouteTarget } from "./target.js";
 
@@ -138,8 +139,11 @@ export function withIndex(
 export function shellStateWithCatalogue(
   state: ShellState,
   catalogue: Catalogue,
+  liveHost = false,
 ): ShellState {
-  const route = reboundRoute(state.route, catalogue);
+  const route = liveHost
+    ? reboundHostRoute(state.route, catalogue)
+    : reboundRoute(state.route, catalogue);
   const sections = catalogueNavSections(catalogue);
   const activeId =
     route.view.kind === "target" ? route.view.target.entry.path : undefined;
@@ -170,9 +174,44 @@ export function shellStateWithCatalogue(
   return {
     ...state,
     route,
+    selection: liveHost
+      ? withHostSnapshot(state.selection, route.snapshot)
+      : state.selection,
     disclosures,
     filterBaseline,
     changesStatus,
+  };
+}
+
+function reboundHostRoute(route: ShellRoute, catalogue: Catalogue): ShellRoute {
+  const previous = route.view;
+  const screenPath =
+    previous.kind === "target"
+      ? previous.target.entry.path
+      : previous.kind === "missing"
+        ? previous.entryPath
+        : undefined;
+  if (screenPath === undefined) return reboundRoute(route, catalogue);
+  const resolved = hostRoute(
+    catalogue,
+    {
+      screenPath,
+      ...(route.snapshot === undefined ? {} : { snapshotId: route.snapshot }),
+    },
+    route.fragment,
+    true,
+  );
+  if (
+    (previous.kind === "missing" && resolved.view.kind === "missing") ||
+    (previous.kind === "target" &&
+      resolved.view.kind === "target" &&
+      previous.target.entry === resolved.view.target.entry)
+  )
+    return route;
+  return {
+    ...route,
+    view: resolved.view,
+    ...(resolved.snapshot ? { snapshot: resolved.snapshot } : {}),
   };
 }
 

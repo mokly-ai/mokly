@@ -14,11 +14,11 @@ import {
 } from "./embedded_serve.js";
 import { renderEmbeddedServe } from "./embedded_serve_view.js";
 
-test("a credentialed URL viewer includes credentials on index, detail, deployment and index refresh reads", async (t) => {
+test("a published URL viewer uses ordinary fetch for index, detail, deployment and index refresh reads", async (t) => {
   const serve = fakeEmbeddedServe();
   const view = await renderEmbeddedServe(t, serve, {
-    credentials: "include",
     defaultSelection: { screenPath: HOME_PATH },
+    transport: serve.transport,
   });
   serve.index.revision = 1;
   await view.select({ screenPath: DETAILS_PATH });
@@ -36,7 +36,8 @@ test("a credentialed URL viewer includes credentials on index, detail, deploymen
     [index, home, deployment, details, index].map((path) => [
       SERVE_ORIGIN,
       path,
-      "include",
+      "omit",
     ]),
   );
+  assert.deepEqual(serve.reads, []);
 });

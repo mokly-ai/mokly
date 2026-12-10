@@ -4,7 +4,11 @@ import { test } from "node:test";
 import { act, fireEvent, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { EVENTS_PATH, LIVE_PATH } from "../src/catalogue/delivery_paths.js";
+import {
+  EVENTS_PATH,
+  LIVE_PATH,
+  removedEntryDetailPath,
+} from "../src/catalogue/delivery_paths.js";
 import {
   MoklyViewer,
   serveLiveSource,
@@ -19,6 +23,7 @@ import {
   fakeEmbeddedServe,
   HOME_PATH,
   INDEX_URL,
+  json,
   RENDER_PATH,
   SERVE_ORIGIN,
 } from "./embedded_serve.js";
@@ -26,20 +31,26 @@ import { renderEmbeddedServe } from "./embedded_serve_view.js";
 
 test("the embedded viewer reads the live descriptor and sends edited props with the render token", async (t) => {
   const serve = editableEmbeddedServe(5);
+  const { reads } = serve;
   const view = await renderEmbeddedServe(t, serve, {
-    credentials: "include",
+    transport: serve.transport,
     defaultSelection: { screenPath: COMPONENT_PATH, viewport: "desktop" },
     live: serveLiveSource({ origin: SERVE_ORIGIN }),
+    panelTab: "inspect",
+    onPanelTabChange() {},
   });
-  assert.deepEqual(
-    serve.requests
-      .filter(({ url }) => url.pathname === `/${LIVE_PATH}`)
-      .map(({ url, credentials }) => [url.href, credentials]),
-    [[new URL(LIVE_PATH, SERVE_ORIGIN).href, "include"]],
-  );
-  assert.deepEqual(
-    serve.streams.map(({ url, init }) => [String(url), init?.withCredentials]),
-    [[new URL(EVENTS_PATH, SERVE_ORIGIN).href, true]],
+  assert.deepEqual(reads.map(({ kind, url }) => [kind, url.href]).sort(), [
+    ["detail", serve.detailUrl("components/action").href],
+    ["detail", serve.detailUrl(COMPONENT_PATH).href],
+    ["events", new URL(EVENTS_PATH, SERVE_ORIGIN).href],
+    ["index", INDEX_URL],
+    ["live", new URL(LIVE_PATH, SERVE_ORIGIN).href],
+  ]);
+  assert.ok(reads.every((read) => read.signal instanceof AbortSignal));
+  assert.ok(
+    reads.every(
+      (read) => !("method" in read || "body" in read || "headers" in read),
+    ),
   );
   const field = within(view.container).getByRole("checkbox", {
     name: "Active",
@@ -49,13 +60,22 @@ test("the embedded viewer reads the live descriptor and sends edited props with 
     await flush();
   });
   const renders = serve.requests.filter(({ method }) => method === "POST");
+  assert.equal(reads.at(-1)?.kind, "render");
   assert.deepEqual(
     renders.map(({ url, credentials, headers }) => [
       url.href,
       credentials,
       headers.get("x-mokly-render-token"),
+      headers.get("content-type"),
     ]),
-    [[new URL(RENDER_PATH, SERVE_ORIGIN).href, "include", "token"]],
+    [
+      [
+        new URL(RENDER_PATH, SERVE_ORIGIN).href,
+        "include",
+        "token",
+        "application/json",
+      ],
+    ],
   );
   const body: unknown = JSON.parse(String(renders[0]?.body));
   assert.partialDeepStrictEqual(body, {
@@ -80,10 +100,7 @@ test("a live publication refreshes an embedded URL viewer in place", async (t) =
   assert.ok(home);
   home.title = "Home after publication";
   serve.index.revision = 3;
-  await act(async () => {
-    serve.streams[0]?.send(3, serve.index.deploymentId);
-    await flush();
-  });
+  await view.publish(3);
 
   assert.match(view.container.textContent, /Home after publication/);
   assert.ok(frame);
@@ -94,8 +111,10 @@ test("a live publication refreshes an embedded URL viewer in place", async (t) =
     2,
   );
   assert.deepEqual(
-    serve.streams.map(({ init }) => init?.withCredentials),
-    [false],
+    serve.requests
+      .filter(({ url }) => url.pathname === `/${EVENTS_PATH}`)
+      .map(({ method, credentials }) => [method, credentials]),
+    [["GET", "omit"]],
   );
   assert.deepEqual(
     [...new Set(serve.requests.map(({ credentials }) => credentials))],
@@ -103,46 +122,56 @@ test("a live publication refreshes an embedded URL viewer in place", async (t) =
   );
 });
 
-test("another Serve deployment remounts the catalogue at the selection the reader made", async (t) => {
-  const serve = fakeEmbeddedServe();
-  const errors: ViewerError[] = [];
-  serve.goLive(4);
-  const view = await renderEmbeddedServe(t, serve, {
-    defaultSelection: { screenPath: HOME_PATH },
-    live: serveLiveSource({ origin: SERVE_ORIGIN }),
-    onError: (error) => errors.push(error),
-  });
-  await view.select({ screenPath: DETAILS_PATH, viewport: "mobile" });
-  const shell = view.container.querySelector("[data-mokly-shell]");
-  const details = serve.index.screens.find(({ path }) => path === DETAILS_PATH);
-  assert.ok(details);
-  details.title = "Details after restart";
-  serve.index.deploymentId = "4".repeat(64);
-  serve.index.revision = 1;
-  await act(async () => {
-    serve.streams[0]?.send(1, serve.index.deploymentId);
-    await flush();
-  });
+for (const discoveredBy of ["stream", "refresh", "detail"] as const) {
+  test(`another Serve deployment found by ${discoveredBy} preserves the reader's selection`, async (t) => {
+    const serve = fakeEmbeddedServe();
+    const errors: ViewerError[] = [];
+    serve.goLive(4);
+    const view = await renderEmbeddedServe(t, serve, {
+      defaultSelection: { screenPath: HOME_PATH },
+      live: serveLiveSource({ origin: SERVE_ORIGIN }),
+      onError: (error) => errors.push(error),
+    });
+    if (discoveredBy !== "detail")
+      await view.select({ screenPath: DETAILS_PATH, viewport: "mobile" });
+    const shell = view.container.querySelector("[data-mokly-shell]");
+    const details = serve.index.screens.find(
+      ({ path }) => path === DETAILS_PATH,
+    );
+    assert.ok(details);
+    details.title = "Details after restart";
+    const installed = serve.index.deploymentId;
+    serve.index.deploymentId = "4".repeat(64);
+    serve.index.revision = 5;
+    if (discoveredBy === "detail") {
+      await view.select({ screenPath: DETAILS_PATH, viewport: "mobile" });
+    } else {
+      await view.publish(
+        serve.index.revision,
+        discoveredBy === "stream" ? serve.index.deploymentId : installed,
+      );
+    }
 
-  assert.equal(
-    serve.requests.filter(({ url }) => url.href === INDEX_URL).length,
-    2,
-  );
-  assert.notEqual(view.container.querySelector("[data-mokly-shell]"), shell);
-  assert.equal(serve.streams[0]?.readyState, 2);
-  assert.equal(serve.streams.length, 2);
-  assert.match(
-    view.container.querySelector("main")?.textContent ?? "",
-    /Details after restart/,
-  );
-  assert.deepEqual(
-    [...view.container.querySelectorAll("iframe")]
-      .filter((frame) => !frame.closest("[hidden]"))
-      .map((frame) => frame.title),
-    ["Details after restart — mobile — light"],
-  );
-  assert.deepEqual(errors, []);
-});
+    assert.equal(
+      serve.requests.filter(({ url }) => url.href === INDEX_URL).length,
+      discoveredBy === "stream" ? 2 : 3,
+    );
+    assert.notEqual(view.container.querySelector("[data-mokly-shell]"), shell);
+    assert.equal(serve.streams[0]?.closed, true);
+    assert.equal(serve.streams.length, 2);
+    assert.match(
+      view.container.querySelector("main")?.textContent ?? "",
+      /Details after restart/,
+    );
+    assert.deepEqual(
+      [...view.container.querySelectorAll("iframe")]
+        .filter((frame) => !frame.closest("[hidden]"))
+        .map((frame) => frame.title),
+      ["Details after restart — mobile — light"],
+    );
+    assert.deepEqual(errors, []);
+  });
+}
 
 test("a Serve restart keeps the exact selection when its historical record is gone", async (t) => {
   const serve = fakeEmbeddedServe();
@@ -162,10 +191,7 @@ test("a Serve restart keeps the exact selection when its historical record is go
   });
   serve.index.removedEntries = [];
   serve.index.deploymentId = "9".repeat(64);
-  await act(async () => {
-    serve.streams[0]?.send(serve.index.revision, serve.index.deploymentId);
-    await flush();
-  });
+  await view.publish(serve.index.revision);
   assert.match(view.container.textContent, /Item not found/);
   assert.match(view.container.textContent, /product\/browse\/home\/retired/);
   assert.deepEqual(errors, []);
@@ -202,3 +228,72 @@ test("an object index with a live source shows the failed catalogue state", () =
   const markup = renderToStaticMarkup(<MoklyViewer {...props} />);
   assert.match(markup, /role="alert".*The catalogue could not be loaded/);
 });
+
+for (const scenario of ["before navigation", "during refresh"] as const) {
+  test(`a live removed detail uses the index generation after Serve publishes ${scenario}`, async (t) => {
+    const serve = fakeEmbeddedServe();
+    serve.goLive();
+    const record = serve.index.removedEntries.find(
+      ({ entry }) => entry.kind === "screen",
+    );
+    assert.ok(record?.snapshotId);
+    const {
+      snapshotId,
+      entry: { path },
+    } = record;
+    const detail = serve.details.removed[snapshotId];
+    assert.ok(detail && serve.index.comparisonUrl);
+    const opening = serve.index.comparisonUrl;
+    const urlFor = (generation: string) =>
+      new URL(removedEntryDetailPath(generation, path), SERVE_ORIGIN);
+    const errors: ViewerError[] = [];
+    const view = await renderEmbeddedServe(t, serve, {
+      live: serveLiveSource({ origin: SERVE_ORIGIN }),
+      defaultSelection:
+        scenario === "during refresh"
+          ? { screenPath: path, snapshotId }
+          : { screenPath: HOME_PATH },
+      onError: (error) => errors.push(error),
+    });
+    const accepted =
+      scenario === "during refresh"
+        ? opening.replace(/[^/]+\/$/, "refresh/")
+        : opening;
+    const later = opening.replace(/[^/]+\/$/, "later/");
+    const acceptedUrl = urlFor(accepted);
+    serve.responses.set(acceptedUrl.href, () => json(acceptedUrl, detail));
+    serve.responses.set(urlFor(later).href, () =>
+      json(urlFor(later), { ...detail, detailId: "8".repeat(64) }),
+    );
+    serve.requests.length = 0;
+    if (scenario === "during refresh") {
+      const publication = {
+        ...serve.index,
+        revision: 2,
+        comparisonUrl: accepted,
+      };
+      serve.responses.set(INDEX_URL, () => {
+        serve.index.comparisonUrl = later;
+        return json(new URL(INDEX_URL), publication);
+      });
+      await view.publish(2);
+    } else {
+      serve.index.comparisonUrl = later;
+      await view.select({ screenPath: path, snapshotId });
+    }
+    assert.deepEqual(
+      serve.requests
+        .filter(
+          ({ url }) =>
+            url.href === acceptedUrl.href || url.href === urlFor(later).href,
+        )
+        .map(({ url }) => url.href),
+      [acceptedUrl.href],
+    );
+    assert.match(
+      view.container.querySelector("main")?.textContent ?? "",
+      /Retired/i,
+    );
+    assert.deepEqual(errors, []);
+  });
+}

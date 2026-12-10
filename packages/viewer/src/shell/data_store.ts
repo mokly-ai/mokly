@@ -60,6 +60,7 @@ interface Current<T> {
 export function useShellDataStore(input: {
   initial: ShellDataSnapshot;
   interactive: boolean;
+  liveHost: boolean;
   onLiveDeploymentChanged?: ((selection: ViewerSelection) => void) | undefined;
   onVersionError?: ((error: MoklyVersionError) => void) | undefined;
   setState: Dispatch<SetStateAction<ShellState>>;
@@ -77,6 +78,7 @@ export function useShellDataStore(input: {
           const state = shellStateWithCatalogue(
             current.stateRef.current,
             next.catalogue,
+            current.liveHost,
           );
           return () => {
             current.stateRef.current = state;

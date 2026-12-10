@@ -169,14 +169,19 @@ export type PanelTabProps =
  * The catalogue index v10 as an object with its artifact origin, or its
  * absolute HTTP(S) URL. A live source needs a URL index on its origin.
  */
-export type SourceProps = { detail: DetailSource } & (
-  | { index: CatalogueReadModel; baseUrl: string | URL }
+export type SourceProps =
   | {
+      index: CatalogueReadModel;
+      baseUrl: string | URL;
+      detail: DetailSource;
+    }
+  | ({
       index: Exclude<IndexSource, CatalogueReadModel>;
       baseUrl?: never;
-      live?: ViewerLiveSource;
-    }
-);
+    } & (
+      | { detail: DetailSource; live?: never }
+      | { live: ViewerLiveSource; detail?: never }
+    ));
 
 /**
  * Appearance of the interface around previews. `auto` follows the reader's
@@ -184,14 +189,27 @@ export type SourceProps = { detail: DetailSource } & (
  */
 export type ViewerTheme = "auto" | "dark" | "light";
 
-/** Credentials for the embedded viewer's artifact requests. */
-export type ViewerCredentials = "omit" | "include";
-
 /** A read that the viewer makes itself, which a host transport carries. */
 export interface ViewerRead {
   url: URL;
-  kind: "element-map" | "comparison" | "previous-version";
+  kind:
+    | "element-map"
+    | "comparison"
+    | "previous-version"
+    | "index"
+    | "detail"
+    | "deployment"
+    | "live"
+    | "events"
+    | "render"
+    | "preview"
+    | "stylesheet"
+    | "font";
   signal: AbortSignal;
+  /** Only render reads set request fields. */
+  method?: string;
+  headers?: HeadersInit;
+  body?: BodyInit | null;
 }
 export type ViewerTransport = (read: ViewerRead) => Promise<Response>;
 
@@ -201,8 +219,6 @@ export type MoklyViewerProps = SourceProps &
   ViewerEvents & {
     /** Interface appearance; omission means `auto`. */
     theme?: ViewerTheme;
-    /** Artifact request credentials. The default is `omit`. */
-    credentials?: ViewerCredentials;
     frameAdapter?: FrameAdapter;
     transport?: ViewerTransport;
     markers?: readonly ViewerMarker[];

@@ -68,9 +68,11 @@ function attachPreviewProbe(frame: HTMLIFrameElement) {
 test("a live embedded viewer mounts an edited frame through the Serve probe and checks expiry", async (t) => {
   const serve = editableEmbeddedServe(2);
   const view = await renderEmbeddedServe(t, serve, {
-    credentials: "include",
     defaultSelection: { screenPath: COMPONENT_PATH, viewport: "desktop" },
     live: serveLiveSource({ origin: SERVE_ORIGIN }),
+    transport: serve.transport,
+    panelTab: "inspect",
+    onPanelTabChange() {},
   });
   const frame = view.container.querySelector<HTMLIFrameElement>(
     `iframe[data-workspace-variant="${COMPONENT_PATH}"]`,
@@ -99,8 +101,8 @@ test("a live embedded viewer mounts an edited frame through the Serve probe and 
   assert.deepEqual([...new Set(probe.destinations)], [SERVE_ORIGIN]);
   assert.deepEqual(
     serve.requests
-      .filter(({ method }) => method === "HEAD")
-      .map(({ url, credentials }) => [url.href, credentials]),
-    [[new URL(PREVIEW_PATH, SERVE_ORIGIN).href, "include"]],
+      .filter(({ url }) => url.pathname === PREVIEW_PATH)
+      .map(({ url, method, credentials }) => [url.href, method, credentials]),
+    [[new URL(PREVIEW_PATH, SERVE_ORIGIN).href, "GET", "include"]],
   );
 });

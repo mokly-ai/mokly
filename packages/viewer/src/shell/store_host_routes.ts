@@ -28,26 +28,44 @@ export interface PendingNavigation {
 
 export function hostRoute(
   catalogue: Catalogue,
-  selection: ViewerSelection,
+  selection: Pick<ViewerSelection, "screenPath" | "snapshotId">,
   fragment?: string,
+  live = false,
 ): ShellRoute {
-  const entry = selection.screenPath
+  const resolved = selection.screenPath
     ? resolveCatalogueSelection(
         catalogue.publicModel,
         selection.screenPath,
         selection.snapshotId,
-      )?.entry
+      )
     : undefined;
+  const entry = resolved?.entry;
+  const snapshot =
+    (live ? resolved?.snapshotId : undefined) ?? selection.snapshotId;
   const view = entry
     ? { kind: "target" as const, target: { kind: "entry" as const, entry } }
     : selection.screenPath === null
       ? { kind: "home" as const }
-      : { kind: "missing" as const, requested: selection.screenPath };
+      : {
+          kind: "missing" as const,
+          requested: selection.screenPath,
+          ...(live ? { entryPath: selection.screenPath } : {}),
+        };
   return {
     view,
-    ...(selection.snapshotId ? { snapshot: selection.snapshotId } : {}),
+    ...(snapshot ? { snapshot } : {}),
     ...(fragment ? { fragment } : {}),
   };
+}
+
+/** Keep the selected identity when a path-only live selection resolves. */
+export function withHostSnapshot(
+  selection: ViewerSelection,
+  snapshot: string | undefined,
+): ViewerSelection {
+  return snapshot !== undefined && selection.snapshotId !== snapshot
+    ? { ...selection, snapshotId: snapshot }
+    : selection;
 }
 
 /** Whether committing a selection must reinstall its route-owned display. */
@@ -56,10 +74,11 @@ export function hostSelectionRouteChanged(
   state: ShellState,
   selection: ViewerSelection,
   fragment = state.route.fragment,
+  live = false,
 ): boolean {
   return !sameShellRoute(
     state.route,
-    hostRoute(catalogue, selection, fragment),
+    hostRoute(catalogue, selection, fragment, live),
   );
 }
 

@@ -10,6 +10,7 @@ import {
   MoklyViewer,
   type MoklyViewerProps,
   type MoklyViewerHandle,
+  type ViewerSelection,
 } from "../src/index.js";
 
 import { flush } from "./data_fakes.js";
@@ -42,12 +43,17 @@ export async function renderEmbeddedServe(
     url: APP_ORIGIN,
     settings: {
       enableIframePageLoading: true,
+      enableCSSFileLoading: true,
       fetch: {
         interceptor: {
-          beforeAsyncRequest: async ({ window }) =>
-            new window.Response("<!doctype html><title>Preview</title>", {
-              headers: { "content-type": "text/html" },
-            }),
+          beforeAsyncRequest: async ({ request, window }) =>
+            new URL(request.url).pathname.endsWith(".css")
+              ? new window.Response("", {
+                  headers: { "content-type": "text/css" },
+                })
+              : new window.Response("<!doctype html><title>Preview</title>", {
+                  headers: { "content-type": "text/html" },
+                }),
         },
       },
     },
@@ -57,13 +63,20 @@ export async function renderEmbeddedServe(
     Object.getPrototypeOf(document),
   );
   if (!("fonts" in prototype)) {
-    const sets = new WeakMap<object, EventTarget>();
+    const sets = new WeakMap<
+      object,
+      EventTarget & Pick<Set<FontFace>, "add" | "values">
+    >();
     Object.defineProperty(prototype, "fonts", {
       configurable: true,
       get(this: object) {
         const known = sets.get(this);
         if (known) return known;
-        const created = new EventTarget();
+        const faces = new Set<FontFace>();
+        const created = Object.assign(new EventTarget(), {
+          add: (face: FontFace) => faces.add(face),
+          values: () => faces.values(),
+        });
         sets.set(this, created);
         return created;
       },
@@ -75,18 +88,44 @@ export async function renderEmbeddedServe(
     await unregisterDom();
   });
   const ref = createRef<MoklyViewerHandle>();
-  const view = render(
-    <MoklyViewer
-      index={INDEX_URL}
-      detail={serve.detailUrl}
-      frameAdapter={frameAdapter}
-      ref={ref}
-      {...options}
-    />,
-  );
+  const element = (props: Options) =>
+    props.live ? (
+      <MoklyViewer
+        index={INDEX_URL}
+        frameAdapter={frameAdapter}
+        ref={ref}
+        {...props}
+      />
+    ) : (
+      <MoklyViewer
+        index={INDEX_URL}
+        detail={serve.detailUrl}
+        frameAdapter={frameAdapter}
+        ref={ref}
+        {...props}
+      />
+    );
+  const view = render(element(options));
   await act(flush);
   return {
     container: view.container,
+    async publish(
+      revision = ++serve.index.revision,
+      deployment = serve.index.deploymentId,
+    ) {
+      await act(async () => {
+        serve.streams.at(-1)?.send(revision, deployment);
+        await flush();
+      });
+    },
+    async updateSelection(selection: ViewerSelection) {
+      if (options.selection === undefined)
+        throw new Error("This fixture needs a controlled selection");
+      await act(async () => {
+        view.rerender(element({ ...options, selection }));
+        await flush();
+      });
+    },
     async select(selection: Parameters<MoklyViewerHandle["select"]>[0]) {
       await act(async () => {
         ref.current?.select(selection);

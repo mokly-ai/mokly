@@ -171,7 +171,7 @@ export class ShellDataController {
       message: (revision, deploymentId) => {
         const installed = this.#snapshot.index;
         if (deploymentId !== installed.deploymentId) {
-          this.#replace(this.#host.liveDeploymentChanged);
+          this.#replace();
           return;
         }
         if (this.#descriptor.failed) this.#descriptor.load();
@@ -244,12 +244,12 @@ export class ShellDataController {
    * a disconnect does, and notify the source or the live remount callback.
    * A route that still waits for a detail keeps loading until new data comes.
    */
-  #replace(remount?: () => void): void {
+  #replace(): void {
     if (this.#replaced) return;
     this.#replaced = true;
     this.abortLoads();
     this.#disconnect();
-    if (remount) remount();
+    if (this.#host.liveDeploymentChanged) this.#host.liveDeploymentChanged();
     else this.#source?.deploymentChanged();
     this.#changed();
   }

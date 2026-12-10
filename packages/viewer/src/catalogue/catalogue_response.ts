@@ -15,7 +15,7 @@ export async function readCatalogueResponse<T>(
   kind: ViewerRead["kind"],
   url: URL,
   init: RequestInit & { signal: AbortSignal },
-  consume: (response: Response) => Promise<T> | T,
+  consume: (response: Response, transported: boolean) => Promise<T> | T,
 ): Promise<T> {
   if (
     !["http:", "https:"].includes(url.protocol) ||
@@ -25,13 +25,20 @@ export async function readCatalogueResponse<T>(
   )
     throw new DeliveryFetchError();
   const transport = environment.getTransport?.();
-  const { signal } = init;
+  const { signal, method, headers, body } = init;
   signal.throwIfAborted();
   const response = transport
-    ? await transport({ url: new URL(url), kind, signal })
+    ? await transport({
+        url: new URL(url),
+        kind,
+        signal,
+        ...(kind === "render" && method !== undefined ? { method } : {}),
+        ...(kind === "render" && headers !== undefined ? { headers } : {}),
+        ...(kind === "render" && body !== undefined ? { body } : {}),
+      })
     : await environment.fetch(url, init);
   try {
-    return await consume(response);
+    return await consume(response, transport !== undefined);
   } finally {
     await cancelResponseBody(response);
   }
@@ -77,7 +84,7 @@ export async function readBoundedBody(
   response: Response,
   signal: AbortSignal,
   byteLimit: number,
-): Promise<Uint8Array | undefined> {
+): Promise<Uint8Array<ArrayBuffer> | undefined> {
   signal.throwIfAborted();
   const reader = response.body?.getReader();
   if (!reader) return new Uint8Array();

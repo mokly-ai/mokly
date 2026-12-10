@@ -3,11 +3,13 @@ import { RENDERS_PATH, VIEWER_DIRECTORY } from "@mokly/model";
 import {
   DEPLOYMENT_PATH,
   entryDetailPath,
+  EVENTS_PATH,
   INDEX_PATH,
   LIVE_PATH,
   removedEntryDetailPath,
 } from "../src/catalogue/delivery_paths.js";
 import { encodeProps } from "../src/components/codec.js";
+import type { ViewerRead, ViewerTransport } from "../src/host/types.js";
 
 import { rawDetailFixtures, rawIndexFixture } from "./catalogue_v10_fixture.js";
 import { liveDescriptor } from "./data_fakes.js";
@@ -22,48 +24,42 @@ export const RENDER_PATH = `/${VIEWER_DIRECTORY}/components/render`;
 export const PREVIEW_PATH = `/${RENDERS_PATH}/edited/index.html`;
 export const INDEX_URL = new URL(INDEX_PATH, SERVE_ORIGIN).href;
 
-class ServeEventStream {
-  readonly CLOSED = 2;
-  onerror: (() => void) | null = null;
-  onmessage:
-    | ((event: { lastEventId: string; data: string; origin: string }) => void)
-    | null = null;
-  readyState = 0;
-
-  constructor(
-    readonly url: string | URL,
-    readonly init?: EventSourceInit,
-  ) {}
-
-  close(): void {
-    this.readyState = this.CLOSED;
-  }
-
-  send(
-    revision: number,
-    deployment: string,
-    origin = new URL(this.url).origin,
-  ): void {
-    this.readyState = 1;
-    this.onmessage?.({
-      lastEventId: String(revision),
-      data: deployment,
-      origin,
-    });
-  }
-
-  fail(closed = true): void {
-    this.readyState = closed ? this.CLOSED : 0;
-    this.onerror?.();
-  }
-}
-
 interface ServeRequest {
   url: URL;
   method: string;
   credentials: RequestCredentials | undefined;
   headers: Headers;
   body: RequestInit["body"];
+}
+
+class ServeFetchStream {
+  readonly readable: ReadableStream<Uint8Array>;
+  #controller: ReadableStreamDefaultController<Uint8Array> | undefined;
+  closed = false;
+
+  constructor() {
+    this.readable = new ReadableStream({
+      start: (controller) => {
+        this.#controller = controller;
+      },
+      cancel: () => {
+        this.closed = true;
+      },
+    });
+  }
+
+  write(text: string) {
+    this.#controller?.enqueue(new TextEncoder().encode(text));
+  }
+
+  send(revision: number, deployment: string) {
+    this.write(`id:${revision}\ndata:${deployment}\n\n`);
+  }
+
+  close() {
+    this.closed = true;
+    this.#controller?.close();
+  }
 }
 
 /** Serve answers a single host origin. Record the modes passed to the browser. */
@@ -75,8 +71,10 @@ export function fakeEmbeddedServe() {
     `/${VIEWER_DIRECTORY}/diffs/generations/selected/`,
     SERVE_ORIGIN,
   );
-  const streams: ServeEventStream[] = [];
+  const streams: ServeFetchStream[] = [];
   const requests: ServeRequest[] = [];
+  const reads: ViewerRead[] = [];
+  const responses = new Map<string, () => Response | Promise<Response>>();
   const detailUrl = (path: string, snapshotId?: string) =>
     new URL(
       snapshotId !== undefined && index.comparisonUrl
@@ -85,8 +83,7 @@ export function fakeEmbeddedServe() {
       SERVE_ORIGIN,
     );
 
-  const fetch: typeof globalThis.fetch = async (input, init) => {
-    const url = new URL(input instanceof Request ? input.url : input);
+  const respond = async (url: URL, init?: RequestInit): Promise<Response> => {
     const method = init?.method ?? "GET";
     const headers = new Headers(init?.headers);
     requests.push({
@@ -98,11 +95,21 @@ export function fakeEmbeddedServe() {
     });
     const pathname = url.pathname;
     if (url.origin !== SERVE_ORIGIN) return reply(url, 404);
+    const override = responses.get(url.href);
+    if (override) return override();
     if (pathname === `/${INDEX_PATH}`) return json(url, index);
     if (pathname === `/${DEPLOYMENT_PATH}`)
       return json(url, { schemaVersion: 1, deploymentId: index.deploymentId });
     if (pathname === `/${LIVE_PATH}`) return json(url, descriptor);
-    if (pathname === SELECTION_PATH) return reply(generation, 204);
+    if (pathname === `/${EVENTS_PATH}`) {
+      const stream = new ServeFetchStream();
+      streams.push(stream);
+      return reply(url, 200, stream.readable, "text/event-stream");
+    }
+    if (pathname === SELECTION_PATH)
+      return reply(url, 302, undefined, "text/plain", {
+        location: generation.pathname,
+      });
     if (pathname === generation.pathname) return reply(url, 204);
     if (pathname === PREVIEW_PATH && method === "HEAD") return reply(url, 200);
     if (pathname === RENDER_PATH && method === "POST") {
@@ -131,39 +138,36 @@ export function fakeEmbeddedServe() {
       );
     return reply(url, 404);
   };
+  const fetch: typeof globalThis.fetch = async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    return followServeRedirects(url, init, respond);
+  };
+  const transport: ViewerTransport = (read) => {
+    reads.push(read);
+    const { url, kind: _kind, ...init } = read;
+    return fetch(url, { ...init, credentials: "include" });
+  };
 
   return {
     details,
     detailUrl,
     generation,
     index,
+    fetch,
+    reads,
     requests,
+    responses,
     streams,
+    transport,
     goLive(revision = 1) {
       index.revision = revision;
       index.live = { generation: descriptor.generation };
     },
     install() {
       const previousFetch = globalThis.fetch;
-      const previousEvents = Object.getOwnPropertyDescriptor(
-        globalThis,
-        "EventSource",
-      );
       globalThis.fetch = fetch;
-      Object.defineProperty(globalThis, "EventSource", {
-        configurable: true,
-        value: class extends ServeEventStream {
-          constructor(url: string | URL, init?: EventSourceInit) {
-            super(url, init);
-            streams.push(this);
-          }
-        },
-      });
       return () => {
         globalThis.fetch = previousFetch;
-        if (previousEvents)
-          Object.defineProperty(globalThis, "EventSource", previousEvents);
-        else Reflect.deleteProperty(globalThis, "EventSource");
       };
     },
   };
@@ -192,23 +196,43 @@ export function editableEmbeddedServe(revision: number): EmbeddedServe {
   return serve;
 }
 
-function reply(
+export function reply(
   url: URL,
   status: number,
-  body?: string,
+  body?: BodyInit,
   contentType = "application/json",
+  fields?: Record<string, string>,
 ): Response {
   const response = new Response(body, {
     status,
     headers: {
       "access-control-allow-origin": APP_ORIGIN,
       "content-type": contentType,
+      ...fields,
     },
   });
   Object.defineProperty(response, "url", { value: url.href });
   return response;
 }
 
-function json(url: URL, value: unknown): Response {
+export function json(url: URL, value: unknown): Response {
   return reply(url, 200, JSON.stringify(value));
+}
+
+/** Apply the fetch redirect mode to Serve's selection response. */
+async function followServeRedirects(
+  url: URL,
+  init: RequestInit | undefined,
+  respond: (address: URL, init?: RequestInit) => Promise<Response>,
+): Promise<Response> {
+  const response = await respond(url, init);
+  const location = response.headers.get("location");
+  if (response.status !== 302 || location === null) return response;
+  if (init?.redirect === "error")
+    throw new TypeError("Fetch refused a redirect");
+  if (init?.redirect === "manual")
+    return Object.defineProperty(Response.error(), "type", {
+      value: "opaqueredirect",
+    });
+  return respond(new URL(location, url), init);
 }

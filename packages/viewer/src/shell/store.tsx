@@ -33,7 +33,7 @@ import { useShellBrowser } from "./store_browser.js";
 import { ShellStoreBoundary, type ShellStore } from "./store_context.js";
 import { withFilterSelection } from "./store_filters.js";
 import { type EmbeddedShellEnvironment, useShellHost } from "./store_host.js";
-import { hostRoute } from "./store_host_routes.js";
+import { hostRoute, withHostSnapshot } from "./store_host_routes.js";
 import { createInitialShellState } from "./store_initial.js";
 import {
   usePanelTabControl,
@@ -122,6 +122,7 @@ function ShellStoreContents({
   const data = useShellDataStore({
     initial,
     interactive,
+    liveHost: embeddedHost?.live === true,
     onLiveDeploymentChanged,
     onVersionError,
     setState,
@@ -241,9 +242,17 @@ function initialShellState(
     initialState,
   );
   if (!embeddedHost) return state;
-  const hosted = hostRoute(catalogue, embeddedHost.selection);
+  const hosted = hostRoute(
+    catalogue,
+    embeddedHost.selection,
+    undefined,
+    embeddedHost.live,
+  );
   return {
-    ...withFilterSelection(state, embeddedHost.selection),
+    ...withFilterSelection(
+      state,
+      withHostSnapshot(embeddedHost.selection, hosted.snapshot),
+    ),
     comparisonIntent: hosted.comparison === "side",
     route: hosted,
   };

@@ -16,8 +16,8 @@ export type ComparisonDelivery =
 /** Browser behavior needed by comparison requests, supplied by the host. */
 export interface ComparisonEnvironment extends CatalogueReadEnvironment {
   delivery(): ComparisonDelivery;
-  /** Fetch an artifact with the credential mode of the hosting shell. */
-  fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
+  /** Serve reads performed by an embedded live viewer. */
+  embeddedLive?: true;
   /** Check the static deployment before opening or renewing a comparison. */
   deploymentCheck?: DeploymentCheck;
   reportError?(error: unknown): void;
@@ -60,6 +60,7 @@ export function snapshotPresentationEnvironment(
     baseUrl: environment.baseUrl,
     fetch: (input, init) => environment.fetch(input, init),
     getTransport: () => environment.getTransport?.(),
+    ...(environment.embeddedLive ? { embeddedLive: true } : {}),
     parse: (source) => new DOMParser().parseFromString(source, "text/html"),
   };
 }

@@ -40,17 +40,8 @@ const selectionKeys = new Set([
   "search",
   "tags",
 ]);
-/** Normalize without mutating either the caller's object or tag array. */
-export function normalizeSelection(
-  model: ShellCatalogueReadModel,
-  value: ViewerSelection,
-  keepMissingSnapshot = false,
-): ViewerSelection {
-  const resolved =
-    typeof value?.screenPath === "string"
-      ? resolveCatalogueSelection(model, value.screenPath, value.snapshotId)
-      : undefined;
-  const entry = resolved?.entry;
+/** Validate the values of a selection independently of the catalogue. */
+export function readSelection(value: ViewerSelection): ViewerSelection {
   if (
     !value ||
     !Object.keys(value).every((key) => selectionKeys.has(key)) ||
@@ -59,9 +50,6 @@ export function normalizeSelection(
       value.snapshotId === undefined ||
       (isHistoricalSnapshotId(value.snapshotId) && value.screenPath !== null)
     ) ||
-    (!keepMissingSnapshot &&
-      value.snapshotId !== undefined &&
-      entry === undefined) ||
     !["all", "changes"].includes(value.view) ||
     !["mobile", "desktop", "both"].includes(value.viewport) ||
     !["light", "dark"].includes(value.colorScheme) ||
@@ -74,12 +62,9 @@ export function normalizeSelection(
   )
     throw new UnavailableSelectionError();
   const query = parseSearchQuery(value.search);
-  const snapshotId =
-    resolved?.snapshotId ??
-    (keepMissingSnapshot ? value.snapshotId : undefined);
   return {
     screenPath: value.screenPath,
-    ...(snapshotId ? { snapshotId } : {}),
+    ...(value.snapshotId ? { snapshotId: value.snapshotId } : {}),
     view: value.view,
     viewport: value.viewport,
     colorScheme: value.colorScheme,
@@ -92,10 +77,39 @@ export function normalizeSelection(
     ],
   };
 }
+
+/** Normalize without mutating either the caller's object or tag array. */
+export function normalizeSelection(
+  model: ShellCatalogueReadModel,
+  value: ViewerSelection,
+  keepMissingSnapshot = false,
+): ViewerSelection {
+  const selection = readSelection(value);
+  const resolved =
+    selection.screenPath !== null
+      ? resolveCatalogueSelection(
+          model,
+          selection.screenPath,
+          selection.snapshotId,
+        )
+      : undefined;
+  if (!keepMissingSnapshot && selection.snapshotId !== undefined && !resolved)
+    throw new UnavailableSelectionError();
+  return resolved?.snapshotId
+    ? { ...selection, snapshotId: resolved.snapshotId }
+    : selection;
+}
+
+export function sameSelectedEntry(
+  a: Pick<ViewerSelection, "screenPath" | "snapshotId">,
+  b: Pick<ViewerSelection, "screenPath" | "snapshotId">,
+): boolean {
+  return a.screenPath === b.screenPath && a.snapshotId === b.snapshotId;
+}
+
 export function sameSelection(a: ViewerSelection, b: ViewerSelection): boolean {
   return (
-    a.screenPath === b.screenPath &&
-    a.snapshotId === b.snapshotId &&
+    sameSelectedEntry(a, b) &&
     a.view === b.view &&
     a.viewport === b.viewport &&
     a.colorScheme === b.colorScheme &&
@@ -109,6 +123,7 @@ export function mergeSelection(
   sections: readonly NavSectionNode[],
   current: ViewerSelection,
   partial: Partial<ViewerSelection>,
+  keepSelectedEntry = false,
 ): ViewerSelection {
   const candidate: ViewerSelection = { ...current, ...partial };
   const screenSupplied = Object.hasOwn(partial, "screenPath");
@@ -118,7 +133,11 @@ export function mergeSelection(
     (snapshotSupplied && partial.snapshotId === undefined)
   )
     delete candidate.snapshotId;
-  const next = normalizeSelection(model, candidate);
+  const next = normalizeSelection(
+    model,
+    candidate,
+    keepSelectedEntry && sameSelectedEntry(current, candidate),
+  );
   return screenSupplied || snapshotSupplied
     ? revealSelection(model, folderTitles, sections, next)
     : next;

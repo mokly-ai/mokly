@@ -14,7 +14,6 @@ import { RootState } from "@mokly/ui/shell-layout";
 import { shellCatalogueModel } from "../catalogue/shell_model.js";
 import {
   DeploymentChangedError,
-  isObjectSource,
   type LoadedIndex,
 } from "../catalogue/sources.js";
 import type { MoklyVersionError } from "../catalogue/version_error.js";
@@ -28,6 +27,7 @@ import { ShellIdentifierProvider } from "../shell/identifier_context.js";
 import {
   defaultSelection,
   normalizeSelection,
+  readSelection,
   UnavailableSelectionError,
 } from "../shell/selection.js";
 import { ShellStoreProvider } from "../shell/store.js";
@@ -73,6 +73,8 @@ export function ReadyViewer(props: ReadyProps) {
       const retained = props.retainedSelection;
       const selection = props.selection ??
         retained ?? { ...defaultSelection, ...defaults };
+      if (props.liveSource && props.loaded.index.live)
+        return readSelection(selection);
       const keepSnapshot =
         retained !== undefined &&
         selection.screenPath === retained.screenPath &&
@@ -83,7 +85,14 @@ export function ReadyViewer(props: ReadyProps) {
       if (error instanceof UnavailableSelectionError) return undefined;
       throw error;
     }
-  }, [model, props.retainedSelection, props.selection, defaults]);
+  }, [
+    model,
+    props.loaded.index.live,
+    props.liveSource,
+    props.retainedSelection,
+    props.selection,
+    defaults,
+  ]);
   const reported = useRef(false);
   const callbacks = useRef(props);
   callbacks.current = props;
@@ -135,7 +144,7 @@ function MountedViewer(
         detailFailed: () => report(new EntryUnavailableError(), "catalogue"),
       },
       {
-        credentials: props.credentials,
+        getTransport: () => callbacks.current.transport,
         ...(props.liveSource ? { live: props.liveSource } : {}),
       },
     );
@@ -161,8 +170,16 @@ function MountedViewer(
         props.selection !== undefined,
         () => callbacks.current,
         () => navigationEnd.current?.(),
+        source.live !== undefined,
+        props.retainedSelection,
       ),
-    [props.loaded, props.normalized, props.selection !== undefined],
+    [
+      props.loaded,
+      props.normalized,
+      props.retainedSelection,
+      props.selection !== undefined,
+      source,
+    ],
   );
   // The host's value names a tab of the panel, by the host tab's id.
   const hostTab = props.slots?.hostTab;
@@ -179,12 +196,10 @@ function MountedViewer(
     }),
     [props.panelTab, hostTab?.id],
   );
-  const urlIndex = !isObjectSource(props.index);
   const comparisonEnvironment = useMemo(
     () =>
       viewerComparisonEnvironment(props.loaded, {
-        credentials: props.credentials,
-        urlIndex,
+        loadDeployment: source.loadDeployment,
         live: source.live !== undefined,
         reportError: (error) => {
           report(error, "comparison");
@@ -193,15 +208,7 @@ function MountedViewer(
         deploymentChanged: () => report(replacedDeployment, "catalogue"),
         getTransport: () => callbacks.current.transport,
       }),
-    [
-      props.credentials,
-      props.loaded,
-      props.scrollTogether,
-      replacedDeployment,
-      report,
-      source,
-      urlIndex,
-    ],
+    [props.loaded, props.scrollTogether, replacedDeployment, report, source],
   );
   return (
     <ShellIdentifierProvider prefix={props.identifierPrefix}>

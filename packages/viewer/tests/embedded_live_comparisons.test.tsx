@@ -16,20 +16,21 @@ import {
 } from "./embedded_serve.js";
 import { renderEmbeddedServe } from "./embedded_serve_view.js";
 
-test("a live comparison opens and renews a Serve generation and includes credentials on its documents", async (t) => {
+test("the transport follows Serve's selection redirect and renews the live generation", async (t) => {
   const serve = fakeEmbeddedServe();
   serve.goLive();
   const view = await renderEmbeddedServe(t, serve, {
-    credentials: "include",
     defaultSelection: { screenPath: HOME_PATH, viewport: "desktop" },
     live: serveLiveSource({ origin: SERVE_ORIGIN }),
     panelTab: "changes",
     onPanelTabChange: () => undefined,
+    transport: serve.transport,
   });
   const button = within(view.container).getByRole("button", {
     name: "Side by side",
   });
   serve.requests.length = 0;
+  serve.reads.length = 0;
   await act(async () => {
     fireEvent.click(button);
     await flush();
@@ -50,16 +51,28 @@ test("a live comparison opens and renews a Serve generation and includes credent
     ]),
     [
       ["GET", selection.href, "include"],
+      ["GET", serve.generation.href, "include"],
       ["GET", pane("before", "desktop"), "include"],
       ["GET", pane("after", "desktop"), "include"],
-      ["HEAD", serve.generation.href, "include"],
+      ["GET", serve.generation.href, "include"],
       ["GET", pane("before", "mobile"), "include"],
       ["GET", pane("after", "mobile"), "include"],
     ],
   );
+  assert.deepEqual(
+    serve.reads.map(({ url, kind }) => [url.href, kind]),
+    [
+      selection.href,
+      pane("before", "desktop"),
+      pane("after", "desktop"),
+      serve.generation.href,
+      pane("before", "mobile"),
+      pane("after", "mobile"),
+    ].map((href) => [href, "comparison"]),
+  );
 });
 
-test("a live removed screen includes credentials on historical documents and detail renewal", async (t) => {
+test("the transport carries historical documents and renews the live removed detail", async (t) => {
   const serve = fakeEmbeddedServe();
   serve.goLive();
   const screen = serve.index.removedEntries.find(
@@ -70,9 +83,9 @@ test("a live removed screen includes credentials on historical documents and det
   const { snapshotId } = screen;
   const generation = new URL(serve.index.comparisonUrl, SERVE_ORIGIN);
   const view = await renderEmbeddedServe(t, serve, {
-    credentials: "include",
     defaultSelection: { screenPath: path, snapshotId, viewport: "desktop" },
     live: serveLiveSource({ origin: SERVE_ORIGIN }),
+    transport: serve.transport,
   });
   await view.select({ viewport: "mobile" });
   const detail = serve.detailUrl(path, snapshotId).href;
@@ -86,9 +99,15 @@ test("a live removed screen includes credentials on historical documents and det
     [
       ["GET", detail, "include"],
       ["GET", pane("desktop"), "include"],
-      ["HEAD", detail, "include"],
+      ["GET", detail, "include"],
       ["GET", pane("mobile"), "include"],
     ],
+  );
+  assert.deepEqual(
+    serve.reads
+      .filter(({ url }) => url.href.startsWith(generation.href))
+      .map(({ kind }) => kind),
+    ["detail", "previous-version", "previous-version", "previous-version"],
   );
 });
 

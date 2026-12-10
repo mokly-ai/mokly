@@ -1,119 +1,160 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { serveLiveSource } from "../src/index.js";
+import { EVENTS_PATH, LIVE_PATH } from "../src/catalogue/delivery_paths.js";
+import {
+  serveLiveSource,
+  type ViewerRead,
+  type ViewerTransport,
+} from "../src/index.js";
 import { embeddedDataSource } from "../src/viewer/index_source.js";
 
+import { flush } from "./data_fakes.js";
 import {
   fakeEmbeddedServe,
   INDEX_URL,
   PREVIEW_PATH,
+  reply,
   SERVE_ORIGIN,
 } from "./embedded_serve.js";
 
-test("an embedded live preview expiry check sends a credentialed HEAD to Serve", async (t) => {
-  const serve = fakeEmbeddedServe();
-  serve.goLive();
-  t.after(serve.install());
+function liveSource(
+  serve: ReturnType<typeof fakeEmbeddedServe>,
+  transport?: ViewerTransport,
+) {
   const root = new URL(SERVE_ORIGIN);
   const { live } = embeddedDataSource(
     INDEX_URL,
     { index: serve.index, root },
     serve.detailUrl,
-    { deploymentChanged: () => undefined, detailFailed: () => undefined },
-    { credentials: "include", live: serveLiveSource({ origin: root }) },
+    { deploymentChanged() {}, detailFailed() {} },
+    { live: serveLiveSource({ origin: root }), getTransport: () => transport },
   );
-  const expired = await live?.previewExpired(
-    PREVIEW_PATH,
-    new AbortController().signal,
+  assert.ok(live);
+  return live;
+}
+
+test("the live preview expiry check uses the transport and refuses another origin", async (t) => {
+  const serve = fakeEmbeddedServe();
+  serve.goLive();
+  t.after(serve.install());
+  const reads: ViewerRead[] = [];
+  const url = new URL(PREVIEW_PATH, SERVE_ORIGIN);
+  const live = liveSource(serve, async (read) => {
+    reads.push(read);
+    return reply(url, 410);
+  });
+  const signal = new AbortController().signal;
+  assert.equal(await live.previewExpired(url.href, signal), true);
+  assert.equal(
+    await live.previewExpired("https://elsewhere.example/edited.html", signal),
+    false,
   );
   assert.deepEqual(
-    serve.requests.map(({ url, method, credentials }) => [
-      url.href,
-      method,
-      credentials,
-    ]),
-    [[new URL(PREVIEW_PATH, SERVE_ORIGIN).href, "HEAD", "include"]],
+    reads.map(({ url, kind }) => [url.href, kind]),
+    [[url.href, "preview"]],
   );
-  assert.equal(expired, false);
+  assert.deepEqual(serve.requests, []);
 });
 
-test("a closed embedded stream backs off, resets on a message, and reports each outage once", (t) => {
+test("one streaming fetch owner backs off, resets on open, and cancels on close", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const serve = fakeEmbeddedServe();
   serve.goLive();
   t.after(serve.install());
-  const root = new URL(SERVE_ORIGIN);
-  const { live } = embeddedDataSource(
-    INDEX_URL,
-    { index: serve.index, root },
-    serve.detailUrl,
-    { deploymentChanged: () => undefined, detailFailed: () => undefined },
-    { live: serveLiveSource({ origin: root }) },
-  );
+  const url = new URL(EVENTS_PATH, SERVE_ORIGIN);
+  const reads: ViewerRead[] = [];
+  let accepting = false;
+  const live = liveSource(serve, async (read) => {
+    reads.push(read);
+    return accepting
+      ? serve.fetch(read.url, { signal: read.signal })
+      : reply(read.url, 503);
+  });
   const messages: [number, string][] = [];
   let outages = 0;
-  const close = live?.subscribe({
+  const close = live.subscribe({
     message: (revision, deploymentId) =>
       messages.push([revision, deploymentId]),
-    unavailable: () => (outages += 1),
+    unavailable: () => {
+      outages += 1;
+    },
   });
-  if (close) t.after(close);
-  assert.equal(serve.streams.length, 1);
-
-  serve.streams[0]?.fail(false);
-  t.mock.timers.tick(30_000);
-  assert.equal(serve.streams.length, 1, "the browser retries an open stream");
+  t.after(close);
+  await flush();
+  assert.deepEqual(
+    reads.map(({ kind, url }) => [kind, url.href]),
+    [["events", url.href]],
+  );
   for (const delay of [1_000, 2_000, 4_000, 8_000, 16_000, 30_000, 30_000]) {
-    const count: number = serve.streams.length;
-    serve.streams.at(-1)?.fail();
+    const count: number = reads.length;
     t.mock.timers.tick(delay - 1);
-    assert.equal(serve.streams.length, count);
+    assert.equal(reads.length, count);
     t.mock.timers.tick(1);
-    assert.equal(serve.streams.length, count + 1);
+    await flush();
+    assert.equal(reads.length, count + 1);
   }
   assert.equal(outages, 1);
-  const deployment = "a".repeat(64);
-  serve.streams.at(-1)?.send(3, deployment);
-  assert.deepEqual(messages, [[3, deployment]]);
-  serve.streams.at(-1)?.fail();
-  assert.equal(outages, 2);
-  const count = serve.streams.length;
-  t.mock.timers.tick(999);
-  assert.equal(serve.streams.length, count);
-  t.mock.timers.tick(1);
-  assert.equal(serve.streams.length, count + 1);
-  serve.streams.at(-1)?.fail();
-  close?.();
+  accepting = true;
   t.mock.timers.tick(30_000);
-  assert.equal(serve.streams.length, count + 1);
+  await flush();
+  const opened = serve.streams.at(-1);
+  assert.ok(opened);
+  opened.close();
+  await flush();
+  const count = reads.length;
+  t.mock.timers.tick(999);
+  assert.equal(reads.length, count);
+  t.mock.timers.tick(1);
+  await flush();
+  assert.equal(
+    reads.length,
+    count + 1,
+    "a normal close retries after one second",
+  );
+  const stream = serve.streams.at(-1);
+  assert.ok(stream && stream !== opened);
+  const deployment = "a".repeat(64);
+  stream.write(": keepalive\r\n\r\nid: 3\r");
+  stream.write(`\ndata: ${deployment}\r\n\r\n`);
+  await flush();
+  assert.deepEqual(messages, [[3, deployment]]);
+  close();
+  await flush();
+  assert.equal(stream.closed, true);
+  assert.equal(reads.at(-1)?.signal.aborted, true);
+  t.mock.timers.tick(30_000);
+  assert.equal(reads.length, count + 1);
 });
 
-test("an embedded stream discards a message that comes from another origin", (t) => {
+test("a live transport response must match the requested stream and descriptor URLs", async (t) => {
   const serve = fakeEmbeddedServe();
   serve.goLive();
   t.after(serve.install());
-  const root = new URL(SERVE_ORIGIN);
-  const { live } = embeddedDataSource(
-    INDEX_URL,
-    { index: serve.index, root },
-    serve.detailUrl,
-    { deploymentChanged: () => undefined, detailFailed: () => undefined },
-    { live: serveLiveSource({ origin: root }) },
+  const live = liveSource(serve, async ({ url }) =>
+    reply(
+      new URL(url.pathname, "https://elsewhere.example"),
+      200,
+      "{}",
+      url.pathname === `/${LIVE_PATH}`
+        ? "application/json"
+        : "text/event-stream",
+    ),
   );
-  assert.ok(live);
   const messages: number[] = [];
   let outages = 0;
   t.after(
     live.subscribe({
       message: (revision) => messages.push(revision),
-      unavailable: () => (outages += 1),
+      unavailable: () => {
+        outages += 1;
+      },
     }),
   );
-  const [stream] = serve.streams;
-  assert.ok(stream);
-  stream.send(2, serve.index.deploymentId, "https://elsewhere.example");
+  await assert.rejects(live.loadDescriptor(new AbortController().signal), {
+    name: "DeliveryFetchError",
+  });
+  await flush();
   assert.deepEqual(messages, []);
   assert.equal(outages, 1);
-  assert.equal(stream.readyState, stream.CLOSED);
 });

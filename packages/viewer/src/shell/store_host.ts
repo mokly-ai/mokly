@@ -1,6 +1,6 @@
 /** Embedded host selection and navigation integration for the shared shell store. */
 
-import { useCallback, useLayoutEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
 import type { FrameNavigation } from "@mokly/frame";
@@ -13,7 +13,7 @@ import type { ShellContext } from "./context.js";
 import type { NavSectionNode } from "./nav_tree.js";
 import { useShellRoot } from "./root_context.js";
 import { routeFromUrl, type ShellRoute } from "./routes.js";
-import { mergeSelection, sameSelection, selectionQuery } from "./selection.js";
+import { mergeSelection, sameSelection } from "./selection.js";
 import type { ShellBrowserActions } from "./store_browser.js";
 import { withFilterSelection } from "./store_filters.js";
 import {
@@ -25,6 +25,7 @@ import {
   type PendingNavigation,
   withHostRoute,
 } from "./store_host_routes.js";
+import { useHostSelection, type PendingQuery } from "./store_host_selection.js";
 import { shellKeyDown } from "./store_interactions.js";
 import type { ShellState } from "./store_state.js";
 
@@ -33,6 +34,8 @@ export interface EmbeddedShellEnvironment {
   baseUrl: URL;
   controlled: boolean;
   events(): ViewerEvents;
+  live?: true;
+  retainedSelection?: ViewerSelection | undefined;
   onNavigation(): void;
   open(url: string, target: string, features: string): unknown;
   selection: ViewerSelection;
@@ -50,11 +53,6 @@ interface HostStoreInput {
   sections: readonly NavSectionNode[];
   setState: Dispatch<SetStateAction<ShellState>>;
   state: ShellState;
-}
-
-interface PendingQuery {
-  raw: string;
-  selection: ViewerSelection;
 }
 
 /** Bind shell actions to controlled or uncontrolled public viewer props. */
@@ -92,6 +90,7 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
         current,
         selection,
         current.route.fragment,
+        environment.live,
       );
       const fragment =
         pending?.fragment ??
@@ -105,10 +104,16 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
         current,
         selection,
         fragment,
+        environment.live,
       );
       let next = withFilterSelection(current, selection);
       if (displayChanged) {
-        const route = hostRoute(input.catalogue, selection, fragment);
+        const route = hostRoute(
+          input.catalogue,
+          selection,
+          fragment,
+          environment.live,
+        );
         next = withHostRoute(next, route, input.sections, input.catalogue);
       }
       if (rawQuery !== undefined) next = { ...next, query: rawQuery };
@@ -140,11 +145,18 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
         sectionsRef.current,
         current,
         partial,
+        environment.live,
       );
       if (sameSelection(current, next)) {
         if (
           !environment.controlled &&
-          hostSelectionRouteChanged(catalogue, stateRef.current, next)
+          hostSelectionRouteChanged(
+            catalogue,
+            stateRef.current,
+            next,
+            undefined,
+            environment.live,
+          )
         ) {
           commit(next, rawQuery);
           return;
@@ -212,36 +224,16 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
     [commit],
   );
 
-  useLayoutEffect(() => {
-    const environment = input.environment;
-    if (!environment?.controlled || !input.interactive) return;
-    const current = stateRef.current.selection;
-    if (sameSelection(current, environment.selection)) {
-      const rejected = pendingQuery.current;
-      if (rejected && !sameSelection(rejected.selection, current)) {
-        pendingNavigation.current = undefined;
-        pendingQuery.current = undefined;
-        input.setState((state) => ({
-          ...state,
-          query: selectionQuery(current),
-        }));
-      }
-      return;
-    }
-    const navigation = pendingNavigation.current;
-    const acceptedNavigation =
-      navigation && sameSelection(navigation.selection, environment.selection)
-        ? navigation
-        : undefined;
-    const query = pendingQuery.current;
-    const acceptedRaw =
-      query && sameSelection(query.selection, environment.selection)
-        ? query.raw
-        : undefined;
-    pendingNavigation.current = undefined;
-    pendingQuery.current = undefined;
-    commit(environment.selection, acceptedRaw, acceptedNavigation);
-  }, [commit, input.environment, input.interactive]);
+  useHostSelection({
+    catalogue: input.catalogue,
+    commit,
+    environment: input.environment,
+    interactive: input.interactive,
+    pendingNavigation,
+    pendingQuery,
+    setState: input.setState,
+    state: stateRef,
+  });
 
   return {
     navigateFrame(href, navigation) {

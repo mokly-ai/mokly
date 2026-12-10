@@ -23,11 +23,31 @@ interface CssUrl extends CssToken {
 
 /** Rewrite CSS URL tokens and the strings that name resource addresses. */
 export function rewriteCss(source: string, base: string): string {
+  return transformAddresses(source, (value) => relativeAddress(value, base));
+}
+
+/** Read stylesheet imports or the URL alternatives in a font's source. */
+export function cssAddresses(source: string, kind: "import" | "url"): string[] {
+  const addresses: string[] = [];
+  transformAddresses(source, (value, tokenKind) => {
+    if (kind === tokenKind) addresses.push(value);
+    return undefined;
+  });
+  return addresses;
+}
+
+function transformAddresses(
+  source: string,
+  addressOf: (value: string, kind: "import" | "url") => string | undefined,
+): string {
   const pieces: string[] = [];
   let copied = 0;
   const replace = (start: number, token: CssToken, urlSuffix?: string) => {
     if (token.value === undefined) return;
-    const address = relativeAddress(token.value, base);
+    const address = addressOf(
+      token.value,
+      block.pendingImport ? "import" : "url",
+    );
     if (address === undefined) return;
     const quoted = quote(address);
     pieces.push(
@@ -82,11 +102,12 @@ export function rewriteCss(source: string, base: string): string {
       position += 1;
       if (/^url$/i.test(name.value)) {
         const url = readUrl(source, position);
-        block.pendingImport = false;
         if (url) {
           if (!block.opaque) replace(start, url, url.suffix ?? ")");
           position = url.end;
+          block.pendingImport = false;
         } else {
+          block.pendingImport = false;
           enter(")", false, true);
         }
       } else {
