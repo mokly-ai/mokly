@@ -19,9 +19,9 @@ use crate::agent_turns::service::AgentTurnService;
 use crate::api_transaction;
 use crate::error::{ApiError, ApiErrorResultExt, Result};
 use crate::payload::{Payload, Reply};
-use crate::platform::project_access::{ProjectAccess, ProjectReader};
 
 use super::input::Action;
+use super::reads::project_member;
 use super::screen_grant::ScreenGrantView;
 use super::starts::SessionCreation;
 use super::writes::Submission;
@@ -196,11 +196,10 @@ impl AgentSessionsService {
         project: ProjectId,
         actor: UserId,
     ) -> Result<ProjectMember<'_>> {
-        let access: &dyn ProjectAccess = &ProjectReader { actor: Some(actor) };
-        let (project, role) = access.read(queries, project)?;
+        let (project, role) = project_member(queries, project, actor)?;
         Ok(ProjectMember {
             project,
-            role: role.ok_or(ApiError::NotFound)?,
+            role,
             entitlements: self.entitlements.as_ref(),
             runtime: self.runtime.as_ref(),
             turns: self.turns.as_deref(),

@@ -75,6 +75,7 @@ fn child_announcements_route_child_ends_and_drop_foreign_threads() {
                 },
                 Effect::End(EndEvent {
                     owner: OWNER,
+                    receipt_id: 1_002,
                     at: at(),
                     stream: "first".into(),
                     consumed: Vec::new(),
@@ -136,6 +137,7 @@ fn the_first_end_keeps_changed_files_and_consumed_messages() {
         projected.effects,
         [Effect::End(EndEvent {
             owner: OWNER,
+            receipt_id: 1_001,
             at: at(),
             stream: "first".into(),
             consumed: vec![MESSAGE],
@@ -182,11 +184,12 @@ fn a_refused_end_is_a_failed_end_without_runner_details() {
             }}
         }
     })).unwrap();
-    let projected = map(vec![refused], &HashSet::from([SESSION]), &[], at());
+    let projected = map(vec![(1_202, refused)], &HashSet::from([SESSION]), &[], at());
     assert_eq!(
         projected.effects,
         [Effect::End(EndEvent {
             owner: OWNER,
+            receipt_id: 1_202,
             at: at(),
             stream: "first".into(),
             consumed: Vec::new(),

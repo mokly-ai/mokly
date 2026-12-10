@@ -3,13 +3,16 @@
 use std::slice;
 
 use mkc_domain::ids::{ProjectId, UserId};
+use mkc_domain::values::Role;
 use mkc_store_interface::agent_branch_list::AgentBranchRead;
 use mkc_store_interface::agent_sessions::AgentSession;
+use mkc_store_interface::project::Project;
 use mkc_store_interface::store::Queries;
 use uuid::Uuid;
 
 use crate::error::{ApiError, ApiErrorResultExt, Result};
 use crate::payload::{Page, Payload, Reply};
+use crate::platform::project_access::{ProjectAccess, ProjectReader};
 use crate::viewer::cursor::{self, Key};
 
 use super::credits::shows_credits;
@@ -92,6 +95,17 @@ impl ProjectMember<'_> {
             next_cursor,
         })))
     }
+}
+
+/// Read a project and require member access, which includes reviewers.
+pub(super) fn project_member(
+    queries: &mut dyn Queries,
+    project: ProjectId,
+    actor: UserId,
+) -> Result<(Project, Role)> {
+    let access: &dyn ProjectAccess = &ProjectReader { actor: Some(actor) };
+    let (project, role) = access.read(queries, project)?;
+    Ok((project, role.ok_or(ApiError::NotFound)?))
 }
 
 /// Read a project's agent branch with the GitHub facts of its read.

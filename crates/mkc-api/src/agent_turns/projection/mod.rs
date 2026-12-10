@@ -31,6 +31,7 @@ struct LogEvent {
 #[derive(Debug, PartialEq, Eq)]
 struct EndEvent {
     owner: Owner,
+    receipt_id: i64,
     at: DateTime<Utc>,
     stream: String,
     event: TurnEndEvent,

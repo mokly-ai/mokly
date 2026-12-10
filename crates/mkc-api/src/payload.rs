@@ -8,6 +8,7 @@ use utoipa::ToSchema;
 
 use crate::agent_logins::views::AgentLoginView;
 use crate::agent_sessions::event_views::AgentSessionEvent;
+use crate::agent_sessions::file_diff::view::AgentFileDiffView;
 use crate::agent_sessions::screen_grant::ScreenGrantView;
 use crate::agent_sessions::start_branches::StartBranchView;
 use crate::agent_sessions::views::{
@@ -70,6 +71,8 @@ pub(crate) enum Payload {
     AgentSessions(Page<AgentSessionView>),
     AgentSessionEvent(AgentSessionEvent),
     AgentSessionEvents(Page<AgentSessionEvent>),
+    /// The current diff outcome for a file in a turn's end.
+    AgentFileDiff(AgentFileDiffView),
     StartBranches(Page<StartBranchView>),
     AgentLogin(AgentLoginView),
     AgentLogins(Page<AgentLoginView>),

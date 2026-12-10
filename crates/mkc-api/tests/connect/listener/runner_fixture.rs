@@ -5,10 +5,12 @@ use runner_protocol::codec::Message;
 use runner_protocol::commands::{BuiltinCommand, Command};
 use runner_protocol::credentials::LoginKind;
 use runner_protocol::events::{BuiltinEvent, RunnerWarning};
+use runner_protocol::files::reads::{FileDiffOutcome, FileDiffReply};
 use runner_protocol::handshake::{AgentOffer, Hello, PROTOCOL_VERSION, Release};
 use runner_protocol::ids::{
     DiagnosticCode, MessageId, ProcessStartId, RootId, RunnerId, StreamId, TurnId,
 };
+use runner_protocol::replies::Reply;
 use runner_protocol::stop::{StopCancel, StopCancelResult};
 use runner_protocol::turn_events::{AssistantDelta, Diagnostic, TurnCompleted};
 use runner_protocol::turns::{Agent, TurnCommand};
@@ -27,6 +29,8 @@ pub(super) struct Runner {
     pub(super) hello: Hello,
     /// The saved outbox and emission log for this process.
     pub(super) journal: Journal,
+    /// Outcome to return when a test asks this runner for a file diff.
+    pub(super) diff: Option<FileDiffOutcome>,
     turns: Turns,
 }
 
@@ -66,6 +70,7 @@ impl Runner {
                 stop_cancel: Some(True::default()),
             },
             journal: Journal::default(),
+            diff: None,
             turns: Turns::default(),
         }
     }
@@ -186,6 +191,19 @@ impl Runner {
     async fn execute(&mut self, channel: &Channel, command: &BuiltinCommand) {
         match command {
             BuiltinCommand::Turn(turn) => self.start_turn(channel, turn).await,
+            BuiltinCommand::FileDiff(command) => {
+                let Some(result) = self.diff.clone() else {
+                    unreachable!("test must supply a diff outcome");
+                };
+                channel
+                    .transport
+                    .send(&Message::Reply(Reply::FileDiff(FileDiffReply {
+                        command_id: command.command_id.clone(),
+                        result,
+                    })))
+                    .await
+                    .unwrap();
+            }
             BuiltinCommand::Stop(stop) => {
                 if self.turns.signal_stop(stop) {
                     self.finish_stopped_turn(channel, &stop.turn_id).await;

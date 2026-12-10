@@ -64,8 +64,9 @@ impl PendingBatch {
         let receipts = receipts
             .iter()
             .map(|receipt| {
-                serde_json::from_str::<StoredReceipt>(&receipt.json.0)
-                    .context("decode stored runner receipt")
+                let stored = serde_json::from_str::<StoredReceipt>(&receipt.json.0)
+                    .context("decode stored runner receipt")?;
+                Ok((receipt.id, stored))
             })
             .collect::<Result<Vec<_>>>()?;
         let sessions = queries

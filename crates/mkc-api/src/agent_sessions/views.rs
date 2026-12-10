@@ -115,6 +115,7 @@ impl From<AgentBranchRead> for AgentBranchView {
             pull_request,
             sandbox,
             sandbox_link,
+            ..
         } = read;
         Self {
             id: branch.id,

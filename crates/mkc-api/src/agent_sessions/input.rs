@@ -185,7 +185,8 @@ pub(crate) fn pull_request_target(
     ))
 }
 
-fn path_id(params: &HashMap<String, String>, name: &str) -> Result<Uuid> {
+/// Read a required UUID from the path parameters of an agent session route.
+pub(super) fn path_id(params: &HashMap<String, String>, name: &str) -> Result<Uuid> {
     params
         .get(name)
         .and_then(|value| value.parse().ok())

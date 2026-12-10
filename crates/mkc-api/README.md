@@ -430,6 +430,11 @@ the field `mokly-screen-method: CONNECT`, and the route restores the method,
 so the machine still answers 405. A failed accept on the internal port logs
 the error, and the route accepts again after one second.
 
+The same port serves `POST /links/{linkId}/diff`. The replica that holds
+the link sends `files.diff` on its open runner channel and matches the
+reply by command ID. Its 10-second deadline includes the wait for a command
+slot. The replica that takes the read gives the internal exchange 15 seconds.
+
 `MKC_CONNECT_LINKS_PER_PROCESS` caps the sockets of one process, with the
 default 14. Before the token lookup, `upgrade` admits a socket in one step
 under the registry lock: it counts the socket and takes a shutdown-wait token.
@@ -563,6 +568,14 @@ Team, billing's `TeamCreditState` picks `pool`, `overage` or `spent`; on Free,
 `credits`. The busy rows of `agent-sandbox-limit` carry `BusyAgentSession`,
 the session with a `credits` that is always null, in both the Rust type and
 its schema.
+`getAgentTurnFileDiff` reads the current diff for one file in the turn end
+published in the session log. It checks sign-in, member access, the session,
+the turn and the zero-based file index. It uses the runner of the sandbox that ran the
+turn. If that sandbox has ended, the read gives `agent-sandbox-lost`. A paused
+sandbox gives `agent-sandbox-paused`. A runner that is offline or does not
+answer gives `agent-runner-unavailable`. The reply uses the display copies of
+the path and base branch and omits the file versions. See
+[Changed file diffs](../../docs/protocol/cloud/agent-sessions-diffs.md).
 The branch read and the start's answer give `onGitHub`, `pullRequest` and
 `sandbox`. `sandbox` holds the `state` of the branch's sandbox record that has
 not ended, or `lost` when the branch has none, its setup `step` while it
@@ -607,7 +620,8 @@ Without the GitHub settings or the gateway, the route answers
 Start from branches of the project's linked repository: the default branch
 first, then the observed branches that GitHub did not delete, newest head
 commit first and the branches with no commit date last, with an optional
-case-insensitive `search`. Each row's `committedAt` is the committer date
+case-insensitive `search`, which lists the branch whose name is exactly the
+text, case included, directly after the default branch. Each row's `committedAt` is the committer date
 that the push, build request or setup build kept from its branch read.
 Every start checks member access, the editing role, the workspace plan, a
 connected GitHub account, Mokly's access to the project's repository, the
@@ -948,6 +962,7 @@ setting or test detection that selects the fake runner. The
 - [connect/link/mod.rs](./src/connect/link/mod.rs) and [connect/link/handshake.rs](./src/connect/link/handshake.rs) — `LinkListener` with `RunnerHandler`, `HeldLink`, `LinkTimings` and `LinkListenerOptions`, and `ConnectLinkListener`: `from_store` builds the listener, `bind_internal` binds the internal route, and `upgrade` checks the request, admits the socket, looks up the token, answers 101 and starts the socket task. [connect/link/error.rs](./src/connect/link/error.rs) holds `UpgradeError`.
 - [agent_runners/composition.rs](./src/agent_runners/composition.rs) builds the runner handler, command writer and wake registry.
 - [agent_runners/handler.rs](./src/agent_runners/handler.rs) serves each runner channel, denies committed secret requests and signals the projector after a committed event.
+- [agent_runners/diff.rs](./src/agent_runners/diff.rs) matches file diff replies to reads on the same runner channel. [Diff routing](./src/connect/link/diff.rs), the [replica client](./src/connect/link/diff_client.rs) and the [internal route](./src/connect/link/internal_diff.rs) carry those reads across replicas.
 - [agent_runners/commands.rs](./src/agent_runners/commands.rs) queues a turn command in the caller's transaction. [agent_runners/seal.rs](./src/agent_runners/seal.rs) encodes the binding and seals and opens the protocol bytes.
 - [agent_runners/wakes.rs](./src/agent_runners/wakes.rs) dispatches live relay notices. [agent_runners/pump.rs](./src/agent_runners/pump.rs) reads waiting commands and starts each independent send or per-thread queue.
 - [connect/link/route.rs](./src/connect/link/route.rs) — `open`, the answer of the upgrade route, which calls `upgrade` and renders each `UpgradeError` in the `rpc-error` envelope. The router and the listener tests use it.
@@ -980,12 +995,13 @@ setting or test detection that selects the fake runner. The
 - [session_titles/](./src/session_titles/) — the session title job: [worker.rs](./src/session_titles/worker.rs) claims, titles and writes one session, [tries.rs](./src/session_titles/tries.rs) holds the tries and their waits behind a `Sleeper`, [runtime.rs](./src/session_titles/runtime.rs) is `TitleWorkerLoop`, the loop with its 30-second poll and the wake from both starts, and [composition.rs](./src/session_titles/composition.rs) builds the job from the title key, with no model when no key is set.
 - [Agent session service](./src/agent_sessions/service.rs) checks project membership and dispatches session actions. [Session starts](./src/agent_sessions/starts.rs) create branches, sessions and first messages in one transaction. [Session writes](./src/agent_sessions/writes.rs) process sends and stops in the same transaction as their commands and log events. In [branch sandboxes](./src/agent_sessions/sandboxes.rs), `with_sandbox_step` runs the route's own write of each start and message in the sandbox step of its branch, which inserts or resumes the branch's sandbox record, and `report_reader` records reader reports. [The sandbox place](./src/agent_sessions/sandbox_place.rs) pauses the idlest unpaused sandbox or builds the `agent-sandbox-limit` refusal. [Branch names](./src/agent_sessions/names.rs) make a branch name, check a proposed name against the rule and propose a free name. [Session tabs](./src/agent_sessions/tabs.rs) hide and show a tab for the reader. [Session credits](./src/agent_sessions/credits.rs) give `AgentSessionCredits`, the credit facts of the reader's own sessions and their `pool`, `overage`, `spent` and `trial` union, which maps billing's `TeamCreditState` on Team, and `shows_credits`, which checks the starter and the newest stored turn's login. Each start wakes the title loop of its replica after its commit. The [session operation contracts](./src/contract/agent_sessions.rs), the [tab contracts](./src/contract/agent_session_tabs.rs), the [name suggestion contract](./src/contract/agent_branch_names.rs), the [reader report contract](./src/contract/agent_branch_readers.rs) and the [branch list contract](./src/contract/agent_branch_list.rs) define the thirteen routes and their reasons. [Session views](./src/agent_sessions/views.rs) give the branch view with `onGitHub`, `pullRequest` and its `sandbox` view, and `AgentSessionView`, which takes its credits type as a parameter. [The busy session](./src/agent_sessions/busy_session.rs) gives `BusyAgentSession`, the session of each busy row of `agent-sandbox-limit`: the session fields of `AgentSession` with a `credits` that is always null. The start answers keep `AgentSession`. The [event views](./src/agent_sessions/event_views.rs) give the tagged event union, including sandbox and turn events.
 - [Agent turn service](./src/agent_turns/service.rs) selects the login, starts and steers turns, and records stops and ends. [Turn admission](./src/agent_sessions/admission.rs) checks the starter's effective project role and the locked workspace plan for every turn start. [The session composition](./src/agent_sessions/composition.rs) connects the service to the gateway issuer and runner command queue.
-- [Receipt projection](./src/agent_turns/projection/apply.rs) writes session events and advances the runner's cursor in one transaction. It uses the [runner's display copies](./src/agent_turns/projection/display.rs) for paths when available. The [batch writer](./src/agent_turns/projection/writes.rs) settles unused and refused messages.
+- [Receipt projection](./src/agent_turns/projection/apply.rs) writes session events and advances the runner's cursor in one transaction. It uses the [runner's display copies](./src/agent_turns/projection/display.rs) for paths when available. The [batch writer](./src/agent_turns/projection/writes.rs) records the source receipt on the turn when it publishes a main turn's runner end. It also settles unused and refused messages.
 - [Turn dispatch](./src/agent_turns/dispatch.rs) checks current admission before it selects a login for waiting messages. If either check refuses, dispatch assigns the messages to a failed turn in the session log. [Turn workers](./src/agent_turns/runtime.rs) run these passes on each replica with a key ring.
 - [Turn time limits](./src/agent_turns/time_limits.rs) queue stops at the turn cap and call the shared finalizer at token expiry.
 - [Sandbox turn actions](./src/agent_turns/sandbox_stops.rs) finalize turns at a minutes pause, record end or token expiry. [Receipt catch-up](./src/agent_turns/projection/catch_up.rs) uses the same batch writer before any fallback end. A savepoint lets the finalizer continue when one runner's receipts fail to project.
 - [agent_sessions/pull_request/](./src/agent_sessions/pull_request/) — `openAgentBranchPullRequest`. [service.rs](./src/agent_sessions/pull_request/service.rs) runs the blocking checks of the role, the branch, the repository access rule and the reader's kept grant. [open.rs](./src/agent_sessions/pull_request/open.rs) takes the fresh token, runs the press and stores GitHub's answer. [flow.rs](./src/agent_sessions/pull_request/flow.rs) holds the GitHub calls of one press: at most two creates, the reads of the start branch's merged pull requests and of the agent branch's open pull request, and the compare. [refusal.rs](./src/agent_sessions/pull_request/refusal.rs) maps every refusal to its answer, with the reasons of [agent_session_error.rs](./src/agent_session_error.rs), and [title.rs](./src/agent_sessions/pull_request/title.rs) makes the title. The [contract](./src/contract/agent_pull_requests.rs) defines the route.
 - [agent_sessions_dispatch.rs](./src/agent_sessions_dispatch.rs) and [dispatch_outcome.rs](./src/dispatch_outcome.rs) — `AdmittedPullRequest` and `DispatchOutcome`, which hand an admitted press of Open pull request from the blocking phase to its async finish. The finish answers 201 for a new pull request and 200 for an open one.
+- [File diff service](./src/agent_sessions/file_diff/service.rs) checks the session, receipt and link in a read-only transaction, then makes the runner request. The [file diff contract](./src/contract/agent_file_diffs.rs) defines the route and its outcomes.
 - [github/pull_observation.rs](./src/github/pull_observation.rs) — `record`, the stored observation of a pull request, which the `pull_request` handler and Open pull request share.
 - [viewer/snapshot.rs](./src/viewer/snapshot.rs) — the one read transaction: project access first, so a denied read performs no viewer query, then the typed rows with one lookahead row past the limit.
 - [viewer/cursor.rs](./src/viewer/cursor.rs) — the opaque viewer cursor, versioned JSON encoded as lowercase hexadecimal, which binds the operation scope, project, publication and history filters to the last row's complete ordering key and is rejected on any mismatch.

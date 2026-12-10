@@ -208,6 +208,24 @@ Decision: commands wait in Postgres and a notice wakes the replica that holds
 the link, rather than the commands inside the notice, because a notice holds
 less than 8,000 bytes and is lost while the link is down.
 
+A [diff read](./agent-sessions-diffs.md) goes to the replica that holds the
+branch's current link. When the replica that takes the read holds the link, it
+asks the runner itself. Else it posts the root and the path of the file to
+`/links/{linkId}/diff` on the internal port of the replica that holds the
+link. That replica sends `files.diff` with a new command ID on the open runner
+channel of the link. It answers the runner's reply to that command ID. The
+replica that takes the read waits at most 15 seconds for that answer, so that
+the read answers inside the load balancer's limit of 30 seconds.
+
+Decision: the read goes to the replica that holds the link, because the runner
+sends its reply only on the connection of its command. A queued command with a
+Postgres notice was rejected, because the reply then needs a second way back,
+and a read must not wait for a link that is down.
+
+The internal diff route takes any root and path, as the internal screen route
+sends any request to serve. The REST diff read is the one place that checks
+the reader.
+
 ## Deployment
 
 The `/v1/connect/` prefix of the API origin goes to its own Service, whose

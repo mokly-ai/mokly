@@ -115,7 +115,8 @@ model gateway writes the revocation, and the end of the turn writes the end.
 The gateway reads the row at each request, as
 [Model gateway](./model-gateway.md#turn-tokens) says. The row also names the
 starter's GitHub grant when the starter has one. A replacement or a deletion
-of that grant clears the name.
+of that grant clears the name. The row also names the stored runner end
+that gave the turn's `turn-end` event, when the runner's end gave it.
 
 Each `agent_turn_github_tokens` row holds one GitHub token of a turn, as
 [GitHub App requests](./github-app-requests.md#the-github-token-of-a-turn)

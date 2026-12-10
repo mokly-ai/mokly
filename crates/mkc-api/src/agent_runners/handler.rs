@@ -6,15 +6,18 @@ use futures_util::future::BoxFuture;
 use mkc_store_pg::runner::RunnerStores;
 use mokly_link::channel::RunnerChannel;
 use runner_protocol::events::BuiltinEvent;
+use runner_protocol::files::reads::FileDiffOutcome;
 use runner_protocol::ids::CommandId;
+use runner_protocol::replies::Reply;
 use runner_receiver::transport::stdio;
 use runner_receiver::{Error, Received, Receiver, StoredEvent};
 use tokio::sync::Notify;
 use uuid::Uuid;
 
-use crate::connect::link::{HeldLink, RunnerHandler};
+use crate::connect::link::{HeldLink, RunnerDiffError, RunnerDiffRequest, RunnerHandler};
 
 use super::acceptance::LinkAcceptance;
+use super::diff::{Registration, RunnerDiffChannels};
 use super::pump::CommandPump;
 use super::queue::CommandQueue;
 use super::seal::CommandSeal;
@@ -22,17 +25,29 @@ use super::sender::RunnerSender;
 use super::wakes::RunnerWakes;
 
 #[derive(Clone)]
+/// The receiver and pump of each runner channel, with a shared diff registry.
 pub(super) struct LinkRunnerHandler {
     pub(super) stores: Arc<dyn RunnerStores>,
     pub(super) queue: Arc<dyn CommandQueue>,
     pub(super) seal: Arc<dyn CommandSeal>,
     pub(super) wakes: Arc<RunnerWakes>,
+    /// The open runner channels of this replica.
+    pub(super) diff_channels: Arc<RunnerDiffChannels>,
     pub(super) receipt_wake: Arc<Notify>,
 }
 
 impl RunnerHandler for LinkRunnerHandler {
     fn serve(&self, link: HeldLink, channel: RunnerChannel) -> BoxFuture<'static, ()> {
         Box::pin(self.clone().serve_channel(link, channel))
+    }
+
+    fn diff(
+        &self,
+        link_id: Uuid,
+        request: RunnerDiffRequest,
+    ) -> BoxFuture<'static, Result<FileDiffOutcome, RunnerDiffError>> {
+        let channels = self.diff_channels.clone();
+        Box::pin(async move { channels.diff(link_id, request).await })
     }
 }
 
@@ -59,6 +74,7 @@ impl LinkRunnerHandler {
         };
         let registration = self.wakes.register(sandbox_id);
         let sender: Arc<dyn RunnerSender> = Arc::new(receiver.commands());
+        let diffs = self.diff_channels.register(link_id, sender.clone());
         let pump = CommandPump {
             sandbox: sandbox_id,
             queue: self.queue,
@@ -66,7 +82,7 @@ impl LinkRunnerHandler {
             sender: sender.clone(),
         };
         tokio::select! {
-            result = receive(&mut receiver, sender.as_ref(), &self.receipt_wake) => {
+            result = receive(&mut receiver, sender.as_ref(), &self.receipt_wake, &diffs) => {
                 if let Err(error) = result {
                     tracing::warn!(%link_id, %sandbox_id, %error, "runner channel receive failed");
                 }
@@ -80,10 +96,16 @@ async fn receive(
     receiver: &mut Receiver,
     sender: &dyn RunnerSender,
     receipt_wake: &Notify,
+    diffs: &Registration,
 ) -> Result<(), Error> {
     while let Some(received) = receiver.next().await {
-        let Received::Event(delivery) = received? else {
-            continue;
+        let delivery = match received? {
+            Received::Event(delivery) => delivery,
+            Received::Reply(Reply::FileDiff(reply)) => {
+                diffs.reply(reply);
+                continue;
+            }
+            Received::Reply(_) => continue,
         };
         receipt_wake.notify_one();
         let StoredEvent::Builtin(envelope) = delivery.event else {

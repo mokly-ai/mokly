@@ -19,6 +19,7 @@ use tokio_util::task::TaskTracker;
 use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
+use super::handshake::ReplicaClients;
 use super::records::LinkRecords;
 use super::registry::Registry;
 use super::{HeldLink, LinkTimings, State};
@@ -68,11 +69,19 @@ pub(super) fn state(records: impl LinkRecords + 'static) -> State {
         address: address().into(),
         host: Arc::new(Unimock::new(())),
         replica_client: Arc::new(Unimock::new(())),
+        replica_diff_client: Arc::new(Unimock::new(())),
         runner: None,
         registry: Arc::new(Registry::new(1)),
         tasks: TaskTracker::new(),
         stopping: CancellationToken::new(),
         timings: LinkTimings::default(),
+    }
+}
+
+pub(super) fn replica_clients() -> ReplicaClients {
+    ReplicaClients {
+        screen: Arc::new(Unimock::new(())),
+        diff: Arc::new(Unimock::new(())),
     }
 }
 

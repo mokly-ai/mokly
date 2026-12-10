@@ -106,9 +106,12 @@ digest is unique. The nullable `github_grant_id` names the starter's GitHub
 grant, and it becomes null when the grant goes. Each turn also holds its
 sandbox record, model, effort and optional stop cause. Its `start_order` is a
 `bigint` identity that Postgres sets at each insert, and the index
-`agent_turns_newest` orders each session's turns by it, newest first. Deleting the session
-or the sandbox record deletes its turns. Messages hold their selected model
-and effort, an optional turn ID and an optional drop time. Turn events hold
+`agent_turns_newest` orders each session's turns by it, newest first.
+The nullable `end_runner_id` and `end_receipt_id` identify the runner receipt
+whose end the session log published. A check keeps the two columns set
+together. The receipt lookup uses `agent_runner_receipts_position`.
+Deleting the session or the sandbox record deletes its turns. Messages hold
+their selected model and effort, an optional turn ID and an optional drop time. Turn events hold
 typed payloads in the session event table's JSONB column.
 
 The turn GitHub token table holds each scoped GitHub token of a turn, sealed

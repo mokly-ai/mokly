@@ -159,12 +159,12 @@ test("the dialog shows the sign-in notice in place of its field and its foot whi
   await page.screenshot({ path: resolve(screenshots, "dialog-sign-in.png") });
 });
 
-test("a keyboard reader retries a failed Start from list, starts from the bar's branch on the search's second page, and Back leaves the dialog behind", async ({
+test("a keyboard reader retries a failed Start from list, starts from the bar's branch listed first in the search, and Back leaves the dialog behind", async ({
   page,
 }) => {
   const made = await publishedProject(page, "new-branch-keys");
-  // 120 newer branches hold the bar's name, so a search of it with 100 names
-  // a page lists `release/2` itself on its second page.
+  // The 120 newer matches fill the first page in commit order. A search
+  // for the bar's branch puts `release/2` first.
   const newer = Array.from({ length: 120 }, (_, index) => ({
     name: `release/2-fix-${String(120 - index).padStart(3, "0")}`,
     default: false,
@@ -201,7 +201,7 @@ test("a keyboard reader retries a failed Start from list, starts from the bar's 
 
   const control = (branch: string) =>
     dialog.getByRole("button", { name: "Start from " + branch });
-  await test.step("the bar's branch, whose exact name the search lists on its second page, is the start branch", async () => {
+  await test.step("the search lists the bar's branch first, so the dialog starts from that branch", async () => {
     await expect(list.getByRole("option").first()).toHaveText(
       /^release\/2\s*This branch/,
     );

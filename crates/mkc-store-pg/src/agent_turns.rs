@@ -2,12 +2,13 @@
 
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
-use diesel::sql_types::{self, Bool};
+use diesel::sql_types::{self, Bool, Text};
 use mkc_db::schema::agent_turns::agent_turns;
 use mkc_domain::ids::{OrganizationId, UserId};
+use mkc_store_interface::agent_receipt_projection::RunnerReceiptJson;
 use mkc_store_interface::agent_turns::{
-    AgentTurnLocation, AgentTurnPayer, AgentTurns, EndedAgentTurn, NewAgentTurn, RunningAgentTurn,
-    TurnStopCause,
+    AgentTurnEndReceipt, AgentTurnLocation, AgentTurnPayer, AgentTurns, EndedAgentTurn,
+    NewAgentTurn, RunningAgentTurn, TurnStopCause,
 };
 use mkc_store_interface::error::{Error, ErrorResultExt, Result};
 use uuid::Uuid;
@@ -28,6 +29,16 @@ struct PayerRow {
     organization_id: Uuid,
     #[diesel(sql_type = sql_types::Uuid)]
     starter_id: Uuid,
+}
+
+#[derive(QueryableByName)]
+struct EndReceiptRow {
+    #[diesel(sql_type = Text)]
+    receipt: String,
+    #[diesel(sql_type = sql_types::Uuid)]
+    sandbox_id: Uuid,
+    #[diesel(sql_type = Bool)]
+    sandbox_ended: bool,
 }
 
 #[derive(Queryable, QueryableByName, Selectable)]
@@ -249,5 +260,39 @@ impl AgentTurns for PgQueries<'_> {
             })
         })
         .transpose()
+    }
+
+    fn record_agent_turn_end_receipt(
+        &mut self,
+        turn: Uuid,
+        runner: &[u8],
+        receipt_id: i64,
+    ) -> Result<()> {
+        diesel::update(agent_turns::table.find(turn))
+            .set((
+                agent_turns::end_runner_id.eq(runner),
+                agent_turns::end_receipt_id.eq(receipt_id),
+            ))
+            .execute(self.connection)
+            .context("record published agent turn end receipt")?;
+        Ok(())
+    }
+
+    fn agent_turn_end_receipt(
+        &mut self,
+        session: Uuid,
+        turn: Uuid,
+    ) -> Result<Option<AgentTurnEndReceipt>> {
+        let row = diesel::sql_query(include_str!("agent_turn_end_receipt.sql"))
+            .bind::<sql_types::Uuid, _>(turn)
+            .bind::<sql_types::Uuid, _>(session)
+            .get_result::<EndReceiptRow>(self.connection)
+            .optional()
+            .context("read agent turn end receipt")?;
+        Ok(row.map(|row| AgentTurnEndReceipt {
+            receipt: RunnerReceiptJson(row.receipt),
+            sandbox_id: row.sandbox_id,
+            sandbox_ended: row.sandbox_ended,
+        }))
     }
 }

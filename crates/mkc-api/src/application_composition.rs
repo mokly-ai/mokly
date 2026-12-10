@@ -25,6 +25,7 @@ use mokly_link::host::LinkHost;
 use crate::agent_logins;
 use crate::agent_runners::composition::from_key_ring;
 use crate::agent_sessions;
+use crate::agent_sessions::file_diff::service::AgentFileDiffService;
 use crate::agent_sessions::pull_request::service::{AgentPullRequestService, AgentPullRequests};
 use crate::application::{ApiApplication, ConfiguredApplicationFactory};
 use crate::billing_services::BillingServices;
@@ -249,6 +250,10 @@ impl ConfiguredApplicationFactory {
                 builds,
                 agent_logins,
                 agent_sessions: sessions.api,
+                file_diffs: Arc::new(AgentFileDiffService {
+                    store: store.clone(),
+                    links: link_listener.clone(),
+                }),
                 branch_sandboxes,
                 pull_requests,
                 auth: auth.clone(),

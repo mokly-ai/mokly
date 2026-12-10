@@ -75,6 +75,8 @@ struct ReadRow {
     pull_merged: Option<bool>,
     #[diesel(sql_type = Nullable<Text>)]
     repository: Option<String>,
+    #[diesel(sql_type = Nullable<sql_types::Uuid>)]
+    sandbox_id: Option<Uuid>,
     #[diesel(sql_type = Nullable<Text>)]
     sandbox_state: Option<String>,
     #[diesel(sql_type = Nullable<Text>)]
@@ -141,6 +143,7 @@ impl ReadRow {
             commits: self.commits,
             on_github: self.on_github,
             pull_request,
+            sandbox_id: self.sandbox_id,
             sandbox,
             sandbox_link,
         })

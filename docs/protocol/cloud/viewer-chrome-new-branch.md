@@ -56,16 +56,16 @@ beside the branch selector and the New branch dialog that it opens.
   reader picks another. With no start branch after a failed read, it says
   "Start from" alone. A press on it opens the Start from list.
 - The Start from list has a search field, "Search branches". Then come the
-  shown branch with "This branch", the default branch with "Default", and the
-  other branches, newest commit first, each with the time since its newest
-  commit, such as "40m", "2h" or "1d". A branch with no commit date comes
-  last and shows no time. A check marks the picked branch.
+  shown branch with "This branch", during a search only when its name holds
+  the text, the default branch with "Default", and the other branches, each
+  with the time since its newest commit, such as "40m", "2h" or "1d". A branch
+  with no commit date shows no time. A check marks the picked branch.
 - When the shown branch is the default branch, the list shows one row for it,
   with "Default" and the check.
 - When the bar names no branch of the repository, such as on a pull request
   from a fork, on "This build" or on "This project", the start branch is the
   default branch, and the list has no "This branch" row.
-- The Start from list takes its branches from the
+- The Start from list takes its branches, in their order, from the
   [start branches route](./agent-sessions-routes.md). The search field
   searches through that route.
 - During a search's read, the search keeps the focus and the typed text, and

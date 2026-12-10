@@ -105,7 +105,8 @@ agent branch starts: the default branch of the project's linked repository
 first, also when the API never observed it, then the observed branches that
 GitHub did not delete, newest head commit first, then the branches with no
 commit date, then by name, after a complete `StartBranch` key, with an
-optional case-insensitive name search.
+optional case-insensitive name search. During a search, the branch whose name
+is exactly the text, case included, comes directly after the default branch.
 
 The platform traits (`Users`, `Organizations`, `Members`, `Projects`,
 `Grants`, `Tokens`) carry typed current slugs and resolve current or
@@ -374,6 +375,7 @@ service.
 - [agent_sandbox_jobs.rs](./src/agent_sandbox_jobs.rs) — `AgentSandboxJobs`, the worker's job claims, job writes, record end, `sandbox` events and pass reads, with `SandboxCandidate` and `SandboxRenewal`.
 - [agent_sandbox_intervals.rs](./src/agent_sandbox_intervals.rs) — `AgentSandboxIntervals` and `SandboxInterval`, the meter's due intervals, interval lock and charge mark.
 - [agent_runner_commands.rs](./src/agent_runner_commands.rs) defines how to queue sealed commands, read them in ID order, and delete one refused command.
+- [agent_turns.rs](./src/agent_turns.rs) defines `AgentTurns`. Its `record_agent_turn_end_receipt` records the receipt when the caller publishes a main turn's runner end. Its `agent_turn_end_receipt` reads that published receipt with the ID and ended state of the sandbox that ran the turn.
 - [scoped_tokens.rs](./src/scoped_tokens.rs) — `ScopedTokens`, the sealed scoped GitHub tokens of the turns: the running turn of a token digest, the keep write, and the retire, claim, `delete_scoped_token` and delay of the revoke loop, with `RunningTurn`, `KeptScopedToken`, `ScopedTokenWrite`, `ScopedTokenKeep` and `ClaimedScopedToken`.
 - [github_token.rs](./src/github_token.rs) — `GitHubTokens`, the members' sealed GitHub grants, their refusal marks and their rotation leases, with `StoredGitHubToken`, `GitHubTokenWrite` and `GitHubTokenRotation`.
 - [start_branch.rs](./src/start_branch.rs) — `StartBranches` and `StartBranch`, the Start from list of a project's linked repository and its ordering key.

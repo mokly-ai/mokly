@@ -28,8 +28,8 @@ pub(super) fn at() -> DateTime<Utc> {
     DateTime::from_timestamp_millis(50).unwrap()
 }
 
-pub(super) fn receipt(number: u64, event: Value, end: Value) -> StoredReceipt {
-    serde_json::from_value(json!({
+pub(super) fn receipt(number: u64, event: Value, end: Value) -> (i64, StoredReceipt) {
+    let stored = serde_json::from_value(json!({
         "stream_id": "first",
         "event_number": number,
         "delivery": {
@@ -43,7 +43,8 @@ pub(super) fn receipt(number: u64, event: Value, end: Value) -> StoredReceipt {
             }}
         }
     }))
-    .unwrap()
+    .unwrap();
+    (1_000 + i64::try_from(number).unwrap(), stored)
 }
 
 fn log(kind: SessionEventKind) -> Effect {

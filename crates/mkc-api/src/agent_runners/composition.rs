@@ -12,6 +12,7 @@ use crate::error::{ApiErrorResultExt, Result};
 use crate::secret_sealing::KeyRing;
 
 use super::commands::{RunnerCommands, SealedRunnerCommands};
+use super::diff::RunnerDiffChannels;
 use super::handler::LinkRunnerHandler;
 use super::queue::StoreCommandQueue;
 use super::seal::{CommandSeal, KeyRingCommandSeal};
@@ -57,6 +58,7 @@ pub(crate) fn from_key_ring(
             queue: Arc::new(StoreCommandQueue(store)),
             seal: seal.clone(),
             wakes: wakes.clone(),
+            diff_channels: Arc::new(RunnerDiffChannels::default()),
             receipt_wake: receipt_wake.clone(),
         }),
         wakes,

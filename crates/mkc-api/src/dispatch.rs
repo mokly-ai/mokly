@@ -1,5 +1,4 @@
-//! Authentication and command dispatch, with async handoffs for preview
-//! sign-in and Open pull request.
+//! Authentication and command dispatch, with async handoffs for admitted requests.
 
 use std::sync::Arc;
 
@@ -11,6 +10,7 @@ use thiserror::Error;
 
 use crate::action::Action;
 use crate::agent_logins::service::AgentLoginsApi;
+use crate::agent_sessions::file_diff::service::AgentFileDiffs;
 use crate::agent_sessions::pull_request::service::AgentPullRequests;
 use crate::agent_sessions::service::AgentSessionsApi;
 use crate::billing::service::BillingService;
@@ -48,6 +48,8 @@ pub(crate) struct ApiDispatcher {
     pub(crate) builds: Arc<dyn BuildsApi>,
     pub(crate) agent_logins: Option<Arc<dyn AgentLoginsApi>>,
     pub(crate) agent_sessions: Arc<dyn AgentSessionsApi>,
+    /// Admit file diff reads and request them from the runner.
+    pub(crate) file_diffs: Arc<dyn AgentFileDiffs>,
     /// Whether the branch sandbox settings loaded. Without them, both agent
     /// session starts and the message route answer `operation-unavailable`.
     pub(crate) branch_sandboxes: bool,
@@ -83,6 +85,9 @@ impl Dispatcher for ApiDispatcher {
             return self
                 .admit_pull_request(request)
                 .map(DispatchOutcome::PullRequest);
+        }
+        if request.operation == Operation::GetAgentTurnFileDiff {
+            return self.admit_file_diff(request).map(DispatchOutcome::FileDiff);
         }
         match self.dispatch_target(request.operation.optional_configuration())? {
             DispatchTarget::GitHub(github) => {

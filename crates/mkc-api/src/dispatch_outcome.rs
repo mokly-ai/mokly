@@ -1,6 +1,6 @@
 //! The result of the blocking phase of API dispatch, and its async finish.
 
-use crate::agent_sessions_dispatch::AdmittedPullRequest;
+use crate::agent_sessions_dispatch::{AdmittedFileDiff, AdmittedPullRequest};
 use crate::error::Result;
 use crate::payload::Reply;
 use crate::preview_dispatch::AdmittedPreview;
@@ -17,6 +17,8 @@ pub(crate) enum DispatchOutcome {
     Preview(AdmittedPreview),
     /// An admitted press of Open pull request that needs a fresh GitHub token.
     PullRequest(AdmittedPullRequest),
+    /// An admitted file diff read that needs a runner reply.
+    FileDiff(AdmittedFileDiff),
 }
 
 impl DispatchOutcome {
@@ -26,6 +28,7 @@ impl DispatchOutcome {
             Self::Reply(reply) => Ok(reply),
             Self::Preview(preview) => preview.finish().await,
             Self::PullRequest(pull_request) => pull_request.finish().await,
+            Self::FileDiff(diff) => diff.finish().await,
         }
     }
 }

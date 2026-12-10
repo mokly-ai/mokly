@@ -103,3 +103,5 @@ fnv1a64:5ed3ea26da9cfe72 crates/mkc-db/migrations/202612101000_screen_grants/dow
 fnv1a64:6051d97626b6b3ae crates/mkc-db/migrations/202612101000_screen_grants/up.sql
 fnv1a64:f0941aa21edecb92 crates/mkc-db/migrations/202612101200_agent_read_indexes/down.sql
 fnv1a64:5667e95e14074c0a crates/mkc-db/migrations/202612101200_agent_read_indexes/up.sql
+fnv1a64:e8180c01a24e0792 crates/mkc-db/migrations/202612101215_agent_turn_end_receipts/down.sql
+fnv1a64:99c813548f700cd2 crates/mkc-db/migrations/202612101215_agent_turn_end_receipts/up.sql

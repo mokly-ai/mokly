@@ -1,6 +1,6 @@
 # Agent Sessions: Routes
 
-Status: A search of the start branches does not yet list the exact name first, which the [exact start branch milestone](../../../plans/agents-panel.md#milestone-65-the-exact-start-branch-first-in-a-search) adds. The follow-up item [A partial changes report sets the commit count](../../../plans/follow-ups/partial-changes-report-sets-commit-count.md) takes `commits` only from a complete changes report.
+Status: The follow-up item [A partial changes report sets the commit count](../../../plans/follow-ups/partial-changes-report-sets-commit-count.md) takes `commits` only from a complete changes report.
 
 This is the routes sub-contract of [Agent sessions](./agent-sessions.md),
 which owns the agent branches, the sessions and the roles, and of
@@ -11,7 +11,13 @@ branches.
 owns the route of Open pull request.
 
 Every route of this page follows [REST transport](./rest-transport.md) for
-bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
+bodies, cursors, CSRF, cache headers and error envelopes. A route that needs
+an optional configuration answers `operation-unavailable` without it, before
+these checks, as [REST API surface](./rest-api-surface.md#implemented-surface)
+says. A read with no session gets `not-found`, and a write with no session
+gets `unauthenticated`.
+A supplied invalid or expired session keeps the normal authentication error
+of [Sessions](./auth-sessions.md#sessions). Every route needs
 [member access](./agent-sessions.md#roles). Without it, the route answers
 `not-found`.
 
@@ -72,6 +78,10 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
 - [Agent sessions: names and tabs](./agent-sessions-names-and-tabs.md#routes)
   owns the route of the proposed name, the routes that hide and show a tab,
   the proposed name of a start, and the `hidden` field of each session.
+- [Agent sessions: diffs](./agent-sessions-diffs.md) owns the diff read of a
+  changed file of a turn.
+- The [session host](./catalogue-session-host.md#screen-grants) page owns the
+  screen grant route of an agent branch.
 - `GET /v1/projects/{projectId}/start-branches` lists the branches that the
   Start from list of the
   [New branch dialog](./viewer-chrome-agent.md#new-branch) offers.
@@ -86,8 +96,10 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
 - `committedAt` is null when the API has no date for the branch, such as for
   a default branch that the API never saw.
 - An optional `search` keeps the names that contain its text, ignoring case.
-  The branch whose name equals the text comes directly after the default
-  branch, so the first page of a search holds it. `search` holds 1 to 2048
+  The branch whose name is exactly the text, case included, comes directly
+  after the default branch, whatever its commit date, so it is one of the
+  first two rows of a search. A name that equals the text only when case is
+  ignored keeps its place among the other names. `search` holds 1 to 2048
   UTF-8 bytes after one URL decode, with no control characters. Another value
   gets `validation-failed`.
 - A project with no linked repository gets an empty page.
@@ -199,17 +211,3 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
 - Decision: blank text is refused and the body limit is the one size rule,
   rather than accepting blank text, a 16,000-character limit beside the body
   limit, or a larger body limit for these routes.
-
-## Screen Grants
-
-- `POST /v1/projects/{projectId}/agent-branches/{branchId}/screen-grants`
-  gives a grant for the live screens of the branch. It takes no body.
-- The screen grant route checks, in this order: a signed-in reader, CSRF, the
-  empty body, member access, and the branch. Without member access, and for an
-  unknown branch, it answers `not-found`. Any role may ask, so a reviewer can.
-  The branch sandbox settings do not gate the route.
-- The route answers 201 with `grant`, `exchangeUrl` and `screensUrl`. `grant`
-  works once, within 60 seconds. `exchangeUrl` is `/_access` on the
-  [session host](./catalogue-session-host.md) of the branch. `screensUrl` is
-  the root of that session host. The API stores only the SHA-256 of the grant,
-  with the branch, the user and the expiry.

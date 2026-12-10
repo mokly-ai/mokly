@@ -30,6 +30,7 @@ impl Operation {
                 | Self::IssueScreenGrant
                 | Self::ListAgentSessions
                 | Self::GetAgentSession
+                | Self::GetAgentTurnFileDiff
                 | Self::ListAgentSessionEvents
                 | Self::SendAgentSessionMessage
                 | Self::StopAgentSessionTurn

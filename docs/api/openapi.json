@@ -4824,6 +4824,84 @@
         ]
       }
     },
+    "/v1/projects/{projectId}/agent-sessions/{sessionId}/turns/{turnId}/files/{index}/diff": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Read the current diff of a file listed in a turn's end event.",
+        "operationId": "getAgentTurnFileDiff",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "turnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "index",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "maximum": 9007199254740991,
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Runner file diff outcome.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentFileDiffView"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "agent-runner-unavailable",
+          "agent-sandbox-lost",
+          "agent-sandbox-paused",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
     "/v1/projects/{projectId}/agent-branches/{branchId}/pull-request": {
       "post": {
         "tags": [
@@ -5245,7 +5323,7 @@
         "tags": [
           "Workspace"
         ],
-        "summary": "List the branches from which a member starts an agent branch: the default branch first, then newest commit first.",
+        "summary": "List the branches from which a member starts an agent branch.",
         "operationId": "listStartBranches",
         "parameters": [
           {
@@ -5260,7 +5338,7 @@
           {
             "name": "search",
             "in": "query",
-            "description": "Keep the names that contain this text, ignoring case. At most 2048 UTF-8 bytes after one URL decode, with no control characters.",
+            "description": "Keep the names that contain this text, ignoring case. The branch whose name is exactly this text, case included, comes directly after the default branch. At most 2048 UTF-8 bytes after one URL decode, with no control characters.",
             "required": false,
             "schema": {
               "type": "string",
@@ -7456,6 +7534,94 @@
           "xhigh",
           "max"
         ]
+      },
+      "AgentFileDiffView": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "The patch against the current base of the branch.",
+            "required": [
+              "path",
+              "baseBranch",
+              "patch",
+              "binary",
+              "result"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "Display path relative to the file root."
+              },
+              "baseBranch": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Display name of the base branch, if present."
+              },
+              "patch": {
+                "type": "string",
+                "description": "Unified patch for the file."
+              },
+              "binary": {
+                "type": "boolean",
+                "description": "Whether the file is binary."
+              },
+              "result": {
+                "type": "string",
+                "enum": [
+                  "diff"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The runner could not find the file.",
+            "required": [
+              "result"
+            ],
+            "properties": {
+              "result": {
+                "type": "string",
+                "enum": [
+                  "file-not-found"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The runner could not read the file or its diff.",
+            "required": [
+              "result"
+            ],
+            "properties": {
+              "result": {
+                "type": "string",
+                "enum": [
+                  "file-unavailable"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The file diff exceeded the runner's byte limit.",
+            "required": [
+              "result"
+            ],
+            "properties": {
+              "result": {
+                "type": "string",
+                "enum": [
+                  "file-too-large"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "The runner's answer to a file diff read."
       },
       "AgentLogin": {
         "type": "object",
@@ -10383,6 +10549,9 @@
                     "type": "string",
                     "description": "Stable reason from this schema's x-reasons inventory and rest-api.md.",
                     "enum": [
+                      "agent-runner-unavailable",
+                      "agent-sandbox-lost",
+                      "agent-sandbox-paused",
                       "already-member",
                       "builds-unavailable",
                       "connect-code-invalid",
@@ -10453,7 +10622,10 @@
         "x-reasons": [
           "agent-login-required",
           "agent-minutes-spent",
+          "agent-runner-unavailable",
           "agent-sandbox-limit",
+          "agent-sandbox-lost",
+          "agent-sandbox-paused",
           "already-member",
           "build-already-active",
           "build-already-published",

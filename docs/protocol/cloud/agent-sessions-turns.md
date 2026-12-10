@@ -1,6 +1,6 @@
 # Agent Sessions: Turns
 
-Status: The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the read-only thread of a subagent under its session, the [diffs milestone](../../../plans/agents-panel.md#milestone-50-diffs-of-the-changed-files) the diff of each changed file, and the follow-up item [Stop misses a turn after its token expired](../../../plans/follow-ups/stop-misses-turn-after-token-expiry.md) the Stop of a turn whose turn token expired before Mokly ended it.
+Status: The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the read-only thread of a subagent under its session and the diff of each changed file, and the follow-up item [Stop misses a turn after its token expired](../../../plans/follow-ups/stop-misses-turn-after-token-expiry.md) the Stop of a turn whose turn token expired before Mokly ended it.
 
 This is the turns sub-contract of [Agent sessions](./agent-sessions.md). It
 owns how a message starts, steers or waits for a turn, and Stop. It also owns
@@ -243,7 +243,8 @@ Mokly stops a turn for these causes:
 - `filesUnavailable` is true when the runner could not read the changed files
   of the turn, or when Mokly took no end of the turn from the runner. The list
   is then empty.
-- Each changed file has its diff in the log.
+- Each changed file has its diff in the log, from the
+  [diff read](./agent-sessions-diffs.md) of that file.
 - Mokly stores no file list of the branch. The branch read gives the count of
   the branch's commits, as
   [Agent sessions: routes](./agent-sessions-routes.md) says.

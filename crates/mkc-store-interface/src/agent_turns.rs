@@ -6,6 +6,7 @@ use mkc_domain::values::{AgentEffort, AgentModel};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::agent_receipt_projection::RunnerReceiptJson;
 use crate::error::Result;
 
 /// One turn token and the login selected for that turn.
@@ -71,6 +72,17 @@ pub struct EndedAgentTurn {
     pub started_at: DateTime<Utc>,
     /// The first stop cause, when a stop was requested.
     pub stop_cause: Option<TurnStopCause>,
+}
+
+/// The receipt of the turn end that the log published, with the turn's sandbox facts.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgentTurnEndReceipt {
+    /// The full receipt, as stored by the runner receiver.
+    pub receipt: RunnerReceiptJson,
+    /// The sandbox record that ran the turn.
+    pub sandbox_id: Uuid,
+    /// Whether that sandbox record has ended.
+    pub sandbox_ended: bool,
 }
 
 /// The workspace and the member that pay for the Mokly credits of a turn.
@@ -139,4 +151,17 @@ pub trait AgentTurns {
     fn set_agent_turn_stop_cause(&mut self, id: Uuid, cause: TurnStopCause) -> Result<bool>;
     /// Mark a turn ended once, returning its facts when this write ended it.
     fn end_agent_turn(&mut self, id: Uuid, at: DateTime<Utc>) -> Result<Option<EndedAgentTurn>>;
+    /// Record the receipt in the transaction that publishes a main turn's runner end.
+    fn record_agent_turn_end_receipt(
+        &mut self,
+        turn: Uuid,
+        runner: &[u8],
+        receipt_id: i64,
+    ) -> Result<()>;
+    /// Read the receipt of the published runner end of this session turn, with its sandbox facts.
+    fn agent_turn_end_receipt(
+        &mut self,
+        session: Uuid,
+        turn: Uuid,
+    ) -> Result<Option<AgentTurnEndReceipt>>;
 }

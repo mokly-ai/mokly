@@ -89,6 +89,11 @@ repository first, with its `committed_at` when it has a head, then the
 repository's other branches with a head, newest `committed_at` first with null
 dates last, then bytewise name, in one statement. Its search compares the lowercased name with
 the lowercased text by position, so `%`, `_` and `\` match only themselves.
+During a search, the non-default branch whose name equals the text byte for
+byte, case included, comes directly after the default branch, whatever its
+`committed_at`. The cursor key holds no rank, so the query takes the rank of
+the `after` key from the search: default, exact when its name equals the
+search, else the other matches.
 
 Screen grant exchange calls the API-owned `consume_screen_grant` function.
 It deletes the matching digest for the branch and returns the reader only
@@ -230,6 +235,12 @@ no session lock is needed. A commit that fails with a serialization or
 uniqueness error is retried, and the retry reuses the computed transition only
 while the locked state is unchanged. The transaction that stores the first end
 of a turn also deletes the waiting runner commands of that turn of the record.
+When the projector publishes a main turn's runner end, it records
+`end_runner_id` and `end_receipt_id` on the turn in the same transaction.
+The turn end query uses that pair to find the published receipt through
+`agent_runner_receipts_position`. It also returns the sandbox record ID
+and whether that record ended. A turn with a null reference has no receipt
+for the diff read.
 
 The runner command queue stores sealed commands with an identity ID that gives
 the queue order. An insert whose command ID the record already has inserts
@@ -373,7 +384,7 @@ and provider calls stay in the service.
 
 - [Agent session queries](./src/agent_sessions/mod.rs) store and read agent branches, page their sessions, read the start plan, and write the event log. [Branch queries](./src/agent_sessions/branches.rs) also check whether a branch name is taken, read a branch or a newest-first page of the project's branches with the same GitHub and sandbox facts through [branch_read.sql](./src/agent_sessions/branch_read.sql), read the first session, [tab queries](./src/agent_sessions/tabs.rs) hide, show and read the tabs that each reader hid, and [title queries](./src/agent_sessions/titles.rs) claim the oldest session with no title, read its first message and fill its empty title.
 - [Agent login queries](./src/agent_logins.rs) read login metadata, replace credentials under new IDs in a transaction, record the first refusal for an ID, and read one sealed login by ID for the model gateway.
-- [Agent turn queries](./src/agent_turns.rs) insert turn rows, check their tokens, lock unended turns, and record the first stop cause and end. [Deadline queries](./src/agent_turn_deadlines.rs) locate turns that reached the cap or whose tokens expired.
+- [Agent turn queries](./src/agent_turns.rs) insert turn rows, check their tokens, lock unended turns, record the first stop cause and end, and read the runner receipt of a turn's first end. [Deadline queries](./src/agent_turn_deadlines.rs) locate turns that reached the cap or whose tokens expired.
 - [Receipt projection queries](./src/runner/projection.rs) lock runner state rows for finalization, claim cursors and read receipts in order. They store child thread ownership with the original ID bytes and record the current sandbox's commit count. [Dispatch candidates](./src/agent_sessions/dispatch.sql) select the running sandboxes with waiting sessions.
 - [Session reads](./src/agent_sessions/reads.rs) give unended turns precedence when finding activity, and [read.sql](./src/agent_sessions/read.sql) gives the exact and the paged read the activity, the last sequence and the newest stored turn's login in one statement. The [session lock](./src/agent_sessions/mod.rs) returns an existence result from one statement. [Message queries](./src/agent_sessions/messages.rs) read, assign and drop waiting messages. One settlement write handles unused assignments and late refusals. [Session event queries](./src/agent_sessions/events.rs) give each event a sequence and store the typed turn payloads.
 - [Sandbox record queries](./src/agent_sandboxes/mod.rs) — [records.rs](./src/agent_sandboxes/records.rs) implements `AgentSandboxes`, [jobs.rs](./src/agent_sandboxes/jobs.rs) with [passes.rs](./src/agent_sandboxes/passes.rs) implements `AgentSandboxJobs`, [intervals.rs](./src/agent_sandboxes/intervals.rs) implements `AgentSandboxIntervals`, [activity.rs](./src/agent_sandboxes/activity.rs) and [activity.sql](./src/agent_sandboxes/activity.sql) give the busy and idle facts of the limit and the idle pass, and [columns.rs](./src/agent_sandboxes/columns.rs) maps the text columns, the event cause included.
@@ -382,7 +393,7 @@ and provider calls stay in the service.
 - [Agent credit hold queries](./src/agent_credit_holds.rs) insert, read and delete the holds of Mokly credits with the credits that each one takes, sum the live pool holds of a workspace and the live trial holds of a payer, and prune the holds of a workspace and of a payer that expired before a cutoff.
 - [Scoped token queries](./src/scoped_tokens/queries.rs) implement `ScopedTokens`: the running turn read of [running_turn.sql](./src/scoped_tokens/running_turn.sql) with the turn's login ID, the keep write under the turn's row lock in [keep.rs](./src/scoped_tokens/keep.rs), the revoke claim of [claim.sql](./src/scoped_tokens/claim.sql), and `delete_scoped_token`, the delete of a settled token's row; [rows.rs](./src/scoped_tokens/rows.rs) holds the row mapping. The [scoped token tests](./tests/scoped_tokens_tests.rs) check them against Postgres.
 - [GitHub grant queries](./src/github_token.rs) replace a member's sealed grant, read and lock it, take and release its rotation lease, write rotated tokens, mark a refusal, and list the grants to renew; [github_rows/token.rs](./src/github_rows/token.rs) holds the row mapping.
-- [start_branch.rs](./src/start_branch.rs) and [start_branch.sql](./src/start_branch.sql) — the `listStartBranches` rows: the default branch first, then the observed branches that GitHub did not delete, newest `committed_at` first with null dates last, then bytewise name, with the optional name search.
+- [start_branch.rs](./src/start_branch.rs) and [start_branch.sql](./src/start_branch.sql) — the `listStartBranches` rows: the default branch first, then the observed branches that GitHub did not delete, newest `committed_at` first with null dates last, then bytewise name, with the optional name search, which puts the branch whose name is exactly the search text directly after the default branch and takes the exact rank of the `after` key from the search.
 - [Agent turn tests](./tests/agent_turns_tests.rs) check permits, payers, revocations and ends against Postgres, and the [sealed read tests](./tests/agent_logins/sealed_read_tests.rs) check the sealed login read.
 - [Runner store](./src/runner/mod.rs) — `RunnerStores`, whose `bind` returns the `RunnerStore` of one sandbox record; [store.rs](./src/runner/store.rs) holds the bound store and its READ COMMITTED write loop, and [state.rs](./src/runner/state.rs) the checkpoint and receipt SQL that filters on the record. The [runner store tests](./tests/runner_store_tests.rs) check the binding, the pool, the end of a turn and the receipts against Postgres through `runner-receiver`.
 - [Store errors](./src/store_error.rs) — `log_and_convert`, which logs the safe chain of a store failure once and returns the opaque error of an agent-runner store adapter. The runner store, both model gateway stores, the gateway's usage sink and its request hooks use it.

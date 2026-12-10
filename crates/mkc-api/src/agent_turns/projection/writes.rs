@@ -79,7 +79,7 @@ impl Writes {
                     &SessionEventKind::Subagent(event),
                 )?;
             }
-            Effect::End(end) => self.end(queries, end)?,
+            Effect::End(end) => self.end(queries, runner, end)?,
             Effect::WaitAgain { message, turn, .. } => {
                 if let Some(row) = self.turns.get(&turn) {
                     let owner = Owner {
@@ -95,7 +95,7 @@ impl Writes {
         Ok(())
     }
 
-    fn end(&mut self, queries: &mut dyn Queries, end: EndEvent) -> Result<()> {
+    fn end(&mut self, queries: &mut dyn Queries, runner: &[u8], end: EndEvent) -> Result<()> {
         let Some(row) = self.turns.get_mut(&end.owner.turn) else {
             return Ok(());
         };
@@ -114,6 +114,7 @@ impl Writes {
         }
         let state = end.event.state;
         if !row.ended && lifecycle::end_with(queries, end.owner.turn, end.at, |_| end.event)? {
+            queries.record_agent_turn_end_receipt(end.owner.turn, runner, end.receipt_id)?;
             row.ended = true;
             self.ended = true;
             self.messages.push(MessageWrite::Unused {

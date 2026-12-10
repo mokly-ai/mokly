@@ -3,6 +3,7 @@
 mod acceptance;
 pub(crate) mod commands;
 pub mod composition;
+mod diff;
 mod error;
 mod handler;
 mod pump;

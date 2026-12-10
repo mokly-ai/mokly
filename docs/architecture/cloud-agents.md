@@ -23,6 +23,10 @@ starts, resumes, pauses and destroys the sandboxes, charges their time to the
 pools, and destroys each sandbox that no agent branch holds, as
 [Branch sandboxes](./cloud-branch-sandboxes.md#the-lifecycle-worker) says.
 
+The diff read of a changed file does not wait in Postgres. The replica that
+takes the read sends it to the replica that holds the link. That replica asks
+the runner on the link and answers with the runner's reply.
+
 ## Turns
 
 Each API replica runs the turn components. A projector turns the stored
@@ -89,6 +93,7 @@ holds the requirements.
   [Agent sessions: turns](../protocol/cloud/agent-sessions-turns.md),
   [Agent sessions: routes](../protocol/cloud/agent-sessions-routes.md),
   [Agent sessions: the pull request route](../protocol/cloud/agent-sessions-pull-request-route.md),
+  [Agent sessions: diffs](../protocol/cloud/agent-sessions-diffs.md),
   [Branch sandboxes](../protocol/cloud/agent-sessions-sandbox.md), and the
   [session host](../protocol/cloud/catalogue-session-host.md).
 - [Agent logins](../protocol/cloud/agent-logins.md),

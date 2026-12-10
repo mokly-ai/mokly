@@ -1,12 +1,12 @@
 //! The Start from list of the New branch dialog: the branches of the project's
 //! linked repository from which a member starts an agent branch.
 //!
-//! The default branch comes first, also when the API never observed it. The
-//! other branches that the API observed and GitHub did not delete follow,
-//! newest head commit first, then the branches with no commit date, then by
-//! name. A search keeps the names that contain its text, ignoring case. A
-//! project with no linked repository gets an empty page. The cursor binds the
-//! project and the search.
+//! The default branch comes first, even without an observed head. A search
+//! keeps the names that contain its text, ignoring case. It puts the
+//! bytewise exact name directly after a matching default branch. The other
+//! observed branches with a head follow, newest commit first, with missing
+//! commit dates last and ties ordered by name. A project with no linked
+//! repository gets an empty page. The cursor binds the project and the search.
 
 use chrono::{DateTime, Utc};
 use mkc_domain::ids::ProjectId;

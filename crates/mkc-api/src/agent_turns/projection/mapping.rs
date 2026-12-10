@@ -15,7 +15,7 @@ use uuid::Uuid;
 use super::{Effect, EndEvent, LogEvent, Owner, Projection, end, events};
 
 pub(super) fn map(
-    receipts: Vec<StoredReceipt>,
+    receipts: Vec<(i64, StoredReceipt)>,
     sessions: &HashSet<Uuid>,
     known_children: &[RunnerChildThread],
     now: DateTime<Utc>,
@@ -33,11 +33,12 @@ pub(super) fn map(
     }
     let mut effects = Vec::new();
     let mut adjacent_stream = None;
-    for receipt in receipts {
+    for (receipt_id, receipt) in receipts {
         let Some(delivery) = receipt.delivery else {
             continue;
         };
-        let Some(effect) = mapper.delivery(receipt.stream_id.as_str(), delivery, now) else {
+        let Some(effect) = mapper.delivery(receipt_id, receipt.stream_id.as_str(), delivery, now)
+        else {
             adjacent_stream = None;
             continue;
         };
@@ -101,6 +102,7 @@ impl Mapper<'_> {
 
     fn delivery(
         &mut self,
+        receipt_id: i64,
         stream: &str,
         delivery: EventDelivery,
         at: DateTime<Utc>,
@@ -110,6 +112,7 @@ impl Mapper<'_> {
             let (event, consumed) = end::payload(&turn, thread, delivery.event)?;
             return Some(Effect::End(EndEvent {
                 owner,
+                receipt_id,
                 at,
                 stream: stream.to_owned(),
                 event,
