@@ -6280,10 +6280,10 @@ calls above, which stay as the record:
   answer of each state of the sandbox.
 - 3120 D: `file-too-large` gives no size. It replaces the counts of call 3104.
   Reason: finding 3120. The runner's counts measure a version of the file, the
-  patch up to its limit plus one byte, or the whole reply with both versions,
-  and no screen shows a size. Accepted cost, now recorded: the runner's reply
-  holds both versions and the patch inside its 8 MiB message limit, so a text
-  file of more than about 4 MiB gets `file-too-large`.
+  patch, or the whole reply with both versions, and no screen shows a size.
+  Accepted cost, now recorded: the runner's reply holds both versions and the
+  patch inside its 8 MiB message limit, so a text file of more than about 4 MiB
+  gets `file-too-large`.
 - 3117 was removed by its check: only the create job of a record issues a
   connect code, during its setup, so no product path gives a record a second
   link after its turns can run, and call 3111 D holds.

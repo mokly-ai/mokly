@@ -30,6 +30,7 @@
 - **Previous examples:** `plans/follow-ups/connect-port-change-cuts-old-replicas.md`, where old replicas could not serve an internal request during a rollout, for another cause.
 - **Related:**
   - `plans/follow-ups/diff-read-cancel-can-close-the-runner-channel.md`: the same feature, the diff read between replicas. Neither answer depends on the other.
+  - `plans/follow-ups/runner-size-bytes-names-no-measure.md`: a weak link. Its option A changes the same page, `docs/protocol/cloud/agent-sessions-diffs.md`, and moves the agent-runner pin, which edits the runner links of that page. Neither answer depends on the other.
 - **Recommendation:** B. It handles any holder that does not know the route or the request, and keeps a holder's own fault visible as `internal-error`.
 - **Action:** fix after merge, apply B, because it is a Rare product bug of low harm that shows only with two versions at once.
 - **Done when:** a diff read whose holder runs a version without the internal diff route answers `agent-runner-unavailable`, and the status line of `docs/protocol/cloud/agent-sessions-diffs.md` that links this item is gone.

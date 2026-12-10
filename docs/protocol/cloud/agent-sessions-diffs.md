@@ -82,8 +82,8 @@ path of the read between the API replicas.
   more.
 - Decision: `file-too-large` gives no size, rather than the runner's
   `sizeBytes` and `limitBytes`. Reason: the runner's counts measure different
-  data, a version of the file, the patch up to its limit, or the whole reply,
-  and no screen shows a size.
+  data, a version of the file, the patch, or the whole reply, and no screen
+  shows a size.
 - Accepted cost: the runner's reply holds both versions of the file and the
   patch inside its message limit of 8 MiB, so a text file of more than about
   4 MiB gets `file-too-large`, although the answer leaves the versions out.
