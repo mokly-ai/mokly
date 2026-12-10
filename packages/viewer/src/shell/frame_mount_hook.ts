@@ -1,6 +1,7 @@
 /** React lifecycle hook for one adapter-owned consumer frame. */
 
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useReducer,
@@ -27,6 +28,7 @@ import type { FrameLayout } from "./frame_layout_context.js";
 import { disposeSession } from "./frame_mount_cleanup.js";
 import { mountedFrameReadiness } from "./frame_readiness.js";
 import {
+  sameFrameIdentity,
   type ShellFrameIdentity,
   useOptionalShellFrameRegistry,
 } from "./frame_registry.js";
@@ -84,10 +86,7 @@ export type FrameReadyListener = (
  */
 export function useMountedShellFrame(input: MountedFrameInput): {
   frameRef: RefObject<HTMLIFrameElement | null>;
-  /**
-   * The hold: whether the frame's page takes no input, while Inspect keeps
-   * it from input or while a frame with `onCanvasInput` mounts.
-   */
+  /** Whether the frame's page takes no input, as `useFrameHold` says. */
   held: boolean;
   retry(): void;
   status: ShellFrameStatus;
@@ -281,18 +280,10 @@ export function useMountedShellFrame(input: MountedFrameInput): {
   }, [input.identity, input.layout, input.sources, input.usage, registry]);
 
   const held = useFrameHold(registry, active, input, status);
-  return { frameRef, held, retry: replace, status };
-}
-
-function sameFrameIdentity(
-  current: ShellFrameIdentity,
-  next: ShellFrameIdentity,
-): boolean {
-  return (
-    current.colorScheme === next.colorScheme &&
-    current.entryPath === next.entryPath &&
-    current.stepIndex === next.stepIndex &&
-    current.variantPath === next.variantPath &&
-    current.viewport === next.viewport
-  );
+  // The frame loads again from the press on, so no commit shows the failure.
+  const retry = useCallback(() => {
+    setStatus("loading");
+    replace();
+  }, []);
+  return { frameRef, held, retry, status };
 }

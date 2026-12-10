@@ -1073,6 +1073,9 @@ until its mount is ready, its document forwards no pinch, and the browser
 would zoom the whole page. A held frame takes no focus, so a frame's
 Try again moves focus to the frame once its page takes input, under the
 [recovery focus rule](../../../../docs/protocol/mokly-viewer.md#package-and-props).
+The mount hook's `retry` sets the status to `loading` with the press, so the
+frame is held from that commit on. Outside Inspect, a load that fails again
+also moves focus to the frame.
 After the routed stage's Try again, the stage's first frame claims the
 recovery while it is held, so a later frame that takes input first takes no
 focus, and the first frame takes focus once its page takes input.

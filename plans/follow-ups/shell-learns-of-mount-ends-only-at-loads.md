@@ -3,6 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-05, from the branch `calummoore/element-inspection-answers-of-2026-12-05-qgcr`, pull request #731, finding 1 of review round 1: its wider fix B, which the orchestrator of the Milestone 31 workspace split off on 2026-12-05. Updated on the same day after review round 2 of that pull request: the race of a usage change during the mount, and the status that B gives a session that it ends.
+  Updated on 2026-12-10 from the branch `calummoore/zoom-performance-g5ml`: a loading canvas frame is now held in every tab.
 - **Location:**
   - `packages/frame/src/adapters/frame_mount.ts`: `ownFrame`, which keeps one owner for each frame element, and `watchSameOriginRemount`, the internal load watch that the viewer starts when a built-in mount resolves.
   - `packages/frame/src/adapters/same_origin_mount.ts:140-151` (`dispose`, which calls the release of `ownFrame` at line 149).
@@ -41,7 +42,7 @@
   - `sameOriginAdapter` and `temporaryPreviewAdapter` have no such window. Their `updateUsage` settles in microtasks, so no load comes while the shell completes their mount.
   - The check of finding 2 of review round 2 of pull request #731 traced this order in the code. A headless Chromium script with the same listener pattern ended in `error` after a real navigation. The check recorded no run of the viewer itself.
   - On 2026-12-05 the orchestrator of the Milestone 31 workspace kept the rule of the section "Later Loads", because it states the intended behaviour. The page has a status line for the race, which links this item.
-  - The status `loading` sets only `aria-busy` and `data-mokly-frame-state` on the frame element, and no stylesheet reads them.
+  - The status `loading` sets `aria-busy` and `data-mokly-frame-state` on the frame element, and no stylesheet reads them. Under Cal's decision of 2026-12-09, a canvas frame with the status `loading` is also held in every tab: its `<iframe>` is `inert`, so its page takes no input. An ended frame keeps the status `ready`, so it is not held outside Inspect.
   - The facts of the timeout and the takeover come from reading the code. No run checked a request timeout after the fix of 2026-12-05.
 - **Problem:** The viewer learns of an end of a built-in mount only at a later load of its frame. A mount that ends in another way, such as at a request timeout of `postMessageAdapter`, leaves its session in the registry with the ended mount. When a later load ends a `postMessageAdapter` mount during mount completion, the frame shows an error with Try again, although its page stays usable, against the section "Later Loads".
 - **Impact if no action:** In that race, the reader sees `This preview could not be loaded.` and Try again below a page that works. After a request timeout, the markers and the selection outline of that frame can keep the evidence of a document whose mount ended, until the reader presses Try again. A later change that adds a way to end a mount needs its own check in the viewer.

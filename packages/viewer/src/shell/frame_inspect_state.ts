@@ -23,7 +23,7 @@ import type {
   ShellFrameSession,
 } from "./frame_registry.js";
 import type { ShellFrameStatus } from "./frame_session_usage.js";
-import { focusThen, useRetryFocus } from "./retry_focus.js";
+import { useRetryFocus } from "./retry_focus.js";
 
 /** The Inspect state that the viewer asked of one mount. */
 interface MountInspectState {
@@ -151,23 +151,21 @@ export function useFrameHold(
 }
 
 /**
- * Try again of a frame whose `<iframe>` shows both the load and the content:
- * the press focuses the frame at once. A held frame takes no focus, so focus
- * moves to it once its page takes input, while focus is still on nothing. A
- * failed frame is not the content yet: the commit right after the press
- * still shows the failure, before the load again holds the frame.
+ * Try again of a frame whose `<iframe>` shows both the load and the content.
+ * The pressed button leaves the page, and the frame takes no focus while it
+ * is held, such as while it loads again. So focus moves to the frame once
+ * its page takes input, or once the load fails again, while focus is still
+ * on nothing.
  */
 export function useHeldFrameRetry(frame: {
   frameRef: RefObject<HTMLIFrameElement | null>;
   held: boolean;
   retry(): void;
-  status: ShellFrameStatus;
 }): () => void {
   const recovery = useRetryFocus();
   useLayoutEffect(() => {
     const element = frame.frameRef.current;
-    if (element && !frame.held && frame.status !== "error")
-      recovery.content(element);
+    if (element && !frame.held) recovery.content(element);
   });
-  return focusThen(frame.frameRef, recovery.retry(frame.retry));
+  return recovery.retry(frame.retry);
 }

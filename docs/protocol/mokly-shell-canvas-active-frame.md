@@ -70,10 +70,11 @@ selection in the same frame, so the wheel stays on that frame's page.
 While the viewer keeps a frame's page from input under the
 [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab), in
 Inspect or while the frame loads, that page takes no press, click, hover, key,
-wheel, swipe, or focus, also while its frame is active. Over that frame, the wheel pans the canvas and a pinch zooms
-it, as over an inactive frame. A swipe or a drag there moves nothing, because
-over a frame both act on its page. A press or a click there changes nothing:
-no frame becomes active, the active frame stays, and the selection stays.
+wheel, swipe, or focus, also while its frame is active. Over that frame, the
+wheel pans the canvas and a pinch zooms it, as over an inactive frame. A swipe
+or a drag there moves nothing, because over a frame both act on its page. A
+press or a click there changes nothing: no frame becomes active, the active
+frame stays, and the selection stays.
 
 Decision of the element inspection orchestrator on 2026-12-04: the wheel and a
 pinch act over that frame as over an inactive frame, and a press or a click
@@ -91,9 +92,9 @@ dims, in every tab. The active frame stays clear.
 - Nothing dims while the active frame is hidden, such as by the Frames filter
   or as a live frame while Changes compares. The frame stays active.
 - In Changes, both versions of the active comparison frame stay clear.
-- The dimming follows the active frame only. A frame whose page Inspect keeps
-  from input, under [Page Without Input](#page-without-input), stays clear
-  when it is the active frame, and dims when another frame is active.
+- The dimming follows the active frame only. This also applies while a
+  frame's page takes no input under [Page Without Input](#page-without-input).
+  The frame stays clear while it is active and dims when another frame is active.
 - The document of a dimmed frame fades toward the canvas background. A dark
   frame still reads as dark, and a light frame still reads as light.
 - The label of a dimmed frame stays clear, and so does a use case step's

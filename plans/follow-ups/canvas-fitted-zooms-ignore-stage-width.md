@@ -6,6 +6,7 @@
   `calummoore/storybook-milestone-1a-canvas-mockups-omnr`, review round 2,
   finding 7. Its finding check moved the finding outside the review scope,
   because every fitted Canvas artboard has the problem.
+  Updated on 2026-12-10 from the branch `calummoore/zoom-performance-g5ml`, whose protocol edits moved the cited lines.
 - **Location:**
   - `docs/design/specs/canvas/parts/sketches.tsx:16-25`, `FITS`,
     `:34-38`, `SetFit`, whose comment names the stage of a 1440 × 900
@@ -16,8 +17,8 @@
     `MENU_FITS`, and
     `docs/design/specs/canvas/outcomes/parts/invoice.tsx:24`,
     `INVOICE_FIT`.
-  - `docs/design/specs/canvas/parts/stage.tsx:252` and
-    `docs/design/specs/canvas/parts/stage_frame.tsx:76`, where
+  - `docs/design/specs/canvas/parts/stage.tsx:281` and
+    `docs/design/specs/canvas/parts/stage_frame.tsx:89`, where
     `CanvasStage` sets the tags rule and each frame takes its scale from the
     stage's `zoom`.
   - `docs/design/specs/canvas/parts/frames.tsx:51-66`, `TAG_ZOOM`
@@ -26,7 +27,7 @@
     `CanvasShell` prints its own `zoom` in the zoom pill.
   - `docs/design/design-canvas-shell.css:42-51` and `:149-167`, the stage
     between the panels.
-  - `docs/protocol/mokly-shell-canvas-stage.md:121-169`, the section "Pan,
+  - `docs/protocol/mokly-shell-canvas-stage.md:129-181`, the section "Pan,
     Zoom And Fit".
 - **Reason:** The fix reaches the shared stage and every fitted artboard of
   the Canvas family, not only the Storybook mockups that the branch draws.
@@ -78,9 +79,9 @@
     the padding. At 1440 px no panel covers a frame.
   - The section's other sizes, which B needs, keep their size at every zoom.
     They are in `docs/design/design-canvas.css`: the top padding of a
-    section of 64 px, at line 131, the row gap of 48 px between the rows of a
-    screen, at lines 190-195, and the row gap of 64 px between the rows of a
-    variant set, at lines 256-259.
+    section of 64 px, at line 133, the row gap of 48 px between the rows of a
+    screen, at lines 192-197, and the row gap of 64 px between the rows of a
+    variant set, at lines 258-261.
 
     | Artboard                                                                                       | Zoom | Frame width       | At 1280 px | At 1024 px |
     | ---------------------------------------------------------------------------------------------- | ---- | ----------------- | ---------- | ---------- |

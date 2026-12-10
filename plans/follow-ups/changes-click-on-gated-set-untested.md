@@ -4,6 +4,7 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-23, from the branch
   `calummoore/m12-variant-rows-lifecycle-qne8`.
+  Updated on 2026-12-10 from the branch `calummoore/zoom-performance-g5ml`, whose protocol edits moved the cited lines.
 - **Location:**
   - `packages/viewer/src/shell/workspace.tsx:76-103`: the `mode` ref, its
     getter, the set gate, and the shown tab. The canvas mode of that tab
@@ -17,7 +18,7 @@
     getter.
   - `packages/viewer/src/shell/use_canvas_selection.ts:170-179`, `escape` of
     `useCanvasSelection`: the Escape step, which asks the getter.
-  - `packages/viewer/src/shell/canvas_active_frame.ts:79-81`, the canvas's
+  - `packages/viewer/src/shell/canvas_active_frame.ts:115-117`, the canvas's
     one Escape listener, through `useCanvasEscape` of
     `packages/viewer/src/shell/canvas_escape.ts`. It asks `escape`, which
     `packages/viewer/src/shell/workspace_selection_view.tsx:161` gives as
@@ -30,7 +31,7 @@
     click on a frame selects nothing, and the canvas draws no selection": the
     only test of a click in Changes.
   - `tests/helpers/comparison_catalogue.ts:24-27` and `:74-80`: the Tag set.
-  - `docs/protocol/mokly-viewer-selection-canvas.md:131-137`, section "Clicks By Tab": the click rule.
+  - `docs/protocol/mokly-viewer-selection-canvas.md:145-151`, section "Clicks By Tab": the click rule.
 - **Reason:** The click rule holds today, and its guard test needs a new unit
   harness that renders the whole workspace.
 

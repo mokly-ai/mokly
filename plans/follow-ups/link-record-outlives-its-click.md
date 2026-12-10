@@ -6,6 +6,7 @@
   `calummoore/element-inspection-element-selection-ui-2bh9`, review round 1:
   the first new problem of the check of finding 104, with option F of that
   check, which is option B here.
+  Updated on 2026-12-10 from the branch `calummoore/zoom-performance-g5ml`, whose protocol edits moved the cited lines.
 - **Location:**
   - `packages/viewer/src/shell/use_canvas_clicks.ts:48-81`, the frame event
     listener of `useCanvasClicks`: the record `click` at lines 48-50, the
@@ -20,7 +21,7 @@
     back only the selection of its own click: after a click that keeps the
     selection, or that a host pick takes, the earlier click's selection
     stays".
-  - `docs/protocol/mokly-viewer-selection-canvas.md:166-167`, the rule that a
+  - `docs/protocol/mokly-viewer-selection-canvas.md:180-181`, the rule that a
     selection made in Inspect stays while the Browse tab or Changes shows.
   - `docs/protocol/mokly-frame-elements.md:97-100`, section "Element Under The
     Pointer": in mode `highlight` or `pick`, a click outside the highlighted

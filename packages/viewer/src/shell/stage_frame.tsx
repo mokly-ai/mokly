@@ -127,8 +127,9 @@ export function useViewFrame(input: ViewFrameInput) {
     temporary || Boolean(store.interactive && registry),
     generation,
   );
-  // A frame whose page Inspect holds takes no focus yet, so it claims the
-  // stage's recovery and takes focus once its page takes input.
+  // A held frame, one that loads or that Inspect holds, takes no focus yet,
+  // so it claims the stage's recovery and takes focus once its page takes
+  // input.
   useRetryContent(mounted.frameRef, mounted.held);
   return { ...mounted, generation, initialSource, source };
 }

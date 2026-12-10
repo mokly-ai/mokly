@@ -135,8 +135,9 @@ export function useRetryContent(
 }
 
 /**
- * Focus an element that shows both the status and the content, such as a
- * preview frame, and then run the action of Try again.
+ * Focus an element that shows both the status and the content, such as the
+ * comparison stage, and then run the action of Try again. A preview frame
+ * does not use it: the frame takes no focus while it loads again.
  */
 export function focusThen(
   element: RefObject<HTMLElement | null>,

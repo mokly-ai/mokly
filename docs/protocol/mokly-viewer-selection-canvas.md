@@ -119,8 +119,9 @@ replacement that loads in a second, hidden frame element, which holds two
 documents in each handoff.
 
 In every tab, the viewer also keeps the page of each frame on the canvas from
-taking input until the frame's mount is ready. Over such a frame, the wheel
-pans the canvas and a pinch zooms it, under the
+taking input while the frame's mount loads, also when Try again loads it
+again. Over a loading frame, the wheel pans the canvas and a pinch zooms it,
+under the
 [active frame contract](./mokly-shell-canvas-active-frame.md#page-without-input).
 So in the Browse tab, a click, a key, or a scroll in a page that shows but
 still loads does nothing.
