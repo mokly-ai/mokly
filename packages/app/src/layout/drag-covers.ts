@@ -10,6 +10,7 @@ const dragAreas = [
   ".fo-stage-bar",
   ".fo-account-header",
   ".fo-layer-bar",
+  ".fo-page-bar",
   ".fo-window-band",
 ].join(", ");
 

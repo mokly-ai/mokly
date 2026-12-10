@@ -1,6 +1,6 @@
 # Operator Section
 
-Status: The operator actions are not defined yet. [Operator actions](../../../plans/operator-section.md#milestone-7-operator-actions) defines them.
+Status: The operator actions are not defined yet. [Operator actions](../../../plans/operator-section.md#milestone-7-operator-actions) defines them. The app still opens the section in the settings dialog frame, not as a full page. [Full-page operator screens](../../../plans/operator-section.md#milestone-6c-full-page-operator-screens) moves it to the full page.
 
 The operator section lets the people who run Mokly Cloud read the users, the
 workspaces and the usage of every tenant in one place. The app shows it at
@@ -170,14 +170,16 @@ Decision: path addresses, because a path can be shared and reloaded. A query
 form over any page was rejected, because it adds a second address for each
 screen.
 
-On desktop, the section opens in the frame of the
-[settings dialog](./settings-dialog.md#presentation) over the blank stage,
-with its own rail of Overview, Users and Workspaces. On a phone, it opens in
-the full-screen settings layer. There the Overview also lists Users and
-Workspaces, its bar closes the section, and every other screen goes back one
-step. Close opens `/dashboard`. The section therefore keeps the
-[navigation rule](./product-navigation.md#navigation-shell) that only account
-entry and onboarding are full pages.
+The section is a [full page](./folio-chrome.md#compositions) outside the
+viewer, the third beside account entry and onboarding, as the
+[navigation shell](./product-navigation.md#navigation-shell) defines. On
+desktop, its bar holds the wordmark, **Operator** and **Back to Mokly**, its
+rail lists Overview, Users and Workspaces, and its content takes the window
+width up to the product content width. On a phone, the Overview also lists
+Users and Workspaces, its bar goes back to Mokly, and every other screen's bar
+goes back one step. **Back to Mokly** opens `/dashboard`, which resolves as for
+any signed-in reader. Decision: a full page, because the settings dialog frame
+was rejected: a dialog limits the width of the operator tables.
 
 A signed-out reader of an `/admin` address signs in and returns to it, as on
 the other app routes. A signed-in reader who is not an operator sees the app's

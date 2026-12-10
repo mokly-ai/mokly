@@ -1,6 +1,6 @@
 # Architecture
 
-Status: The branch sandboxes are not built yet. [Milestone 9 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-9-session-sandbox) starts them, [Milestone 10](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-10-sessions-on-the-link) runs their agent sessions, and [Milestone 12](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-12-session-screens) adds the session host that requests their live screens.
+Status: The branch sandboxes are not built yet. [Milestone 9 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-9-session-sandbox) starts them, [Milestone 10](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-10-sessions-on-the-link) runs their agent sessions, and [Milestone 12](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-12-session-screens) adds the session host that requests their live screens. The app still opens the operator section in the settings dialog frame. [Full-page operator screens](../../plans/operator-section.md#milestone-6c-full-page-operator-screens) moves it to a full page.
 
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud
@@ -122,7 +122,7 @@ the app composes workspace and project switching, branch switching,
 history, sharing, settings, and the account menu into the viewer's slots.
 Settings are panes of one dialog over the working page on desktop and
 full-screen routes on mobile. The operator section at `/admin`, which only operators
-open, uses the same dialog frame and full-screen layer. The desktop app serves the same web export
+open, is a full page outside the viewer, with its own bar and rail. The desktop app serves the same web export
 from its own `mokly-app://desktop` origin, so the product opens without the
 network; iOS and Android host the web build in a web view with native chrome
 around it.

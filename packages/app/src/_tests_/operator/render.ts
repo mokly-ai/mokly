@@ -11,7 +11,7 @@ import { draw } from "../server-render";
  * takes each press, this resolves the session to `session-doubles.tsx`, so a
  * screen renders for a signed-in reader whom `reader.operator` makes an
  * operator or not. A server render measures no window, so the screens draw
- * their compact layer, whose frame renders in place. Times are read in UTC.
+ * their compact page, with the way back in the bar. Times are read in UTC.
  */
 process.env.TZ = "UTC";
 

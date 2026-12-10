@@ -1,5 +1,7 @@
 # Folio Chrome
 
+Status: The application does not draw the **Full page** composition yet; the operator section still opens in the settings dialog frame. [Full-page operator screens](../../../plans/operator-section.md#milestone-6c-full-page-operator-screens) moves it to the full page.
+
 The composition rules for Mokly Cloud's product surfaces. Every value here comes
 from [Design tokens](./design-tokens.md); this document says how those values
 are arranged. Controls inside these compositions follow
@@ -181,6 +183,25 @@ wraps immediately beneath it, within the card at 320px with 200% text.
 The [viewer guide rule](./viewer-build-navigation.md#request-a-build)
 decides when Publish from CI appears; the fragment never adds a guide because
 a refusal occurred.
+
+**Full page**. A section of the product that is a page of its own, outside
+the viewer, such as the [operator section](./operator-section.md#screens). On
+a pointer viewport, a `topbar` bar, 48px, spans the window and stays at the
+top while the page scrolls. It holds the wordmark, a hairline, the section's
+name in 13px semibold and, at its end, the way back to the product, such as
+**Back to Mokly**: a 13px muted link with the back glyph. Beneath the bar, the
+section's `rail`, 212px, lists the section's places. Its rows match the rows of
+the settings rail, and the current row takes the same `signalSoft` fill with
+its label in semibold `signalDeep`, as the **Dialog** composition in
+[Viewer compositions](./folio-viewer.md#compositions) defines. The content
+beside the rail sits on the page background, left-aligned, and takes the rest
+of the window up to `contentMax`, 1120px. The page's title heads the content
+as the document's one `h1`. The bar and the rail stay outside the `main`
+landmark. Below `breakpoint`, the page is one column under the 48px bar, which
+holds the way back and then the wordmark. The section's first page goes back
+to the product, every other page goes back one step, and the rail's places are
+rows at the top of the first page. Decision: the content takes the window
+width up to `contentMax`, so that long tables stay readable on a wide window.
 
 **List pages**. A list of records that can pass one page, such as the
 [operator section](./operator-section.md)'s users and workspaces, shows its

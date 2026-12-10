@@ -4,17 +4,21 @@ import { operatorEmail } from "./identity";
 import { recordLinks, settled, signInOperator } from "./support";
 
 /*
- * The operator section on a phone: the full-screen settings layer, whose
- * overview also lists the two lists, whose bar closes the section there and
- * goes back one step everywhere else.
+ * The operator section on a phone: one column under a bar, whose overview
+ * also lists the two lists, and whose bar leads back to Mokly there and goes
+ * back one step everywhere else.
  */
-test("on a phone the overview lists Users and Workspaces, each screen's bar goes back one step, and Close opens the dashboard", async ({
+test("on a phone the overview lists Users and Workspaces, each screen's bar goes back one step, and Back to Mokly opens the dashboard", async ({
   page,
 }) => {
   await signInOperator(page, "/admin", "operator-overview");
   await settled(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Overview");
-  await expect(page.getByTestId("operator-dialog")).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // A phone has no rail: the overview's rows lead to the lists.
+  await expect(
+    page.getByRole("navigation", { name: "Operator sections" }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Daily history" }),
   ).toBeVisible();
@@ -32,6 +36,9 @@ test("on a phone the overview lists Users and Workspaces, each screen's bar goes
   await page.getByRole("link", { name: "Overview", exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === "/admin");
 
-  await page.getByTestId("close-operator").click();
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: "Back to Mokly" })
+    .click();
   await expect(page).toHaveURL((url) => !url.pathname.startsWith("/admin"));
 });

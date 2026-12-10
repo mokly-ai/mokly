@@ -20,8 +20,8 @@ import {
 } from "./support";
 
 /*
- * The operator section at `/admin` on a wide surface: the settings dialog's
- * frame over the blank stage, with its own rail. Every test signs in for
+ * The operator section at `/admin` on a wide surface: a full page with its
+ * own bar and rail. Every test signs in for
  * itself; only the suite's one operator address is an operator.
  */
 
@@ -70,7 +70,7 @@ test("a signed-out reader of an operator address signs in and returns to it", as
   ).toBeVisible();
 });
 
-test("Operator in an operator's account menu opens the overview over the blank stage, and Close opens the dashboard", async ({
+test("Operator in an operator's account menu opens the overview as a full page, and Back to Mokly opens the dashboard", async ({
   page,
 }) => {
   await signInAsOperator(page);
@@ -86,8 +86,13 @@ test("Operator in an operator's account menu opens the overview over the blank s
   ]);
   await menu.getByRole("menuitem", { name: "Operator", exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === "/admin");
-  const dialog = page.getByTestId("operator-dialog");
-  await expect(dialog).toBeVisible();
+  // A page of its own: no dialog over the viewer, and a bar that names the
+  // section and leads back to Mokly.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const bar = page.getByRole("banner");
+  await expect(bar).toContainText("Operator");
+  const home = bar.getByRole("link", { name: "Back to Mokly" });
+  await expect(home).toHaveAttribute("href", "/dashboard");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Overview");
   const rail = page.getByRole("navigation", { name: "Operator sections" });
   await expect(rail.getByRole("link", { name: "Overview" })).toHaveAttribute(
@@ -105,9 +110,9 @@ test("Operator in an operator's account menu opens the overview over the blank s
     "Workspaces",
   );
 
-  await page.getByTestId("close-operator").click();
+  await home.click();
   await expect(page).toHaveURL((url) => !url.pathname.startsWith("/admin"));
-  await expect(dialog).toHaveCount(0);
+  await expect(bar.getByText("Operator", { exact: true })).toHaveCount(0);
 });
 
 test("a search, Next page and the browser's back step walk the user list one page at a time", async ({

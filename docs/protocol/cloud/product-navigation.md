@@ -1,5 +1,7 @@
 # Product Navigation
 
+Status: The app still opens the operator section in the settings dialog frame, not as a full page. [Full-page operator screens](../../../plans/operator-section.md#milestone-6c-full-page-operator-screens) moves it to the full page.
+
 The product's routes, their resolution and fallbacks, and the navigation shell
 around the hosted viewer. Accounts, onboarding, roles and settings are in
 [Product accounts and roles](./product-accounts-and-roles.md). See
@@ -19,34 +21,34 @@ origin. The site owns `/`, its declared first segments and built root files;
 those values, app static first segments and policy names are reserved against
 workspace slugs. See [Marketing site](./marketing-site.md).
 
-| Route                                                     | Purpose / next action                                                                                |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `/sign-up`, `/sign-in`                                    | Account entry; preserve `returnTo`; linked from the public site                                      |
-| `/auth/email`                                             | Magic link sent; resend or change address                                                            |
-| `/auth/email/callback`                                    | Consume a one-use email link; restore the stored return destination                                  |
-| `/workspaces/:uuid/invitations/:uuid/accept`              | Accept a pending invitation for the signed-in address                                                |
-| `/auth/github/callback`, `/auth/github/install`           | Complete GitHub authorization or installation                                                        |
-| `/connect/desktop`                                        | Sign the desktop app in from the browser; issue a desktop grant                                      |
-| `/auth/desktop/callback`                                  | Exchange a desktop grant in the app; restore the stored destination                                  |
-| `/dashboard`                                              | Last opened project; otherwise continue onboarding                                                   |
-| `/new`, `/new?installationId=:id`                         | Create a workspace; carry a candidate installation into onboarding                                   |
-| `/install`, `/install?workspaceId=:uuid`                  | Install the App for a workspace                                                                      |
-| `/install?installationId=:id`                             | Connect a GitHub account to a workspace                                                              |
-| `/:workspace`                                             | Resolve the workspace's last opened project, or create one                                           |
-| `/:workspace/-/new`                                       | Choose an installed repository from a select, and the config path                                    |
-| `/:workspace/-/new/cli`                                   | Create a project that publishes with the CLI                                                         |
-| `/:workspace/:project/setup`                              | Project created; configure publishing                                                                |
-| `/:workspace/:project`                                    | Default branch's latest ready publication viewer                                                     |
-| `/:workspace/:project/branches?branch=...`                | Resolve a branch to its latest ready publication                                                     |
-| `/:workspace/:project/pull-requests/:number`              | Resolve a PR to its latest ready publication                                                         |
-| `/:workspace/:project/publications/:publicationId`        | Immutable publication viewer                                                                         |
-| `/:workspace/:project/builds/:buildId`                    | One build's details in the viewer stage                                                              |
-| `?settings=<pane>` and the settings route forms           | Settings dialog panes; see [Settings dialog](./settings-dialog.md)                                   |
-| `/:workspace/-/settings/github`                           | GitHub accounts settings pane                                                                        |
-| `/admin`, `/admin/users`, `/admin/workspaces`             | Operator section: Overview, Users, Workspaces; see [Operator section](./operator-section.md#screens) |
-| `/admin/users/:userId`, `/admin/workspaces/:workspaceId`  | One user or one workspace in the operator section                                                    |
-| `/workspaces/:uuid`, `/projects/:uuid/…`                  | UUID permalink resolver; replace with the slug route                                                 |
-| `/:retired-workspace/…`, `/:workspace/:retired-project/…` | Replace retired slugs with both current slugs                                                        |
+| Route                                                     | Purpose / next action                                                                                                                                |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/sign-up`, `/sign-in`                                    | Account entry; preserve `returnTo`; linked from the public site                                                                                      |
+| `/auth/email`                                             | Magic link sent; resend or change address                                                                                                            |
+| `/auth/email/callback`                                    | Consume a one-use email link; restore the stored return destination                                                                                  |
+| `/workspaces/:uuid/invitations/:uuid/accept`              | Accept a pending invitation for the signed-in address                                                                                                |
+| `/auth/github/callback`, `/auth/github/install`           | Complete GitHub authorization or installation                                                                                                        |
+| `/connect/desktop`                                        | Sign the desktop app in from the browser; issue a desktop grant                                                                                      |
+| `/auth/desktop/callback`                                  | Exchange a desktop grant in the app; restore the stored destination                                                                                  |
+| `/dashboard`                                              | Last opened project; otherwise continue onboarding                                                                                                   |
+| `/new`, `/new?installationId=:id`                         | Create a workspace; carry a candidate installation into onboarding                                                                                   |
+| `/install`, `/install?workspaceId=:uuid`                  | Install the App for a workspace                                                                                                                      |
+| `/install?installationId=:id`                             | Connect a GitHub account to a workspace                                                                                                              |
+| `/:workspace`                                             | Resolve the workspace's last opened project, or create one                                                                                           |
+| `/:workspace/-/new`                                       | Choose an installed repository from a select, and the config path                                                                                    |
+| `/:workspace/-/new/cli`                                   | Create a project that publishes with the CLI                                                                                                         |
+| `/:workspace/:project/setup`                              | Project created; configure publishing                                                                                                                |
+| `/:workspace/:project`                                    | Default branch's latest ready publication viewer                                                                                                     |
+| `/:workspace/:project/branches?branch=...`                | Resolve a branch to its latest ready publication                                                                                                     |
+| `/:workspace/:project/pull-requests/:number`              | Resolve a PR to its latest ready publication                                                                                                         |
+| `/:workspace/:project/publications/:publicationId`        | Immutable publication viewer                                                                                                                         |
+| `/:workspace/:project/builds/:buildId`                    | One build's details in the viewer stage                                                                                                              |
+| `?settings=<pane>` and the settings route forms           | Settings dialog panes; see [Settings dialog](./settings-dialog.md)                                                                                   |
+| `/:workspace/-/settings/github`                           | GitHub accounts settings pane                                                                                                                        |
+| `/admin`, `/admin/users`, `/admin/workspaces`             | Operator section full page: Overview, Users, Workspaces; **Back to Mokly** opens `/dashboard`; see [Operator section](./operator-section.md#screens) |
+| `/admin/users/:userId`, `/admin/workspaces/:workspaceId`  | One user or one workspace on the operator section full page                                                                                          |
+| `/workspaces/:uuid`, `/projects/:uuid/…`                  | UUID permalink resolver; replace with the slug route                                                                                                 |
+| `/:retired-workspace/…`, `/:workspace/:retired-project/…` | Replace retired slugs with both current slugs                                                                                                        |
 
 Inside the desktop app, `/sign-in` and `/sign-up` show the entry screen of
 [Desktop sign-in](./desktop-sign-in.md#entry-screen), which opens
@@ -210,11 +212,16 @@ destinations. Settings opens the dialog over the viewer; workspace and project
 settings are its panes, not pages. Docs and Changelog open the site's `/docs/`
 and `/changelog/`, as
 [Marketing site](./marketing-site.md#links-from-the-app-to-the-site) defines.
-The only full pages outside the viewer are account entry and onboarding, which
-end by opening the new project's viewer with its build or publishing card until
-the first publication arrives.
-The [operator section](./operator-section.md#screens) at `/admin` opens in the
-settings dialog frame, so it is not a full page either.
+The only full pages outside the viewer are account entry, onboarding and the
+operator section. Account entry and onboarding end by opening the new
+project's viewer with its build or publishing card until the first publication
+arrives. The [operator section](./operator-section.md#screens) at `/admin` is
+for operators only, and its **Back to Mokly** opens `/dashboard`. Decision: the
+operator section is a full page, not a pane of the settings dialog, because a
+dialog limits the width of the operator tables. The reason that rejects
+project and workspace pages does not apply to it, because operators are not
+customers: its lists read every tenant, and no panel of the viewer's chrome
+carries them.
 
 The package host contract, the mapping of five cloud controls into the package's
 three top-bar slots, and the mockup representation are in [Viewer

@@ -1,5 +1,7 @@
 # Viewer Chrome: Account Menu
 
+Status: The app still opens the operator section in the settings dialog frame, not as a full page. [Full-page operator screens](../../../plans/operator-section.md#milestone-6c-full-page-operator-screens) moves it to the full page.
+
 This is the account sub-contract of [Viewer chrome](./viewer-chrome.md): the
 `account` trigger, the account menu that it opens, the Theme choice in that
 menu, and the account rows that end the compact **More** menu. Their
@@ -29,8 +31,8 @@ The `account` trigger opens the account menu. Its rows, from the top:
 - **Theme**, with **Light** and **Dark**, as [Theme](#theme) defines.
 - **Settings**, which opens the [settings dialog](./settings-dialog.md) on its
   index, because it names no pane.
-- **Operator**, only for an operator, which opens the
-  [operator section](./operator-section.md#screens) on its Overview. The menu
+- **Operator**, only for an operator, which opens the full page of the
+  [operator section](./operator-section.md#screens) on its Overview, `/admin`. The menu
   shows it only when the session read's `operator` is `true`.
 - **Docs** and **Changelog**, which open the public site's `/docs/` and
   `/changelog/`, as [Docs and Changelog](#docs-and-changelog) defines.
@@ -38,7 +40,7 @@ The `account` trigger opens the account menu. Its rows, from the top:
 
 Who is signed in and Theme head the menu. Settings, Operator, Docs, Changelog
 and Sign out are its items, and choosing one closes the menu before the dialog opens,
-the site page opens or the session ends. When Sign out fails, the
+the operator page or the site page opens, or the session ends. When Sign out fails, the
 [settings dialog](./settings-dialog.md#sections-and-panes) opens on the
 Account pane, which shows the failure. Theme is a choice, not an item:
 choosing Light or Dark applies the scheme and keeps the menu open, so the

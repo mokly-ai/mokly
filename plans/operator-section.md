@@ -298,8 +298,8 @@ Screenshots are in `.context/operator-section/mockups-fullpage/`.
 
 Depends on: 6A
 
-- [ ] Update `product-navigation.md` so that the operator section is the third full page outside the viewer, with the reason, and replace the dialog wording in `operator-section.md`, `folio-chrome.md`, `product-mockups-operator.md`, and every other doc that names the dialog frame.
-- [ ] Add the full-page composition to `folio-chrome.md`.
+- [x] Update `product-navigation.md` so that the operator section is the third full page outside the viewer, with the reason, and replace the dialog wording in `operator-section.md`, `folio-chrome.md`, `product-mockups-operator.md`, and every other doc that names the dialog frame.
+- [x] Add the full-page composition to `folio-chrome.md`.
 
 ## Milestone 6C: Full-page operator screens
 
@@ -307,9 +307,17 @@ Tags: ui
 
 Depends on: 6A
 
-- [ ] Add `.fo-page-bar` to the Mac window drag lists in `docs/mockups/styles/product/shared.css` and `packages/app/src/layout/drag-covers.ts`, in one change.
-- [ ] Move the `/admin` screens in `packages/app` from the settings dialog frame to the full-page layout, as the mockups draw it. Remove the operator use of the shared dialog frame where nothing else needs it.
-- [ ] Update the app tests and browser specs, and save new screenshots.
+- [x] Add `.fo-page-bar` to the Mac window drag lists in `docs/mockups/styles/product/shared.css` and `packages/app/src/layout/drag-covers.ts`, in one change.
+- [x] Move the `/admin` screens in `packages/app` from the settings dialog frame to the full-page layout, as the mockups draw it. Remove the operator use of the shared dialog frame where nothing else needs it.
+- [x] Update the app tests and browser specs, and save new screenshots.
+
+Design calls of 2026-12-10 from Milestone 6C, each by its implementor:
+
+- The app's `FullPage` is its own component beside the catalogue's, as the other shared compositions are. The settings dialog's frame goes back to the settings code alone, because nothing else draws in it now, so the settings dialog is unchanged.
+- The page chooses its wide or compact form from the app's one breakpoint reading, as every other screen does, and the shared stylesheet lays out each form.
+- A new Mac window spec checks that the page bar moves the window, that its links take clicks, and that it keeps clear of the window buttons, as the specs of the other bars do.
+
+Check logs, the deliberate-break runs, the 10-run record and the screenshots are in `.context/operator-section/m6/` (the `c-` files) and `.context/operator-section/app-fullpage/`.
 
 ## Milestone 7: Operator actions
 

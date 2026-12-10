@@ -184,7 +184,12 @@ test("the overview waits in its own layout, and a failed read offers Try again w
   assert.match(failed.html, /req_operator_unavailable/);
   assert.deepEqual(
     failed.buttons.map((button) => button.label),
-    ["Close", "Try again"],
+    ["Try again"],
+  );
+  // The overview's bar leads back to Mokly; it has no Close.
+  assert.deepEqual(
+    links(failed.html).filter(([, text]) => text === "Back to Mokly"),
+    [["/dashboard", "Back to Mokly"]],
   );
   reset();
 });

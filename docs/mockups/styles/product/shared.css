@@ -30,6 +30,7 @@
 .fo-stage-bar,
 .fo-account-header,
 .fo-layer-bar,
+.fo-page-bar,
 .fo-window-band {
   -webkit-app-region: drag;
 }
@@ -43,6 +44,7 @@
   .fo-stage-bar,
   .fo-account-header,
   .fo-layer-bar,
+  .fo-page-bar,
   .fo-window-band
 )[data-mkc-drag-covered] {
   -webkit-app-region: no-drag;
@@ -57,6 +59,7 @@
     .fo-stage-bar,
     .fo-account-header,
     .fo-layer-bar,
+    .fo-page-bar,
     .fo-window-band
   )
   :is(

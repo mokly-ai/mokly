@@ -335,6 +335,13 @@
     `postcss_restart_tests::a_warm_restart_takes_the_postcss_module_and_environment_of_its_process`
     (compiles `(1, 1)` against `(0, 1)`). Nobody confirmed that ancestor churn
     caused them.
+  - A `cargo xtask check --suite repository` run on 2026-12-10, on the branch
+    `calummoore/mokly-admin-section-b4a0`, failed on
+    `plan_invalidation_tests::serve_edit_plans_follow_content_import_candidate_manifest_configuration_and_link_changes`
+    with `durable: false, plan: false`. Another agent was editing app files
+    and running app builds in the same checkout during the run, and the disk
+    had about 3 GB free. The test passed alone right after. That branch does
+    not touch `mokly-render` or the sidecar.
 - **Task:**
   1. Reproduce and trace on a real repository with a Mokly catalogue. Run
      Serve with a bundle cache, once idle and once with controlled changes in
