@@ -67,6 +67,9 @@ fn subscription() -> TurnLogin {
 fn recording(rows: &Arc<Mutex<Vec<NewAgentTurn>>>) -> Unimock {
     let inserted = rows.clone();
     Unimock::new((
+        AgentTurnsMock::latest_agent_turn_start
+            .some_call(matching!(&SESSION))
+            .returns(Ok(None)),
         AgentTurnsMock::insert_agent_turn
             .some_call(matching!(_))
             .answers_arc(Arc::new(move |_, turn: &NewAgentTurn| {
@@ -134,6 +137,9 @@ fn a_starter_with_a_usable_grant_gets_the_git_route_and_a_turn_row_that_names_th
     let rows = Arc::new(Mutex::new(Vec::new()));
     let inserted = rows.clone();
     let mut queries = Unimock::new((
+        AgentTurnsMock::latest_agent_turn_start
+            .some_call(matching!(&SESSION))
+            .returns(Ok(None)),
         AgentTurnsMock::insert_agent_turn
             .some_call(matching!(_))
             .answers_arc(Arc::new(move |_, turn: &NewAgentTurn| {

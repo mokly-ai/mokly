@@ -1,6 +1,7 @@
-//! Resolve the usage period from the workspace plan and subscription.
+//! Resolve the usage period and its included amounts.
 
 use chrono::{DateTime, Datelike, Months, Utc};
+use mkc_domain::billing::CATALOGUE;
 use mkc_domain::ids::OrganizationId;
 use mkc_domain::values::Plan;
 use mkc_store_interface::agent_usage::AgentPoolPeriod;
@@ -9,6 +10,8 @@ use mkc_store_interface::store::Queries;
 use thiserror::Error;
 
 use crate::error::{Error, ErrorResultExt, Result};
+
+use super::pricing::NANOCENTS_PER_CENT;
 
 #[derive(Clone, Copy)]
 pub(super) enum PeriodSource {
@@ -147,3 +150,75 @@ fn add_months(start: DateTime<Utc>, months: u32) -> Result<DateTime<Utc>> {
 #[derive(Debug, Error)]
 #[error("[mkc-billing/agent_usage] usage time has no representable pool period")]
 struct UnrepresentablePeriod;
+
+/// Read the pool for this period and save the current amounts when requested.
+pub(super) fn pool_period(
+    queries: &mut dyn Queries,
+    organization: OrganizationId,
+    window: &Period,
+    persist: bool,
+) -> Result<AgentPoolPeriod> {
+    let stripe_period = window.source.is_stripe();
+    let existing = match window.source {
+        PeriodSource::SavedStripe(saved) => Some(saved),
+        PeriodSource::MissingStart => None,
+        _ if !persist => None,
+        _ => queries
+            .agent_pool_period(organization, window.start)
+            .context("read stored agent pool period")?,
+    };
+    let matching = existing.filter(|stored| stored.stripe_period == stripe_period);
+    let (included_seconds, included_nanocents, reported_cents) = match window.plan {
+        Plan::Free => (i64::from(CATALOGUE.agent_pools.free_minutes) * 60, 0, 0),
+        Plan::Team => {
+            let (seconds, credits) = team_included(queries, organization)?;
+            (
+                seconds,
+                credits,
+                matching.map_or(0, |stored| stored.reported_cents),
+            )
+        }
+    };
+    let period = AgentPoolPeriod {
+        start: window.start,
+        end: window.end,
+        stripe_period,
+        included_seconds,
+        included_nanocents,
+        reported_cents,
+    };
+    let can_save = persist
+        && matches!(window.source, PeriodSource::Calendar | PeriodSource::Stripe)
+        && (stripe_period || existing.is_none_or(|stored| !stored.stripe_period));
+    if can_save
+        && matching.is_none_or(|stored| {
+            window.plan == Plan::Team
+                && (stored.end != period.end
+                    || stored.included_seconds != period.included_seconds
+                    || stored.included_nanocents != period.included_nanocents)
+        })
+    {
+        queries
+            .save_agent_pool_period(organization, &period)
+            .context("save agent pool period")?;
+    }
+    Ok(period)
+}
+
+/// The sandbox seconds and the model credits in nanocents that a Team pool
+/// includes for the workspace's Editor seats of now.
+pub(super) fn team_included(
+    queries: &mut dyn Queries,
+    organization: OrganizationId,
+) -> Result<(i64, i64)> {
+    let counts = queries
+        .seat_counts(organization)
+        .context("count agent pool editors")?;
+    let seconds = counts
+        .editors
+        .saturating_mul(i64::from(CATALOGUE.agent_pools.team_minutes_per_editor) * 60);
+    let credits = counts.editors.saturating_mul(
+        i64::from(CATALOGUE.agent_pools.team_credits_per_editor_cents) * NANOCENTS_PER_CENT,
+    );
+    Ok((seconds, credits))
+}

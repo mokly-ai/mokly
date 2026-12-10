@@ -52,23 +52,27 @@ fn every_implemented_platform_operation_executes_a_handler() {
                     | Operation::RequestBuild
                     | Operation::CancelBuild
             )),
-            Endpoint::AgentSessions => assert!(matches!(
-                operation,
-                Operation::CreateAgentBranch
-                    | Operation::SuggestAgentBranchName
-                    | Operation::CreateAgentBranchSession
-                    | Operation::GetAgentBranch
-                    | Operation::ListAgentSessions
-                    | Operation::GetAgentSession
-                    | Operation::ListAgentSessionEvents
-                    | Operation::SendAgentSessionMessage
-                    | Operation::StopAgentSessionTurn
-                    | Operation::OpenAgentBranchPullRequest
-                    | Operation::ReportAgentBranchReader
-                    | Operation::HideAgentSessionTab
-                    | Operation::ShowAgentSessionTab
-                    | Operation::ListStartBranches
-            )),
+            Endpoint::AgentSessions => assert!(
+                matches!(
+                    operation,
+                    Operation::CreateAgentBranch
+                        | Operation::SuggestAgentBranchName
+                        | Operation::CreateAgentBranchSession
+                        | Operation::GetAgentBranch
+                        | Operation::ListAgentBranches
+                        | Operation::ListAgentSessions
+                        | Operation::GetAgentSession
+                        | Operation::ListAgentSessionEvents
+                        | Operation::SendAgentSessionMessage
+                        | Operation::StopAgentSessionTurn
+                        | Operation::OpenAgentBranchPullRequest
+                        | Operation::ReportAgentBranchReader
+                        | Operation::HideAgentSessionTab
+                        | Operation::ShowAgentSessionTab
+                        | Operation::ListStartBranches
+                ),
+                "{operation:?} reached the agent session handler"
+            ),
             Endpoint::GitHub => assert!(operation.github()),
             Endpoint::Billing => assert!(operation.billing()),
             Endpoint::DesktopGrant => {

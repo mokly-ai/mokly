@@ -1,4 +1,4 @@
-//! Exact and paged session reads with activity from the same statement.
+//! Exact and paged session reads with activity and newest turn login in one statement.
 
 use diesel::prelude::*;
 use diesel::sql_types::{self, BigInt, Nullable, Text, Timestamptz};

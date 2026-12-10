@@ -25,6 +25,6 @@
 - **Left out:** Keeping the unused branches as a fallback, because they never run. A lint for the class, because B removes the case with a type.
 - **Wider fix:** B. It removes the case with a type at a Medium cost, where C rewrites every route for the same result. A must know each service, so it is a direct fix.
 - **Previous examples:** The agent login route of the standard parser, deleted in commit `fca1110ef`.
-- **Related:** `plans/follow-ups/billing-routing-split-across-three-places.md` also removes the `Endpoint::Billing` marker and its test arm, as part of one billing service selection. Do the two together, or let the first one done remove the marker for both.
+- **Related:** `plans/follow-ups/billing-routing-split-across-three-places.md` also removes the `Endpoint::Billing` marker and its test arm, as part of one billing service selection. Do the two together, or let the first one done remove the marker for both. `plans/follow-ups/agent-handler-choice-kept-in-two-lists.md` gives the agent operations one exhaustive handler match, which is option C here for the agent routes. Do the two together.
 - **Recommendation:** B. It removes the unused routes of every optional service without a registry rewrite.
 - **Action:** fix after merge, apply B, because it changes the dispatch of GitHub, billing and desktop grants outside the branch that found it.

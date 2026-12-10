@@ -127,6 +127,8 @@ pub struct AgentSession {
     pub last_sequence: i64,
     /// The session's running turn or waiting work at the time of the read.
     pub activity: SessionActivity,
+    /// The login of the newest stored turn, absent before any turn starts on a login.
+    pub latest_turn_login_id: Option<String>,
 }
 
 /// The activity of an agent session at the time of a read.

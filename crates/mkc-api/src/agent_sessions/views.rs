@@ -36,9 +36,8 @@ pub(crate) struct AgentSessionView {
     pub(super) hidden: bool,
     /// The session's running turn or waiting messages.
     activity: AgentSessionActivity,
-    /// Current Mokly credit facts for the starter when the newest turn ran on Mokly credits.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[schema(required = false, nullable = false)]
+    /// The starter's current Mokly credit facts when available, or null.
+    #[schema(required)]
     credits: Option<AgentSessionCredits>,
 }
 

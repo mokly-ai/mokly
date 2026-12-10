@@ -38,6 +38,7 @@ const turn = {
   lastSequence: 3,
   hidden: true,
   activity: "running",
+  credits: null,
 } as const;
 
 /** A branch whose sandbox starts, with no pull request, and its first session. */
@@ -164,6 +165,16 @@ test("data whose values have another type is dropped, not assumed", () => {
     ["agent-minutes-spent", { ...carried["agent-minutes-spent"], minutes: -1 }],
     ["agent-sandbox-limit", { branches: starting }],
     ["agent-sandbox-limit", { branches: [starting, null] }],
+    ...[undefined, { kind: "trial", leftCents: 500 }].map(
+      (credits): [string, unknown] => [
+        "agent-sandbox-limit",
+        {
+          branches: [
+            { ...starting, session: { ...starting.session, credits } },
+          ],
+        },
+      ],
+    ),
     [
       "agent-sandbox-limit",
       {

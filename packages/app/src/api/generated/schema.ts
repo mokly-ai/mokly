@@ -1619,8 +1619,7 @@ export interface components {
             hidden: boolean;
             /** @description The session's running turn or waiting messages. */
             activity: components["schemas"]["AgentSessionActivity"];
-            /** @description Current Mokly credit facts for the starter when the newest turn ran on Mokly credits. */
-            credits?: components["schemas"]["AgentSessionCredits"];
+            credits: components["schemas"]["AgentSessionCredits"] | null;
         };
         /** @enum {string} */
         AgentSessionActivity: "idle" | "waiting" | "running" | "stopping";
@@ -1661,6 +1660,24 @@ export interface components {
             limitCents: number;
             /** @enum {string} */
             kind: "overage";
+        } | {
+            /**
+             * Format: date-time
+             * @description When the pool renews.
+             */
+            resetsAt: string;
+            /**
+             * Format: int64
+             * @description Overage spent this period, rounded up to whole cents.
+             */
+            spentCents: number;
+            /**
+             * Format: int64
+             * @description The workspace's overage limit in cents.
+             */
+            limitCents: number;
+            /** @enum {string} */
+            kind: "spent";
         } | {
             /**
              * Format: int64

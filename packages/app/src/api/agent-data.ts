@@ -127,11 +127,11 @@ function agentBranch(value: unknown): AgentBranch | undefined {
     : undefined;
 }
 
-/** An agent session read with only its own fields, or undefined when a value has another type. */
+/** The session in a busy branch row, or undefined when a value has another type. */
 function agentSession(value: unknown): AgentSession | undefined {
   if (!isFields(value)) return undefined;
   const { id, projectId, agentBranchId, branch, title, agent } = value;
-  const { createdAt, lastSequence, hidden, activity } = value;
+  const { createdAt, lastSequence, hidden, activity, credits } = value;
   const starter = actor(value.starter);
   return isText(id) &&
     isText(projectId) &&
@@ -143,7 +143,8 @@ function agentSession(value: unknown): AgentSession | undefined {
     isTime(createdAt) &&
     isCount(lastSequence, 0) &&
     typeof hidden === "boolean" &&
-    isOneOf(activities, activity)
+    isOneOf(activities, activity) &&
+    credits === null
     ? {
         id,
         projectId,
@@ -156,6 +157,7 @@ function agentSession(value: unknown): AgentSession | undefined {
         lastSequence,
         hidden,
         activity,
+        credits,
       }
     : undefined;
 }

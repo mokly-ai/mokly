@@ -1,5 +1,6 @@
 //! Billing integration composition and lifecycle scenarios.
 
+mod agent_credit_state_tests;
 mod agent_held_charge_tests;
 mod agent_held_credit_change_tests;
 mod agent_hold_overage_tests;

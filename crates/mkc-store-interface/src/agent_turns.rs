@@ -117,12 +117,8 @@ pub trait AgentTurns {
         session: Uuid,
         at: DateTime<Utc>,
     ) -> Result<Option<RunningAgentTurn>>;
-    /// Return the given sessions whose newest turn ran on this login, including ended turns.
-    fn sessions_with_latest_turn_login(
-        &mut self,
-        sessions: &[Uuid],
-        login: &str,
-    ) -> Result<Vec<Uuid>>;
+    /// Read the latest start time of any stored turn of the session, including ended turns.
+    fn latest_agent_turn_start(&mut self, session: Uuid) -> Result<Option<DateTime<Utc>>>;
     /// Lock the named turn, returning it while it remains unended and unexpired.
     fn lock_running_agent_turn(
         &mut self,

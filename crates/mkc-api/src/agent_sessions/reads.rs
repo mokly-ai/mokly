@@ -11,6 +11,7 @@ use crate::error::{ApiError, ApiErrorResultExt, Result};
 use crate::payload::{Page, Payload, Reply};
 use crate::viewer::cursor::{self, Key};
 
+use super::credits::shows_credits;
 use super::input::{EventQuery, ListQuery};
 use super::service::ProjectMember;
 use super::views::AgentSessionView;
@@ -48,8 +49,9 @@ impl ProjectMember<'_> {
                 .items
                 .into_iter()
                 .map(|row| {
-                    let id = row.start.id;
-                    AgentSessionView::new(row, hidden.contains(&id), credits.get(&id).copied())
+                    let hidden = hidden.contains(&row.start.id);
+                    let credits = credits.filter(|_| shows_credits(&row, reader));
+                    AgentSessionView::new(row, hidden, credits)
                 })
                 .collect(),
             next_cursor: page.next_cursor,
@@ -64,9 +66,7 @@ impl ProjectMember<'_> {
             .contains(&id);
         let credits = self.session_credits(queries, reader, slice::from_ref(&row))?;
         Ok(Reply::ok(Payload::AgentSession(AgentSessionView::new(
-            row,
-            hidden,
-            credits.get(&id).copied(),
+            row, hidden, credits,
         ))))
     }
 

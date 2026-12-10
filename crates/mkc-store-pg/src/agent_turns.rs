@@ -2,7 +2,7 @@
 
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
-use diesel::sql_types::{self, Array, Bool, Text};
+use diesel::sql_types::{self, Bool};
 use mkc_db::schema::agent_turns::agent_turns;
 use mkc_domain::ids::{OrganizationId, UserId};
 use mkc_store_interface::agent_turns::{
@@ -54,12 +54,6 @@ impl RunningRow {
 struct AwaitsEnd {
     #[diesel(sql_type = Bool)]
     present: bool,
-}
-
-#[derive(QueryableByName)]
-struct TurnSession {
-    #[diesel(sql_type = sql_types::Uuid)]
-    session_id: Uuid,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -180,26 +174,14 @@ impl AgentTurns for PgQueries<'_> {
             .transpose()
     }
 
-    fn sessions_with_latest_turn_login(
-        &mut self,
-        sessions: &[Uuid],
-        login: &str,
-    ) -> Result<Vec<Uuid>> {
-        Ok(diesel::sql_query(
-            "SELECT candidate.session_id
-             FROM unnest($1) AS candidate(session_id)
-             WHERE (SELECT t.login_id FROM agent_turns t
-                    WHERE t.session_id = candidate.session_id
-                    ORDER BY t.started_at DESC, t.id DESC
-                    LIMIT 1) = $2",
-        )
-        .bind::<Array<sql_types::Uuid>, _>(sessions)
-        .bind::<Text, _>(login)
-        .load::<TurnSession>(self.connection)
-        .context("read sessions by newest turn login")?
-        .into_iter()
-        .map(|row| row.session_id)
-        .collect())
+    fn latest_agent_turn_start(&mut self, session: Uuid) -> Result<Option<DateTime<Utc>>> {
+        agent_turns::table
+            .filter(agent_turns::session_id.eq(session))
+            .order(agent_turns::started_at.desc())
+            .select(agent_turns::started_at)
+            .first(self.connection)
+            .optional()
+            .context("read latest agent turn start time")
     }
 
     fn unended_agent_turn(&mut self, id: Uuid) -> Result<Option<AgentTurnLocation>> {
