@@ -17,13 +17,30 @@ Decision: one host for each agent branch, rather than one for each sandbox or
 for each link. The app then keeps one origin while the sandbox pauses,
 resumes or starts again.
 
+## Screen Grants
+
+The screen grant route is a REST route of the API. It follows
+[REST transport](./rest-transport.md) for bodies, CSRF, cache headers and
+error envelopes.
+
+- `POST /v1/projects/{projectId}/agent-branches/{branchId}/screen-grants`
+  gives a grant for the live screens of the branch. It takes no body.
+- The screen grant route checks, in this order: a signed-in reader, CSRF, the
+  empty body, member access, and the branch. Without member access, and for an
+  unknown branch, it answers `not-found`. Any role may ask, so a reviewer can.
+  The branch sandbox settings do not gate the route.
+- The route answers 201 with `grant`, `exchangeUrl` and `screensUrl`. `grant`
+  works once, within 60 seconds. `exchangeUrl` is `/_access` on the
+  [session host](#hosts) of the branch. `screensUrl` is
+  the root of that session host. The API stores only the SHA-256 of the grant,
+  with the branch, the user and the expiry.
+
 ## Access
 
 Only a reader with [member access](./agent-sessions.md#roles) gets the live
 screens.
 
-1. The app gets a grant from the screen grant route of
-   [Agent sessions: routes](./agent-sessions-routes.md#screen-grants).
+1. The app gets a grant from the [screen grant route](#screen-grants).
 2. The app posts `{ "grant": "..." }` as JSON to `/_access` on the session
    host, with its admitted Origin and with credentials.
 3. The host consumes the grant once and checks member access again. A grant

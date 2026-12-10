@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use axum::http::{Method, Request, Response, Uri};
 use futures_util::future::BoxFuture;
+use http_body_util::{BodyExt, Either};
 use hyper::body::Incoming;
 use hyper::server::conn::http1;
 use hyper::service::service_fn;
@@ -24,6 +25,7 @@ use tokio::task::JoinSet;
 use tokio::time;
 
 use super::State;
+use super::internal_diff::DiffTarget;
 
 const ACCEPT_RETRY_DELAY: Duration = Duration::from_secs(1);
 
@@ -112,7 +114,7 @@ impl State {
                     let state = self.clone();
                     connections.spawn(async move {
                         let service = service_fn(|request: Request<Incoming>| async {
-                            Ok::<_, Infallible>(state.internal_screen(request.map(incoming_body)).await)
+                            Ok::<_, Infallible>(state.internal_request(request.map(incoming_body)).await)
                         });
                         let result = http1::Builder::new()
                             .timer(TokioTimer::new())
@@ -126,6 +128,16 @@ impl State {
                 }
             }
         }
+    }
+
+    async fn internal_request(&self, request: Request<LinkBody>) -> Response<LinkBody> {
+        if let Some(target) = DiffTarget::parse(request.uri()) {
+            return self
+                .internal_diff(target, request)
+                .await
+                .map(|body| Either::<_, LinkBody>::Left(body).boxed_unsync());
+        }
+        self.internal_screen(request).await
     }
 
     async fn internal_screen(&self, mut request: Request<LinkBody>) -> Response<LinkBody> {
@@ -165,3 +177,7 @@ mod tests;
 #[cfg(test)]
 #[path = "_tests_/internal_accept_tests.rs"]
 mod accept_tests;
+
+#[cfg(test)]
+#[path = "_tests_/internal_diff_tests.rs"]
+mod diff_tests;

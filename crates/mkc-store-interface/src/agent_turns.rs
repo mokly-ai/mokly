@@ -6,6 +6,7 @@ use mkc_domain::values::{AgentEffort, AgentModel};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::agent_receipt_projection::RunnerReceiptJson;
 use crate::error::Result;
 
 /// One turn token and the login selected for that turn.
@@ -139,4 +140,10 @@ pub trait AgentTurns {
     fn set_agent_turn_stop_cause(&mut self, id: Uuid, cause: TurnStopCause) -> Result<bool>;
     /// Mark a turn ended once, returning its facts when this write ended it.
     fn end_agent_turn(&mut self, id: Uuid, at: DateTime<Utc>) -> Result<Option<EndedAgentTurn>>;
+    /// Read the first runner receipt that ends this turn of the session.
+    fn agent_turn_end_receipt(
+        &mut self,
+        session: Uuid,
+        turn: Uuid,
+    ) -> Result<Option<RunnerReceiptJson>>;
 }

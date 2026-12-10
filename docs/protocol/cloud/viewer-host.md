@@ -97,7 +97,7 @@ and its version failure.
 #### Live Screens
 
 For an agent branch's [live screens](./viewer-chrome-agent.md#the-live-stage),
-the app obtains a [screen grant](./agent-sessions-routes.md#screen-grants) and
+the app obtains a [screen grant](./catalogue-session-host.md#screen-grants) and
 exchanges it at the [session host](./catalogue-session-host.md). It confirms the
 exchange with a credentialed HEAD request for the index. A 401 on this request
 shows the blocked-cookie state. The stage mounts the viewer only after

@@ -61,6 +61,7 @@ fn every_implemented_platform_operation_executes_a_handler() {
                     | Operation::IssueScreenGrant
                     | Operation::ListAgentSessions
                     | Operation::GetAgentSession
+                    | Operation::GetAgentTurnFileDiff
                     | Operation::ListAgentSessionEvents
                     | Operation::SendAgentSessionMessage
                     | Operation::StopAgentSessionTurn

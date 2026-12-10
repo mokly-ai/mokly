@@ -891,6 +891,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{projectId}/agent-sessions/{sessionId}/turns/{turnId}/files/{index}/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the current diff of a file listed in a turn's end event. */
+        get: operations["getAgentTurnFileDiff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects/{projectId}/agent-branches/{branchId}/pull-request": {
         parameters: {
             query?: never;
@@ -1529,6 +1546,38 @@ export interface components {
          * @enum {string}
          */
         AgentEffort: "low" | "medium" | "high" | "xhigh" | "max";
+        /** @description The runner's answer to a file diff read. */
+        AgentFileDiffView: {
+            /** @description Display path relative to the file root. */
+            path: string;
+            /** @description Display name of the base branch, if present. */
+            baseBranch: string | null;
+            /** @description Unified patch for the file. */
+            patch: string;
+            /** @description Whether the file is binary. */
+            binary: boolean;
+            /** @enum {string} */
+            result: "diff";
+        } | {
+            /** @enum {string} */
+            result: "file-not-found";
+        } | {
+            /** @enum {string} */
+            result: "file-unavailable";
+        } | {
+            /**
+             * Format: int64
+             * @description Size of the data in bytes.
+             */
+            sizeBytes: number;
+            /**
+             * Format: int64
+             * @description The byte limit that applied to the read.
+             */
+            limitBytes: number;
+            /** @enum {string} */
+            result: "file-too-large";
+        };
         /** @description The agent, credential kind and readiness of a connected login. */
         AgentLogin: {
             agent: components["schemas"]["SessionAgent"];
@@ -2312,7 +2361,7 @@ export interface components {
                  * @description Stable reason from this schema's x-reasons inventory and rest-api.md.
                  * @enum {string}
                  */
-                reason: "already-member" | "builds-unavailable" | "connect-code-invalid" | "connect-token-invalid" | "connect-unsupported-version" | "csrf-rejected" | "desktop-grant-invalid" | "github-auth-invalid" | "github-email-unverified" | "github-identity-conflict" | "github-installation-conflict" | "github-sign-in-required" | "head-changed" | "internal-error" | "invalid-anchor" | "invitation-expired" | "last-owner" | "magic-link-expired" | "magic-link-invalid" | "magic-link-used" | "method-not-allowed" | "migrations-pending" | "not-found" | "operation-unavailable" | "payload-too-large" | "permission-denied" | "pull-request-no-commits" | "rate-limited" | "review-closed" | "session-expired" | "start-branch-missing" | "subscription-active" | "token-revoked" | "unauthenticated" | "unavailable" | "upload-blob-mismatch" | "upload-expired" | "upload-failed" | "upload-forbidden" | "upload-incomplete" | "upload-invalid-bundle" | "upload-plan-required" | "upload-timeout" | "upload-too-large" | "upload-unauthorized" | "upload-unavailable" | "upload-unknown-blob" | "upload-unsupported-version" | "validation-failed" | "webhook-signature-invalid";
+                reason: "agent-runner-unavailable" | "agent-sandbox-lost" | "agent-sandbox-paused" | "already-member" | "builds-unavailable" | "connect-code-invalid" | "connect-token-invalid" | "connect-unsupported-version" | "csrf-rejected" | "desktop-grant-invalid" | "github-auth-invalid" | "github-email-unverified" | "github-identity-conflict" | "github-installation-conflict" | "github-sign-in-required" | "head-changed" | "internal-error" | "invalid-anchor" | "invitation-expired" | "last-owner" | "magic-link-expired" | "magic-link-invalid" | "magic-link-used" | "method-not-allowed" | "migrations-pending" | "not-found" | "operation-unavailable" | "payload-too-large" | "permission-denied" | "pull-request-no-commits" | "rate-limited" | "review-closed" | "session-expired" | "start-branch-missing" | "subscription-active" | "token-revoked" | "unauthenticated" | "unavailable" | "upload-blob-mismatch" | "upload-expired" | "upload-failed" | "upload-forbidden" | "upload-incomplete" | "upload-invalid-bundle" | "upload-plan-required" | "upload-timeout" | "upload-too-large" | "upload-unauthorized" | "upload-unavailable" | "upload-unknown-blob" | "upload-unsupported-version" | "validation-failed" | "webhook-signature-invalid";
                 message: string;
                 /** @description Incoming x-request-id text, otherwise a generated UUID. */
                 request_id: string;
@@ -5387,6 +5436,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    getAgentTurnFileDiff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: string;
+                sessionId: string;
+                turnId: string;
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Runner file diff outcome. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentFileDiffView"];
+                };
             };
             "4XX": components["responses"]["ErrorResponse"];
             "5XX": components["responses"]["ErrorResponse"];

@@ -5938,6 +5938,117 @@ implementors that set behaviour, under rule 185. Cal can reverse each one.
   exact name to a later page, which hid the bar's branch from Create and a
   typed name from the Start from list.
 
+**Calls from the diffs (Milestone 50)**
+
+My calls of 2026-12-10, under rule 185, numbered for Cal from 3100. No part
+of the agent sessions, the runner channel or the internal route between
+replicas is on `origin/main`. Cal can reverse each call.
+
+- 3100: The read is
+  `GET /v1/projects/{projectId}/agent-sessions/{sessionId}/turns/{turnId}/files/{index}/diff`,
+  operation `getAgentTurnFileDiff`. `turnId` is the UUID of a turn of the
+  session. `index` is the place of the file, from 0, in the `files` of that
+  turn's `turn-end` event. Each reader with member access may read it, as
+  each such reader reads the log. Reason: the runner's report names a file of
+  a turn only by its root, its real path and its place, and the log keeps the
+  place. Not chosen: the shown path in a query, because one masked copy can
+  stand for two real paths; the sequence of the `turn-end` event, because the
+  turn already names the runner's end. Only a turn of the session's own thread
+  has files, because the runner ends each subagent turn with no file report.
+- 3101: The read finds the file in the runner's own end of the turn: the
+  receipt that records the first end of the turn, among the receipts of the
+  runners of the turn's sandbox record, at the same place in its `files`. It
+  never sends the shown path. Each receipt row keeps the turn ID of the first
+  end that it records, in a new `uuid` column with a partial index. The runner
+  store writes it with the receipt, and only when that ID is a canonical UUID,
+  the form that Mokly gives each main turn. A subagent turn's ID, which the
+  runner makes with any length, leaves the column empty: a long key would stop
+  the receipt's insert, as the implementor found on 2026-12-10, and a subagent
+  turn has no files. Reason: a lookup by a JSON path reads each
+  receipt of the runner, and the receiver already names the first end of each
+  receipt. Not chosen: a JSON expression index, because it reads each receipt
+  at its insert; the receipt's ID on the turn row, because it changes the
+  projector; a copy of the real paths beside the log, because call 50 took
+  them out of the log.
+  The migration fills no stored receipt. The implementor found on 2026-12-10
+  that the JSON operators of Postgres 16 fail on a whole receipt when any of
+  its strings holds an escaped NUL, and the receiver stores such receipts, so
+  a fill could stop the migration. Accepted cost: a turn that ended before the
+  migration, or whose end an older replica stored during a rolling deploy,
+  has no diff and gets `not-found`. No deployed environment holds such
+  receipts, because the agent sessions are not on `origin/main`.
+- 3102: The read checks, in this order: a signed-in reader, member access,
+  the session, and the turn of the session with a stored end from the runner
+  that lists a file at `index`, each with `not-found`. Then it checks the
+  branch's sandbox, then the runner. A branch with no sandbox that has not
+  ended gets `agent-sandbox-lost`, and a paused sandbox gets
+  `agent-sandbox-paused`, both `failed-precondition` 400 with no data. A
+  sandbox that starts or runs gets `agent-runner-unavailable`, `unavailable`
+  503 with no data, when its current link is offline, when the replica that
+  holds the link has no open runner channel or does not answer, and when the
+  runner does not answer within 10 seconds. Reason: Milestone 50 asks for a
+  refusal of their own. A message resumes a paused sandbox and starts a lost
+  one again, and a retry can reach a runner that reconnects. Not chosen: one
+  reason with the state as data, because the branch read gives the state and
+  each reason keeps one meaning; `deadline-exceeded` 504 for a runner that
+  does not answer, because an offline runner gets the same refusal at once and
+  the same retry helps both.
+- 3103: The branch sandbox settings do not gate the read, as they do not gate
+  the reader and screen grant routes. Without them no sandbox starts, so the
+  read gets `agent-sandbox-lost` or `agent-runner-unavailable`.
+- 3104: The read answers 200 with `result`. `diff` gives `path`,
+  `baseBranch`, `patch` and `binary`. `path` and `baseBranch` are the
+  runner's display copies, through the function of call 50.
+  `file-not-found` and `file-unavailable` give nothing more, and
+  `file-too-large` gives `sizeBytes` and `limitBytes`: these are the runner's
+  three failures. The answer leaves out the two versions of the file and the
+  runner's error text. Reason: the panel draws the lines of the patch, as the
+  mockup `agent/diff` draws them, each version can hold 5 MiB, and the error
+  text is the runner's own words. Not chosen: a refusal for each failure of
+  the runner, because the runner answered about the file and the read did not
+  fail.
+- 3105: The diff is the runner's diff of the file now, against the branch's
+  base, from the runner of the branch's current sandbox. This also holds for a
+  turn that an earlier sandbox ran, because the root and the real path of the
+  report name the same file in each checkout of the branch. Reason: the runner
+  keeps no diff of a turn, and Mokly stores no file list of the branch (call
+  32). Accepted cost: after later edits, a diff can differ from the counts on
+  the turn's chip.
+- 3106: The replica that takes the read finds the branch's current link in
+  Postgres. When it holds the link, it asks its own runner channel. Else it
+  posts `{rootId, path}` to `/links/{linkId}/diff` on the internal port of the
+  replica that holds the link, as the screen requests of Milestone 12 do. That
+  replica sends `files.diff` with a new command ID on the open runner channel
+  of the link, takes the reply with that ID, and answers it without the two
+  versions. Reason: the runner sends a reply only on the connection of its
+  command. Not chosen: a queued command and a Postgres notice, because the
+  reply then needs a second way back, and a read must not wait for a link
+  that is down.
+- 3107: The replica that holds the link waits 10 seconds for the reply, from
+  the send, with the wait for a command slot. The replica that takes the read
+  gives the internal request 15 seconds. Reason: the read answers inside the
+  load balancer's limit of 30 seconds, and the runner answers a diff without
+  a wait for its scans.
+- 3108: The internal diff route takes any root and path, as the internal
+  screen route sends any request to serve. The network policy admits only the
+  API and the catalogue server to that port, and the REST read is the one
+  place that checks the reader.
+- 3109: The read has a protocol page of its own, `agent-sessions-diffs.md`,
+  which `agent-sessions-routes.md` links. The screen grant route moves to
+  `catalogue-session-host.md`. Reason: the routes page is at its cap of 250
+  lines.
+- 3110: The dependency record of the diff client:
+  - **Dependency:** `mkc-api` declares the `client-legacy` feature of
+    `hyper-util` 0.1.21, which `mkc-session-host` already turns on.
+  - **Need:** the replica that takes a read posts it to the internal port of
+    the replica that holds the link.
+  - **Candidates:** the pooled client of `hyper-util`, chosen, as the screen
+    client of `mkc-session-host` uses it; a client in `mkc-session-host`, left
+    out, because that crate serves the screens.
+  - **Brings:** no package and no new feature in the build, because feature
+    unification already builds the client for `mkc-api`.
+  - **Licence:** MIT. **Consumers inherit:** none.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their
@@ -7723,19 +7834,29 @@ turns (Milestone 11)"). The runner gives a diff only as a reply to a
 link, so a diff needs a request through the link, as the screen requests of
 Milestone 12 have.
 
-- [ ] Add a read of the diff of one changed file of an agent branch, for a
+- [x] Add a read of the diff of one changed file of an agent branch, for a
       reader with member access. The replica that takes the request asks the
       replica that holds the branch's link, which sends `files.diff` to the
       runner and answers its reply. A paused or lost sandbox, and a runner
       that does not answer in time, get a refusal of their own. State the
-      route and its refusals in `agent-sessions-routes.md` and the reason
-      catalogue in the same change.
-- [ ] The read finds the file's real path in the runner's own report, never
+      route and its refusals in the new page `agent-sessions-diffs.md`, which
+      `agent-sessions-routes.md` links (call 3109), and the reason catalogue
+      in the same change.
+      Branch: `calummoore/agents-panel-m50-diffs-of-the-changed-u4vm`.
+- [x] The read finds the file's real path in the runner's own report, never
       from the shown path, and its answer gives `path` and `baseBranch`
       through the function of call 50 of "Calls from the turns (Milestone
       11)", so that a reader gets the runner's display copies.
-- [ ] Test a diff through a second replica, and the answer of a runner that
-      is offline.
+      Branch: `calummoore/agents-panel-m50-diffs-of-the-changed-u4vm`.
+- [x] Test a diff through a second replica, and the answer of a runner that
+      is offline. Branch: `calummoore/agents-panel-m50-diffs-of-the-changed-u4vm`.
+- [ ] Review the branch with the `implementation-review` skill, one round,
+      and apply its fix rule. A second round runs only after a fix of a High
+      finding. Number its findings from 3111.
+      Branch: `calummoore/agents-panel-m50-diffs-of-the-changed-u4vm`.
+
+The briefs, the reports, the failure proofs and the repeat runs are in
+`.context/m50/`.
 
 ## Milestone 22: Verification, commit, review, and pull request
 

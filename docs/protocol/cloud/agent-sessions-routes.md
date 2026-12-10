@@ -70,6 +70,10 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
 - [Agent sessions: names and tabs](./agent-sessions-names-and-tabs.md#routes)
   owns the route of the proposed name, the routes that hide and show a tab,
   the proposed name of a start, and the `hidden` field of each session.
+- [Agent sessions: diffs](./agent-sessions-diffs.md) owns the diff read of a
+  changed file of a turn.
+- The [session host](./catalogue-session-host.md#screen-grants) page owns the
+  screen grant route of an agent branch.
 - `GET /v1/projects/{projectId}/start-branches` lists the branches that the
   Start from list of the
   [New branch dialog](./viewer-chrome-agent.md#new-branch) offers.
@@ -234,17 +238,3 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
 - Decision: blank text is refused and the body limit is the one size rule,
   rather than accepting blank text, a 16,000-character limit beside the body
   limit, or a larger body limit for these routes.
-
-## Screen Grants
-
-- `POST /v1/projects/{projectId}/agent-branches/{branchId}/screen-grants`
-  gives a grant for the live screens of the branch. It takes no body.
-- The screen grant route checks, in this order: a signed-in reader, CSRF, the
-  empty body, member access, and the branch. Without member access, and for an
-  unknown branch, it answers `not-found`. Any role may ask, so a reviewer can.
-  The branch sandbox settings do not gate the route.
-- The route answers 201 with `grant`, `exchangeUrl` and `screensUrl`. `grant`
-  works once, within 60 seconds. `exchangeUrl` is `/_access` on the
-  [session host](./catalogue-session-host.md) of the branch. `screensUrl` is
-  the root of that session host. The API stores only the SHA-256 of the grant,
-  with the branch, the user and the expiry.

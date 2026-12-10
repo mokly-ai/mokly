@@ -128,7 +128,8 @@ when a deletion of the turn's project or workspace removes the turn.
 Each runner state row names the sandbox record of its runner. A runner reads
 and writes only the rows of its own record, and its receipts go with its
 state row. Each receipt has a number that orders the receipts of its runner
-as they commit. Mokly keeps a receipt cursor for each runner. It names the
+as they commit. A receipt that records the first end of a turn also names
+that turn. Mokly keeps a receipt cursor for each runner. It names the
 newest receipt that Mokly read to write the session events. Mokly also keeps
 each child thread of a runner with the session of its parent thread.
 

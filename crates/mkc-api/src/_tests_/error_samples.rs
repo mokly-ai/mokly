@@ -129,6 +129,9 @@ pub(crate) fn samples() -> Vec<Sample> {
         plain(ApiError::AgentSession(
             AgentSessionError::StartBranchMissing,
         )),
+        plain(ApiError::AgentSession(AgentSessionError::SandboxPaused)),
+        plain(ApiError::AgentSession(AgentSessionError::SandboxLost)),
+        plain(ApiError::AgentSession(AgentSessionError::RunnerUnavailable)),
         plain(ApiError::CsrfRejected),
         plain(ApiError::SignIn(SignInError::DesktopGrantInvalid)),
         plain(ApiError::SignIn(SignInError::MagicLinkInvalid)),

@@ -1,5 +1,4 @@
-//! Public refusals shared by agent session starts and messages, and the
-//! refusals of Open pull request.
+//! Public refusals for agent session operations.
 
 use thiserror::Error;
 
@@ -66,4 +65,31 @@ pub enum AgentSessionError {
         message = "The start branch is no longer on GitHub."
     )]
     StartBranchMissing,
+    /// The branch's sandbox is paused.
+    #[error("[mkc-api/agent_session_error] agent-sandbox-paused")]
+    #[rpc_error(
+        code = "failed-precondition",
+        severity = "warn",
+        reason = "agent-sandbox-paused",
+        message = "This branch's sandbox is paused."
+    )]
+    SandboxPaused,
+    /// The branch has no current sandbox.
+    #[error("[mkc-api/agent_session_error] agent-sandbox-lost")]
+    #[rpc_error(
+        code = "failed-precondition",
+        severity = "warn",
+        reason = "agent-sandbox-lost",
+        message = "This branch has no sandbox."
+    )]
+    SandboxLost,
+    /// The sandbox's runner is offline or did not answer.
+    #[error("[mkc-api/agent_session_error] agent-runner-unavailable")]
+    #[rpc_error(
+        code = "unavailable",
+        severity = "error",
+        reason = "agent-runner-unavailable",
+        message = "The sandbox didn't answer. Try again."
+    )]
+    RunnerUnavailable,
 }

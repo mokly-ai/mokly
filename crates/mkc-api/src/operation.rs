@@ -177,6 +177,9 @@ pub(crate) enum Operation {
     ListAgentSessions,
     #[serde(rename = "getAgentSession")]
     GetAgentSession,
+    /// Read the current diff of a file listed in a stored turn end.
+    #[serde(rename = "getAgentTurnFileDiff")]
+    GetAgentTurnFileDiff,
     #[serde(rename = "listAgentSessionEvents")]
     ListAgentSessionEvents,
     #[serde(rename = "sendAgentSessionMessage")]

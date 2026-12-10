@@ -226,6 +226,10 @@ no session lock is needed. A commit that fails with a serialization or
 uniqueness error is retried, and the retry reuses the computed transition only
 while the locked state is unchanged. The transaction that stores the first end
 of a turn also deletes the waiting runner commands of that turn of the record.
+The receipt's `ended_turn_id` keeps the canonical UUID of the first turn
+end when it has one. Older receipts and other turn IDs keep a null key.
+The turn end query matches a session's turn with the receipts of its
+sandbox's runners and returns the first match in receipt identity order.
 
 The runner command queue stores sealed commands with an identity ID that gives
 the queue order. An insert whose command ID the record already has inserts
@@ -369,7 +373,7 @@ and provider calls stay in the service.
 
 - [Agent session queries](./src/agent_sessions/mod.rs) store and read agent branches, page their sessions, read the start plan, and write the event log. [Branch queries](./src/agent_sessions/branches.rs) also check whether a branch name is taken, read a branch with its GitHub facts through [branch_read.sql](./src/agent_sessions/branch_read.sql), read the first session, [tab queries](./src/agent_sessions/tabs.rs) hide, show and read the tabs that each reader hid, and [title queries](./src/agent_sessions/titles.rs) claim the oldest session with no title, read its first message and fill its empty title.
 - [Agent login queries](./src/agent_logins.rs) read login metadata, replace credentials under new IDs in a transaction, record the first refusal for an ID, and read one sealed login by ID for the model gateway.
-- [Agent turn queries](./src/agent_turns.rs) insert turn rows, check their tokens, lock unended turns, and record the first stop cause and end. [Deadline queries](./src/agent_turn_deadlines.rs) locate turns that reached the cap or whose tokens expired.
+- [Agent turn queries](./src/agent_turns.rs) insert turn rows, check their tokens, lock unended turns, record the first stop cause and end, and read the runner receipt of a turn's first end. [Deadline queries](./src/agent_turn_deadlines.rs) locate turns that reached the cap or whose tokens expired.
 - [Receipt projection queries](./src/runner/projection.rs) lock runner state rows for finalization, claim cursors and read receipts in order. They store child thread ownership with the original ID bytes and record the current sandbox's commit count. [Dispatch candidates](./src/agent_sessions/dispatch.sql) select the running sandboxes with waiting sessions.
 - [Session reads](./src/agent_sessions/reads.rs) give unended turns precedence when finding activity. The [session lock](./src/agent_sessions/mod.rs) returns an existence result from one statement. [Message queries](./src/agent_sessions/messages.rs) read, assign and drop waiting messages. One settlement write handles unused assignments and late refusals. [Session event queries](./src/agent_sessions/events.rs) give each event a sequence and store the typed turn payloads.
 - [Sandbox record queries](./src/agent_sandboxes/mod.rs) — [records.rs](./src/agent_sandboxes/records.rs) implements `AgentSandboxes`, [jobs.rs](./src/agent_sandboxes/jobs.rs) with [passes.rs](./src/agent_sandboxes/passes.rs) implements `AgentSandboxJobs`, [intervals.rs](./src/agent_sandboxes/intervals.rs) implements `AgentSandboxIntervals`, [activity.rs](./src/agent_sandboxes/activity.rs) and [activity.sql](./src/agent_sandboxes/activity.sql) give the busy and idle facts of the limit and the idle pass, and [columns.rs](./src/agent_sandboxes/columns.rs) maps the text columns, the event cause included.

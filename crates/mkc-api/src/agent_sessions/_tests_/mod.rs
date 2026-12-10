@@ -6,6 +6,7 @@ mod access_tests;
 mod admission_tests;
 mod branch_tests;
 mod child_receipt_tests;
+mod file_diff_tests;
 pub(crate) mod fixture_records;
 mod fixture_starts;
 mod keyed_fixtures;

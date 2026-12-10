@@ -5,6 +5,9 @@ use std::sync::Arc;
 use mkc_auth::service::Identity;
 use mkc_store_interface::agent_sessions::SessionActor;
 
+use crate::agent_sessions::file_diff::admission::DiffPlan;
+use crate::agent_sessions::file_diff::input::DiffTarget;
+use crate::agent_sessions::file_diff::service::AgentFileDiffs;
 use crate::agent_sessions::input::{Action, pull_request_target};
 use crate::agent_sessions::pull_request::service::{
     AgentPullRequests, PullRequestAnswer, PullRequestPlan,
@@ -18,6 +21,12 @@ use crate::payload::{Payload, Reply};
 pub(crate) struct AdmittedPullRequest {
     service: Arc<dyn AgentPullRequests>,
     plan: PullRequestPlan,
+}
+
+/// A file diff read that may wait for a runner outside the blocking pool.
+pub(crate) struct AdmittedFileDiff {
+    service: Arc<dyn AgentFileDiffs>,
+    plan: DiffPlan,
 }
 
 impl ApiDispatcher {
@@ -52,6 +61,17 @@ impl ApiDispatcher {
             pull_request_target(&request.params, &request.body, &request.query)?;
         let plan = service.admit(identity.user.id, project, branch)?;
         Ok(AdmittedPullRequest { service, plan })
+    }
+
+    /// Check the reader and find the file and link before waiting for the runner.
+    pub(crate) fn admit_file_diff(&self, mut request: Request) -> Result<AdmittedFileDiff> {
+        let identity = self.agent_reader(&mut request)?;
+        let target = DiffTarget::parse(&request.params, &request.body, &request.query)?;
+        let plan = self.file_diffs.admit(identity.user.id, &target)?;
+        Ok(AdmittedFileDiff {
+            service: self.file_diffs.clone(),
+            plan,
+        })
     }
 
     /// Authenticate the reader, then check CSRF for a write, then report a
@@ -89,5 +109,13 @@ impl AdmittedPullRequest {
                 Reply::ok(Payload::AgentBranchPullRequest(pull_request))
             }
         })
+    }
+}
+
+impl AdmittedFileDiff {
+    /// Answer with the runner's public diff view.
+    pub(crate) async fn finish(self) -> Result<Reply> {
+        let diff = self.service.read(self.plan).await?;
+        Ok(Reply::ok(Payload::AgentFileDiff(diff)))
     }
 }

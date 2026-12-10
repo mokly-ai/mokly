@@ -2,9 +2,10 @@
 
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
-use diesel::sql_types::{self, Bool};
+use diesel::sql_types::{self, Bool, Text};
 use mkc_db::schema::agent_turns::agent_turns;
 use mkc_domain::ids::{OrganizationId, UserId};
+use mkc_store_interface::agent_receipt_projection::RunnerReceiptJson;
 use mkc_store_interface::agent_turns::{
     AgentTurnLocation, AgentTurnPayer, AgentTurns, EndedAgentTurn, NewAgentTurn, RunningAgentTurn,
     TurnStopCause,
@@ -28,6 +29,12 @@ struct PayerRow {
     organization_id: Uuid,
     #[diesel(sql_type = sql_types::Uuid)]
     starter_id: Uuid,
+}
+
+#[derive(QueryableByName)]
+struct EndReceiptRow {
+    #[diesel(sql_type = Text)]
+    receipt: String,
 }
 
 #[derive(Queryable, QueryableByName, Selectable)]
@@ -249,5 +256,25 @@ impl AgentTurns for PgQueries<'_> {
             })
         })
         .transpose()
+    }
+
+    fn agent_turn_end_receipt(
+        &mut self,
+        session: Uuid,
+        turn: Uuid,
+    ) -> Result<Option<RunnerReceiptJson>> {
+        let row = diesel::sql_query(
+            "SELECT r.receipt::text AS receipt FROM agent_turns t
+             JOIN agent_runner_states s ON s.sandbox_id = t.sandbox_id
+             JOIN agent_runner_receipts r ON r.runner_id = s.runner_id AND r.ended_turn_id = t.id
+             WHERE t.id = $1 AND t.session_id = $2
+             ORDER BY r.id LIMIT 1",
+        )
+        .bind::<sql_types::Uuid, _>(turn)
+        .bind::<sql_types::Uuid, _>(session)
+        .get_result::<EndReceiptRow>(self.connection)
+        .optional()
+        .context("read agent turn end receipt")?;
+        Ok(row.map(|row| RunnerReceiptJson(row.receipt)))
     }
 }

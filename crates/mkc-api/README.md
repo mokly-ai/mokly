@@ -426,6 +426,11 @@ the field `mokly-screen-method: CONNECT`, and the route restores the method,
 so the machine still answers 405. A failed accept on the internal port logs
 the error, and the route accepts again after one second.
 
+The same port serves `POST /links/{linkId}/diff`. The replica that holds
+the link sends `files.diff` on its open runner channel and matches the
+reply by command ID. Its 10-second deadline includes the wait for a command
+slot. The replica that takes the read gives the internal exchange 15 seconds.
+
 `MKC_CONNECT_LINKS_PER_PROCESS` caps the sockets of one process, with the
 default 14. Before the token lookup, `upgrade` admits a socket in one step
 under the registry lock: it counts the socket and takes a shutdown-wait token.
@@ -545,6 +550,13 @@ branch name, read sessions and their events, and record starter-only messages
 and stops. `PUT` and `DELETE` on a session's `hidden` path hide and show its
 tab for the reader only, and every session view carries the reader's `hidden`
 flag.
+`getAgentTurnFileDiff` reads the current diff for one file in a session
+turn's stored end. It checks sign-in, member access, the session, the turn
+and the zero-based file index. A paused sandbox gives `agent-sandbox-paused`.
+A lost sandbox gives `agent-sandbox-lost`. A runner that is offline or does
+not answer gives `agent-runner-unavailable`. The reply uses the display
+copies of the path and base branch and omits the file versions. See
+[Changed file diffs](../../docs/protocol/cloud/agent-sessions-diffs.md).
 The branch read and the start's answer give `onGitHub`, `pullRequest` and
 `sandbox`. `sandbox` holds the `state` of the branch's sandbox record that has
 not ended, or `lost` when the branch has none, its setup `step` while it
@@ -928,6 +940,7 @@ setting or test detection that selects the fake runner. The
 - [connect/link/mod.rs](./src/connect/link/mod.rs) and [connect/link/handshake.rs](./src/connect/link/handshake.rs) — `LinkListener` with `RunnerHandler`, `HeldLink`, `LinkTimings` and `LinkListenerOptions`, and `ConnectLinkListener`: `from_store` builds the listener, `bind_internal` binds the internal route, and `upgrade` checks the request, admits the socket, looks up the token, answers 101 and starts the socket task. [connect/link/error.rs](./src/connect/link/error.rs) holds `UpgradeError`.
 - [agent_runners/composition.rs](./src/agent_runners/composition.rs) builds the runner handler, command writer and wake registry.
 - [agent_runners/handler.rs](./src/agent_runners/handler.rs) serves each runner channel, denies committed secret requests and signals the projector after a committed event.
+- [agent_runners/diff.rs](./src/agent_runners/diff.rs) matches file diff replies to reads on the same runner channel. [Diff routing](./src/connect/link/diff.rs), the [replica client](./src/connect/link/diff_client.rs) and the [internal route](./src/connect/link/internal_diff.rs) carry those reads across replicas.
 - [agent_runners/commands.rs](./src/agent_runners/commands.rs) queues a turn command in the caller's transaction. [agent_runners/seal.rs](./src/agent_runners/seal.rs) encodes the binding and seals and opens the protocol bytes.
 - [agent_runners/wakes.rs](./src/agent_runners/wakes.rs) dispatches live relay notices. [agent_runners/pump.rs](./src/agent_runners/pump.rs) reads waiting commands and starts each independent send or per-thread queue.
 - [connect/link/route.rs](./src/connect/link/route.rs) — `open`, the answer of the upgrade route, which calls `upgrade` and renders each `UpgradeError` in the `rpc-error` envelope. The router and the listener tests use it.
@@ -966,6 +979,7 @@ setting or test detection that selects the fake runner. The
 - [Sandbox turn actions](./src/agent_turns/sandbox_stops.rs) finalize turns at a minutes pause, record end or token expiry. [Receipt catch-up](./src/agent_turns/projection/catch_up.rs) uses the same batch writer before any fallback end. A savepoint lets the finalizer continue when one runner's receipts fail to project.
 - [agent_sessions/pull_request/](./src/agent_sessions/pull_request/) — `openAgentBranchPullRequest`. [service.rs](./src/agent_sessions/pull_request/service.rs) runs the blocking checks of the role, the branch, the repository access rule and the reader's kept grant. [open.rs](./src/agent_sessions/pull_request/open.rs) takes the fresh token, runs the press and stores GitHub's answer. [flow.rs](./src/agent_sessions/pull_request/flow.rs) holds the GitHub calls of one press: at most two creates, the reads of the start branch's merged pull requests and of the agent branch's open pull request, and the compare. [refusal.rs](./src/agent_sessions/pull_request/refusal.rs) maps every refusal to its answer, with the reasons of [agent_session_error.rs](./src/agent_session_error.rs), and [title.rs](./src/agent_sessions/pull_request/title.rs) makes the title. The [contract](./src/contract/agent_pull_requests.rs) defines the route.
 - [agent_sessions_dispatch.rs](./src/agent_sessions_dispatch.rs) and [dispatch_outcome.rs](./src/dispatch_outcome.rs) — `AdmittedPullRequest` and `DispatchOutcome`, which hand an admitted press of Open pull request from the blocking phase to its async finish. The finish answers 201 for a new pull request and 200 for an open one.
+- [File diff service](./src/agent_sessions/file_diff/service.rs) checks the session, receipt and link in a read-only transaction, then makes the runner request. The [file diff contract](./src/contract/agent_file_diffs.rs) defines the route and its outcomes.
 - [github/pull_observation.rs](./src/github/pull_observation.rs) — `record`, the stored observation of a pull request, which the `pull_request` handler and Open pull request share.
 - [viewer/snapshot.rs](./src/viewer/snapshot.rs) — the one read transaction: project access first, so a denied read performs no viewer query, then the typed rows with one lookahead row past the limit.
 - [viewer/cursor.rs](./src/viewer/cursor.rs) — the opaque viewer cursor, versioned JSON encoded as lowercase hexadecimal, which binds the operation scope, project, publication and history filters to the last row's complete ordering key and is rejected on any mismatch.

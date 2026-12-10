@@ -3,6 +3,7 @@
 pub(crate) mod admission;
 pub(crate) mod composition;
 pub(crate) mod event_views;
+pub(crate) mod file_diff;
 pub(crate) mod input;
 mod names;
 pub(crate) mod pull_request;

@@ -2,7 +2,13 @@
 
 pub(super) const AGENT_LOGIN_REQUIRED: &str = "agent-login-required";
 pub(super) const AGENT_MINUTES_SPENT: &str = "agent-minutes-spent";
+/// The runner could not answer a file diff request.
+pub(super) const AGENT_RUNNER_UNAVAILABLE: &str = "agent-runner-unavailable";
 pub(super) const AGENT_SANDBOX_LIMIT: &str = "agent-sandbox-limit";
+/// The branch whose diff was requested has no current sandbox.
+pub(super) const AGENT_SANDBOX_LOST: &str = "agent-sandbox-lost";
+/// The branch whose diff was requested has a paused sandbox.
+pub(super) const AGENT_SANDBOX_PAUSED: &str = "agent-sandbox-paused";
 pub(super) const ALREADY_MEMBER: &str = "already-member";
 pub(super) const BUILD_ALREADY_ACTIVE: &str = "build-already-active";
 pub(super) const BUILD_ALREADY_PUBLISHED: &str = "build-already-published";

@@ -245,6 +245,7 @@ fn router(admitted: Arc<AtomicUsize>, issue_session: bool) -> (Router, Arc<Semap
         connect: Arc::new(Unimock::new(())),
         builds: Arc::new(Unimock::new(())),
         agent_sessions: Arc::new(Unimock::new(())),
+        file_diffs: Arc::new(Unimock::new(())),
         branch_sandboxes: false,
         pull_requests: None,
         agent_logins: None,

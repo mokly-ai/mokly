@@ -129,6 +129,7 @@ async fn magic_link_issue_and_exchange_preserve_the_exact_return_destination() {
             connect: Arc::new(Unimock::new(())),
             builds: Arc::new(Unimock::new(())),
             agent_sessions: Arc::new(Unimock::new(())),
+            file_diffs: Arc::new(Unimock::new(())),
             branch_sandboxes: false,
             pull_requests: None,
             agent_logins: None,

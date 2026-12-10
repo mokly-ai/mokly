@@ -9,7 +9,7 @@ use futures_util::future::BoxFuture;
 use futures_util::{StreamExt, stream};
 use http_body::Frame;
 use http_body_util::{BodyExt, Empty, StreamBody};
-use mkc_api::connect::link::{HeldLink, RunnerHandler};
+use mkc_api::connect::link::{HeldLink, RunnerDiffError, RunnerDiffRequest, RunnerHandler};
 use mkc_session_host::error::ScreenError;
 use mkc_session_host::screen_request::ScreenRequest;
 use mkc_store_interface::connect_link::{ServeSource, ServeState};
@@ -17,6 +17,7 @@ use mokly_link::channel::RunnerChannel;
 use mokly_link::machine::StatusBoard;
 use mokly_link::socket::{Close, CloseCode, LinkEnd};
 use mokly_link::wire::{Branch, CliVersion, status};
+use runner_protocol::files::reads::FileDiffOutcome;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::mpsc;
 use tokio_util::io::StreamReader;
@@ -213,6 +214,14 @@ impl RunnerHandler for RunnerProbe {
                 received.send(input).unwrap();
             }
         })
+    }
+
+    fn diff(
+        &self,
+        _: Uuid,
+        _: RunnerDiffRequest,
+    ) -> BoxFuture<'static, Result<FileDiffOutcome, RunnerDiffError>> {
+        Box::pin(async { Err(RunnerDiffError::Offline) })
     }
 }
 
