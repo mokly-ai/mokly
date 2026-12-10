@@ -22,6 +22,7 @@ import type {
   ShellFrameRegistry,
   ShellFrameSession,
 } from "./frame_registry.js";
+import type { ShellFrameStatus } from "./frame_session_usage.js";
 import { focusThen, useRetryFocus } from "./retry_focus.js";
 
 /** The Inspect state that the viewer asked of one mount. */
@@ -120,38 +121,53 @@ function subscribeToNothing(): () => void {
 }
 
 /**
- * The hold of one frame: whether Inspect keeps its page from input. `session`
- * holds the frame's current session. A frame that mounts no document, such
- * as one without a source or a render that mounts nothing, is never held.
+ * The hold of one frame: whether its page takes no input. Inspect holds the
+ * page under the rules above. A frame with `onCanvasInput`, whose document
+ * forwards canvas input, is also held in every tab while its `status` is
+ * `loading`: until its mount is ready, its document forwards no pinch, so
+ * the browser would zoom the whole page. `session` holds the frame's current
+ * session. A frame that mounts no document, such as one without a source or
+ * a render that mounts nothing, is never held.
  */
-export function useFrameInspectHold(
+export function useFrameHold(
   registry: ShellFrameRegistry | undefined,
   session: RefObject<ShellFrameSession | undefined>,
-  frame: { enabled: boolean; source: string | undefined },
+  frame: {
+    enabled: boolean;
+    onCanvasInput?: unknown;
+    source: string | undefined;
+  },
+  status: ShellFrameStatus,
 ): boolean {
   const state = registry?.inspectState;
   const mounts = frame.enabled && frame.source !== undefined;
-  return useSyncExternalStore(
+  const inspectHeld = useSyncExternalStore(
     state?.subscribe ?? subscribeToNothing,
     () => mounts && state !== undefined && state.holds(session.current),
     () => false,
   );
+  const canvas = frame.onCanvasInput !== undefined;
+  return inspectHeld || (mounts && canvas && status === "loading");
 }
 
 /**
  * Try again of a frame whose `<iframe>` shows both the load and the content:
  * the press focuses the frame at once. A held frame takes no focus, so focus
- * moves to it once its page takes input, while focus is still on nothing.
+ * moves to it once its page takes input, while focus is still on nothing. A
+ * failed frame is not the content yet: the commit right after the press
+ * still shows the failure, before the load again holds the frame.
  */
 export function useHeldFrameRetry(frame: {
   frameRef: RefObject<HTMLIFrameElement | null>;
   held: boolean;
   retry(): void;
+  status: ShellFrameStatus;
 }): () => void {
   const recovery = useRetryFocus();
   useLayoutEffect(() => {
     const element = frame.frameRef.current;
-    if (element && !frame.held) recovery.content(element);
+    if (element && !frame.held && frame.status !== "error")
+      recovery.content(element);
   });
   return focusThen(frame.frameRef, recovery.retry(frame.retry));
 }

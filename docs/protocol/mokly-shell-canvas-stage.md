@@ -134,7 +134,9 @@ meaning, the preview scheme.
   the [active frame contract](./mokly-shell-canvas-active-frame.md#page-without-input)
   gives the input over a frame whose page takes none.
 - ⌘ or Ctrl with the wheel, a trackpad pinch, and a two-finger pinch on a touch
-  screen zoom the canvas about the pointer or the pinch, over every frame.
+  screen zoom the canvas about the pointer or the pinch, over every frame,
+  also one whose page still loads. The browser does not zoom the page for
+  this input.
 - While the canvas shows, ⌘ or Ctrl with the wheel and a trackpad pinch over
   the rest of the shell, such as a panel or the top bar, zoom the canvas about
   the stage's centre. The browser does not zoom the page for this input. An

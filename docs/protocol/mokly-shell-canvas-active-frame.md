@@ -67,10 +67,10 @@ selection in the same frame, so the wheel stays on that frame's page.
 
 ## Page Without Input
 
-While Inspect keeps a frame's page from input under the
-[canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab), that
-page takes no press, click, hover, key, wheel, swipe, or focus, also while its
-frame is active. Over that frame, the wheel pans the canvas and a pinch zooms
+While the viewer keeps a frame's page from input under the
+[canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab), in
+Inspect or while the frame loads, that page takes no press, click, hover, key,
+wheel, swipe, or focus, also while its frame is active. Over that frame, the wheel pans the canvas and a pinch zooms
 it, as over an inactive frame. A swipe or a drag there moves nothing, because
 over a frame both act on its page. A press or a click there changes nothing:
 no frame becomes active, the active frame stays, and the selection stays.

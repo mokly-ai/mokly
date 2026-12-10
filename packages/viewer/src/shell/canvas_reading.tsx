@@ -21,10 +21,10 @@ import {
   useDocumentFrame,
   type DocumentEntry,
 } from "./document_stage_frame.js";
+import { useHeldFrameRetry } from "./frame_inspect_state.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import { targetHead } from "./head.js";
 import { pageComparisonEvidence } from "./page_evidence_data.js";
-import { focusThen } from "./retry_focus.js";
 import { documentLightOnly } from "./scheme_fallback.js";
 
 /** The key of the one reading frame of a section. */
@@ -52,15 +52,17 @@ function ReadingFrame({
     input.listener,
     input.forwardScroll,
   );
+  const retry = useHeldFrameRetry(frame);
   return (
     <CanvasFrame
       error={frame.status === "error"}
       outdated={frame.status === "outdated"}
       dimmed={input.dimmed}
       focusVisible={input.focusVisible}
+      held={frame.held}
       kind="document"
       label={label}
-      retry={{ onClick: focusThen(frame.frameRef, frame.retry) }}
+      retry={{ onClick: retry }}
       scheme={scheme}
     >
       {frame.source ? (
@@ -70,6 +72,7 @@ function ReadingFrame({
             "data-mokly-fragment-frame": "",
             "data-mokly-frame-state": frame.status,
           }}
+          inert={frame.held}
           key={frame.generation}
           ref={frame.frameRef}
           src={frame.initialSource}
