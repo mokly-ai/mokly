@@ -19,11 +19,12 @@ use mokly_cli::serve_output;
 #[cfg(target_os = "linux")]
 use mokly_platform::huge_pages;
 use mokly_platform::programs;
-use tokio::sync::{mpsc, oneshot, watch};
+use tokio::sync::{oneshot, watch};
 use tokio::task::JoinHandle;
 
 #[cfg(unix)]
 use crate::serve_keyboard_unix::UnixKeyboard;
+use crate::serve_rebuild::RebuildRequests;
 use crate::terminal::Terminal;
 
 /// Poll interval used by the keyboard reader and its shutdown supervisor.
@@ -79,7 +80,7 @@ fn browser_warning(style: &Style, error: &io::Error, redactor: &Redactor) -> Saf
 
 pub(super) struct Controls {
     pub(super) stop: watch::Sender<bool>,
-    pub(super) rebuild: mpsc::Sender<()>,
+    pub(super) rebuild: RebuildRequests,
     pub(super) url: String,
     pub(super) layout: SafeText,
     pub(super) style: Style,
@@ -150,9 +151,7 @@ impl Controls {
                     self.terminal.as_ref(),
                 ),
                 Some(Shortcut::Help) => self.terminal.stdout(&serve_output::shortcuts(&self.style)),
-                Some(Shortcut::Rebuild) => {
-                    let _ = self.rebuild.try_send(());
-                }
+                Some(Shortcut::Rebuild) => self.rebuild.request(),
                 None => {}
             }
         }

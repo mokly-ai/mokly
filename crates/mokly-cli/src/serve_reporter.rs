@@ -13,14 +13,14 @@ use mokly_cli::computed_values::ClockTime;
 use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::{Redactor, SafeText};
-use mokly_cli::{serve_errors, serve_output, watch_output};
+use mokly_cli::{error_blocks, serve_errors, serve_output, watch_output};
 use mokly_graph::error::GraphError;
-use mokly_server::diagnostics::Diagnostics;
+use mokly_model::build_state::BuildDiagnostic;
+use mokly_server::diagnostics::{Diagnostics, FailureText};
 use mokly_server::error::ServerError;
 use mokly_watch::event::Batch;
-use tokio::sync::mpsc;
 
-use crate::serve_rebuild::RebuildReporter;
+use crate::serve_rebuild::{RebuildReporter, RebuildRequests};
 use crate::serve_warnings::{AttemptWarnings, WarningScopes};
 use crate::terminal::Terminal;
 
@@ -44,7 +44,7 @@ impl GitRefresh for ServeLines {
 }
 
 pub(super) struct ServeLines {
-    pub(super) rebuild: Option<mpsc::Sender<()>>,
+    pub(super) rebuild: Option<RebuildRequests>,
     pub(super) cwd: PathBuf,
     pub(super) cancellation: Arc<dyn Cancellation>,
     pub(super) terminal: Arc<dyn Terminal>,
@@ -67,18 +67,24 @@ impl Diagnostics for ServeLines {
         if self.cancellation.requested() {
             return;
         }
-        let mut output = serve_errors::failure(&self.style, error, &self.redactor);
+        let watching = self.rebuild.is_some();
+        let blocks = serve_errors::render_failure(&self.style, error, watching, &self.redactor);
         if let ServerError::Render {
-            source: GraphError::InputsChanged { path },
+            source: GraphError::InputsChanged { .. },
         } = error
+            && let Some(rebuild) = &self.rebuild
         {
-            if let Some(rebuild) = &self.rebuild {
-                let _ = rebuild.try_send(());
-            } else {
-                output = serve_errors::snapshot_asset_changed(&self.style, path, &self.redactor);
-            }
+            rebuild.request();
         }
-        self.terminal.stderr(&output);
+        self.terminal.stderr(&error_blocks::text(blocks));
+    }
+}
+impl FailureText for ServeLines {
+    fn diagnostics(&self, error: &ServerError) -> Vec<BuildDiagnostic> {
+        let watching = self.rebuild.is_some();
+        let blocks =
+            serve_errors::render_failure(&error_blocks::plain(), error, watching, &self.redactor);
+        error_blocks::records(blocks)
     }
 }
 impl RebuildReporter for ServeLines {
@@ -204,6 +210,14 @@ impl RebuildReporter for ServeLines {
             &self.redactor,
         ));
         Diagnostics::failed(self, error);
+    }
+    fn catalogue_diagnostics(&self, error: &BuildError) -> Vec<BuildDiagnostic> {
+        let blocks = build_output::failure_blocks(&error_blocks::plain(), error, &self.redactor);
+        error_blocks::records(blocks)
+    }
+    fn server_diagnostics(&self, error: &ServerError) -> Vec<BuildDiagnostic> {
+        let blocks = serve_errors::failure_blocks(&error_blocks::plain(), error, &self.redactor);
+        error_blocks::records(blocks)
     }
 }
 

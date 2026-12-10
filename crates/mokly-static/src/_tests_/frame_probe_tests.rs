@@ -3,10 +3,11 @@
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_html::composition::Composed;
 use mokly_html::parse;
+use mokly_html::tree::{self, Node};
 use mokly_model::usage::{CatalogueUsage, ComponentRangeRecord, ComponentRangeTarget};
 
 use crate::error::Error;
-use crate::frame_probe::inject;
+use crate::frame_probe::{check, inject};
 use crate::frame_probe_error::FrameProbeFailure;
 
 pub(super) fn document(html: &str) -> Composed {
@@ -81,6 +82,42 @@ fn reserved_authored_markers_and_missing_head_fail() {
     assert!(
         matches!(inject(&document, "headless/index.html"), Err(Error::FrameProbe { route, reason: FrameProbeFailure::Head }) if route == "headless/index.html")
     );
+}
+
+#[test]
+fn check_reports_the_first_reserved_attribute_before_a_missing_head() {
+    let mut document = document("");
+    document.tree = vec![tree::element(
+        "main",
+        &[],
+        vec![
+            tree::element("a", &[("data-mokly-frame-probe-link", "0")], vec![]),
+            tree::element("template", &[("data-mokly-frame-probe", "")], vec![]),
+        ],
+    )];
+    assert!(matches!(
+        check(&document, "headless/index.html"),
+        Err(Error::FrameProbe {
+            route,
+            reason: FrameProbeFailure::Reserved { attribute: "data-mokly-frame-probe-link" },
+        }) if route == "headless/index.html"
+    ));
+}
+
+#[test]
+fn check_requires_a_head_in_the_html_namespace() {
+    let mut document = document("<p>Body</p>");
+    check(&document, "home/index.html").unwrap();
+    let mut foreign_head = tree::element("head", &[], vec![]);
+    let Node::Element(head) = &mut foreign_head else {
+        panic!("the fixture must have a head element");
+    };
+    head.namespace = "http://www.w3.org/2000/svg".into();
+    document.tree = vec![foreign_head];
+    assert!(matches!(
+        check(&document, "headless/index.html"),
+        Err(Error::FrameProbe { route, reason: FrameProbeFailure::Head }) if route == "headless/index.html"
+    ));
 }
 
 #[test]

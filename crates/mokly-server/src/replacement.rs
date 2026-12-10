@@ -49,6 +49,7 @@ pub(crate) fn reuse_usage(
                 .iter()
                 .find(|old| old.viewport == view.viewport && old.color_scheme == view.color_scheme)
                 && matches!(old.usage, CatalogueUsage::Ready { .. })
+                && !previous.documents.probe_refused(&route)
             {
                 view.usage = old.usage.clone();
                 completed.insert(route, Completion::Ready);
