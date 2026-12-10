@@ -2,17 +2,18 @@
 
 ## Inventory
 
-The design screens are authored in `examples/basic/specs/design/` and
-rendered as each entry's path-derived `index.<viewport>.html` views under the
-[artifact path contract](./mokly-artifact-paths.md). The design catalogue
-keeps one Canvas family of designs of the Browse shell, under the
+The design screens are entries of the
+[design mockups](./repository-layout.md#mockup-catalogues), rendered as each
+entry's path-derived `index.<viewport>.html` views under the
+[artifact path contract](./mokly-artifact-paths.md). The design mockups keep
+one Canvas family of designs of the Browse shell, under the
 [shell design contract](./mokly-shell-design.md#design-mockups). The
 [Canvas design inventory](./mokly-shell-canvas-inventory.md), the
 [loading, search and evidence inventory](./mokly-shell-canvas-inventory-states.md)
 and the [component design inventory](./mokly-component-design-inventory.md)
 list that family. Together the pages define the complete set of Mokly shell
-design screens and match the example's catalogue index. A destination
-without a standalone screen stays in its feature contract.
+design screens and match the `design/canvas` entries of the catalogue index. A
+destination without a standalone screen stays in its feature contract.
 
 ## Schemes And Views
 

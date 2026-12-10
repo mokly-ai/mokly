@@ -2,6 +2,14 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import { appearance } from "./appearance_assertions.js";
 import { test } from "./browser_test.js";
+import {
+  canvasColour,
+  veilColour,
+  veilIndex,
+  veilOpacities,
+  veils,
+} from "./canvas_veils.js";
+import { canvasFrame } from "./workspace_actions.js";
 
 const GUIDE = "/view/example/workspace-guide/";
 
@@ -91,88 +99,6 @@ test("the wheel pans the canvas around and over the frames, and scrolls the docu
   await expect.poll(sectionY).toBe(start + 150);
   expect(await scrollY()).toBe(scrolled);
 });
-
-/** The veils of the canvas's frames, in the canvas's order. */
-function veils(page: Page): Locator {
-  return page.locator("[data-mokly-stage] .mbk-canvas-frame-veil");
-}
-
-/**
- * The opacity of each frame's veil, in the canvas's order: `"1"` over a
- * dimmed frame, whose veil's colour holds the strength, and `"0"` over a
- * clear frame.
- */
-function veilOpacities(page: Page): Promise<string[]> {
-  return veils(page).evaluateAll((elements) =>
-    elements.map((element) => getComputedStyle(element).opacity),
-  );
-}
-
-/** The order of a frame's veil among the canvas's veils. */
-function veilIndex(frame: Locator): Promise<number> {
-  return frame.evaluate((element) =>
-    [
-      ...document.querySelectorAll("[data-mokly-stage] .mbk-canvas-frame-veil"),
-    ].indexOf(
-      element.closest("figure")!.querySelector(".mbk-canvas-frame-veil")!,
-    ),
-  );
-}
-
-/** A computed colour as its 0 to 255 channels and its alpha. */
-interface Colour {
-  red: number;
-  green: number;
-  blue: number;
-  alpha: number;
-}
-
-/**
- * Parse a computed colour, which Chrome gives as `rgb()`, `rgba()` or, for a
- * mix, `color(srgb …)` with channels from 0 to 1. The channels round to whole
- * steps and the alpha to hundredths, so each form of one colour compares
- * equal.
- */
-function colour(value: string): Colour {
-  const number = "(-?[\\d.]+(?:e-?\\d+)?)";
-  const srgb = new RegExp(
-    `^color\\(srgb ${number} ${number} ${number}(?: / ${number})?\\)$`,
-    "u",
-  ).exec(value);
-  const rgb = new RegExp(
-    `^rgba?\\(${number}, ${number}, ${number}(?:, ${number})?\\)$`,
-    "u",
-  ).exec(value);
-  const match = srgb ?? rgb;
-  if (!match) throw new Error(`Unexpected computed colour: ${value}`);
-  const scale = srgb ? 255 : 1;
-  const [red, green, blue] = match
-    .slice(1, 4)
-    .map((channel) => Math.round(Number(channel) * scale));
-  const alpha = Math.round(Number(match[4] ?? 1) * 100) / 100;
-  return { red: red!, green: green!, blue: blue!, alpha };
-}
-
-/** The computed background colour of a frame's veil. */
-async function veilColour(frame: Locator): Promise<Colour> {
-  return colour(
-    await frame.evaluate(
-      (element) =>
-        getComputedStyle(
-          element.closest("figure")!.querySelector(".mbk-canvas-frame-veil")!,
-        ).backgroundColor,
-    ),
-  );
-}
-
-/** The computed background colour of the canvas. */
-async function canvasColour(page: Page): Promise<Colour> {
-  return colour(
-    await page
-      .locator("[data-mokly-stage]")
-      .evaluate((element) => getComputedStyle(element).backgroundColor),
-  );
-}
 
 /**
  * A small area inside a frame's document, away from its label, its ring and
@@ -267,4 +193,36 @@ test("a press in a frame dims every other frame, a press on a dimmed frame moves
   await expect
     .poll(() => veilOpacities(page))
     .toEqual(dimmedBut(await veilIndex(dark)));
+});
+
+test("the Frames filter clears dimming only when it hides the active frame", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const variant = "example/components/action/disabled";
+  const variantFrame = `${canvasFrame("desktop")}[data-workspace-variant="${variant}"]`;
+  for (const [entry, selector, filter, hidesActive] of [
+    [variant, variantFrame, "light", true],
+    ["example/screens/welcome", canvasFrame("mobile"), "mobile", true],
+    [variant, variantFrame, "dark", false],
+  ] as const) {
+    await page.goto(`/view/${entry}/`);
+    const active = page.locator(selector);
+    await expect(active).toHaveAttribute("data-mokly-frame-state", "ready");
+    const index = await veilIndex(active);
+    const count = await veils(page).count();
+    expect(count).toBeGreaterThan(2);
+    expect(index).toBeGreaterThanOrEqual(0);
+    const dimmed = Array.from({ length: count }, (_, position) =>
+      position === index ? "0" : "1",
+    );
+    const point = await pressPoint(active);
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(() => veilOpacities(page)).toEqual(dimmed);
+
+    await page.locator(`input[data-frames-toggle="${filter}"]`).uncheck();
+    await expect
+      .poll(() => veilOpacities(page))
+      .toEqual(hidesActive ? dimmed.map(() => "0") : dimmed);
+  }
 });

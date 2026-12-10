@@ -7,7 +7,7 @@
 - **Location:** `packages/viewer/src/shell/workspace_evidence_data.ts:58-62`,
   `packages/viewer/src/shell/workspace_evidence.tsx:121` and `:94-100`,
   `packages/viewer/src/shell/entry_wording.ts:85` and `:101`, and the design
-  artboard `examples/basic/specs/design/canvas/outcomes/moved.tsx`.
+  artboard `docs/design/specs/canvas/outcomes/moved.tsx`.
 - **Reason:** On 2026-10-21 the user chose option B as work after the
   merge, not in the rebuild pull request.
 

@@ -4,12 +4,13 @@ This continues the [viewer appearance contract](./mokly-viewer-appearance.md).
 
 ## Mockup Contract
 
-The owning catalogue is `examples/basic/specs/design`; use its registered
-shared components and existing screen compositions. Every Canvas screen, and
-the appearance selector and top bar samples of the design library, render
-Light and Dark views for both viewports through Mokly's authoring: the
-entries inherit the configured `colorSchemes`, and every view renders once
-per scheme. The Browse shell shows both renders of an entry under the [frame
+The owning catalogue is the
+[design mockups](./repository-layout.md#mockup-catalogues). Use their
+registered shared components and existing screen compositions. Every Canvas
+screen, and the appearance selector and top bar samples of the design library,
+render Light and Dark views for both viewports through Mokly's authoring: the
+entries inherit the configured `colorSchemes`, and every view renders once per
+scheme. The Browse shell shows both renders of an entry under the [frame
 scheme rules](./mokly-viewer-appearance.md#interface-appearance-and-frame-schemes).
 Each artboard draws the scheme that the renderer's `input.colorScheme` asks
 for, with no second theme setting. The artboard's `data-mbk-appearance`

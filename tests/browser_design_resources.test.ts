@@ -8,14 +8,14 @@ import { pathToFileURL } from "node:url";
 import type { APIRequestContext } from "@playwright/test";
 
 import {
-  assertDesignResource,
-  designResourceExists,
-  unexpectedDesignScripts,
+  assertCatalogueResource,
+  catalogueResourceExists,
+  unexpectedDocumentScripts,
 } from "./browser/design_fixture.js";
 
 test("file resources stay inside the built directory and missing resources return false", async (context) => {
   const parent = await fs.mkdtemp(
-    path.join(os.tmpdir(), "mokly-design-links-"),
+    path.join(os.tmpdir(), "mokly-catalogue-links-"),
   );
   const root = path.join(parent, "site");
   const prior = process.env["MOKLY_PLAYWRIGHT_FILE_DIR"];
@@ -38,13 +38,13 @@ test("file resources stay inside the built directory and missing resources retur
       throw new Error("file mode must use disk");
     },
   } as unknown as APIRequestContext;
-  await assertDesignResource(`${document}#section`, document);
+  await assertCatalogueResource(`${document}#section`, document);
   assert.equal(
-    await designResourceExists(request, `${document}?ignored#section`),
+    await catalogueResourceExists(request, `${document}?ignored#section`),
     true,
   );
   assert.equal(
-    await designResourceExists(
+    await catalogueResourceExists(
       request,
       pathToFileURL(path.join(root, "missing.html")).href,
     ),
@@ -55,32 +55,32 @@ test("file resources stay inside the built directory and missing resources retur
     path.join(root, "escape.html"),
   ])
     await assert.rejects(
-      assertDesignResource(pathToFileURL(target).href, document),
+      assertCatalogueResource(pathToFileURL(target).href, document),
       /leaves file output/,
     );
   await assert.rejects(
-    assertDesignResource("https://outside.test/", document),
+    assertCatalogueResource("https://outside.test/", document),
     /leaves file output/,
   );
   const alias = path.join(parent, "site-alias");
   await fs.symlink(root, alias, "dir");
   process.env["MOKLY_PLAYWRIGHT_FILE_DIR"] = alias;
   const aliasedDocument = pathToFileURL(path.join(alias, "index.html")).href;
-  await assertDesignResource(aliasedDocument, aliasedDocument);
-  await assertDesignResource(document, aliasedDocument);
+  await assertCatalogueResource(aliasedDocument, aliasedDocument);
+  await assertCatalogueResource(document, aliasedDocument);
   await assert.rejects(
-    assertDesignResource(
+    assertCatalogueResource(
       pathToFileURL(path.join(alias, "escape.html")).href,
       aliasedDocument,
     ),
     /leaves file output/,
   );
-  await assertDesignResource(
+  await assertCatalogueResource(
     "https://site.test/style.css",
     "https://site.test/page.html",
   );
   await assert.rejects(
-    assertDesignResource(
+    assertCatalogueResource(
       "https://outside.test/",
       "https://site.test/page.html",
     ),
@@ -103,11 +103,11 @@ test("only static and file delivery allow the published frame probe script", (co
   names.forEach((name) => {
     delete process.env[name];
   });
-  assert.equal(unexpectedDesignScripts(), "script");
+  assert.equal(unexpectedDocumentScripts(), "script");
   for (const name of names) {
     process.env[name] = "/output";
     assert.equal(
-      unexpectedDesignScripts(),
+      unexpectedDocumentScripts(),
       'script:not([src="/mokly-viewer/client/frame-probe.js"])',
     );
     delete process.env[name];

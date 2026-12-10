@@ -1,4 +1,4 @@
-//! Native command composition over an isolated design Git fixture.
+//! Native command composition over an isolated Git fixture.
 
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -42,7 +42,7 @@ pub struct Session {
 impl Session {
     pub fn new(root: &Path) -> Self {
         let common = Common {
-            config: Some("examples/basic/mokly.config.json".into()),
+            config: Some("mokly.config.json".into()),
             base: Some("fixture-base".into()),
             sidecars: Some(1),
             ..Common::default()

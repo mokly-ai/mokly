@@ -34,10 +34,10 @@
   - The rule `.mbk-evidence-selectors code > .mbk-evidence-part:first-child`
     at `packages/ui/src/comparison-evidence/comparison-evidence.css:225`, which makes the first part of a selector
     inline text.
-  - `examples/basic/specs/design/canvas/parts/inspect.tsx:24`, `WrappingPath`,
+  - `docs/design/specs/canvas/parts/inspect.tsx:24`, `WrappingPath`,
     the copy of the path chip parts in the Canvas mockups, and `.cv-path-part`
-    at `examples/basic/design-canvas-inspect.css:285`. Its seven call sites,
-    under `examples/basic/specs/design/canvas/`: `parts/inspect.tsx:182` and
+    at `docs/design/design-canvas-inspect.css:285`. Its seven call sites,
+    under `docs/design/specs/canvas/`: `parts/inspect.tsx:182` and
     `:187`, `parts/inspect_entries.tsx:55` and `:146`,
     `parts/inspect_selection.tsx:99` and `parts/inspect_element.tsx:61`, the
     Selection source line of the mockups, and
@@ -179,7 +179,7 @@
       seven call sites in **Location** then draw the new parts, the
       Selection source line of the mockups included.
       Delete `.cv-path-part` and the copied chip rule at
-      `examples/basic/design-canvas-inspect.css:280`, `.cv-ins .mbk-code`.
+      `docs/design/design-canvas-inspect.css:280`, `.cv-ins .mbk-code`.
     - Give the component one bare-page browser test of both halves of the
       rule, with long inputs at a fixed narrow width. A part moves whole to
       the next line, and a part wider than the line wraps inside the box.
@@ -199,15 +199,15 @@
         `comparison-evidence.css` at line 25 of the same list. Place the new
         sheet so that each rule of these sheets that restyles a part, such
         as the first-part rule of the selector rows, still wins.
-      - `examples/basic/design-canvas-changes.css:9`, beside the import of the
+      - `docs/design/design-canvas-changes.css:9`, beside the import of the
         evidence sheet.
-      - `examples/basic/design-library/inspector/metadata-row.css:5`, beside
+      - `docs/design/design-library/inspector/metadata-row.css:5`, beside
         the import of the metadata row sheet.
     - The Canvas mockups change, and the design library imports
       `metadata-row.css`. So run the mockup check of `AGENTS.md`:
       `npm run build`, then
-      `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
-      Then smoke-test the changed pages through `npm run dev`.
+      `npm run mockups:check`.
+      Then smoke-test the changed pages through `npm run mockups:serve`.
     - Cost: a new package component with its stylesheet. It also changes two
       components and the Selection source line, three importing sheets, the
       Canvas mockups, and the six test files that name the two part classes.
@@ -286,8 +286,8 @@
   - `plans/follow-ups/ui-design-package-import.md`: the same imports. That
     item decides the form of the design imports of `@mokly/ui`, and C here
     adds repository-path imports of the new sheet to
-    `examples/basic/design-canvas-changes.css` and
-    `examples/basic/design-library/inspector/metadata-row.css`. Use the form
+    `docs/design/design-canvas-changes.css` and
+    `docs/design/design-library/inspector/metadata-row.css`. Use the form
     that item settles. Neither item waits for the other.
 - **Recommendation:** C. One component and one browser test then hold both
   halves of the rule for the card, the path chip, the source line, and the

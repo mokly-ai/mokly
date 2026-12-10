@@ -34,7 +34,7 @@
   - The Fail-Closed row at `docs/protocol/mokly-shell-fences.md:123` names both cases: a record position that names no record, which links Encoded Records of `docs/protocol/mokly-component-usage-records.md`, and a cycle of positions.
   - `packages/viewer/docs/api/README.md:182-197` states what the decoder shares. The views that hold the same decoded record share that object. The throw sentence is in the same paragraph.
   - Mokly writes only valid positions. Only a hand-made or damaged file holds a position that names no record, or a cycle.
-  - Outside the viewer, only test code calls `decodeEntryDetail` today: the helpers `tests/helpers/detail_files.ts`, `tests/helpers/react_publication.ts` and `tests/helpers/served_design.ts`, the test `tests/mokly_serve_runtime.test.ts`, and `docs/mockups/src/_tests_/catalogue-index.ts`.
+  - Outside the viewer, only test code calls `decodeEntryDetail` today: the helpers `tests/helpers/detail_files.ts` and `tests/helpers/react_publication.ts`, the test `tests/mokly_serve_runtime.test.ts`, and `docs/mockups/src/_tests_/catalogue-index.ts`.
   - `plans/follow-ups/workspace-presentation-rule-not-exported.md` waits for the user for the same reason: its fix adds a public export to a Mokly package, which the user decides.
 - **Problem:** The package exports a function that throws `DetailPositionError`, but not that class. A host can tell the error from another error only by its message, `Missing detail record at position` or `Detail records name each other in a cycle`, because the error sets no `name` and no `code`.
 - **Impact if no action:** For a bad position or a cycle, a host that decodes a file cannot fail one entry and keep the rest, as the shell does. It must match a message text, which can change.

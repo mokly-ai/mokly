@@ -98,7 +98,7 @@
     `crates/mokly-model/README.md` that the link test does not read. Option
     B here would select them. Neither item waits for the other.
   - [move-rules-miss-comments-and-pictures.md](./move-rules-miss-comments-and-pictures.md): the same page `packages/viewer/code.md`, which a move must also search. Neither answer depends on the other.
-  - [example-readme-passes-300-lines.md](example-readme-passes-300-lines.md):
+  - `example-readme-passes-300-lines.md`, which the one mockup catalogue change fixed,:
     its option C moves a section of `examples/basic/README.md` into a topic
     page beside it, which the link test reads only after the same kind of
     change. That option waits for the answer here.

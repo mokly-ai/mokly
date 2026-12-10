@@ -169,3 +169,16 @@ more runs of `npm run mockups:build` both passed, with no
 `[mokly/export-invalid]` line. The commit that removed the reproduction is not
 known. So option A or B has no repeatable starting point, and the flake of the
 Rust test stays unexplained.
+
+## Evidence of 2026-12-10
+
+A local strict build of the root `mokly.config.json` with
+`--base origin/main`, on the branch
+`calummoore/merge-mockups-into-single-mokly-clhp`, failed once at the static
+output step with
+`[mokly/export-invalid] Inputs changed during the build: docs/design/design-canvas-elements.css. Build again.`
+No process changed that file: its modification time was eight hours older
+than the build, and `git status` showed no change. The file goes through
+the PostCSS module of the design part, Tailwind and autoprefixer. The same
+command passed when it ran again. The build took 9 minutes 36 seconds, of
+which the base comparison took 4 minutes.

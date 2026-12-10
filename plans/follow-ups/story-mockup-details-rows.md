@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 402.
-- **Location:** `examples/basic/specs/design/canvas/stories/parts/browse.tsx:40-63`, the `StoryHead` function, which draws `Schemes` at lines 55-57. `examples/basic/specs/design/canvas/stories/failed.tsx:39-66`, the `FailedStory` function of the Failed story artboard. `examples/basic/specs/design/canvas/stories/storybook.tsx:29` and `:56`, the `MenuPage` and `AddedStory` artboards. `packages/viewer/src/shell/inspect_head_rows.tsx:94-135`, the viewer's Details rows. `packages/viewer/src/shell/details_rows.tsx:29-46`, the `ChangedViewsRow` function, and `:147-175`, the `VariantOfChip` function. `packages/viewer/src/shell/view_marks.ts:32-40`, the `changedViewsLabel` function. `docs/protocol/mokly-shell-design.md:126-138`, the Details rows of the Browse tab.
+- **Location:** `docs/design/specs/canvas/stories/parts/browse.tsx:40-63`, the `StoryHead` function, which draws `Schemes` at lines 55-57. `docs/design/specs/canvas/stories/failed.tsx:39-66`, the `FailedStory` function of the Failed story artboard. `docs/design/specs/canvas/stories/storybook.tsx:29` and `:56`, the `MenuPage` and `AddedStory` artboards. `packages/viewer/src/shell/inspect_head_rows.tsx:94-135`, the viewer's Details rows. `packages/viewer/src/shell/details_rows.tsx:29-46`, the `ChangedViewsRow` function, and `:147-175`, the `VariantOfChip` function. `packages/viewer/src/shell/view_marks.ts:32-40`, the `changedViewsLabel` function. `docs/protocol/mokly-shell-design.md:126-138`, the Details rows of the Browse tab.
 - **Reason:** The mockup and the viewer show different Details rows, and the fix decides which side is right, so the item waits for the user.
 
 - **Source:** Review.
@@ -15,9 +15,9 @@
     Inspect, and Changes, and that the Browse tab holds the head with its
     Details rows, and the shipped shell shows the head there.
   - **Artboard:** one drawn state of a screen in the design mockups under
-    `examples/basic/specs/design`.
+    `docs/design/specs`.
   - **Canvas family:** the design mockups of the product's Browse screens
-    under `examples/basic/specs/design/canvas`. Its shared head parts draw
+    under `docs/design/specs/canvas`. Its shared head parts draw
     the head of the Browse tab.
   - **Stories entry:** the component entry that Mokly makes from a stories
     file, with a parent page for the first story and a variant page for
@@ -74,8 +74,8 @@ Desktop · Dark`.
       row, because the viewer lists added views as changed.
     - The Menu parent page only loses `Schemes`.
     - Run the mockup check of `AGENTS.md`: `npm run build`, then
-      `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
-      Then smoke-test the three story pages through `npm run dev`.
+      `npm run mockups:check`.
+      Then smoke-test the three story pages through `npm run mockups:serve`.
     - Cost: `StoryHead` stays a copy of the viewer's rules, so the rows can
       drift again. The artboards then draw a `Variant of` row that no
       protocol page states, so the mockup follows the viewer, not the
@@ -132,7 +132,7 @@ Desktop · Dark`.
     user, would list such pointers at the change.
   - [design-copies-of-package-parts.md](./design-copies-of-package-parts.md):
     the same design head. `StoryHead` renders the design copy of
-    `InspectHead` at `examples/basic/specs/design/canvas/parts/inspect.tsx:138`,
+    `InspectHead` at `docs/design/specs/canvas/parts/inspect.tsx:138`,
     and that item's option B replaces the copy with the package
     `InspectHead`. A here changes only the rows that `StoryHead` passes, so
     it holds after B. Neither item waits for the other.
@@ -149,8 +149,8 @@ Desktop · Dark`.
   - [canvas-mockup-texts-misdescribe-panels.md](./canvas-mockup-texts-misdescribe-panels.md):
     the same `StoryHead` rows. That item rewords two comments that say
     which rows the head of each story state holds, at
-    `examples/basic/specs/design/canvas/stories/parts/navigation.ts:14-15`
-    and `examples/basic/specs/design/canvas/stories/parts/artboard.tsx:14-16`.
+    `docs/design/specs/canvas/stories/parts/navigation.ts:14-15`
+    and `docs/design/specs/canvas/stories/parts/artboard.tsx:14-16`.
     Those comments must name the rows that the answer here keeps. Neither
     answer depends on the other.
 - **Recommendation:** A. It matches the viewer's existing Details rules on

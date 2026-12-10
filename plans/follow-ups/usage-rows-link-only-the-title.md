@@ -18,7 +18,7 @@
   - The catalogue tree row and the variant row draw their hover state on the link itself, in `packages/ui/src/catalogue-tree/catalogue-tree.css:73-89` and `packages/ui/src/inspect-panel/inspect-panel.css:167-170`. The focus glow of `packages/ui/src/reset/reset.css` marks each focused link of the package.
   - The Mokly Cloud record rows follow the same rule: `docs/protocol/cloud/folio-chrome.md:35-45` says that "A row that leads somewhere is one link over its whole frame". `docs/mockups/styles/controls.css:33-71` builds it with a `.row-link` anchor whose `::after` covers the list item, with the hover fill and the focus outline on the item.
   - No Mokly protocol page says what the usage row link covers. `docs/protocol/mokly-component-inspector-design.md:60-61` names the Used by and Affected lists, and the section "Usage Rows" of `docs/protocol/mokly-live-evidence.md` defines the rows. Neither says what the row link covers.
-  - The design mockups under `examples/basic/specs/design`, such as `canvas/parts/inspect_folds.tsx`, draw the shipped `UsageList`, so they follow a change of the package.
+  - The design mockups under `docs/design/specs`, such as `canvas/parts/inspect_folds.tsx`, draw the shipped `UsageList`, so they follow a change of the package.
   - The test `packages/ui/tests/usage-list.test.tsx:49-50` asserts the exact markup of two rows, with the link around the title only.
   - Evidence from 2026-12-08: in publications of conductive, a large Mokly catalogue, the Used by and Affected lists of `components/common/icon-button` showed rows such as "App, Nested use · 24 instances · 4 views" and "Agent blocks, Direct use · 3 instances · 2 views".
 - **Problem:**

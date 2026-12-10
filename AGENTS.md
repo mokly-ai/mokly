@@ -16,20 +16,23 @@ and every stylesheet of the shell, is under `packages/ui`. The `@mokly/model`
 package, the catalogue rules and generated types that the frame package and
 the viewer share, is under `packages/model`. The `@mokly/frame` package, the
 frame adapters and the frame probe script that runs inside published pages, is
-under `packages/frame`. The example catalogue is under `examples/basic`, the
-tooling tests and browser specs are under `tests/`, the viewer tests are under
-`packages/viewer/tests`, the UI, model, and frame package tests are under
-`packages/ui/tests`, `packages/model/tests`, and `packages/frame/tests`, and
-the Rust verification task runner is under `xtask/`. The protocol docs under
-`docs/protocol` are the spec.
+under `packages/frame`. The example catalogue, whose demo screens Mokly's
+product tests use, is under `examples/basic`, the design mockups of the Browse
+shell are under `docs/design`, the tooling tests and browser specs are under
+`tests/`, the viewer tests are under `packages/viewer/tests`, the UI, model,
+and frame package tests are under `packages/ui/tests`, `packages/model/tests`,
+and `packages/frame/tests`, and the Rust verification task runner is under
+`xtask/`. The protocol docs under `docs/protocol` are the spec.
 
 The cloud Rust crates are the `mkc-*` crates under `crates/`. The Expo app,
 the Electron desktop shell, and the cloud design tokens are under
 `packages/app`, `packages/desktop`, and `packages/tokens`. The other cloud npm
 projects are under `apps/`: the Astro site, the Cloudflare origin router, and
-the mockup tooling. The cloud mockup catalogue is under
-`docs/mockups`, the cloud protocol docs are under `docs/protocol/cloud`, the
-runbooks are under `docs/ops`, and the infrastructure is under `infra/`.
+the mockup tooling. The cloud mockups are under `docs/mockups`, the cloud
+protocol docs are under `docs/protocol/cloud`, the runbooks are under
+`docs/ops`, and the infrastructure is under `infra/`. The root
+`mokly.config.json` is the one catalogue of every product design: its cloud
+part holds the cloud mockups, and its design part holds the design mockups.
 
 This file holds the rules that are specific to this repository. The
 always-on rules and the detailed procedures live in the shared skills from
@@ -57,8 +60,8 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
 - `shared-types`: before you change data shared by Rust and TypeScript.
 - `databases`: before you touch migrations, Diesel, or the store crates.
 - `mockups`: before you create or change an entry of the example catalogue
-  under `examples/basic`, including the design mockups under
-  `examples/basic/specs/design`, or a cloud mockup under `docs/mockups`.
+  under `examples/basic`, a design mockup under `docs/design`, or a cloud
+  mockup under `docs/mockups`.
 - `product-ui`: before you implement or change a user-facing screen or
   copy.
 
@@ -127,11 +130,13 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
 - Format: `npm run format` and `cargo fmt --all`.
 - Markdown check: `npm run format:check` and
   `npm test -- tests/markdown_links.test.ts`.
-- Mockup check, after you change an example entry, the renderer, the
-  configuration, or a configured style: `npm run build`, then
+- Mockup check, after you change an example entry, the example renderer, the
+  example configuration, or a style that it configures: `npm run build`, then
   `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
-  Then smoke-test the changed pages through `npm run dev`. For a cloud mockup
-  under `docs/mockups`, run the check that `docs/mockups/README.md` gives.
+  Then smoke-test the changed pages through `npm run dev`. For a design mockup
+  under `docs/design`, or a `@mokly/ui` component that one renders, run the
+  check that `docs/design/README.md` gives. For a cloud mockup under
+  `docs/mockups`, run the check that `docs/mockups/README.md` gives.
 
 ## Repository rules
 
@@ -146,8 +151,8 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
   `packages/tokens/`, the `mkc-` crates, `docs/mockups/`, `infra/`, and
   `scripts/cloud/`. `LICENSES/AGPL-3.0-only.txt` holds the AGPL-3.0 text, and
   each Cargo or npm manifest under an AGPL path says `AGPL-3.0-only`. A new `mkc-` crate or
-  cloud project follows the same rules. Every other path, the docs and the
-  plans included, is MIT.
+  cloud project follows the same rules. Every other path, the docs, the
+  design mockups under `docs/design/`, and the plans included, is MIT.
 - The repository gate caps changed TypeScript and JavaScript files at 300
   lines and protocol Markdown at 250 lines. The exact reviewed caps in
   `xtask/protocol-document-caps.json` and the generated files that the audit
@@ -161,7 +166,7 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
   under the AGPL paths.
 - Never commit build output. `mokly-static/` and every `--out` directory
   stay ignored by Git. Commit the authored specs, configuration, components,
-  and CSS under `examples/basic/`.
+  and CSS under `examples/basic/` and `docs/design/`.
 - Do not write angle-bracket placeholders such as `<path>` in commit
   messages or pull request descriptions. Write `{path}` instead. Release
   Please copies changelog text into the release PR body and parses that
@@ -210,15 +215,22 @@ README files and in the cloud protocol docs under `docs/protocol/cloud`.
   only package components, fragments, providers, and portals. The rule's
   exemption list names the viewer files whose markup has not moved to the
   package yet.
-- The design mockups of these screens live in
-  `examples/basic/specs/design`. Build them from the shared design
-  components in `examples/basic/specs/design/library`. Each shared
-  component's own styles live in `examples/basic/design-library`. For a
-  shared component that `@mokly/ui` provides, the view imports the package
-  component and the sheet imports the package stylesheets of the component
-  and of each package component that it renders, each by its repository path
-  under `packages/ui/src`. Shared, layout, and global design styles stay in
-  the mixed `examples/basic/design*.css` files.
+- The design mockups of these screens live in `docs/design`, the design part
+  of the root `mokly.config.json`. Its [README](./docs/design/README.md)
+  gives their layout and their check. Design work uses
+  `npm run mockups:serve`, not `npm run dev`. Build the design mockups from
+  the shared design components in
+  `docs/design/specs/library`. Each shared component's own styles live in
+  `docs/design/design-library`. For a shared component that `@mokly/ui`
+  provides, the view imports the package component and the sheet imports the
+  package stylesheets of the component and of each package component that it
+  renders, each by its repository path under `packages/ui/src`. Shared,
+  layout, and global design styles stay in the mixed `docs/design/design*.css`
+  files.
+- The design mockups get no tests. A component that a design mockup renders
+  gets its test with its package, or in the browser harness of the package
+  components when the check needs layout. The cloud mockups under
+  `docs/mockups` keep their tests.
 - The cloud product screens live in the Expo app under `packages/app`, which
   hosts the workspace `@mokly/viewer`. The marketing site lives in
   `apps/site`. Their README files name the shared UI library to check first

@@ -21,7 +21,7 @@
 - **Impact if no action:** The failure takes one more line to read, and other states can copy the pattern.
 - **Root question:** What does the failed removed preview say, so that each line helps the reader act?
 - **Options:**
-  - **A.** Drop the body. The title says what failed, and the action follows it. With no action, the state shows the title alone. Change `copy.ts`, `preview_unavailable.tsx`, the protocol page, the tooling test `tests/removed_preview_presentation_state.test.ts:44`, which checks the body, and the mockup `examples/basic/specs/design/canvas/outcomes/parts/removed_stage.tsx:42-44`. Effort: Small.
+  - **A.** Drop the body. The title says what failed, and the action follows it. With no action, the state shows the title alone. Change `copy.ts`, `preview_unavailable.tsx`, the protocol page, the tooling test `tests/removed_preview_presentation_state.test.ts:44`, which checks the body, and the mockup `docs/design/specs/canvas/outcomes/parts/removed_stage.tsx:42-44`. Effort: Small.
   - **B.** Replace the body with a line that adds a fact, such as "The current catalogue is still available.", which tells the reader that the rest still works. It keeps a second line to maintain. Effort: Small.
   - **C.** Keep the body. The repeated line stays. Effort: Small.
 - **Left out:**

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { PAGE_STYLE_COPY } from "../examples/basic/specs/design/parts/stylesheet_evidence.js";
 import { entryWording } from "../packages/viewer/dist/shell/entry_wording.js";
 import { stylesheetEvidence } from "../packages/viewer/dist/shell/workspace_stylesheet_evidence.js";
 
@@ -31,7 +30,7 @@ const rootRule = cssRule({
   selectors: [":root"],
 });
 
-test("a whole-document page names each stylesheet once with the mockup's page copy", () => {
+test("a whole-document page names each stylesheet once with the page copy", () => {
   assert.deepEqual(
     stylesheetEvidence(
       [
@@ -43,13 +42,24 @@ test("a whole-document page names each stylesheet once with the mockup's page co
     [
       {
         path: ACTIONS,
-        outcomes: [{ lead: PAGE_STYLE_COPY.outside, selectors: [".action"] }],
+        outcomes: [
+          {
+            lead: "These changed styles also apply outside the changed components on this page:",
+            selectors: [".action"],
+          },
+        ],
       },
       {
         path: HANDBOOK,
         outcomes: [
-          { lead: PAGE_STYLE_COPY.matched, selectors: ["article h2"] },
-          { lead: PAGE_STYLE_COPY.unresolved, selectors: [":root"] },
+          {
+            lead: "Changed styles that apply to this page:",
+            selectors: ["article h2"],
+          },
+          {
+            lead: "This change can apply anywhere on the page, so the page stays in Changes:",
+            selectors: [":root"],
+          },
         ],
       },
     ],
@@ -72,10 +82,16 @@ test("a page's unnamed change ends with a full stop and names no style", () => {
 test("the page wording replaces screen with page in every evidence sentence", () => {
   const page = entryWording("page");
   const screen = entryWording("screen");
-  assert.equal(page.filesLead, PAGE_STYLE_COPY.files);
-  assert.equal(page.pageStyles, PAGE_STYLE_COPY.matched);
-  assert.equal(page.pageOutsideStyles, PAGE_STYLE_COPY.outside);
-  assert.equal(page.pageUnresolvedWithSelectors, PAGE_STYLE_COPY.unresolved);
+  assert.equal(page.filesLead, "Changes to these files may affect this page:");
+  assert.equal(page.pageStyles, "Changed styles that apply to this page:");
+  assert.equal(
+    page.pageOutsideStyles,
+    "These changed styles also apply outside the changed components on this page:",
+  );
+  assert.equal(
+    page.pageUnresolvedWithSelectors,
+    "This change can apply anywhere on the page, so the page stays in Changes:",
+  );
   assert.equal(
     page.excludedStylesheet,
     "This stylesheet changed, but none of the changed styles apply to this page.",

@@ -56,7 +56,7 @@ The authoring and generated output paths are:
 
 | Path                                       | Responsibility                                                     |
 | ------------------------------------------ | ------------------------------------------------------------------ |
-| `mokly.config.json` at the repository root | Data-only package configuration                                    |
+| `mokly.config.json` at the repository root | Data-only package configuration; this catalogue is its cloud part  |
 | `docs/mockups/src/entries/`                | `*.mockup.tsx` modules, each default-exporting one definition      |
 | `docs/mockups/src/components/`             | Typed registration inputs and reusable base-component TSX          |
 | `docs/mockups/src/screens/`                | Named product, site and email screen components                    |
@@ -69,7 +69,15 @@ The authoring and generated output paths are:
 | `apps/mockups/`                            | Package dependencies, React peers, scripts, and test configuration |
 | `mokly-static/` at the repository root     | Ignored build output: documents, catalogue index and entry details |
 
-The root is `{ dir: "docs/mockups/src/entries", files: ["**/*.mockup.{ts,tsx}"] }`.
+The root configuration has the
+[parts shape](../protocol/mokly-configuration-parts.md#shapes). This catalogue
+is the part whose base folder, `dir`, is `docs/mockups`, and every path of the
+part resolves from that folder. Its root is
+`{ dir: "src/entries", files: ["**/*.mockup.{ts,tsx}"] }`. The build output
+also holds the entries of the design part, the
+[Mokly design mockups](../design/README.md) under `docs/design`, which have no
+content tests. [Mockup tooling](../protocol/cloud/mockup-tooling.md#output-and-check-ownership)
+defines the scope of the content and determinism checks.
 Directory and file names derive paths such as `product/settings/tokens`.
 A directory owner uses `tokens/index.mockup.tsx`, not `tokens/tokens.mockup.tsx`,
 and has a direct sibling entry module. Canonical entries never author `path`;
@@ -122,8 +130,8 @@ declarations; the catalogue uses only the package's exports and its
 documented output artifacts. Mokly changes follow the
 [artifact compatibility procedure](../protocol/cloud/mokly-artifact-compatibility.md#mokly-changes).
 
-Stylesheet rules in `mokly.config.json` match entry routes `<path>/index.html`
-and name repository-relative paths: the site rule links only the Geist and
+Stylesheet rules of the cloud part match entry routes `<path>/index.html` and
+name paths relative to `docs/mockups`: the site rule links only the Geist and
 Instrument Serif font sheets, Account, Recovery, Settings and Viewer take the
 Folio stylesheets, the email rule links only the base stylesheet and the inbox
 frame, and everything else takes the Design stylesheets. Each site screen
@@ -193,9 +201,11 @@ extra and changed paths.
 The browser suites write every full-page capture under `.context/mockups-smoke`,
 mirroring the output path, with the served journeys under `served/`. The disk
 suite captures the views it opens only when `MKC_MOCKUP_CAPTURES=1`.
-It opens every light view and the dark views that cannot share the light
-view's check. See [Mockup verification](../protocol/cloud/mockup-verification.md#disk-and-http-smoke)
-for the comparison rules. Mobile
+It opens every light view of the cloud part and the dark views that cannot
+share the light view's check. [Mockup tooling](../protocol/cloud/mockup-tooling.md#output-and-check-ownership)
+defines the scope of each check, and
+[Mockup verification](../protocol/cloud/mockup-verification.md#disk-and-http-smoke)
+gives the comparison rules. Mobile
 journey captures come from the served fragment at 390px in both themes, so
 they include content below Browse's iframe viewport; compose journey sheets
 from those ordered captures. Stop an interactive Serve session before the
@@ -316,7 +326,7 @@ directory, never in the repository, and deleting that cache is safe.
 - `src/emails/document.tsx` — `EmailBody`, the table subtree both compositions render, and `EmailDocument`, the delivered shell around it; each takes `brandRoot` beside the content.
 - `src/emails/sign-in.tsx` and `src/emails/invitation.tsx` — one definition per kind: the subject, preheader, text body and `Body`.
 - `src/fixtures/emails.ts` — the fixture content the catalogue screens draw.
-- `src/screens/design/email/` — the two email screens; `parts/metadata.ts` holds `EMAIL_STYLE_FILES`, the stylesheet list that the root `mokly.config.json` repeats for `design/email/**/index.html`, and `EMAIL_BRAND_ROOT`, the logo folder that `parts/frame.tsx` addresses with `useRepositoryFile`.
+- `src/screens/design/email/` — the two email screens; `parts/metadata.ts` holds `EMAIL_STYLE_FILES`, the stylesheet list that the cloud part of the root `mokly.config.json` repeats for `design/email/**/index.html`, and `EMAIL_BRAND_ROOT`, the logo folder that `parts/frame.tsx` addresses with `useRepositoryFile`.
 - `styles/email/` — the inbox frame stylesheet and the catalogue's byte-identical copies of the published logos.
 - `src/_tests_/emails.test.ts`, `emails-policy.test.ts` and `email-styles.test.ts`, with their shared message fixtures in `email-messages.ts`, `src/_tests_/emails-policy.ts` and `src/_tests_/emails.spec.ts` — the email policy checks and the Chromium checks of the generated templates.
 - `../../apps/mockups/scripts/emails.ts` — the generator behind `npm run emails:build` and `npm run emails:check`.

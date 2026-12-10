@@ -22,13 +22,6 @@
       "status": "passed"
     },
     {
-      "id": "chromium:fa9f5c8d42b994c0e6d7-b252e05173076f2e9ff9",
-      "specFile": "tests/browser/static_component_workspace.spec.ts",
-      "title": "chromium › static_component_workspace.spec.ts › view controls, folds, and highlighting work inside sandboxed Browse frames",
-      "durationMs": 8779,
-      "status": "passed"
-    },
-    {
       "id": "chromium:af3bb0f6230dfafeba97-383005acffa81f78d946",
       "specFile": "tests/browser/serve_changes_loading.spec.ts",
       "title": "chromium › serve_changes_loading.spec.ts › Changes loading preserves navigation layout and selection (desktop)",
