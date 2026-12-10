@@ -121,7 +121,7 @@ for (const viewport of productViewports)
         await expect(
           page.getByRole("textbox", { name: "Config path" }),
         ).toHaveValue(onboarding.configPaths[0]);
-        await expect(page.getByText("Also found:")).toHaveCount(0);
+        await expect(page.getByText("Found:")).toHaveCount(0);
         // The project's address follows the repository: the slug suggested
         // for it, the address that slug gives, and what a project created on
         // the free plan will be.
@@ -152,7 +152,7 @@ for (const viewport of productViewports)
         await expect(
           page.getByRole("textbox", { name: "Config path" }),
         ).toHaveValue(onboarding.config);
-        await expect(page.getByText("Also found:")).toHaveCount(0);
+        await expect(page.getByText("Found:")).toHaveCount(0);
         // With nothing to choose there is nothing to suggest an address from.
         await expect(
           page.getByRole("textbox", { name: "Project slug" }),
@@ -174,35 +174,69 @@ for (const viewport of productViewports)
     );
 
     test(
-      "several config paths fill the field with the first and offer the rest: " +
+      "several config paths are all offered, the field's own pressed: " + label,
+      async ({ page }) => {
+        await page.setViewportSize(size);
+        const paths = onboarding.configPaths;
+        // The first path found fills the field; a press on another puts it
+        // there. Either way the row keeps every path in the order found, and
+        // only the path the field holds is pressed.
+        for (const [slug, held] of [
+          ["", paths[0]],
+          ["/picked", paths[2]],
+        ] as const) {
+          await page.goto(
+            url("product/account/choose-repository/config-paths" + slug),
+          );
+          await expect(
+            page.getByRole("textbox", { name: "Config path" }),
+          ).toHaveValue(held);
+          const group = page.getByRole("group", { name: "Found:" });
+          await expect(group.getByRole("button")).toHaveText([...paths]);
+          for (const path of paths)
+            await expect(
+              group.getByRole("button", { name: path, exact: true }),
+            ).toHaveAttribute("aria-pressed", String(path === held));
+          await expect(page.getByRole("progressbar")).toHaveCount(0);
+          // The rest of the step is the canonical form.
+          await expect(
+            page.getByRole("textbox", { name: "Project slug" }),
+          ).toHaveValue(onboarding.projectSlug);
+          // Create project leads on, so it is drawn as a link to the
+          // finished project, not a disabled button.
+          await expect(page.getByTestId("firna-button-primary")).toHaveText(
+            "Create project",
+          );
+          await expect(
+            page.getByRole("link", { name: "Create project", exact: true }),
+          ).toHaveCount(1);
+        }
+      },
+    );
+
+    test(
+      "the config path read keeps the field editable and holds Create project: " +
         label,
       async ({ page }) => {
         await page.setViewportSize(size);
-        await page.goto(url("product/account/choose-repository/config-paths"));
-        const [first, ...others] = onboarding.configPaths;
+        await page.goto(
+          url("product/account/choose-repository/config-paths/loading"),
+        );
+        const field = page.getByRole("textbox", { name: "Config path" });
+        await expect(field).toHaveValue(onboarding.config);
+        await expect(field).toBeEditable();
+        // The spinner is heard through the field it sits in, and nothing is
+        // offered or written beside it while the read runs.
+        await expect(field).toHaveAccessibleDescription("Finding config files");
+        await expect(page.getByRole("group", { name: "Found:" })).toHaveCount(
+          0,
+        );
         await expect(
-          page.getByRole("textbox", { name: "Config path" }),
-        ).toHaveValue(first);
-        await expect(page.getByText("Also found:")).toBeVisible();
-        // Each other path is one control that puts it in the field, in the
-        // group the line names; the path already in the field is not offered
-        // again.
-        const group = page.getByRole("group", { name: "Also found:" });
-        await expect(group.getByRole("button")).toHaveText(others);
-        for (const path of others)
-          await expect(
-            page.getByRole("button", { name: path, exact: true }),
-          ).toBeVisible();
-        await expect(
-          page.getByRole("button", { name: first, exact: true }),
-        ).toHaveCount(0);
-        // The rest of the step is the canonical form.
+          page.getByRole("button", { name: "Create project", exact: true }),
+        ).toBeDisabled();
         await expect(
           page.getByRole("textbox", { name: "Project slug" }),
         ).toHaveValue(onboarding.projectSlug);
-        const create = page.getByTestId("firna-button-primary");
-        await expect(create).toHaveCount(1);
-        await expect(create).toHaveText("Create project");
       },
     );
 

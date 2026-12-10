@@ -240,6 +240,7 @@ export const accountOwners = {
   // The offered paths are the repository's own data, so their module,
   // `config-path-field.tsx`, writes no label to credit.
   "product/account/choose-repository/config-paths": repositoryStep,
+  "product/account/choose-repository/config-paths/picked": repositoryStep,
   "product/account/choose-repository/creating": repositoryStep,
   // The CLI form is a route of its own, `/:workspace/-/new/cli`.
   "product/account/choose-repository/cli": {

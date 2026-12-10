@@ -45,6 +45,40 @@ Contract owners:
    path, and C, do nothing now. Reason: the App can already read repository
    contents, and detection removes a likely first-build failure.
 
+2. **Review answers for the offered row and the read.** Cal answered four
+   review findings on 2026-12-09 in this workspace's session, "go with
+   recommendations", and added that the form shows a loader while it loads
+   the path.
+   - **Account body rule, option F.** The alternatives were A, an exception
+     in the Body rule only; B, full-width buttons; C, a free-text combobox;
+     D, the other paths as hint text; E, a closed selector under the field;
+     and G, a radio list. One rule in the Body item of
+     `folio-chrome-account.md` and in the `design/button` rules of
+     `shared-control-registrations.md` now covers a control that acts on one
+     field or one fact, not on the step: it keeps its own width at `sm`, it
+     is `secondary` when it offers a value and `quiet` when it repeats a
+     read, and offers under a free-text field are not a Selection field. It
+     also covers the install step's quiet **Try again**. Reason: it keeps the
+     layout that the library allows and makes every page agree.
+   - **Focus after a press, option B.** The alternatives were A, move focus
+     to the field; C, one app rule for a pressed control that leaves the
+     page; D, move focus to the line; and E, a combobox. The row keeps every
+     detected path, and the path that the field holds shows as selected, so
+     the pressed control stays and keeps focus. Reason: it works for the
+     keyboard, a screen reader and touch, and opens no on-screen keyboard.
+   - **Create project during the read, option A, with a loader.** The
+     alternatives were B, a press waits for the answer; C, change nothing;
+     and D, the API detects at creation. **Create project** is disabled while
+     the read runs, and the field shows a loader. A failed read enables it
+     with `mokly.config.json`. Reason: the reader sees the path before it is
+     sent, as the step already does while its repository list refreshes.
+   - **A late answer, option D.** The alternatives were A, focus counts as an
+     edit; B, copy the slug rule only; and C, one shared model for automatic
+     fields. An answer that comes while the field has focus waits, fills on
+     blur when the reader did not type, and is dropped when the reader typed,
+     on the focus rule of the slug fields. The row does not change shape when
+     the fill lands. Reason: it reuses the tested slug rule.
+
 ## Design
 
 Design calls, made by the orchestrator on 2026-12-08 unless noted:
@@ -90,46 +124,75 @@ Design calls, made by the orchestrator on 2026-12-08 unless noted:
   (`operation-unavailable` for every provider failure) disagreed with the
   existing mapping.
 - **Form.** Only the **Choose a repository** form detects. Picking a repository
-  starts the read. The field stays editable while the read runs. A result
-  fills the field with its first path only when the reader has not edited the
-  field since the last fill; a later repository change fills again under the
-  same rule. With two or more paths, the form offers the paths that the field
-  does not hold under the field, so one press puts a path in the field, as
-  **Offered paths** draws it. No path, an incomplete empty
-  result or a failed read keeps `mokly.config.json` and shows no message,
+  starts the read. The field stays editable while the read runs, and it shows
+  a loader; **Create project** is disabled until the read answers, as
+  decision 2 chose on 2026-12-09. A result fills the field with its first
+  path only when the reader has not edited the field since the last fill; a
+  later repository change fills again under the same rule. An answer that
+  comes while the field has focus waits, fills on blur when the reader did
+  not type, and is dropped when the reader typed, on the focus rule of the
+  slug fields (decision 2). With two or more paths, the form offers every
+  path under the field, so one press puts a path in the field, as **Offered
+  paths** draws it. No path, an incomplete empty result or a failed read
+  keeps `mokly.config.json`, enables **Create project** and shows no message,
   because the repository may get its configuration later.
-- **Offered paths.** Design call of the ui implementor, 2026-12-08. One line
-  under the Config path field holds the muted text "Also found:". A wrapping
-  row under that line holds one small secondary **Button** for each detected
-  path that the field does not hold, in the order of the response, so a
-  wrapped button lines up with the first. After a press, the first path is offered in
-  turn. The button's label is the path, which is also its accessible name.
-  The row is a group named by the "Also found:" line, so a reader who reaches
-  a path by Tab hears what the paths are; review finding 8 added this on
-  2026-12-09.
-  The field, the line and the row form one block, as the Repository field and
-  its "Don’t see it?" line do. With one detected path, the
-  line is absent.
-  While **Create project**'s write runs, Config path and the offered paths
-  are disabled; review finding 10 corrected "read only" to this on
-  2026-12-09, because the field was already disabled then. The mockups
-  draw the line on the sibling page
-  `product/account/choose-repository/config-paths`; the canonical page draws
-  one detected path, `apps/web/mokly.config.json`, and no line. Reason:
-  `@firna/ui` has no free-text combobox, the line reuses the registered Button
-  and the existing field-note layout, and two words of copy name what the
-  buttons are. A quiet Button was tried first: without a border, its padding
-  made a wrapped path look indented and the paths did not read as controls.
-- **Fill details.** Design calls of the ui implementor, 2026-12-08. A press
-  on an offered path is a fill, not an edit, so the next repository change
-  fills the field again; reason: the reader chose among detected paths, not a
-  path of their own. Choosing another repository puts `mokly.config.json`
-  back in an unedited field at once and drops the offered paths until that
-  repository's read answers; reason: **Create project** stays enabled during
-  the read, and a path detected in the repository left behind must not be sent
-  for the new one. Only the first answer for the chosen repository fills, and
-  the read is not repeated when a settings write reads the workspace again;
-  reason: a repeated answer would replace a path the reader pressed.
+- **Loader.** Design call of the ui implementor, 2026-12-09. While the read
+  runs, the `@firna/ui` **Spinner** sits in the Input's trailing
+  `suffixIcon` slot, at the input's icon size. That slot is hidden from
+  assistive technology, so an unseen "Finding config files" beside the
+  spinner describes the field through `aria-describedby`; no visible text is
+  added. The field holds `mokly.config.json` and offers nothing until the
+  answer. The mockups draw it as
+  `product/account/choose-repository/config-paths/loading`, the Loading
+  variant of the sibling page, because the canonical page already draws five.
+  Reason: the Input's own slot places the loader where the value will change,
+  the Spinner is the library's indeterminate loader, and its name matches the
+  step's "Finding an available address".
+- **Offered paths.** Design calls of the ui implementor, 2026-12-08, changed
+  on 2026-12-09 for decision 2. One line under the Config path field holds
+  the muted text "Found:". A wrapping row under that line holds one small
+  secondary **Button** for every detected path, in the order of the
+  response, so a wrapped button lines up with the first. The button's label
+  is the path, which is also its accessible name. The row is a group named by
+  the "Found:" line; review finding 8 added the group on 2026-12-09. The
+  button of the path that the field holds is pressed: it announces
+  `aria-pressed="true"` and draws the check glyph before its label, the mark
+  a chosen option carries in the open Repository list; the others announce
+  `aria-pressed="false"`. A press on the pressed button does nothing. A press
+  on another puts its path in the field and moves the pressed state to it,
+  so the row keeps its buttons and the pressed control keeps focus. A field
+  whose text equals no detected path, as after the reader types, shows no
+  pressed button. The field, the line and the row form one block, as the
+  Repository field and its "Don’t see it?" line do. With one detected path,
+  the line is absent. While **Create project**'s write runs, Config path and
+  the offered paths are disabled; review finding 10 corrected "read only" to
+  this on 2026-12-09. The mockups draw the row on the sibling page
+  `product/account/choose-repository/config-paths`, and a press on the third
+  path as its `picked` variant; the canonical page draws one detected path,
+  `apps/web/mokly.config.json`, and no line. Reasons: `@firna/ui` has no
+  free-text combobox; the row reuses the registered Button and the existing
+  field-note layout; "Also found:" no longer fits once the row holds the
+  field's own path, and "Found:" names the buttons in one word; the package
+  Button draws no lasting pressed look, `SegmentedControl` does not wrap long
+  paths and is a radio group, and the check is the selected mark that the
+  step already shows, so the registered Button draws it for `pressed`. The
+  check makes the pressed button about one glyph wider; a row near a wrap
+  point can rewrap when the selection moves, which keeps every button.
+- **Fill details.** Design calls of the ui implementor, 2026-12-08, changed
+  on 2026-12-09 for decision 2. A press on an offered path is a fill, not an
+  edit, so the next repository change fills the field again; reason: the
+  reader chose among detected paths, not a path of their own. Choosing
+  another repository puts `mokly.config.json` back in an unedited field at
+  once, drops the offered paths and shows the loader until that repository's
+  read answers, with **Create project** disabled; reason: a path detected in
+  the repository left behind must not be sent for the new one. Only the
+  first answer for the chosen repository fills, and the read is not repeated
+  when a settings write reads the workspace again; reason: a repeated answer
+  would replace a path the reader pressed. A late answer that waits for blur
+  shows its row at once, with no pressed button unless the field's text
+  equals a detected path; the fill on blur only moves the pressed state. The
+  mockups draw no separate page for it, because its row looks like the
+  `picked` drawing with another path pressed or with none.
 - **CLI form.** It keeps the fixed default `mokly.config.json`.
 - **Project config in the mockups.** Design call of the orchestrator,
   2026-12-08. The project-created page and the project settings form show the
@@ -291,6 +354,49 @@ Use the endpoint on the **Choose a repository** form, as the mockups draw it.
       read is covered by the unit tests only, because the browser specs do
       not stub the app's own API.
 - [x] Update the `packages/app` README. Remove the status lines of this plan.
+
+## Milestone 5b: Mockups for the review answers
+
+Tags: mockup
+
+Depends on: 5
+
+Draw decision 2 on the repository step of the cloud mockups.
+
+- [x] Draw the loader in Config path while the read runs, with **Create
+      project** disabled.
+- [x] Draw the offered row with every detected path and the selected state
+      of the path that the field holds, with new words for its line.
+- [x] Update the mockup specs, run the mockup checks of
+      `docs/mockups/README.md`, and smoke-test the changed pages.
+- [x] Update the design of this plan for each problem that the mockups show.
+
+## Milestone 5c: Documentation for the review answers
+
+Depends on: 5b
+
+- [ ] State the one rule of decision 2 in `folio-chrome-account.md` and
+      `shared-control-registrations.md`.
+- [ ] State the loader, the disabled **Create project**, the selected path
+      and the focus rule of a late answer in `product-accounts-and-roles.md`
+      and the drawings in `product-mockups-account.md`, with a status line
+      that links Milestone 5d.
+- [ ] Delete the four follow-up items that decision 2 answers, and update
+      the Related lines of the items that link them.
+
+## Milestone 5d: Form behaviour for the review answers
+
+Tags: ui
+
+Depends on: 5c
+
+- [ ] Show the loader and disable **Create project** while the read runs.
+- [ ] Keep every detected path in the row and show the field's path as
+      selected.
+- [ ] Hold an answer that comes while the field has focus, on the focus
+      rule of the slug fields.
+- [ ] Unit tests and browser checks for each rule, and the README. Remove
+      the status lines of Milestone 5d.
 
 ## Milestone 6: Verification, commit, review, and pull request
 

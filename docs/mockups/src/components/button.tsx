@@ -71,6 +71,13 @@ export const buttonInput = componentInput({
        * It takes the place of the lead, the arrow and the chevron.
        */
       iconOnly: { type: "boolean" },
+      /**
+       * The control is a toggle that is on, such as the offered value that
+       * its field holds: the package Button announces `aria-pressed`, and a
+       * check before the label shows it, the mark a chosen option carries.
+       * A given `icon` takes the check's place.
+       */
+      pressed: { type: "boolean" },
     },
   },
   props: { label: "Get started", tone: "primary" },
@@ -115,6 +122,7 @@ export const buttonInput = componentInput({
     },
     lead: { kind: "text", label: "Lead" },
     iconOnly: { kind: "boolean" },
+    pressed: { kind: "boolean" },
   },
   render: (
     {
@@ -131,6 +139,7 @@ export const buttonInput = componentInput({
       accessibilityLabel,
       lead,
       iconOnly,
+      pressed,
       content,
     },
     { viewport },
@@ -164,7 +173,8 @@ export const buttonInput = componentInput({
         size={size}
         block={block}
         numberOfLines={singleLine ? 1 : undefined}
-        icon={icon ? icons[icon] : undefined}
+        icon={icon ? icons[icon] : pressed ? icons.check : undefined}
+        pressed={pressed}
         shape={glyph ? "square" : undefined}
         minTouchTarget={viewport === "mobile" ? touchTarget : undefined}
         hitSlop={viewport === "mobile" ? undefined : 8}

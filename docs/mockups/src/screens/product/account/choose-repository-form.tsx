@@ -79,6 +79,19 @@ export function RepositoryForm({
   const creating = activity === "creating";
   const suggestionError = activity === "suggestion-error";
   const empty = state === "empty";
+  // Config path: the default name while nothing is found or the read runs,
+  // then the first path found, or the one the reader picked.
+  const reading = !empty && configPaths === "reading";
+  const found =
+    configPaths === "several" || configPaths === "picked"
+      ? onboarding.configPaths
+      : [];
+  const configValue =
+    empty || reading
+      ? onboarding.config
+      : configPaths === "picked"
+        ? onboarding.configPaths[2]
+        : onboarding.configPaths[0];
   const slug = empty || suggestionError ? "" : onboarding.projectSlug;
   const create = creating ? (
     <Action label="Creating…" tone="primary" block busy="Creating project" />
@@ -86,13 +99,13 @@ export function RepositoryForm({
     <Action
       label="Create project"
       to={
-        slugRefused || suggestionError || waits
+        slugRefused || suggestionError || waits || reading
           ? undefined
           : projectCreated("available")
       }
       tone="primary"
       block
-      disabled={empty || suggestionError || waits}
+      disabled={empty || suggestionError || waits || reading}
     />
   );
   return (
@@ -111,10 +124,9 @@ export function RepositoryForm({
         <ConfigPathField waiting />
       ) : (
         <ConfigPathField
-          value={empty ? onboarding.config : onboarding.configPaths[0]}
-          offered={
-            configPaths === "several" ? onboarding.configPaths.slice(1) : []
-          }
+          value={configValue}
+          found={found}
+          reading={reading}
           disabled={creating}
         />
       )}
