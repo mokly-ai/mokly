@@ -12,7 +12,7 @@
   - `docs/mockups/styles/product/viewer-bar.css` lines 53 to 59, the gap of 4 pixels between the controls of a slot.
   - `docs/protocol/cloud/shared-control-registrations.md` lines 87 to 93, the target rule.
   - `docs/protocol/cloud/product-mockups-viewer-presence.md` lines 37 to 39, the overlap, and lines 48 to 60, what each control opens.
-- **Reason:** The recommended D needs a recorded exception to the 44-pixel desktop target rule, and B or C keep that rule but cost bar width.
+- **Reason:** The severity is Medium and the fix is not harder later.
 - **Category:** Product bug.
 
 - **Terms:**
@@ -67,4 +67,4 @@
   - `plans/follow-ups/full-bar-clips-follow-stop.md`: work that waits for the answer. B here makes the stack about 65 to 80 pixels wider, and the centred bar takes that width twice from its centre. The fixed widths of options A and B there must include the answer here. Its option C measures the drawn controls and needs no change. A, D and E here keep the stack's width, and C makes it smaller.
   - `plans/follow-ups/viewer-more-menu-targets-below-required-size.md`: the same requirement page. That item asks whether the rows of More get an exception from the 44-pixel target or a new floor in `shared-control-registrations.md`. A or D here needs an exception for the stack's controls on the same page. Answer the two items together, so that the page states one consistent rule.
 - **Recommendation:** D. It removes every wrong press at Small effort and keeps today's target widths, the overlap and the bar's width budget. It needs the user to record an exception for 23 by 46 pixel targets, which today's code also needs. B or C is right if the user keeps the 44-pixel rule for these controls. E best protects the codebase.
-- **Action:** ask the user, because D needs an exception to the 44-pixel desktop target rule of `shared-control-registrations.md`, and no user decision covers it. B or C keep that rule but cost bar width.
+- **Action:** decide after merge, because the recommended D needs an exception to the 44-pixel desktop target rule of `shared-control-registrations.md`, while B and C keep that rule at a cost of bar width, so no option is clearly best.

@@ -12,7 +12,7 @@
   - `packages/app/src/viewer/presence-follow.tsx` lines 25 to 49 (`FollowChip`, with Stop at lines 38 to 46) and 57 to 82 (`CompactFollow`).
   - `packages/app/src/screens/viewer/presence.tsx` lines 182 to 186, where Follow closes the menu and starts following, and Stop stops it, and `packages/app/src/screens/viewer/slots.tsx` lines 180 to 185, where the full bar draws the chip.
   - `packages/ui/src/avatar-stack/stack-menu.tsx` lines 53 to 66 and `packages/ui/src/avatar-stack/avatar-stack.tsx` lines 106 to 119, the same gap in `@mokly/ui`.
-- **Reason:** No requirement says where focus goes when the bar removes a focused people row, people's control or Stop control, so the choice waits for the user.
+- **Reason:** The likelihood is Rare and the fix is not harder later.
 - **Category:** Product bug.
 
 - **Terms:**
@@ -61,4 +61,4 @@
   - `plans/follow-ups/menu-rows-take-no-link.md`: the same code. Its option B deletes the cloud's people menus and their rows, and moves the menus onto the keyboard of Firna's `ResponsiveMenu`. B and C here add focus rules to those rows and to `menu-popover.tsx`. The change that lands second keeps the focus rules of the first.
   - `plans/follow-ups/people-menu-focus-rules-unstated.md`: the same requirement page. That item asks which protocol page states the focus rules of the people's menus. The rule that this item chooses belongs in the same paragraph, so make the two page edits together. Neither item waits for the other.
 - **Recommendation:** B. It keeps the reader in the menu, the stack or the slot that they use, with a small change in both stacks. C best protects the codebase.
-- **Action:** ask the user, because no requirement says where focus goes when the bar removes a focused people row, people's control or Stop control, and B adds that behaviour.
+- **Action:** decide after merge, because no requirement says where focus goes when the bar removes a focused people row, people's control or Stop control, and the recommended B adds that behaviour.

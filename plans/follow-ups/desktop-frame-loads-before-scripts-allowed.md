@@ -21,7 +21,6 @@
   - **B.** Set the `sandbox` attribute and the page address before the iframe enters the document, so that no earlier load exists. This moves part of the mount to the host that creates the iframe. Effort: Medium.
 - **Left out:** A longer handshake timer, because the probe never runs in that document.
 - **Wider fix:** A, because the adapter then never counts a load that it did not start.
-- **Previous examples:** `plans/follow-ups/reloaded-frame-keeps-pointer-session.md`, another case of a later or earlier load that the adapter misreads.
-- **Related:** `plans/follow-ups/reloaded-frame-keeps-pointer-session.md`, the same `load` handler: its fix changes what a later load does, and this item changes which load counts as the first.
+- **Previous examples:** None found.
 - **Recommendation:** A. It needs no change of the hosts and makes the first load deterministic.
 - **Action:** fix after merge, apply A, because the race is older than this branch and the rerun passed.

@@ -82,4 +82,4 @@
   - `plans/follow-ups/direct-grantees-get-no-presence.md`, the same file, `crates/mkc-api/src/live/access.rs`. Its fix gives presence to project-only guests, and the `participant_name` rule that C keeps then keeps their emails from the other readers too. Neither item waits for the other.
   - `plans/follow-ups/drawn-initials-of-one-word-names.md`, the same code: both items change what the account avatar shows. Under C, a magic-link account such as `sam@example.com` gets the one-word name `sam`. The answer of that item, one letter or two, then sets the avatar of each such account. Neither item waits for the other.
 - **Recommendation:** C. It gives each account a name that its owner sees and can change, and a GitHub account gets its public login.
-- **Action:** ask the user, because C changes protocol requirements that no user decision covers: the default name of `platform-model.md` lines 71 to 73, and the address naming of the two viewer pages.
+- **Action:** ask the user, because the severity is High, and the recommended C changes the default name that `docs/protocol/cloud/platform-model.md` lines 71 to 73 require.

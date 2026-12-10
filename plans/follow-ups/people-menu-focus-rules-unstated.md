@@ -38,5 +38,6 @@
 - **Related:**
   - `plans/follow-ups/presence-bar-drops-held-focus.md`: the same requirement page. Its options B and C add a rule for a focused people's control, row or Stop control that goes. That rule belongs in the same paragraph, so make the two page edits together. Neither item waits for the other.
   - `plans/follow-ups/menu-rows-take-no-link.md`: the same rules. Its option B moves the people's menus onto Firna's `ResponsiveMenu`, which brings its own keyboard and focus. The rules that this item states then bind that change.
+  - `plans/follow-ups/place-with-no-screen-lacks-words.md`: the same class, a rule of the people's menus that no requirement states. That item gives the words of a place with no screen, which it states beside the place words of `product-mockups-viewer-presence.md` lines 40 to 42. One edit of that page can hold both. Neither answer depends on the other.
 - **Recommendation:** A. The code gives each menu of the bar one focus adapter, so one paragraph for each menu of the bar states each rule once.
-- **Action:** ask the user, because stating these rules adds requirements for the people's menus, and the user reviews each new requirement.
+- **Action:** ask the user, because the diff adds the people's menus and their focus rules, which no requirement states, and stating them adds requirements, which the user reviews before they reach `main`.

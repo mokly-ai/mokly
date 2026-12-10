@@ -303,6 +303,23 @@ them, and the report is `.context/live-presence-cursors/reports/m2-docs.md`.
 - **The Browse tab of the presence drawings opens the overview,
   2026-12-09.** The three presence pages of the design catalogue take the
   Browse tab target of `main`'s other Welcome pages in Inspect.
+- **The cloud bar keeps the app's own people controls, 2026-12-10.** The
+  app draws the avatar stack, the person menu and the Follow chip with its
+  own registered controls, as the drawings do. The `@mokly/ui` parts
+  `AvatarStack`, `AvatarMenu` and `FollowBar` serve other viewer hosts.
+  Reason: `docs/protocol/cloud/repository-typescript.md` line 36 keeps
+  `@mokly/viewer` as the app's only direct Mokly dependency, and this call
+  changes no user choice, so it is a design call under the outcome rules
+  of 2026-12-09. Alternatives: `@mokly/ui` as a direct dependency of the
+  app, or the parts exported from `@mokly/viewer`; both change that rule.
+- **A reloaded frame needs no change of its own, 2026-12-10.** The rule
+  "Later Loads" of `docs/protocol/mokly-frame-mount-lifecycle.md`, which
+  the merge of `main` brought, ends the viewer's session of a frame at a
+  later load. The two-replica smoke test of 2026-12-09 showed that the
+  remote cursors, the outlines and the reader's shared pointer of that
+  frame then stop, with no failure line. So the follow-up item
+  `reloaded-frame-keeps-pointer-session` is closed with no change, and
+  the items that named it now name the merged load watch.
 
 Contract owners:
 

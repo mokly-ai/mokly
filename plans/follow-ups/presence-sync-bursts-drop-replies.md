@@ -10,7 +10,7 @@
   - `crates/mkc-live-pg/src/publications.rs` lines 38 to 77, where a full queue drops a publication but keeps its departures, and lines 97 to 120, the order in which the sender takes publications.
   - `crates/mkc-live-pg/src/sender.rs` line 74, the sender loop.
   - `docs/protocol/cloud/live-presence.md` lines 130 to 150, the heartbeat rules.
-- **Reason:** The recommended D changes the timing rule that another replica answers a sync request "at once with a heartbeat" (`docs/protocol/cloud/live-presence.md` line 150), and after the merge that rule is on `origin/main`, so the change waits for the user's decision.
+- **Reason:** The likelihood is Rare and the fix is not harder later.
 - **Category:** Product bug.
 
 - **Terms:**
@@ -74,4 +74,4 @@
   - G also keeps those parts, so it spares that round of requests when the refused tick held no client event. But G needs a kept store, a refusal test and a shutdown flush for each part, which is more than a Rare defect needs.
   - G best protects the codebase, because it keeps every presence part, not only the answers. G changes the same contract line as D, so the user's answer on D also covers G.
   - If the user declines D, apply E, which keeps "answers at once". E changes the sender and the pending list of the relay, which the fix of [relay-drops-departures-during-backoff.md](./relay-drops-departures-during-backoff.md) also changes, so the change that lands second keeps one send order (see **Related**).
-- **Action:** ask the user, because D changes a contract rule that is on `origin/main` after the merge: another replica then answers a sync request in its next tick, not at once.
+- **Action:** decide after merge, because the recommended D changes the rule of `docs/protocol/cloud/live-presence.md` line 150 that another replica answers a sync request at once, which is on `origin/main` after the merge.

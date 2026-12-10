@@ -11,7 +11,7 @@
   - `packages/app/src/viewer/presence-stack.tsx` lines 210 to 229, `PresenceSlot`, which draws no `.fo-presence` on the full bar while nobody is listed.
   - `docs/protocol/cloud/viewer-chrome.md` lines 17 and 18, the centre in the middle, lines 29 and 30, fixed actions that never overlap, and lines 32 to 39, the one switch width.
   - `docs/protocol/cloud/product-mockups-viewer-presence.md` lines 42 to 45, the 1280px bar with people, and lines 62 to 66, the place of the Follow chip.
-- **Reason:** The recommended C replaces the one switch width in rem that `docs/protocol/cloud/viewer-chrome.md` states, and no recorded user decision covers that change.
+- **Reason:** The severity is Medium and the fix is not harder later.
 - **Category:** Product bug.
 
 - **Terms:**
@@ -69,4 +69,4 @@
   - Keep focus on the people's controls when an arrival or a new part switches the composition at a fixed width.
   - A and B cost more than their text says. They send a 1280px bar with people to the compact bar, which the inventory and two specs treat as a full bar: `packages/app/src/_tests_/viewer/presence.spec.ts` line 30 and `docs/mockups/src/_tests_/viewer-presence.spec.ts` lines 24 to 27. A does the same for a reader alone.
   - Choose E if one switch that the drawings share matters more than a pill that always stays in the middle. Choose D if the measured widths cannot stay stable across the two compositions.
-- **Action:** ask the user, because the recommended C replaces the one switch width in rem that `docs/protocol/cloud/viewer-chrome.md` states, and no recorded user decision covers that change.
+- **Action:** decide after merge, because the recommended C replaces the one switch width in rem that `docs/protocol/cloud/viewer-chrome.md` states, and no recorded user decision covers that change.

@@ -1,0 +1,40 @@
+# A place with no screen lacks words
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from the branch `calummoore/live-presence-cursors-implementation-degj`, Milestone 7 "App presence" of `plans/live-presence-cursors.md`, open item P13 of its presence review.
+- **Location:**
+  - `packages/app/src/presence/place.ts` lines 181 to 194, `placeLabel`, with the word "Catalogue" at line 188 and its comment at lines 175 to 180.
+  - `packages/app/src/presence/place.ts` lines 47 to 62, `readerLocation`, which sends a null screen path for catalogue home and for a path longer than 256 characters.
+  - `packages/app/src/viewer/presence-menu.tsx` lines 52 to 57, `personLabel`, and lines 63 to 82, `Identity`, which draws the place on its own line of the person menu.
+  - `packages/app/src/_tests_/presence/place.test.ts` line 68, the test of the word.
+  - `docs/protocol/cloud/live-presence.md` line 4, which names a person's place by its publication and screen, line 73, a null `screenPath` for catalogue home, and lines 82 and 83, a null `screenPath` for a path longer than 256 characters.
+  - `docs/protocol/cloud/product-mockups-viewer-presence.md` lines 40 to 42, which give the words of a person's control and place.
+- **Reason:** The severity is Low and the fix is not harder later, because it changes one word of the app, its test and one sentence of a protocol page.
+
+- **Source:** Implementation.
+- **Category:** UX wording.
+- **Terms:**
+  - **Place:** where a person of the project reads: the publication and the screen that the person has open, which the cloud app sends to the other readers.
+  - **First page of a catalogue:** the catalogue home, the page that a publication opens on before the reader selects a screen. It has no screen path.
+- **Background:**
+  - The cloud viewer's bar names each person by their name and place. `personLabel` joins them, such as "Maya Chen, Welcome", for the name and title of a person's avatar control and the text of the compact control (`packages/app/src/viewer/presence-stack.tsx` lines 52, 56 and 173). The person menu draws the place on its own line below the name (`presence-menu.tsx` lines 63 to 82). A row of the list of people joins the name and the place for its accessible name (`packages/app/src/viewer/menu-list.tsx` lines 228 to 230).
+  - `placeLabel` names the place by the screen's title in the reader's catalogue, else by its path. When the person reads another reference, it adds the compact name of that reference, such as `Home · #1`.
+  - The first page of a catalogue has no screen, so its place has a null screen path. A screen whose path is longer than 256 characters also goes as a null screen path (`readerLocation` at `place.ts` line 61, and `live-presence.md` lines 82 and 83). So the word for a place with no screen also names a person who reads such a screen.
+  - `docs/protocol/cloud/live-presence.md` has 250 lines, the cap for a protocol page (`PROTOCOL_LIMIT` at `scripts/verification/ratchets/length-policy.mjs` line 8), and `xtask/protocol-document-caps.json` holds no exception. A new line there fails the repository suite. `docs/protocol/cloud/product-mockups-viewer-presence.md`, a page of 85 lines, already gives the place words at lines 40 to 42.
+- **Problem:** No doc gives the words for a place with no screen. The app uses "Catalogue" (`place.ts` line 188).
+- **Screenshot:** None, because no drawing and no recorded picture shows a person on the first page of a catalogue.
+- **Impact if no action:** Readers see "Maya Chen, Catalogue" for a person on the first page, and the next change of these words has no rule to follow.
+- **Root question:** What words does the bar give a place with no screen?
+- **Options:**
+  - **A.** "Catalogue", as the app does now. State it beside the place words of `product-mockups-viewer-presence.md` lines 40 to 42. Cost: a person who reads a screen with a path longer than 256 characters also shows as "Catalogue", which names the wrong page. Effort: Small.
+  - **B.** "Overview". Change line 188 and its test at `place.test.ts` line 68, and state it on the same page. It has the same cost for a long path as A. Effort: Small.
+  - **C.** Give only the reference, such as `#1`, when it is not the reader's, and the person's name alone when it is. Change `placeLabel` and its test, and state it on the same page. Effort: Small.
+  - **D.** Give no place: leave `place` absent for a place with no screen, so that the bar shows the person's name alone. `personItems` at `presence-menu.tsx` line 89 then gives no Go to and no Follow for that person, so the reader cannot follow a person on the first page. Change `placeLabel`, its callers and its test, and state it on the same page. Effort: Small.
+- **Left out:** "Home", because many catalogues have a screen called Home, so the place would name the wrong page. A and B have the same fault for a long path only, which is rare.
+- **Wider fix:** None, because this is one choice of words.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/people-menu-focus-rules-unstated.md`: the same class, a rule of the people's menus that no requirement states. Its option B states its rules on the same presence pages, and it records the 250-line cap of `live-presence.md`. One edit of `product-mockups-viewer-presence.md` can hold both. Neither answer depends on the other.
+- **Recommendation:** A, because it matches the title of the catalogue panel, "Catalogue", which a reader already knows.
+- **Action:** decide after merge, because two correct texts compete, and no copy rule settles which one is best.

@@ -12,7 +12,7 @@
   - `docs/mockups/src/screens/product/viewer/presence-stack.tsx` lines 253 to 271, where the drawing's controls are direct children of the stack.
   - The compact face of one avatar: `packages/app/src/viewer/presence-stack.tsx` lines 185 to 194, and the drawing's `compactStack` at line 30, drawn at lines 185 to 194.
   - `docs/protocol/cloud/product-mockups-viewer-presence.md` lines 37 to 39, the overlap.
-- **Reason:** The fix waits for the answer of `plans/follow-ups/avatar-slop-opens-neighbour-menu.md`, whose options keep the overlap or remove it.
+- **Reason:** The severity is Low, the fix is not harder later, and it waits for the answer of `plans/follow-ups/avatar-slop-opens-neighbour-menu.md`, whose options keep the overlap or remove it.
 - **Category:** Product bug.
 
 - **Terms:**
@@ -67,4 +67,4 @@
   - `plans/follow-ups/full-bar-clips-follow-stop.md`: the same code. The room of 104px holds the overlapped stack, and the app's stack takes 112px. A to D bring back the width that the room holds. E and option B of the slop item need larger rooms, which change the fixed widths of options A and B there. Its option C measures the stack, so it does not depend on this item.
   - `plans/follow-ups/parity-skips-presence-menu-rows.md`: a shared wider fix through F only. Its option E draws the people's menus with the `@mokly/ui` `AvatarMenu`, and F here draws the stack with `AvatarStack`. Both need the app to depend on `@mokly/ui` directly, so one answer serves both.
 - **Recommendation:** D. It differs from B only by the browser case, which a found defect needs. Land it with the answer of the slop item: with its A, D or E, apply D in the same change, and with its B or C, that change replaces this one.
-- **Action:** ask the user, because no option is clearly best before the answer of `plans/follow-ups/avatar-slop-opens-neighbour-menu.md`. B or D here alone widens the strip that opens the next person's menu from 8px to 11px.
+- **Action:** decide after merge, because no option is clearly best before the answer of `plans/follow-ups/avatar-slop-opens-neighbour-menu.md`: B or D here alone widens the strip that opens the next person's menu from 8px to 11px.

@@ -30,6 +30,7 @@
   - Row links, the same class. Until 2026-11-27 the Access drawing's grant row linked to the Members pane, but the app's row was plain, and the parity suite did not report it. B can also compare the row links of each drawing with the app's rows.
   - `plans/follow-ups/parity-skips-presence-menu-rows.md`, the same code. Its option D makes `controlLabels` also read the menu rows of every page. The two choices do not conflict, and either can land first.
   - `plans/follow-ups/access-pane-section-title-mismatch.md`, the same class. Its option C widens the parity suite to section titles, which the suite does not read either. One answer on which text the suite compares can serve both items. A widened reader can land in one change.
+  - `plans/follow-ups/parity-reads-presence-through-fixture-values.md`: the same file, `app-parity-reads.ts`. That item records that the presence values of `interpolated` loosen the comparison of every label. B here sends more text through `stemOf`, which then meets that looser match. Neither answer depends on the other.
 - **Recommendation:** B. Fact rows are part of what a pane says.
 - **Action:** ask the user, because B adds stricter validation to the parity suite, and the always-on rules give each new validation to the user.
 

@@ -10,7 +10,7 @@
   - `docs/mockups/src/screens/product/viewer/presence-menu.tsx` lines 58 to 76 (`PersonItems`) and `packages/app/src/viewer/presence-menu.tsx` lines 88 to 106 (`personItems`), the drawn and the live Go to and Follow.
   - `docs/mockups/src/screens/product/viewer/menu-rows.tsx` lines 35 to 57 (`MenuRow`), the drawn menu rows.
   - `docs/protocol/cloud/product-mockups.md` lines 84 to 98, the parity rule.
-- **Reason:** The recommended option makes the parity check read the menu rows of every page, which is a test for the class, and that choice needs the user's approval.
+- **Reason:** The severity is Low and the fix is not harder later.
 - **Category:** Test.
 
 - **Terms:**
@@ -58,5 +58,6 @@
   - `plans/follow-ups/parity-skips-pane-facts-and-links.md`: the same code. Both items widen what `controlLabels` reads. That item asks about fact values and external links, and this item asks about menu rows. D works with either answer there.
   - `plans/follow-ups/menu-rows-take-no-link.md`: the same code, and a trade-off between the two items. Its option B moves the cloud menus onto the `@firna/ui` `DropdownList` and deletes the cloud rows. It also asks the `@firna/ui` change for a row without an address that keeps the form of a drawn row that leads nowhere: no role, no tab stop, no pointer and no hover fill. With that row, the reader of A and D still skips a row that leads nowhere, such as Jordan Lee's Follow. Only if the user accepts a package row that keeps the `menuitem` role and a control's feedback without an address does the reader see that row. That row then looks like a control that does nothing. A package row has no `fo-canvas-menu-text`, so the reader of D then reads the row's whole text.
   - `plans/follow-ups/full-bar-avatars-lose-overlap.md`: a shared wider fix, through E here and F there. E here draws the people's menus with the `@mokly/ui` `AvatarMenu`, and F there draws the stack with `AvatarStack`. Both need the app to depend on `@mokly/ui` directly, so one answer serves both.
+  - `plans/follow-ups/parity-reads-presence-through-fixture-values.md`: the same parity check and options that conflict. Its option C makes the presence pages pending again, `person-menu` and `person-menu/from-list` included, which A and D here give the real owner `viewer/presence-menu.tsx`. Its options B and C also change the comment at `owners/viewer-presence.ts` lines 3 to 10, which D here edits.
 - **Recommendation:** D. It costs about the same as A, closes the gap of the reader for every menu, needs no allowance, and also catches a new person-menu page that misses its owner. If the user declines a test for the class, apply A, which the design call of the live presence work already asks for.
-- **Action:** ask the user, because D is a test for the class: it makes the parity check read the menu rows of every page, and the user approves each such test.
+- **Action:** decide after merge, because the recommended D is a test for the class: it makes the parity check read the menu rows of every page.

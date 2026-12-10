@@ -10,7 +10,7 @@
   - `crates/mkc-api/src/builds/reads.rs` lines 20 to 28 and `crates/mkc-api/src/live/access.rs` line 97, the server's check.
   - `docs/protocol/cloud/viewer-builds.md` lines 12 to 16 and `docs/protocol/cloud/live-channel.md` lines 221 to 223, the documented inference.
   - `packages/app/src/_tests_/viewer/presence-readers.ts` lines 38 to 68 (`member` and `twoReaders`) and `packages/app/src/_tests_/members.ts` lines 17 to 42 (`grantProject`), the browser case.
-- **Reason:** The recommended option adds a field to the project read, and the open item `plans/follow-ups/project-read-hides-role-from-grant-readers.md` asks the user the same question for build cards.
+- **Reason:** The likelihood is Rare and the severity is Medium, and the field that it adds belongs to the project read, which this branch does not add, so the merge does not make the fix harder.
 - **Category:** Product bug.
 
 - **Terms:**
@@ -59,4 +59,4 @@
   - `plans/follow-ups/display-name-defaults-to-email.md`: the same file, `crates/mkc-api/src/live/access.rs`. Once project-only guests get presence, the other readers see them through the `participant_name` rule at `access.rs` lines 106 to 111, which that item keeps. Neither item waits for the other.
   - `plans/follow-ups/presence-holder-lost-on-slug-correction.md`: the same code. Both items change `useProjectPresence` in `use-presence.ts`: this item its `member` input, and that item when it holds the presence. The fixes do not conflict.
 - **Recommendation:** D. It costs about the same as B, takes its answer from the rule that the socket and the build reads already share, and closes the same gap for build cards in one change. C best protects the codebase, because one role also serves the role-based screens beyond member access.
-- **Action:** ask the user, because D adds a field to the project read, a boundary that no requirement covers, and the open item `plans/follow-ups/project-read-hides-role-from-grant-readers.md` asks the user the same question for build cards.
+- **Action:** decide after merge, because the recommended D adds a field to the project read, a boundary that no requirement covers, and the open item `plans/follow-ups/project-read-hides-role-from-grant-readers.md` asks the same question for build cards.

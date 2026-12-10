@@ -33,7 +33,6 @@
 - **Wider fix:** E, because no read meets an expired cookie while the session lives.
 - **Previous examples:** None found.
 - **Related:**
-  - `plans/follow-ups/reloaded-frame-keeps-pointer-session.md`: the same adapter. Its option B makes a later load of a ready frame end with "This preview could not be loaded." and Try again. Under D here, Try again mounts again through the cloud adapter that wraps `postMessageAdapter`. That mount renews the cookie first when the last renewal is older than four minutes.
   - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, same cookie. Option A there and option B here change the same cookie string at `response.rs:183` and the same "Private Access" rule of `docs/protocol/cloud/catalogue-hosting.md`.
   - [viewer-hover-keeps-instance-after-error.md](./viewer-hover-keeps-instance-after-error.md): the same code. Its option B sends the frame errors that the viewer drops today to `onError`, which would make the first **Left out** line here false.
   - `plans/follow-ups/desktop-smoke-frame-error-flaky.md`, same mechanism: its test makes the project private, and a frame page that answers 401 has no probe, so it is one candidate source of that flake.

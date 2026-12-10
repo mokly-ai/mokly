@@ -10,7 +10,7 @@
   - `packages/frame/src/adapters/post_message_adapter.ts` lines 134 to 140, 162 to 168 and 175, the adapter's own requests on the same transport.
   - `docs/protocol/mokly-frame-probe-wire.md` line 49, "At most 16 requests are pending."
   - `tests/post_message_adapter.test.ts` line 185, the test of the immediate rejection.
-- **Reason:** The recommended option replaces tested behaviour of the published `@mokly/frame` transport, and the likelihood is Rare.
+- **Reason:** The likelihood is Rare and the fix is not harder later.
 - **Category:** Product bug.
 
 - **Terms:**
@@ -32,9 +32,9 @@
 - **Root question:** How does the viewer keep the measurements that it sends to one frame within the frame's bound of 16 pending requests, so that no caller loses a request?
 - **Options:**
   - **A.** Limit the concurrent measurements of the remote outlines of each frame, and start queued work as replies arrive. The reader's own measurements still run separately. Effort: Small.
-  - **B.** Share one measurement queue for the local and the remote selections of each mounted frame. Reuse an in-flight measurement of the same instance, and discard queued work when its document or its usage changes. Since the merge of 2026-12-09, a later load ends the frame's session through the viewer's load watch, so the discard rule can build on that session end, which `plans/follow-ups/reloaded-frame-keeps-pointer-session.md` records. Effort: Medium.
+  - **B.** Share one measurement queue for the local and the remote selections of each mounted frame. Reuse an in-flight measurement of the same instance, and discard queued work when its document or its usage changes. Since the merge of 2026-12-09, a later load ends the frame's session through the merged load watch (`watchSameOriginRemount` in `packages/frame/src/adapters/frame_mount.ts` lines 13 to 34, which calls `endSession` in `packages/viewer/src/shell/frame_mount_hook.ts`), so the discard rule can build on that session end. Effort: Medium.
   - **C.** Add a batched box request to the frame protocol. It sends fewer messages for a new group of selections. It needs a wire change and a fallback for earlier probes. Effort: Large.
-  - **D.** Queue the requests over the bound in `messageTransport`, and post each one when an earlier request settles. Effort: Small.
+  - **D.** Queue the requests over the bound in `messageTransport`, and post each one when an earlier request settles. The queue lives in the transport of each mount, which `dispose` already clears (`post_message_adapter.ts` line 94), so D needs no session end. Effort: Small.
     - Give each request its ID and start its 5-second timer when it is posted. The probe ignores an ID at or below the last ID that it saw (`packages/frame/src/probe/index.ts` line 84), and a timeout disposes the session.
     - Reject the queued requests on dispose. State the queue in the wire contract.
     - Keep `limit` for a full queue of 240 waiting requests, so that one transport holds at most 256 requests: 16 on the wire and 240 waiting. The fixed length bounds the memory of a caller that loops. Each other tab of the project selects at most one instance, so a frame gets at most one remote outline for each other open tab, far fewer than 240 in a team.
@@ -49,10 +49,9 @@
 - **Wider fix:** D. Only the transport sees every request against the bound, the adapter's subscription requests included, so D also holds when the next burst comes from another feature.
 - **Previous examples:** `plans/follow-ups/probe-highlight-double-measurement.md` records another case where independent features send overlapping frame measurements, with no owner that sees them all.
 - **Related:**
-  - `plans/follow-ups/reloaded-frame-keeps-pointer-session.md`: the same code, for B only. B's discard rule builds on the session end at a later load, which that item records for the merged code. D needs nothing from it, because its queue lives in the transport of each mount, which `dispose` already clears (`post_message_adapter.ts` line 94).
   - `plans/follow-ups/use-case-steps-share-cursor-identity.md`: the same code. That item decides which selections reach a frame at `remote_selections.tsx` lines 40 to 43, and this item decides how the frame measures them. The fixes do not conflict.
   - `plans/follow-ups/remote-outlines-repeat-page-measurements.md`: the same code and the same fan-out of one reader for each remote outline. That item asks how the remote outlines of one frame share one page measurement. Its options send fewer `list` requests, but they bound no `measure` request, so they do not answer this item. Neither item waits for the other.
   - The element inspection work, merged into `main` as #808 on 2026-12-09: the same code. It rewrote `packages/frame/src/adapters/message_transport.ts`, where option D queues the requests, and it took frame wire version 6, which the live presence `canvas-pointer` event joins. Cal decided on 2026-12-08 that it merges into `main` first, so the references here name the merged transport. Its `elements.inspect` of `packages/viewer/src/shell/frame_element_controller.ts` wraps each measurement of the readers but queues none, so the burst stays.
   - `plans/follow-ups/element-selections-reach-readers-as-frames.md`: the same remote selections. Its option C draws a remote element outline from one element measurement for each remote element selection, which adds to the pending frame requests that this item counts. Neither answer depends on the other.
 - **Recommendation:** D. It keeps the bound where the transport counts it, so every caller, the reader's own selection included, waits for a slot instead of failing. If the user declines D, apply A, because A bounds the only burst source in the current code and does not wait for the reload item.
-- **Action:** ask the user, because D replaces the tested immediate `limit` rejection of the published `@mokly/frame` transport, which is functionality on `origin/main`.
+- **Action:** decide after merge, because the recommended D replaces the tested immediate `limit` rejection of the published `@mokly/frame` transport, which is functionality on `origin/main`.

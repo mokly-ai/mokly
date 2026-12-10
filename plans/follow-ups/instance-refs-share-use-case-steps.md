@@ -1,14 +1,14 @@
 # A marker reference matches another use case
 
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
-- **Kind:** Outside the scope.
+- **Kind:** Needs decision.
 - **Added:** 2026-12-04, from the finding check of finding 5 in the round 1 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`.
 - **Location:**
   - `packages/viewer/src/shell/frame_instances.ts` lines 25 to 45, `matchesFrameInstance`.
   - `packages/viewer/src/shell/stage_frame.tsx` lines 88 to 99, the identity of a frame session, which `packages/viewer/src/shell/canvas_use_case_frame.tsx` lines 56 to 81 fill for a step. Its type is `ShellFrameIdentity` in `packages/viewer/src/shell/frame_registry.tsx` lines 39 to 45.
   - `packages/viewer/src/host/types.ts` lines 26 to 41, the public `InstanceRef`.
   - `docs/protocol/mokly-viewer-markers.md` lines 49 to 53, the marker match, and `docs/protocol/mokly-instances.md` lines 39 to 45, the fields of an `InstanceRef`.
-- **Reason:** The code is on `origin/main`, and the form of the fix waits for the answer to `plans/follow-ups/use-case-steps-share-cursor-identity.md`.
+- **Reason:** The code is on `origin/main`, outside the review scope of this branch, and the form of the fix waits for the answer to `plans/follow-ups/use-case-steps-share-cursor-identity.md`.
 - **Category:** Docs or spec.
 
 - **Terms:**
@@ -40,4 +40,4 @@
   - `plans/follow-ups/use-case-steps-share-cursor-identity.md`: the same cause and work that waits. That item asks the same question for the frame references of live presence, and its option C adds the use case to `FrameRef`. One answer on the identity of a step serves both items.
   - `plans/follow-ups/compare-panes-share-frame-identity.md`: the same public types file. Its option C adds a pane side to `FrameRef` in `packages/viewer/src/host/types.ts`, beside the `InstanceRef` that B here changes. If the user picks C there, one release of the public types can carry both changes.
 - **Recommendation:** B. One step identity then serves the frame reference and the instance reference, with one field and one rule.
-- **Action:** ask the user, because B changes the public `InstanceRef` of the released viewer API, and its form waits for the answer to `plans/follow-ups/use-case-steps-share-cursor-identity.md`.
+- **Action:** decide after merge, because the recommended B changes the public `InstanceRef` of the released viewer API, and its form depends on the open item `plans/follow-ups/use-case-steps-share-cursor-identity.md`, so no option is clearly best before that answer.

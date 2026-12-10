@@ -11,7 +11,7 @@
   - The package parts under `packages/ui/src/`: `canvas-selection/`, `canvas-frame/`, `canvas-zoom-pill/`, `swipe-divider/`, `change-stepper/`, `compare-modes/`, `floating-panel/`, `panel-tabs/`, `canvas-dock/`, `frames-filter/`, `inspect-selection/box-model.tsx`, and `icons/canvas-icons.tsx`.
   - The shared Canvas sheets under `examples/basic/` that select the classes and the `data-` hooks of these parts: `design-canvas.css`, `design-canvas-changes.css`, `design-canvas-compact.css`, `design-canvas-components.css`, `design-canvas-flows.css`, `design-canvas-inspect.css`, `design-canvas-loading.css`, `design-canvas-outcomes.css`, `design-canvas-presence.css`, `design-canvas-props.css`, `design-canvas-sections.css` and `design-canvas-shell.css`.
   - `docs/protocol/mokly-design-component-library-canvas.md` lines 6 to 10, and `AGENTS.md` lines 213 to 221.
-- **Reason:** The copies were on `origin/main` before this branch, and each move changes the requirement at `mokly-design-component-library-canvas.md` lines 6 to 10, which needs the user.
+- **Reason:** The severity is Low, and the copies were on `origin/main` before this branch, so this merge does not make the move harder.
 
 - **Terms:**
   - **Design library part:** a shared component of the design mockups under `examples/basic/specs/design/library`, with its own sheet under `examples/basic/design-library`.
@@ -111,4 +111,4 @@
   - `plans/follow-ups/package-pictures-act-like-controls.md`: the same picture forms. B, C and D make the design views draw the picture forms of `@mokly/ui`, such as the compare modes with `interactive={false}`. Its one picture rule then styles them in the design views too. They do not conflict.
   - `plans/follow-ups/design-views-draw-unregistered-links.md`: a shared wider fix, in part. Its option D checks that the root element of each shared component in a design view lies in an instance range of its registered part. D here checks that a design view renders the package part where `@mokly/ui` provides one. Both checks need a map from design parts to package parts.
 - **Recommendation:** C. Every design part then renders the part that the product renders, as `AGENTS.md` asks, and no copy is left to drift. D best protects the codebase, because only a check stops a new copy.
-- **Action:** ask the user, because B, C and D change the requirement of `mokly-design-component-library-canvas.md` lines 6 to 10 that each part draws its own markup, and no user decision covers that change.
+- **Action:** decide after merge, because B, C and D change the requirement of `mokly-design-component-library-canvas.md` lines 6 to 10 that each part draws its own markup, and no user decision covers that change.

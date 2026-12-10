@@ -1,7 +1,7 @@
 # Switcher rows open another branch's drawing
 
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
-- **Kind:** Outside the scope.
+- **Kind:** Needs decision.
 - **Added:** 2026-12-04, from the finding check of finding 302 in the round 1 implementation review of the branch `calummoore/live-presence-cursors-implementation-degj`.
 - **Location:**
   - `docs/mockups/src/screens/product/viewer/switcher-screen.tsx` lines 157 to 166, the branch group, with `destination="product/viewer/standalone"` at line 161.
@@ -9,7 +9,7 @@
   - `docs/mockups/src/fixtures/publications.ts` lines 48 to 53, the branch that the standalone drawing shows, and lines 110 to 168, the branch rows.
   - `docs/mockups/src/screens/product/viewer/standalone-page.tsx` line 52, where the drawing names `publication.branch` unless a caller passes `subject`.
   - `docs/protocol/cloud/product-mockups-viewer-builds.md` lines 154 to 156, which name the destination of a row whose newest attempt failed over a ready publication.
-- **Reason:** The line is the same on `origin/main`, and each fix removes row links that exist there or changes the destination that the mockup contract names.
+- **Reason:** The line is the same on `origin/main`, outside the review scope of this branch, so a separate branch takes it, and the fix is not harder later.
 - **Category:** Mockup.
 
 - **Terms:**
@@ -45,4 +45,4 @@
   - `plans/follow-ups/publishing-mockups-link-inside-catalogue.md`: the same file. Its options change the Set up publishing link of the switcher drawing, in `NoReferences` at `switcher-screen.tsx` lines 68 to 87. The fixes do not conflict.
   - `plans/follow-ups/switcher-truncated-list-lacks-mockup.md`: the same drawing. A drawing of the capped list reuses these rows, so it takes the destinations that this item sets.
 - **Recommendation:** B. It keeps the journey that the contract describes with a drawing of the right branch, adds one page, not three, and follows the destination pattern of the setup controls and the people rows. D best protects the codebase, because it catches the class in every list.
-- **Action:** ask the user, because B removes two row links that exist on `origin/main` and changes the drawing that the mockup contract names at `product-mockups-viewer-builds.md` lines 154 to 156.
+- **Action:** decide after merge, because the recommended B removes two row links that exist on `origin/main` and changes the drawing that the mockup contract names at `product-mockups-viewer-builds.md` lines 154 to 156.

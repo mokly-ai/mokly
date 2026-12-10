@@ -15,7 +15,7 @@
   - `packages/ui/src/catalogue-tree/tree-link.tsx` line 121, where the package row draws `RowReaders`.
   - `docs/protocol/mokly-design-components.md` lines 62 and 83 to 84, `docs/protocol/mokly-design-component-library.md` lines 29, 40 to 41 and 69 to 72, and `docs/protocol/mokly-design-component-library-canvas.md` lines 5 to 14, 29 and 136 to 139.
   - `examples/basic/specs/design/library/canvas-parts.md` lines 40 to 43 and `examples/basic/design-library/README.md` lines 47 and 48, which describe the anchors.
-- **Reason:** Each way to draw the readers from the row record needs a user decision, and the drawings already show the readers where the product draws them, so the work waits until after the merge.
+- **Reason:** The severity is Low, the drawings already show the readers where the product draws them, and the fix is not harder later.
 
 - **Terms:**
   - **Design mockups:** the example catalogue pages under `examples/basic/specs/design` that draw the Browse shell, built from shared parts under `examples/basic/specs/design/library`.
@@ -83,4 +83,4 @@
   - `plans/follow-ups/design-views-draw-unregistered-links.md`: options that conflict, for C only. Its option D checks that the root element of each shared component lies in an instance range of its registered design part. Under C here, the presence views draw the package `RowReaders` inside the range of `chrome/catalogue-navigation`, and they stop recording `chrome/row-readers`, so D there must accept a package part inside the range of a registered part that renders it. Under B, the presence views still record `chrome/row-readers`, inside the range of `chrome/catalogue-navigation`, and under D, the part leaves the inventory, so neither conflicts with D there.
   - `plans/follow-ups/phone-gap-pointer-cut-off.md`: the same drawing files, at other lines. That item moves Maya Chen's gap pointer in `examples/basic/specs/design/canvas/presence/cursors.tsx`, and this item changes the readers of the rows that `cursors.tsx` and `many.tsx` draw. The fixes do not conflict.
 - **Recommendation:** D. The product draws the readers only inside a catalogue row, and D draws them there too, with no new package input and no looser check. If the user wants to keep the gallery part, B keeps its recorded uses.
-- **Action:** ask the user, because each way needs a user decision: B changes the API of the published `@mokly/ui`, C changes the library consumer requirement and loosens its check, and D removes a gallery part and changes protocol inventory pages.
+- **Action:** decide after merge, because each way is blocked or changes a requirement: B changes the API of the published `@mokly/ui`, C changes the library consumer requirement and loosens its check, and D removes a gallery part and changes protocol inventory pages.
