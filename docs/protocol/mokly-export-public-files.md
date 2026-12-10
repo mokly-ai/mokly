@@ -74,7 +74,8 @@ file, the renderer and PostCSS modules, npm packages, `.git`, local environment 
 diagnostic summaries. The output's public-safe inventory is distinct from
 private comparison data.
 
-`mokly-viewer/index.json` and `mokly-viewer/entries/**` enter the same
+`mokly-viewer/index.json`, `mokly-viewer/entries/**` and
+`mokly-viewer/elements/**` enter the same
 collision-checked ownership and upload inventories as every other file,
 alongside `mokly-viewer/client/frame-probe.js`. The index is the public form
 of the catalogue model under the [catalogue contract](./mokly-catalogue.md).

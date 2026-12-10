@@ -3,9 +3,9 @@
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Weak};
-use std::time::Duration;
 
 use async_trait::async_trait;
+use axum::body::Bytes;
 use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::write_activity::WriteActivity;
 use mokly_model::data::Props;
@@ -13,11 +13,12 @@ use tokio::sync::Semaphore;
 
 use crate::asset_streams::{AssetResult, SharedAsset};
 use crate::assets::{File, Stylesheet};
-use crate::backend::{Documents, PreviewDocument};
+use crate::backend::Documents;
 use crate::background_dispatch::Dispatch;
 use crate::diagnostics::Diagnostics;
-use crate::error::{InternalError, Result, ServerError};
+use crate::error::Result;
 use crate::foreground::Foreground;
+use crate::preview::{PreparedPreview, PreviewStore};
 use crate::priority::Priority;
 use crate::render_request::Rejection;
 use crate::revision::RenderLease;
@@ -28,6 +29,25 @@ use crate::work_page::Page;
 pub fn parallelism(available: usize) -> u32 {
     available.clamp(1, 8) as u32
 }
+
+/// Validated input for one temporary render against a pinned publication.
+pub struct PreviewJob {
+    /// Documents of the requested publication.
+    pub documents: Arc<dyn Documents>,
+    /// Edit owner used to coalesce work.
+    pub page_id: String,
+    /// View route for the validated props.
+    pub route: String,
+    /// Complete validated props.
+    pub props: Props,
+    /// Revision that the response reports.
+    pub revision: u64,
+    /// Validity of the publication while work is queued.
+    pub lease: Arc<dyn RenderLease>,
+    /// Store that prepares the response and later admits the bundle.
+    pub previews: Arc<dyn PreviewStore>,
+}
+
 /// Injectable HTTP worker scheduler.
 #[cfg_attr(test, unimock::unimock(api = WorkMock))]
 #[async_trait]
@@ -47,6 +67,12 @@ pub trait Work: Send + Sync {
     /// Resolve a generated document off the HTTP event loop.
     async fn generated(&self, documents: Arc<dyn Documents>, route: String)
     -> Result<Option<File>>;
+    /// Resolve the map of a generated document off the HTTP event loop.
+    async fn element_map(
+        &self,
+        documents: Arc<dyn Documents>,
+        route: String,
+    ) -> Result<Option<Bytes>>;
     /// Render a stylesheet and prepare its validator on the native worker.
     async fn stylesheet(
         &self,
@@ -62,16 +88,9 @@ pub trait Work: Send + Sync {
         path: String,
     ) -> Result<Option<SharedAsset>>;
     /// Coalesce a page's work and bound admission and duration.
-    /// The render runs on a blocking thread, outside the HTTP event loop, behind eight
-    /// server-wide queue tickets, and fails after ten seconds.
-    async fn preview(
-        &self,
-        documents: Arc<dyn Documents>,
-        page: String,
-        route: String,
-        props: Props,
-        lease: Arc<dyn RenderLease>,
-    ) -> std::result::Result<PreviewDocument, Rejection>;
+    /// The render and response encoding run on a blocking thread behind eight
+    /// server-wide queue tickets. The job fails after ten seconds.
+    async fn preview(&self, job: PreviewJob) -> std::result::Result<PreparedPreview, Rejection>;
     /// Stop admission and wait for active blocking graph calls.
     async fn stop(&self);
 }
@@ -80,15 +99,15 @@ pub trait Work: Send + Sync {
 pub struct Workers {
     pub(crate) activity: Option<Arc<dyn WriteActivity>>,
     pub(crate) priority: Arc<Priority>,
-    diagnostics: Arc<dyn Diagnostics>,
+    pub(crate) diagnostics: Arc<dyn Diagnostics>,
     pub(crate) workers: Arc<Semaphore>,
     /// One fair permit: queued background renders wait for admission one at a time, in
     /// request order, so a worker freed between two polls cannot reorder them.
     pub(crate) turn: Semaphore,
     /// Eight preview queue tickets server-wide. A page reuses its live ticket, so its
     /// superseded jobs never hold more than one.
-    queued: Arc<Semaphore>,
-    pages: Mutex<BTreeMap<String, Weak<Page>>>,
+    pub(crate) queued: Arc<Semaphore>,
+    pub(crate) pages: Mutex<BTreeMap<String, Weak<Page>>>,
     pub(crate) closed: AtomicBool,
     parallelism: u32,
     pub(crate) background_jobs: Arc<ActiveJobs>,
@@ -149,6 +168,14 @@ impl Work for Workers {
         self.file_delivery(move || documents.generated(&route))
             .await
     }
+    async fn element_map(
+        &self,
+        documents: Arc<dyn Documents>,
+        route: String,
+    ) -> Result<Option<Bytes>> {
+        self.file_delivery(move || documents.element_map(&route))
+            .await
+    }
     async fn stylesheet(
         &self,
         documents: Arc<dyn Documents>,
@@ -167,109 +194,8 @@ impl Work for Workers {
     ) -> Result<Option<SharedAsset>> {
         self.authored_delivery(documents, path).await
     }
-    async fn preview(
-        &self,
-        documents: Arc<dyn Documents>,
-        page_id: String,
-        route: String,
-        props: Props,
-        lease: Arc<dyn RenderLease>,
-    ) -> std::result::Result<PreviewDocument, Rejection> {
-        if !lease.valid() {
-            return Err(Rejection::StaleRevision);
-        }
-        if self.closed.load(Ordering::SeqCst) {
-            return Err(Rejection::Capacity);
-        }
-        let page = {
-            let mut pages = self.pages.lock().unwrap_or_else(|error| error.into_inner());
-            pages.retain(|_, page| page.strong_count() > 0);
-            if let Some(page) = pages.get(&page_id).and_then(Weak::upgrade) {
-                page
-            } else {
-                let page = Arc::new(Page::default());
-                pages.insert(page_id, Arc::downgrade(&page));
-                page
-            }
-        };
-        let sequence = page.next.fetch_add(1, Ordering::SeqCst) + 1;
-        page.changed.notify_waiters();
-        let notified = page.changed.notified();
-        tokio::pin!(notified);
-        notified.as_mut().enable();
-        let job = async {
-            let activity = self.activity.as_ref().map(|activity| activity.enter());
-            let guard = self.priority.enter(true);
-            let (page_permit, permit) = {
-                let _queued = {
-                    let mut pending = page
-                        .queued
-                        .lock()
-                        .unwrap_or_else(|error| error.into_inner());
-                    if let Some(ticket) = pending.upgrade() {
-                        ticket
-                    } else {
-                        let ticket = match self.queued.clone().try_acquire_owned() {
-                            Ok(ticket) => Arc::new(ticket),
-                            Err(_) => return Err(Rejection::Capacity),
-                        };
-                        *pending = Arc::downgrade(&ticket);
-                        ticket
-                    }
-                };
-                let page_permit = match page.gate.clone().acquire_owned().await {
-                    Ok(permit) => permit,
-                    Err(_) => return Err(Rejection::Capacity),
-                };
-                let permit = match self.workers.clone().acquire_owned().await {
-                    Ok(permit) => permit,
-                    Err(_) => return Err(Rejection::Capacity),
-                };
-                (page_permit, permit)
-            };
-            if self.closed.load(Ordering::SeqCst)
-                || !lease.valid()
-                || page.next.load(Ordering::SeqCst) != sequence
-            {
-                return Err(Rejection::StaleRevision);
-            }
-            let page_guard = page.clone();
-            let parent = tracing::Span::current();
-            let output = tokio::task::spawn_blocking(move || {
-                let _activity = activity;
-                parent.in_scope(|| {
-                    let _guard = guard;
-                    let _page = page_guard;
-                    let _permit = permit;
-                    let _page_permit = page_permit;
-                    let documents = documents;
-                    documents.preview(&route, &props)
-                })
-            })
-            .await;
-            match output {
-                Ok(Ok(result)) => Ok(result),
-                Ok(Err(ServerError::PreviewCapacity)) => Err(Rejection::Capacity),
-                Ok(Err(error)) => {
-                    self.diagnostics.failed(&error);
-                    Err(Rejection::RenderFailed)
-                }
-                Err(error) => {
-                    self.diagnostics
-                        .failed(&ServerError::Internal(InternalError::Task {
-                            source: error,
-                        }));
-                    Err(Rejection::RenderFailed)
-                }
-            }
-        };
-        tokio::select! {
-            result = tokio::time::timeout(Duration::from_secs(10), job) => match result {
-                Ok(result) => result,
-                Err(_) => { self.diagnostics.failed(&ServerError::Deadline); Err(Rejection::RenderFailed) },
-            },
-            _ = &mut notified => Err(Rejection::StaleRevision),
-        }
+    async fn preview(&self, job: PreviewJob) -> std::result::Result<PreparedPreview, Rejection> {
+        self.preview_delivery(job).await
     }
     async fn stop(&self) {
         self.closed.store(true, Ordering::SeqCst);

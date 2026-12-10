@@ -26,6 +26,8 @@
 - **Related:**
   - `plans/follow-ups/stored-index-blocking-adapter.md`: it names the same `service.rs` call and `stored_index.rs`.
   - `plans/follow-ups/screen-page-memory-bound.md`: it names the same `listScreens` code.
+  - [version-failure-card-offers-only-reload.md](./version-failure-card-offers-only-reload.md): the same stored publications. The viewer shows them the version failure card, whose only action reloads the same publication.
   - `plans/follow-ups/screens-api-reparses-index.md`: it names the same Screens code. Its option C serves the list from the database, but it keeps the stored-index read for each publication that became ready before its migration, so an old publication still fails here.
+  - `plans/follow-ups/cloud-element-comments-alignment-step.md`: the same reader. Its index phase reads the later index through the stored-index reader, so it meets the same refusal of an older index and needs a state for it. Neither item waits for the other.
 - **Recommendation:** A. A typed failure lets the app tell the reader to publish again, as the Changes check already does for the same error.
 - **Action:** ask the user, because A changes the `internal-error` rule of `viewer-read-model.md`, which is a requirement.

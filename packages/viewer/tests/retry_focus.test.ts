@@ -12,10 +12,14 @@ interface FakeDocument {
 function fakeElement(document: FakeDocument) {
   const element = {
     focused: 0,
+    isConnected: true,
     ownerDocument: document,
     focus() {
       element.focused += 1;
       document.activeElement = element;
+    },
+    remove() {
+      element.isConnected = false;
     },
   };
   return element as typeof element & HTMLElement;
@@ -39,6 +43,14 @@ function pressed() {
 function leave(focus: RetryFocus, document: FakeDocument) {
   focus.status(null);
   document.activeElement = document.body;
+}
+
+/** A pressed Try again whose status took focus and left: the content is next. */
+function waitingForContent() {
+  const state = pressed();
+  state.focus.status(fakeElement(state.document));
+  leave(state.focus, state.document);
+  return state;
 }
 
 test("Try again focuses the status, then the first element of the content", () => {
@@ -93,4 +105,47 @@ test("a status and content without Try again take no focus", () => {
   focus.content(content);
   assert.deepEqual([status.focused, content.focused], [0, 0]);
   assert.equal(focus.retry(undefined), undefined);
+});
+
+test("a first element that takes no focus yet keeps the step, and takes focus once it can", () => {
+  const { document, focus } = waitingForContent();
+  // Two held frames claim the step: only the first one keeps it.
+  const first = fakeElement(document);
+  const later = fakeElement(document);
+  focus.claim(first);
+  focus.claim(later);
+  // The later frame takes input first.
+  focus.content(later);
+  assert.deepEqual([first.focused, later.focused], [0, 0]);
+  focus.content(first);
+  assert.deepEqual([first.focused, later.focused], [1, 0]);
+});
+
+test("a claimed element takes no focus after the reader moved focus, and the step ends", () => {
+  const { document, focus } = waitingForContent();
+  const first = fakeElement(document);
+  focus.claim(first);
+  const chosen = fakeElement(document);
+  chosen.focus();
+  focus.content(first);
+  assert.equal(first.focused, 0);
+  assert.equal(document.activeElement, chosen);
+  // The element that the reader chose leaves, so focus is on the body again.
+  document.activeElement = document.body;
+  focus.content(first);
+  assert.equal(first.focused, 0);
+});
+
+test("the element that replaces a claimed element that left the page takes the claim", () => {
+  const { document, focus } = waitingForContent();
+  const first = fakeElement(document);
+  focus.claim(first);
+  // The frame loads changed bytes in a new element while it is held.
+  first.remove();
+  const replacement = fakeElement(document);
+  focus.claim(replacement);
+  const later = fakeElement(document);
+  focus.content(later);
+  focus.content(replacement);
+  assert.deepEqual([later.focused, replacement.focused], [0, 1]);
 });

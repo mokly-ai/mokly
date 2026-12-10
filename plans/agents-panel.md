@@ -1906,7 +1906,7 @@ I. Its report is in `.context/agents-panel/m35/reports/options-check-1300.md`.
 - **Related:** Decision 1100 asks how an operator learns that a Mokly key
   fails, and B, C, H and I add one more call on Mokly's account. The open
   usage-sink TODO of Milestone 8 adds the Mokly keys to the gateway.
-  `plans/follow-ups/legal-pages-omit-three-providers.md` records that the
+  [`plans/follow-ups/legal-pages-omit-three-providers.md`](https://github.com/mokly-ai/mokly/blob/d40a05cd51ff7ea73ada5cbff5a429e88c0beddc/plans/follow-ups/legal-pages-omit-three-providers.md) records that the
   legal pages name no model provider. Only E and I give every first session
   a title for Open pull request (`github-app-requests.md`).
 - **Recommendation:** I. A name costs Mokly about a hundredth of a US cent,
@@ -2467,9 +2467,9 @@ and changed the recommendation from A to F. Its report is in
   every sheet rule of the viewer to the host.
 - **Previous examples:** decision 72 B, which decision 180 replaced: its
   Agent control had to open the sheet on a phone.
-- **Related:** `plans/follow-ups/agent-reader-line-sheet-height.md` asks
+- **Related:** [`plans/follow-ups/agent-reader-line-sheet-height.md`](https://github.com/mokly-ai/mokly/blob/5d5e796008b99bd653de1fecc5c6c5ba43dfae39/plans/follow-ups/agent-reader-line-sheet-height.md) asks
   whether the line "{starter} runs this session." expands the sheet, and
-  `plans/follow-ups/agent-sheet-height-rule-untested.md` asks for a test of
+  [`plans/follow-ups/agent-sheet-height-rule-untested.md`](https://github.com/mokly-ai/mokly/blob/5d5e796008b99bd653de1fecc5c6c5ba43dfae39/plans/follow-ups/agent-sheet-height-rule-untested.md) asks for a test of
   the rule. Both wait for this answer. C, E and G make the first moot. Under
   A, D or F the answer also names the notices that expand the sheet: the
   sign-in notice over another member's session stands while that member's

@@ -163,6 +163,9 @@
   [git-scratch-inside-checkout.md](./git-scratch-inside-checkout.md) uses the
   same mechanism as option D here: its option F adds a `disallowed-methods`
   rule in a `clippy.toml`, and each needs the approval of a lint.
+  - `plans/follow-ups/lookup-heap-test-misses-small-tables.md`: the same
+    mechanism: its option E adds a `disallowed-*` rule in a `clippy.toml`, and
+    each needs the approval of a lint.
 - **Recommendation:** C. It closes every known case and keeps the evidence and
   digest reads of each language on one open rule. The first recommendation was
   B, before the Rust readers joined this item.

@@ -1,5 +1,6 @@
 import {
   GENERATED_DIRECTORY,
+  RENDERS_PATH,
   VIEWER_DIRECTORY,
   encodeUrlPath,
 } from "@mokly/model";
@@ -41,4 +42,14 @@ export function removedEntryDetailPath(
   path: string,
 ): string {
   return `${comparisonUrl}entries/${encodeUrlPath(path)}.json`;
+}
+
+/** The map of a saved view, relative to the artifact origin root. */
+export function elementMapPath(documentKey: string): string {
+  return `${VIEWER_DIRECTORY}/elements/${documentKey}.json`;
+}
+
+/** The map of a temporary control render, relative to the artifact origin root. */
+export function renderElementMapPath(renderId: string): string {
+  return `${RENDERS_PATH}/${renderId}/elements.json`;
 }

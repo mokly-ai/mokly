@@ -79,11 +79,11 @@ once for each navigation, when that eligibility is first known, by selecting
 Side by side and the Changes tab, where the canvas shows that mode. A watched
 update or a later eligibility change never applies it again.
 
-When a ready classification marks only some of a screen's views changed,
-Inspect says so rather than leaving the reviewer to find the difference.
-On the canvas, a toggle of the
+When a ready classification marks only some of a screen's views changed, the
+[Browse tab](./mokly-component-inspector-design.md#browse) says so rather than
+leaving the reviewer to find the difference. A toggle of its
 [Frames filter](./mokly-shell-canvas-stage.md#frames-filter) that hides a
-changed view is marked. Inspect's head lists the same views as
+changed view is marked. Its head lists the same views as
 `Changed views`. When the current selection is not itself a changed entry,
 activating a changed row while the
 Changes filter is selected opens that destination's first changed view instead
@@ -150,11 +150,16 @@ side (2), Overlay (3), Difference (4) and Swipe (5). Each tile shows its icon,
 its name and its key, and the tile of the shown mode is marked current. While
 Changes is the selected tab, each key selects an offered mode unless focus is
 in a text field. The frames of the canvas show the chosen mode only while
-Changes is the selected tab; Inspect shows their current versions, and the
-chosen mode and its loaded comparison stay, so a return to Changes shows that
-mode without a new load. Side by side adds a chip for each frame of a compared
-row, such as Desktop · Light, and the chosen chip names the compared frame.
-Every mode other than Current adds the Scroll together switch and Refresh. The
+Changes is the selected tab; the Browse tab and Inspect show their current
+versions, and the chosen mode and its loaded comparison stay, so a return to
+Changes shows that mode without a new load. A comparison shows while Changes
+is the selected tab and its compare mode is not Current. Side by side adds a
+chip for each frame of a compared row, such as Desktop · Light, and the chosen
+chip names the compared frame.
+Every mode other than Current adds the Scroll together switch. In these modes,
+Refresh shows while a compared row holds a loaded comparison. So Refresh is
+absent before the first comparison arrives and after every compared row
+[failed](./mokly-comparison-panes.md#lifecycle). The
 [comparison panes](./mokly-comparison-panes.md#layout) define what each mode
 shows.
 

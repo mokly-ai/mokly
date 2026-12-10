@@ -64,6 +64,11 @@ with no JavaScript fallback.
   `"compiler": "vite"`. Replace `"vite": { "config": "{file}" }` with
   `"compiler": { "name": "vite", "config": "{file}" }`. Remove
   `"vite": false`.
+- Rename the configuration file, or a directory above it, when its path in
+  the repository has a backslash (`\`). On Linux and macOS, `publish` now
+  fails with `export-invalid` for such a path after it renders the catalogue.
+  Then give the new path to `--config` and to the configuration path of your
+  receiver project, such as a Mokly Cloud project.
 
 ## Stop committing generated output
 
@@ -98,6 +103,15 @@ operating system's cache directory.
   route to `static/{repository path}`.
 - Keep fixture data in your own source tree. Do not import fixture files from
   the installed package.
+- Remove each backslash (`\`) and each colon (`:`) from the repository paths
+  of your sources. Rename the file or the directory that has one. The build
+  fails with `invalid-source-path` for each file that a root matches, also a
+  file that a folder record excludes. It also fails for each module that calls
+  a definition function, such as `defineScreen`, also a module outside every
+  root. When you rename the directory of a root, change its `dir` in
+  `mokly.config.json` too.
+- Commit these renames on your base branch before you upgrade. Changes is
+  unavailable while the base commit of a comparison has such a path.
 
 ## Update your renderer
 
@@ -180,14 +194,113 @@ subpaths and exports:
 - `SavedPropsPanel` of `@mokly/ui/controls-panel` no longer takes `current`,
   `currentHref`, or `onCurrent`, and it draws no Switch to Current action.
 - `NavigationList` of `@mokly/ui/catalogue-tree`. A `NavigationLeaf` no longer
-  takes `list`, because the catalogue tree lists no variants. Inspect's
-  Variants list opens them.
+  takes `list`, because the catalogue tree lists no variants. The
+  Browse tab's Variants list opens them.
+- The subpath `@mokly/ui/instance-tree`, with `InstanceTree`, `InstanceNode`,
+  `InstanceViewport`, and `InstanceTreeUsage`. Inspect lists a frame's
+  component instances in the Layers tree of `@mokly/ui/layers-tree` instead.
+
+Handle the new value `"browse"` of `PanelTab` from `@mokly/ui/panel-tabs` in
+each `switch` or `Record` that covers every tab.
 
 ## Republish hosted catalogues
 
 Rebuild and republish every hosted catalogue with the matching viewer and
 receiver. A hosted service that stores catalogues from an earlier release
 must reset them. The upload exchange is unchanged.
+
+## Update host picks and canvas views
+
+A host highlight now ends an active pick. Picks and markers can name an
+element as well as an instance. In the Browse tab, a host highlight only
+draws. `CanvasView` of `@mokly/ui/canvas-stage` names who placed the view in
+one field.
+
+- Expect `onPickEnd({ reason: "cancelled" })` when you highlight during an
+  active instance pick. Before, an instance pick stayed active under a host
+  highlight. Each call of `highlightInstance`, `highlightInstances`, or
+  `highlightElements` ends an active pick of either target once, also a call
+  that clears with `null` or an empty list.
+- Expect the same end when the reader turns on the Highlight components switch
+  of the Frames filter.
+- Do not wait for the highlight promise to see the end. The end comes during
+  the highlight call, before its promise settles. A highlight call that rejects
+  before it takes over, such as one whose reference matches no mounted frame,
+  keeps the pick.
+- Expect a `startPick` promise to reject with the `disposed` code when a
+  highlight or the Highlight components switch takes over before
+  `onPickStart` runs. The pick then never starts, and no start or end event
+  fires.
+- Check `"instance" in end` before you read `end.instance` of a `PickEnd`
+  with `reason: "selected"`. After `startPick("element")`, that end carries
+  `element` in place of `instance`.
+- Check `"instance" in marker` before you read `marker.instance` of a
+  `ViewerMarker`. `ViewerMarker` is now a union of an instance marker and an
+  element marker. Replace an interface that extends `ViewerMarker` with one
+  that extends `Extract<ViewerMarker, { instance: unknown }>`.
+- Filter `onInstanceHover` and `onInstanceClick` by the instances that you
+  highlight. The viewer opens the Browse tab first. In that tab, a host
+  instance highlight only draws its masks and labels. Hover and click report
+  any instance, and a click on a link in a highlighted instance follows the
+  link. In Inspect and Changes, a host instance highlight still limits hover
+  and click to the highlighted instances.
+- Replace each read of `view.fitted` with `view.placedBy === "fit"`.
+  `CanvasView`, which `onViewChange` of `CanvasStage` gives and
+  `CanvasKeptView` holds, no longer has `fitted`.
+- Write the required field `placedBy` in each `CanvasView` that you create. It
+  is `"fit"` when Fit placed the view, and `"reader"` after a pan or a zoom of
+  the reader. It is `"host"` after your own move, such as
+  `panBy(dx, dy, "host")`, of a view that Fit or the host placed.
+- Keep `placedBy` when you keep a view and give it back.
+
+## Upgrade to frame wire version 6
+
+Frame wire version 6 lets Mokly inspect individual HTML elements in previews
+hosted on a separate origin. The viewer still opens a preview that serves a
+version 5 probe with component inspection and canvas scrolling. The frame
+probe of this release accepts only version 6, so an earlier viewer cannot open
+a preview of this release through `postMessageAdapter`.
+
+- Mokly Cloud serves the new probe to existing publications when it deploys.
+  A desktop app with a version 5 adapter shows a frame error until it updates.
+  Reload an open browser tab to get the viewer for the new probe.
+- Upgrade `@mokly/viewer` in each application that embeds it and opens
+  catalogues on a separate origin. Do it before you publish catalogues that
+  this release builds. Do it also before the application embeds
+  `mokly serve --host-origin` of this release.
+- To inspect elements in a Mokly Cloud catalogue, publish a build with
+  element maps. Publish a new commit if the old commit already has a
+  publication. Existing publication links keep opening the previous build.
+- On another host, rebuild and publish the catalogue with a Mokly CLI that
+  writes element maps and a version 6 probe.
+- Copy and serve the new element maps with the rest of the output. `build`
+  and `publish` write at most one map for each current screen and component
+  view, at `mokly-viewer/elements/{documentKey}.json`. Serve answers the same
+  paths. A host that serves only listed paths serves `mokly-viewer/elements/**`
+  too.
+- If the catalogue and the embedding application use different origins, send
+  the CORS headers of `mokly-viewer/entries/**` on the element maps under
+  `mokly-viewer/elements/**` too. Use `X-Content-Type-Options: nosniff` and
+  `Content-Type: application/json`. Without these headers, the viewer shows
+  no element details. See
+  [static delivery](/docs/reference/export-delivery/#headers-caching-and-revalidation).
+- Count the output files of a large catalogue before you publish it. Each
+  element map is one more file to upload. `publish` fails with
+  `upload-too-large` when the output holds more than 60,000 files, the
+  ownership marker included. A receiver can set a lower limit.
+- If you wrote a custom adapter that sends messages directly to the frame
+  probe, use version 6 for the new previews. Join the parts of a list reply,
+  such as `boundaries`. Each part except the last carries `more: true`, and a
+  boundary of one key can continue in the next part.
+- Type the `key` of a `click` event of `FrameEvent` as `string | null`. A
+  click with `key: null` names an element outside every instance in its
+  `element` field.
+- If you use `sameOriginAdapter` directly, expect a load of another document
+  in the frame to end its mount. The mount sends no event, and each later
+  call rejects with the `disposed` code. Before, the mount stayed and took the
+  assigned page again. Mount the frame again when you need it, such as after
+  the reader goes back to the assigned page. `MoklyViewer` mounts its frames
+  again itself.
 
 ## Upgrade to frame wire version 5
 
@@ -306,8 +419,8 @@ A folder with its own page now stays a folder row, also when that page is a
 screen or component. When a screen or component is its folder's own page and
 the folder's only member, its row takes the folder's place, unless a folder
 record names the folder. A folder record can set `title` for such a folder.
-The catalogue tree lists no variants. Open a variant from Inspect's Variants
-list.
+The catalogue tree lists no variants. Open a variant from the Browse tab's
+Variants list.
 
 - `readCatalogueIndex` reads index version 10 only. In the index tree, an
   entry node holds only its variants. It never holds a folder member, `hidden`,

@@ -72,7 +72,7 @@ owns what the panel shows and does.
 
 - The agents panel is the Agent tab of the viewer's right panel. It is the
   package's [host tab](../mokly-viewer-api.md#host-tab), which the strip lists
-  last, after Inspect and Changes.
+  last, after Browse, Inspect and Changes.
 - A reader with member access and a connected GitHub account has the tab, on a
   project whose `repositoryConnected` is true, as
   [Roles](./agent-sessions.md#roles) says.

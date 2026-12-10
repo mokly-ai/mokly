@@ -16,7 +16,7 @@
   - **Receiver:** the upload validation of Mokly Cloud in `crates/mkc-mokly-contract`, which decodes the catalogue index of each upload and of each stored publication.
   - **Completion:** the last upload request, whose last database transaction publishes the catalogue and stores the view pairs of each current screen.
   - **Screens API:** the paged operation `listScreens`, which lists the current screens of a publication with their titles and view pairs.
-  - **Core reader:** the Rust reader of the catalogue format in `crates/mokly-model`, such as `index_lenient` in `crates/mokly-model/src/readers.rs:60`.
+  - **Core reader:** the Rust reader of the catalogue format in `crates/mokly-model`, such as `index_lenient` in `crates/mokly-model/src/readers.rs:66`.
 - **Background:**
   - The receiver reads the views of each screen as a plain list: `views: Vec<ViewAxes>` at `crates/mkc-mokly-contract/src/index_document.rs:48`, and the public `Screen` type at `crates/mkc-mokly-contract/src/index_records.rs:17-26`, "Available current views, in index order". `index_projection.rs:33-37` moves the list into `Screen` at line 36, repeats included, and `current_screens()` at `crates/mkc-mokly-contract/src/index.rs:75-78` returns it.
   - The list can repeat a pair any number of times, and it can be empty: `crates/mkc-mokly-contract/src/_tests_/index/fields_tests.rs:129-133` accepts `views: []`.
@@ -25,7 +25,7 @@
     - The screens API, through `projection::screens` at `crates/mkc-api/src/viewer/projection.rs:111-127`.
   - Only `screens::current` removes repeated pairs, at lines 29-34. It drops a screen without views at lines 35-37.
   - Before commit `4c94c4d61`, completion copied each screen path once for each listed view. One crafted index with one screen, a 1,024-byte path and 838,853 repeated pairs made one completion hold about 858 MiB, and two completions passed the 1.5 GiB API limit. That commit added the removal in `screens::current` and a store type with one path and a fixed set of pairs, `ScreenViews` in `crates/mkc-store-interface/src/publication_screens.rs:46-81`.
-  - The core reader requires the views of each entry to equal mobile, then desktop, for each colour scheme of the entry, in `visual` at `crates/mokly-model/src/public_validation.rs:196-216`. So it refuses a repeated pair. No receiver runs it on uploads yet.
+  - The core reader requires the views of each entry to equal mobile, then desktop, for each colour scheme of the entry, in `visual` at `crates/mokly-model/src/public_validation.rs:188-208`. So it refuses a repeated pair. No receiver runs it on uploads yet.
   - On 2026-11-03 the user chose to check the read model once, where it enters from outside, with the core's own Rust readers. The section "Content Check" of `docs/protocol/cloud/publication-review.md:39-46` keeps only one rule of the receiver's own, and its line 46 answers a failed check with 400 `upload-invalid-bundle`.
 - **Problem:** Each new reader of `current_screens()` gets every repeated pair and must remove the repeats itself. A reader that forgets brings back the growth that commit `4c94c4d61` removed.
 - **Impact if no action:** A later caller of `current_screens()` can again copy data once for each repeated pair, and only a review or an allocation test would find it.
@@ -51,5 +51,6 @@
   - `plans/follow-ups/pr-39-doc-fixes-still-apply.md`: the same lines. Its doc fix checks whether `crates/mkc-publications/src/screens.rs:28-40` still drops a screen without views, and option B here changes that code.
   - `plans/follow-ups/index-parse-copies-titles.md`: the same code. Its option C changes the strings of the public `Screen` type, and option B here changes its views, so one branch should change the type once.
   - `plans/follow-ups/detail-view-match-copies.md`: its option C adds a view-axes type in `mokly-model` beside the contract `ViewAxes`.
+  - `plans/follow-ups/cloud-element-comments-alignment-step.md`: the same code. That task gives each view of `Screen.views` its `documentKey`, and option B here changes the type of that field. So the later of the two keeps a document key for each view pair.
 - **Recommendation:** B. It removes repeats in the one type that every reader uses, without the Large content check.
 - **Action:** fix after merge, apply B, because it changes a public type of `crates/mkc-mokly-contract` and its callers, and the removal in `screens::current` covers both readers today.

@@ -12,7 +12,6 @@ import { ProjectTrigger } from "./project-trigger";
 import { slotBars, slotClass } from "./published-bar";
 import type { SlotBar } from "./published-bar";
 import { ReferenceTrigger } from "./reference-trigger";
-import { StageAccessBlocked } from "./stage-access";
 
 /** The publication facts the cloud-owned package slots render. */
 export interface PublishedSubject {
@@ -213,25 +212,4 @@ export function PublishedSlotEnd({
       layered={layered}
     />
   ));
-}
-
-/**
- * The `stageOverlay` content of a private comparison the published viewer
- * cannot authenticate in-page: the blocked-access card with its action. A
- * drawing places the message twice, so each placement names its action.
- */
-export function ComparisonOverlay({ instance }: { instance: string }) {
-  return (
-    <div className="fo-viewer-overlay fo-stage-canvas">
-      <StageAccessBlocked
-        action={
-          <SlotButton
-            instance={instance}
-            label="Open catalogue in a new tab"
-            tone="secondary"
-          />
-        }
-      />
-    </div>
-  );
 }

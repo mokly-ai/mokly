@@ -33,6 +33,9 @@ export function installShellRoute(
     announcement: `Loaded ${title}`,
     comparisonIntent: route.comparison === "side",
     disclosures: openDisclosures(state.disclosures, path),
+    // A route that names an instance selects Inspect, which shows the
+    // instance in Selection. Any other route keeps the selected tab.
+    ...(route.instance ? { panelTab: "inspect" as const } : {}),
     filterBaseline: state.filterBaseline
       ? openDisclosures(state.filterBaseline, path)
       : undefined,

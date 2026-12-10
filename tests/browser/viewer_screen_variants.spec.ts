@@ -50,7 +50,7 @@ function lastSelection(page: Page) {
   );
 }
 
-test("Changes opens the parent, and Inspect proposes its variant and first changed view atomically", async ({
+test("Changes opens the parent, and the Variants list proposes its variant and first changed view atomically", async ({
   page,
 }) => {
   const parent = 'a[data-nav-row][data-route="home/index.html"]';

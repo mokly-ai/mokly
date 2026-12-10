@@ -6,10 +6,10 @@
   `calummoore/storybook-track-f-failed-stories-omid`, round 2, outside the
   scope. The finding check of finding 13 found it.
 - **Location:**
-  - `packages/viewer/src/shell/canvas_workspace.tsx:53`, `frameSize`, which
+  - `packages/viewer/src/shell/canvas_workspace.tsx:59`, `frameSize`, which
     gives a component frame its last measured size, or the desktop size when
     the frame has no measurement yet.
-  - `packages/viewer/src/shell/workspace_selection_view.tsx:50`,
+  - `packages/viewer/src/shell/workspace_selection_view.tsx:68`,
     `nominalSize`, the same rule for the canvas selection, from its own
     record of measured sizes.
   - `packages/viewer/src/shell/canvas_frame_size.ts:1-7`, the module comment.
@@ -95,6 +95,7 @@
     a weak link. The Mokly MCP server copies the frame size rule of a
     component and always measures at 1280 × 800, so the answer here can change
     a rule that the server copies.
+  - [phone-variant-route-keeps-desktop-size.md](./phone-variant-route-keeps-desktop-size.md): the same code, `frameSize`, `nominalSize`, and `sizeListener`. That item asks why a frame that a route shows in the compact layout gets no measurement, while this item asks at which size a frame lays out its next document. A fix of either must keep the rule of the other.
 - **Recommendation:** C. It gives each document one size and keeps the canvas
   still at each rebuild. A is the cheapest way to one size, at the cost of
   that movement.

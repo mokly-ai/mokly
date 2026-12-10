@@ -4,7 +4,8 @@
 bounded Git command. `Repository` supplies path queries. `Repositories::open`
 returns that interface.
 
-`mokly-platform` supplies process groups and Windows job objects.
+`mokly-platform` supplies process groups, Windows job objects, and the lookup
+of the `git` program.
 `mokly-compare` reads base sources through this crate. `mokly-publish` checks
 the checkout with it.
 
@@ -22,7 +23,9 @@ the checkout with it.
 
 ## What This Crate Does
 
-`SystemRunner` starts Git without a shell. It removes repository-redirection
+`SystemRunner` starts Git without a shell. It finds `git` with
+`mokly_platform::programs::find` on the absolute entries of the `PATH` that the
+Git child gets, and a missing program fails the start. It removes repository-redirection
 environment variables and captures stdout and stderr concurrently. The
 [Git command runtime](../../docs/protocol/mokly-git.md) sets the bound of each
 stream. A request can set smaller bounds. An excessive request fails with
@@ -222,6 +225,8 @@ extraction cleanup after cancellation during a streamed copy.
   `Output`, and `Runner`, the boundary for one bounded Git invocation.
 - [`src/system.rs`](./src/system.rs) defines `SystemRunner`, the host runner
   that owns the process tree, the cancellation, and the clock.
+  [`src/system_command.rs`](./src/system_command.rs) defines `git_command`,
+  which finds `git` and builds its command with the child environment.
 - [`src/control.rs`](./src/control.rs) defines the `Cancellation` and `Clock`
   traits and their host types `Token` and `SystemClock`.
 - [`src/batches.rs`](./src/batches.rs) provides `split`, which splits path
@@ -259,6 +264,7 @@ extraction cleanup after cancellation during a streamed copy.
 ### Related Docs
 
 - [Git command runtime](../../docs/protocol/mokly-git.md).
+- [Program lookup](../../docs/protocol/mokly-program-lookup.md).
 - [Runtime](../../docs/protocol/mokly-runtime.md).
 - [Comparison](../../docs/protocol/mokly-comparison.md).
 - [Base preparation](../../docs/protocol/mokly-base-preparation.md).

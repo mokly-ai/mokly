@@ -8,7 +8,9 @@ use std::path::PathBuf;
 pub struct Launch {
     /// The pool enables verified capture only when it owns a bundle store.
     pub capture_durability: bool,
-    /// Node executable, resolved through the inherited PATH when relative.
+    /// Selected Node program. The factory resolves a bare name through the
+    /// absolute entries of the inherited PATH and a relative path against the
+    /// current folder, at each start.
     pub node: PathBuf,
     /// Installed package's dist/sidecar.js.
     pub entry: PathBuf,

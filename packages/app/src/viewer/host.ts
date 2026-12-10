@@ -5,6 +5,7 @@ import type {
   DetailSource,
   MoklyViewerHandle,
   ViewerHostTab,
+  ViewerTransport,
 } from "@mokly/viewer";
 
 import type { CatalogueSource } from "./source-store";
@@ -75,8 +76,9 @@ export interface ViewerSlots {
    */
   check?: ReactNode;
   /**
-   * The Agent tab, which the package's right panel lists after Inspect and
-   * Changes. The cloud's own bar has no right panel, so it never draws it.
+   * The Agent tab, which the package's right panel lists after Browse,
+   * Inspect and Changes. The cloud's own bar has no right panel, so it never
+   * draws it.
    */
   agent?: ViewerHostTab;
 }
@@ -92,6 +94,7 @@ export interface HostedCatalogue {
   index: CatalogueReadModel;
   /** The host's own entry detail reads, one identity per source. */
   detail: DetailSource;
+  transport?: ViewerTransport;
 }
 
 /**

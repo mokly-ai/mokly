@@ -5,7 +5,7 @@
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan:
   user item 143, from finding 2 of the review of the 89 B and 90 C work.
 - **Location:** `tests/browser/static_deployment_flow.spec.ts:42-80`,
-  `:137-194`, and `:180`, and `tests/browser/README.md:86-92`.
+  `:137-194`, and `:180`, and `tests/browser/README.md:87-93`.
 - **Reason:** The Rust rebuild merged with this test gap open, so a separate
   branch adds the failure-ready signal to the browser spec.
 

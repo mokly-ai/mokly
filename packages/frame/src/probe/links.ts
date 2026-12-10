@@ -5,12 +5,12 @@ import type { ProbeMetadata } from "./metadata.js";
 const LINK = "data-mokly-frame-probe-link";
 /** Cache accepted identities once, independently of the portable href or link text. */
 export const probeNavigation =
-  (metadata: ProbeMetadata) =>
+  (doc: Document, metadata: ProbeMetadata) =>
   (event: MouseEvent): FrameNavigation | undefined => {
     const link = (event.target as Element | null)?.closest?.(`[${LINK}]`);
     if (
       !link ||
-      link.ownerDocument !== event.currentTarget ||
+      link.ownerDocument !== doc ||
       !(
         link instanceof HTMLAnchorElement ||
         link instanceof HTMLAreaElement ||

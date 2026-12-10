@@ -1,5 +1,6 @@
 import type { FrameEvent, FrameNavigation } from "../frame_adapter.js";
 
+import type { elementInspection } from "./elements.js";
 import type { inspectionError } from "./inspection.js";
 
 /** Use the host realm for callbacks when the frame disables scripts. */
@@ -20,3 +21,7 @@ export type ProbeRuntimeEvent =
 /** Receives events synchronously and must not throw. */
 export type ProbeRuntimeCallback = (event: ProbeRuntimeEvent) => void;
 export type ProbeSubscription = Exclude<ProbeRuntimeEvent["type"], "error">;
+export interface ProbeRuntimeOptions {
+  elements?: ReturnType<typeof elementInspection>;
+  onDispose?: () => void;
+}

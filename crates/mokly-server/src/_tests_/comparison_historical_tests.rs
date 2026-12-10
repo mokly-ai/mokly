@@ -28,6 +28,7 @@ async fn removed_documents_use_base_plans_without_classified_document_records() 
         RenderGenerationMock::render
             .next_call(matching!("sample/index.html"))
             .returns(Ok(Arc::new(Artifact {
+                elements: None,
                 bytes: b"<p>History</p>".to_vec(),
                 content_type: "text/html".into(),
                 document: None,

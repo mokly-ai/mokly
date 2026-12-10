@@ -17,6 +17,10 @@ mod fixture;
 mod html;
 #[path = "serve_process/json_tests.rs"]
 mod json_tests;
+#[path = "serve_process/lifeline_tests.rs"]
+mod lifeline_tests;
+#[path = "serve_process/program_lookup_tests.rs"]
+mod program_lookup_tests;
 
 use cache::Cache;
 use html::{close, write};
@@ -36,9 +40,14 @@ async fn start(output: &str, extra: &[&str]) -> Running {
     fixture::prepare(root.path());
     let mut arguments = vec!["serve", "--no-watch", "--port", "0"];
     arguments.extend_from_slice(extra);
-    let mut child = fixture::command(root.path(), &cache, output, &arguments)
+    let child = fixture::command(root.path(), &cache, output, &arguments)
         .spawn()
         .unwrap();
+    ready(child, cache, root).await
+}
+
+/// Wait for the listening line and then for the `[mokly/git-failed]` line of a started Serve.
+async fn ready(mut child: Child, cache: Cache, root: TempDir) -> Running {
     let mut stdout = BufReader::new(child.stdout.take().unwrap()).lines();
     let line = tokio::time::timeout(Duration::from_secs(15), stdout.next_line())
         .await
@@ -221,6 +230,9 @@ async fn a_configured_renderer_without_node_fails_before_listening() {
         "specs/home.screen.html",
         "---\ntitle: Home\n---\n<h1>Home</h1>",
     );
+    let evidence = TempDir::new().unwrap();
+    let marker = evidence.path().join("node-started");
+    fixture::marking_program(root.path(), "node", &marker);
     let cache = Cache::new();
     let output = Command::new(env!("CARGO_BIN_EXE_mokly"))
         .args(["serve", "--no-watch", "--port", "0"])
@@ -238,6 +250,11 @@ async fn a_configured_renderer_without_node_fails_before_listening() {
         .output()
         .await
         .unwrap();
+    assert!(
+        !marker.exists(),
+        "Serve started the node of its catalogue folder: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     assert_eq!(output.status.code(), Some(1));
     assert!(output.stdout.is_empty());
     assert!(String::from_utf8_lossy(&output.stderr).contains("node is unavailable"));

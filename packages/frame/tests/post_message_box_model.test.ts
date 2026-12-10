@@ -15,7 +15,7 @@ test("boxModel authenticates measure replies and rejects errors and unknown keys
   const result = fake.mounted.boxModel!(instanceKey);
   assert.deepEqual(JSON.parse(fake.posts.at(-1)!.data), {
     channel: "mokly-frame-probe",
-    version: 5,
+    version: 6,
     nonce: fake.sessionNonce,
     type: "measure",
     requestId: 1,

@@ -11,6 +11,7 @@ import type { PhoneDockProps } from "./phone-dock.js";
 
 /** The name and the glyph of each right-panel tab, as the dock shows it. */
 const TABS = {
+  browse: { glyph: "browse", label: "Browse" },
   inspect: { glyph: "inspect", label: "Inspect" },
   changes: { glyph: "changes", label: "Changes" },
 } as const;
@@ -42,9 +43,10 @@ function DockControl({
 
 /**
  * The phone's floating dock, with 44px targets: Catalogue, which opens the
- * catalogue sheet; the right panel's current tab, which names what a tap on
- * the frame does and opens the panel sheet; and the canvas's Fit. With no
- * entry selected, it holds Catalogue alone.
+ * catalogue sheet; the right panel's current tab, Browse, Inspect, or
+ * Changes, which names what a tap on the frame does and opens the panel
+ * sheet; and the canvas's Fit. With no entry selected, it holds Catalogue
+ * alone.
  */
 export function PhoneDockView({
   catalogueDestination,

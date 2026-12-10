@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { instanceBoxSizes } from "../src/shell/instance_box_model.js";
+import { instanceBoxSizes } from "../src/shell/instance_box_sizes.js";
 
 test("box sizes round each shown length after deriving and clamping content", () => {
   assert.deepEqual(

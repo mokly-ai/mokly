@@ -23,7 +23,7 @@ import {
 
 const home = { screenPath: HOME, viewport: "desktop" } as const;
 
-test("the host tab follows Inspect and Changes, and panelTab shows its content in the hostTab slot", async (t) => {
+test("the host tab follows Browse, Inspect and Changes, and panelTab shows its content in the hostTab slot", async (t) => {
   const heard: ViewerPanelTab[] = [];
   const viewer = await renderHostedViewer(t, {
     defaultSelection: home,
@@ -32,7 +32,7 @@ test("the host tab follows Inspect and Changes, and panelTab shows its content i
     slots: { hostTab: agentTab },
   });
   const shown = panel(viewer.container);
-  assert.deepEqual(shown.tabs, ["Inspect", "Changes", "Agent"]);
+  assert.deepEqual(shown.tabs, ["Browse", "Inspect", "Changes", "Agent"]);
   assert.deepEqual(shown.selected, ["Agent"]);
   const body = within(viewer.container).getByRole("tabpanel", {
     name: "Agent",
@@ -86,7 +86,8 @@ test("without panelTab the viewer keeps the tab and reports each change", async 
     onPanelTabChange: (next) => heard.push(next),
     slots: { hostTab: agentTab },
   });
-  assert.deepEqual(panel(viewer.container).selected, ["Inspect"]);
+  // A full page load opens the Browse tab.
+  assert.deepEqual(panel(viewer.container).selected, ["Browse"]);
   for (const label of ["Agent", "Changes", "Agent"])
     await act(async () => {
       fireEvent.click(tab(viewer.container, label));
@@ -122,12 +123,16 @@ test("while the host tab is current, a click on a frame selects the instance, an
 
 test("without a host tab, the panel and the dock hold no host tab", async (t) => {
   const viewer = await renderHostedViewer(t, { defaultSelection: home });
-  assert.deepEqual(panel(viewer.container).tabs, ["Inspect", "Changes"]);
+  assert.deepEqual(panel(viewer.container).tabs, [
+    "Browse",
+    "Inspect",
+    "Changes",
+  ]);
   assert.equal(
     viewer.container.querySelector('[data-mokly-slot="hostTab"]'),
     null,
   );
-  assert.deepEqual(dock(viewer.container), ["Catalogue", "Inspect", "Fit"]);
+  assert.deepEqual(dock(viewer.container), ["Catalogue", "Browse", "Fit"]);
 });
 
 test("while the host tab is current, the root gives the right panel the tab's width, and Inspect and Changes keep their own", async (t) => {

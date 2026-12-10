@@ -10,7 +10,7 @@
   `crates/mokly-graph/src/render_preparation.rs:149-162`,
   `crates/mokly-render/src/graph.rs:190-206`,
   `packages/mokly/src/sidecar/bundle-recipe.ts:187-203`,
-  `crates/mokly-graph/src/graph.rs:266-268`,
+  `crates/mokly-graph/src/graph.rs:268-270`,
   `crates/mokly-render/src/side.rs:124-136`, `docs/protocol/mokly-sidecar.md:100`,
   and `docs/protocol/mokly-shell-delivery.md:3` and `:70-72`.
 - **Reason:** A linked preview is a rare setup, and option A changes graph
@@ -91,7 +91,7 @@
     `params.sourceRoot`, the dependency roots, and the
     repository roots. These are physical paths.
   - The live generation key also hashes `RenderKeys::fallback` at
-    `crates/mokly-graph/src/graph.rs:266-268`. Decision 5 A of PR #227,
+    `crates/mokly-graph/src/graph.rs:268-270`. Decision 5 A of PR #227,
     2026-10-27, keeps the bundle fingerprint in the live generation, so that
     the shell and the Changes identity keep their behaviour. Only Serve has
     a live generation. A static build has no `live` field.
@@ -161,7 +161,7 @@
         generation. Only its parameters carry the entries, as
         `storybookEntries`.
     - Change only the whole-bundle key that document and fragment keys use.
-      The live generation at `crates/mokly-graph/src/graph.rs:266-268` keeps the
+      The live generation at `crates/mokly-graph/src/graph.rs:268-270` keeps the
       bundle fingerprint, under decision 5 A of PR #227.
     - Keep a folder-independent side identity in the new key: `head`, or the
       base commit, from `crates/mokly-render/src/side.rs:124-136`. Without it,

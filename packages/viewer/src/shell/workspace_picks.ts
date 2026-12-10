@@ -15,6 +15,7 @@ import { isComponentVariant } from "../catalogue/variants.js";
 
 import type { CanvasFramePlan } from "./canvas_frames.js";
 import { useCanvasLayout } from "./canvas_layout.js";
+import type { CanvasMode } from "./canvas_modes.js";
 import { schemeFrame } from "./canvas_selection_frames.js";
 import { useShellStore } from "./store_context.js";
 import {
@@ -27,15 +28,12 @@ import type { WorkspaceData, WorkspaceVariant } from "./workspace_data.js";
 export function useWorkspacePicks({
   data,
   entry,
-  selecting,
+  mode,
 }: {
   data: WorkspaceData;
   entry: WorkspaceData["entry"];
-  /**
-   * Whether a click on a frame selects, as it does in Inspect, asked when the
-   * click or the Escape key arrives.
-   */
-  selecting: () => boolean;
+  /** The tab whose rules the canvas follows, asked when a click or Escape arrives. */
+  mode: () => CanvasMode;
 }) {
   const store = useShellStore();
   const wide = useCanvasLayout();
@@ -64,6 +62,7 @@ export function useWorkspacePicks({
   const canvas = useWorkspaceCanvas(data, picked.selected, onPick);
   const picks = useCanvasSelection({
     dispatch,
+    mode,
     plans: canvas.frames,
     routed: {
       compact: !wide,
@@ -71,7 +70,6 @@ export function useWorkspacePicks({
       savedVariant,
       scheme: routedScheme,
     },
-    selecting,
     set,
     state: picked,
   });

@@ -4,12 +4,12 @@ import type { ColorScheme, Viewport } from "@mokly/mokly";
 import { CanvasStage } from "@mokly/ui/canvas-stage";
 import { ChangeStatus } from "@mokly/ui/change-status";
 import { EntryBar } from "@mokly/ui/entry-bar";
-import type { PanelTab } from "@mokly/ui/panel-tabs";
 import { WorkspaceLayout } from "@mokly/ui/workspace-layout";
 
 import { staticNoop } from "../../../components/static-controls";
 import { currentScreen } from "../../../fixtures/viewer-catalogue";
 
+import { PublishedBrowse } from "./published-browse";
 import { canvasView } from "./published-canvas";
 import { sectionFrames } from "./published-frame";
 import {
@@ -18,16 +18,16 @@ import {
   screenFrames,
   shownStatus,
 } from "./published-frames";
-import { PublishedInspect } from "./published-inspect";
 import { PublishedChanges, PublishedPanel } from "./published-panel";
+import type { DrawnPanelTab } from "./published-panel";
 
 /**
  * The right panel's shown tab, which the drawing's dock names too: the tab
- * that the drawing asks for, or Inspect for a screen that did not change,
+ * that the drawing asks for, or Browse for a screen that did not change,
  * which has no Changes tab.
  */
-export function shownTab(tab: PanelTab): PanelTab {
-  return currentScreen.changed ? tab : "inspect";
+export function shownTab(tab: DrawnPanelTab): DrawnPanelTab {
+  return currentScreen.changed ? tab : "browse";
 }
 
 /**
@@ -35,23 +35,23 @@ export function shownTab(tab: PanelTab): PanelTab {
  * canvas, with every control a native control or a picture of itself, so the
  * drawing runs no script. A desktop drawing shows the screen's section with
  * Desktop beside Mobile and Light above Dark, the zoom pill, and the right
- * panel with Inspect, Changes and the Agent tab. A phone drawing shows the
- * compact layout: the entry bar with the frame picker and the one frame of
- * the document's scheme, with the panel's sheet closed. Each frame holds the
- * sample screen in its own scheme. The status and the band describe the
- * shown frames. The canvas keeps the view of `canvasView`, because a static
- * document cannot measure its stage.
+ * panel with Browse, Inspect, Changes and the Agent tab. A phone drawing
+ * shows the compact layout: the entry bar with the frame picker and the one
+ * frame of the document's scheme, with the panel's sheet closed. Each frame
+ * holds the sample screen in its own scheme. The status and the band
+ * describe the shown frames. The canvas keeps the view of `canvasView`,
+ * because a static document cannot measure its stage.
  *
  * `tab` selects the right panel's tab, and the Changes tab draws
  * `changesStart` before the comparison band. The drawing's embedded layout
  * draws the dock over the canvas's bottom, as the app's does, so the
- * workspace draws none. `overlay` covers the preview pane, which the
- * package's own stage overlay covers in the app, under the right panel and
- * the dock.
+ * workspace draws none. `overlay` covers the preview pane under the right
+ * panel and the dock, such as the note over the start branch's dimmed
+ * screens while an agent branch's sandbox starts.
  *
  * `agentPanel` is the right panel on the cloud's Agent tab, which takes the
  * panel's place while the agents panel is open, at the tab's width, and
- * `agentTab` says whether the strip lists that tab for a reader on Inspect.
+ * `agentTab` says whether the strip lists that tab for a reader on Browse.
  * `edited` draws the screens as an agent session changed them, and `tag`
  * follows the change status in the stage's tag row, such as Live while the
  * stage shows an agent branch's live screens. The Agent tab floats over the
@@ -61,7 +61,7 @@ export function PublishedWorkspace({
   viewport,
   colorScheme,
   overlay,
-  tab = "inspect",
+  tab = "browse",
   changesStart,
   edited = false,
   tag,
@@ -72,7 +72,7 @@ export function PublishedWorkspace({
   /** The scheme that the reader asked for, the document's own. */
   colorScheme: ColorScheme;
   overlay?: ReactNode;
-  tab?: PanelTab;
+  tab?: DrawnPanelTab;
   /** What the Changes tab's body draws first, such as the cloud's check. */
   changesStart?: ReactNode;
   edited?: boolean;
@@ -118,7 +118,7 @@ export function PublishedWorkspace({
                 />
               ) : undefined
             }
-            inspect={<PublishedInspect status={status} />}
+            browse={<PublishedBrowse status={status} />}
             tab={shownTab(tab)}
             agent={agentTab}
           />

@@ -25,12 +25,13 @@
   - **C.** Change nothing. Effort: Small.
 - **Left out:**
   - A second run of the audit tool without `--json` for a human report. It costs a second audit and a second database read, and A gives the same lines from the report already in hand.
-  - A failure on each warning. It is a new gate, and `plans/follow-ups/no-check-flags-new-unmaintained-crate.md` holds that choice.
+  - A failure on each warning. It is out: Cal's answer of 2026-12-08 to the deleted item `no-check-flags-new-unmaintained-crate.md`, option A, chose no check of the audit warnings. That item asked about unmaintained crates. Its option C could also count yanked releases "if the user wants". Cal chose A, so that count was not chosen either.
 - **Wider fix:** A. One summary line for each warning keeps every later warning visible, whatever its crate.
 - **Previous examples:** `unsafe-libyaml`, RUSTSEC-2024-0449, came with the agent-runner pin of the Mokly connect plan and showed only inside the JSON line until a review read it.
 - **Related:**
-  - `plans/follow-ups/runner-pin-adds-unmaintained-yaml-parser.md`: the same warning. Its crate is the previous example here, and its option H names the JSON line as a cost, which A removes.
-  - `plans/follow-ups/no-check-flags-new-unmaintained-crate.md`: the same output, which waits for the user. Its options rely on authors who see the warnings, and A makes them readable.
+  - `plans/follow-ups/runner-pin-adds-unmaintained-yaml-parser.md`: the same warning. Its crate is the previous example here.
+  - Cal's answer of 2026-12-08 to the deleted item `no-check-flags-new-unmaintained-crate.md`, option A: change nothing; no policy and no check for unmaintained crates, and the Rust audit keeps printing their warnings. The same output. The printed warnings stay the only sign of a new unmaintained crate, and A makes them readable.
+  - `plans/follow-ups/rust-audit-tool-lock-pins-vulnerable-crates.md`: a weak link, the same files. Its option D makes the Rust audit also audit the tool lock, which changes `scripts/verification/rust-audit.mjs` and `tests/rust_audit.test.ts`, as A here does. The branch that comes second rebases on the first.
   - `plans/follow-ups/workspace-lock-holds-yanked-pin-project-lite.md`: the same report. `cargo-audit` reports a yanked release as a warning of the kind `yanked`, so A also prints such a release.
 - **Recommendation:** A. It makes the visible warnings readable for a person who reads the log, with one small change of the script and its test.
 - **Action:** fix after merge, apply A, because the script is outside the diff of the branch that found the problem, and no user meets it.

@@ -53,7 +53,7 @@ for (const viewport of ["mobile", "desktop"] as const) {
         await page.goto(
           `/view/${entryPath}/?snapshot=${record.snapshotId}&viewport=${viewport}`,
         );
-        // Inspect's head names the entry.
+        // The head names the entry.
         await expect(inspectTitle(page)).toHaveText(title);
         await chooseScheme(page, scheme);
         const comparison = kind === "component";

@@ -1,79 +1,15 @@
 import { UsageList } from "../../../../../../../packages/ui/src/usage-list/usage-list.js";
-import { useDesignInstance } from "../../../library/composition.js";
-import { externalLink } from "../../../library/controls/external-link.js";
-import { MetaRow } from "../../../parts/metadata_row.js";
 import {
-  ChooseVariant,
   VariantControls,
   type VariantField,
 } from "../../parts/component_props.js";
 import type { CanvasFrameSpec } from "../../parts/frames.js";
-import {
-  InspectFold,
-  InspectFrames,
-  InspectHead,
-  InspectSelection,
-} from "../../parts/inspect.js";
+import { InspectFold } from "../../parts/inspect.js";
+import { InspectBody, InspectLayers } from "../../parts/inspect_layers.js";
 import { InspectFrameSelected } from "../../parts/inspect_selection.js";
-import { SET_FILTER } from "../../parts/inspect_sets.js";
-import { InspectVariants } from "../../parts/inspect_variants.js";
+import { layerElement as el, type LayerNode } from "../../parts/layers.js";
 
-import {
-  MENU,
-  MENU_STORIES,
-  linksStorybook,
-  storyMarked,
-  type MenuStory,
-} from "./branch.js";
-import { STORY_PAGES as S, type StoryDestination } from "./destinations.js";
-
-/**
- * The link to the shown story in the published Storybook: the shared link
- * that leaves the catalogue. The product link opens the story's own address
- * in a new tab, so its icon and its screen-reader label say so. A design link
- * opens a design entry, so the artboard draws the link's form without an
- * address, which opens nothing and adds no keyboard stop.
- */
-function StorybookLink() {
-  return (
-    <externalLink.Component
-      moklyInstance={useDesignInstance("storybook-link")}
-      label="Open in Storybook"
-    />
-  );
-}
-
-/**
- * The head of a Menu story's Inspect: the Menu's description, the shown
- * entry's path and the stories file, then the Story row, which names the
- * story that the page renders, then the Storybook link, which the page of
- * an added story leaves out, because the published Storybook does not hold
- * that story yet, and the schemes. The stories file declares no tags.
- */
-export function StoryHead({ story }: { story: MenuStory }) {
-  return (
-    <InspectHead
-      description={MENU.description}
-      entry={story.entry}
-      rows={
-        <>
-          <MetaRow name="story" label="Story">
-            {story.story}
-          </MetaRow>
-          {linksStorybook(story) ? (
-            <MetaRow name="storybook" label="Storybook">
-              <StorybookLink />
-            </MetaRow>
-          ) : null}
-          <MetaRow name="schemes" label="Schemes">
-            light, dark
-          </MetaRow>
-        </>
-      }
-      source={MENU.source}
-    />
-  );
-}
+import { MENU_STORIES } from "./branch.js";
 
 /** The args of a Menu story, which its data args make into fields. */
 interface MenuArgs {
@@ -82,12 +18,8 @@ interface MenuArgs {
   disabled?: boolean | undefined;
 }
 
-/** Each story's args, as the stories file declares them. */
-const MENU_ARGS: Readonly<Record<MenuStory["slug"], MenuArgs>> = {
-  menu: { label: "Options", open: false },
-  expanded: { label: "Options", open: true },
-  disabled: { label: "Options", open: false, disabled: true },
-};
+/** The failed Expanded story's args, as the stories file declares them. */
+const EXPANDED_ARGS: MenuArgs = { label: "Options", open: true };
 
 /**
  * The fields that Mokly derives from a Menu story's data args: a text field
@@ -125,68 +57,54 @@ function menuFields(args: MenuArgs): readonly VariantField[] {
 }
 
 /**
- * Inspect for the Menu's variant set: the shown story's head, the three
- * stories, the six frames, and the selected frame. With a story's frame
- * selected, Props edits that story's args in place, as for any entry with
- * controls; with none, Props asks for a variant. No screen uses the Menu, so
- * Usage lists no consumers. A failed story's views render no registered
- * component, and the Menu renders none either, so Highlight components is
- * unavailable. The panel opens at its head, so the Story and Storybook rows
- * show beside the selected frame.
+ * The Layers tree of a frame that holds the error document, as Mokly writes
+ * it in place of a story that could not render: its box, then the title,
+ * the paragraph with the tag in code, the Reason label, and the reason. The
+ * rows name the document's own classes, which the element map reads, and
+ * the box stands closed, because it holds no component.
  */
-export function MenuInspect({
-  frame,
-  story,
-}: {
-  /** The selected frame, the shown story's Light frame on a desktop. */
-  frame?: CanvasFrameSpec | undefined;
-  story: MenuStory;
-}) {
-  const fields = menuFields(MENU_ARGS[story.slug]);
-  const variant = (shown: MenuStory, to: StoryDestination) => ({
-    changed: storyMarked(shown),
-    label: shown.title,
-    current: shown.slug === story.slug,
-    to,
-  });
+const ERROR_LAYERS: readonly LayerNode[] = [
+  el("div.mokly-story-error", [
+    el("p.mokly-story-error-title"),
+    el("p", [el("code")]),
+    el("p.mokly-story-error-label"),
+    el("code.mokly-story-error-reason"),
+  ]),
+];
+
+/**
+ * Inspect for the failed Expanded story, with its frame selected: the Layers
+ * tree of the error document that the frame holds, which renders no
+ * registered component, so the tree's head says so above the element rows;
+ * then the selected frame; then Props, unfolded, which edits the story's
+ * args in place, as for any entry with controls, so a reader can try args
+ * that render, and which the details open scrolled to; and Usage, which
+ * lists no consumers, because no screen uses the Menu.
+ */
+export function FailedStoryInspect({ frame }: { frame: CanvasFrameSpec }) {
+  const story = MENU_STORIES.expanded;
+  const fields = menuFields(EXPANDED_ARGS);
   return (
-    <>
-      <StoryHead story={story} />
-      <InspectVariants
-        variants={[
-          { label: MENU.title },
-          variant(MENU_STORIES.expanded, S.storyFailed),
-          variant(MENU_STORIES.disabled, S.storyAdded),
-        ]}
-      />
-      <InspectFrames
-        count={6}
-        filter={{ ...SET_FILTER, unavailable: "empty" }}
-      />
-      {frame === undefined ? (
-        <InspectSelection />
-      ) : (
-        <InspectFrameSelected frame={frame} variant={story.title} />
-      )}
+    <InspectBody
+      layers={<InspectLayers frames={[frame]} nodes={ERROR_LAYERS} />}
+    >
+      <InspectFrameSelected frame={frame} variant={story.title} />
       <InspectFold
-        count={frame === undefined ? undefined : fields.length}
+        count={fields.length}
+        initial
         name="props"
-        open={frame !== undefined}
+        open
         title="Props"
       >
-        {frame === undefined ? (
-          <ChooseVariant />
-        ) : (
-          <VariantControls
-            fields={fields}
-            id={`menu-${story.slug}`}
-            title={story.title}
-          />
-        )}
+        <VariantControls
+          fields={fields}
+          id={`menu-${story.slug}`}
+          title={story.title}
+        />
       </InspectFold>
       <InspectFold count={0} name="usage" title="Usage">
         <UsageList affected={[]} usedBy={[]} />
       </InspectFold>
-    </>
+    </InspectBody>
   );
 }

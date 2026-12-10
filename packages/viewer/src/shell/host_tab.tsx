@@ -1,11 +1,11 @@
 /**
  * The host's tab of the right panel, under the
  * [host tab](../../../../docs/protocol/mokly-viewer-api.md#host-tab) rules:
- * the panel lists it after Inspect and Changes, and the dock names it while
- * it is the current tab, as the panel takes its width. The shell passes its
- * content to the panel and never reads it. A host's value names a tab of the
- * panel: `inspect`, `changes`, or the host tab's `id`. Any other value names
- * Inspect.
+ * the panel lists it after Browse, Inspect and Changes, and the dock names it
+ * while it is the current tab, as the panel takes its width. The shell passes
+ * its content to the panel and never reads it. A host's value names a tab of
+ * the panel: `browse`, `inspect`, `changes`, or the host tab's `id`. Any
+ * other value names Inspect.
  */
 
 import { createContext, useContext } from "react";
@@ -42,7 +42,8 @@ export function panelTabOf(
   value: ViewerPanelTab,
   hostTab: ViewerHostTab | undefined,
 ): PanelStripTab {
-  if (value === "inspect" || value === "changes") return value;
+  if (value === "browse" || value === "inspect" || value === "changes")
+    return value;
   return hostTab !== undefined && value === hostTab.id ? "host" : "inspect";
 }
 

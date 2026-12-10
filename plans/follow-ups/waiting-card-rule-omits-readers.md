@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from open finding 4 of the Milestone 26 review TODO in the deleted `plans/cloud-builds.md`, on the branch `calummoore/plans-skill-update`.
-- **Location:** `docs/protocol/cloud/viewer-builds.md:12-16` and `:219-229`, `docs/protocol/cloud/viewer.md:87-94`, `packages/app/src/viewer/member-access.ts:11-17` (`memberAccess`) and `packages/app/src/viewer/stage-view-decision.ts:95-102`.
+- **Location:** `docs/protocol/cloud/viewer-builds.md:12-16` and `:219-229`, `docs/protocol/cloud/viewer.md:95-100`, `packages/app/src/viewer/member-access.ts:11-17` (`memberAccess`) and `packages/app/src/viewer/stage-view-decision.ts:95-102`.
 - **Reason:** PR #45 merged with this requirement choice open, and no user answer is recorded.
 - **Checked:** 2026-10-31, at commit `f568853e`. Rule 7 now names the ordinary reviewer cards. The remaining protocol and app disagreement still needs a user decision.
 - **Category:** Docs or spec.
@@ -14,7 +14,7 @@
   - Rule 7 now names the branch and pull request reviewer cards of a build-capable project.
   - `memberAccess` in `member-access.ts:11-17` gives no member access to public readers and to direct-grant reviewers with neither a capability nor workspace membership. `viewer-builds.md:12-16` names these readers.
   - On a build-capable project, the app gives these readers the pull request waiting card, or the branch setup or reader card, at `stage-view-decision.ts:95-102`.
-  - `docs/protocol/cloud/viewer.md:87-94` says that the waiting card shows only when the project cannot build. The app's fallback for these readers is wider.
+  - `docs/protocol/cloud/viewer.md:95-100` says that the waiting card shows only when the project cannot build. The app's fallback for these readers is wider.
 - **Problem:** For a reader without member access on a build-capable project, rule 7 does not say which card the stage shows. `viewer.md` also limits the waiting card to projects that cannot build.
 - **Impact if no action:** A reviewer cannot tell whether the stage is right for those readers, and a later change can alter their card without notice.
 - **Root question:** Which waiting card does each reader see?

@@ -94,6 +94,26 @@ requirement above 2.28, a macOS minimum above 11.0, a dynamic MSVC runtime, or
 an unintended crypto shared library. It checks every recorded macOS minimum.
 Missing inspection data or tools fail the release.
 
+The platform set of an operating system holds the shared libraries that every
+supported machine of that system has. On Linux, it holds the glibc libraries
+at the 2.28 floor that every supported distribution installs, `libgcc_s.so.1`,
+and the dynamic loader. On macOS, it holds the libraries under `/usr/lib/` and
+`/System/Library/`. On Windows, it holds a reviewed list of system DLLs. Native
+inspection prints one GitHub Actions warning annotation for each shared
+library of a binary outside the platform set of its operating system. The
+warning does not fail the job.
+
+A change that adds a crate with native code, adds a `-sys` crate, or changes a
+build host, such as a runner image or the build matrix, needs an agent check of
+the shared libraries of each binary. The agent reads the list from the warnings
+and the `tls-dependencies.txt` evidence of a run of the "Release checks"
+workflow on the branch of the change, which starts by hand. The agent decides
+whether every supported machine of the target has each library outside the
+platform set. The change records that call. Decision: a warning and an agent
+check, not a release check that fails on a library outside the platform set,
+because such a failure would stop an unattended release for a library that
+every supported machine has.
+
 ## Release Build Matrix And Publication Order
 
 The release workflow builds the binary once per target, in one build job per

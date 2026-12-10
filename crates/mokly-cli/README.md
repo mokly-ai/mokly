@@ -16,6 +16,7 @@ other crate depends on it.
   each document backend.
 - Select plain or rich output, or the JSON reporter of Serve, and protect
   terminal diagnostics.
+- Stop Serve when the lifeline of its host program ends.
 - Keep success and failure exit statuses at 0 and 1.
 - Load JSON configuration, validate the catalogue, and render every HTML or
   JavaScript view.
@@ -82,16 +83,22 @@ window by the current admission bound of the sidecar pool, under the
 A `CommandProfile` selects the few policies that differ between the commands.
 `build` and `publish` use `CommandProfile::OneShot`. Their pool recycles a
 sidecar only when its resident memory passes the recycle bound, and each
-sidecar uses a fixed V8 heap growth factor when its Node supports it.
+sidecar uses a fixed V8 heap growth factor when its Node supports it. Their
+runtime marks each `bundle` request with `end_service`.
 Serve uses `CommandProfile::Serve`. Its
 pool also recycles a sidecar after 500 renders, its sidecars keep V8's default
-heap growth, and its early renders run on the capture pool. The
+heap growth, its early renders run on the capture pool, and its `bundle`
+requests never end the esbuild service. The
 [sidecar memory contract](../../docs/protocol/mokly-sidecar-memory.md#sampling-and-recycling)
-owns the recycle and heap growth rules.
+owns the recycle and heap growth rules, and the
+[kept build context rules](../../docs/protocol/mokly-sidecar-kept-context.md)
+own the end of the esbuild service.
 The npm shim supplies its package root and Node
 executable. Direct binary execution checks the adjacent installed package and
-development ancestors, and uses `node` from `PATH` when the shim has not
-supplied `MOKLY_NODE_EXECUTABLE`. The
+development ancestors for the sidecar entry. Node is the
+`MOKLY_NODE_EXECUTABLE` value, or else `node`, and each sidecar start finds it
+by the
+[program lookup rule](../../docs/protocol/mokly-program-lookup.md). The
 [sidecar start rules](../../docs/protocol/mokly-sidecar-pool.md#sidecar-pool)
 say when a catalogue starts a sidecar. A catalogue that starts none needs no
 package lookup result. A configured
@@ -360,6 +367,19 @@ to stdout and sends the plain text of Serve to stderr. The binary creates
 `ServeTerminal` after option validation. So a `cli-invalid` failure writes no
 state line, also when an environment value such as `MOKLY_SIDECARS` causes it.
 
+A host program can give Serve a
+[lifeline](../../docs/protocol/mokly-serve-host.md#lifeline). On the Serve
+path, after option validation, the binary reads `MOKLY_LIFELINE` and removes
+it from its own environment, so no child process of Serve inherits it. It
+removes the value while only the main thread runs. With the value
+`stdin` and a pipe or a socket as stdin, Serve stops when a read of stdin
+returns end-of-file or fails, as on a stop signal. An unset or empty value
+gives no lifeline. Each other request writes one warning to stderr through
+`ServeTerminal` before Serve starts, and Serve runs without a lifeline. The
+warning has the Serve warning form: `[mokly/warning] {message}` in plain mode
+and in the JSON reporter mode, and a bounded `  ! {message}` line in rich
+mode.
+
 `--host-origin` lets one host page on another origin use Serve, under the
 [serve host contract](../../docs/protocol/mokly-serve-host.md). The grammar
 parses the value with the host origin rule of `mokly-model`, which keeps the
@@ -400,7 +420,14 @@ terminal only through the redactor. The command starts serve with `--config`,
 `--port 0`, `--host-origin` with the serialized `hostOrigin` of the exchange,
 and `MOKLY_OUTPUT=json`. That value replaces any `MOKLY_OUTPUT` that the command
 inherits. So serve uses its JSON reporter and writes its plain text to stderr.
-The command runs the serve of the checkout's CLI only when the `serve --help`
+Each serve also gets `MOKLY_LIFELINE=stdin` and a read end of one lifeline
+pipe as its stdin. The command opens that pipe at the first start of serve and
+keeps both ends until it ends. So serve and its sidecars end when the command
+ends in any way, also after `SIGKILL`. The npm shim of a checkout CLI passes
+its stdin to the native binary unchanged. When the command cannot open or
+share the pipe, that start fails with the `Serve could not start` warning, and
+the next start tries again. The command runs the serve of the checkout's CLI
+only when the `serve --help`
 of that CLI lists `--host-origin`. A checkout CLI from before that option does
 not list it, so the command then runs serve from its own binary. `JsonReport`
 reads the stdout of serve, and it keeps at most 1,024 bytes of a line in
@@ -434,9 +461,12 @@ The runner starts helper processes of the same binary with the hidden arguments
 The binary checks for these arguments before any other parsing. When the
 command starts, it opens one fixed loopback origin, which forwards each
 request to the current serve. It registers the Mokly MCP server as
-`mokly mcp`, with that origin in `MOKLY_SERVE_ORIGIN`. A `tracing` layer
-writes each warning and error with a message of the runner crates and the
-Mokly crates as a redacted warning line. It skips an
+`mokly mcp`, with that origin in `MOKLY_SERVE_ORIGIN`. The command writes each
+of its own warnings from one typed list, `ConnectWarning`, in which each case
+gives its fixed words and passes its reason to the redactor as input. A
+`tracing` layer writes each warning and error with a message of the runner
+crates and the Mokly crates as a redacted warning line, as one input part. It
+skips an
 event with no message, such as the error event of
 `#[tracing::instrument(err)]`. Such an event repeats an error that its function
 returns, and the command prints that error itself. Before any thread
@@ -532,10 +562,12 @@ changed.
   command. It adds the bundle store to the pool and returns the command's
   cache reporter for the Changes of `build` and `publish`. It also composes
   the host and process-limit estimate for default sidecar admission, and it
-  wraps the render workers of the command in `CaptureWorkers`.
+  wraps the render workers of the command in `CaptureWorkers`. It puts the
+  Node that `node_executable::selected` of `mokly-compare` gives in
+  `Launch.node`, and the sidecar factory resolves that value at each start.
   `Services::with_profile` takes the explicit `CommandProfile`, which selects
-  the pool's `Recycling` and the heap growth request of `NodeFactory`.
-  Serve passes `CommandProfile::Serve`.
+  the pool's `Recycling`, the heap growth request of `NodeFactory`, and the
+  `end_service` mark of the runtime. Serve passes `CommandProfile::Serve`.
   [`src/static_setup.rs`](./src/static_setup.rs) uses `one_shot_services` in
   [`src/one_shot_runtime.rs`](./src/one_shot_runtime.rs) for `build` and
   `publish`. That function shares their diagnostics and cache reporting and
@@ -543,8 +575,9 @@ changed.
   `static_setup` enables one-way render cache sharing from head to base. The
   [command profile tests](./tests/changes_support/command_profile_tests.rs)
   build both profiles through these functions. They check the render limit
-  of each composed pool, the heap request that a launched sidecar receives,
-  and the capture pool used for early renders in Serve.
+  of each composed pool, the `end_service` mark of each runtime, the heap
+  request that a launched sidecar receives, and the capture pool used for
+  early renders in Serve.
 - [`src/capture_workers.rs`](./src/capture_workers.rs) defines
   `CaptureWorkers`, which forwards ordinary reads to its inner render workers
   and runs the capture window and Serve's early renders on its capture pool.
@@ -581,6 +614,14 @@ changed.
   the one terminal owner of Serve. It erases progress before each durable
   line, holds one cache notice until `Progress::ready` writes the readiness
   layout, and drops that notice when startup fails or is cancelled.
+  [`src/serve_diagnostics.rs`](./src/serve_diagnostics.rs) defines
+  `ServeDiagnostics`, which redacts each diagnostic line of Serve once,
+  bounds it in rich mode, and writes it through `ServeProgress`.
+- [`src/diagnostic_lines.rs`](./src/diagnostic_lines.rs) defines
+  `DiagnosticLines`, the diagnostic stream of a command. Sidecar text
+  arrives through `Diagnostics::emit` as one input part, and Mokly's own
+  warnings arrive through `DiagnosticLines::line` as a `Message`, so their
+  fixed words print unchanged.
 - [`src/serve_terminal.rs`](./src/serve_terminal.rs) defines `ServeTerminal`,
   which writes the JSON state lines to stdout and sends the plain text of
   Serve to stderr when the binary selects `Reporter::Json`.
@@ -590,7 +631,7 @@ changed.
   `Application`.
 - [`src/serve_services.rs`](./src/serve_services.rs) shares one pool and
   cache across Serve preparation and live views. It gives the sidecar gate
-  the command's `Diagnostics` reporter. `ServeServices::new` takes that
+  the command's `DiagnosticLines` stream. `ServeServices::new` takes that
   `ServeOutput` and creates the one announcement flag of the Serve process.
   `ServeServices::head_published` sets the flag that gives each later head
   preparation the `ServeEdit` capture mode. `entry_serve.rs` calls it after
@@ -632,6 +673,24 @@ changed.
   helpers of Serve, such as the Tokio runtime and the progress animation, and
   `ServeLifecycle`, which orders observer shutdown, busy-worker cancellation,
   and idle-worker shutdown.
+- [`src/serve_lifeline.rs`](./src/serve_lifeline.rs) holds the lifeline of
+  Serve. `choose` returns the `Lifeline` for the value of `MOKLY_LIFELINE` and
+  the kind of stdin, or the `Warning` that explains why Serve runs without one.
+  `input` reads the kind of stdin with `fstat`: a FIFO or a socket is
+  `Input::Pipe`. On Windows, `input` is `Input::Unsupported`, so each value
+  that is not empty gives the Windows warning. `Warning::line` formats the
+  warning from fixed text only, so it takes no redactor. On Unix, the watch
+  reads stdin through the trait `LifelineStdin`, whose `read` returns the
+  count of bytes, 0 at end-of-file, or the `Errno`.
+  `UnixStdin` is the system reader: it reads fd 0 with `rustix::io::read` into
+  a buffer of 512 bytes. Tests use the `unimock` api `LifelineStdinMock`.
+  `start` takes the lifeline, a boxed `LifelineStdin`, and the stop sender. It
+  runs the `mokly-lifeline` thread, which reads past bytes and interruptions,
+  ignores the bytes, and sends the stop request at end-of-file or at a read
+  error other than `EINTR`. Nothing joins the thread.
+  [`src/serve_signals.rs`](./src/serve_signals.rs) starts the lifeline thread
+  with `UnixStdin` and then the signal handlers. A failed thread start fails
+  Serve as a failed signal handler does.
 - [`src/serve_trace.rs`](./src/serve_trace.rs) installs the
   `--debug-timings` layer of every command and writes its records.
   [`src/serve_trace_fields.rs`](./src/serve_trace_fields.rs) holds the
@@ -644,6 +703,7 @@ changed.
   [`src/serve_keyboard_unix.rs`](./src/serve_keyboard_unix.rs) reads the
   terminal and [`src/serve_keyboard_keys.rs`](./src/serve_keyboard_keys.rs)
   decodes its keys. On Windows, `serve_controls.rs` reads Crossterm key events.
+  Its `open` finds the browser opener with `mokly_platform::programs::find`.
 - [`src/build.rs`](./src/build.rs) defines `BuildService` and
   `CatalogueBuild`, which validate and render the catalogue before static
   output.
@@ -665,14 +725,37 @@ changed.
 - [`src/publication/mod.rs`](./src/publication/mod.rs) holds the
   `StaticOutput` adapter and the publish orchestration.
 - [`src/output.rs`](./src/output.rs), [`src/codes.rs`](./src/codes.rs), and
-  [`src/redaction.rs`](./src/redaction.rs) select the reporter, fix the error
+  [`src/redaction/mod.rs`](./src/redaction/mod.rs) select the reporter, fix the error
   categories and recovery copy, and redact tokens and terminal controls.
   `select` in `output.rs` returns `Reporter::Text` with a `Mode`, or
-  `Reporter::Json` for Serve with `MOKLY_OUTPUT=json`. The
-  redactor collects the `--token`, `--code`, and `MOKLY_TOKEN` values before
-  validation, so it also redacts a malformed value. `Redactor::with_secret`
-  adds one more secret: the binary adds the `MOKLY_CONNECT_CODE` value, and
-  `connect` adds the link token after the exchange.
+  `Reporter::Json` for Serve with `MOKLY_OUTPUT=json`. `Mode::warning_prefix`
+  gives the warning prefix of each mode, `[mokly/warning]` in plain mode or
+  an indented `!` in rich mode, with the space before the text, which the
+  build, Serve, and cache warning writers share. Each terminal line is
+  a `Message` of fixed, computed, and input parts. A fixed part is a
+  `Fixed`: a string literal compiled into the binary, which only the
+  `fixed!` macro of `src/redaction/fixed.rs` builds, so no runtime text can
+  become fixed. A computed part is a value whose type implements
+  `Computed`, such as an integer, a `SocketAddr`, or a newtype whose doc
+  comment proves that its text holds no input, such as `MoklyVersion` for
+  `VERSION`. An input part holds every
+  other text. `Redactor::redact` hides each secret occurrence that overlaps an
+  input part, in one pass over the original text, escapes the control
+  characters of input, and returns `SafeText`. `SafeText` is the only text
+  that `Terminal` and the `connect` `Output` trait accept, and each of its
+  methods, such as the display width bound `SafeText::bounded`, only removes
+  text or adds fixed, computed, or safe text. The redactor collects the
+  `--token`, `--code`, and `MOKLY_TOKEN` values before validation, so it
+  also redacts a malformed value. `Redactor::with_secret` adds one more
+  secret: the binary adds the `MOKLY_CONNECT_CODE` value, and `connect` adds
+  the code of its settings and, after the exchange, the link token.
+- [`src/computed_values.rs`](./src/computed_values.rs) defines the computed
+  newtypes `PhaseDuration`, `ServeDuration`, `ClockTime`, and `ServeUrl`,
+  which format elapsed times, clock times, and the Serve URL from values
+  that Mokly measures or binds.
+  [`src/computed_labels.rs`](./src/computed_labels.rs) defines the computed
+  newtypes `CatalogueCode`, `HtmlCode`, `ModelCode`, and `SubjectKind`,
+  which print the code labels and the warning subject kinds of other crates.
 - [`src/changes_static.rs`](./src/changes_static.rs) checks input evidence
   and admits the base graph for the view pass.
 - [`src/changes_diagnostics.rs`](./src/changes_diagnostics.rs) presents
@@ -886,7 +969,13 @@ changed.
 - [`src/connect/origin.rs`](./src/connect/origin.rs) defines `OriginBinder`,
   its `LoopbackOrigin`, and `Forwarding`, which shares the current serve
   address with the link and owns the fixed loopback origin. The listener of
-  that origin serves HTTP/1.1 and passes each request to `forward.rs`.
+  that origin serves HTTP/1.1 and passes each request to `forward.rs`. After
+  a failed accept, it writes the accept warning through `WarningSink` and
+  tries again after 1 second.
+- [`src/connect/own_warnings.rs`](./src/connect/own_warnings.rs) defines
+  `ConnectWarning`, the typed list of the warnings that the command writes
+  itself. `ConnectWarning::line` gives the warning line. `Lines::warning`,
+  `Reporter::warning` and `WarningSink::warning` take a case.
 - [`src/connect/runner/`](./src/connect/runner/) embeds the agent runner.
   [`supervisor.rs`](./src/connect/runner/supervisor.rs) defines
   `EmbeddedRunner`, its `ComposedRunner` over `runner_cli::Composition`, and
@@ -912,7 +1001,8 @@ changed.
   to remove the private files of each one. It has no time limit.
   [`settings.rs`](./src/connect/runner/settings.rs) defines `ClaudeLookup`,
   `PathClaude`, and `RunnerInputs`, the private folder of the run with the
-  state and MCP paths. It builds the runner `Settings` from `Prepared`.
+  state and MCP paths. `PathClaude::find` finds `claude` with
+  `mokly_platform::programs::find`. It builds the runner `Settings` from `Prepared`.
   `RunnerInputs::delete` removes that folder and returns the error when the
   removal fails.
   [`channel.rs`](./src/connect/runner/channel.rs) defines `ChannelSlot`, which
@@ -928,17 +1018,24 @@ changed.
   through a `Warnings` writer. `connect` and `mcp` install it.
   [`src/connect/warnings.rs`](./src/connect/warnings.rs) defines the
   `WarningSink` of `connect`, which writes each warning through the current
-  `Reporter`, and switches to the reporter with the link token after the
-  exchange.
+  `Reporter`, as one input part, and switches to the reporter with the link
+  token after the exchange. It also carries the warnings of the origin
+  listener and of the cleanup after the run.
 - [`src/connect/serve/select.rs`](./src/connect/serve/select.rs) defines
   `CliProbe` and `SelectedCli`. It selects the CLI of the checkout, or else the
   running binary. [`src/connect/serve/launch.rs`](./src/connect/serve/launch.rs)
-  defines `ServeLauncher` and `ServeProcess`. Its `SystemLauncher` starts
-  serve with `--host-origin` and `MOKLY_OUTPUT=json`. Its `Running` process
-  holds the `JsonReport` of the start, built with the `Reporter` of that
-  start.
+  defines `ServeLauncher` and `ServeProcess`. `SystemLauncher::new` takes the
+  process groups. `SystemLauncher` starts serve with `--host-origin`,
+  `MOKLY_OUTPUT=json`, and `MOKLY_LIFELINE=stdin`. It opens one lifeline pipe
+  with `std::io::pipe` at the first start and keeps both ends until it drops.
+  Each start gets a clone of the read end as its stdin. A failure of the pipe
+  or of the clone is `LaunchError::Lifeline`. A failed `pipe` leaves no pipe,
+  so the next start tries again. Its `Running` process holds the `JsonReport`
+  of the start, built with the `Reporter` of that start.
   [`src/connect/serve/process.rs`](./src/connect/serve/process.rs) owns the
-  process tree of each child. It removes `MOKLY_CONNECT_CODE` and
+  process tree of each child. `ChildProcess::start` takes the stdin of the
+  child from the caller: serve gets the lifeline, and each CLI probe of
+  `select.rs` gets `Stdio::null()`. It removes `MOKLY_CONNECT_CODE` and
   `MOKLY_ENDPOINT` from the environment of the child. It also owns the stderr
   of each child: a CLI probe gets none, and serve's stderr passes line by line
   through the redactor, which holds the code and the link token, to the
@@ -972,6 +1069,7 @@ changed.
   [serve](../../docs/guides/cli/serve.md), [build](../../docs/guides/cli/build.md),
   and [publish](../../docs/guides/cli/publish.md) guides.
 - [Package contract](../../docs/protocol/mokly-package.md).
+- [Program lookup](../../docs/protocol/mokly-program-lookup.md).
 - [Terminal help](../../docs/protocol/mokly-terminal-help.md).
 - [Terminal output](../../docs/protocol/mokly-terminal-output.md),
   [cache output](../../docs/protocol/mokly-terminal-cache.md), and
@@ -990,7 +1088,8 @@ changed.
   [sidecar source root scheduling](../../docs/protocol/mokly-sidecar-root-scheduling.md).
 - [Static build](../../docs/protocol/mokly-export.md) and
   [upload](../../docs/protocol/mokly-upload.md).
-- [Mokly Connect](../../docs/protocol/mokly-connect.md), the
+- [Mokly Connect](../../docs/protocol/mokly-connect.md), its
+  [output](../../docs/protocol/mokly-connect-output.md), the
   [connect link](../../docs/protocol/mokly-connect-link.md), the
   [connect agents](../../docs/protocol/mokly-connect-agents.md), the
   [Mokly MCP server](../../docs/protocol/mokly-mcp.md), and its

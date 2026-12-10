@@ -19,7 +19,7 @@ import { agentCopy } from "../../../fixtures/agent-copy";
 
 /**
  * The panel's sheet in the compact layout: closed in every drawing that
- * shows Inspect or Changes, because a phone shows the canvas with its dock,
+ * shows Browse or Changes, because a phone shows the canvas with its dock,
  * and a wide canvas shows the panel whatever its sheet's state is.
  */
 export const closedSheet: FloatingPanelSheet = {
@@ -39,19 +39,21 @@ export const agentTabWidth = 440;
 
 /** The right panel's tabs, in the order the strip lists them. */
 const tabItems = {
+  browse: { id: "browse", label: "Browse" },
   inspect: { id: "inspect", label: "Inspect" },
   changes: { id: "changes", label: "Changes" },
   host: { id: "host", label: agentCopy.tab },
 } as const satisfies Record<PanelStripTab, PanelTabItem>;
 
 /**
- * The tabs that the strip lists: Inspect, Changes where the entry has it,
- * and the cloud's Agent tab, the panel's host tab, where the reader has it:
- * a reader with member access and a connected GitHub account, on a project
- * that Mokly can push to.
+ * The tabs that the strip lists: Browse and Inspect, which every published
+ * screen has, Changes where the entry has it, and the cloud's Agent tab, the
+ * panel's host tab, where the reader has it: a reader with member access and
+ * a connected GitHub account, on a project that Mokly can push to.
  */
 function panelTabs(changes: boolean, agent: boolean): PanelTabItem[] {
   return [
+    tabItems.browse,
     tabItems.inspect,
     ...(changes ? [tabItems.changes] : []),
     ...(agent ? [tabItems.host] : []),
@@ -94,14 +96,22 @@ export function PublishedChanges({
 }
 
 /**
+ * A tab whose body a drawing draws: Browse, which a full page load opens on
+ * a branch, or Changes, which a pull request's drawing opens. No drawing
+ * opens Inspect, which shows a selection on the canvas.
+ */
+export type DrawnPanelTab = Exclude<PanelTab, "inspect">;
+
+/**
  * The right panel over the canvas's right edge, as the viewer draws it: the
- * package's tab strip, with Inspect, Changes where the entry has it and the
+ * package's tab strip, with Browse and Inspect always, because a published
+ * screen has something to inspect, Changes where the entry has it and the
  * cloud's Agent tab, the panel's host tab, where the reader has it, as
- * pictures of the tabs with the shown one current, and the body of the
- * shown tab, in the package's bottom sheet on a phone. A static document
- * shows one tab, so it draws only that tab's body. The Agent tab's body is
- * the package's host tab body, whose `hostTab` slot holds the cloud's
- * content. That content fills the panel and scrolls its own log.
+ * pictures of the tabs with the shown one current, and the body of the shown
+ * tab, in the package's bottom sheet on a phone. A static document shows one
+ * tab, so it draws only that tab's body. The Agent tab's body is the
+ * package's host tab body, whose `hostTab` slot holds the cloud's content.
+ * That content fills the panel and scrolls its own log.
  */
 export function RightPanel({
   changes,
@@ -152,26 +162,26 @@ export function RightPanel({
 }
 
 /**
- * The right panel on Inspect or Changes: Changes where the entry has it, and
- * Inspect otherwise. `agent` says whether the strip lists the Agent tab.
+ * The right panel on Browse or Changes: Changes where the entry has it, and
+ * Browse otherwise. `agent` says whether the strip lists the Agent tab.
  */
 export function PublishedPanel({
+  browse,
   changes,
-  inspect,
   tab,
   agent,
 }: {
+  browse: ReactNode;
   /** The Changes tab's body. Without it, the entry has no Changes tab. */
   changes?: ReactNode;
-  inspect: ReactNode;
-  /** The shown tab, which is Inspect when the entry has no Changes. */
-  tab: PanelTab;
+  /** The shown tab, which is Browse when the entry has no Changes. */
+  tab: DrawnPanelTab;
   agent: boolean;
 }) {
-  const shown = changes === undefined ? "inspect" : tab;
+  const shown = changes === undefined ? "browse" : tab;
   return (
     <RightPanel changes={changes !== undefined} agent={agent} shown={shown}>
-      {shown === "changes" ? changes : inspect}
+      {shown === "changes" ? changes : browse}
     </RightPanel>
   );
 }

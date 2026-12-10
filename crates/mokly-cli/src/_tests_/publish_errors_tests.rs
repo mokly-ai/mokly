@@ -1,4 +1,5 @@
-//! Publication copy, path escaping and recovery hints.
+//! Publication copy, path escaping and recovery hints, with Mokly's words kept
+//! for any secret.
 
 use std::path::Path;
 
@@ -152,4 +153,37 @@ fn rich_directory_errors_show_the_root_and_windows_recovery_once() {
         assert_eq!(rendered.matches(sentence).count(), 1);
     }
     insta::assert_snapshot!(rendered);
+}
+
+#[test]
+fn short_secrets_leave_publish_error_words_unchanged_and_redact_input() {
+    let redactor = Redactor::collect(&[], Some("e"));
+    let plain = Style {
+        mode: Mode::Plain,
+        color: false,
+        ascii: false,
+        columns: 200,
+    };
+    assert_eq!(
+        render(&Error::Unauthorized, &plain, &redactor),
+        "[mokly/upload-unauthorized] The catalogue upload was not authorized. Check the token and repository access.\n"
+    );
+    let rich = Style {
+        mode: Mode::Rich,
+        ..plain
+    };
+    assert_eq!(
+        render(&Error::Unauthorized, &rich, &redactor),
+        "✖ The catalogue upload was not authorized.  [mokly/upload-unauthorized]\n  Check the token and repository access.\n"
+    );
+    let directory = error::Error::Directory {
+        temporary_root: "/tmp/secret".into(),
+        reason: DirectoryFailure::Unavailable {
+            source: std::io::Error::from(std::io::ErrorKind::NotFound),
+        },
+    };
+    assert_eq!(
+        crate::publish_errors::command(&directory, &plain, &redactor, Path::new("/repo")),
+        "[mokly/export-invalid] The publish build directory could not be prepared. Temporary root: /tmp/s[redacted]cr[redacted]t. Set TMPDIR, or TMP on Windows, to a writable directory outside the checkout.\n"
+    );
 }

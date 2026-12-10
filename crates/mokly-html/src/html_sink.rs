@@ -51,6 +51,7 @@ impl TreeSink for Arena {
             origin: None,
             navigation: None,
             source: None,
+            link_control_source: None,
             name: name.local.to_string(),
             namespace: name.ns.to_string(),
             attributes: attributes

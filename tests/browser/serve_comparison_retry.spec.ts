@@ -57,7 +57,7 @@ test("a failed comparison stays in the screen and retries explicitly", async ({
   await expect(
     page.getByRole("button", { name: "Try again", exact: true }),
   ).toBeVisible();
-  // Inspect's head still names the screen behind the Changes tab.
+  // The entry's head still names the screen behind the Changes tab.
   await expect(page.locator('[data-inspect-section="details"] h2')).toHaveText(
     "Changed screen",
   );

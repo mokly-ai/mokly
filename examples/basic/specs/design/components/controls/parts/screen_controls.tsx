@@ -12,6 +12,8 @@ import { CONTROLS_COPY } from "./copy.js";
  */
 export function ScreenControls() {
   const scope = useDesignInstance("welcome");
+  // A copy of the panel in another instance scope keeps its own input id.
+  const id = `${scope}-empty`;
   return (
     <ControlsPanel
       dirty={false}
@@ -27,10 +29,10 @@ export function ScreenControls() {
         <propField.Component
           moklyInstance={scope + "-empty"}
           label="Empty workspace"
-          inputId="welcome-empty"
+          inputId={id}
           optional={false}
           supplied
-          control={<input id="welcome-empty" type="checkbox" />}
+          control={<input id={id} type="checkbox" />}
         />
       </PropFields>
     </ControlsPanel>

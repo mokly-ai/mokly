@@ -12,7 +12,7 @@
 - **Location:**
   - `packages/viewer/src/shell/story_rows.tsx`, `StoryRows`, which draws the
     rows in the shell.
-  - `examples/basic/specs/design/canvas/stories/parts/inspect.tsx`,
+  - `examples/basic/specs/design/canvas/stories/parts/browse.tsx`,
     `StorybookLink` and `StoryHead`, which draw the rows in the mockups.
   - `packages/model/src/catalogue/storybook_link.ts:13`,
     `showsStorybookLink`, which `StoryRows` and `linksStorybook` of
@@ -153,6 +153,10 @@
   - [canvas-component-heads-details-rows.md](./canvas-component-heads-details-rows.md):
     option C of that item, one package component for the Details rows, also
     closes this item.
+  - [canvas-mockup-texts-misdescribe-panels.md](./canvas-mockup-texts-misdescribe-panels.md):
+    the same Storybook row. That item rewords two comments that promise the
+    row on every story state. B here moves the rule that leaves the row out
+    into one package row.
 - **Recommendation:** B. One package row serves the shell and the mockups,
   and one package test covers it.
 - **Action:** fix after merge, apply B, because B reaches four packages and

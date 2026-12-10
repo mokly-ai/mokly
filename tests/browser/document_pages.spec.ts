@@ -7,7 +7,7 @@ import {
   revealInPanel,
 } from "./workspace_actions.js";
 
-/** One labelled row of Inspect's Details. */
+/** One labelled Details row. */
 function metaRow(page: Page, label: string) {
   return page.locator('[data-inspect-section="details"] .mbk-meta-row', {
     has: page.locator(".mbk-meta-k", { hasText: label }),
@@ -20,7 +20,7 @@ test("1280px: a document page keeps its title, location, and path in both scheme
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/view/example/workspace-guide/");
   const head = page.locator('#mb-main [data-inspect-section="details"]');
-  // Inspect's head and its Details rows stand in the right panel.
+  // The entry's head and its Details rows stand in the right panel.
   await revealInPanel(page, head);
   const frame = page.locator(DOCUMENT_FRAME);
   const fallback = page.locator("[data-mokly-stage]").getByText("Light only");

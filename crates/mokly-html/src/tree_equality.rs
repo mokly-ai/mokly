@@ -39,6 +39,14 @@ fn element(left: &Element, right: &Element) -> bool {
         && left.attributes == right.attributes
         && left.origin == right.origin
         && location(left.source.as_ref()) == location(right.source.as_ref())
+        && left
+            .link_control_source
+            .as_deref()
+            .map(|source| location(source.as_ref()))
+            == right
+                .link_control_source
+                .as_deref()
+                .map(|source| location(source.as_ref()))
         && link(left.navigation.as_ref()) == link(right.navigation.as_ref())
 }
 

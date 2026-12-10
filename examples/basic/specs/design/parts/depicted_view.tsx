@@ -14,8 +14,6 @@ import type { DesignDestination } from "./destinations.js";
 export interface HighlightRegion {
   box: HighlightBox;
   label: string;
-  /** The artboard that shows the instance selected, which the label opens. */
-  to?: DesignDestination | undefined;
 }
 
 /** The regions of one viewport's preview: at least one. */
@@ -41,8 +39,8 @@ export type DepictedView =
     }
   | {
       /**
-       * Why the shell does not highlight the view. `comparison` is a shown
-       * compare mode, which hides Inspect, so no Frames filter says why.
+       * Why the shell does not highlight the view. `comparison` is a compare
+       * mode, which shows in Changes alone, so no Frames filter says why.
        */
       highlight: HighlightReason | "comparison";
     };
@@ -73,4 +71,49 @@ export function useHighlightRegions(
 ): readonly HighlightRegion[] {
   const view = useContext(View);
   return view !== undefined && "regions" in view ? view.regions[viewport] : [];
+}
+
+/** The artboards that the highlight labels of one frame open, by label. */
+export type LabelTargets = ReadonlyMap<string, DesignDestination>;
+
+/** What a stage frame tells the highlight labels over its sketch. */
+export interface FrameLabelsState {
+  /** The artboards that the labels open. */
+  targets: LabelTargets;
+  /**
+   * The label of the instance whose selection the frame draws. The
+   * selection's name tag takes that label's place, so the highlight draws no
+   * label for it. A selection that a tab keeps without drawing it names
+   * none.
+   */
+  selected?: string | undefined;
+}
+
+const FrameLabels = createContext<FrameLabelsState>({ targets: new Map() });
+
+/**
+ * Holds what the highlight labels of one stage frame read: the artboards
+ * that they open, each label whose instance has an artboard of its selection
+ * in that frame's view, and the label of the instance whose selection the
+ * frame draws, if any.
+ */
+export function FrameLabelsScope({
+  children,
+  selected,
+  targets,
+}: {
+  children?: ReactNode;
+  selected?: string | undefined;
+  targets: LabelTargets;
+}) {
+  return <FrameLabels value={{ selected, targets }}>{children}</FrameLabels>;
+}
+
+/**
+ * What the stage frame tells its highlight labels. Outside a stage frame,
+ * such as in a library sample or a use case's step frame, the labels open
+ * nothing, and no selection takes a label's place.
+ */
+export function useFrameLabels(): FrameLabelsState {
+  return useContext(FrameLabels);
 }

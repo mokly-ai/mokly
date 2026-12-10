@@ -62,6 +62,9 @@ impl SourceTree for LeasedTree {
     fn children(&self, path: &Path) -> Result<Vec<Child>> {
         self.tree.children(path)
     }
+    fn non_native_paths(&self, path: &Path) -> Result<Vec<String>> {
+        self.tree.non_native_paths(path)
+    }
     fn read(&self, path: &Path) -> Result<Vec<u8>> {
         self.tree.read(path)
     }

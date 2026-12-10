@@ -14,10 +14,17 @@ function frameAction(page: Page, frame: string) {
   return page.locator(`.cv-frame[data-cv-frame="${frame}"] .mbk-shot-action`);
 }
 
-/** The link to a saved variant in Inspect's Variants section. */
+/** The link to a saved variant in Browse's Variants section. */
 function variantLink(page: Page, name: string) {
   return page
     .getByRole("region", { name: "Variants", exact: true })
+    .getByRole("link", { name, exact: true });
+}
+
+/** A tab of the right panel, which opens the artboard of that tab. */
+function panelTab(page: Page, name: string) {
+  return page
+    .getByRole("region", { name: "Panel", exact: true })
     .getByRole("link", { name, exact: true });
 }
 
@@ -44,11 +51,23 @@ export function registerComponentControls() {
         "desktop",
       ),
     );
-    // The chosen variant edits the Disabled variant's props in place.
-    await expect(disabled).toBeChecked();
+    // Browse checks the chosen variant, whose frame renders its props.
+    await expect(variantLink(page, "Disabled")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     await expect(frameAction(page, "disabled-light")).toHaveClass(
       /mbk-shot-action--disabled/u,
     );
+    // Inspect edits the chosen variant's props in place.
+    await panelTab(page, "Inspect").click();
+    await expect(page).toHaveURL(
+      designDocumentUrl(
+        "design/canvas/stage/component-set/disabled-inspect",
+        "desktop",
+      ),
+    );
+    await expect(disabled).toBeChecked();
     await page.goto(
       designDocumentUrl("design/canvas/props/editing", "desktop"),
     );
@@ -78,6 +97,8 @@ export function registerComponentControls() {
     );
     await expect(frameAction(page, "default-light")).toHaveText("Continue");
     await expect(label).toHaveValue("Continue");
+    // Browse holds Variants, and its Disabled chooses that variant's frame.
+    await panelTab(page, "Browse").click();
     await variantLink(page, "Disabled").click();
     await expect(page).toHaveURL(
       designDocumentUrl(
@@ -88,6 +109,7 @@ export function registerComponentControls() {
     await expect(frameAction(page, "disabled-light")).toHaveClass(
       /mbk-shot-action--disabled/u,
     );
+    await panelTab(page, "Inspect").click();
     await expect(disabled).toBeChecked();
     await page.goto(
       designDocumentUrl("design/canvas/props/states/invalid", "desktop"),
@@ -170,7 +192,20 @@ export function registerComponentControls() {
       "Open this catalogue locally to edit props.",
     );
     await expect(props.locator("input, select")).toHaveCount(0);
+    // Browse holds Variants: the static build's Disabled opens the static
+    // build's Disabled, whose Inspect keeps its saved props read-only.
+    await panelTab(page, "Browse").click();
+    await expect(page).toHaveURL(
+      designDocumentUrl("design/canvas/props/read-only/browse", "desktop"),
+    );
     await variantLink(page, "Disabled").click();
+    await expect(page).toHaveURL(
+      designDocumentUrl(
+        "design/canvas/props/read-only/disabled-browse",
+        "desktop",
+      ),
+    );
+    await panelTab(page, "Inspect").click();
     await expect(page).toHaveURL(
       designDocumentUrl("design/canvas/props/read-only/disabled", "desktop"),
     );

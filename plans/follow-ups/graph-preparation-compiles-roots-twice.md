@@ -286,13 +286,13 @@
   - The compact tier of evicted documents in the render cache,
     `docs/protocol/mokly-runtime.md:52-61`.
 - **Related:**
-  - `plans/follow-ups/stylesheet-cache-thrash.md`, which the serial-work branch
-    adds and which is not on `main` yet: the item on the 64 MiB stylesheet
-    store that removes every record when one does not fit. Its option A is
+  - The serial-work branch has an item on the 64 MiB stylesheet store that
+    removes every record when one does not fit. Its option A is
     option A here for the whole build, its option B shares parts of records as
     F here does, and its option C is the disk tier. Its option D investigates
     the capture compilations, which the stylesheet-compilations branch already
     removed. The branch that lands second merges the two items into one.
+    [Stylesheet cache thrash](https://github.com/mokly-ai/mokly/blob/96b3a8b0dd22c14d7777f7e454317d2d02bd4710/plans/follow-ups/stylesheet-cache-thrash.md).
   - `plans/follow-ups/css-bundling-global-pool.md`: the same compilations.
     Step 5 of its task finds which threads run the bundles of `class_maps` and
     of stylesheet resource evaluation. A to F here each remove some

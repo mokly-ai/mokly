@@ -11,7 +11,7 @@ use crate::render_request::Rejection;
 use crate::revision::{RenderLease, RenderLeaseMock};
 use crate::work::Work;
 
-use super::support::{blocked, cleanup, lease, release};
+use super::support::{blocked, cleanup, job, lease, release};
 
 #[tokio::test]
 async fn at_most_eight_queued_jobs_wait_and_dropped_jobs_never_render() {
@@ -21,26 +21,19 @@ async fn at_most_eight_queued_jobs_wait_and_dropped_jobs_never_render() {
     let active_documents = documents.clone();
     let active = tokio::spawn(async move {
         cloned
-            .preview(
-                active_documents,
-                "active".into(),
-                "home".into(),
-                Default::default(),
-                lease(),
-            )
+            .preview(job(active_documents, "active", "home", lease()))
             .await
     });
     started.notified().await;
     {
         let mut jobs: Vec<_> = (0..8)
             .map(|id| {
-                Box::pin(work.preview(
+                Box::pin(work.preview(job(
                     documents.clone(),
                     format!("page-{id}"),
-                    "home".into(),
-                    Default::default(),
+                    "home",
                     lease(),
-                ))
+                )))
             })
             .collect();
         let mut context = Context::from_waker(Waker::noop());
@@ -48,23 +41,12 @@ async fn at_most_eight_queued_jobs_wait_and_dropped_jobs_never_render() {
             assert!(job.as_mut().poll(&mut context).is_pending());
         }
         assert!(matches!(
-            work.preview(
-                documents.clone(),
-                "overflow".into(),
-                "home".into(),
-                Default::default(),
-                lease()
-            )
-            .await,
+            work.preview(job(documents.clone(), "overflow", "home", lease()))
+                .await,
             Err(Rejection::Capacity)
         ));
-        let mut replacement = Box::pin(work.preview(
-            documents.clone(),
-            "page-0".into(),
-            "replacement".into(),
-            Default::default(),
-            lease(),
-        ));
+        let mut replacement =
+            Box::pin(work.preview(job(documents.clone(), "page-0", "replacement", lease())));
         assert!(replacement.as_mut().poll(&mut context).is_pending());
         assert!(matches!(
             jobs[0].as_mut().poll(&mut context),
@@ -85,13 +67,7 @@ async fn a_superseded_queued_revision_does_not_reach_the_renderer() {
     let active_documents = documents.clone();
     let active = tokio::spawn(async move {
         cloned
-            .preview(
-                active_documents,
-                "active".into(),
-                "home".into(),
-                Default::default(),
-                lease(),
-            )
+            .preview(job(active_documents, "active", "home", lease()))
             .await
     });
     started.notified().await;
@@ -99,13 +75,7 @@ async fn a_superseded_queued_revision_does_not_reach_the_renderer() {
         RenderLeaseMock::valid.next_call(matching!()).returns(true),
         RenderLeaseMock::valid.next_call(matching!()).returns(false),
     )));
-    let mut queued = Box::pin(work.preview(
-        documents,
-        "queued".into(),
-        "home".into(),
-        Default::default(),
-        stale,
-    ));
+    let mut queued = Box::pin(work.preview(job(documents, "queued", "home", stale)));
     assert!(
         queued
             .as_mut()

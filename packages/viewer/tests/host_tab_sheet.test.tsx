@@ -84,7 +84,7 @@ test("the host tab's expanded height opens the sheet expanded on the host tab, a
   );
   const heights: string[] = [];
   const record = () => heights.push(sheet(viewer.container));
-  await pressDock(viewer.container, "Inspect");
+  await pressDock(viewer.container, "Browse");
   record();
   await press(tab(viewer.container, "Agent"));
   record();

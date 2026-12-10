@@ -3,8 +3,8 @@
  * is open, one at a time, and whether it is expanded. The dock opens a sheet
  * and hides while one is open; a sheet's close control then returns focus to
  * the dock's control that opens it. `@mokly/ui/floating-panel` draws each
- * sheet and `@mokly/ui/canvas-dock` the dock, which names the right panel's
- * selected tab, the host's tab by the host's glyph and label.
+ * sheet and `@mokly/ui/canvas-dock` the dock, which names the tab that the
+ * right panel shows, the host's tab by the host's glyph and label.
  */
 
 import { useLayoutEffect, useMemo, useRef } from "react";
@@ -83,10 +83,10 @@ export function usePanelSheet(tab: PanelStripTab): FloatingPanelSheet {
 }
 
 /**
- * The dock: Catalogue, the right panel's current tab while an entry is
+ * The dock: Catalogue, the tab that the right panel shows while an entry is
  * selected, and Fit while the canvas holds a section, also during a compare.
  * It hides while a sheet is open. The host's tab names itself while the host
- * gives it, and Inspect shows in its place otherwise.
+ * gives it, and Browse shows in its place otherwise.
  */
 function ShellDock() {
   const store = useShellStore();
@@ -95,13 +95,15 @@ function ShellDock() {
   const canvas = useShownCanvas()?.handle;
   const host = useHostTab();
   const hidden = store.state.sheet !== undefined;
-  const stored =
-    store.state.route.view.kind === "target" ? store.state.panelTab : undefined;
+  const shown =
+    store.state.route.view.kind === "target"
+      ? store.state.panelShown
+      : undefined;
   const hostTab = useMemo<CanvasDockHostTab | undefined>(
     () => host && { icon: host.icon, label: host.label },
     [host?.icon, host?.label],
   );
-  const tab = stored === "host" ? (hostTab ?? "inspect") : stored;
+  const tab = shown === "host" ? (hostTab ?? "browse") : shown;
   return useMemo(
     () =>
       hidden ? null : (
