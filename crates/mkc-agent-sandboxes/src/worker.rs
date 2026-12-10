@@ -88,7 +88,7 @@ pub struct WorkerParts {
     pub tokens: Arc<dyn Tokens>,
     /// The connect codes of `mokly connect`.
     pub codes: Arc<dyn ConnectCodeIssuer>,
-    /// The API's turn work after a sandbox starts running.
+    /// The API's turn work when a sandbox starts, pauses for spent minutes, or ends.
     pub turns: Option<Arc<dyn SandboxTurns>>,
     /// The pools that pay for the sandbox time.
     pub entitlements: Arc<dyn Entitlements>,
@@ -108,11 +108,12 @@ impl WorkerParts {
             provider: self.provider.clone(),
             tokens: self.tokens,
             codes: self.codes,
-            turns: self.turns,
+            turns: self.turns.clone(),
             per_process: self.per_process,
             api_origin: self.api_origin,
         });
         let passes = MinutePasses {
+            turns: self.turns,
             store: self.store.clone(),
             runtime: self.runtime.clone(),
             provider: self.provider.clone(),

@@ -139,7 +139,7 @@ duration. The unit test of the worker's loops uses mocks only.
 - [Job loop](./src/jobs/service.rs): `SandboxJobs`, `JobRunner` and
   `JobParts`; [claims](./src/jobs/claims.rs) and
   [one job's task](./src/jobs/task.rs).
-- [Sandbox turn hook](./src/turns.rs) signals the API's turn dispatcher after a sandbox starts running.
+- [Sandbox turn hooks](./src/turns.rs) signal dispatch after a sandbox starts running. They also settle turns in the transactions that pause records for spent minutes or end a record.
 - [Create job](./src/jobs/create.rs) with its [clone step](./src/jobs/clone.rs);
   [resume job](./src/jobs/resume.rs);
   [pause and destroy jobs](./src/jobs/stop.rs);

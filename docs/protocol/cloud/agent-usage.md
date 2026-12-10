@@ -1,6 +1,6 @@
 # Agent Usage
 
-Status: No turn runs on Mokly credits yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) stops a turn at a spent pool and puts the minutes refusal before `agent-login-required`, the no-login refusal.
+Status: The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) shows the log lines of the turns that Mokly stops.
 
 Mokly pays for the sandbox time of agent branches and for the model use of
 turns on Mokly credits. A monthly pool on each plan bounds that work. This

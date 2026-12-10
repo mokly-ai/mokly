@@ -226,3 +226,6 @@ fn payer(store: &dyn Store, id: Uuid) -> Option<AgentTurnPayer> {
 
 #[path = "agent_turns/run_tests.rs"]
 mod run_tests;
+
+#[path = "agent_turns/deadline_tests.rs"]
+mod deadline_tests;

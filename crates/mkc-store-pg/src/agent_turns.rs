@@ -6,11 +6,13 @@ use diesel::sql_types::{self, Bool};
 use mkc_db::schema::agent_turns::agent_turns;
 use mkc_domain::ids::{OrganizationId, UserId};
 use mkc_store_interface::agent_turns::{
-    AgentTurnPayer, AgentTurns, EndedAgentTurn, NewAgentTurn, RunningAgentTurn, TurnStopCause,
+    AgentTurnLocation, AgentTurnPayer, AgentTurns, EndedAgentTurn, NewAgentTurn, RunningAgentTurn,
+    TurnStopCause,
 };
 use mkc_store_interface::error::{Error, ErrorResultExt, Result};
 use uuid::Uuid;
 
+use crate::agent_turn_deadlines;
 use crate::queries::PgQueries;
 
 /// The payer of a turn, read across the schema modules of sessions and projects.
@@ -28,9 +30,9 @@ struct PayerRow {
     starter_id: Uuid,
 }
 
-#[derive(Queryable, Selectable)]
+#[derive(Queryable, QueryableByName, Selectable)]
 #[diesel(table_name = agent_turns)]
-struct RunningRow {
+pub(super) struct RunningRow {
     id: Uuid,
     session_id: Uuid,
     sandbox_id: Uuid,
@@ -38,7 +40,7 @@ struct RunningRow {
 }
 
 impl RunningRow {
-    fn dto(self) -> Result<RunningAgentTurn> {
+    pub(super) fn dto(self) -> Result<RunningAgentTurn> {
         Ok(RunningAgentTurn {
             id: self.id,
             session_id: self.session_id,
@@ -170,6 +172,43 @@ impl AgentTurns for PgQueries<'_> {
             .context("lock running agent turn")?
             .map(RunningRow::dto)
             .transpose()
+    }
+
+    fn unended_agent_turn(&mut self, id: Uuid) -> Result<Option<AgentTurnLocation>> {
+        agent_turn_deadlines::locate(self.connection, id)
+    }
+
+    fn agent_turns_due(
+        &mut self,
+        started_by: DateTime<Utc>,
+        at: DateTime<Utc>,
+    ) -> Result<Vec<AgentTurnLocation>> {
+        agent_turn_deadlines::due(self.connection, started_by, at)
+    }
+
+    fn unended_agent_sandbox_turns(&mut self, sandboxes: &[Uuid]) -> Result<Vec<RunningAgentTurn>> {
+        agent_turns::table
+            .filter(agent_turns::sandbox_id.eq_any(sandboxes))
+            .filter(agent_turns::ended_at.is_null())
+            .order(agent_turns::id)
+            .select(RunningRow::as_select())
+            .load::<RunningRow>(self.connection)
+            .context("read unended turns of sandbox records")?
+            .into_iter()
+            .map(RunningRow::dto)
+            .collect()
+    }
+
+    fn lock_unended_agent_turns(&mut self, turns: &[Uuid]) -> Result<()> {
+        agent_turns::table
+            .filter(agent_turns::id.eq_any(turns))
+            .filter(agent_turns::ended_at.is_null())
+            .order(agent_turns::id)
+            .select(agent_turns::id)
+            .for_update()
+            .load::<Uuid>(self.connection)
+            .context("lock sandbox turn rows")?;
+        Ok(())
     }
 
     fn agent_session_turn_awaits_end(&mut self, session: Uuid) -> Result<bool> {

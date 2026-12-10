@@ -62,6 +62,7 @@ pub(crate) fn passes(fixture: &Fixture, mocks: &Unimock) -> MinutePasses {
         runtime: fixture.runtime.clone(),
         provider: Arc::new(mocks.clone()),
         entitlements: Arc::new(DatabaseEntitlements::default()),
+        turns: None,
     }
 }
 

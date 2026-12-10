@@ -1,7 +1,5 @@
 # Billing Plan Gates
 
-Status: A message of an agent session does not check the plan yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds that check.
-
 This document owns the writes that a workspace's plan gates and what
 happens when a Team workspace returns to `free`. The plan catalogue, seat
 counting, roles, and copy are in [Billing](./billing.md); the subscription

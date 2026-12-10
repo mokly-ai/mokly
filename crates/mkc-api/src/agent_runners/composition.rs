@@ -64,3 +64,14 @@ pub(crate) fn from_key_ring(
         receipt_wake,
     }
 }
+
+/// Compose a writer that seals the commands of runner channels using the same key ring.
+pub(crate) fn command_writer(
+    keys: Arc<KeyRing>,
+    runtime: Arc<dyn Runtime>,
+) -> Arc<dyn RunnerCommands> {
+    Arc::new(SealedRunnerCommands {
+        seal: Arc::new(KeyRingCommandSeal::new(keys)),
+        runtime,
+    })
+}

@@ -8,6 +8,7 @@ use mkc_store_interface::store::Queries;
 use uuid::Uuid;
 
 use crate::store::QueryResult;
+use crate::turns::SandboxTurns;
 
 /// The identity of a record and of the branch whose current record it is.
 #[derive(Clone, Copy, Debug)]
@@ -54,10 +55,11 @@ pub(crate) fn lock(
         .filter(|record| record.id == key.id && guard.holds(record)))
 }
 
-/// End a locked record with `cause`, and append the `sandbox` event with the cause to each
-/// session of its branch. The store closes its interval and gives it the `destroy` job.
+/// End a locked record with `cause` and settle its turns before appending `sandbox` events.
+/// The store closes its interval and gives it the `destroy` job.
 pub(crate) fn end_locked(
     queries: &mut dyn Queries,
+    turns: Option<&dyn SandboxTurns>,
     key: RecordKey,
     cause: SandboxEndCause,
     at: DateTime<Utc>,
@@ -66,6 +68,9 @@ pub(crate) fn end_locked(
     if !queries.end_agent_branch_sandbox(key.id, at, cause, destroy_job)? {
         return Ok(false);
     }
+    if let Some(turns) = turns {
+        turns.sandbox_ended(queries, key.id, key.branch_id, at)?;
+    }
     queries.append_agent_sandbox_events(key.branch_id, at, cause)?;
     Ok(true)
 }
@@ -73,6 +78,7 @@ pub(crate) fn end_locked(
 /// Lock the record and end it with `cause` while the guard holds.
 pub(crate) fn end(
     queries: &mut dyn Queries,
+    turns: Option<&dyn SandboxTurns>,
     key: RecordKey,
     guard: Guard,
     cause: SandboxEndCause,
@@ -82,5 +88,9 @@ pub(crate) fn end(
     if lock(queries, key, guard)?.is_none() {
         return Ok(false);
     }
-    end_locked(queries, key, cause, at, destroy_job)
+    end_locked(queries, turns, key, cause, at, destroy_job)
 }
+
+#[cfg(test)]
+#[path = "_tests_/records_tests.rs"]
+mod tests;

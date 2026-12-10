@@ -49,7 +49,7 @@ pub enum TurnStopCause {
     Credits,
 }
 
-/// A session turn whose token has not expired and whose end is absent.
+/// A session turn whose end is absent. The query that reads it sets the expiry rule.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RunningAgentTurn {
     /// The turn ID.
@@ -82,6 +82,21 @@ pub struct AgentTurnPayer {
     pub starter: UserId,
 }
 
+/// The workspace, sandbox branch and deadlines of an unended turn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AgentTurnLocation {
+    /// Workspace that a stop must lock first.
+    pub workspace: OrganizationId,
+    /// Agent branch whose current record can deliver a stop.
+    pub branch: Uuid,
+    /// Turn whose end is absent.
+    pub turn: RunningAgentTurn,
+    /// Time at which the turn started.
+    pub started_at: DateTime<Utc>,
+    /// Time at which the token expires.
+    pub expires_at: DateTime<Utc>,
+}
+
 /// Queries for turn-token records.
 #[unimock::unimock(api = AgentTurnsMock)]
 pub trait AgentTurns {
@@ -108,7 +123,19 @@ pub trait AgentTurns {
         id: Uuid,
         at: DateTime<Utc>,
     ) -> Result<Option<RunningAgentTurn>>;
-    /// Whether the runner's queue still holds a command of a turn of the session.
+    /// Locate an unended turn, including one whose token expired.
+    fn unended_agent_turn(&mut self, id: Uuid) -> Result<Option<AgentTurnLocation>>;
+    /// Read unended turns with expired tokens or an old enough start and no stop cause.
+    fn agent_turns_due(
+        &mut self,
+        started_by: DateTime<Utc>,
+        at: DateTime<Utc>,
+    ) -> Result<Vec<AgentTurnLocation>>;
+    /// Read unended turns of the given sandbox records in turn ID order, including expired ones.
+    fn unended_agent_sandbox_turns(&mut self, sandboxes: &[Uuid]) -> Result<Vec<RunningAgentTurn>>;
+    /// Lock the given unended turns in ID order before the caller locks any sessions.
+    fn lock_unended_agent_turns(&mut self, turns: &[Uuid]) -> Result<()>;
+    /// Whether the runner's queue still holds a start command for a turn of the session.
     fn agent_session_turn_awaits_end(&mut self, session: Uuid) -> Result<bool>;
     /// Set the cause on an unended turn that has none, returning whether it changed.
     fn set_agent_turn_stop_cause(&mut self, id: Uuid, cause: TurnStopCause) -> Result<bool>;

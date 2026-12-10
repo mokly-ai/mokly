@@ -8,7 +8,8 @@ use mkc_store_interface::agent_session_events::{
 };
 use mkc_store_interface::agent_session_messages::SessionMessage;
 use mkc_store_interface::agent_sessions::SessionEventKind;
-use mkc_store_interface::agent_turns::{RunningAgentTurn, TurnStopCause};
+use mkc_store_interface::agent_turns::RunningAgentTurn;
+use mkc_store_interface::error;
 use mkc_store_interface::store::Queries;
 use uuid::Uuid;
 
@@ -107,35 +108,6 @@ impl DatabaseAgentTurns {
         }
         Ok(())
     }
-
-    pub(super) fn queue_stop(
-        &self,
-        queries: &mut dyn Queries,
-        turn: RunningAgentTurn,
-        cause: TurnStopCause,
-    ) -> Result<bool> {
-        if turn.stop_cause.is_some() {
-            return Ok(false);
-        }
-        let command = TurnCommands {
-            session: turn.session_id,
-            turn: turn.id,
-        };
-        self.commands
-            .queue(
-                queries,
-                turn.sandbox_id,
-                command.stop().context("build turn stop command")?,
-            )
-            .context("queue turn stop command")?;
-        if !queries
-            .set_agent_turn_stop_cause(turn.id, cause)
-            .context("set the turn's first stop cause")?
-        {
-            return Err(ApiError::internal(TurnChanged));
-        }
-        Ok(true)
-    }
 }
 
 pub(super) fn turn_event(id: Uuid, first: &SessionMessage, later: &[SessionMessage]) -> TurnEvent {
@@ -154,7 +126,7 @@ pub(super) fn end(
     turn: Uuid,
     cause: TurnEndCause,
     at: DateTime<Utc>,
-) -> Result<bool> {
+) -> error::Result<bool> {
     end_with(queries, turn, at, |started_at| {
         let duration_ms = at
             .signed_duration_since(started_at)
@@ -181,18 +153,18 @@ pub(super) fn end_with(
     turn: Uuid,
     at: DateTime<Utc>,
     event: impl FnOnce(DateTime<Utc>) -> TurnEndEvent,
-) -> Result<bool> {
-    let Some(ended) = queries
-        .end_agent_turn(turn, at)
-        .context("record agent turn end")?
+) -> error::Result<bool> {
+    let Some(ended) =
+        error::ErrorResultExt::context(queries.end_agent_turn(turn, at), "record agent turn end")?
     else {
         return Ok(false);
     };
     let mut event = event(ended.started_at);
     event.cause = ended.stop_cause.map(TurnEndCause::from).or(event.cause);
-    queries
-        .append_agent_session_event(ended.session_id, at, &SessionEventKind::TurnEnd(event))
-        .context("store the agent turn end event")?;
+    error::ErrorResultExt::context(
+        queries.append_agent_session_event(ended.session_id, at, &SessionEventKind::TurnEnd(event)),
+        "store the agent turn end event",
+    )?;
     Ok(true)
 }
 

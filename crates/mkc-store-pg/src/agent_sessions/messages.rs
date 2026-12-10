@@ -109,18 +109,22 @@ impl AgentSessionMessages for PgQueries<'_> {
         drop_waiting(self.connection, &[session], at)
     }
 
+    fn lock_agent_branch_sessions(&mut self, branches: &[Uuid]) -> Result<Vec<Uuid>> {
+        agent_sessions::table
+            .filter(agent_sessions::agent_branch_id.eq_any(branches))
+            .order(agent_sessions::id)
+            .select(agent_sessions::id)
+            .for_update()
+            .load::<Uuid>(self.connection)
+            .context("lock the sessions of the agent branches")
+    }
+
     fn drop_waiting_agent_branch_messages(
         &mut self,
         branch: Uuid,
         at: DateTime<Utc>,
     ) -> Result<usize> {
-        let sessions = agent_sessions::table
-            .filter(agent_sessions::agent_branch_id.eq(branch))
-            .order(agent_sessions::id)
-            .select(agent_sessions::id)
-            .for_update()
-            .load::<Uuid>(self.connection)
-            .context("lock the branch's sessions before dropping messages")?;
+        let sessions = self.lock_agent_branch_sessions(&[branch])?;
         drop_waiting(self.connection, &sessions, at)
     }
 }

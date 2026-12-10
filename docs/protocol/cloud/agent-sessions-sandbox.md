@@ -1,6 +1,6 @@
 # Agent Sessions: Branch Sandboxes
 
-Status: The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) keeps a sandbox busy while a message of its branch waits for a turn. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's limit refusal and the app's reader reports, and the [follow-up item on provider failures in the clone](../../../plans/follow-ups/branch-clone-provider-failure-ends-start.md) the three attempts of a provider failure during the clone.
+Status: The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's limit refusal and the app's reader reports, and the [follow-up item on provider failures in the clone](../../../plans/follow-ups/branch-clone-provider-failure-ends-start.md) the three attempts of a provider failure during the clone.
 
 This is the sandbox sub-contract of [Agent sessions](./agent-sessions.md): the
 Mokly sandbox of each agent branch, and the runner and the link in it.
@@ -192,8 +192,10 @@ the cloud.
   `agent-sandbox-limit`, `failed-precondition` 400, and nothing changes. Its
   `branches` hold one `{branch, session}` row for each busy branch of a
   project where the caller has member access, oldest branch first, as the
-  read routes give them. `session` runs the turn, or its message waits for a
-  turn. The rows come from the transaction that counted the sandboxes.
+  read routes give them. `session` is the session whose turn runs. Else it is
+  the session of the oldest waiting message, and else the session whose
+  message started or resumed the sandbox. The rows come from the transaction
+  that counted the sandboxes.
 - The panel then says "Two branches are running turns in this workspace. Try
   again when a turn ends.". It lists one row for each of those branches that
   the reader can read: the branch, its start branch and its running session.

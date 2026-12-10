@@ -1,7 +1,5 @@
 # REST API Surface
 
-Status: `branchSandboxes` does not read the key that seals agent logins yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds that.
-
 This is the operation and response sub-contract of [REST API](./rest-api.md).
 
 ## Implemented Surface

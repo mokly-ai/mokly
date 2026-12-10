@@ -8,6 +8,8 @@ use mkc_billing::entitlements::Entitlements;
 use mkc_branch_sandbox::provider::BranchSandboxProvider;
 use mkc_store_interface::store::Store;
 
+use crate::turns::SandboxTurns;
+
 use super::{idle, lost, meter, renewal};
 
 /// The passes that the worker runs each minute.
@@ -29,6 +31,8 @@ pub struct MinutePasses {
     pub provider: Arc<dyn BranchSandboxProvider>,
     /// The pools that pay for the sandbox time.
     pub entitlements: Arc<dyn Entitlements>,
+    /// The turn actions of the API, when it can run turns.
+    pub turns: Option<Arc<dyn SandboxTurns>>,
 }
 
 #[async_trait]

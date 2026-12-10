@@ -8,6 +8,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use mkc_auth::runtime::Runtime;
 use mkc_billing::entitlements::Entitlements;
 use mkc_store_interface::agent_sandbox_intervals::SandboxInterval;
+use mkc_store_interface::agent_sandboxes::UnpausedSandbox;
 use mkc_store_interface::error::ErrorResultExt;
 use mkc_store_interface::store::Queries;
 use uuid::Uuid;
@@ -15,6 +16,7 @@ use uuid::Uuid;
 use crate::error::Result;
 use crate::store::{QueryResult, read, write};
 use crate::timing::{METER_BATCH, after};
+use crate::turns::SandboxTurns;
 
 use super::service::MinutePasses;
 
@@ -31,11 +33,13 @@ pub(super) async fn run(passes: &MinutePasses) -> Result<()> {
         let (id, sandbox) = (interval.id, interval.sandbox_id);
         let entitlements = passes.entitlements.clone();
         let runtime = passes.runtime.clone();
+        let turns = passes.turns.clone();
         let charged = write(&passes.store, "charge a sandbox interval", move |queries| {
             charge(
                 queries,
                 entitlements.as_ref(),
                 runtime.as_ref(),
+                turns.as_deref(),
                 &interval,
                 now,
             )
@@ -45,7 +49,7 @@ pub(super) async fn run(passes: &MinutePasses) -> Result<()> {
             Ok(paused) => {
                 for record in paused {
                     tracing::info!(
-                        sandbox_id = %record,
+                        sandbox_id = %record.id,
                         "a sandbox paused: its workspace has no sandbox time"
                     );
                 }
@@ -72,9 +76,10 @@ fn charge(
     queries: &mut dyn Queries,
     entitlements: &dyn Entitlements,
     runtime: &dyn Runtime,
+    turns: Option<&dyn SandboxTurns>,
     due: &SandboxInterval,
     now: DateTime<Utc>,
-) -> QueryResult<Vec<Uuid>> {
+) -> QueryResult<Vec<UnpausedSandbox>> {
     queries.lock_agent_billing(due.workspace)?;
     let unpaused = queries.lock_unpaused_agent_sandboxes(due.workspace, now)?;
     let Some(interval) = queries.lock_agent_sandbox_interval(due.id)? else {
@@ -111,9 +116,18 @@ fn charge(
     if spent {
         for record in unpaused {
             if queries.pause_agent_branch_sandbox(record.id, now, runtime.id())? {
-                paused.push(record.id);
+                paused.push(record);
             }
         }
     }
+    if let Some(turns) = turns
+        && !paused.is_empty()
+    {
+        turns.minutes_spent(queries, &paused, now)?;
+    }
     Ok(paused)
 }
+
+#[cfg(test)]
+#[path = "_tests_/meter_tests.rs"]
+mod tests;

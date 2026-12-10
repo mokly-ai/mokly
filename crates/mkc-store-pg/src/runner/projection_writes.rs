@@ -89,13 +89,19 @@ pub(super) fn wait_again(
     message: Uuid,
     turn: Uuid,
 ) -> Result<bool> {
-    let changed = diesel::update(
-        agent_session_messages::table
-            .find((session, message))
-            .filter(agent_session_messages::turn_id.eq(turn))
-            .filter(agent_session_messages::dropped_at.is_null()),
+    let changed = diesel::sql_query(
+        "UPDATE agent_session_messages SET turn_id = NULL
+         WHERE session_id = $1 AND id = $2 AND turn_id = $3 AND dropped_at IS NULL
+         AND NOT EXISTS (
+             SELECT 1 FROM agent_turns t
+             JOIN agent_branch_sandboxes s ON s.id = t.sandbox_id
+             WHERE t.id = $3 AND t.session_id = $1 AND t.ended_at IS NOT NULL
+             AND (t.stop_cause IS NOT NULL OR s.state = 'ended')
+         )",
     )
-    .set(agent_session_messages::turn_id.eq(None::<Uuid>))
+    .bind::<sql_types::Uuid, _>(session)
+    .bind::<sql_types::Uuid, _>(message)
+    .bind::<sql_types::Uuid, _>(turn)
     .execute(connection)
     .context("return a refused steering message to the waiting set")?;
     Ok(changed == 1)

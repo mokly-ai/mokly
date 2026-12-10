@@ -5077,6 +5077,14 @@ From the report of work item A of Milestone 11, the same day:
     stream, and a replay only for runners with one stream. Work item B asked
     this on 2026-12-09; rule 185 makes it a design call, because no receipt
     projection is on `origin/main`.
+43. When the API ends a turn at spent minutes or at the expiry of its token,
+    the turn's waiting commands stay in the queue, with its `stop`. Reason:
+    the waiting `turn` command is what call 6 reads as a turn that the runner
+    has not ended, so the next turn of the session starts only after the
+    runner's end, with no `thread_busy`. A `turn` that the runner gets again
+    after the `stop` starts nothing, by the runner's turn records, and the
+    gateway refuses each request of an ended turn. Only the end of a record
+    deletes its commands, because its runner is gone.
 
 **Replaced design calls**
 
@@ -5510,8 +5518,9 @@ on 2026-12-04 (decision 180), because v1 connects no member's machine.
 
 Depends on: 8, 10, 19, 32
 
-- [ ] Send a turn, steer it with a later message, and stop it.
-- [ ] Queue each command through the runner command queue of Milestone 10,
+- [x] Send a turn, steer it with a later message, and stop it.
+      Branch: `calummoore/agents-panel-m11-turns-8lek`.
+- [x] Queue each command through the runner command queue of Milestone 10,
       in the transaction of its session event, after the locks of the sandbox
       record and before the session row, as the lock order of the sandbox
       transactions says, and queue a `message`,
@@ -5519,40 +5528,49 @@ Depends on: 8, 10, 19, 32
       keeps such a command of an ended turn until its sandbox ends. Turn the
       runner's receipts into the session's events from the receipt history,
       which the API keeps for each sandbox's runner.
-- [ ] Carry the model and the effort of the composer in each turn's choice,
+      Branch: `calummoore/agents-panel-m11-turns-8lek`.
+- [x] Carry the model and the effort of the composer in each turn's choice,
       with the Claude models and efforts of the runner's pin.
-- [ ] Give each session's first turn the base instructions, which say
+      Branch: `calummoore/agents-panel-m11-turns-8lek`.
+- [x] Give each session's first turn the base instructions, which say
       nothing about commits or pushes (decision 174 C).
-- [ ] Put the starter's commit author into each turn command, as
+      Branch: `calummoore/agents-panel-m11-turns-8lek`.
+- [x] Put the starter's commit author into each turn command, as
       `commitAuthor`. The turn issuer already names the Git credential
-      route.
-- [ ] Pick the login of each turn by decision 14, and stop a turn when the
-      pool and its overage limit are spent.
-- [ ] Stop a running turn when its workspace's sandbox time ends
+      route. Branch: `calummoore/agents-panel-m11-turns-8lek`.
+- [x] Pick the login of each turn by decision 14, and stop a turn when the
+      pool and its overage limit are spent. Branch: `calummoore/agents-panel-m11-turns-8lek`.
+- [x] Stop a running turn when its workspace's sandbox time ends
       (decision 501 E), and end it in the log with "This turn stopped when
       the session minutes ran out.". End a turn stopped at spent Mokly
-      credits with "This turn stopped when the Mokly credits ran out.".
-- [ ] Store the runner's file reports, so that the panel shows the changed
+      credits with "This turn stopped when the Mokly credits ran out.". The
+      `turn-end` event names the cause, and the panel of Milestone 13 shows
+      the line. Branch: `calummoore/agents-panel-m11-turns-8lek`.
+- [x] Store the runner's file reports, so that the panel shows the changed
       files of each turn and the branch's commit count. The diffs moved to
       Milestone 50 on 2026-12-09, by call 33 of "Calls from the turns
-      (Milestone 11)".
-- [ ] Stop a turn after 2 hours, and say why in the log (decision 42 B).
-- [ ] Propose the reason code of a message that no login can run as one
+      (Milestone 11)". Branch: `calummoore/agents-panel-m11-turns-8lek`.
+- [x] Stop a turn after 2 hours, and say why in the log (decision 42 B).
+      Branch: `calummoore/agents-panel-m11-turns-8lek`.
+- [x] Propose the reason code of a message that no login can run as one
       decision, then add it to the code, the reason catalogue and
       `agent-sessions-routes.md` in one change (a finding of the Milestone 4
-      review, 2026-12-03).
-- [ ] Return `agent-minutes-spent` before the no-login refusal, so that a
-      spent pool refuses first (decision 501 E).
-- [ ] Propose, as a decision, what a member sees and which login serves
+      review, 2026-12-03). Settled by call 16: `agent-login-required`.
+      Branch: `calummoore/agents-panel-m11-turns-8lek`.
+- [x] Return `agent-minutes-spent` before the no-login refusal, so that a
+      spent pool refuses first (decision 501 E). Branch: `calummoore/agents-panel-m11-turns-8lek`.
+- [x] Propose, as a decision, what a member sees and which login serves
       while the member's subscription is at its usage limit (a finding of
-      the options check of decision 403, 2026-12-04).
-- [ ] Propose one decision: does a message still run a turn after its
+      the options check of decision 403, 2026-12-04). Settled by call 19.
+      Branch: `calummoore/agents-panel-m11-turns-8lek`.
+- [x] Propose one decision: does a message still run a turn after its
       starter's role fell to reviewer? Ask the same for a project that
       became private on a Free workspace. The send route checks only the
       starter. The options check of decision 1200 found this on 2026-12-08.
-- [ ] State the turns in the protocol pages, split `agent-sessions.md`, which
+      Settled by call 15. Branch: `calummoore/agents-panel-m11-turns-8lek`.
+- [x] State the turns in the protocol pages, split `agent-sessions.md`, which
       is at its cap of 250 lines, and remove or narrow each status line that
-      links this milestone.
+      links this milestone. Branch: `calummoore/agents-panel-m11-turns-8lek`.
 - [ ] Review the branch with the `implementation-review` skill, one round, and
       apply its fix rule. A second round runs only after a fix of a High
       finding. Number its findings from 2500.

@@ -41,6 +41,7 @@ pub(crate) fn compose(
                 store.clone(),
                 runtime.clone(),
                 turns.clone(),
+                runner.commands.clone(),
                 runner.receipt_wake.clone(),
             );
             (Some(turns), Some(work))

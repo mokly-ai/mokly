@@ -1,7 +1,5 @@
 # Persistence Boundaries
 
-Status: No turn writes its turn row yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) writes the row and the end of each turn, the turn and the drop of each message, the turn events, the receipt cursor and the child threads of each runner.
-
 Each table has one query owner and one behavior owner. The query owner holds
 the SQL and the row mappings; the behavior owner decides what a row means.
 The [architecture doc](../../architecture/cloud.md) describes the store, service and
@@ -129,17 +127,19 @@ when a deletion of the turn's project or workspace removes the turn.
 Each runner state row names the sandbox record of its runner. A runner reads
 and writes only the rows of its own record, and its receipts go with its
 state row. Each receipt has a number that orders the receipts of its runner
-as they commit. Mokly keeps a receipt cursor for each runner, which names the
-newest receipt that became session events. Mokly also keeps each child thread
-of a runner with the session of its parent thread.
+as they commit. Mokly keeps a receipt cursor for each runner. It names the
+newest receipt that Mokly read to write the session events. Mokly also keeps
+each child thread of a runner with the session of its parent thread.
 
 Each `agent_runner_commands` row holds one command of a turn for the runner of
 a sandbox, sealed with the keys of agent logins and bound to
 its sandbox and its command ID. A sandbox holds at most one row for each
-command ID. The transaction that stores the first end of the turn deletes
-the turn's rows, and the end of the sandbox record deletes the record's
-rows. A `turn` or `stop` row that the API refuses to send, because it stored
-the end of the turn, also goes.
+command ID. The transaction that stores the runner's first end of the turn
+deletes the turn's rows, and the end of the sandbox record deletes the
+record's rows. An end of the turn by the API keeps its rows, so that the
+runner still gets the turn's `stop`. A `turn` or `stop` row that the API
+refuses to send, because it stored the runner's end of the turn, also goes,
+and so does a `message` row that the runner answers as too late for its turn.
 
 Each running model request of a turn on Mokly credits has at most one
 `agent_credit_holds` row, keyed by the gateway's ID of the request. The row

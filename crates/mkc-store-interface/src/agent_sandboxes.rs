@@ -245,6 +245,8 @@ pub trait AgentSandboxes {
     fn insert_agent_branch_sandbox(&mut self, sandbox: &NewBranchSandbox) -> Result<bool>;
     /// Lock and read the current record of a branch, the one that has not ended.
     fn lock_agent_branch_sandbox(&mut self, branch: Uuid) -> Result<Option<BranchSandbox>>;
+    /// Lock the named record, even when it has ended. Return false when it is absent.
+    fn lock_agent_sandbox_record(&mut self, sandbox: Uuid) -> Result<bool>;
     /// Lock the unpaused records of a workspace in ID order, with the facts of the limit at
     /// `now`.
     fn lock_unpaused_agent_sandboxes(

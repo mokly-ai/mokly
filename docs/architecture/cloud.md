@@ -1,6 +1,6 @@
 # Architecture
 
-Status: No session runs Claude, and no session host serves live screens yet. The [turns milestone](../../plans/agents-panel.md#milestone-11-turns) adds the turns, and the [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) the session host that requests the live screens.
+Status: No session host serves live screens yet. The [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) adds the session host that requests the live screens.
 
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud

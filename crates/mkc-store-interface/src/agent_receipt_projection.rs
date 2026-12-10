@@ -113,6 +113,7 @@ pub trait AgentReceiptProjection {
         dropped_at: Option<DateTime<Utc>>,
     ) -> Result<usize>;
     /// Return a refused message to the waiting set if it still belongs to this turn.
+    /// An ended turn that was stopped or lost cannot return its messages.
     fn wait_again_agent_message(
         &mut self,
         session: Uuid,

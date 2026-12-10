@@ -1,6 +1,6 @@
 # Agent Sessions: Turns
 
-Status: No session runs a turn yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the turns, their steering, Stop, their events, their ends and their changed files, and the [diffs milestone](../../../plans/agents-panel.md#milestone-50-diffs-of-the-changed-files) the diff of each changed file.
+Status: The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the log, its lines and the composer that show the turns, and the [diffs milestone](../../../plans/agents-panel.md#milestone-50-diffs-of-the-changed-files) the diff of each changed file.
 
 This is the turns sub-contract of [Agent sessions](./agent-sessions.md). It
 owns how a message starts, steers or waits for a turn, and Stop. It also owns
@@ -34,8 +34,12 @@ session runs at most one turn at a time.
   `running` and when the earlier turn ends. A check every 2 seconds also starts
   it, so that a crash between the start of the sandbox and the turn loses no
   message.
-- A message that reaches the runner just after the end of its turn waits
-  again. The next turn takes it.
+- A message that a turn took, but that the runner did not run, waits again
+  when the turn finishes. The next turn takes it. A message that reaches the
+  runner just after the end of its turn is such a message.
+- When the turn stops or fails, such a message never runs. Reason: a stopped
+  turn drops its messages, as the runner does. A failed turn does not run its
+  messages again, so that a failure cannot start itself again in a loop.
 - A message that the starter sends while the sandbox starts waits. It joins
   the first turn when the sandbox runs. Decision: the composer stays ready
   while the sandbox starts, rather than waiting for the runner, because the
@@ -135,9 +139,9 @@ Each turn ends once, with one `turn-end` event. The event holds `turnId`,
 `filesUnavailable`, `error` and `endReason`.
 
 - `state` is `finished`, `stopped` or `failed`.
-- `cause` is the stop cause of the turn: `member`, `time-limit`, `minutes` or
-  `credits`. It is `sandbox` for a turn whose sandbox ended, and null for a
-  turn that nobody stopped.
+- `cause` is the first stop cause of the turn: `member`, `time-limit`,
+  `minutes` or `credits`. A turn with no stop cause gets the cause of the end
+  by Mokly below, or null when the runner ended it.
 - `durationMs` is the time of the turn in milliseconds.
 - `error` holds the `code` and the `message` of a failed turn, or is null.
 - `endReason` is `background-work-limit` when the runner ended a turn at its
@@ -159,14 +163,18 @@ A turn shows the line of its cause:
   **Try again**.
 - A stopped turn keeps the reply as far as it went.
 - After the end of a turn, the composer is ready again.
-- Mokly ends a turn itself when its runner cannot report the end. It ends the
-  turn with `sandbox` when its sandbox ends, and with `minutes` when the
-  workspace's sandbox time ends.
-- It ends a turn whose turn token expired with no end with `time-limit`,
-  unless the turn has a stop cause. A later end from the runner then changes
-  nothing.
+- Mokly ends a turn itself when its runner cannot report the end: when its
+  sandbox ends, when the workspace's sandbox time ends, and when its turn
+  token expired with no end. A later end from the runner then changes nothing.
 - Reason: the log and the composer must not show a running turn in a paused
   or lost sandbox.
+- An end by Mokly has the state `stopped` and no changed files, so
+  `filesUnavailable` is true.
+- A turn with no stop cause then gets the cause `sandbox` when its sandbox
+  ends, `minutes` when the sandbox time ends, and `time-limit` when its token
+  expired. A turn with a stop cause keeps it. Reason: the first stop cause
+  stays, so a member who pressed Stop just before the sandbox ended reads "You
+  stopped this turn.".
 
 Mokly stops a turn for these causes:
 
@@ -197,7 +205,8 @@ Mokly stops a turn for these causes:
   or `untracked`.
 - `omittedFileCount` counts the changed files that the list leaves out.
 - `filesUnavailable` is true when the runner could not read the changed files
-  of the turn. The list is then empty.
+  of the turn, or when Mokly took no end of the turn from the runner. The list
+  is then empty.
 - Each changed file has its diff in the log.
 - Mokly stores no file list of the branch. The branch read gives the count of
   the branch's commits, as

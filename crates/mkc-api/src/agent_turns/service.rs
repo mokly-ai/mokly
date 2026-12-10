@@ -17,8 +17,8 @@ use crate::agent_runners::RunnerCommands;
 use crate::error::{ApiErrorResultExt, Result};
 use crate::model_gateway::issuer::TurnCredentialIssuer;
 
-use super::lifecycle;
 use super::login::TurnPayer;
+use super::{lifecycle, stops};
 
 /// The start of a listed set of messages on a locked, running sandbox record.
 #[expect(
@@ -101,10 +101,6 @@ pub(crate) trait AgentTurnService: Send + Sync {
         cause: TurnStopCause,
     ) -> Result<bool>;
     /// Record an API end and its log event. Return false when the turn already ended.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "The sandbox lifecycle uses this boundary.")
-    )]
     fn end(
         &self,
         queries: &mut dyn Queries,
@@ -198,7 +194,12 @@ impl AgentTurnService for DatabaseAgentTurns {
         turn: RunningAgentTurn,
         cause: TurnStopCause,
     ) -> Result<bool> {
-        self.queue_stop(queries, turn, cause)
+        Ok(stops::request(
+            queries,
+            self.commands.as_ref(),
+            turn,
+            cause,
+        )?)
     }
 
     fn end(
@@ -208,7 +209,7 @@ impl AgentTurnService for DatabaseAgentTurns {
         cause: TurnEndCause,
         at: DateTime<Utc>,
     ) -> Result<bool> {
-        lifecycle::end(queries, turn, cause, at)
+        Ok(lifecycle::end(queries, turn, cause, at)?)
     }
 }
 

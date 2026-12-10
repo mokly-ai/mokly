@@ -88,6 +88,17 @@ impl AgentSandboxes for PgQueries<'_> {
             .transpose()
     }
 
+    fn lock_agent_sandbox_record(&mut self, sandbox: Uuid) -> Result<bool> {
+        Ok(agent_branch_sandboxes::table
+            .find(sandbox)
+            .select(agent_branch_sandboxes::id)
+            .for_update()
+            .first::<Uuid>(self.connection)
+            .optional()
+            .context("lock the named sandbox record")?
+            .is_some())
+    }
+
     fn lock_unpaused_agent_sandboxes(
         &mut self,
         workspace: OrganizationId,

@@ -1,7 +1,5 @@
 # Agent Sessions: Routes
 
-Status: The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the `model` and the `effort` of the starts and of the message route, the login check and `agent-login-required`, the stop of the running turn, the turn events, `activity`, `commits`, and the need for the key that seals agent logins.
-
 This is the routes sub-contract of [Agent sessions](./agent-sessions.md),
 which owns the agent branches, the sessions and the roles, and of
 [Agent sessions: turns](./agent-sessions-turns.md), which owns the turns. This
@@ -104,6 +102,10 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
   that its start branch lacks. The newest changes report of the branch's
   current sandbox counts them, as
   [Git And GitHub](./agent-sessions-sandbox-tools.md#git-and-github) says.
+- `commits` is 0 until the first changes report of the branch's current
+  sandbox, and while the branch has no sandbox that has not ended. Reason: a
+  new branch has no commit of its own, and the first report of a new sandbox
+  comes within seconds.
 - `POST /v1/projects/{projectId}/agent-branches/{branchId}/pull-request` opens
   the branch's pull request, as
   [GitHub App requests](./github-app-requests.md#open-pull-request) says. It

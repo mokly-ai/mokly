@@ -1,7 +1,5 @@
 # Agent Sessions: Ended Sandboxes
 
-Status: The end of a sandbox ends no turn and drops no message yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds that.
-
 This is the sub-contract of [Agent sessions: branch sandboxes](./agent-sessions-sandbox.md)
 for the end of a branch's sandbox. It owns a lost sandbox, the turns and the
 waiting messages at the end, and the line of each end in the log. Its

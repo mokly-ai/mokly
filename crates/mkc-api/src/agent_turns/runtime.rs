@@ -1,6 +1,6 @@
 //! Replica loops for projecting runner receipts and dispatching waiting work.
 
-use std::future::Future;
+use std::future::{Future, pending};
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
@@ -12,18 +12,20 @@ use mkc_store_interface::store::{Callback, Store};
 use tokio::sync::Notify;
 use tokio::task::spawn_blocking;
 use tokio::time::sleep;
-use uuid::Uuid;
 
+use crate::agent_runners::RunnerCommands;
 use crate::api_transaction;
 use crate::error::Result;
 
-use super::dispatch;
 use super::projection::apply;
+use super::sandbox_stops::SandboxTurnActions;
 use super::service::AgentTurnService;
+use super::{dispatch, time_limits};
 
 const RECEIPT_INTERVAL: Duration = Duration::from_secs(5);
 const RECEIPT_BATCH_DELAY: Duration = Duration::from_millis(200);
 const DISPATCH_INTERVAL: Duration = Duration::from_secs(2);
+const TURN_LIMIT_INTERVAL: Duration = Duration::from_secs(60);
 
 /// Work run by each API replica that has the key ring.
 pub(crate) trait TurnWorkers: Send + Sync {
@@ -31,7 +33,7 @@ pub(crate) trait TurnWorkers: Send + Sync {
     fn run(&self, shutdown: BuildShutdown) -> Pin<Box<dyn Future<Output = ()> + Send + '_>>;
 }
 
-/// The two worker loops and the sandbox job completion hook.
+/// The turn worker loops and the transactional sandbox hooks.
 pub(crate) struct TurnRuntime {
     pub(crate) workers: Arc<dyn TurnWorkers>,
     pub(crate) sandbox_turns: Arc<dyn SandboxTurns>,
@@ -41,11 +43,12 @@ pub(crate) fn compose(
     store: Arc<dyn Store>,
     runtime: Arc<dyn Runtime>,
     turns: Arc<dyn AgentTurnService>,
+    commands: Arc<dyn RunnerCommands>,
     receipt_wake: Arc<Notify>,
 ) -> TurnRuntime {
-    let dispatch_wake = Arc::new(DispatchWake(Notify::new()));
+    let dispatch_wake = Arc::new(Notify::new());
     receipt_wake.notify_one();
-    dispatch_wake.0.notify_one();
+    dispatch_wake.notify_one();
     TurnRuntime {
         workers: Arc::new(Workers {
             receipt_wake,
@@ -56,15 +59,10 @@ pub(crate) fn compose(
                 dispatch_wake: dispatch_wake.clone(),
             }),
         }),
-        sandbox_turns: dispatch_wake,
-    }
-}
-
-struct DispatchWake(Notify);
-
-impl SandboxTurns for DispatchWake {
-    fn sandbox_running(&self, _sandbox: Uuid) {
-        self.0.notify_one();
+        sandbox_turns: Arc::new(SandboxTurnActions {
+            dispatch_wake,
+            commands,
+        }),
     }
 }
 
@@ -79,7 +77,7 @@ impl TurnWorkers for Workers {
             tokio::join!(
                 run_loop(
                     &shutdown,
-                    &self.receipt_wake,
+                    Some(&self.receipt_wake),
                     self.passes.clone(),
                     Passes::project,
                     RECEIPT_INTERVAL,
@@ -87,10 +85,18 @@ impl TurnWorkers for Workers {
                 ),
                 run_loop(
                     &shutdown,
-                    &self.passes.dispatch_wake.0,
+                    Some(&self.passes.dispatch_wake),
                     self.passes.clone(),
                     Passes::dispatch,
                     DISPATCH_INTERVAL,
+                    None,
+                ),
+                run_loop(
+                    &shutdown,
+                    None,
+                    self.passes.clone(),
+                    Passes::time_limits,
+                    TURN_LIMIT_INTERVAL,
                     None,
                 ),
             );
@@ -100,7 +106,7 @@ impl TurnWorkers for Workers {
 
 async fn run_loop(
     shutdown: &BuildShutdown,
-    wake: &Notify,
+    wake: Option<&Notify>,
     passes: Arc<Passes>,
     pass: fn(&Passes, &BuildShutdown) -> Result<()>,
     interval: Duration,
@@ -109,7 +115,12 @@ async fn run_loop(
     while !shutdown.requested() {
         let woke = tokio::select! {
             () = shutdown.wait() => return,
-            () = wake.notified() => true,
+            () = async {
+                match wake {
+                    Some(wake) => wake.notified().await,
+                    None => pending().await,
+                }
+            } => true,
             () = sleep(interval) => false,
         };
         if woke && let Some(delay) = debounce {
@@ -130,10 +141,22 @@ struct Passes {
     store: Arc<dyn Store>,
     runtime: Arc<dyn Runtime>,
     turns: Arc<dyn AgentTurnService>,
-    dispatch_wake: Arc<DispatchWake>,
+    dispatch_wake: Arc<Notify>,
 }
 
 impl Passes {
+    fn time_limits(&self, shutdown: &BuildShutdown) -> Result<()> {
+        if time_limits::run(
+            self.store.as_ref(),
+            self.runtime.as_ref(),
+            self.turns.as_ref(),
+            shutdown,
+        )? {
+            self.dispatch_wake.notify_one();
+        }
+        Ok(())
+    }
+
     fn project(&self, shutdown: &BuildShutdown) -> Result<()> {
         let mut runners = Vec::new();
         self.store.read(&mut Callback(&mut |queries| {
@@ -154,7 +177,7 @@ impl Passes {
                             tracing::warn!(sandbox_id = %batch.sandbox, "dropped receipt events from an unknown thread");
                         }
                         if batch.wake_dispatch {
-                            self.dispatch_wake.0.notify_one();
+                            self.dispatch_wake.notify_one();
                         }
                     }
                     Ok(None) => break,

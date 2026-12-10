@@ -1,7 +1,5 @@
 # Model Gateway
 
-Status: No turn gets a turn token yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) gives each turn its token and records the end of each turn.
-
 The model gateway stands between Claude in a session and the model provider.
 It is the `runner-sidecar` gateway of
 [`Firna-AI/agent-runner`](https://github.com/Firna-AI/agent-runner), which the

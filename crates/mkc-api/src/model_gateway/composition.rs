@@ -16,6 +16,8 @@ use runner_sidecar::hooks::RequestHooks;
 use runner_sidecar::logins::LoginStore;
 use runner_sidecar::{Gateway, GatewaySettings};
 
+use crate::agent_runners::composition::command_writer;
+use crate::agent_turns::credits::DatabaseCreditTurnStop;
 use crate::error::{ApiErrorResultExt, Result};
 use crate::github_token_source::GitHubTokenSource;
 use crate::polling_loop::WorkerPass;
@@ -165,6 +167,10 @@ pub(super) fn assemble(
             store.clone(),
             runtime.clone(),
             entitlements.clone(),
+            Arc::new(DatabaseCreditTurnStop {
+                store: store.clone(),
+                commands: command_writer(route.keys.clone(), runtime.clone()),
+            }),
         )) as Arc<dyn RequestHooks>
     });
     let gateway = Gateway::new(GatewaySettings {

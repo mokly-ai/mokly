@@ -62,6 +62,8 @@ pub trait AgentSessionMessages {
         session: Uuid,
         at: DateTime<Utc>,
     ) -> Result<usize>;
+    /// Lock the sessions of these branches in session ID order and return their IDs.
+    fn lock_agent_branch_sessions(&mut self, branches: &[Uuid]) -> Result<Vec<Uuid>>;
     /// Lock all sessions of the branch in ID order, then drop their waiting messages.
     /// Return how many were dropped.
     fn drop_waiting_agent_branch_messages(
