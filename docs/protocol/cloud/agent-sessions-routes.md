@@ -171,13 +171,15 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
   session, and `GET .../agent-sessions/{sessionId}/events` reads its events
   by sequence, from a given sequence number.
 - The session read gives `activity`: `idle`, `waiting`, `running` or
-  `stopping`. It is `running` while a turn of the session runs with no stop
-  cause. It is `stopping` while a turn of the session runs with a stop cause.
+  `stopping`. It is `running` while a turn of the session has no end and no
+  stop cause. It is `stopping` while a turn of the session has no end and has
+  a stop cause.
 - `activity` is `waiting` while no turn of the session runs and a message of
   the session waits. Else it is `idle`.
-- Each change of `activity` comes with a new event of the session. A message
-  that waits again after it reached the runner too late is the exception. The
-  event of the next turn then follows.
+- `activity` changes only when a write commits, and each change comes with a
+  new event of the session or with the session's `agent-session` notice, as
+  [Notices](./agent-sessions.md#notices) says. A turn whose turn token
+  expired keeps its `activity` until Mokly ends it, within a minute.
 - Reason: the composer shows Stop and "Steer Claude while it works" from one
   read.
 - The events read gives the kinds `message`, `stop` and `sandbox`, and the

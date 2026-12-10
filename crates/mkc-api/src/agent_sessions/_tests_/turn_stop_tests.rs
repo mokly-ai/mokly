@@ -4,6 +4,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use mkc_agent_sandboxes::passes::service::SandboxPasses;
 use mkc_store_interface::agent_sandboxes::{BranchSandboxState, SandboxEndCause, SandboxResume};
 use mkc_store_interface::agent_session_events::TurnEndCause;
+use mkc_store_interface::agent_session_messages::UnconsumedMessages;
 use mkc_store_interface::agent_sessions::{SessionActor, SessionEventKind};
 use mkc_store_interface::agent_turns::{NewAgentTurn, TurnStopCause};
 use mkc_store_interface::connect_link::{ConnectLink, ConnectPlatform};
@@ -48,6 +49,9 @@ async fn expired_turns_end_once_with_time_limit_or_their_first_stop_cause() {
     let at = now() + TimeDelta::minutes(130);
     let turn = seed_turn(&fixture, &session, 10, at, None);
     let stopped = seed_turn(&fixture, &second, 11, at, Some(TurnStopCause::Credits));
+    let first_start = format!("turn-{}", turn.id);
+    let first_stop = format!("stop-{}", turn.id);
+    seed_command(&fixture, &turn);
     let steer = seed_steer(&fixture, &stopped);
     let commands = [
         format!("turn-{}", stopped.id),
@@ -69,7 +73,19 @@ async fn expired_turns_end_once_with_time_limit_or_their_first_stop_cause() {
         TurnEndCause::Credits,
         &[],
     );
-    assert_dispatch_waits_for_runner_end(&fixture, &stopped, at, &commands);
+    let all = [
+        first_start.clone(),
+        commands[0].clone(),
+        commands[1].clone(),
+        commands[2].clone(),
+        first_stop.clone(),
+    ];
+    assert_dispatch_waits_for_runner_end(&fixture, &stopped, at, &all);
+    assert_dispatch_waits_for_runner_end(&fixture, &turn, at, &[first_start, first_stop]);
+    assert_eq!(
+        ended(&fixture, turn.id),
+        (Some("time-limit".into()), Some(at))
+    );
 }
 
 #[tokio::test]
@@ -117,7 +133,15 @@ async fn spent_minutes_end_the_paused_records_turns_and_drop_waiting_messages() 
     assert_waiting(&fixture, turn.session_id, 0);
     assert_waiting(&fixture, earlier.session_id, 0);
     write(&fixture, |queries| {
-        assert!(!queries.wait_again_agent_message(earlier.session_id, steer, earlier.id)?);
+        assert_eq!(
+            queries.settle_agent_turn_messages(
+                earlier.session_id,
+                earlier.id,
+                UnconsumedMessages::Refused(steer),
+                at
+            )?,
+            0
+        );
         Ok(())
     });
     write(&fixture, |queries| {
@@ -235,7 +259,15 @@ async fn a_lost_record_ends_its_turn_before_the_sandbox_event() {
     assert_waiting(&fixture, turn.session_id, 0);
     assert_waiting(&fixture, id(&second["id"]), 0);
     write(&fixture, |queries| {
-        assert!(!queries.wait_again_agent_message(turn.session_id, steer, turn.id)?);
+        assert_eq!(
+            queries.settle_agent_turn_messages(
+                turn.session_id,
+                turn.id,
+                UnconsumedMessages::Refused(steer),
+                at
+            )?,
+            0
+        );
         Ok(())
     });
 }

@@ -199,18 +199,6 @@ impl AgentTurns for PgQueries<'_> {
             .collect()
     }
 
-    fn lock_unended_agent_turns(&mut self, turns: &[Uuid]) -> Result<()> {
-        agent_turns::table
-            .filter(agent_turns::id.eq_any(turns))
-            .filter(agent_turns::ended_at.is_null())
-            .order(agent_turns::id)
-            .select(agent_turns::id)
-            .for_update()
-            .load::<Uuid>(self.connection)
-            .context("lock sandbox turn rows")?;
-        Ok(())
-    }
-
     fn agent_session_turn_awaits_end(&mut self, session: Uuid) -> Result<bool> {
         let row = diesel::sql_query(
             "SELECT EXISTS(

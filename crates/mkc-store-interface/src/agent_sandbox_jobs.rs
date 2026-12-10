@@ -71,8 +71,8 @@ pub trait AgentSandboxJobs {
     /// setup of a `starting` record is not done.
     fn finish_agent_sandbox_job(&mut self, id: Uuid, job: Uuid) -> Result<bool>;
     /// End a record that has not ended at `at` with `cause`: clear its start and reader times,
-    /// close its open interval, delete its waiting runner commands, and give it the `destroy` job
-    /// `job` with no claim. Return false for an ended record.
+    /// close its open interval, lock its runner state, delete its waiting runner commands, and
+    /// give it the `destroy` job `job` with no claim. Return false for an ended record.
     fn end_agent_branch_sandbox(
         &mut self,
         id: Uuid,

@@ -70,6 +70,10 @@ pub(super) fn read(
 /// Reserve the runner's row for the record when it has none, then lock and read it. Fail when the
 /// runner ID's row belongs to another record.
 pub(super) fn lock(connection: &mut PgConnection, sandbox: Uuid, runner: &[u8]) -> Result<String> {
+    if let Some(row) = lock_checkpoint(connection, sandbox, runner)? {
+        return Ok(row.checkpoint);
+    }
+    fence_new_runner(connection, sandbox)?;
     let empty = encode(&RunnerState::default())?;
     diesel::sql_query(
         "INSERT INTO agent_runner_states (runner_id, sandbox_id, state) VALUES ($1, $2, $3::json)
@@ -80,7 +84,28 @@ pub(super) fn lock(connection: &mut PgConnection, sandbox: Uuid, runner: &[u8]) 
     .bind::<Text, _>(empty)
     .execute(connection)
     .context("reserve runner state row")?;
-    let row = diesel::sql_query(
+    match lock_checkpoint(connection, sandbox, runner)? {
+        Some(row) => Ok(row.checkpoint),
+        None => Err(Error::internal(NotBound)),
+    }
+}
+
+/// Make a finalizer with a snapshot from before the first checkpoint retry when
+/// it takes the sandbox lock. The record's state and the notices stay the same.
+fn fence_new_runner(connection: &mut PgConnection, sandbox: Uuid) -> Result<()> {
+    diesel::sql_query("UPDATE agent_branch_sandboxes SET state = state WHERE id = $1")
+        .bind::<sql_types::Uuid, _>(sandbox)
+        .execute(connection)
+        .context("fence the first runner checkpoint with its sandbox")?;
+    Ok(())
+}
+
+fn lock_checkpoint(
+    connection: &mut PgConnection,
+    sandbox: Uuid,
+    runner: &[u8],
+) -> Result<Option<Row>> {
+    diesel::sql_query(
         "SELECT state::text AS checkpoint FROM agent_runner_states
          WHERE runner_id = $1 AND sandbox_id = $2 FOR NO KEY UPDATE",
     )
@@ -88,11 +113,7 @@ pub(super) fn lock(connection: &mut PgConnection, sandbox: Uuid, runner: &[u8]) 
     .bind::<sql_types::Uuid, _>(sandbox)
     .get_result::<Row>(connection)
     .optional()
-    .context("lock runner state row")?;
-    match row {
-        Some(row) => Ok(row.checkpoint),
-        None => Err(Error::internal(NotBound)),
-    }
+    .context("lock runner state row")
 }
 
 pub(super) fn encode(state: &RunnerState) -> Result<String> {

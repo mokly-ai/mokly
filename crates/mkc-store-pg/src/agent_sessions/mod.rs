@@ -78,9 +78,9 @@ impl AgentSessions for PgQueries<'_> {
         &mut self,
         project: ProjectId,
         id: Uuid,
-        at: DateTime<Utc>,
+        _at: DateTime<Utc>,
     ) -> Result<Option<AgentSession>> {
-        Ok(reads::read(self.connection, project, Selection::Id(id), at, 1)?.pop())
+        Ok(reads::read(self.connection, project, Selection::Id(id), 1)?.pop())
     }
 
     fn lock_agent_session(
@@ -109,7 +109,7 @@ impl AgentSessions for PgQueries<'_> {
         branch: &str,
         after: Option<SessionKey>,
         limit: i64,
-        at: DateTime<Utc>,
+        _at: DateTime<Utc>,
     ) -> Result<Vec<AgentSession>> {
         reads::read(
             self.connection,
@@ -118,7 +118,6 @@ impl AgentSessions for PgQueries<'_> {
                 name: branch,
                 after,
             },
-            at,
             limit,
         )
     }

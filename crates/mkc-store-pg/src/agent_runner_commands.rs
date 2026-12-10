@@ -116,10 +116,24 @@ pub(crate) fn delete_matched(
 
 /// Delete the waiting commands of a sandbox, in the transaction that ends its record.
 pub(crate) fn delete_sandbox(connection: &mut PgConnection, sandbox: Uuid) -> Result<()> {
-    diesel::delete(
-        agent_runner_commands::table.filter(agent_runner_commands::sandbox_id.eq(sandbox)),
+    diesel::sql_query(
+        "DELETE FROM agent_runner_commands WHERE id IN (
+             SELECT id FROM agent_runner_commands WHERE sandbox_id = $1 ORDER BY id FOR UPDATE
+         )",
     )
+    .bind::<sql_types::Uuid, _>(sandbox)
     .execute(connection)
     .context("delete the runner commands of an ended sandbox")?;
+    Ok(())
+}
+
+pub(crate) fn lock_sandboxes(connection: &mut PgConnection, sandboxes: &[Uuid]) -> Result<()> {
+    agent_runner_commands::table
+        .filter(agent_runner_commands::sandbox_id.eq_any(sandboxes))
+        .select(agent_runner_commands::id)
+        .order(agent_runner_commands::id)
+        .for_update()
+        .load::<i64>(connection)
+        .context("lock the sandbox records' waiting runner commands")?;
     Ok(())
 }

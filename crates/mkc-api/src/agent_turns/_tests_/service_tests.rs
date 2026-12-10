@@ -17,6 +17,7 @@ use crate::agent_runners::TurnRunnerCommand;
 use crate::agent_runners::commands::RunnerCommandsMock;
 
 use super::super::fixtures::{AT, service};
+use super::super::lifecycle;
 use super::{AgentTurnService, SendTarget};
 
 const SESSION: Uuid = Uuid::from_u128(1);
@@ -113,7 +114,6 @@ fn stop_queues_one_command_and_keeps_the_first_cause() {
 
 #[test]
 fn api_turn_end_records_duration_and_cause_once() {
-    let service = service(None, None, None);
     let end = AT + TimeDelta::milliseconds(1234);
     let expected = SessionEventKind::TurnEnd(TurnEndEvent {
         turn_id: "00000000-0000-0000-0000-000000000003".into(),
@@ -149,14 +149,6 @@ fn api_turn_end_records_duration_and_cause_once() {
             .next_call(matching!(&TURN, _))
             .returns(Ok(None)),
     ));
-    assert!(
-        service
-            .end(&mut queries, TURN, TurnEndCause::Sandbox, end)
-            .unwrap()
-    );
-    assert!(
-        !service
-            .end(&mut queries, TURN, TurnEndCause::Sandbox, end)
-            .unwrap()
-    );
+    assert!(lifecycle::end(&mut queries, TURN, TurnEndCause::Sandbox, end).unwrap());
+    assert!(!lifecycle::end(&mut queries, TURN, TurnEndCause::Sandbox, end).unwrap());
 }

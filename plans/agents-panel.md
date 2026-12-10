@@ -5086,6 +5086,50 @@ From the report of work item A of Milestone 11, the same day:
     gateway refuses each request of an ended turn. Only the end of a record
     deletes its commands, because its runner is gone.
 
+From review round 1 of Milestone 11, on 2026-12-10. They replace parts of
+the calls above, which stay as the record:
+
+44. Every end by Mokly goes through one finalizer, in the transaction of the
+    meter, of the end of a record or of the expiry pass: it locks the runner
+    state rows of the records, queues the runner's `stop` for each open turn
+    of a record that has not ended, projects every stored receipt of those
+    runners inside a savepoint, and only then ends each turn that is still
+    open, with the first stop cause, and settles its messages. A failed
+    catch-up rolls back to the savepoint with a warning, and the end goes on.
+    It replaces the ends of calls 26, 30 and 31 and the expiry end of call 28,
+    which wrote the end at once. Reason: findings 2500 and 2503. A reply or a
+    runner end that Mokly had stored but not projected was lost behind the
+    end, and an end at expiry sent the runner no `stop`.
+45. One store operation settles a message that a turn took but did not run:
+    it waits again only when the turn has no stop cause, its record has not
+    ended, and the runner finished the turn or refused the message as too
+    late; else it is dropped. It replaces the rule of call 38 and the wait of
+    call 10. Reason: finding 2501. A message sent before a Stop could run
+    after it, when the runner's end of the turn came before the Stop.
+46. The child threads of a runner are keyed by a SHA-256 digest over the
+    runner, stream and thread IDs, each with its length, and keep their IDs
+    as bytes. It replaces the storage of call 24. Reason: finding 2502. An
+    accepted ID with a NUL, or one too long for an index key, stopped the
+    projection of its runner for good.
+47. A stop cause that Mokly sets, a waiting message that is dropped, and a
+    message that waits again each send the session's `agent-session` notice
+    from a database trigger, and a turn with no end after its token expired
+    reads `stopping`. It replaces the rule of call 34 that each change of
+    `activity` comes with a new event. Reason: finding 2504. The stops at
+    the cap and at spent credits changed `activity` with no event or notice.
+48. The pinned runner counts the commits that no remote branch holds whenever
+    `HEAD` has a commit, not only when a base is set, as the check of finding
+    2506 found. The base of call 32 stays, because `gh pr create` takes it as
+    its default base. This corrects the reason of call 32.
+49. The session read's `activity` changes only when a write commits. A turn
+    with no end reads `running`, or `stopping` with a stop cause, also after
+    its token expired, until the expiry pass writes its end and queues its
+    `stop`, within a minute. It replaces the expiry part of call 47, and the
+    read no longer looks at the token's expiry. Reason: each change of
+    `activity` comes with an event or a notice, and a change on the clock has
+    neither. The fix round of finding 2504 asked this on 2026-12-10; rule 185
+    makes it a design call.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their

@@ -215,9 +215,9 @@ async fn replica_shutdown_during_a_turn_keeps_pending_receipts_and_one_end() {
         db.transaction(|q| q.running_agent_turn(session.id, now())),
         None
     );
-    assert_eq!(
-        db.transaction(|q| q.runners_with_pending_receipts()),
-        Vec::<Vec<u8>>::new()
+    assert!(
+        db.transaction(|q| q.runners_with_pending_receipts())
+            .is_empty()
     );
     second.stop().await;
     peer.expect_peer_close(CloseCode::GOING_AWAY, "", "second API shut down")

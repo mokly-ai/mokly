@@ -3,7 +3,7 @@
 use diesel::prelude::*;
 use diesel::sql_types::{self, BigInt, Bytea, Text};
 use mkc_store_interface::agent_receipt_projection::{
-    ProjectionTurn, ReceiptCursor, RunnerChildThread,
+    CursorClaim, ProjectionTurn, ReceiptCursor, ReceiptRunner, RunnerChildThread,
 };
 use mkc_store_interface::agent_runner_commands::NewRunnerCommand;
 use mkc_store_interface::agent_sandboxes::SandboxEndCause;
@@ -49,14 +49,20 @@ fn a_cursor_claim_is_exclusive_and_receipts_follow_insert_order_across_streams()
     seed_runner(&db);
     assert_eq!(
         db.write(|q| q.runners_with_pending_receipts()),
-        Vec::<Vec<u8>>::new()
+        Vec::<ReceiptRunner>::new()
     );
     store_receipt(&db, b"z", 1, r#"{"event_number": 1}"#);
     store_receipt(&db, b"a", 1, r#"{"event_number": 2}"#);
     let first = db.write(|q| {
-        assert_eq!(q.runners_with_pending_receipts()?, [RUNNER]);
         assert_eq!(
-            q.claim_runner_receipt_cursor(RUNNER)?,
+            q.runners_with_pending_receipts()?,
+            [ReceiptRunner {
+                id: RUNNER.to_vec(),
+                sandbox_id: SANDBOX
+            }]
+        );
+        assert_eq!(
+            q.claim_runner_receipt_cursor(RUNNER, CursorClaim::SkipLocked)?,
             Some(ReceiptCursor {
                 receipt_id: 0,
                 sandbox_id: SANDBOX,
@@ -76,13 +82,18 @@ fn a_cursor_claim_is_exclusive_and_receipts_follow_insert_order_across_streams()
             diesel::sql_query("SELECT 1 FROM agent_runner_cursors WHERE runner_id = $1 FOR UPDATE")
                 .bind::<Bytea, _>(RUNNER)
                 .execute(connection)?;
-            assert_eq!(db.write(|q| q.claim_runner_receipt_cursor(RUNNER)), None);
+            assert_eq!(
+                db.write(|q| q.claim_runner_receipt_cursor(RUNNER, CursorClaim::SkipLocked)),
+                None
+            );
             Ok(())
         })
         .unwrap();
     db.write(|q| {
         assert_eq!(
-            q.claim_runner_receipt_cursor(RUNNER)?.unwrap().receipt_id,
+            q.claim_runner_receipt_cursor(RUNNER, CursorClaim::Wait)?
+                .unwrap()
+                .receipt_id,
             first
         );
         let rows = q.runner_receipts_after(RUNNER, first, 2)?;
@@ -116,7 +127,7 @@ fn children_keep_their_stream_parent_and_session_and_turn_locks_stay_in_the_sand
             [session, SECOND_SESSION]
         );
         assert_eq!(
-            q.lock_agent_projection_turns(SANDBOX, &[foreign, TURN])?,
+            q.lock_agent_projection_turns(&[SANDBOX], &[foreign, TURN])?,
             [ProjectionTurn {
                 id: TURN,
                 session_id: session,
@@ -140,48 +151,6 @@ fn children_keep_their_stream_parent_and_session_and_turn_locks_stay_in_the_sand
         let mut children = q.runner_child_threads(RUNNER)?;
         children.sort_by(|left, right| left.stream_id.cmp(&right.stream_id));
         assert_eq!(children, [first, second]);
-        Ok(())
-    });
-}
-
-#[test]
-fn an_end_releases_only_unused_messages_and_a_warning_matches_its_assignment() {
-    let db = database();
-    let session = branch(1).session;
-    let ids = [701, 702, 703].map(Uuid::from_u128);
-    let replacement = Uuid::from_u128(2002);
-    db.write(|q| {
-        for id in ids {
-            message(q, session, id.as_u128(), 0)?;
-        }
-        assert_eq!(q.assign_agent_session_messages(session, &ids, TURN)?, 3);
-        assert_eq!(
-            q.release_unused_agent_messages(session, TURN, &[ids[0]], None)?,
-            2
-        );
-        assert_eq!(
-            q.waiting_agent_session_messages(session)?
-                .iter()
-                .map(|message| message.id)
-                .collect::<Vec<_>>(),
-            ids[1..],
-        );
-        assert_eq!(
-            q.assign_agent_session_messages(session, &ids[1..], replacement)?,
-            2
-        );
-        assert!(!q.wait_again_agent_message(session, ids[1], TURN)?);
-        assert!(q.wait_again_agent_message(session, ids[1], replacement)?);
-        assert_eq!(
-            q.release_unused_agent_messages(session, replacement, &[], Some(time(3)))?,
-            1
-        );
-        assert!(!q.wait_again_agent_message(session, ids[2], replacement)?);
-        let waiting = q.waiting_agent_session_messages(session)?;
-        assert_eq!(
-            waiting.iter().map(|message| message.id).collect::<Vec<_>>(),
-            [ids[1]]
-        );
         Ok(())
     });
 }

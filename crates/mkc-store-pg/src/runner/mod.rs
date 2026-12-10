@@ -13,6 +13,8 @@
 //! that fails with a serialization or uniqueness error is retried with the backoff of the
 //! platform store. A retry reuses the computed transition only while the locked state is the one
 //! from which the transition was computed.
+//! The first state row also writes the sandbox record before inserting the state row. This lets
+//! a serializable finalizer detect a snapshot from before that runner was registered.
 //!
 //! The transaction that stores the first end of a turn also deletes the waiting runner commands
 //! of that turn of the bound record.

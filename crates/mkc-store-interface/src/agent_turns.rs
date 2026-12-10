@@ -133,8 +133,6 @@ pub trait AgentTurns {
     ) -> Result<Vec<AgentTurnLocation>>;
     /// Read unended turns of the given sandbox records in turn ID order, including expired ones.
     fn unended_agent_sandbox_turns(&mut self, sandboxes: &[Uuid]) -> Result<Vec<RunningAgentTurn>>;
-    /// Lock the given unended turns in ID order before the caller locks any sessions.
-    fn lock_unended_agent_turns(&mut self, turns: &[Uuid]) -> Result<()>;
     /// Whether the runner's queue still holds a start command for a turn of the session.
     fn agent_session_turn_awaits_end(&mut self, session: Uuid) -> Result<bool>;
     /// Set the cause on an unended turn that has none, returning whether it changed.

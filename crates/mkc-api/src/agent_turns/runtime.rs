@@ -5,9 +5,11 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
+use chrono::{DateTime, Utc};
 use mkc_agent_sandboxes::turns::SandboxTurns;
 use mkc_auth::runtime::Runtime;
 use mkc_publications::build_worker::service::BuildShutdown;
+use mkc_store_interface::error;
 use mkc_store_interface::store::{Callback, Store};
 use tokio::sync::Notify;
 use tokio::task::spawn_blocking;
@@ -17,7 +19,7 @@ use crate::agent_runners::RunnerCommands;
 use crate::api_transaction;
 use crate::error::Result;
 
-use super::projection::apply;
+use super::projection::{apply, diagnostics};
 use super::sandbox_stops::SandboxTurnActions;
 use super::service::AgentTurnService;
 use super::{dispatch, time_limits};
@@ -26,6 +28,29 @@ const RECEIPT_INTERVAL: Duration = Duration::from_secs(5);
 const RECEIPT_BATCH_DELAY: Duration = Duration::from_millis(200);
 const DISPATCH_INTERVAL: Duration = Duration::from_secs(2);
 const TURN_LIMIT_INTERVAL: Duration = Duration::from_secs(60);
+
+#[cfg(test)]
+pub(crate) fn project_receipts(
+    store: &dyn Store,
+    runner: &[u8],
+    at: DateTime<Utc>,
+) -> error::Result<()> {
+    project_batch(store, runner, at)?;
+    Ok(())
+}
+
+fn project_batch(
+    store: &dyn Store,
+    runner: &[u8],
+    at: DateTime<Utc>,
+) -> error::Result<Option<apply::Batch>> {
+    let mut batch = None;
+    store.transaction(&mut Callback(&mut |queries| {
+        batch = apply::batch(queries, runner, at)?;
+        Ok(())
+    }))?;
+    Ok(batch)
+}
 
 /// Work run by each API replica that has the key ring.
 pub(crate) trait TurnWorkers: Send + Sync {
@@ -166,23 +191,18 @@ impl Passes {
         for runner in runners {
             while !shutdown.requested() {
                 let now = self.runtime.now();
-                match api_transaction::run(
-                    self.store.as_ref(),
-                    false,
-                    "project the runner's pending receipts",
-                    |queries| apply::batch(queries, &runner, now),
-                ) {
+                match project_batch(self.store.as_ref(), &runner.id, now) {
                     Ok(Some(batch)) => {
                         if batch.unknown_threads {
-                            tracing::warn!(sandbox_id = %batch.sandbox, "dropped receipt events from an unknown thread");
+                            diagnostics::unknown_threads(&runner);
                         }
                         if batch.wake_dispatch {
                             self.dispatch_wake.notify_one();
                         }
                     }
                     Ok(None) => break,
-                    Err(_) => {
-                        tracing::warn!("runner receipt projection batch failed");
+                    Err(error) => {
+                        diagnostics::failed(&runner, &error, "worker");
                         break;
                     }
                 }

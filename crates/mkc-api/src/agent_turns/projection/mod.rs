@@ -7,9 +7,12 @@ use mkc_store_interface::agent_sessions::SessionEventKind;
 use uuid::Uuid;
 
 pub(super) mod apply;
+pub(super) mod catch_up;
+pub(super) mod diagnostics;
 mod end;
 mod events;
 mod mapping;
+mod writes;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Owner {

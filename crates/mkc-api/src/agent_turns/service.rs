@@ -6,10 +6,10 @@ use chrono::{DateTime, Utc};
 use mkc_billing::agent_usage::AgentPool;
 use mkc_billing::entitlements::Entitlements;
 use mkc_store_interface::agent_logins::TurnLogin;
-use mkc_store_interface::agent_session_events::{TurnEndCause, TurnEvent};
+use mkc_store_interface::agent_session_events::TurnEvent;
 use mkc_store_interface::agent_session_messages::SessionMessage;
 use mkc_store_interface::agent_sessions::SessionStart;
-use mkc_store_interface::agent_turns::{RunningAgentTurn, TurnStopCause};
+use mkc_store_interface::agent_turns::{AgentTurnLocation, RunningAgentTurn, TurnStopCause};
 use mkc_store_interface::store::Queries;
 use uuid::Uuid;
 
@@ -18,7 +18,7 @@ use crate::error::{ApiErrorResultExt, Result};
 use crate::model_gateway::issuer::TurnCredentialIssuer;
 
 use super::login::TurnPayer;
-use super::{lifecycle, stops};
+use super::{lifecycle, sandbox_stops, stops};
 
 /// The start of a listed set of messages on a locked, running sandbox record.
 #[expect(
@@ -100,14 +100,13 @@ pub(crate) trait AgentTurnService: Send + Sync {
         turn: RunningAgentTurn,
         cause: TurnStopCause,
     ) -> Result<bool>;
-    /// Record an API end and its log event. Return false when the turn already ended.
-    fn end(
+    /// Project accepted receipts and settle an expired turn under its sandbox record lock.
+    fn end_expired(
         &self,
         queries: &mut dyn Queries,
-        turn: Uuid,
-        cause: TurnEndCause,
+        turn: AgentTurnLocation,
         at: DateTime<Utc>,
-    ) -> Result<bool>;
+    ) -> Result<()>;
 }
 
 /// The turn service composed with the shared command writer and model gateway.
@@ -202,14 +201,18 @@ impl AgentTurnService for DatabaseAgentTurns {
         )?)
     }
 
-    fn end(
+    fn end_expired(
         &self,
         queries: &mut dyn Queries,
-        turn: Uuid,
-        cause: TurnEndCause,
+        turn: AgentTurnLocation,
         at: DateTime<Utc>,
-    ) -> Result<bool> {
-        Ok(lifecycle::end(queries, turn, cause, at)?)
+    ) -> Result<()> {
+        Ok(sandbox_stops::expired(
+            queries,
+            self.commands.as_ref(),
+            turn,
+            at,
+        )?)
     }
 }
 

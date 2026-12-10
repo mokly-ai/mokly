@@ -118,9 +118,22 @@ pub trait Queries:
     + AgentLogins
     + StartBranches
 {
+    /// Run work under a savepoint on this transaction. Return a rolled-back work error inside
+    /// the result. A transaction failure, such as a stale snapshot, is an outer error.
+    fn savepoint(
+        &mut self,
+        work: &mut dyn FnMut(&mut dyn Queries) -> Result<()>,
+    ) -> Result<Result<()>>;
 }
 
-impl Queries for unimock::Unimock {}
+impl Queries for unimock::Unimock {
+    fn savepoint(
+        &mut self,
+        work: &mut dyn FnMut(&mut dyn Queries) -> Result<()>,
+    ) -> Result<Result<()>> {
+        Ok(work(self))
+    }
+}
 
 /// Explicit outcome of query-only work; policy errors remain with the caller.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

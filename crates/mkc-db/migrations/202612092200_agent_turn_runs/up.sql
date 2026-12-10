@@ -39,3 +39,29 @@ ALTER TABLE agent_session_events
         CHECK ((kind IN ('message', 'stop')) = (actor_id IS NOT NULL)),
     ADD CONSTRAINT agent_session_events_turn_data
         CHECK ((kind IN ('turn', 'text', 'reply', 'tool', 'subagent', 'turn-end')) = (data IS NOT NULL));
+
+CREATE FUNCTION mkc_agent_session_activity_notice()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    PERFORM mkc_live_notice(project_id, 'agent-session', id, last_sequence)
+    FROM agent_sessions WHERE id = NEW.session_id;
+    RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER agent_turn_stop_cause_live_notice
+AFTER UPDATE OF stop_cause ON agent_turns
+FOR EACH ROW WHEN (OLD.stop_cause IS DISTINCT FROM NEW.stop_cause)
+EXECUTE FUNCTION mkc_agent_session_activity_notice();
+
+CREATE TRIGGER agent_session_message_activity_live_notice
+AFTER UPDATE OF turn_id, dropped_at ON agent_session_messages
+FOR EACH ROW WHEN (
+    OLD.dropped_at IS NULL AND (
+        (OLD.turn_id IS NULL AND NEW.dropped_at IS NOT NULL) OR
+        (OLD.turn_id IS NOT NULL AND NEW.turn_id IS NULL AND NEW.dropped_at IS NULL)
+    )
+)
+EXECUTE FUNCTION mkc_agent_session_activity_notice();

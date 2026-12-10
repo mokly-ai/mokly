@@ -1,6 +1,5 @@
 //! Persistence used by the runner receipt projector.
 
-use chrono::{DateTime, Utc};
 use mkc_domain::ids::ProjectId;
 use uuid::Uuid;
 
@@ -30,6 +29,24 @@ pub struct ReceiptCursor {
     pub branch_id: Uuid,
     /// Project of the sandbox.
     pub project_id: ProjectId,
+}
+
+/// A receipt runner and its bound sandbox record.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReceiptRunner {
+    /// The runner ID bytes used in the receipt store.
+    pub id: Vec<u8>,
+    /// The sandbox record that owns the runner.
+    pub sandbox_id: Uuid,
+}
+
+/// Whether to wait for another transaction to release a cursor.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CursorClaim {
+    /// A background pass can pick up this work on its next wake.
+    SkipLocked,
+    /// A sandbox finalizer must finish catch-up in this transaction.
+    Wait,
 }
 
 /// The parent and owner of a runner's stream-local child thread.
@@ -62,9 +79,15 @@ pub struct ProjectionTurn {
 #[unimock::unimock(api = AgentReceiptProjectionMock)]
 pub trait AgentReceiptProjection {
     /// List the runner IDs that have receipts beyond their cursor.
-    fn runners_with_pending_receipts(&mut self) -> Result<Vec<Vec<u8>>>;
-    /// Lock the runner's sandbox and cursor, skipping a claim another transaction holds.
-    fn claim_runner_receipt_cursor(&mut self, runner: &[u8]) -> Result<Option<ReceiptCursor>>;
+    fn runners_with_pending_receipts(&mut self) -> Result<Vec<ReceiptRunner>>;
+    /// Lock the state rows of the given sandbox records in runner ID order.
+    fn lock_sandbox_receipt_runners(&mut self, sandboxes: &[Uuid]) -> Result<Vec<ReceiptRunner>>;
+    /// Lock the runner's sandbox and cursor with the indicated wait policy.
+    fn claim_runner_receipt_cursor(
+        &mut self,
+        runner: &[u8],
+        claim: CursorClaim,
+    ) -> Result<Option<ReceiptCursor>>;
     /// Read the next receipts in identity order.
     fn runner_receipts_after(
         &mut self,
@@ -91,10 +114,12 @@ pub trait AgentReceiptProjection {
         ended_turns: &[String],
         refused_commands: &[String],
     ) -> Result<()>;
-    /// Lock the batch's turns of this sandbox in ID order.
+    /// Lock the existing command rows of the records in queue ID order.
+    fn lock_sandbox_runner_commands(&mut self, sandboxes: &[Uuid]) -> Result<()>;
+    /// Lock the named turns of these sandboxes in turn ID order.
     fn lock_agent_projection_turns(
         &mut self,
-        sandbox: Uuid,
+        sandboxes: &[Uuid],
         turns: &[Uuid],
     ) -> Result<Vec<ProjectionTurn>>;
     /// Set the count when the caller holds the current sandbox of the branch.
@@ -103,21 +128,5 @@ pub trait AgentReceiptProjection {
         branch: Uuid,
         sandbox: Uuid,
         commits: i64,
-    ) -> Result<bool>;
-    /// Return the unused messages to the waiting set, or drop them at the given time.
-    fn release_unused_agent_messages(
-        &mut self,
-        session: Uuid,
-        turn: Uuid,
-        consumed: &[Uuid],
-        dropped_at: Option<DateTime<Utc>>,
-    ) -> Result<usize>;
-    /// Return a refused message to the waiting set if it still belongs to this turn.
-    /// An ended turn that was stopped or lost cannot return its messages.
-    fn wait_again_agent_message(
-        &mut self,
-        session: Uuid,
-        message: Uuid,
-        turn: Uuid,
     ) -> Result<bool>;
 }

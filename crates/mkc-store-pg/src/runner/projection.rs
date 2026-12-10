@@ -1,14 +1,13 @@
 //! Projector reads and cursor claims over the durable runner receipt history.
 
-use chrono::{DateTime, Utc};
 use diesel::prelude::*;
-use diesel::sql_types::{self, BigInt, Bytea, Text};
+use diesel::sql_types::{self, Array, BigInt, Bytea, Text};
 use mkc_db::schema::agent_runner::agent_runner_receipts;
 use mkc_db::schema::agent_runner_projection::{agent_runner_child_threads, agent_runner_cursors};
 use mkc_db::schema::agent_sessions::agent_sessions;
 use mkc_store_interface::agent_receipt_projection::{
-    AgentReceiptProjection, ProjectionTurn, ReceiptCursor, RunnerChildThread, RunnerReceipt,
-    RunnerReceiptJson,
+    AgentReceiptProjection, CursorClaim, ProjectionTurn, ReceiptCursor, ReceiptRunner,
+    RunnerChildThread, RunnerReceipt, RunnerReceiptJson,
 };
 use mkc_store_interface::error::{ErrorResultExt, Result};
 use uuid::Uuid;
@@ -19,9 +18,20 @@ use crate::queries::PgQueries;
 use super::projection_writes;
 
 #[derive(QueryableByName)]
-struct Runner {
+struct RunnerRow {
     #[diesel(sql_type = Bytea)]
     runner_id: Vec<u8>,
+    #[diesel(sql_type = sql_types::Uuid)]
+    sandbox_id: Uuid,
+}
+
+impl From<RunnerRow> for ReceiptRunner {
+    fn from(row: RunnerRow) -> Self {
+        Self {
+            id: row.runner_id,
+            sandbox_id: row.sandbox_id,
+        }
+    }
 }
 
 #[derive(QueryableByName)]
@@ -35,9 +45,9 @@ struct Sandbox {
 }
 
 impl AgentReceiptProjection for PgQueries<'_> {
-    fn runners_with_pending_receipts(&mut self) -> Result<Vec<Vec<u8>>> {
+    fn runners_with_pending_receipts(&mut self) -> Result<Vec<ReceiptRunner>> {
         Ok(diesel::sql_query(
-            "SELECT s.runner_id FROM agent_runner_states s
+            "SELECT s.runner_id, s.sandbox_id FROM agent_runner_states s
              LEFT JOIN agent_runner_cursors c ON c.runner_id = s.runner_id
              WHERE EXISTS (
                  SELECT 1 FROM agent_runner_receipts r
@@ -45,20 +55,41 @@ impl AgentReceiptProjection for PgQueries<'_> {
              )
              ORDER BY s.runner_id",
         )
-        .load::<Runner>(self.connection)
+        .load::<RunnerRow>(self.connection)
         .context("find runners with pending receipts")?
         .into_iter()
-        .map(|row| row.runner_id)
+        .map(Into::into)
         .collect())
     }
 
-    fn claim_runner_receipt_cursor(&mut self, runner: &[u8]) -> Result<Option<ReceiptCursor>> {
+    fn lock_sandbox_receipt_runners(&mut self, sandboxes: &[Uuid]) -> Result<Vec<ReceiptRunner>> {
+        Ok(diesel::sql_query(
+            "SELECT runner_id, sandbox_id FROM agent_runner_states
+             WHERE sandbox_id = ANY($1) ORDER BY runner_id FOR NO KEY UPDATE",
+        )
+        .bind::<Array<sql_types::Uuid>, _>(sandboxes)
+        .load::<RunnerRow>(self.connection)
+        .context("lock the sandbox records' runner states")?
+        .into_iter()
+        .map(Into::into)
+        .collect())
+    }
+
+    fn claim_runner_receipt_cursor(
+        &mut self,
+        runner: &[u8],
+        claim: CursorClaim,
+    ) -> Result<Option<ReceiptCursor>> {
         let sandbox = diesel::sql_query(
             "SELECT s.id AS sandbox_id, s.agent_branch_id AS branch_id, s.project_id
              FROM agent_runner_states r
              JOIN agent_branch_sandboxes s ON s.id = r.sandbox_id
-             WHERE r.runner_id = $1 FOR NO KEY UPDATE OF s SKIP LOCKED",
+             WHERE r.runner_id = $1 FOR NO KEY UPDATE OF s",
         )
+        .sql(match claim {
+            CursorClaim::SkipLocked => " SKIP LOCKED",
+            CursorClaim::Wait => "",
+        })
         .bind::<Bytea, _>(runner)
         .get_result::<Sandbox>(self.connection)
         .optional()
@@ -76,14 +107,16 @@ impl AgentReceiptProjection for PgQueries<'_> {
         .bind::<Bytea, _>(runner)
         .execute(self.connection)
         .context("reserve runner receipt cursor")?;
-        let receipt = agent_runner_cursors::table
+        let cursor = agent_runner_cursors::table
             .find(runner)
             .select(agent_runner_cursors::receipt_id)
-            .for_update()
-            .skip_locked()
-            .first::<i64>(self.connection)
-            .optional()
-            .context("claim runner receipt cursor")?;
+            .for_update();
+        let receipt = match claim {
+            CursorClaim::SkipLocked => cursor.skip_locked().first::<i64>(self.connection),
+            CursorClaim::Wait => cursor.first::<i64>(self.connection),
+        }
+        .optional()
+        .context("claim runner receipt cursor")?;
         Ok(receipt.map(|receipt_id| ReceiptCursor {
             receipt_id,
             sandbox_id: sandbox.sandbox_id,
@@ -166,10 +199,14 @@ impl AgentReceiptProjection for PgQueries<'_> {
 
     fn lock_agent_projection_turns(
         &mut self,
-        sandbox: Uuid,
+        sandboxes: &[Uuid],
         turns: &[Uuid],
     ) -> Result<Vec<ProjectionTurn>> {
-        projection_writes::lock_turns(self.connection, sandbox, turns)
+        projection_writes::lock_turns(self.connection, sandboxes, turns)
+    }
+
+    fn lock_sandbox_runner_commands(&mut self, sandboxes: &[Uuid]) -> Result<()> {
+        agent_runner_commands::lock_sandboxes(self.connection, sandboxes)
     }
 
     fn set_agent_branch_commits(
@@ -192,29 +229,10 @@ impl AgentReceiptProjection for PgQueries<'_> {
         .context("record commits of the current branch sandbox")?;
         Ok(changed == 1)
     }
-
-    fn release_unused_agent_messages(
-        &mut self,
-        session: Uuid,
-        turn: Uuid,
-        consumed: &[Uuid],
-        dropped_at: Option<DateTime<Utc>>,
-    ) -> Result<usize> {
-        projection_writes::release_unused(self.connection, session, turn, consumed, dropped_at)
-    }
-
-    fn wait_again_agent_message(
-        &mut self,
-        session: Uuid,
-        message: Uuid,
-        turn: Uuid,
-    ) -> Result<bool> {
-        projection_writes::wait_again(self.connection, session, message, turn)
-    }
 }
 
 fn read_children(connection: &mut PgConnection, runner: &[u8]) -> Result<Vec<RunnerChildThread>> {
-    Ok(agent_runner_child_threads::table
+    agent_runner_child_threads::table
         .filter(agent_runner_child_threads::runner_id.eq(runner))
         .select((
             agent_runner_child_threads::stream_id,
@@ -223,19 +241,20 @@ fn read_children(connection: &mut PgConnection, runner: &[u8]) -> Result<Vec<Run
             agent_runner_child_threads::session_id,
             agent_runner_child_threads::session_turn_id,
         ))
-        .load::<(String, String, String, Uuid, Uuid)>(connection)
+        .load::<(Vec<u8>, Vec<u8>, Vec<u8>, Uuid, Uuid)>(connection)
         .context("read the runner's child threads")?
         .into_iter()
         .map(
             |(stream_id, thread_id, parent_thread, session_id, session_turn_id)| {
-                RunnerChildThread {
-                    stream_id,
-                    thread_id,
-                    parent_thread,
+                Ok(RunnerChildThread {
+                    stream_id: String::from_utf8(stream_id).context("decode child stream ID")?,
+                    thread_id: String::from_utf8(thread_id).context("decode child thread ID")?,
+                    parent_thread: String::from_utf8(parent_thread)
+                        .context("decode parent thread ID")?,
                     session_id,
                     session_turn_id,
-                }
+                })
             },
         )
-        .collect())
+        .collect()
 }

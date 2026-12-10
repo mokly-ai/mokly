@@ -35,11 +35,15 @@ session runs at most one turn at a time.
   it, so that a crash between the start of the sandbox and the turn loses no
   message.
 - A message that a turn took, but that the runner did not run, waits again
-  when the turn finishes. The next turn takes it. A message that reaches the
-  runner just after the end of its turn is such a message.
-- When the turn stops or fails, such a message never runs. Reason: a stopped
-  turn drops its messages, as the runner does. A failed turn does not run its
-  messages again, so that a failure cannot start itself again in a loop.
+  when the turn finishes with no stop cause and its sandbox did not end. The
+  next turn takes it. A message that reaches the runner just after the end of
+  its turn is such a message.
+- In every other case such a message never runs: when the turn stops or
+  fails, when the turn has a stop cause, or when its sandbox ended. Reason: a
+  stopped turn drops its messages, as the runner does, and a Stop also cancels
+  a message that the runner did not run before it finished. A failed turn does
+  not run its messages again, so that a failure cannot start itself again in a
+  loop.
 - A message that the starter sends while the sandbox starts waits. It joins
   the first turn when the sandbox runs. Decision: the composer stays ready
   while the sandbox starts, rather than waiting for the runner, because the
@@ -166,6 +170,11 @@ A turn shows the line of its cause:
 - Mokly ends a turn itself when its runner cannot report the end: when its
   sandbox ends, when the workspace's sandbox time ends, and when its turn
   token expired with no end. A later end from the runner then changes nothing.
+- An end by Mokly comes after every runner event of the turn that Mokly stored
+  before it, so the log keeps the reply and the runner's own end when they
+  came first.
+- When Mokly ends a turn while its sandbox still exists, it also sends the
+  runner the turn's `stop`, so that the runner ends the turn too.
 - Reason: the log and the composer must not show a running turn in a paused
   or lost sandbox.
 - An end by Mokly has the state `stopped` and no changed files, so

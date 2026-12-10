@@ -2,12 +2,13 @@
 
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
-use diesel::sql_types::{self, Timestamptz};
+use diesel::sql_types::{self, Array, Bool, Nullable, Timestamptz};
 use mkc_db::schema::agent_sessions::{
     agent_session_events, agent_session_messages, agent_sessions,
 };
+use mkc_store_interface::agent_session_events::TurnEndState;
 use mkc_store_interface::agent_session_messages::{
-    AgentDispatchCandidate, AgentSessionMessages, SessionMessage,
+    AgentDispatchCandidate, AgentSessionMessages, SessionMessage, UnconsumedMessages,
 };
 use mkc_store_interface::error::{ErrorResultExt, Result};
 use uuid::Uuid;
@@ -107,6 +108,38 @@ impl AgentSessionMessages for PgQueries<'_> {
         at: DateTime<Utc>,
     ) -> Result<usize> {
         drop_waiting(self.connection, &[session], at)
+    }
+
+    fn settle_agent_turn_messages(
+        &mut self,
+        session: Uuid,
+        turn: Uuid,
+        unconsumed: UnconsumedMessages<'_>,
+        at: DateTime<Utc>,
+    ) -> Result<usize> {
+        let (message, consumed, can_wait) = match unconsumed {
+            UnconsumedMessages::Ended { consumed, state } => {
+                (None, consumed, state == TurnEndState::Finished)
+            }
+            UnconsumedMessages::Refused(message) => (Some(message), &[][..], true),
+        };
+        diesel::sql_query(
+            "UPDATE agent_session_messages m SET turn_id = NULL,
+                 dropped_at = CASE WHEN $5 AND t.stop_cause IS NULL AND s.state <> 'ended'
+                                   THEN NULL ELSE $6 END
+             FROM agent_turns t JOIN agent_branch_sandboxes s ON s.id = t.sandbox_id
+             WHERE t.id = $2 AND t.session_id = $1
+               AND m.session_id = t.session_id AND m.turn_id = t.id AND m.dropped_at IS NULL
+               AND ($3 IS NULL OR m.id = $3) AND m.id <> ALL($4)",
+        )
+        .bind::<sql_types::Uuid, _>(session)
+        .bind::<sql_types::Uuid, _>(turn)
+        .bind::<Nullable<sql_types::Uuid>, _>(message)
+        .bind::<Array<sql_types::Uuid>, _>(consumed)
+        .bind::<Bool, _>(can_wait)
+        .bind::<Timestamptz, _>(at)
+        .execute(self.connection)
+        .context("settle the turn's unused messages")
     }
 
     fn lock_agent_branch_sessions(&mut self, branches: &[Uuid]) -> Result<Vec<Uuid>> {

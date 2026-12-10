@@ -179,13 +179,18 @@ notices reach only the readers that the reads admit.
 | Kind            | Sent on                                                                                                                                                                                                                  | `id`           | `sequence`                   |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- | ---------------------------- |
 | `agent-branch`  | A new agent branch, a change to a column of the branch row that the branch read shows, a new sandbox of the branch or a change of its state or setup step, or a stored push or pull request that changes the branch read | The branch ID  | Always 0                     |
-| `agent-session` | A new session, or a change to a column of the session row that the session read shows, other than `lastSequence`                                                                                                         | The session ID | The session's `lastSequence` |
+| `agent-session` | A new session, a change to a column of the session row that the session read shows, other than `lastSequence`, or a change of the session's `activity` that no new event brings                                          | The session ID | The session's `lastSequence` |
 | `agent-event`   | A new event of a session                                                                                                                                                                                                 | The session ID | The event's `sequence`       |
 
 A new event raises the session's `lastSequence` to the event's `sequence`. The
 `agent-event` notice carries that value, so the new event sends no
 `agent-session` notice. Decision: one notice for each event, rather than an
 `agent-session` notice as well, because a turn writes many events.
+
+The session read takes `activity` from the turns and the messages of the
+session. A write that changes it with no new event sends the session's
+`agent-session` notice: a stop cause that Mokly gives a turn, a waiting
+message that is dropped, and a message that waits again.
 
 A hide or a show of a session's tab sends no notice, as
 [Hidden tabs](./agent-sessions-names-and-tabs.md#hidden-tabs) says.

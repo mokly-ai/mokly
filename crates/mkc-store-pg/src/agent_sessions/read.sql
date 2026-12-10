@@ -3,7 +3,7 @@ SELECT s.id, s.project_id, s.agent_branch_id, s.agent, s.starter_id, s.starter_n
        COALESCE(
            (SELECT CASE WHEN t.stop_cause IS NULL THEN 'running' ELSE 'stopping' END
             FROM agent_turns t
-            WHERE t.session_id = s.id AND t.ended_at IS NULL AND t.expires_at > $6
+            WHERE t.session_id = s.id AND t.ended_at IS NULL
             ORDER BY t.started_at DESC, t.id DESC
             LIMIT 1),
            CASE WHEN EXISTS (
@@ -18,4 +18,4 @@ WHERE s.project_id = $1
   AND ($3 IS NULL OR b.name = $3)
   AND ($4 IS NULL OR (s.created_at, s.id) < ($4, $5))
 ORDER BY s.created_at DESC, s.id DESC
-LIMIT $7
+LIMIT $6

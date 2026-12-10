@@ -5,6 +5,7 @@ use mkc_domain::ids::{OrganizationId, ProjectId};
 use mkc_domain::values::{AgentEffort, AgentModel};
 use uuid::Uuid;
 
+use crate::agent_session_events::TurnEndState;
 use crate::error::Result;
 
 /// A member's message with the choice made in its composer.
@@ -35,6 +36,20 @@ pub struct AgentDispatchCandidate {
     pub session: Uuid,
 }
 
+/// Which messages the runner did not consume.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UnconsumedMessages<'a> {
+    /// All assignments except the messages named by the turn's end.
+    Ended {
+        /// The messages the runner consumed.
+        consumed: &'a [Uuid],
+        /// How the turn ended.
+        state: TurnEndState,
+    },
+    /// A single assignment the runner refused as too late.
+    Refused(Uuid),
+}
+
 /// Queued message queries used inside the caller's transaction.
 #[unimock::unimock(api = AgentSessionMessagesMock)]
 pub trait AgentSessionMessages {
@@ -53,6 +68,15 @@ pub trait AgentSessionMessages {
         session: Uuid,
         messages: &[Uuid],
         turn: Uuid,
+    ) -> Result<usize>;
+    /// Settle assignments under the turn and session locks. Only an unused message of a
+    /// finished turn or a late refusal can wait again, and only without a stop or record end.
+    fn settle_agent_turn_messages(
+        &mut self,
+        session: Uuid,
+        turn: Uuid,
+        unconsumed: UnconsumedMessages<'_>,
+        at: DateTime<Utc>,
     ) -> Result<usize>;
     /// Drop the session's waiting messages. Return how many were dropped.
     ///

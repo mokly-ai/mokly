@@ -18,6 +18,7 @@ use mkc_store_interface::store::{Callback, Store};
 use mkc_store_pg::connection::{PgStoreFactory, StoreFactory};
 use mkc_store_pg::runtime::SystemRuntime;
 use mkc_test_pg::scratch_schema::ScratchSchema;
+use runner_receiver::RunnerStore;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use unimock::Unimock;
@@ -182,6 +183,16 @@ impl Fixture {
 
     pub(crate) fn connection(&self) -> PgConnection {
         PgConnection::establish(self.schema.scoped_url()).unwrap()
+    }
+
+    pub(super) fn runner_store(&self, sandbox: Uuid) -> Arc<dyn RunnerStore> {
+        PgStoreFactory {
+            runtime: Arc::new(SystemRuntime),
+        }
+        .connect_stores(self.schema.scoped_url())
+        .unwrap()
+        .runners
+        .bind(sandbox)
     }
 
     pub(crate) async fn response(&self, request: Request<Body>, status: u16) -> Value {

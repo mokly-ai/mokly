@@ -18,14 +18,19 @@ GROUP BY s.runner_id;
 
 CREATE TABLE agent_runner_child_threads (
     runner_id bytea NOT NULL REFERENCES agent_runner_states(runner_id) ON DELETE CASCADE,
-    stream_id text NOT NULL,
-    thread_id text NOT NULL,
-    parent_thread text NOT NULL,
+    stream_id bytea NOT NULL,
+    thread_id bytea NOT NULL,
+    parent_thread bytea NOT NULL,
     session_id uuid NOT NULL REFERENCES agent_sessions(id) ON DELETE CASCADE,
     session_turn_id uuid NOT NULL REFERENCES agent_turns(id) ON DELETE CASCADE,
-    PRIMARY KEY (runner_id, stream_id, thread_id)
+    thread_digest bytea GENERATED ALWAYS AS (sha256(
+        int4send(octet_length(runner_id)) || runner_id ||
+        int4send(octet_length(stream_id)) || stream_id ||
+        int4send(octet_length(thread_id)) || thread_id
+    )) STORED PRIMARY KEY
 );
 
+CREATE INDEX agent_runner_child_threads_runner ON agent_runner_child_threads (runner_id);
 CREATE INDEX agent_runner_child_threads_session ON agent_runner_child_threads (session_id);
 CREATE INDEX agent_runner_child_threads_turn ON agent_runner_child_threads (session_turn_id);
 

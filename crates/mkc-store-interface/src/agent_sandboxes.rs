@@ -6,9 +6,9 @@
 //!
 //! # Lock order
 //!
-//! The sandbox transactions lock the workspace row, sandbox records, interval rows, waiting
-//! runner commands, turn rows, session rows and message rows in that order. A transaction that
-//! locks existing rows of more than one kind takes them in that order. A write that changes one
+//! The sandbox transactions lock the workspace row, sandbox records, interval rows, runner state
+//! rows, waiting runner commands, turn rows, session rows and message rows in that order. A
+//! transaction that locks existing rows of more than one kind takes them in that order. A write that changes one
 //! record in one statement, such as a reader report or a job's claim, setup step or finish, takes
 //! no workspace lock.
 //!

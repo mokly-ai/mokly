@@ -1,6 +1,6 @@
 # Agent Sessions: Sandbox Screens And Tools
 
-Status: The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live screens, and the [Mokly MCP server milestone](../../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the build errors tool of the MCP server.
+Status: The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live screens, the [Mokly MCP server milestone](../../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the build errors tool of the MCP server, and the follow-up item [Restart commit count falls after a push](../../../plans/follow-ups/restart-commit-count-falls-after-push.md) the count after a push, and the base of `gh`, in a new sandbox whose start branch is gone.
 
 This is the sub-contract of [Agent sessions: branch sandboxes](./agent-sessions-sandbox.md)
 for the live screens of a branch's sandbox, `git` and `gh` in it, and its
@@ -40,9 +40,8 @@ Mokly MCP server.
   sandbox after a loss sets the same base.
 - The branch line counts the commits of the agent branch that its start branch
   lacks, from the runner's changes report. A push does not lower the count.
-- Reason: the runner counts the commits that no remote branch holds only when
-  a base is set. A push from such a checkout makes no remote branch of the
-  agent branch.
+- Reason: the runner counts the commits that no remote branch holds, and a
+  push from such a checkout makes no remote branch of the agent branch.
 - The accepted cost: a fetch of the agent branch into a remote branch lowers
   the count until the next sandbox. A new sandbox whose start branch is gone
   counts only the commits since its start.

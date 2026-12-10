@@ -1,3 +1,7 @@
+DROP TRIGGER agent_session_message_activity_live_notice ON agent_session_messages;
+DROP TRIGGER agent_turn_stop_cause_live_notice ON agent_turns;
+DROP FUNCTION mkc_agent_session_activity_notice();
+
 DELETE FROM agent_session_events WHERE kind IN ('turn', 'text', 'reply', 'tool', 'subagent', 'turn-end');
 
 ALTER TABLE agent_session_events

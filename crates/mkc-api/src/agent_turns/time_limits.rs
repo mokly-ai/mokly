@@ -3,7 +3,6 @@
 use chrono::{DateTime, TimeDelta, Utc};
 use mkc_auth::runtime::Runtime;
 use mkc_publications::build_worker::service::BuildShutdown;
-use mkc_store_interface::agent_session_events::TurnEndCause;
 use mkc_store_interface::agent_turns::{AgentTurnLocation, TurnStopCause};
 use mkc_store_interface::store::{Queries, Store};
 
@@ -56,7 +55,7 @@ pub(crate) fn run(
         match settled {
             Ok(changed) => ended |= changed,
             Err(_) => {
-                tracing::warn!(turn_id = %candidate.turn.id, "agent turn time limit pass could not settle a turn")
+                tracing::warn!(sandbox_id = %candidate.turn.sandbox_id, "agent turn time limit pass could not settle a turn")
             }
         }
     }
@@ -79,7 +78,8 @@ fn end_expired(
     if let Some(current) = queries.unended_agent_turn(candidate.turn.id)?
         && current.expires_at <= at
     {
-        return turns.end(queries, current.turn.id, TurnEndCause::TimeLimit, at);
+        turns.end_expired(queries, current, at)?;
+        return Ok(true);
     }
     Ok(false)
 }

@@ -5,6 +5,7 @@
 mod access_tests;
 mod admission_tests;
 mod branch_tests;
+mod child_receipt_tests;
 pub(crate) mod fixture_records;
 mod fixture_starts;
 mod keyed_fixtures;
@@ -32,6 +33,8 @@ mod tab_tests;
 mod title_tests;
 mod turn_admission_tests;
 mod turn_event_tests;
+mod turn_receipt_support;
+mod turn_receipt_tests;
 mod turn_routes_tests;
 mod turn_stop_support;
 mod turn_stop_tests;
