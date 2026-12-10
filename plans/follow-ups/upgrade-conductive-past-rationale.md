@@ -27,4 +27,4 @@
 - **Needs:** The merge of https://github.com/Firna-AI/conductive/pull/736, a published Mokly release without the field, and write access to `Firna-AI/conductive`.
 - **Done when:** The Conductive `main` pins a Mokly release without the `rationale` field, `npm run mockups:check` there exits 0, and `npm run mockups:build` there exits 0 with no `removed-field` warning.
 - **Related:**
-  - [strict-build-counts-removed-field.md](./strict-build-counts-removed-field.md): its answer decides whether a leftover `rationale` fails this strict build. Under its option B, no warning shows, so step 4 must also search the mockups for `rationale`. This task does not wait for it.
+  - On 2026-12-10 the user chose to count the `removed-field` warning in strict builds. So a leftover `rationale` fails `mokly build --strict`, and step 4 finds it.

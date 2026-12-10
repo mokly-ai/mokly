@@ -55,6 +55,10 @@ pub enum ReadError {
 }
 
 /// Decode a catalogue index after its version gate.
+///
+/// This strict reader checks the current writer's output and rejects unknown
+/// fields, such as an optional field that a later release removed under the
+/// same version. Read published bytes with [`index_lenient`].
 pub fn index(text: &str) -> Result<CatalogueReadModel, ReadError> {
     let index = decode(text, "catalogue index", versions::CATALOGUE_INDEX)?;
     public_validation::validate(&index)?;

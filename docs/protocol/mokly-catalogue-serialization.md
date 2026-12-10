@@ -98,9 +98,14 @@ The index reader and the detail reader each require the version that the
 [format inventory](./mokly-format-versions.md) gives. Each rejects an earlier
 or unknown number before it reads any other field, under the
 [rejection rule](./mokly-format-versions.md#rejection-before-interpretation).
-Writers are allowlisted. Optional fields are additive. A removal, a required
-addition, a changed meaning, a new union discriminant, or an incompatible
-path requires a new number. A path inside a comparison generation is the
+Writers are allowlisted. Optional fields are additive. The removal of an
+optional field keeps the number when every reader of published bytes ignores
+the field. The strict Rust reader checks the current writer's output, so it
+can reject such a removed field. Any other removal, a required addition, a
+changed meaning, a new union discriminant, or an incompatible path requires a
+new number. Decision: an ignored optional field goes without a new number,
+because a new number makes the receiver refuse every released writer, and the
+removal breaks no reader of published bytes. A path inside a comparison generation is the
 exception, because the layout of a generation has no number of its own under
 the [layout rule](./mokly-format-versions.md#comparison-generation-layout).
 The detail's view `state`, `ignoredIds`, and `sameDocument` and its `before`

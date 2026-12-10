@@ -34,6 +34,6 @@
 - **Related:**
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md): the same input. That item asks Mokly Cloud to check uploads with the lenient readers, which accept unknown fields. Neither answer depends on the other.
   - [index-carries-unused-order-fields.md](./index-carries-unused-order-fields.md): the same cost. That item names fields of index 10 that no reader uses, which the viewer also keeps in memory.
-  - [index-10-drops-rationale-field.md](./index-10-drops-rationale-field.md): a weak link. Under most of its options, an index 10 from Mokly 0.25.0 to 0.27.0 still reaches the viewer with `details.rationale`, which the viewer then keeps in memory as an unknown field. Neither item waits for the other.
+  - On 2026-12-10 the user chose to keep index 10 when Mokly removed the optional `details.rationale` field. So an index 10 from Mokly 0.25.0 to 0.27.0 still reaches the viewer with `details.rationale`, which the viewer then keeps in memory as an unknown field.
 - **Recommendation:** A. Mokly's own writer adds no unknown field, and each kept file stays under its 64 MiB limit. B best protects the codebase, at Large effort.
 - **Action:** fix after merge, apply A, because the readers predate the branch that found them, and the memory cost needs a producer other than Mokly.

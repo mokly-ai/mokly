@@ -4,7 +4,7 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-10, from finding 7 of the review of branch `calummoore/feature-purpose-rcvb`, round 2 of 2026-12-10. The review gave options A, B, and C. Its finding check added options D and E, the root question, the recommendation D, and the case of the entry's own warning.
 - **Location:** `crates/mokly-catalogue/src/parsing.rs:30-41`, `crates/mokly-catalogue/src/entry_fields.rs:12-28`, `crates/mokly-catalogue/src/variants.rs:73-79` and `:170`, `crates/mokly-catalogue/src/prepare_entry.rs:40-44` and `:110-131`, `crates/mokly-render/src/definition_input.rs:77-121`, `crates/mokly-catalogue/src/diagnostic.rs:205-216` (`WarningSubject`), `tests/removed_field_warnings.test.ts`, `docs/protocol/mokly-build-warnings.md:110-112`, and `docs/protocol/mokly-authoring.md:113-130` (Removed Fields).
-- **Reason:** The affected build already fails on another validation error, and the warning shows on the next build, so the fix can wait. It also waits for the answer of `plans/follow-ups/strict-build-counts-removed-field.md`.
+- **Reason:** The affected build already fails on another validation error, and the warning shows on the next build, so the fix can wait.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -44,6 +44,6 @@
   - `plans/follow-ups/input-failures-discard-warnings.md` records the same class in the build phases of `crates/mokly-cli`, where a failure drops the warnings that the build already collected.
 - **Related:**
   - [input-failures-discard-warnings.md](./input-failures-discard-warnings.md): the same class, a failure that drops the warnings collected before it, in the build phases of `crates/mokly-cli`. The code and the fixes differ, and neither item waits for the other.
-  - [strict-build-counts-removed-field.md](./strict-build-counts-removed-field.md): this item waits for its answer. Under its option B, Mokly gives no `removed-field` warning, so this item has nothing to fix: delete it. Under its options A, C, or D, apply D here.
+  - On 2026-12-10 the user chose to keep the `removed-field` warning and to count it in strict builds. So the warning stays, and this item still applies.
 - **Recommendation:** D. It covers both authoring forms at Small effort, in the one function that already makes the warnings. E best protects the codebase, because it also covers a failed read and a failed `derive`, at Medium effort.
-- **Action:** fix after merge, apply D, because the affected build already fails on a separate validation error, and its fix depends on the answer of `plans/follow-ups/strict-build-counts-removed-field.md`.
+- **Action:** fix after merge, apply D, because the affected build already fails on a separate validation error.
