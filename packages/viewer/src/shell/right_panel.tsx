@@ -149,7 +149,7 @@ export function EntryRightPanel({
       noun="panel"
       ref={elements?.panel}
       scroll
-      sheet={usePanelSheet()}
+      sheet={usePanelSheet(tab)}
       side="right"
     >
       {body("browse", browse)}

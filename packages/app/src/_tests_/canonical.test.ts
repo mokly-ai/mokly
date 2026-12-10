@@ -102,6 +102,7 @@ test("a UUID permalink keeps viewer selection while replacing its prefix", () =>
     repositoryConnected: false,
     buildsAvailable: false,
     canRequestBuilds: false,
+    canStartAgents: true,
     agentMinutesSpent: null,
     version: 1,
   } as const;

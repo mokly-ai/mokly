@@ -1,0 +1,94 @@
+/* The session tab row on the muted surface: the tabs, which scroll sideways
+   when they do not fit, then the host's controls at the row's end. */
+.mbk-agent-tabs {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--cv-border);
+  background: var(--cv-surface-muted);
+}
+
+.mbk-agent-tab-list {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.mbk-agent-tabs-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+/* One tab: its glyph and title, muted, and the shown tab on the surface
+   with a hairline, in ink, with the close control. The other tabs shorten
+   their titles before the shown one does, so the shown tab and its close
+   control stay in view. */
+.mbk-agent-tab-item {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  min-width: 0;
+  max-width: 176px;
+  min-height: 28px;
+  padding: 0 2px 0 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+.mbk-agent-tab-item[data-current] {
+  flex-shrink: 0;
+  border-color: var(--cv-border);
+  background: var(--cv-surface);
+  box-shadow: var(--chrome-shadow-soft);
+}
+
+.mbk-agent-tab-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--cv-text-muted);
+  font: 500 12px/18px var(--cv-sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+:is(a, button).mbk-agent-tab-link:hover {
+  color: var(--cv-text);
+}
+
+/* The picture of a tab in a static depiction acts on nothing. */
+span.mbk-agent-tab-link {
+  cursor: default;
+}
+
+/* The list scrolls and clips, so the focus glow stands inside the tab. */
+.mbk-agent-tab-link:focus-visible {
+  box-shadow: var(--mbk-focus-glow-inset);
+}
+
+.mbk-agent-tab-item[data-current] .mbk-agent-tab-link {
+  padding-inline-end: 2px;
+  color: var(--cv-text);
+  font-weight: 600;
+}
+
+.mbk-agent-tab-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

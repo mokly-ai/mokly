@@ -1,0 +1,36 @@
+# App reads have no time limit
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, a new problem that the check of review finding 2743 found.
+- **Location:**
+  - `packages/app/src/api/client.ts:58-61` (`api`, the typed client, created with no time limit and no abort signal).
+  - `packages/app/src/data/agent-watch.ts:75-99` (the agent branch watch's one read slot and its catch-up read).
+  - `packages/app/src/viewer/build-poll.ts:36-46` (the build card poll's one read slot) and `packages/app/src/viewer/build-follow.ts:107-115` (`exclusive`, the build follower's own `busy` flag, a second slot under the poll's).
+- **Reason:** A request that never answers is rare, and the fix reaches the build card beside the agents panel.
+
+- **Terms:**
+  - **Read slot:** the one running read of a watch or a poll, which keeps later reads from starting beside it.
+  - **Agent branch watch:** `watchAgentBranch` in `agent-watch.ts`, which reads the shown agent branch, its sessions and the selected session's events.
+- **Background:**
+  - The app reads the API through one typed client, `api` in `client.ts:58-61`. No read has a time limit.
+  - The agent branch watch runs one read at a time. A notice or a poll that comes while it runs waits as one catch-up read (`agent-watch.ts:92-99`).
+  - The build card poll runs one read at a time too. A timer poll that comes while it runs is dropped (`build-poll.ts:37`), and a wake while it runs asks for one catch-up poll. The build follower also skips any work while its own `busy` flag is set (`build-follow.ts:107-115`).
+  - Since 2026-12-10 the agent watch reads at once for a new selection and for the return to a visible tab, also while a read runs (`readNow`).
+- **Problem:** A request that never answers, such as one on a dropped connection, keeps its slot. In the agent watch, notices and polls then queue behind it (`agent-watch.ts:94-96`). In the build card, each poll is dropped while the slot and the `busy` flag stay set.
+- **Impact if no action:** The pill, the Agent tab or the build card stop updating from notices and polls until the reader acts or the browser gives up on the request.
+- **Root question:** How does a read that never answers stop holding a watch's only read slot?
+- **Options:**
+  - **A.** Give the read slots a time limit. When the running read passes it, the agent watch's slot frees and its catch-up read starts, and the build card frees both the poll's slot and the follower's `busy` flag. The older read's late answer is dropped: the agent follower already drops it, and the build follower's `started < written` check (`build-follow.ts:103`) needs the same rule for a read that the limit ended. No screen changes. Effort: Small.
+  - **B.** Give every read of the typed client a time limit, with an abort signal, and a typed failure that each screen shows as a failed read. It changes what every screen shows when a read is slow, so its limit and its words need the user. Effort: Medium.
+- **Left out:** A retry of the stuck request, because it adds a second request beside the first. Fewer than three approaches are real, because the limit sits either in the slots or in the client.
+- **Wider fix:** B. One time limit in the client covers every read of the app. A branch that applies A rewrites this item to hold B, with the kind Needs decision, in place of deleting it.
+- **Previous examples:** `plans/follow-ups/billing-wait-limit-ignores-pending-read.md` records a bounded wait that does not end while a read is pending.
+- **Related:**
+  - `plans/follow-ups/agent-reads-outlive-their-answer.md`, same slot: it frees the agent watch's slot after a write. They do not conflict.
+  - `plans/follow-ups/billing-wait-limit-ignores-pending-read.md`, same cause: a pending read holds a wait that should end. B here covers it too.
+  - `plans/follow-ups/read-owners-hand-write-request-sequence.md`, shared fix: it moves the build follower's hand-written request order into one helper, which A here also changes. One branch rebases on the other.
+  - `plans/follow-ups/settled-build-card-keeps-live-socket.md`, same file: it changes the poll schedule of `build-poll.ts`. One branch rebases on the other.
+  - `plans/follow-ups/agent-tab-reads-while-hidden.md`, same file: it changes when the agent watch reads. They do not conflict.
+- **Recommendation:** A. It frees each slot with no change that a reader sees. B best protects the codebase, but its failure on screen needs the user.
+- **Action:** fix after merge, apply A, because a request that never answers is rare, and A reaches the build card beside the agents panel.

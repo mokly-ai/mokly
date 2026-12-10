@@ -1,6 +1,6 @@
 # Architecture: Agent Sessions
 
-Status: The [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) adds the session host, and the [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) the panel.
+Status: The [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) adds the session host.
 
 This page is part of the [architecture doc](./cloud.md). It describes the
 components that let a member change a project's mockups with Claude from the

@@ -3,8 +3,6 @@ import type { ReactNode } from "react";
 import type { Viewport } from "@mokly/mokly";
 
 import "../../../../styles/product/agents.css";
-import "../../../../styles/product/agents-log.css";
-import "../../../../styles/product/agents-composer.css";
 import { agentCopy } from "../../../fixtures/agent-copy";
 import { agentBranch } from "../../../fixtures/agent-session";
 import type { SandboxState } from "../../../fixtures/agent-session";

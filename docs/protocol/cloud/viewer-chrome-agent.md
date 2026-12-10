@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The bar has no + beside the branch selector, the right panel has no Agent tab, and the stage shows no live screens. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live stage, and the [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) the +, the New branch dialog, the agent branches of the branch selector, the Agent tab with its 440px width, its sign-in notice, its line for a skipped login, its lines that answer Open pull request and its place of the refusal at the limit of two, and the pill's states.
+Status: The stage shows no live screens, and the log shows no turns. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live stage, with what it and its tag row show while the link of a running sandbox is offline, and so the sheet that opens on a phone after Create, once the new branch shows its screens. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the turns of the log and the model and effort of each message. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the line for a skipped login. The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the agent branches of the branch selector and the credit line over the composer.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the Agent tab of the
@@ -40,6 +40,12 @@ owns what the panel shows and does.
   The dialog keeps its top row, and the spent notice of
   [Agent usage](./agent-usage-notices.md#the-spent-notice) stands in place of its
   field and its foot.
+- A start that the [limit of two](./agent-sessions-sandbox.md#the-limit-of-two)
+  refuses reports its cause by the
+  [Write failure](./folio-chrome.md#compositions) rule, with the dialog's field
+  and foot as the control, as the Agent tab reports a refused message: the
+  rows of the running branches above, the cause directly above the field, and
+  Details beneath. The field keeps the message, and Create reads Try again.
 - The branch control names the start branch: the shown branch, until the
   reader picks another. A press on it opens the Start from list.
 - The Start from list has a search field, "Search branches". Then come the
@@ -59,7 +65,8 @@ owns what the panel shows and does.
   selector switches the shown branch, and the Agent tab shows the sessions of
   that branch.
 - After Create, the viewer shows the new branch, and the Agent tab shows its
-  first session.
+  first session. On a phone, the right panel's sheet then opens on the Agent
+  tab, so that the reader sees the session start.
 
 ## The Agent Tab
 
@@ -93,14 +100,17 @@ owns what the panel shows and does.
   opens the pull request with the token.
 - The tab's head is the tab row: one tab for each session that the reader has
   not hidden, with a chat icon and the session's title or "Untitled". Only the
-  shown tab draws its ×. At the row's end stand + ("New session") and the
-  session history ("Session history").
-- The + of the row opens a draft tab, "Untitled", on the same branch. Its body
+  shown tab draws its ×, but not a draft that is the row's only tab. At the
+  row's end stand + ("New session") and the session history ("Session history").
+- The + of the row opens a draft tab, "Untitled", on the same branch, or moves
+  the focus to the draft's field while the draft tab shows. The draft's body
   says "New session" and "Claude works on {branch}, in the same sandbox as the
   other sessions of this branch." Its first message starts the session.
 - The session history lists every session of the branch, newest first, with
   its starter. A hidden session also says Hidden, and a press on it shows its
   tab again.
+- The tab row is the control of the × and of the history's writes, by the
+  [Write in progress and Write failure](./folio-chrome.md#compositions) rules.
 - Under the tab row, the branch line says "From {start branch}" at its start.
   Its end gives the branch's commits: "No commits yet", "1 commit" or
   "{n} commits". The commits and what the line offers of the pull request
@@ -187,11 +197,21 @@ owns what the panel shows and does.
   log is a region named "Conversation" that a keyboard reader can scroll.
 - On a phone, the tab opens in the right panel's sheet. The sheet opens at its
   compact height, so that a strip of the stage stays visible while Claude
-  changes the screens. Where a notice or a refusal stands under the log, it
-  opens at its expanded height. The credit line and the line for a skipped
-  login do not expand the sheet, because a line stops no message. The line
-  for a skipped login wraps where it must. While the sheet is closed on the
-  Agent tab, the compact dock names the tab.
+  changes the screens. It takes its expanded height only while a notice or a
+  refusal takes the place of the reader's own composer or stands around it:
+  the sign-in notice in the reader's own session or draft, a
+  [spent notice](./agent-usage-notices.md#the-spent-notice), the
+  [no-login notice](./agent-logins.md#login-order) and the refusal at the
+  [limit of two](./agent-sessions-sandbox.md#the-limit-of-two). When that
+  notice or refusal goes, the sheet takes its compact height again. The
+  reader can still drag the sheet.
+- The line "{starter} runs this session.", the sign-in notice over it in
+  another member's session, the credit line, the line for a skipped login,
+  the [Team card](./agent-sessions.md#limits) and "No sessions on this branch"
+  keep the compact height. Reason: a line stops no message of the reader, and
+  a reader who follows another member's turn needs the stage most.
+- The line for a skipped login wraps where it must. While the sheet is closed
+  on the Agent tab, the compact dock names the tab.
 - While the Agent tab is current, a click on a frame selects the element, as
   in Inspect, and the Agent tab stays current, as the
   [canvas selection](../mokly-viewer-selection-canvas.md#clicks-by-tab) rules
@@ -202,12 +222,21 @@ owns what the panel shows and does.
 - On an agent branch, the publication pill names the branch. It says
   Starting while the sandbox starts, resumes or starts again, until serve is
   ready. It says Live while the stage shows the live screens, and Paused
-  while the sandbox is paused or lost. Reason: the pill says what the stage
-  shows.
+  while the sandbox is paused or lost, also beside a build card of the
+  branch. Reason: the pill says what the stage shows.
+- While the link of a `running` sandbox is offline, the pill says Starting in
+  place of Live, and the stage keeps what it shows until the link is back or
+  the sandbox is lost. Reason: the link of a running sandbox comes back within
+  about 90 seconds after a deploy or a resume, and Starting already means
+  "until serve is ready". A switch to the newest publication would flash at
+  each reconnect.
 - Paused shows the short SHA of the publication on the stage. Starting and
   Live show no short SHA, because the live screens that they announce have
   no commit of their own.
 - While the stage shows the live screens, its tag row adds Live.
+- While the link of a `running` sandbox is offline, the stage's tag row drops
+  Live, also while the stage keeps the live screens. Reason: Live says that
+  the screens follow the sandbox, and they do not while the link is offline.
 - While the first sandbox of a branch starts, the stage keeps the start
   branch's screens, dimmed, with the note "Screens of {start branch} until
   the live screens start". Once serve is ready, the stage shows the live

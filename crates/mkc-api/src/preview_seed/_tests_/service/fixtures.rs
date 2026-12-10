@@ -62,6 +62,7 @@ pub(super) fn project() -> Reply {
             repository_connected: false,
             builds_available: false,
             can_request_builds: false,
+            can_start_agents: true,
             agent_minutes_spent: None,
             version: 1,
         },

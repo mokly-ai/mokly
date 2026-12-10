@@ -1,0 +1,39 @@
+# Firna popups sit outside a modal's trap
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Large. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, the blocked wider fix of review finding 2744, raised as item 2746.
+- **Location:**
+  - The installed 4.0.0, under `node_modules/@firna/ui/dist/`: `dropdown/DropdownWebLayer.js:15`, which portals each dropdown popup into `document.body`; `dropdown/useComboboxNavigation.js:49-60` and `dropdown/useDropdownSelectorNavigation.js:60-71`, which listen for keys on the whole document while their list is open; `dropdown/useDropdownDismiss.js:41`, which closes a popup only on an outside press or Escape; `modal/WebModalFrame.web.js:213-248`, the modal's Tab trap; and `modal/webModalFrameStyles.js:95`, the surface's `overflow: "hidden"`.
+  - The source repository `futex-ai/ui` at 5.3.0: `src/dropdown/DropdownWebLayer.tsx:38`, `src/modal/webModalFocusTrap.ts:83` and `src/dropdown/useComboboxNavigation.ts:101-117`, which keep the same behaviours.
+  - The Settings row menu: `packages/app/src/settings/row-menu.tsx:108`, a `ResponsiveMenu`, used at `packages/app/src/settings/panes/agents-rows.tsx:78`, `github-pane.tsx:75` and `tokens-pane.tsx:57` under `panes/`, inside the Settings dialog's `WebModalFrame` at `packages/app/src/settings/surface.tsx:173`.
+  - The fixed case: the Start from list in `packages/app/src/viewer/panels/new-branch-top.tsx`, inside the New branch dialog's `ViewerPanel` at `packages/app/src/viewer/panels/new-branch.tsx:216-239`.
+  - The four pins: `package.json:71`, `packages/app/package.json:21`, `apps/mockups/package.json:25` and `packages/tokens/package.json:29`. The recorded release: `docs/protocol/cloud/shared-controls.md:10-13`.
+- **Reason:** The app already keeps the Start from list's controls on its own keys, and the shared fix needs a Firna release that moves the pins.
+
+- **Terms:**
+  - **Modal trap:** the code of a Firna modal that keeps Tab and Shift+Tab inside the modal's surface.
+  - **Popup:** the list of a Firna dropdown, combobox or responsive menu, which Firna draws in a layer under the document body.
+- **Background:**
+  - The cloud app uses `@firna/ui` 4.0.0 for its modals and dropdowns. `shared-controls.md:10-13` records one installed release as a decision.
+  - A modal's trap counts only the controls inside the modal's surface. A popup portals into `document.body`, outside every modal.
+  - While a list is open, the combobox and the dropdown selector take the arrows, Enter and Escape from the whole document, also from a field of the modal outside the list.
+  - On 2026-12-10, the New branch dialog's Start from list put its Try again out of Tab's reach. Commit `1cf2b7ee3` made Try again the list's active row, closed the list when Tab leaves its search, and gave the focus back to the branch control after Escape or a pick.
+- **Problem:** A control in a popup inside a modal is no Tab stop of the modal, and an open popup takes keys from the rest of the modal (`useDropdownSelectorNavigation.js:60-71`). By the code, Tab from an open Settings row menu moves the focus into the dialog while the menu stays open, and Enter or Space there then chooses the menu's active row. Nobody ran that case.
+- **Impact if no action:** In the Settings dialog, a keyboard reader can open a row's confirmation without meaning to. Each later popup with a control of its own inside a modal needs an app fix of its own, as the Start from list did.
+- **Root question:** How does every popup inside a modal keep its controls in the modal's Tab cycle, and its keys to itself?
+- **Options:**
+  - **A.** Change nothing in the library. Each popup keeps its controls on the list's own keys and closes when Tab leaves its trigger or search, as the Start from list does. The Settings row menu gets the same app fix. Effort: Small.
+  - **B.** The app's panel owns the Tab cycle of its panel and of each popup that its body registers, with a capture listener on `window` that runs before the Firna trap's listener on `document`. Each popup registers its surface, and handles its keys only while the focus is in its trigger, its search or its list. Cost: two traps act on one panel, and each popup must register. Effort: Medium.
+  - **C.** A Firna 5.x release in which a modal's trap counts the popups that the modal opened, and in which the combobox's and the dropdown selector's key listeners act only while the focus is in the popup, its trigger or its search. A portal into the modal's surface does not work, because the surface clips with `overflow: "hidden"`. Ship it with the trap rule that the switcher and More sheet items ask for. Move the four pins from 4.0.0 and update `shared-controls.md:10`. Effort: Large.
+- **Left out:** A `tabIndex` on a popup control, because the trap still sends Tab back into the modal. A popup drawn as a view of the modal's body, because each drawn popup then needs a new drawing, and it fixes one popup at a time.
+- **Wider fix:** C. One trap rule and one key rule in the library cover every popup of every modal.
+- **Previous examples:** The Start from list of the New branch dialog, fixed in the app in commit `1cf2b7ee3`.
+- **Related:**
+  - `plans/follow-ups/switcher-options-in-tab-order.md`, shared wider fix: it asks the user for a Firna release with a Tab-stop rule in the same trap. Its option F is the panel half of option B here, so one app change could serve both.
+  - `plans/follow-ups/more-sheet-tab-leaves-dialog.md`, shared wider fix: it asks the user for the same release. Its option B is the stopgap of the same kind.
+  - `plans/follow-ups/firna-dropdown-keys-ignore-modifiers.md`, same code: it changes the key handling of the same combobox and dropdown selector in a Firna release. One release can carry both changes.
+  - `plans/follow-ups/escape-closes-overlays-during-composition.md`, `plans/follow-ups/settings-dialog-ignores-escape-before-it-takes-keys.md`, `plans/follow-ups/menu-rows-take-no-link.md`, `plans/follow-ups/modal-backdrop-misses-canvas-scrim.md`, `plans/follow-ups/firna-neutral-hover-uses-muted-surface.md` and `plans/follow-ups/viewer-more-menu-targets-below-required-size.md` also wait for a `@firna/ui` release and a move of the four pins. One release can carry C with them.
+  - `plans/follow-ups/key-strip-shows-on-wide-touch-screens.md`, weak link: B changes `ViewerPanel`, whose key strip that item changes. Neither waits for the other.
+- **Recommendation:** C. It fixes the trap and the keys where they live, for every popup, in the release that the switcher and More sheet items already ask for. B is the stopgap without a release.
+- **Action:** decide after merge, because C moves the four `@firna/ui` pins from the release that `shared-controls.md:10` records as a decision in force, and B conflicts with the open answers of the switcher and More sheet items.

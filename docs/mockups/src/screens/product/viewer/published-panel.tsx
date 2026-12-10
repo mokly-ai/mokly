@@ -3,19 +3,19 @@ import type { ReactNode } from "react";
 import { CompareModes } from "@mokly/ui/compare-modes";
 import { FloatingPanel } from "@mokly/ui/floating-panel";
 import type { FloatingPanelSheet } from "@mokly/ui/floating-panel";
-import { PanelTabBody } from "@mokly/ui/panel-tabs";
-import type { PanelTab } from "@mokly/ui/panel-tabs";
+import {
+  PanelHostTabBody,
+  PanelTabBody,
+  PanelTabs,
+} from "@mokly/ui/panel-tabs";
+import type {
+  PanelStripTab,
+  PanelTab,
+  PanelTabItem,
+} from "@mokly/ui/panel-tabs";
 
 import { staticNoop } from "../../../components/static-controls";
-
-import {
-  HostPanelTabs,
-  HostTabBody,
-  panelId,
-  panelTabs,
-  tabId,
-} from "./host-tab";
-import type { ShownTab } from "./host-tab";
+import { agentCopy } from "../../../fixtures/agent-copy";
 
 /**
  * The panel's sheet in the compact layout: closed in every drawing that
@@ -28,6 +28,41 @@ export const closedSheet: FloatingPanelSheet = {
   onExpandedChange: staticNoop,
   open: false,
 };
+
+/**
+ * The right panel's width, in CSS pixels, while the cloud's Agent tab, its
+ * host tab, is the current tab: 128px wider than the package's 312px, so the
+ * agents panel's tab row, branch line and log keep their room. The package
+ * narrows it by 28px below its 73.75rem panel step, as it narrows Inspect.
+ */
+export const agentTabWidth = 440;
+
+/** The right panel's tabs, in the order the strip lists them. */
+const tabItems = {
+  browse: { id: "browse", label: "Browse" },
+  inspect: { id: "inspect", label: "Inspect" },
+  changes: { id: "changes", label: "Changes" },
+  host: { id: "host", label: agentCopy.tab },
+} as const satisfies Record<PanelStripTab, PanelTabItem>;
+
+/**
+ * The tabs that the strip lists: Browse and Inspect, which every published
+ * screen has, Changes where the entry has it, and the cloud's Agent tab, the
+ * panel's host tab, where the reader has it: a reader with member access and
+ * a connected GitHub account, on a project that Mokly can push to.
+ */
+function panelTabs(changes: boolean, agent: boolean): PanelTabItem[] {
+  return [
+    tabItems.browse,
+    tabItems.inspect,
+    ...(changes ? [tabItems.changes] : []),
+    ...(agent ? [tabItems.host] : []),
+  ];
+}
+
+/** The ids that join each tab to its body, unique in the drawing's document. */
+export const tabId = (tab: PanelStripTab) => "mkc-panel-tab-" + tab;
+export const panelId = (tab: PanelStripTab) => "mkc-panel-body-" + tab;
 
 /**
  * The Changes tab's body: what the cloud draws first, such as its Mokly
@@ -69,13 +104,14 @@ export type DrawnPanelTab = Exclude<PanelTab, "inspect">;
 
 /**
  * The right panel over the canvas's right edge, as the viewer draws it: the
- * tab strip, with Browse and Inspect always, because a published screen has
- * something to inspect, Changes where the entry has it and the Agent tab
- * where the reader has it, as pictures of the tabs with the shown one
- * current, and the body of the shown tab, in the package's bottom sheet on a
- * phone. A static document shows one tab, so it draws only that tab's body.
- * The Agent tab's body is the cloud's content in a host slot. It fills the
- * panel and scrolls its own log, so the panel's body does not scroll it.
+ * package's tab strip, with Browse and Inspect always, because a published
+ * screen has something to inspect, Changes where the entry has it and the
+ * cloud's Agent tab, the panel's host tab, where the reader has it, as
+ * pictures of the tabs with the shown one current, and the body of the shown
+ * tab, in the package's bottom sheet on a phone. A static document shows one
+ * tab, so it draws only that tab's body. The Agent tab's body is the
+ * package's host tab body, whose `hostTab` slot holds the cloud's content.
+ * That content fills the panel and scrolls its own log.
  */
 export function RightPanel({
   changes,
@@ -88,28 +124,34 @@ export function RightPanel({
   changes: boolean;
   /** Whether the reader has the Agent tab, which the Agent tab's body needs. */
   agent?: boolean;
-  shown: ShownTab;
+  shown: PanelStripTab;
   sheet?: FloatingPanelSheet;
   children: ReactNode;
 }) {
-  const host = shown === "agent";
+  const host = shown === "host";
   return (
     <FloatingPanel
       head={
-        <HostPanelTabs
-          tabs={panelTabs(changes, agent || host)}
+        <PanelTabs
+          interactive={false}
+          onSelect={staticNoop}
+          panelId={panelId}
           selected={shown}
+          tabId={tabId}
+          tabs={panelTabs(changes, agent || host)}
         />
       }
       interactive={false}
       label="Panel"
       noun="panel"
-      scroll={!host}
+      scroll
       sheet={sheet}
       side="right"
     >
       {host ? (
-        <HostTabBody>{children}</HostTabBody>
+        <PanelHostTabBody id={panelId(shown)} labelledBy={tabId(shown)}>
+          {children}
+        </PanelHostTabBody>
       ) : (
         <PanelTabBody id={panelId(shown)} labelledBy={tabId(shown)}>
           {children}

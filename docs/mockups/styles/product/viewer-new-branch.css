@@ -1,14 +1,14 @@
-/* New branch's + in the viewer's bars, which only the drawings draw until
-   the App's bars draw it: the + joined to the right of the publication
-   pill, in the ready viewer's bar and in the cloud's own bar alike, in a
-   frame of the pill's own look, so the two share one hairline. The pill
-   squares its end and the + its start, over the pill's hairline. The + keeps
-   its width while the pill truncates its reference. The module that draws
-   the + imports this stylesheet, so the App, which links `viewer.css`,
-   never loads it. Every rule is scoped to the renderer's wrapper, the
-   element that carries `data-color-scheme`. A join can carry
-   `fo-full-bar-only` or `fo-compact-bar-only`, so its display goes through
-   `:where()`, and the switch in `viewer-bar.css` still outweighs it. */
+/* New branch's + in the viewer's bars: the + joined to the right of the
+   publication pill, in the ready viewer's bar and in the cloud's own bar
+   alike, in a frame of the pill's own look, so the two share one hairline.
+   The pill squares its end and the + its start, over the pill's hairline.
+   The + keeps its width while the pill truncates its reference. `viewer.css`
+   imports this sheet, so the application and every product drawing draw the
+   + from the same rules. Every rule is scoped to the element that carries
+   `data-color-scheme`, the renderer's wrapper in a drawing and the document
+   root in the application. A join can carry `fo-full-bar-only` or
+   `fo-compact-bar-only`, so its display goes through `:where()`, and the
+   switch in `viewer-bar.css` still outweighs it. */
 :where([data-color-scheme]) .fo-pill-join {
   display: flex;
 }

@@ -49,6 +49,7 @@ const project: Project = {
   repositoryConnected: false,
   buildsAvailable: false,
   canRequestBuilds: false,
+  canStartAgents: true,
   agentMinutesSpent: null,
   version: 1,
 };

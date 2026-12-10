@@ -2620,6 +2620,11 @@ export interface components {
             buildsAvailable: boolean;
             /** @description Builds are available, publishing is allowed, and the caller is an effective project admin or member. */
             canRequestBuilds: boolean;
+            /**
+             * @description The reader's effective project role allows starting agent branches and adding sessions.
+             *     This role check is independent of deployment, plan and repository access.
+             */
+            canStartAgents: boolean;
             agentMinutesSpent: components["schemas"]["AgentMinutesSpent"] | null;
             /** Format: int64 */
             version: number;
@@ -2680,6 +2685,11 @@ export interface components {
             buildsAvailable: boolean;
             /** @description Builds are available, publishing is allowed, and the caller is an effective project admin or member. */
             canRequestBuilds: boolean;
+            /**
+             * @description The reader's effective project role allows starting agent branches and adding sessions.
+             *     This role check is independent of deployment, plan and repository access.
+             */
+            canStartAgents: boolean;
             agentMinutesSpent: components["schemas"]["AgentMinutesSpent"] | null;
             /** Format: int64 */
             version: number;

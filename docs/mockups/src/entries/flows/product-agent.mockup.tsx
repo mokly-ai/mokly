@@ -16,7 +16,7 @@ export default defineUseCase({
       screenPath: "product/viewer/standalone",
       title: "Read the branch",
       description:
-        "The + joined to the branch selector opens the New branch dialog, and the right panel lists the Agent tab after Inspect and Changes.",
+        "The + joined to the branch selector opens the New branch dialog, and the right panel lists the Agent tab after Browse, Inspect and Changes.",
     },
     {
       screenPath: "product/viewer/standalone/agent/new-branch",

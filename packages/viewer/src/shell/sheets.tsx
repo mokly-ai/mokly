@@ -7,12 +7,13 @@
  * right panel shows, the host's tab by the host's glyph and label.
  */
 
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 
 import { CanvasDock, type CanvasDockHostTab } from "@mokly/ui/canvas-dock";
 import type { FloatingPanelSheet } from "@mokly/ui/floating-panel";
+import type { PanelStripTab } from "@mokly/ui/panel-tabs";
 
-import { useHostTab } from "./host_tab.js";
+import { hostTabSheetHeight, useHostTab } from "./host_tab.js";
 import { useNavigationWidth } from "./nav_resize.js";
 import { useShellRoot, useShownCanvas } from "./root_context.js";
 import { useLatestShellStore, useShellStore } from "./store_context.js";
@@ -55,9 +56,30 @@ function useSheet(sheet: ShellSheet): FloatingPanelSheet {
   };
 }
 
-/** The state of the right panel's sheet, and its actions on the store. */
-export function usePanelSheet(): FloatingPanelSheet {
-  return useSheet("panel");
+/**
+ * The state of the right panel's sheet on `tab`, the panel's shown tab, and
+ * its actions on the store. While the sheet is open on the host's tab, the
+ * sheet takes the height that the host asks for each time that height
+ * starts to apply or changes: when the sheet opens on the tab, when the tab
+ * becomes current in it, and when the host changes the value. Between those
+ * the reader's drag holds, and without a value the sheet keeps its height.
+ */
+export function usePanelSheet(tab: PanelStripTab): FloatingPanelSheet {
+  const sheet = useSheet("panel");
+  const latest = useLatestShellStore(useShellStore());
+  const asked = hostTabSheetHeight(tab, useHostTab());
+  const height = sheet.open ? asked : undefined;
+  const applied = useRef<typeof height>(undefined);
+  // Before paint, so the sheet shows first at the height that it takes.
+  useLayoutEffect(() => {
+    if (applied.current === height) return;
+    applied.current = height;
+    if (height === undefined) return;
+    const expanded = height === "expanded";
+    if (latest.current.state.sheetExpanded !== expanded)
+      latest.current.setSheetExpanded(expanded);
+  }, [height, latest]);
+  return sheet;
 }
 
 /**

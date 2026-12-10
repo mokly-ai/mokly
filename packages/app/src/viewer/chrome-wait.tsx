@@ -3,6 +3,7 @@ import { ControlPlaceholder, TextBar } from "../components/placeholders";
 
 import { useCompactBar } from "./bar-width";
 import { Slot } from "./chrome";
+import { JoinedPill } from "./new-branch-trigger";
 import { PillChevron, PillDot, PublicationPill } from "./pill";
 
 /**
@@ -60,24 +61,28 @@ export function ReferenceTriggerWait() {
  * own frame and the state is a dot and a bar in its own line, both hidden
  * from assistive technology like every placeholder. The pill keeps its
  * frame, its hairline and its chevron around them, and the compact pill its
- * dot.
+ * dot. Whether the reader can start a branch is the project's to tell too,
+ * so New branch's + waits in its most common place, joined to the pill, as
+ * the catalogue's project read draws it.
  */
 export function PublicationSlotWait() {
   const compact = useCompactBar();
   return (
     <Slot name="switcher">
-      <PublicationPill waiting>
-        {compact && <PillDot />}
-        <ReferenceTriggerWait />
-        <span className="fo-top-state" aria-hidden="true">
-          <span className="fo-canvas-pill-rule" />
-          <WaitingDot />
-          <span className="fo-top-state-detail">
-            <TextBar width="6em" />
+      <JoinedPill newBranch={{ kind: "waiting" }}>
+        <PublicationPill waiting>
+          {compact && <PillDot />}
+          <ReferenceTriggerWait />
+          <span className="fo-top-state" aria-hidden="true">
+            <span className="fo-canvas-pill-rule" />
+            <WaitingDot />
+            <span className="fo-top-state-detail">
+              <TextBar width="6em" />
+            </span>
+            <PillChevron />
           </span>
-          <PillChevron />
-        </span>
-      </PublicationPill>
+        </PublicationPill>
+      </JoinedPill>
     </Slot>
   );
 }

@@ -1,0 +1,199 @@
+import { useCallback } from "react";
+import type { Ref } from "react";
+import type { TextInput } from "react-native";
+
+import { AgentAside, AgentRefusal } from "@mokly/ui/agent-notices";
+
+import { formError, nonRetryable } from "../../api/form-error";
+import { writeFailure } from "../../components/write-failure";
+import type { AgentFollowWrite } from "../../data/agent-follow-state";
+import { stopAgentSessionTurn } from "../../data/agent-sessions";
+import type { SettingsSection } from "../../settings/routes";
+import {
+  alwaysSendable,
+  nothingToDo,
+  useWrite,
+  writeLabel,
+} from "../../settings/write";
+
+import { Composer } from "./composer";
+import { agentCopy, composerCopy, noticeCopy } from "./copy";
+import {
+  LimitRows,
+  NoLoginNotice,
+  RunsLine,
+  SignInNotice,
+  SpentNotice,
+} from "./notices";
+import { composerLines, placeKey } from "./state";
+import type { AgentFoot, FootPlace } from "./state";
+import { sessionActivity } from "./turn-shapes";
+import type { AgentTabState } from "./use-agent-tab";
+
+/** The panes that the notices under the log open, and the spent notice's read. */
+export interface FootExits {
+  openBilling: (section?: SettingsSection) => void;
+  openAgents: () => void;
+  /** Read the project again while the spent notice shows. */
+  recheckSpent: () => void;
+}
+
+/**
+ * The reader's own composer, in its refusal frame: the lines over it, the
+ * line of a draft on a branch that Mokly did not make, the rows of a refusal
+ * at the workspace's limit, and the send's cause above the composer's box
+ * with Details beneath it.
+ */
+function OwnComposer({
+  projectId,
+  place,
+  foot,
+  tab,
+  apply,
+  field,
+}: {
+  projectId: string;
+  place: FootPlace;
+  foot: Extract<AgentFoot, { kind: "composer" }>;
+  tab: AgentTabState;
+  apply: (write: AgentFollowWrite) => void;
+  field: Ref<TextInput> | undefined;
+}) {
+  const stop = useWrite(nothingToDo, alwaysSendable);
+  const session = place.kind === "session" ? place.session : undefined;
+  const sessionId = session?.id;
+  const onStop = useCallback(() => {
+    if (sessionId === undefined) return;
+    void stop.run(async () => {
+      await stopAgentSessionTurn(projectId, sessionId);
+      apply({ kind: "stop", sessionId });
+    });
+  }, [stop, projectId, sessionId, apply]);
+  const send = tab.send;
+  const error = tab.sentKey === placeKey(place) ? send.error : undefined;
+  // A refusal that the tab answers in its own way stands as its notice, or
+  // as the limit's refusal; every other failure is the composer's own.
+  const own = error && !tab.refusal ? error : undefined;
+  const shown = foot.limit ? foot.limit.error : own;
+  const cause = foot.limit
+    ? noticeCopy.limit.cause
+    : own && formError(own, {}).message;
+  const retryable =
+    foot.limit !== undefined ||
+    (own !== undefined &&
+      own.reason !== "unrecognized" &&
+      !nonRetryable.has(own.reason));
+  const label = writeLabel(
+    { pending: send.pending, error: shown, answered: !retryable },
+    composerCopy.send,
+    composerCopy.sending,
+    composerCopy.retry,
+  );
+  // Until the turns milestone stores the lines of a skipped login and the
+  // credit line milestone the credit line, no line stands over the composer.
+  const lines = composerLines({ skipped: undefined, credit: undefined });
+  return (
+    <>
+      {lines}
+      {foot.startsFrom !== undefined && (
+        <AgentAside place="above">
+          {agentCopy.startsFrom(foot.startsFrom)}
+        </AgentAside>
+      )}
+      <AgentRefusal
+        rows={foot.limit && <LimitRows branches={foot.limit.branches} />}
+      >
+        <div className="fo-agent-send-failure">
+          {writeFailure(
+            cause,
+            shown,
+            <Composer
+              frame="box"
+              value={tab.text(place)}
+              onChange={(next) => tab.setText(place, next)}
+              running={
+                session !== undefined && sessionActivity(session) === "running"
+              }
+              send={{
+                write: send,
+                label,
+                onSend: () => tab.sendFrom(place),
+                // A draft that no start branch is known for sends nothing.
+                held: place.kind === "branch-draft" && place.branch === "",
+              }}
+              stop={{ write: stop, onStop }}
+              choice={tab.model}
+              onChoose={tab.setModel}
+              field={field}
+            />,
+          )}
+        </div>
+      </AgentRefusal>
+    </>
+  );
+}
+
+/** What stands under the log, by the foot that the tab's rules give. */
+export function Foot({
+  projectId,
+  place,
+  foot,
+  tab,
+  apply,
+  exits,
+  field,
+}: {
+  projectId: string;
+  place: FootPlace;
+  foot: AgentFoot;
+  tab: AgentTabState;
+  apply: (write: AgentFollowWrite) => void;
+  exits: FootExits;
+  /** The composer's message field's handle, where the foot is a composer. */
+  field?: Ref<TextInput>;
+}) {
+  switch (foot.kind) {
+    case "none":
+      return null;
+    case "runs":
+      return (
+        <>
+          {foot.signIn && <SignInNotice />}
+          <RunsLine starter={foot.starter} />
+        </>
+      );
+    case "sign-in":
+      return <SignInNotice />;
+    case "spent":
+      return (
+        <SpentNotice
+          spent={foot.spent}
+          owner={foot.owner}
+          onOpenBilling={() => exits.openBilling("pool")}
+          onRecheck={exits.recheckSpent}
+        />
+      );
+    case "no-login":
+      // The refusal's data, which names what is spent and whether an owner of
+      // Team may raise the limit, waits for the generated types of the turns
+      // milestone, so the notice offers Connect Claude alone.
+      return (
+        <NoLoginNotice
+          detail={undefined}
+          onConnect={exits.openAgents}
+          onOpenBilling={undefined}
+        />
+      );
+    case "composer":
+      return (
+        <OwnComposer
+          projectId={projectId}
+          place={place}
+          foot={foot}
+          tab={tab}
+          apply={apply}
+          field={field}
+        />
+      );
+  }
+}

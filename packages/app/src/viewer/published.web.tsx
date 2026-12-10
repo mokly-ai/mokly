@@ -32,6 +32,8 @@ export function ViewerHost(props: ViewerHostProps) {
     status,
     slots,
     holdReady = false,
+    panel,
+    viewerRef,
   } = props;
   const fallback = useRef({ status, stageMessage: props.stageMessage });
   const sources = useContext(CatalogueSourceContext);
@@ -100,6 +102,10 @@ export function ViewerHost(props: ViewerHostProps) {
         onSelectionChange={change}
         onError={error}
         slots={packageSlots(slots)}
+        ref={viewerRef}
+        {...(panel?.tab === undefined
+          ? { onPanelTabChange: panel?.onChange }
+          : { panelTab: panel.tab, onPanelTabChange: panel.onChange })}
       />
     </div>
   );

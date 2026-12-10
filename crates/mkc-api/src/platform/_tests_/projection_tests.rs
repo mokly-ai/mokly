@@ -2,6 +2,7 @@
 
 use mkc_domain::values::{Plan, Role, Visibility};
 use mkc_store_interface::integration::Integration;
+use serde_json::{json, to_value};
 
 use crate::platform::projection;
 
@@ -46,5 +47,21 @@ fn project_projection_exposes_only_the_current_project_publishing_capability() {
         project.visibility = visibility;
         let view = projection::project(project, &workspace, role, false, false);
         assert_eq!(view.publishing_allowed, allowed);
+    }
+}
+
+#[test]
+fn project_projection_reports_agent_start_right_for_each_role() {
+    let workspace = workspace();
+    for (role, can_start) in [
+        (Some(Role::Member), true),
+        (Some(Role::Admin), true),
+        (Some(Role::Owner), true),
+        (Some(Role::Reviewer), false),
+        (None, false),
+    ] {
+        let view = projection::project(project(), &workspace, role, false, false);
+        let body = to_value(view).unwrap();
+        assert_eq!(body["canStartAgents"], json!(can_start), "{role:?}");
     }
 }

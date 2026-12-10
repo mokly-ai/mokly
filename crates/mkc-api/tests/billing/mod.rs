@@ -25,6 +25,7 @@ mod overage_subscription_tests;
 mod overage_terms_tests;
 mod payment_order_tests;
 mod price_resolution_tests;
+mod project_agent_access_tests;
 mod read_role_tests;
 mod review_fixes_support;
 mod review_fixes_tests;

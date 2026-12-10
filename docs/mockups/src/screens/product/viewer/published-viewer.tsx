@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { CanvasDock } from "@mokly/ui/canvas-dock";
+import type { CanvasDockHostTab } from "@mokly/ui/canvas-dock";
 import { CatalogueNavigation } from "@mokly/ui/catalogue-navigation";
 import { EmbeddedLayout, MarkerLayer } from "@mokly/ui/embedded-layout";
 import type { FloatingPanelSheet } from "@mokly/ui/floating-panel";
@@ -10,14 +11,15 @@ import "@mokly/ui/styles.css";
 
 import "../../../../styles/product/viewer-depiction.css";
 import { staticNoop } from "../../../components/static-controls";
+import { agentCopy } from "../../../fixtures/agent-copy";
 import { sample } from "../../../fixtures/product";
 import { publication } from "../../../fixtures/publications";
 import { useMockupRenderContext } from "../../../render-context";
+import { AgentGlyph } from "../agent-icons";
 
 import { defaultReader } from "./account-trigger";
 import type { AccountLabel } from "./account-trigger";
 import { ChangesCheck } from "./check-panel";
-import { HostCanvasDock } from "./host-tab";
 import { readyDetail } from "./pill";
 import {
   catalogueFilter,
@@ -25,6 +27,7 @@ import {
   catalogueStatus,
 } from "./published-navigation";
 import type { CatalogueView } from "./published-navigation";
+import { agentTabWidth } from "./published-panel";
 import {
   PublishedSlotCenter,
   PublishedSlotEnd,
@@ -74,6 +77,15 @@ const defaultSubject: PublishedSubject = {
   kind: "branch",
 };
 
+/**
+ * The Agent tab as the compact layout's dock names it while the tab is the
+ * right panel's current tab: the panel's host tab, with the agent glyph.
+ */
+const agentDockTab: CanvasDockHostTab = {
+  icon: <AgentGlyph name="agent" size={19} />,
+  label: agentCopy.tab,
+};
+
 /** The ids of the one embedded viewer a drawing holds, unique in its document. */
 const ids = {
   main: "mkc-viewer-main",
@@ -105,11 +117,11 @@ const ids = {
  *
  * `access` says what the reader has of the agents panel: New branch's +
  * joined to the pill, and the cloud's Agent tab after Browse, Inspect and
- * Changes in the right panel. `agent` opens the panel on that tab: the right
- * panel over the canvas's edge on desktop, 440px wide, or 412px below the
- * package's 73.75rem panel step, so the canvas keeps its room,
- * and its sheet on a phone, whose dock then names the Agent tab. The stage
- * then shows what the tab's branch gives it.
+ * Changes in the right panel, the panel's host tab. `agent` opens the panel
+ * on that tab: the right panel over the canvas's edge on desktop, which the
+ * layout gives the tab's width of `agentTabWidth`, so the canvas keeps its
+ * room, and its sheet on a phone, whose dock then names the Agent tab with
+ * its glyph. The stage then shows what the tab's branch gives it.
  */
 export function PublishedViewer({
   viewport,
@@ -143,17 +155,13 @@ export function PublishedViewer({
         catalogueSheet={closedCatalogue}
         colorScheme={colorScheme}
         dock={
-          agent === undefined ? (
-            <CanvasDock
-              interactive={false}
-              onCatalogue={staticNoop}
-              onFit={staticNoop}
-              onTab={staticNoop}
-              tab={shownTab(tab)}
-            />
-          ) : (
-            <HostCanvasDock />
-          )
+          <CanvasDock
+            interactive={false}
+            onCatalogue={staticNoop}
+            onFit={staticNoop}
+            onTab={staticNoop}
+            tab={agent === undefined ? shownTab(tab) : agentDockTab}
+          />
         }
         drawerOpen={false}
         emptyStateShown={false}
@@ -181,6 +189,7 @@ export function PublishedViewer({
         }
         mainHref={"#" + ids.main}
         markerLayer={<MarkerLayer markers={[]} />}
+        {...(agent === undefined ? {} : { panelWidth: agentTabWidth })}
         navigation={
           <CatalogueNavigation
             busy={false}

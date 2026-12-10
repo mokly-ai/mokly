@@ -5,7 +5,9 @@
  * the cloud's content in the tab's host slot, so that content keeps the
  * cloud's own focus marks, and the side panel stays empty. A phone draws
  * the tab in the panel's open sheet, except in the drawing of the closed
- * sheet, and its dock names the Agent tab. A ready viewer lists the Agent
+ * sheet, and its dock names the Agent tab. The sheet opens at its expanded
+ * height only while a notice or a refusal takes the place of the reader's
+ * own composer or stands around it. A ready viewer lists the Agent
  * tab while Browse shows. New branch's + and the Agent tab show only to a
  * reader who has them, and a session's composer only to its starter.
  */
@@ -143,7 +145,7 @@ test("every drawing of the agents panel shows the right panel on its Agent tab",
         ["hostTab"],
         at,
       );
-      assert.equal(byClass(body, "fo-agent-tab").length, 1, at);
+      assert.equal(byClass(body, "mbk-agent-tab").length, 1, at);
       // The side panel holds nothing, so it takes no room from the canvas.
       for (const side of elements(
         page,
@@ -173,10 +175,57 @@ test("a phone draws the Agent tab in the panel's sheet, and its dock names the t
         dock,
         (element) => attribute(element, "data-dock-control") !== undefined,
       ).map((control) => attribute(control, "data-dock-control")),
-      ["catalogue", "agent", "fit"],
+      ["catalogue", "host", "fit"],
       path,
     );
+    const tab = (element: Element) =>
+      attribute(element, "data-dock-control") === "host";
+    assert.equal(label(only(dock, tab, path)), "Agent", path);
   }
+});
+
+/**
+ * Whether a notice or a refusal takes the place of the reader's own
+ * composer under the log, or stands around it: the tab's foot holds a
+ * notice or a refusal's cause, and no line in the composer's place that
+ * names another member as the session's starter.
+ */
+function stopsReader(panel: Element): boolean {
+  const [foot] = byClass(panel, "mbk-agent-tab-foot");
+  if (foot === undefined) return false;
+  const stop =
+    byClass(foot, "mbk-agent-notice").length > 0 ||
+    elements(foot, (element) => attribute(element, "role") === "alert").length >
+      0;
+  const runsLine = byClass(foot, "mbk-agent-aside").some(
+    (aside) => attribute(aside, "data-place") === "composer",
+  );
+  return stop && !runsLine;
+}
+
+/** Drawings whose phone sheet keeps its compact height under a line. */
+const compactUnderLine = [
+  "product/viewer/standalone/agent/reader",
+  "product/viewer/standalone/agent/reviewer",
+  "product/viewer/standalone/agent/sign-in/reader",
+];
+
+test("a phone opens the Agent tab's sheet expanded only while a notice or a refusal takes the place of the reader's composer or stands around it", () => {
+  const expanded: string[] = [];
+  const compact: string[] = [];
+  for (const path of panelPages) {
+    const panel = rightPanel(drawn(path, "mobile"), path);
+    const stops = stopsReader(panel);
+    assert.equal(
+      attribute(panel, "data-sheet-expanded") !== undefined,
+      stops,
+      path,
+    );
+    (stops ? expanded : compact).push(path);
+  }
+  assert.ok(expanded.includes("product/viewer/standalone/agent/sign-in"));
+  assert.ok(expanded.includes("product/viewer/standalone/agent/paused/limit"));
+  for (const path of compactUnderLine) assert.ok(compact.includes(path), path);
 });
 
 test("a ready viewer lists the Agent tab after Browse, Inspect and Changes", () => {

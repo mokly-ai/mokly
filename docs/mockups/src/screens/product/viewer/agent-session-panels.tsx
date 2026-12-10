@@ -1,6 +1,5 @@
-import type { ReactNode } from "react";
-
 import type { Viewport } from "@mokly/mokly";
+import { AgentTabState } from "@mokly/ui/agent-tab";
 
 import { agentCopy } from "../../../fixtures/agent-copy";
 import { agentBranch, sessions } from "../../../fixtures/agent-session";
@@ -14,8 +13,8 @@ import {
   pushedHead,
 } from "./agent-branch-panel";
 import type { ClipState } from "./agent-composer";
-import { RunsLine } from "./agent-notices";
-import { AgentLog, PanelState } from "./agent-panel";
+import { SessionLog } from "./agent-panel";
+import type { StopNotice } from "./agent-stop-notices";
 import type { PullRequestOffer } from "./agent-tabs";
 import {
   AlexTurn,
@@ -26,6 +25,7 @@ import {
   StoppedTurn,
 } from "./agent-turns";
 import type { TurnStop } from "./agent-turns";
+import type { UnderLog } from "./agent-under";
 
 /**
  * The sessions of Cal's agent branch beside its finished turn: its first
@@ -45,11 +45,11 @@ export function WorkingPanel({
     <BranchPanel
       viewport={viewport}
       head={newHead(screen, true)}
-      composer={{ working: true }}
+      under={{ kind: "composer", composer: { working: true } }}
     >
-      <AgentLog>
+      <SessionLog>
         <RunningTurn />
-      </AgentLog>
+      </SessionLog>
     </BranchPanel>
   );
 }
@@ -67,9 +67,9 @@ export function StartingPanel({
 }) {
   return (
     <BranchPanel viewport={viewport} head={newHead(screen, true)}>
-      <AgentLog>
+      <SessionLog>
         <StartingTurn />
-      </AgentLog>
+      </SessionLog>
     </BranchPanel>
   );
 }
@@ -84,9 +84,9 @@ export function FailedPanel({
 }) {
   return (
     <BranchPanel viewport={viewport} head={newHead(screen, false)}>
-      <AgentLog>
+      <SessionLog>
         <FailedTurn />
-      </AgentLog>
+      </SessionLog>
     </BranchPanel>
   );
 }
@@ -94,31 +94,40 @@ export function FailedPanel({
 /**
  * The first turn stopped, by Cal, at the 2-hour limit, or when the
  * workspace's session minutes or its Mokly credits ran out, with the note
- * that says which. The composer is ready again, unless `footer` holds the
+ * that says which. The composer is ready again, unless `notice` is the
  * notice that the next turn gets in its place.
  */
 export function StoppedPanel({
   viewport,
   screen,
   by,
-  footer,
+  notice,
 }: {
   viewport: Viewport;
   screen: string;
   by: TurnStop;
-  footer?: ReactNode;
+  notice?: StopNotice;
 }) {
   return (
     <BranchPanel
       viewport={viewport}
       head={newHead(screen, false)}
-      {...(footer === undefined ? {} : { footer })}
+      {...(notice === undefined ? {} : { under: { kind: "notice", notice } })}
     >
-      <AgentLog>
+      <SessionLog>
         <StoppedTurn by={by} />
-      </AgentLog>
+      </SessionLog>
     </BranchPanel>
   );
+}
+
+/** What stands under a draft's empty session. */
+function draftUnder(
+  next: { clip: ClipState } | { notice: StopNotice },
+): UnderLog {
+  return "clip" in next
+    ? { kind: "composer", composer: { clip: next.clip } }
+    : { kind: "notice", notice: next.notice };
 }
 
 /**
@@ -137,7 +146,7 @@ export function DraftTabPanel({
   viewport: Viewport;
   screen: string;
   /** The composer's clip, or the notice in the composer's place. */
-  next: { clip: ClipState } | { footer: ReactNode };
+  next: { clip: ClipState } | { notice: StopNotice };
   /** What the branch line offers of the pull request. */
   pullRequest?: PullRequestOffer;
 }) {
@@ -150,9 +159,9 @@ export function DraftTabPanel({
         current: 2,
         pullRequest,
       }}
-      {...("clip" in next ? { composer: { clip: next.clip } } : next)}
+      under={draftUnder(next)}
     >
-      <PanelState
+      <AgentTabState
         glyph={<AgentGlyph name="agent" size={iconSize.state} />}
         title={agentCopy.draft.title}
         detail={agentCopy.draft.detail(agentBranch.name)}
@@ -181,9 +190,9 @@ export function HistoryPanel({
         history: true,
       }}
     >
-      <AgentLog>
+      <SessionLog>
         <FinishedTurn />
-      </AgentLog>
+      </SessionLog>
     </BranchPanel>
   );
 }
@@ -207,11 +216,11 @@ export function ReaderPanel({
         tabs: [{ session: "wider" }, { session: "dark", running: true }],
         current: 1,
       }}
-      footer={<RunsLine starter={sessions.dark.starter} />}
+      under={{ kind: "runs", starter: sessions.dark.starter }}
     >
-      <AgentLog>
+      <SessionLog>
         <AlexTurn />
-      </AgentLog>
+      </SessionLog>
     </BranchPanel>
   );
 }
@@ -231,11 +240,11 @@ export function ReviewerPanel({
     <BranchPanel
       viewport={viewport}
       head={{ ...pushedHead(screen), pullRequest: "none", newSession: false }}
-      footer={<RunsLine starter={sessions.wider.starter} />}
+      under={{ kind: "runs", starter: sessions.wider.starter }}
     >
-      <AgentLog>
+      <SessionLog>
         <FinishedTurn who={sessions.wider.starter} />
-      </AgentLog>
+      </SessionLog>
     </BranchPanel>
   );
 }

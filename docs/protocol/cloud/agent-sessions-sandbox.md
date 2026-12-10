@@ -1,6 +1,6 @@
 # Agent Sessions: Branch Sandboxes
 
-Status: The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's limit refusal and the app's reader reports, and the [follow-up item on provider failures in the clone](../../../plans/follow-ups/branch-clone-provider-failure-ends-start.md) the three attempts of a provider failure during the clone.
+Status: The [follow-up item on provider failures in the clone](../../../plans/follow-ups/branch-clone-provider-failure-ends-start.md) adds the three attempts of a provider failure during the clone.
 
 This is the sandbox sub-contract of [Agent sessions](./agent-sessions.md): the
 Mokly sandbox of each agent branch, and the runner and the link in it.
@@ -153,6 +153,10 @@ the cloud.
   [Agent sessions: routes](./agent-sessions-routes.md) when it shows the
   branch, and once a minute while it shows it, so that the sandbox pauses
   only about 10 minutes after the last reader leaves.
+- The app reports only from a visible tab. A hidden tab sends no report, and
+  the app reports at once when the tab shows again. Reason: a reader of a
+  hidden tab does not watch the screens, so the sandbox can pause 10 minutes
+  after the tab hides.
 - Decision: the app reports each reader, rather than the API taking a reader
   from the screen requests, the live channel or the reads, because the live
   stage holds one event stream open, the live channel names no branch, and a

@@ -16,6 +16,6 @@
 - **Left out:** Cancel every request on unmount. The write's effect on the server still happens, and the reader may need it.
 - **Wider fix:** A. It covers every write in one place.
 - **Previous examples:** `packages/app/src/navigation/leave-page.ts`.
-- **Related:** `plans/follow-ups/password-sign-in-redirects-after-leaving.md`, same class: a late password answer moves a reader who left Sign in. Its options B and D also stop a late `done` from moving the reader. `plans/follow-ups/build-request-opens-after-leaving.md` and `plans/follow-ups/desktop-stripe-opens-after-leaving.md` are the same class for a build request and a Stripe answer.
+- **Related:** `plans/follow-ups/password-sign-in-redirects-after-leaving.md`, same class: a late password answer moves a reader who left Sign in. Its options B and D also stop a late `done` from moving the reader. `plans/follow-ups/build-request-opens-after-leaving.md` and `plans/follow-ups/desktop-stripe-opens-after-leaving.md` are the same class for a build request and a Stripe answer. `plans/follow-ups/agent-start-moves-a-reader-who-left.md` is the same class for an agent branch start. A here does not cover it, because both starts move inside the work that `run` awaits. `plans/follow-ups/pressed-writes-bypass-use-write.md` changes the same `write.ts`: its option H changes the signature of the work that `run` takes, so one branch rebases on the other.
 - **Recommendation:** A.
 - **Action:** fix after merge, apply A, because the call is outside the change that found it.

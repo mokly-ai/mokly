@@ -8,12 +8,20 @@ import { StateDot } from "../components/controls";
 import { Icon } from "../components/icons";
 import { WaitingDot } from "../components/placeholder-rows";
 
+import { sandboxTones } from "./agent/pill-state";
+import type { SandboxState } from "./agent/pill-state";
 import { useCompactBar } from "./bar-width";
 import type { PublicationState } from "./resolution";
 import { publicationTones } from "./resolution";
 
 /** The kind of reference a pill names, which its leading glyph shows. */
 export type ReferenceKind = "branch" | "pullRequest";
+
+/** What a pill says the stage shows: a publication, or a branch's sandbox. */
+export type PillShows = PublicationState | SandboxState;
+
+/** The status tone of each state that a pill names, in its dot. */
+const pillTones = { ...publicationTones, ...sandboxTones } as const;
 
 /** The size of the pill's glyphs, in px: its leading glyph and its chevron. */
 const glyphSize = 14;
@@ -122,13 +130,13 @@ export function PillReference({
  * The compact pill's status dot, which stands for the state that the compact
  * pill leaves out, or its placeholder while a read decides that state.
  */
-export function PillDot({ state }: { state?: PublicationState }) {
+export function PillDot({ state }: { state?: PillShows }) {
   return (
     <span className="fo-canvas-pill-dot">
       {state === undefined ? (
         <WaitingDot />
       ) : (
-        <StateDot tone={publicationTones[state]} />
+        <StateDot tone={pillTones[state]} />
       )}
     </span>
   );
@@ -176,7 +184,7 @@ export function PublicationTrigger({
 }: {
   label: string;
   kind?: ReferenceKind;
-  state: PublicationState;
+  state: PillShows;
   detail: string;
   sha?: string;
   open: boolean;
@@ -225,14 +233,14 @@ export function PublicationMeta({
   detail,
   sha,
 }: {
-  state: PublicationState;
+  state: PillShows;
   detail: string;
   sha?: string;
 }) {
   return (
     <span className="fo-top-state" data-mkc-publication-state={state}>
       <span className="fo-canvas-pill-rule" />
-      <StateDot tone={publicationTones[state]} />
+      <StateDot tone={pillTones[state]} />
       <span className="fo-top-state-detail">{detail}</span>
       {sha && <code className="mono-value">{sha}</code>}
       <PillChevron />

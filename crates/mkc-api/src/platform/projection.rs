@@ -9,6 +9,7 @@ use mkc_store_interface::project::Project;
 use mkc_store_interface::token::Token;
 use mkc_store_interface::user::User;
 
+use crate::agent_sessions::admission::can_start;
 use crate::views::account::UserView;
 use crate::views::projects::{ProjectSlugLookupView, ProjectView};
 use crate::views::tokens::TokenView;
@@ -71,8 +72,7 @@ pub(super) fn member(member: Member, name: String) -> MemberView {
     }
 }
 
-/// The view of `project`; builds are available when they are configured and
-/// the repository is connected.
+/// Project capabilities for the reader's effective role and the deployment.
 pub(super) fn project(
     project: Project,
     workspace: &Organization,
@@ -100,6 +100,7 @@ pub(super) fn project(
         can_request_builds: builds_available
             && publishing_allowed
             && role.is_some_and(|role| role >= Role::Member),
+        can_start_agents: role.is_some_and(can_start),
         agent_minutes_spent: None,
         version: project.version,
     }

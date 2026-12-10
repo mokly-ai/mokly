@@ -308,6 +308,59 @@ the tree takes up to two fifths of the sheet's body. The resting grip and
 the thin scroll thumbs of the rows and the details take the control edge,
 and the grip turns accent while hovered, focused, or dragged.
 
+The Agent tab parts draw a host's tab that holds a branch's agent sessions,
+such as the cloud's. They take every word and every glyph as props, and every
+control that the host draws, such as a button, the message field or a failure
+frame, as a slot, so the host's own controls and icons stand in them. A glyph
+prop stands in a frame that assistive technology skips. `AgentTab` draws the
+tab's column: its `head`, which a hairline closes, a body that scrolls
+between the head and its `foot`, and `AgentTabState`, the glyph, title,
+optional line and optional action that the body shows where it holds no log.
+`AgentSessionTabs` draws the session tab row, a navigation region named by
+`label`: one tab for each session with its glyph and title, the `current`
+tab on the surface with the host's `close` control, the other tabs that
+shorten first, and the host's `end` controls; a tab reports its key through
+`onSelect`. `AgentBranchLine` draws the branch line: its `from` word and the
+start branch in code type, which wraps and never shortens, then, on a row of
+its own at the line's end, the `commits` words and the host's `end` control.
+That row is 30px high, or 44px below the layout breakpoint, whatever the end
+control is: a taller control, such as a link with a 44px touch target, keeps
+its middle on the row's and reaches outside the row, so the log never moves.
+A refusal of the end control's write stands around the whole line in the
+host's own failure frame.
+
+`AgentLog` draws the session's log, a region named by `label` that a keyboard
+reader can scroll, whose newest entries stay at its foot. Its entries, in the
+order that the host gives them, are `AgentPrompt`, the member's message in an
+ink bubble, whose sender assistive technology hears first; `AgentWork`, a
+turn's work as a native disclosure with the host's `summary`, one glyph for
+each tool in the order of first use, and its tool calls and messages in
+order, whose open state the host holds and hears of through `onOpenChange`;
+`AgentReply`, the agent's paragraphs and points with names in code type;
+`AgentWorking`, the running turn's word as a status, which announces it
+once, and its time beside it, outside the status; `AgentTurnFoot`, a
+finished turn's time and a toggle chip for each changed file with
+`+{added} −{removed}`, pressed while its diff shows, which asks for its file
+or, pressed, for none through `onOpenFile`; `AgentDiff`, that file's diff, a
+region named by its path; `AgentNote`, a quiet line; `AgentFailure`, a
+failed turn as an alert with the host's action and details; and
+`AgentStartSteps`, the start of the sandbox with each step done, running or
+waiting. Under the log, `AgentNotice` draws a notice of what stops the next
+message, with its title, an optional line, the host's rows, actions and
+details, under the log or, `plain`, in a host's frame; `AgentLine` a quiet
+line over the composer with a glyph, its words, an optional control and the
+`warning` tone, and a line under another joins it; `AgentAside` a quiet
+line in the composer's place or above it; and `AgentRefusal` the frame of a
+refused send, at rest too, with the host's rows above the host's
+write-failure fragment and its control, in one column whose fragment the
+host lays out, under the log or, `plain`, in a host's frame. `AgentComposer` draws the
+composer's frame around the host's field, attach clip with its popover above
+it, model menu and end controls: under the log in the `panel` frame, as the
+`box` alone inside a host's frame, or `plain` in a dialog's body. Its words
+are the host's, so a dialog that writes a first message reuses it.
+`AgentModelFace` draws the model, its effort and a chevron inside the host's
+menu control, and `AgentPopoverStatus` the popover's one line as a status.
+
 `CanvasSelection` draws the selection on a frame: a signal outline with
 square handles and a size tag below its middle. A selected instance or
 element has eight handles, a tag above its top-left corner that names it,
@@ -589,6 +642,14 @@ On `PanelTabs`, `interactive={false}` draws a group named `Panel` whose tabs
 are pictures of themselves. The selected tab's picture is marked as the
 current one and keeps the tab's id, so the body that it shows keeps its name.
 
+A static mockup gives each tab of `AgentSessionTabs` an `href`, which draws
+the tab as a link, the current tab as the current page, and sets
+`interactive={false}`, which draws a tab without an address as a picture of
+itself. The fold of `AgentWork` is a native disclosure, which opens without a
+script, and the chips of `AgentTurnFoot` stay toggle buttons that report
+their pressed state, because a link reports none. The other Agent tab parts
+act only through the host's slots.
+
 ## Development
 
 From the repository root, `npm run build` builds this package before the
@@ -759,6 +820,35 @@ override the desktop layout rules.
   `PanelTabs`, `PanelTabBody`, and `PanelHostTabBody`: the right panel's tab
   list with its keys, or the pictures of its tabs in a static depiction, the
   body of one tab, and the body of a host's tab with its host slot
+- [`src/agent-tab/agent-tab.tsx`](./src/agent-tab/agent-tab.tsx) —
+  `AgentTab` and `AgentTabState`: the Agent tab's column with its head, body
+  and foot, and the state of a body without a log
+- [`src/agent-session-tabs/agent-session-tabs.tsx`](./src/agent-session-tabs/agent-session-tabs.tsx)
+  — `AgentSessionTabs`: the session tab row, as buttons, links, or the
+  pictures of a static depiction
+- [`src/agent-branch-line/agent-branch-line.tsx`](./src/agent-branch-line/agent-branch-line.tsx)
+  — `AgentBranchLine`: the start branch, and the row of the commits and the
+  end control, which keeps one height
+- [`src/agent-log/agent-log.tsx`](./src/agent-log/agent-log.tsx) — `AgentLog`,
+  `AgentPrompt`, `AgentNote`, `AgentWorking`, and `AgentFailure`: the log and
+  its plain entries, with `AgentReply` of `agent-reply.tsx`
+- [`src/agent-work/agent-work.tsx`](./src/agent-work/agent-work.tsx) —
+  `AgentWork`: a turn's tool calls and messages in one fold
+- [`src/agent-files/agent-files.tsx`](./src/agent-files/agent-files.tsx) —
+  `AgentTurnFoot`: a finished turn's time and its file chips, with
+  `AgentDiff` of `agent-diff.tsx`, one file's diff
+- [`src/agent-start-steps/agent-start-steps.tsx`](./src/agent-start-steps/agent-start-steps.tsx)
+  — `AgentStartSteps`: the start of the sandbox and its steps
+- [`src/agent-notices/agent-notices.tsx`](./src/agent-notices/agent-notices.tsx)
+  — `AgentNotice`, `AgentLine`, `AgentAside`, and `AgentRefusal`: the
+  notice, the quiet line over the composer, the aside under the log, and the
+  frame of a refused send around its control
+- [`src/agent-composer/agent-composer.tsx`](./src/agent-composer/agent-composer.tsx)
+  — `AgentComposer`, `AgentModelFace`, and `AgentPopoverStatus`: the
+  composer's frame in its three frames, the model menu's face, and the
+  popover's status line
+- [`src/agent-shared/agent-shared.tsx`](./src/agent-shared/agent-shared.tsx)
+  — the internal glyph frame and hidden words of the Agent tab parts
 - [`src/inspect-panel/inspect-panel.tsx`](./src/inspect-panel/inspect-panel.tsx)
   — `InspectPanel`, `InspectSection`, and `InspectFold`: the sections of the
   Browse tab and Inspect, and the folded sections with their counts

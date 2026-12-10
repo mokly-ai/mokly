@@ -29,6 +29,6 @@
 - **Left out:** A longer poll interval does not help, because one read in seven days keeps the session. A shorter idle deadline changes the session rule for every reader.
 - **Wider fix:** B, with the explicit activity step of option D of `plans/follow-ups/authentication-records-activity-for-every-caller.md`. A read then records activity only when its caller asks for it, so a new poll records none by default.
 - **Previous examples:** The live channel keeps its socket upgrade and its 30-second recheck free of activity writes, as the "Access Checks" section of `docs/protocol/cloud/live-channel.md` says. The upgrade got this rule on 2026-12-03, after its automatic reopens had extended idle sessions.
-- **Related:** `plans/follow-ups/authentication-records-activity-for-every-caller.md`: a shared wider fix. Its option D gives the read-only authentication that B here needs.
+- **Related:** `plans/follow-ups/authentication-records-activity-for-every-caller.md`: a shared wider fix. Its option D gives the read-only authentication that B here needs. `plans/follow-ups/agent-tab-reads-while-hidden.md`: a weak link. Its option A stops the Agent tab's conversation reads while nobody sees them, which lowers the agent polls that **Impact** names. Neither waits for the other.
 - **Recommendation:** B. Only an action of the reader then moves the idle deadline, which matches the rule that the live channel gives its socket.
 - **Action:** ask the user, because every option changes the session rule or the polls of the app, and the options have real trade-offs.

@@ -1,6 +1,6 @@
 # Agent Usage: Notices
 
-Status: The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's credit line and spent notices.
+Status: The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the credit line.
 
 This is the sub-contract of [Agent usage](./agent-usage.md) for what readers
 see of the pools: the Billing pane, the credit line over the panel's composer,
@@ -18,6 +18,11 @@ and the spent notices.
   {date}". Low credits read "Mokly credits are low · {amount} left until
   {date}", and overage reads "On overage · {spent} of your {limit} limit".
   Both take the warning ink.
+- The credit line stays under a finished turn that ran on Mokly credits,
+  until a turn of the session runs on another login. Reason: the line then
+  does not move the composer at each turn.
+- Only the session's starter reads the credit line, because only the starter
+  has the composer and the line for a skipped login.
 - On Team, each line that names the period of the pool, Billing's Overage
   fact included, names it by the day on which the billing period renews, as
   {date} does above, and never by a calendar month. Reason: a Team pool
@@ -92,9 +97,10 @@ and the spent notices.
   composer's place until sandbox time comes back: "Sessions resume on
   {date}", with the day on which the billing period renews, and "This
   workspace used its {minutes} session minutes.". An owner gets
-  **Open billing**, which opens Billing at the agent pool, where the owner can
-  raise the overage limit. A starter who is not an owner reads "Ask an owner
-  to raise the overage limit." in its place.
+  **Open billing**, which opens Billing at the
+  [address of the agent pool](./settings-dialog.md#url-grammar), where the
+  owner can raise the overage limit. A starter who is not an owner reads "Ask
+  an owner to raise the overage limit." in its place.
 - Decision: Team gets a spent notice of its own, rather than the no-login
   notice with **Connect Claude**, because a login brings back no sandbox
   time, and only an owner can raise the limit.
@@ -102,7 +108,12 @@ and the spent notices.
   [spent fact](./agent-usage.md#the-minutes-refusal) of the project read: in
   the Agent tab, in a draft tab of the tab row's +, and in the New branch
   dialog. A refused start or message shows the same notice from the
-  refusal's data.
+  refusal's data, until a newer project read says otherwise.
+- While a spent notice shows in a visible tab, the app reads the project
+  again when the window gets focus, when the tab shows again, and once a
+  minute, and the composer comes back once the read gives no spent fact.
+  Reason: an owner can raise the limit in another window, and a pool resets
+  with no write that sends a notice.
 - The spent notice comes before the no-login notice of
   [Agent logins](./agent-logins.md#login-order), as the
   [minutes refusal](./agent-usage.md#the-minutes-refusal) comes first.

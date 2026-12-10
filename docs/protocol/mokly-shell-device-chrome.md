@@ -118,8 +118,9 @@ frame at a time:
 - The floating panels close. The catalogue and the right panel each open as a
   bottom sheet over the canvas, one at a time, with a grabber and a close
   control named `Close catalogue` or `Close panel`. A sheet spans the shell's
-  width and opens at its compact height. Its grabber expands it, and a strip of
-  the canvas stays visible above the expanded sheet.
+  width and opens at its compact height, or at a host tab's `sheetHeight`, and
+  a host can open the panel's sheet with `showPanel`. Its grabber expands it,
+  and a strip of the canvas stays visible above the expanded sheet.
 - An entry bar over the top of the canvas names the entry: its title tag, its
   `Component` kind tag, and its change status. A frame picker, a native select
   named `Frame`, stands at the bar's end and lists the entry's shown frames:
@@ -157,9 +158,8 @@ frame at a time:
   selected entry's preview loads or failed, the dock holds Catalogue and the
   selected tab. With nothing selected, the dock holds Catalogue alone. The
   dock hides while a sheet is open.
-- A tap in the Browse tab acts on the page, and a tap in Inspect selects,
-  under the
-  [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules.
+- A tap in the Browse tab acts on the page, and a tap in Inspect selects, under
+  the [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules.
   A phone draws no hover in any tab.
 - The panel sheet holds the
   [right panel](./mokly-component-inspector-design.md#right-panel), and its

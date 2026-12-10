@@ -1,0 +1,131 @@
+import type { TestContext } from "node:test";
+
+import type { Middleware } from "openapi-fetch";
+
+import { api, setCsrfToken } from "../../api/client";
+import type { Configuration } from "../../api/types";
+import type {
+  AgentBranch,
+  AgentBranchCreated,
+} from "../../data/agent-branches";
+import type { AgentWatchSchedule } from "../../data/agent-reader";
+import type {
+  AgentSession,
+  AgentSessionEvent,
+} from "../../data/agent-sessions";
+
+const createdAt = "2026-12-09T12:00:00Z";
+const actor = { id: "reader", name: "Jo" };
+
+export function agentBranch(over: Partial<AgentBranch> = {}): AgentBranch {
+  return {
+    id: "made-branch",
+    projectId: "project",
+    name: "jo/london-1234",
+    startBranch: "main",
+    creator: actor,
+    createdAt,
+    commits: 0,
+    onGitHub: false,
+    pullRequest: null,
+    sandbox: { state: "starting", step: "cloning", link: null },
+    ...over,
+  };
+}
+
+export function agentSession(over: Partial<AgentSession> = {}): AgentSession {
+  const branch = agentBranch();
+  return {
+    id: "session-1",
+    projectId: branch.projectId,
+    agentBranchId: branch.id,
+    branch: branch.name,
+    title: null,
+    agent: "claude",
+    starter: actor,
+    createdAt,
+    lastSequence: 1,
+    hidden: false,
+    activity: "idle",
+    ...over,
+  };
+}
+
+export function agentStart(): AgentBranchCreated {
+  return { branch: agentBranch(), session: agentSession() };
+}
+
+export function agentMessage(sequence: number): AgentSessionEvent {
+  return {
+    kind: "message",
+    sequence,
+    createdAt,
+    actor,
+    messageId: `message-${sequence}`,
+    body: `Message ${sequence}`,
+  };
+}
+
+export function configuration(
+  over: Partial<Configuration> = {},
+): Configuration {
+  return {
+    agentLogins: true,
+    branchSandboxes: true,
+    billing: false,
+    github: true,
+    previewPassword: null,
+    ...over,
+  };
+}
+
+/** Answer API calls before fetch and record exactly what the client prepared. */
+export function agentRequests(t: TestContext, ...answers: Response[]) {
+  const requests: Request[] = [];
+  const mock: Middleware = {
+    onRequest({ request }) {
+      requests.push(request);
+      return answers.shift() ?? new Response(null, { status: 500 });
+    },
+  };
+  api.use(mock);
+  setCsrfToken("test-token");
+  t.after(() => {
+    api.eject(mock);
+    setCsrfToken("");
+  });
+  return requests;
+}
+
+/** A browser tab double: a visibility change passes listeners a real Event. */
+export function agentSchedule(initiallyVisible = true) {
+  let visible = initiallyVisible;
+  const tab = new EventTarget();
+  const intervals = new Map<() => void, number>();
+  const schedule: AgentWatchSchedule = {
+    visible: () => visible,
+    every(run, interval) {
+      intervals.set(run, interval);
+      return () => {
+        intervals.delete(run);
+      };
+    },
+    onVisibilityChange(change) {
+      tab.addEventListener("visibilitychange", change);
+      return () => tab.removeEventListener("visibilitychange", change);
+    },
+  };
+  return {
+    schedule,
+    intervals: () => [...intervals.values()].sort((a, b) => a - b),
+    tick(ms: number) {
+      for (const [run, interval] of [...intervals]) {
+        if (interval === ms) run();
+      }
+    },
+    show(next: boolean) {
+      visible = next;
+      tab.dispatchEvent(new Event("visibilitychange"));
+    },
+  };
+}

@@ -5,7 +5,6 @@ import { members } from "../../../fixtures/product";
 import { publication } from "../../../fixtures/publications";
 
 import { namedReader } from "./account-trigger";
-import { NoLoginBlock, SpentBlock } from "./agent-notices";
 import { AgentPage } from "./agent-page";
 import { DraftTabPanel, StoppedPanel } from "./agent-session-panels";
 import { agentPath } from "./agent-tabs";
@@ -91,7 +90,7 @@ export function AgentDraftSpentScreen({ viewport }: { viewport: Viewport }) {
         <DraftTabPanel
           viewport={viewport}
           screen={screen}
-          next={{ footer: <SpentBlock plan="team" /> }}
+          next={{ notice: { kind: "spent", plan: "team" } }}
         />
       }
     />
@@ -121,7 +120,7 @@ export function AgentStoppedMinutesScreen({
           viewport={viewport}
           screen={screen}
           by="minutes"
-          footer={<SpentBlock plan="team" />}
+          notice={{ kind: "spent", plan: "team" }}
         />
       }
     />
@@ -149,7 +148,7 @@ export function AgentStoppedCreditsScreen({
           viewport={viewport}
           screen={screen}
           by="credits"
-          footer={<NoLoginBlock detail={creditCopy.limit} billing />}
+          notice={{ kind: "no-login", detail: creditCopy.limit, billing: true }}
         />
       }
     />

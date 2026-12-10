@@ -183,6 +183,10 @@
     `examples/basic/design-canvas-changes.css`. C deletes lines 90-125 of it,
     which moves the wide hide rules that that item cites at lines 136-145.
     Update that pointer with C. They do not conflict.
+  - `plans/follow-ups/cloud-sheets-name-private-package-classes.md`: a weak
+    link, the same class. A cloud sheet that names a private package class is
+    the cloud's form of a host sheet that names `.mbk-comparison-evidence`.
+    That item weighs checks for the class. They do not conflict.
 - **Recommendation:** C. One package sheet then gives every placement the
   same evidence, and the viewer's Browse evidence matches its approved
   design.

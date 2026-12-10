@@ -1,13 +1,15 @@
-/* The New branch dialog, which only the drawings draw until the agents
-   panel ships: the registered panel frame over the viewer, wider than the
-   viewer's other panels and placed near the top of the viewer, with its
-   top row, its Start from list, its field and its foot. The dialog's module
-   imports this sheet, so Mokly bundles it into its own entries, and the
-   application never loads it. Every rule is scoped to the renderer's
-   wrapper and styles cloud elements, never a registered control or a
-   package part. */
+/* The New branch dialog that New branch's + opens: the viewer's panel frame
+   over the viewer, wider than the viewer's other panels and placed near the
+   top of the viewer, with its top row, its Start from list, its field and
+   its foot. `viewer.css` imports this sheet, so the application and the
+   drawings draw the dialog from the same rules. The drawings' panel frame is
+   the registered panel in a layer of its own, and the application's is the
+   package modal, which takes the dialog's width and its place near the top
+   through its public surface style. Every rule is scoped to the element that
+   carries `data-color-scheme` and styles cloud elements, never a registered
+   control or a package part. */
 @media (min-width: 768px) {
-  [data-color-scheme] .fo-new-branch {
+  [data-color-scheme] .fo-viewer-surface.fo-new-branch {
     align-items: flex-start;
     padding-top: 18vh;
   }
@@ -87,7 +89,8 @@
   font-weight: var(--mk-font-medium);
 }
 /* The Start from list hangs beneath the branch control, over the field, at
-   the width of a branch name with its detail. */
+   the width of a branch name with its detail. The application's list is the
+   package's dropdown surface, which places itself. */
 [data-color-scheme] .fo-new-branch-list {
   position: absolute;
   top: 100%;
@@ -96,19 +99,26 @@
   width: min(330px, 80vw);
 }
 /* The field over the foot, with Create and its Enter glyph at the foot's
-   end. */
+   end. The drawings' Start from list hangs over the body. */
 [data-color-scheme] .fo-new-branch .fo-viewer-panel-body {
   overflow: visible;
   padding: var(--mk-space-3) var(--mk-space-4) var(--mk-space-3);
 }
+/* The body holds the package's composer frame, or its notice in place of
+   the field and the foot, in the package's refusal frame. The dialog stands
+   outside the viewer's root, which declares the Canvas roles that the
+   package's parts read, so the body declares those roles itself, from the
+   same roles of the Canvas palette, as the package asks of a host that
+   renders its parts outside a viewer root. */
 [data-color-scheme] .fo-new-branch-body {
+  --cv-border: var(--mk-color-border);
+  --cv-surface-muted: var(--mk-color-surface-muted);
+  --cv-text: var(--mk-color-text);
+  --cv-text-secondary: var(--mk-color-text-secondary);
+  --cv-text-muted: var(--mk-color-text-muted);
+  --cv-sans: var(--mk-font-sans);
   display: grid;
   gap: var(--mk-space-3);
-}
-/* On a spent pool, the spent notice stands in place of the field and the
-   foot, on the body's own padding. */
-[data-color-scheme] .fo-new-branch-body > .fo-agent-block {
-  margin: 0;
 }
 [data-color-scheme] .fo-new-branch-create {
   display: inline-flex;
