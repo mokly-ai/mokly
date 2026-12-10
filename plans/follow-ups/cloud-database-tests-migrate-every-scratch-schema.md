@@ -25,5 +25,7 @@
 - **Left out:** One shared migrated schema with a rolled-back transaction for each test, because many tests check real concurrent transactions and need committed rows.
 - **Wider fix:** B.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/supersession-lock-order-test-flakes.md`: that flaky test uses the setup in the same `crates/mkc-store-pg/src/_tests_/build_pg/support.rs`, and the per-test migrations add the load under which it failed.
 - **Recommendation:** A, while the job stays off the critical path. Choose B when this job sets the CI wall time.
 - **Action:** ask the user, because the change is a speed-up of a shared test fixture with no effect on the CI wall time today. The user chose A on 2026-11-26.
