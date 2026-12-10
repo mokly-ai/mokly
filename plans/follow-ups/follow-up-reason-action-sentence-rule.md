@@ -79,6 +79,11 @@
     - It read each **Reason**, each **Terms** entry, and each **Problem**, **Impact if no action**, **Root question** and **Recommendation**. It did not read the **Action**.
     - In the slots that the branch wrote, it found 49 past their limits before the cuts and none after.
     - The cuts left the slots that other branches wrote at their length. An example was the **Action** of three sentences of `contract-violation-table-test.md`, which the primary branch `calummoore/json-optimisation-plan-4bg8` wrote. A fix pass of 2026-12-10 cut it to one sentence, at line 556.
+  - On 2026-12-09 the branch `calummoore/smaller-json-milestone-14-index-types-hk0o`, pull request #820, added `follow-up-text-errors-2026-12-09-index-types.md`, and fresh item checks passed it. On 2026-12-10 a review of that branch found three kinds of slot past the limits of the template in the item's own fields:
+    - The **Terms** entry "Fresh item check" had two sentences and passed 25 words.
+    - The **Impact if no action** had three sentences.
+    - Fourteen sentences of the item's own fields passed 25 words.
+  - The same branch cut them on 2026-12-10. It dropped the second sentence of the term, moved the third sentence of the **Impact if no action** to **Background**, and split or shortened each long sentence. Option B here, each limit in the prompt of the item check, would have caught them.
 - **Related:**
   - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): the same prompt of "Checking new items", which its option B makes report every break of the item layout. One pull request can carry both.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same page. Its option C also changes the follow-up template and the prompt of the item check.
