@@ -47,6 +47,7 @@ export function agentSession(over: Partial<AgentSession> = {}): AgentSession {
     lastSequence: 1,
     hidden: false,
     activity: "idle",
+    credits: null,
     ...over,
   };
 }

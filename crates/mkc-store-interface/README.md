@@ -204,11 +204,17 @@ the workspace and reads its plan. The service creates the branch when needed,
 the session and its first message in one transaction. Session log writes lock
 the session and give each message, stop or `sandbox` event its sequence. A
 `sandbox` event has no actor and carries the `SandboxEndCause` of its branch's
-sandbox. The first message read skips this event.
+sandbox. The first message read skips this event. `agent_session` and
+`agent_sessions` give each `AgentSession` its activity and its
+`latest_turn_login_id`, the login of its stored turn with the greatest start
+order, the order that Postgres gives each turn insert, ended turns included,
+or `None` before any turn.
 `agent_branch_name_exists` checks whether a project has a branch name.
 `hide_agent_session_tab`, `show_agent_session_tab` and
 `hidden_agent_session_tabs` hide, show and read the tabs that one reader hid.
-`agent_branch_read` returns an `AgentBranchRead`: the branch, whether GitHub
+`agent_branches` returns a newest-first page of a project's branches after an
+optional `AgentBranchKey`, each an `AgentBranchRead` with the facts of the
+single read. `agent_branch_read` returns an `AgentBranchRead`: the branch, whether GitHub
 reported a tip for its name in the linked repository, and its
 `BranchPullRequest`. That pull request has the branch as its head and the
 linked repository as its head and base. An open one into the start branch
@@ -358,7 +364,8 @@ service.
 
 ### Key Code
 
-- [agent_sessions.rs](./src/agent_sessions.rs) defines agent branch and session records, the session sort key, the queries for starts and event writes, the branch name check, the hidden tab writes and read, the branch read with its GitHub and sandbox facts (`AgentBranchRead`, `BranchPullRequest`, `BranchSandboxLink` and `FirstSession`), the `sandbox` event kind, and the title job's claim of the oldest session with no title, its read of the first message, and the write that fills an empty title. A session lock returns whether it found the row. A separate read returns the session and its activity from committed rows.
+- [agent_sessions.rs](./src/agent_sessions.rs) defines agent branch and session records, the session sort key, the queries for starts and event writes, the branch name check, the hidden tab writes and read, the branch read `agent_branch_read`, the first session read with its `FirstSession`, the newest-first branch page `agent_branches`, the `sandbox` event kind, and the title job's claim of the oldest session with no title, its read of the first message, and the write that fills an empty title. A session lock returns whether it found the row. A separate read returns the session, its activity and the login of its newest stored turn from committed rows.
+- [agent_branch_list.rs](./src/agent_branch_list.rs) — `AgentBranchKey`, the creation time and ID that place a branch in its project's newest-first list, and the branch read with its GitHub and sandbox facts: `AgentBranchRead`, its `BranchPullRequest` and its `BranchSandboxLink`, with `AgentBranchRead::key`, the key of a row for the next page.
 - [agent_logins.rs](./src/agent_logins.rs) — `AgentLogins`, the login metadata reads, the sealed replacements and the refusal mark, with `StoredAgentLogin`, the sealed login that `agent_login_by_id` returns.
 - [agent_turns.rs](./src/agent_turns.rs) binds turns to sandboxes, locates unended turns, and stores their first stop cause and end. `AgentTurnLocation` tells the stop worker which workspace and sandbox record to lock.
 - [agent_session_messages.rs](./src/agent_session_messages.rs) reads dispatch candidates, locks branch sessions in ID order, and assigns or drops waiting messages. [agent_session_events.rs](./src/agent_session_events.rs) defines the stored payloads of the turn events, including display paths for changed files.

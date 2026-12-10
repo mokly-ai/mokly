@@ -13,12 +13,12 @@
   - **Store crate rule:** the rule of the shared `databases` skill that a `*-store-pg` crate holds only queries and row and DTO mappings, with no business logic.
 - **Background:**
   - `save_billing_subscription` in `mkc-store-pg` saves the subscription row. For a live period, it also locks the workspace before the upsert and applies the confirm rule and the end rule.
-  - The other pool rules live in `mkc-billing`: `Period::resolve` in `crates/mkc-billing/src/agent_usage/period.rs` and `pool_period` in `crates/mkc-billing/src/agent_usage/pool.rs`.
+  - The other pool rules live in `mkc-billing`: `Period::resolve` in `crates/mkc-billing/src/agent_usage/period.rs` and `pool_period` in the same file.
   - The `databases` skill says that a store crate "does not hold business logic, service orchestration", and that an existing violation is no precedent for new code. `docs/architecture/cloud.md:158-159` says that the store crates contain queries and row mappings only. `docs/protocol/cloud/persistence-boundaries.md` names "agent usage policy in mkc-billing" as the owner of `agent_pool_periods`.
   - The module comment of `billing_subscription.rs` says "Billing subscription and seat-item upserts and lookups", and the README line says the same, although the save also locks the workspace and writes `agent_pool_periods`. `crates/mkc-store-pg/README.md:27` says that the module comments hold the lock order.
   - 14 direct calls of the save exist. Besides the three callers and `Ledger::subscription`, five API tests save a subscription that keeps or has no live period and need no rule: `crates/mkc-api/tests/billing/agent_held_credit_change_tests.rs:43`, `agent_held_charge_tests.rs:146`, `agent_overage_eligibility_tests.rs:56`, `overage_subscription_tests.rs:171` and `subscription_period_tests.rs:130`. Five store tests under `crates/mkc-store-pg/tests/billing/` call it, and no store test reads `agent_pool_periods`.
   - Three tests reach the rules only through `Ledger::subscription`: `a_held_answer_counts_no_use_of_the_subscription_that_replaced_its_own`, `a_new_period_keeps_the_end_of_a_pool_that_ended_before_it` and `a_live_subscription_keeps_the_calendar_period_of_a_held_answer`, at `crates/mkc-api/tests/billing/agent_held_credit_change_tests.rs:151`, `:248` and `:263`.
-  - `reconcile.rs` has 295 of the 300 lines that the Rust file cap allows, and `pool.rs` has 285, so a new function fits in `period.rs` (149 lines) or a new module.
+  - `reconcile.rs` has 295 of the 300 lines that the Rust file cap allows, while `pool.rs` has 238 and `period.rs` 224, so a new function fits in either of those or a new module.
 - **Problem:** The diff of Milestone 49 added a billing rule, the end rule, to a store crate, beside the confirm rule that was already there, and the module comment and the README line do not name either rule.
 - **Impact if no action:** The rules that keep the saved pools in step with a new billing period sit apart from the other pool rules, so a change of those rules in `mkc-billing` can miss them, and no test without Postgres reaches them.
 - **Root question:** Where do the pool rules that follow a save of Stripe's dates live, so that the store holds only queries and every writer of those dates still applies them?
@@ -29,7 +29,7 @@
 - **Left out:**
   - A database trigger, because it moves the rule further into the schema, needs a migration, and only a Postgres test reaches it.
   - A clamp in each reader of a pool, because the fix of finding 1920 rejected it: a clamp at the current start misses a second new subscription during one hold, and a new reader can leave the clamp out.
-  - An end of the earlier pools in `pool_period` (`crates/mkc-billing/src/agent_usage/pool.rs:216-267`) at the first charge or hold of the new period, because each reader, the invoice cutoff included, gets the stale end until then, and the confirm rule still needs the save of Stripe's dates.
+  - An end of the earlier pools in `pool_period` (`crates/mkc-billing/src/agent_usage/period.rs:154-206`) at the first charge or hold of the new period, because each reader, the invoice cutoff included, gets the stale end until then, and the confirm rule still needs the save of Stripe's dates.
   - Each writer applying the rules itself, because B does the same with one copy.
 - **Wider fix:** None. B is the direct fix, and the store crate rule is in force in the `databases` skill and in `docs/architecture/cloud.md`.
 - **Previous examples:** Commit `cfb727e0b`, "fix(mkc-billing): bill each agent charge in its own period", which put the confirm rule in the same save.

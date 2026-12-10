@@ -1,0 +1,86 @@
+# Viewer Chrome: New Branch
+
+Status: The app draws the Start from list's wait and failed read as text rows. The [drawn waits milestone](../../../plans/agents-panel.md#milestone-64-the-agents-panels-drawn-waits-in-the-app) gives the app the drawn forms.
+
+This is the New branch sub-contract of
+[Viewer chrome: agents panel](./viewer-chrome-agent.md#new-branch): the +
+beside the branch selector and the New branch dialog that it opens.
+
+## The + And The Dialog
+
+- A + joined to the right of the branch selector opens the New branch dialog.
+  Its accessible name and its tooltip are "New branch". It is a panel trigger,
+  as [Viewer chrome](./viewer-chrome.md#slot-inventory) says. The + stays
+  joined to the branch selector also in the compact bar of a phone.
+- The cloud's own bar, which shows while a branch has no ready publication,
+  also draws the + joined to its branch selector, because a start needs no
+  publication.
+- The + shows only to a reader who can start an agent branch: an owner,
+  admin or member who has a connected GitHub account, on a project whose
+  `repositoryConnected` is true, as [Roles](./agent-sessions.md#roles) says.
+  A private project of a Free workspace shows no +, as
+  [Limits](./agent-sessions.md#limits) says. For every other reader, the
+  branch selector stands alone.
+- Decision: a + beside the branch selector, rather than an Agent control in
+  the bar, because each agent branch starts from a branch. The Agent tab
+  holds the sessions of the shown branch.
+- The dialog's top row holds the branch control, then "→ new branch {name}"
+  with the proposed name of the new branch, then the project's name at the
+  row's end. The app reads the proposed name when the dialog opens, as
+  [Branch names](./agent-sessions-names-and-tabs.md#branch-names) says.
+- While the dialog reads the proposed name and the start branches, the
+  branch control draws its placeholder form and the name a bar. The field and
+  the foot stay ready. Create stays disabled until the name's read ends and
+  the start branch is known. A failed read of the name shows "new branch" alone.
+- The dialog's field takes the first message. It says "Message Claude", as
+  the composer of the Agent tab does. The dialog's foot holds the attach
+  clip, named "Attach files", the model menu and the filled **Create**, which
+  sends the message.
+- While the start runs, Create says "Creating…" with the busy spinner, by the
+  [Write in progress](./folio-chrome.md#compositions) rule. A screen reader
+  hears "Creating the branch". The field keeps the message, disabled.
+- As in the composer, a press on the dialog's clip opens a small popover that
+  says "Coming soon". The clip attaches nothing.
+- On a phone, the dialog is a bottom sheet with **Close**.
+- While the workspace gets no new sandbox time, the + still opens the dialog.
+  The dialog keeps its top row, and the spent notice of
+  [Agent usage](./agent-usage-notices.md#the-spent-notice) stands in place of its
+  field and its foot.
+- A start that the [limit of two](./agent-sessions-sandbox.md#the-limit-of-two)
+  refuses reports its cause by the
+  [Write failure](./folio-chrome.md#compositions) rule, with the dialog's field
+  and foot as the control, as the Agent tab reports a refused message: the
+  rows of the running branches above, the cause directly above the field, and
+  Details beneath. The field keeps the message, and Create reads Try again.
+- The branch control names the start branch: the shown branch, until the
+  reader picks another. With no start branch after a failed read, it says
+  "Start from" alone. A press on it opens the Start from list.
+- The Start from list has a search field, "Search branches". Then come the
+  shown branch with "This branch", the default branch with "Default", and the
+  other branches, newest commit first, each with the time since its newest
+  commit, such as "40m", "2h" or "1d". A branch with no commit date comes
+  last and shows no time. A check marks the picked branch.
+- When the shown branch is the default branch, the list shows one row for it,
+  with "Default" and the check.
+- When the bar names no branch of the repository, such as on a pull request
+  from a fork, on "This build" or on "This project", the start branch is the
+  default branch, and the list has no "This branch" row.
+- The Start from list takes its branches from the
+  [start branches route](./agent-sessions-routes.md). The search field
+  searches through that route.
+- During a search's read, the search keeps the focus and the typed text, and
+  the list draws one placeholder row. Each read of the branches is named
+  "Reading the branches" for screen readers only. After a failed read, the
+  list starts with the cause, "The branches couldn’t load", as an alert. Try
+  again is the list's one row and its active row, with the focus in the search.
+- Decision: Start from only in the New branch dialog, because the branch
+  selector switches the shown branch, and the Agent tab shows the sessions of
+  that branch.
+- After Create, or after the first message of a draft on a branch that Mokly
+  did not make, the viewer shows the new branch with the reader's screen,
+  view, viewport, scheme, search and tags, and the Agent tab shows its first
+  session. Reason: the reader asks for a change to the screen on the stage.
+  On a phone, once the new branch shows that screen, the right panel's sheet
+  opens on the Agent tab, so that the reader sees the session start. A start
+  from the catalogue's home shows the new branch's home, which has no right
+  panel.

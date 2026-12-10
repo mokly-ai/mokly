@@ -1,20 +1,20 @@
 import { defineScreen } from "@mokly/mokly";
 
+import { AgentDraftHiddenScreen } from "../../../../../../screens/product/viewer/agent-row-screens";
 import {
   AgentDraftAttachScreen,
-  AgentDraftModelScreen,
   AgentDraftScreen,
-} from "../../../../../screens/product/viewer/agent-session-screens";
-import { AgentDraftSpentScreen } from "../../../../../screens/product/viewer/agent-spent-screens";
-import { AgentDraftSignInScreen } from "../../../../../screens/product/viewer/agent-wait-screens";
+} from "../../../../../../screens/product/viewer/agent-session-screens";
+import { AgentDraftSpentScreen } from "../../../../../../screens/product/viewer/agent-spent-screens";
+import { AgentDraftSignInScreen } from "../../../../../../screens/product/viewer/agent-wait-screens";
 
 /** The named screen component that each state draws. */
 const screens = {
   default: AgentDraftScreen,
   attach: AgentDraftAttachScreen,
-  model: AgentDraftModelScreen,
   spent: AgentDraftSpentScreen,
   "sign-in": AgentDraftSignInScreen,
+  hidden: AgentDraftHiddenScreen,
 };
 
 const relatedDocs = [
@@ -34,7 +34,7 @@ export default defineScreen({
     additionalProperties: false,
     required: ["state"],
     properties: {
-      state: { enum: ["default", "attach", "model", "spent", "sign-in"] },
+      state: { enum: ["default", "attach", "spent", "sign-in", "hidden"] },
     },
   } as const,
   props: { state: "default" },
@@ -52,14 +52,6 @@ export default defineScreen({
       props: { state: "attach" },
     },
     {
-      slug: "model",
-      title: "Agent · New session · Model and effort",
-      description:
-        "Agent — Cal pressed the model menu in the composer of the draft tab. The menu over it lists the models, Opus, Sonnet and Haiku, then the efforts, Low, Medium, High, Extra high and Max, with his choice, Opus at High, marked. A pick changes its part of the choice and closes the menu, and the next message carries both.",
-      tags: ["product", "canvas", "viewer", "agent", "model"],
-      props: { state: "model" },
-    },
-    {
       slug: "spent",
       title: "Agent · New session · Session minutes spent",
       description:
@@ -74,6 +66,14 @@ export default defineScreen({
         "Agent — Cal opened a draft tab while Mokly cannot use his GitHub token. The sign-in notice takes the composer's place, and the branch line offers no Open pull request.",
       tags: ["product", "canvas", "viewer", "agent", "sign-in"],
       props: { state: "sign-in" },
+    },
+    {
+      slug: "hidden",
+      title: "Agent · New session · Every tab hidden",
+      description:
+        "Agent — Cal hid every tab of the branch, so the draft, Untitled, is the row's only tab and has no ×, with + and the session history beside it. Its composer is ready, and the session history shows a hidden tab again.",
+      tags: ["product", "canvas", "viewer", "agent", "history"],
+      props: { state: "hidden" },
     },
   ],
 });

@@ -61,6 +61,7 @@ pub(crate) enum Payload {
     Build(Build),
     BuildLog(Log),
     AgentBranch(AgentBranchView),
+    AgentBranches(Page<AgentBranchView>),
     AgentBranchCreated(AgentBranchCreated),
     /// The pull request that Open pull request opened.
     AgentBranchPullRequest(AgentBranchPullRequestView),

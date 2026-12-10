@@ -11,7 +11,7 @@
   - **New branch dialog:** the cloud panel that the + beside the branch selector opens. It is not in the address. It belongs to the page that opened it.
   - **Held answer:** the start's answer that `handOffStart` keeps outside React, so that the viewer of the new branch can take it once through `takeStart`. A viewer that takes it opens the Agent tab, and on a phone the right panel's sheet.
 - **Background:**
-  - After a start answers, `onStarted` hands the answer off and pushes the address of the new branch. The viewer then shows the branch with the Agent tab current, as `docs/protocol/cloud/viewer-chrome-agent.md` ("New Branch") says.
+  - After a start answers, `onStarted` hands the answer off and pushes the address of the new branch. The viewer then shows the branch with the Agent tab current, as `docs/protocol/cloud/viewer-chrome-new-branch.md` says.
   - Both starts call the same `onStarted` inside the work of their `useWrite` (`use-agent-tab.ts:149`, `new-branch-state.ts:130-141`). `useWrite` awaits that work and has no check of where the reader is.
   - A client cannot undo a start: when its answer arrives, the API already made the branch.
   - The address of a branch is its project path with the branch name in the `branch` query value (`packages/app/src/navigation/paths.ts:119-126`). The viewer writes the selection and the open panel into the same query (`packages/app/src/screens/viewer/panel-address.ts:29`), and Settings writes its `settings` value there too (`packages/app/src/screens/viewer/viewer-screen.tsx:148-155`).
@@ -35,7 +35,7 @@
   - **C.** Guard only the step that both starts share. `onStarted` hands the answer off and opens the new branch only while the viewer screen that sent the start is still mounted, as in B. Add one case with a held answer to `new-branch.spec.ts`. Cost: the same as B, and other late moves keep their own checks. Effort: Small.
   - **D.** When the guard skips the move, show a toast that names the new branch, with Open. It is new UI, so it needs a drawing and a check against `docs/protocol/cloud/product-copy.md`. Effort: Medium.
   - **E.** Add one navigation hook that moves only while its screen is mounted, use it for every route change that follows an async answer, and add a lint that rejects a direct router call in a screen. The lint is a new gate, which needs the user. Effort: Large.
-  - **F.** With the chosen option, state the rule in `docs/protocol/cloud/viewer-chrome-agent.md` ("New Branch"), and widen the Write in progress composition of `docs/protocol/cloud/folio-chrome.md` to moves inside the app. These sentences change a requirement, so they need the user's review. Effort: Small.
+  - **F.** With the chosen option, state the rule in `docs/protocol/cloud/viewer-chrome-new-branch.md`, and widen the Write in progress composition of `docs/protocol/cloud/folio-chrome.md` to moves inside the app. These sentences change a requirement, so they need the user's review. Effort: Small.
 - **Left out:** Abort the request, because the API already made the branch. Block the dialog's dismissal, because Back still leaves the page while Create runs. Move to the proposed name before the answer, because the API can replace a taken name.
 - **Wider fix:** E prevents the whole class, because its hook covers every late move in the app and its lint keeps new code on the hook. Its lint needs the user. B is the structural part without the lint: it covers each viewer write that uses its step.
 - **Previous examples:** `plans/follow-ups/build-request-opens-after-leaving.md` and `plans/follow-ups/desktop-stripe-opens-after-leaving.md` record the same late move.
@@ -47,5 +47,6 @@
   - `plans/follow-ups/desktop-stripe-opens-after-leaving.md`, same class: a late Stripe answer opens the browser after the reader left Billing. Its option F widens the same Write in progress composition as option F here.
   - `plans/follow-ups/agent-tab-reads-while-hidden.md`, same file: both items change `use-viewer-agent.tsx`. They do not conflict.
   - `plans/follow-ups/live-screens-reset-the-right-panel.md`, same code: both change what the viewer does after a start. They do not conflict.
+  - `plans/follow-ups/start-answers-publish-unsent-credit-types.md`: the same app code. Its options change the type of the start answers that the app handles. Neither item waits for the other.
 - **Recommendation:** B, then F once the user accepts the rule. B is a structural fix that is not blocked, so the outcome rules rank it above the direct fix C. E best protects the codebase, but its lint needs the user.
 - **Action:** fix after merge, apply B, because the move needs a slow answer and a reader who left, which normal use rarely meets.

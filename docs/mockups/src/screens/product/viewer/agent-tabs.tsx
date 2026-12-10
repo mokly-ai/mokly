@@ -3,11 +3,12 @@ import { AgentBranchLine } from "@mokly/ui/agent-branch-line";
 import { AgentSessionTabs } from "@mokly/ui/agent-session-tabs";
 import type { AgentSessionTab } from "@mokly/ui/agent-session-tabs";
 
-import { ResponsiveMenu } from "../../../entries/design/responsive-menu.mockup";
 import { agentCopy } from "../../../fixtures/agent-copy";
 import { agentBranch, sessions } from "../../../fixtures/agent-session";
 import { AgentGlyph } from "../agent-icons";
 import { Action, ExternalLink } from "../page-parts";
+
+import { HistoryControl } from "./agent-history";
 
 /**
  * The head of the Agent tab on an agent branch, in the package's parts: the
@@ -24,11 +25,14 @@ export const agentPath = "product/viewer/standalone/agent";
 const sessionPaths = {
   wider: agentPath,
   dark: agentPath + "/reader",
-} as const satisfies Record<keyof typeof sessions, string>;
+} as const satisfies Record<SessionKey, string>;
+
+/** A session of the branch, by its key. */
+export type SessionKey = keyof typeof sessions;
 
 /** One tab of the row: a session's, or a draft's, which says Untitled. */
 export interface SessionTab {
-  session: keyof typeof sessions | "draft";
+  session: SessionKey | "draft";
   /** Whether the session's turn runs, which its tab's glyph shows. */
   running?: boolean;
 }
@@ -64,59 +68,62 @@ function rowTab(
 }
 
 /**
- * The session history at the row's end: its clock, which opens the drawing
- * of the open history, or the history open under its clock on desktop and in
- * a sheet on a phone. It lists every session of the branch, newest first,
- * each with its starter, and a hidden one says so; a press shows its tab.
+ * The reader of a drawing's tab row: whether the reader can start a session,
+ * as an owner, admin or member can and a reviewer cannot, which draws the
+ * row's + and gives the draft to a reader who hid every tab; the sessions
+ * that the reader hid, which the row leaves out and the open history marks
+ * Hidden; and the drawing of this reader's open history, where the clock
+ * leads, which every reader names.
  */
-function HistoryControl({ open }: { open: boolean }) {
-  if (!open)
-    return (
-      <Action
-        instance="agent-history"
-        label={agentCopy.history}
-        icon="history"
-        iconOnly
-        tone="quiet"
-        size="sm"
-        to={agentPath + "/history"}
-      />
-    );
-  return (
-    <ResponsiveMenu
-      moklyInstance="agent-history-menu"
-      accessibilityLabel={agentCopy.history}
-      title={agentCopy.history}
-      icon="history"
-      open
-      entries={[
-        {
-          id: sessions.dark.id,
-          label: sessions.dark.title,
-          detail: sessions.dark.starter + " · " + agentCopy.hidden,
-        },
-        {
-          id: sessions.wider.id,
-          label: sessions.wider.title,
-          detail: sessions.wider.starter,
-        },
-      ]}
-    />
-  );
+export interface TabReader {
+  canStart: boolean;
+  hidden: readonly SessionKey[];
+  history: string;
+}
+
+/** The drawing of the session history that Cal opened. */
+const historyPath = agentPath + "/history";
+
+/** Cal, who starts sessions and hid no tab. */
+export const starterReader: TabReader = {
+  canStart: true,
+  hidden: [],
+  history: historyPath,
+};
+
+/** Sam, a reviewer, who hid no tab. */
+export const reviewerReader: TabReader = {
+  canStart: false,
+  hidden: [],
+  history: historyPath,
+};
+
+/**
+ * The tabs of a reader's row: each session that the reader did not hide, in
+ * the order of the branch, and, for a reader who can start and hid every
+ * tab, the draft alone.
+ */
+export function readerTabs(reader: TabReader): SessionTab[] {
+  const shown = (["wider", "dark"] as const)
+    .filter((key) => !reader.hidden.includes(key))
+    .map((key): SessionTab => ({ session: key }));
+  return shown.length === 0 && reader.canStart ? [{ session: "draft" }] : shown;
 }
 
 /**
  * The tab row: the reader's tabs, the shown one current, on the surface
  * with a hairline, with its ×, which hides the tab for this reader alone,
  * then + ("New session"), which opens a draft tab on the same branch and
- * sandbox, and the session history. A reviewer starts nothing, so a
- * reviewer's row has no +.
+ * sandbox, or, while the draft tab shows, moves the focus to its field and
+ * so leads to the drawing itself, and the session history of `reader`. A
+ * reviewer starts nothing, so a reviewer's row has no +. The draft that is
+ * the row's only tab draws no ×, because it comes back at once.
  */
 export function SessionTabs({
   tabs,
   current,
   screen,
-  newSession = true,
+  reader,
   history = false,
 }: {
   tabs: readonly SessionTab[];
@@ -124,12 +131,12 @@ export function SessionTabs({
   current: number;
   /** The drawing's own entry path, which the shown tab names. */
   screen: string;
-  /** Whether the reader can add a session, which draws the row's +. */
-  newSession?: boolean;
+  reader: TabReader;
   /** Whether the session history is open. */
   history?: boolean;
 }) {
   const shown = tabs[current];
+  const closable = !(tabs.length === 1 && shown?.session === "draft");
   const title = shown === undefined ? undefined : tabFacts(shown);
   return (
     <AgentSessionTabs
@@ -137,6 +144,7 @@ export function SessionTabs({
       tabs={tabs.map((tab, index) => rowTab(tab, index === current, screen))}
       current={title?.id ?? ""}
       close={
+        closable &&
         title && (
           <Action
             instance={"agent-tab-close-" + title.id}
@@ -150,7 +158,7 @@ export function SessionTabs({
       }
       end={
         <>
-          {newSession && (
+          {reader.canStart && (
             <Action
               instance="agent-new-session"
               label={agentCopy.newSession}
@@ -158,10 +166,10 @@ export function SessionTabs({
               iconOnly
               tone="quiet"
               size="sm"
-              to={agentPath + "/draft"}
+              to={shown?.session === "draft" ? screen : agentPath + "/draft"}
             />
           )}
-          <HistoryControl open={history} />
+          <HistoryControl open={history} reader={reader} />
         </>
       }
     />

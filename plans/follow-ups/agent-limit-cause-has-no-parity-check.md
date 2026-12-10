@@ -1,0 +1,36 @@
+# Agent tab's limit cause has no parity check
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m63-mockups-of-the-panel-abjh`, the check of review finding 3016.
+- **Location:**
+  - The drawing: `LimitRefusal` in `docs/mockups/src/screens/product/viewer/agent-notices.tsx`, drawn on `product/viewer/standalone/agent/paused/limit` by `docs/mockups/src/screens/product/viewer/agent-wait-screens.tsx`.
+  - The declared sentences: `sentences` in `docs/mockups/src/_tests_/app-sentences.ts`, with the declaration of `new-branch/limit` at lines 76-78. The test that reads them: "a page no label can compare is compared by what it says" in `docs/mockups/src/_tests_/app-parity-sentences.test.ts`.
+  - The owners of the drawing: the entry `product/viewer/standalone/agent/paused/limit` in `docs/mockups/src/_tests_/owners/agent-panel.ts`, which names `viewer/agent/copy.ts`.
+  - The app's words: `noticeCopy.limit.cause` in `packages/app/src/viewer/agent/copy.ts`, read by the tab at `packages/app/src/viewer/agent/foot.tsx:79` and by the dialog at `packages/app/src/viewer/panels/new-branch.tsx:66`. The catalogue's copy: `agentCopy.limit.cause` in `docs/mockups/src/fixtures/agent-copy.ts`.
+- **Reason:** The drawing and its missing check come from the base branch, and the branch that found this declared only the limit cause of its own new drawing, `new-branch/limit`.
+
+- **Terms:**
+  - **Parity check:** the mockup tests under `docs/mockups/src/_tests_/` that compare the words of each drawing with the app files that its owner entry names.
+  - **Declared sentence:** an entry of `app-sentences.ts` that names a sentence of one drawing. The sentence test fails when the page stops showing the sentence or when no owner file writes it.
+  - **Limit of two:** the rule of `docs/protocol/cloud/agent-sessions-sandbox.md`, section "The Limit Of Two": a workspace runs at most two unpaused branch sandboxes. A start or a message past the limit first pauses the idle sandbox that is not busy. Only when both other sandboxes are busy is it refused with `agent-sandbox-limit`.
+- **Background:**
+  - The Agent tab's drawing `product/viewer/standalone/agent/paused/limit` shows a message that the limit of two refused. `LimitRefusal` draws the rows of the running branches, then the cause above the composer, then Details.
+  - The cause says "Two branches are running turns in this workspace. Try again when a turn ends." The New branch dialog's drawing `new-branch/limit` draws the same cause through the same `LimitRefusal`.
+  - In the app, the tab and the dialog both read `noticeCopy.limit.cause`. So a change of that one constant already fails the declaration of `new-branch/limit`.
+  - The parity reader, `drawnLabels` in `app-parity-reads.ts`, reads only control labels, pending labels and state titles, so it does not read a cause.
+  - The test "a message or a start refused at the workspace's limit draws its cause above the composer and Details beneath it" in `docs/mockups/src/_tests_/agent-writes.test.ts` compares the drawn cause with the fixture, not with the app.
+- **Problem:** No check compares the cause of `agent/paused/limit` with the app's words. A change that gives the tab's refusal its own words in the app leaves this drawing stale while every check passes.
+- **Impact if no action:** The drawing can show a cause that the tab no longer says, and only a review finds it.
+- **Root question:** How does the cause of the Agent tab's limit drawing stay the app's words?
+- **Options:**
+  - **A.** Declare the cause as a sentence of `product/viewer/standalone/agent/paused/limit` in `app-sentences.ts`, as the declaration of `new-branch/limit` does. Effort: Small.
+  - **B.** Apply the wider fix of `plans/follow-ups/agent-copy-has-two-sources.md`, which keeps every word of the agents panel's fixture the app's word. It waits for the user's decision there. Effort: Medium.
+- **Left out:** Widen the parity reader to causes. `plans/follow-ups/parity-skips-pane-facts-and-links.md` holds that question for the whole reader, and A fixes this case at once.
+- **Wider fix:** B, the wider fix of `plans/follow-ups/agent-copy-has-two-sources.md`.
+- **Previous examples:** The branch that found this declared the wait names and the failure causes of its new drawings as sentences, at lines 63-78 of `docs/mockups/src/_tests_/app-sentences.ts`, because the parity reader cannot read them.
+- **Related:**
+  - `plans/follow-ups/agent-copy-has-two-sources.md`, a case of its class: its wider fix also covers this cause. A does not wait for its decision.
+  - `plans/follow-ups/parity-skips-pane-facts-and-links.md`, the same cause: the parity reader in `app-parity-reads.ts` reads only labels and titles. Its option B widens the reader. A does not wait for it.
+- **Recommendation:** A. It closes the gap with the mechanism that the other limit drawing already uses, at a small cost.
+- **Action:** fix after merge, apply A, because the drawing is on the base branch, outside the drawings of the branch that found it.

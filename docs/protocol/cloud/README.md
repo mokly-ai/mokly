@@ -188,9 +188,9 @@ Change a doc only when a requirement or a decision changes.
   Changelog and Sign out, and More's account rows,
   [check slot](./viewer-chrome-check.md) owns the check in the Changes tab,
   [switcher search](./viewer-chrome-switcher.md) the switcher's search, rows
-  and keys, and [agents panel](./viewer-chrome-agent.md) the + beside the
-  branch selector, the New branch dialog, the Agent tab of the right panel and
-  the [live stage](./viewer-chrome-live-stage.md).
+  and keys, and [agents panel](./viewer-chrome-agent.md) the
+  [+ beside the branch selector and the New branch dialog](./viewer-chrome-new-branch.md),
+  the Agent tab of the right panel and the [live stage](./viewer-chrome-live-stage.md).
 - [Viewer address state](./viewer-address-state.md) — controlled selection,
   query grammar, alias round trips, panels and browser history.
 - [Viewer read model](./viewer-read-model.md) — visibility, branch/PR/history reads,
@@ -224,7 +224,7 @@ Change a doc only when a requirement or a decision changes.
   [build API](./cloud-build-api.md), [viewer cards and output](./viewer-builds.md)
   and [viewer build navigation](./viewer-build-navigation.md).
 - [Agent sessions](./agent-sessions.md) — branches, sessions, roles and Open
-  pull request; its [turns](./agent-sessions-turns.md), [routes](./agent-sessions-routes.md),
+  pull request; its [turns](./agent-sessions-turns.md), [routes](./agent-sessions-routes.md) with the [pull request route](./agent-sessions-pull-request-route.md),
   [sandboxes](./agent-sessions-sandbox.md) with their [tools](./agent-sessions-sandbox-tools.md)
   and [ends](./agent-sessions-sandbox-ends.md), [names and tabs](./agent-sessions-names-and-tabs.md)
   and [notices](./agent-sessions-notices.md);

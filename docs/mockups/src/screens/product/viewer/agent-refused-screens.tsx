@@ -27,7 +27,7 @@ export function AgentRefusedScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={refusedPath}
-      edited
+      stage={{ kind: "live", edited: true }}
       panel={
         <FinishedPanel
           viewport={viewport}
@@ -56,8 +56,8 @@ export function AgentRefusedWorkspaceScreen({
     <AgentPage
       viewport={viewport}
       screen={screen}
+      stage={{ kind: "live", edited: true }}
       account={namedReader(members[1])}
-      edited
       panel={
         <FinishedPanel
           viewport={viewport}

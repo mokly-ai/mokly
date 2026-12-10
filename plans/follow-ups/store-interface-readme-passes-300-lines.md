@@ -1,0 +1,44 @@
+# The store interface README passes 300 lines
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes, because each new store contract adds text and a Key Code line.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m60-and-m61-branch-list-and-groo` (Milestones 60 and 61 of the agents panel plan), whose branch list and credit facts grew the README from 413 to 420 lines.
+- **Location:** `crates/mkc-store-interface/README.md`: the section "What This Crate Does" (lines 16-320) and the section "Key Code" (lines 360-404), after that branch.
+- **Reason:** The README passed the split limit before that branch, and the split moves the text of many store contracts that the branch does not change.
+
+- **Terms:**
+  - **Split limit:** the shared always-on rule "Keep files short. Target about 200 lines and split a file that passes 300."
+  - **Store contract:** one public trait of `crates/mkc-store-interface`, such as `AgentSessions` or `ScopedTokens`, which the services query through and `crates/mkc-store-pg` implements. The crate has 58 public traits.
+  - **Key Code:** the README section that names the entry points of a crate, each with one sentence, as the `documentation` skill says.
+  - **Code page:** a Markdown page beside a README, such as `crates/mokly-graph/code.md`, that holds the Key Code entries that do not fit the README.
+  - **Topic page:** a Markdown page beside a README that holds one area of "What This Crate Does" and opens with the line `This page is part of the [{crate} README](./README.md).`, such as `crates/mokly-server/delivery.md`.
+- **Background:**
+  - The README had 413 lines on the primary branch `calummoore/adding-agents-panel-plan-brrd` at `60c6adc2b`, and 420 lines after the branch of the Added line. "What This Crate Does" spans 305 lines, and "Key Code" has 40 entries. 115 lines lie outside lines 16-320.
+  - "What This Crate Does" holds 22 blocks of text, separated by blank lines, for the 58 store contracts. Some blocks cover a group of contracts, such as the platform contracts at lines 106-111. `AgentReceiptProjection`, `AgentUsageQueries` and `AgentSessionMessages` have no text in the section, only Key Code entries.
+  - The section falls into these areas: the `Store` and error boundary (lines 18-40), the agent logins to the start branches (42-104), the platform and the authentication (106-114), connect (116-147), GitHub (149-162), the publications and the viewer reads (164-194), the agent sessions, sandboxes and runner commands (196-256), billing (258-262), and the retention and the builds (264-319). One block, lines 264-294, holds both the retention cutoffs (264-279) and the build queries (280-294).
+  - The README states some facts twice: the `PruneBatch` caps at lines 267-270 and 383, `Sessions::touch` at lines 113-114 and 382, the error contract at lines 34-35 and 380, and the three `Store` modes at lines 18-24 and 378. The `documentation` skill says "Each fact lives in one place."
+  - Every public trait method has a doc comment, because the crate inherits the workspace lint `missing_docs = "warn"`, and the cloud Rust suite runs Clippy on `mkc-*` with `-D warnings`.
+  - `tests/markdown_links.test.ts` checks every Markdown file under `crates/mkc-`, so a new page there stays in the link check. `docs/development/cloud.md:283` links the README itself, and no page links an anchor of it. `plans/follow-ups/scoped-token-revoke-claim-ends-mid-pass.md` names the paragraph of `ScopedTokens` at its lines 13 and 51.
+- **Problem:** The README has 420 lines, past the split limit. No gate checks the length of a README, so the gate stays green.
+- **Impact if no action:** A reader scrolls past every store contract to find one entry point, and each new contract makes the split harder.
+- **Root question:** How does the store interface README get back under 300 lines, with every fact kept?
+- **Options:**
+  - **A.** Remove each fact that the README states twice, such as the four facts above, and keep it in one place. It keeps every fact, but it removes about 15 lines, so the README stays above 300 lines. Effort: Small.
+  - **B.** Move the Key Code entries of the store contracts into a new `crates/mkc-store-interface/code.md`, word for word. Keep the entries of `store.rs`, `error.rs` and `lib.rs` in the README, and end Key Code with a link to the code page, as `crates/mokly-graph/README.md` ends with `crates/mokly-graph/code.md`. It removes about 37 lines, so the README stays at about 383 lines. Effort: Small.
+  - **C.** Move each area of "What This Crate Does" after the `Store` and error boundary into a topic page beside the README, word for word, one page for each area of the Background, such as `agent-sessions.md`, `billing.md` and `retention.md`. Cut the block at lines 264-294 between the retention cutoffs and the build queries. Keep lines 18-40 and one sentence with a link for each page in the README, and update lines 13 and 51 of `plans/follow-ups/scoped-token-revoke-claim-ends-mid-pass.md` to name the new page. The README then has about 160 lines. Effort: Medium.
+  - **D.** Move the per-method detail of "What This Crate Does" into the doc comments of the traits, and keep one block for each group of contracts. Each moved fact needs a check that its doc comment holds it. With one block for each group the README can fall under 300 lines, but one block for each of the 58 contracts would not. Effort: Medium.
+- **Left out:**
+  - Leave the README as it is. It fails the goal, because the split rule applies to every file.
+  - Remove blank lines or join lines to fit. The always-on rules forbid compacting to stay under a limit.
+- **Wider fix:** None. `plans/follow-ups/changed-files-have-no-length-check.md` holds a length check for changed Markdown outside `docs/protocol/`, which is a new gate and waits for the user's answer.
+- **Previous examples:** `plans/follow-ups/store-pg-readme-passes-300-lines.md` and `plans/follow-ups/mkc-api-readme-passes-300-lines.md`, the same class for the two crates beside this one. `crates/mokly-graph/code.md` and `crates/mokly-server/code.md` hold the Key Code overflow of their crates. `crates/mokly-graph/workers.md`, `crates/mokly-graph/cache.md`, `crates/mokly-html/serialization.md` and `crates/mokly-server/delivery.md` are topic pages.
+- **Related:**
+  - `plans/follow-ups/store-pg-readme-passes-300-lines.md`: the same class for `crates/mkc-store-pg`, which implements these contracts. Its option C splits that README by the same store areas.
+  - `plans/follow-ups/mkc-api-readme-passes-300-lines.md`: the same class for the API crate README.
+  - `plans/follow-ups/scoped-token-revoke-claim-ends-mid-pass.md`: the same file. It names the paragraph of `ScopedTokens`, which option C moves.
+  - `plans/follow-ups/store-autocommit-runs-callbacks-outside-a-transaction.md`: the same file. Its option A changes the text of `Store::autocommit`, at lines 20, 114, 378 and 382 of this README. Option C moves line 114.
+  - `plans/follow-ups/doc-splits-have-no-removal-audit.md`: a shared fix. A split accounts for each rule that it moves, which is the goal "with every fact kept".
+  - `plans/follow-ups/changed-files-have-no-length-check.md`: its check would report a README that grows past the rule, in the change that grows it.
+  - The same class for other docs: `plans/follow-ups/mockups-readme-passes-300-lines.md`, `shell-readme-length.md`, `sidecar-readme-split.md`, `operator-docs-pass-300-lines.md`, `site-readme-passes-300-lines.md`, `cloud-development-guide-passes-300-lines.md`, `example-readme-passes-300-lines.md` and `cli-and-model-readmes-pass-300-lines.md`, in the same folder. The last one splits its READMEs into topic pages, as option C does.
+- **Recommendation:** C, with A in the same change. Only C brings the README well under 300 lines, at about 160 lines, while it moves each fact word for word. D best protects the codebase, because the `documentation` skill puts mechanics in doc comments, but it reaches the limit only with one block for each group.
+- **Action:** fix after merge, apply C and A, because the split moves the text of many store contracts, outside the branch list and credit facts of the branch that found it.

@@ -37,5 +37,6 @@
   - `plans/follow-ups/write-failure-places-seed-their-refusals.md`: the same file, `write-failure-places.ts`. Its option B replaces that fixture with one shared DOM fixture, which can import the module of B here. Neither item waits for the other.
   - `plans/follow-ups/desktop-billing-focus-untested.md`: the same kind of read. Its option A mounts the real Billing pane and needs a billing read, which it can take from the module of B here. Neither item waits for the other.
   - `plans/follow-ups/team-read-without-limit-shows-zero.md`: the same file, `billing-pool.test.ts`. Its fix adds a case with a Team read, which can use the builder of B here. Neither item waits for the other.
+  - `plans/follow-ups/test-pools-built-outside-billing.md`: the same cause in the Rust tests, where each new field of the billing pool must reach the hand-built pools of other crates. Neither item waits for the other.
 - **Recommendation:** B. It is the structural wider fix: every billing test gets one builder without a React import.
 - **Action:** fix after merge, apply B, because three of the eight files have no other change in the branch, and the copies cost no product behaviour while they wait.

@@ -6,6 +6,7 @@
 
 use mkc_domain::entry_path::EntryPath;
 use mkc_domain::ids::{ProjectId, PublicationId};
+use mkc_store_interface::agent_branch_list::AgentBranchKey;
 use mkc_store_interface::agent_sessions::SessionKey;
 use mkc_store_interface::build_history::HistoryKey;
 use mkc_store_interface::start_branch::StartBranch;
@@ -23,6 +24,7 @@ pub(crate) enum Scope {
     History(ProjectId, HistoryFilter),
     BuildHistory(ProjectId, HistoryFilter),
     Screens(ProjectId, PublicationId),
+    AgentBranches(ProjectId),
     AgentSessions(ProjectId, String),
     StartBranches(ProjectId, Option<String>),
 }
@@ -35,6 +37,7 @@ pub(crate) enum Key {
     Publication(PublicationKey),
     History(HistoryKey),
     Screen(EntryPath),
+    AgentBranch(AgentBranchKey),
     AgentSession(SessionKey),
     StartBranch(StartBranch),
 }
@@ -75,6 +78,7 @@ pub(crate) fn decode(value: &str, scope: &Scope) -> Result<Key> {
                 | (Scope::History(..), Key::Publication(_))
                 | (Scope::BuildHistory(..), Key::History(_))
                 | (Scope::Screens(..), Key::Screen(_))
+                | (Scope::AgentBranches(_), Key::AgentBranch(_))
                 | (Scope::AgentSessions(..), Key::AgentSession(_))
                 | (Scope::StartBranches(..), Key::StartBranch(_))
         )

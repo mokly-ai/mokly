@@ -4,12 +4,11 @@
 
 use mkc_domain::ids::{InstallationId, ProjectId, RepositoryId};
 use mkc_domain::values::SessionAgent;
+use mkc_store_interface::agent_branch_list::BranchPullRequest;
 use mkc_store_interface::agent_sandboxes::{
     BranchSandboxFact, BranchSandboxSetup, NewBranchSandbox, SandboxEndCause,
 };
-use mkc_store_interface::agent_sessions::{
-    AgentBranch, BranchPullRequest, SessionActor, SessionStart,
-};
+use mkc_store_interface::agent_sessions::{AgentBranch, SessionActor, SessionStart};
 use mkc_store_interface::error::Result;
 use mkc_store_interface::github_installation::Installation;
 use mkc_store_interface::github_refs::{Branch, PullRequest};

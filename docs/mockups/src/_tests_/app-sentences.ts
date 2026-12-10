@@ -27,10 +27,14 @@ export type SentenceDeclaration =
  * control, and a member reads the workspace's Agents pane with no control, so
  * those drawings are compared by the pane's own line and the badge of a
  * refused login. A reviewer reads an agent branch's session with no control
- * of the Agent tab's own that carries words, so that drawing is compared by
- * the name of the tab row's session history, which the reviewer keeps. The
- * open model menu draws its groups and its choices as menu rows, which the
- * label comparison does not read, so that drawing names each of them.
+ * of the Agent tab's own that carries words, also after hiding every tab and
+ * with the session history open, so those drawings are compared by the name
+ * of the tab row's session history, which the reviewer keeps. The waits and the failed reads of the Agent tab
+ * and of the New branch dialog say their messages where the label reader
+ * does not look, in a failure title, in the dialog's top row and in its
+ * Start from list, or in a refusal's cause, so each drawing declares them.
+ * The open model menu draws its groups and its choices as menu rows, which
+ * the label comparison does not read, so that drawing names each of them.
  */
 export const sentences: Partial<
   Record<ScreenId, readonly SentenceDeclaration[]>
@@ -67,6 +71,24 @@ export const sentences: Partial<
     "High",
     "Extra high",
     "Max",
+  ],
+  "product/viewer/standalone/agent/reviewer/hidden": ["Session history"],
+  "product/viewer/standalone/agent/history/reviewer": ["Session history"],
+  "product/viewer/standalone/agent/unreadable": [
+    "The agent branch couldn’t load",
+  ],
+  "product/viewer/standalone/agent/new-branch/reading": [
+    "Reading the branches",
+  ],
+  "product/viewer/standalone/agent/new-branch/reading/search": [
+    "Reading the branches",
+  ],
+  "product/viewer/standalone/agent/new-branch/reading/failed": [
+    "The branches couldn’t load",
+    "Start from",
+  ],
+  "product/viewer/standalone/agent/new-branch/limit": [
+    "Two branches are running turns in this workspace. Try again when a turn ends.",
   ],
   "product/settings/sections/mac-app": [
     "Your name, email and GitHub connection",

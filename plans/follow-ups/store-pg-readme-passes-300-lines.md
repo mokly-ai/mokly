@@ -32,6 +32,7 @@
 - **Related:**
   - `plans/follow-ups/store-save-holds-pool-rules.md`: it changes the README line of `billing_subscription.rs`, which the split moves. Neither item waits for the other.
   - `plans/follow-ups/mkc-api-readme-passes-300-lines.md`: the same class for the API crate README, with the same code page fix.
+  - `plans/follow-ups/store-interface-readme-passes-300-lines.md`: the same class for the README of the store contracts that this crate implements. A split by store area can use the same areas in both crates.
   - `plans/follow-ups/mockups-readme-passes-300-lines.md`, `plans/follow-ups/shell-readme-length.md` and `plans/follow-ups/sidecar-readme-split.md`: the same class. The mockups item asks whether Key Code holds mechanics, and the shell item moves mechanics into module comments, as B does here.
   - `plans/follow-ups/operator-docs-pass-300-lines.md`, `plans/follow-ups/site-readme-passes-300-lines.md` and `plans/follow-ups/cloud-development-guide-passes-300-lines.md`: the same class for other docs.
   - `plans/follow-ups/changed-files-have-no-length-check.md`: its check would report a README that grows past the rule, in the change that grows it.

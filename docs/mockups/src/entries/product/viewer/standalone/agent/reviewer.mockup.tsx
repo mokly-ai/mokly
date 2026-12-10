@@ -1,5 +1,6 @@
 import { defineScreen } from "@mokly/mokly";
 
+import { AgentReviewerHiddenScreen } from "../../../../../screens/product/viewer/agent-row-screens";
 import {
   AgentReviewerBranchScreen,
   AgentReviewerScreen,
@@ -9,6 +10,7 @@ import {
 const screens = {
   default: AgentReviewerScreen,
   "no-sessions": AgentReviewerBranchScreen,
+  hidden: AgentReviewerHiddenScreen,
 };
 
 const relatedDocs = [
@@ -27,7 +29,7 @@ export default defineScreen({
     type: "object",
     additionalProperties: false,
     required: ["state"],
-    properties: { state: { enum: ["default", "no-sessions"] } },
+    properties: { state: { enum: ["default", "no-sessions", "hidden"] } },
   } as const,
   props: { state: "default" },
   render: ({ state }, { viewport }) => {
@@ -42,6 +44,14 @@ export default defineScreen({
         "Agent — Sam reads a branch that Mokly did not make: the Agent tab shows its empty state, with no composer.",
       tags: ["product", "canvas", "viewer", "agent", "reviewer"],
       props: { state: "no-sessions" },
+    },
+    {
+      slug: "hidden",
+      title: "Agent · Reviewer · Every tab hidden",
+      description:
+        "Agent — Sam hid every tab of Cal's branch. The tab row holds only the session history, which shows a tab again, the branch line stays, and the tab's body stays empty, because a reviewer starts no session.",
+      tags: ["product", "canvas", "viewer", "agent", "history"],
+      props: { state: "hidden" },
     },
   ],
 });
