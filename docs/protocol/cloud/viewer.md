@@ -24,9 +24,10 @@ Comments and approvals are deferred; their drafts remain in
 ## Package Host
 
 [Viewer host](./viewer-host.md) defines the cloud boundary around the pinned
-package: the controlled selection, the resolved `theme`, the index and detail
-sources and the frame boundary of each publication, the stylesheet and token
-mapping, the consumed `onError` codes and the version failure.
+package. It covers the controlled selection, theme, sources, frame boundary
+and version failure for publications and live screens. The live viewer uses
+the app's [host transport](../mokly-viewer-live.md#host-transport) to read the
+session host with its screen cookie.
 
 ## Private Artifact Limit
 
@@ -38,9 +39,6 @@ maps, the documents of a pinned comparison and the documents of a removed
 entry's previous version with the cookie. Private comparisons, previous
 versions and element inspection therefore work in the embedded viewer, as
 public ones do.
-The package sends its other reads with the mode of its
-[`credentials` option](../mokly-viewer-live.md#credentials), and the app does
-not set that option for a publication.
 
 One limit stays. The package presents comparison and previous-version
 documents in script-disabled `srcdoc` frames at the app origin. Such a

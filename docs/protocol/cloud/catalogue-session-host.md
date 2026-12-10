@@ -64,8 +64,8 @@ address. Safari before 26.2 cannot keep the cookie.
 - A request gets 503 `unavailable` unless an unpaused sandbox has an online
   link on a replica with an address and a fresh heartbeat.
 
-Decision: the answers of a private catalogue, because the app starts the
-exchange on 401. A paused sandbox gets 503, because a pause is not a refusal.
+Decision: the answers of a private catalogue, because the app's transport
+renews access on 401. A paused sandbox gets 503, because a pause is not a refusal.
 
 ## Requests
 
@@ -86,8 +86,8 @@ workers stay available.
 
 Every answer to an admitted origin carries that exact origin in
 `Access-Control-Allow-Origin` and `Access-Control-Allow-Credentials: true`.
-The [credentials rule](../mokly-viewer-live.md#credentials) of the viewer
-needs both fields.
+The viewer's [host transport](../mokly-viewer-live.md#host-transport)
+needs both fields to send the screen cookie on its reads.
 
 The host sends each request to the serve of the branch's sandbox. The request
 goes through the replica that holds the current link of that sandbox. It

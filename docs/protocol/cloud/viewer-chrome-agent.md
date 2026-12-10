@@ -202,6 +202,8 @@ owns what the panel shows and does.
 - The stage shows the live screens of an agent branch while its sandbox starts
   or runs, its link is online and Serve is ready. The
   [session host](./catalogue-session-host.md) serves the live screens.
+- The stage confirms the screen cookie before it mounts the live viewer. The
+  app's [host transport](./viewer-host.md#live-screens) carries the live reads.
 - When the branch opens without live screens or live screens stop, the stage
   chooses the newest ready publication of the agent branch, then of its start
   branch. For each branch, it uses the first ready row with a catalogue URL

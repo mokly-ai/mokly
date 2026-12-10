@@ -58,7 +58,8 @@ the same domain. A database alias resolves to the newest ready publication by
 server creation time and ID, never exported time. It returns 307 to that
 publication's host, preserving path and query, with `no-store`. Aliases serve
 no publication bytes and hold no authentication cookie. Failed uploads do not
-advance aliases; expired publications cannot be alias targets. Session hosts `s-<agent branch ID>` serve the live screens of agent branches, as [Session host](./catalogue-session-host.md) says.
+advance aliases; expired publications cannot be alias targets.
+[Session hosts](./catalogue-session-host.md) supply live screens through the app's [host transport](./viewer-host.md#live-screens).
 
 Application links returned for a publication use the current workspace and
 project slugs: `/:workspace/:project/publications/:publicationId`. This includes
@@ -203,8 +204,7 @@ fallback.
 
 Only the app's `POST /_access` sets the catalogue cookie. The app sends it on index
 and detail reads. The browser sends it on current frames. The app's host transport
-sends it on element map, comparison document, and previous version reads. The
-app sets no `credentials` option of the viewer for a publication.
+sends it on element map, comparison document, and previous version reads.
 Comparison web fonts load without it and return 401 on private catalogues.
 The standalone shell sends same-origin cookies and needs the cookie in its browser
 store. The app offers no new-tab link. Files stay private under the

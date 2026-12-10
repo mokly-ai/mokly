@@ -4886,7 +4886,19 @@ SameSite=None; Partitioned; Max-Age=300`. The HMAC capability binds the
   the `live` value of a serve on another origin. `live` needs a URL `index` on
   that origin. Reason: decision 2 F names one documented credential option for
   the package's reads, and one option keeps the reads of one origin under one
-  policy. The standalone shell keeps `same-origin`.
+  policy. The standalone shell keeps `same-origin`. Replaced on 2026-12-10
+  for the `credentials` option and the app's live detail source.
+- Review round 1, 2660 E with F and 2663 B, on 2026-12-10. The stage obtains
+  and exchanges a screen grant. It confirms the cookie with a credentialed
+  index read before it mounts the viewer. A 401 on confirmation shows the
+  blocked state. The stage passes the index URL, `serveLiveSource({ origin })`,
+  the origin's frame adapter and the host transport. The viewer reads live
+  details itself. It resolves removed details against the comparison generation
+  of the index that checks them.
+- The live transport uses the private publication transport code. It includes
+  the screen cookie and carries the request method, headers and body. A 401
+  renews the cookie and repeats the request once. Concurrent reads share an
+  exchange in flight. Private publications keep their existing transport.
 - With `live`, the embedded viewer follows serve as the standalone shell does:
   it reads the live descriptor, follows the event stream, adopts each
   revision in place, edits props through the render route and asks serve for
@@ -4925,7 +4937,12 @@ SameSite=None; Partitioned; Max-Age=300`. The HMAC capability binds the
 - While the live screens show, the app renews the screen cookie every 4
   minutes, and it mounts the viewer again after the viewer reports a
   `catalogue` error. Reason: the cookie lives 5 minutes, and the event stream
-  keeps no credential of its own.
+  keeps no credential of its own. Replaced on 2026-12-10 by 2660 E with F.
+- While the live screens show, the app renews the screen cookie every four
+  minutes and when the page becomes visible again. These renewals share an
+  exchange in flight with transport reads. A `catalogue` error keeps the
+  package's unavailable state and Try again. The viewer reloads a replacement
+  Serve deployment with the same selection.
 - Milestone 12 builds the stage's source. Milestone 13 draws the dimmed start
   branch screens with their note, the Live tag and the pill's states. Reason:
   those are screens of the agents panel drawings, and Milestone 12 has no
@@ -5429,8 +5446,8 @@ The calls from the session screens in the design give the approach.
       delivery, with viewer tests against a test serve with a host origin
       (decision 200 F).
       Branch: `calummoore/agents-panel-m12-session-screens-nx6b`.
-- [x] Add the credentialed transport for the viewer's live, comparison and
-      preview reads to `@mokly/viewer`, with its protocol doc.
+- [x] Use the viewer's host transport for live, comparison and preview reads,
+      with its protocol doc.
       Branch: `calummoore/agents-panel-m12-session-screens-nx6b`.
 - [x] Update `docs/protocol/mokly-component-controls.md`, which says that a
       React host cannot edit props, for the host of the session screens.
@@ -5443,10 +5460,10 @@ The calls from the session screens in the design give the approach.
   - [x] Exchange a grant at `/_access` of a session host for the partitioned
         cookie, check it and member access on each request, and answer
         credentialed CORS.
-  - [x] In the app, exchange a grant before the live screens show, renew it,
-        and mount the viewer with the session host's index URL,
-        `credentials: "include"`, `serveLiveSource` and the frame adapter of
-        that origin.
+  - [x] In the app, exchange and confirm a grant before the live screens
+        show. Mount the viewer with the session index URL, host transport,
+        `serveLiveSource` and the origin's frame adapter. Share renewal on a
+        401, every four minutes while shown, and on return to visibility.
 - [x] Keep the start branch's screens on the stage until serve is ready,
       then show the live screens (decision 180). Show the newest publication
       of the branch, or of its start branch, while the sandbox is paused.

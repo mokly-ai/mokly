@@ -177,12 +177,11 @@ has no comparison. See [Mockups](./mockups.md) and
 
 ## Private Artifact Limit
 
-An embedded viewer sends the mode of its [`credentials` option](../mokly-viewer-live.md#credentials),
-`omit` by default, on each read that no host transport carries. The root React
-API accepts index and detail objects, so the app fetches the index and every
-detail itself, for public and private catalogues, with the catalogue cookie
-for a private one. The app sets no `credentials` option for a publication. For
-a private catalogue it also passes the viewer's [host transport](../mokly-shell-fences.md#host-transport),
+The [live host transport](../mokly-viewer-live.md#host-transport) carries the
+viewer reads of the session host with its screen cookie. For a publication the
+app reads the index and every detail, with the catalogue cookie for a private
+one. For a private catalogue it also passes the viewer's
+[host transport](../mokly-shell-fences.md#host-transport),
 which reads the element maps, the comparison documents and the previous
 versions with the cookie. The documents of a comparison generation load their
 web fonts without the cookie, so a private catalogue refuses those reads. The
