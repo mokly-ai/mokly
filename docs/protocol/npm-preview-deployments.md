@@ -1,7 +1,5 @@
 # Repository Preview Deployments
 
-Status: The preview still builds the example catalogue. [Milestone 3 of the one mockup catalogue plan](../../plans/one-mockup-catalogue.md#milestone-3-move-the-design-mockups) makes it build the root configuration.
-
 ## Deployment Contract
 
 `.github/workflows/preview.yml` deploys a browsable copy of the catalogue of

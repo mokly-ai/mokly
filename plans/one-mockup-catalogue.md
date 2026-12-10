@@ -59,6 +59,10 @@ into single mokly".
   which the options check of 2026-12-10 recommended; move the content rules
   into the `--strict` build, D. Decision 13, how the app stays in step with
   its mockups, closed with this answer, because the app parity tests stay.
+- **14. The pull request preview: A, the root config (2026-12-10, Cal).** The
+  preview shows the combined catalogue of every product design. Rejected:
+  keep the example config, which shows only the demo screens, B; two
+  previews, one for each config, C.
 - **2. Demo screens in the combined catalogue: B, no (2026-12-10, Cal).** The
   combined catalogue holds only product designs. Rejected: a third part that
   copies the example setup, A.
@@ -236,7 +240,7 @@ Depends on: 1, 2
       which then holds only the demo screens. Milestone 2 adds that config
       only so that the tests can build the demo screens alone while the
       design mockups are still in the example config.
-- [ ] Make `.github/workflows/preview.yml` build the root config.
+- [x] Make `.github/workflows/preview.yml` build the root config.
 - [x] Move the section "Design Catalogue Notes" of `examples/basic/notes.md`
       to `docs/design/`.
 - [x] Add `docs/design` to the `include` of `tsconfig.json` and to the files
@@ -252,15 +256,15 @@ Depends on: 1, 2
 
 Depends on: every other milestone
 
-- [ ] Run the targeted tests, the mockup checks, and the complete gate named
+- [x] Run the targeted tests, the mockup checks, and the complete gate named
       in `AGENTS.md`.
-- [ ] Commit with Conventional Commits and push the branch.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Commit with Conventional Commits and push the branch.
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review
       once, and report.
-- [ ] Delete this plan when the `plans` skill says, under "Deleting the
+- [x] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
 - [ ] Mark the pull request as ready. Its description gives the decisions
       and the design calls of this plan with their dates, a permalink to
