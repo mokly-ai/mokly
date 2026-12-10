@@ -95,5 +95,5 @@ fnv1a64:00b9f444aeee1d32 crates/mkc-db/migrations/202612091200_agent_branch_sand
 fnv1a64:3b9de2299ac6a44a crates/mkc-db/migrations/202612091200_agent_branch_sandboxes/up.sql
 fnv1a64:928b546b357c810f crates/mkc-db/migrations/202612091300_agent_runner_commands/down.sql
 fnv1a64:12c18e862c8c7347 crates/mkc-db/migrations/202612091300_agent_runner_commands/up.sql
-fnv1a64:223da2caa8523a27 crates/mkc-db/migrations/202612101000_screen_grants/down.sql
-fnv1a64:abfea290c8f6ceb6 crates/mkc-db/migrations/202612101000_screen_grants/up.sql
+fnv1a64:5ed3ea26da9cfe72 crates/mkc-db/migrations/202612101000_screen_grants/down.sql
+fnv1a64:6051d97626b6b3ae crates/mkc-db/migrations/202612101000_screen_grants/up.sql

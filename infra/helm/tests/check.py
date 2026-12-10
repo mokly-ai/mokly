@@ -264,7 +264,6 @@ def check(update=False):
                 assert "GRANT CONNECT, CREATE, TEMPORARY ON DATABASE mokly" in reset_render
                 assert "GRANT SELECT ON ALL TABLES IN SCHEMA public" in reset_render
                 assert "GRANT DELETE ON TABLE public.catalogue_grants" in reset_render
-                assert "GRANT DELETE ON TABLE public.screen_grants" in reset_render
                 assert "ALTER DEFAULT PRIVILEGES FOR ROLE" in reset_render
                 assert reset_render.count("name: cloud-sql-proxy") == 5 + expected_maintenance_jobs
             for setting in ("MKC_STRIPE_SECRET_KEY", "MKC_STRIPE_WEBHOOK_SECRET", "MKC_STRIPE_API_ORIGIN"):

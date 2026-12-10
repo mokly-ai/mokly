@@ -20,6 +20,7 @@ if str(HELM_TESTS) not in sys.path:
 import chart_support
 
 READER_ID = "00000000-0000-0000-0000-000000000001"
+BRANCH_ID = "00000000-0000-0000-0000-000000000004"
 
 
 class DatabaseResetTests(unittest.TestCase):
@@ -80,20 +81,29 @@ class DatabaseResetTests(unittest.TestCase):
                     "CREATE TABLE documents (value text); INSERT INTO documents VALUES ('visible');",
                 )
                 self.seed_screen_grant(environment)
+                self.sql(
+                    environment, self.catalogue_role(), "mokly",
+                    "DELETE FROM public.screen_grants WHERE digest = repeat('a', 64)",
+                    sqlstate="42501",
+                )
+                self.assertEqual(
+                    self.query(
+                        environment, self.catalogue_role(), "mokly",
+                        f"SELECT public.consume_screen_grant(repeat('a', 64), '{BRANCH_ID}'::uuid)",
+                    ),
+                    READER_ID,
+                )
                 self.shell(environment, self.api_role(), grant_script)
+                self.sql(
+                    environment, self.catalogue_role(), "mokly",
+                    "DELETE FROM public.screen_grants",
+                    sqlstate="42501",
+                )
                 self.assertEqual(
                     self.query(environment, self.catalogue_role(), "mokly", "SELECT value FROM documents"),
                     "visible",
                 )
                 self.sql(environment, self.catalogue_role(), "mokly", "DELETE FROM catalogue_grants")
-                self.assertEqual(
-                    self.query(
-                        environment, self.catalogue_role(), "mokly",
-                        "WITH deleted AS (DELETE FROM screen_grants RETURNING user_id) "
-                        "SELECT user_id FROM deleted",
-                    ),
-                    READER_ID,
-                )
                 self.sql(
                     environment,
                     self.api_role(),
@@ -159,25 +169,32 @@ class DatabaseResetTests(unittest.TestCase):
             time.sleep(0.05)
         self.fail("disposable PostgreSQL did not become ready")
 
-    def sql(self, environment, user, database, statement):
+    def sql(self, environment, user, database, statement, *, sqlstate=None):
         result = subprocess.run(
-            ["psql", "-X", "--set=ON_ERROR_STOP=1", "--username=" + user, "--dbname=" + database, "--command=" + statement],
+            [
+                "psql", "-X", "--set=ON_ERROR_STOP=1", "--set=VERBOSITY=verbose",
+                "--username=" + user, "--dbname=" + database, "--command=" + statement,
+            ],
+            env=environment,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        if sqlstate is None:
+            self.assertEqual(result.returncode, 0, result.stderr)
+        else:
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertIn(f" {sqlstate}:", result.stderr)
+
+    def query(self, environment, user, database, statement):
+        result = subprocess.run(
+            ["psql", "-X", "-A", "-t", "--set=ON_ERROR_STOP=1", "--username=" + user, "--dbname=" + database, "--command=" + statement],
             env=environment,
             capture_output=True,
             text=True,
             timeout=10,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-
-    def query(self, environment, user, database, statement):
-        result = subprocess.run(
-            ["psql", "-X", "-A", "-t", "--set=ON_ERROR_STOP=1", "--username=" + user, "--dbname=" + database, "--command=" + statement],
-            check=True,
-            env=environment,
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
         return result.stdout.strip()
 
     def shell(self, environment, user, script):
@@ -236,7 +253,6 @@ class DatabaseResetTests(unittest.TestCase):
     def seed_screen_grant(self, environment):
         workspace = "00000000-0000-0000-0000-000000000002"
         project = "00000000-0000-0000-0000-000000000003"
-        branch = "00000000-0000-0000-0000-000000000004"
         self.sql(
             environment, self.api_role(), "mokly", f"""
             INSERT INTO users (id, email, name, created_at)
@@ -250,9 +266,9 @@ class DatabaseResetTests(unittest.TestCase):
             INSERT INTO project_slugs (organization_id, slug, project_id)
             VALUES ('{workspace}', 'project', '{project}');
             INSERT INTO agent_branches (id, project_id, name, start_branch, creator_id, creator_name, created_at)
-            VALUES ('{branch}', '{project}', 'work', 'main', '{READER_ID}', 'Reader', now());
+            VALUES ('{BRANCH_ID}', '{project}', 'work', 'main', '{READER_ID}', 'Reader', now());
             INSERT INTO screen_grants (digest, agent_branch_id, user_id, expires_at)
-            VALUES (repeat('a', 64), '{branch}', '{READER_ID}', now() + interval '1 minute');
+            VALUES (repeat('a', 64), '{BRANCH_ID}', '{READER_ID}', now() + interval '1 minute');
             """,
         )
 

@@ -90,9 +90,11 @@ repository's other branches with a head, newest `committed_at` first with null
 dates last, then bytewise name, in one statement. Its search compares the lowercased name with
 the lowercased text by position, so `%`, `_` and `\` match only themselves.
 
-Screen grant exchange deletes and returns the reader of a matching,
-unexpired digest in one statement. The branch screen route joins the
-current sandbox, its online link and a replica with a fresh heartbeat.
+Screen grant exchange calls the API-owned `consume_screen_grant` function.
+It deletes the matching digest for the branch and returns the reader only
+if the grant is still valid after the delete locks the row. The API's
+publication maintenance task prunes expired grants. The branch screen route
+joins the current sandbox, its online link and a replica with a fresh heartbeat.
 
 The connect modules key each one-use connect code by its SHA-256 digest, read
 it with `FOR UPDATE` and use it with one conditional update that requires it

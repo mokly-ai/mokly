@@ -653,10 +653,10 @@ GRANT USAGE, CREATE ON SCHEMA public TO "mkc-main-preview-api@mokly-508518.iam";
 ```
 
 After API migrations create the tables, grant the catalogue user schema access,
-reads and one-use grant consumption. Before the first Helm release, run the API
-image's `migrate` with the API IAM connection from an authenticated operator
-environment. As the administrator, grant database/schema access (replace the
-environment in each identifier):
+reads and deletion of catalogue grants. Before the first Helm release, run
+the API image's `migrate` with the API IAM connection from an authenticated
+operator environment. As the administrator, grant database/schema access
+(replace the environment in each identifier):
 
 ```sql
 GRANT CONNECT ON DATABASE mokly TO "mkc-main-preview-cat@mokly-508518.iam";
@@ -671,7 +671,6 @@ role; attempting the whole sequence as that administrator fails.
 ```sql
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO "mkc-main-preview-cat@mokly-508518.iam";
 GRANT DELETE ON catalogue_grants TO "mkc-main-preview-cat@mokly-508518.iam";
-GRANT DELETE ON screen_grants TO "mkc-main-preview-cat@mokly-508518.iam";
 ALTER DEFAULT PRIVILEGES FOR ROLE "mkc-main-preview-api@mokly-508518.iam" IN SCHEMA public
   GRANT SELECT ON TABLES TO "mkc-main-preview-cat@mokly-508518.iam";
 ```
@@ -679,7 +678,9 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "mkc-main-preview-api@mokly-508518.iam" IN SCH
 Catalogue `serve` runs Diesel migration setup and reads migration metadata at
 startup, so it is not a SQL read-only principal. The API migration Job must
 finish first; catalogue has no ownership grant to change existing API tables.
-Future migrations introducing catalogue writes require explicit grants here.
+Direct table writes require explicit grants. The screen grant migration
+gives the catalogue role a function to consume one screen grant. The API's
+`maintain-publications` command prunes expired screen grants.
 PRs use namespace Postgres and generated Secrets; none of these Cloud SQL
 IAM grants applies to them. CI cannot reset stable SQL passwords. Only an
 explicit stable `reset=true` dispatch recreates the database through the Cloud
