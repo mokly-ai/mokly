@@ -5,11 +5,12 @@
 - **Added:** 2026-11-01, from the branch
   `conductor/rust-rebuild-150-base-install-scripts-and-managers`, which put
   the problem outside the scope of its first review.
-- **Location:** `crates/mokly-cli/src/changes_output.rs:99` to line 126,
-  `crates/mokly-cli/src/one_shot/phases.rs:93` to line 106,
-  `docs/protocol/mokly-terminal-output.md:52` to line 60,
-  `docs/protocol/mokly-terminal-errors.md:154` to line 167, and
-  `crates/mokly-cli/tests/changes_build_tests.rs:91` to line 126.
+- **Location:** `changes_output::diagnostics` in
+  `crates/mokly-cli/src/changes_output.rs`,
+  `crates/mokly-cli/src/one_shot/phases.rs:108` to line 121,
+  `docs/protocol/mokly-terminal-output.md:56` to line 62,
+  `docs/protocol/mokly-terminal-errors.md:163` to line 176, and
+  `crates/mokly-cli/tests/changes_build_tests.rs:161` to line 196.
 - **Reason:** The mismatch is older than the branch that found it. Its review
   found it outside the diff.
 
@@ -26,7 +27,7 @@
     `review.baseInstallScripts` and `--base-install-scripts`. After a private
     base install with lifecycle scripts off, it is the last detail line.
   - **Width rule:** the paragraph at
-    `docs/protocol/mokly-terminal-output.md:52` to line 60. It cuts each rich
+    `docs/protocol/mokly-terminal-output.md:56` to line 62. It cuts each rich
     line at the terminal width and exempts only recovery paths and the rich
     hint line of an error.
   - **Rich hint line:** the last line of a rich error block, which holds the
@@ -45,7 +46,7 @@
     location indent, and does not cut any line.
   - The text before each heading message takes 71 columns for
     `build-invalid`. The scripts hint line has 176 columns.
-  - The hint rule at `docs/protocol/mokly-terminal-errors.md:154` to line 167
+  - The hint rule at `docs/protocol/mokly-terminal-errors.md:161` to line 174
     gives the scripts hint to every base failure in every command, as one
     complete sentence.
   - On 2026-10-29 the user chose that rich output shows the whole scripts
@@ -53,11 +54,18 @@
     line of every error is never cut. In Serve and in a failed `build` or
     `publish`, the scripts hint is that line, in place of the hint of the code
     in the rich error table of `docs/protocol/mokly-terminal-errors.md`.
-  - Other rich lines go through `bounded` in `crates/mokly-cli/src/output.rs`.
-    One is the `! Changes unavailable · {reason}` line on stdout.
-  - Rich Serve shows the same base diagnostics in an error block and in a
-    reason line. It cuts the detail line of the block and the reason line.
-    The reason line leaves the scripts hint out.
+  - Other rich lines go through `SafeText::bounded` in
+    `crates/mokly-cli/src/redaction/safe_text.rs`. One is the
+    `! Changes unavailable · {reason}` line on stdout. Each terminal writer
+    accepts only `SafeText`: the text that the redactor returns, or fixed and
+    computed text, as `safe_text.rs:10-12` says.
+  - Rich Serve shows a failed base in an error block and in a reason line.
+    Both take their text from `failure_detail` in
+    `crates/mokly-cli/src/changes_diagnostics.rs`. For a base catalogue
+    failure, both show only `catalogue validation failed` with internal tags,
+    not the base diagnostics of `build`, because of the fallback at line 193.
+    Rich Serve cuts the detail line of the block and the reason line. The
+    reason line leaves the scripts hint out.
   - The test
     `base_validation_failure_keeps_the_head_catalogue_and_prints_each_source_diagnostic`
     runs a rich `build` with an unknown width. It expects the full message
@@ -79,7 +87,7 @@
     details wrap at the terminal edge without an indent. Effort: Small.
   - **B.** Wrap each rich detail at the width. Indent each continuation line.
     Every terminal line then stays inside the width. The full text shows. The
-    width rule gets a wrap rule for these lines. `output.rs` gets a wrap
+    width rule gets a wrap rule for these lines. `SafeText` gets a wrap
     helper that keeps ANSI sequences and counts display columns. Effort:
     Medium.
   - **C.** State one width rule for every rich line that the user needs
@@ -100,14 +108,15 @@
     rich printer in `mokly-cli`. Effort: Large.
   - **F.** Stop the cut of every rich error, warning, and diagnostic line. A
     long line then wraps at the terminal edge without its indent. The user
-    sees the full failure text. About ten `bounded` calls in eight files
-    under `crates/mokly-cli/src` change. Examples are `output.rs:173`,
-    `:187`, and `:189`, `build_output.rs:32`, `one_shot/phases.rs:87`,
-    `changes_output.rs:85`, `publish_errors.rs:185`, and
-    `serve_progress.rs:242`. Three protocol rules change:
-    `docs/protocol/mokly-terminal-output.md:52` to line 60,
-    `docs/protocol/mokly-terminal-errors.md:54` to line 56, and
-    `docs/protocol/mokly-build-warnings.md:115` to line 117. F also keeps the
+    sees the full failure text. About ten `SafeText::bounded` calls in eight
+    files under `crates/mokly-cli/src` change. Examples are three calls in
+    `Style::rich` and `warning_line` of `output.rs`, the warning lines of
+    `build_output.rs`, `one_shot/phases.rs:101`, the pairing diagnostics of
+    `changes_output::summary_with_duration`, `publish_errors.rs:203`, and
+    `serve_diagnostics.rs:33`. Three protocol rules change:
+    `docs/protocol/mokly-terminal-output.md:56` to line 62,
+    `docs/protocol/mokly-terminal-errors.md:58` to line 60, and
+    `docs/protocol/mokly-build-warnings.md:122` to line 124. F also keeps the
     whole rich hint line of an error, which the user's choice of 2026-10-29
     requires. Effort: Medium.
 - **Shared assumptions:** Every option except D shares five assumptions.
@@ -116,24 +125,24 @@
     `docs/protocol/mokly-base-preparation.md:109` to line 110
     ([Shared Render Runtime](../../docs/protocol/mokly-base-preparation.md#shared-render-runtime):
     "Base diagnostics are detail lines that name ..."), and
-    `docs/protocol/mokly-terminal-errors.md:54` to line 56. Every option
+    `docs/protocol/mokly-terminal-errors.md:58` to line 60. Every option
     keeps them.
   - The scripts hint is a separate detail line. Source:
-    `docs/protocol/mokly-terminal-errors.md:158` to line 160. Every option
+    `docs/protocol/mokly-terminal-errors.md:168` to line 169. Every option
     keeps it.
   - The scripts hint line is never cut. Source:
-    `docs/protocol/mokly-terminal-errors.md:157` to line 158, and the user's
+    `docs/protocol/mokly-terminal-errors.md:169` to line 172, and the user's
     choice of 2026-10-29. Every option keeps it.
   - Plain output does not change. Source:
-    `docs/protocol/mokly-terminal-output.md:26` to line 27. Every option
+    `docs/protocol/mokly-terminal-output.md:31` to line 32. Every option
     keeps it.
-  - Each base diagnostic shows in full in rich mode. Source: the code at
-    `crates/mokly-cli/src/changes_output.rs:115` to line 124 and its test. It
+  - Each base diagnostic shows in full in rich mode. Source: the code of
+    `changes_output::diagnostics` and its test. It
     is not a requirement, because the width rule says the opposite. D drops
     it.
 - **Left out:**
   - Cut every rich detail, the scripts hint too. It breaks the hint rule at
-    `docs/protocol/mokly-terminal-errors.md:157` to line 160, which the
+    `docs/protocol/mokly-terminal-errors.md:168` to line 172, which the
     user's choice of 2026-10-29 keeps.
   - Print the base commit once as a header line, then cut shorter lines. It
     breaks `docs/protocol/mokly-base-preparation.md:109` to line 110
@@ -151,10 +160,22 @@
   that rich mode cut the scripts hint in Serve and in a failed `build` or
   `publish`. The fix that the user chose on 2026-10-29 added the rich hint
   line of an error to the exception of the width rule.
-- **Related:** `plans/follow-ups/unused-discovery-summary-formatter.md`
-  deletes the wrapper `changes_output::summary` at
-  `crates/mokly-cli/src/changes_output.rs:62` to `:65`. That moves the lines
-  of `changes_output.rs` that this item cites, so check them again after it.
+- **Related:**
+  - `plans/follow-ups/rich-width-source-stream.md`: the same width rule of
+    `docs/protocol/mokly-terminal-output.md:56` to line 62. That item fixes
+    which width bounds a rich line. This item fixes which lines skip the
+    bound. A change of the rule for one item must keep the other item true.
+  - `plans/follow-ups/list-diagnostic-authored-line-feeds.md`: the same
+    printer, `changes_output::diagnostics`, which prints its list blocks. Do
+    the two changes with one view of that printer.
+  - `plans/follow-ups/base-read-cause-unknown.md`: the same printer, which
+    prints the detail line that loses its cause in that item. A change of the
+    printer for one item must keep the other item true.
+  - `plans/follow-ups/serve-hides-base-diagnostics.md`: work that interacts
+    on the same lines. Serve prints one line with internal tags for a failed
+    base catalogue, and its option C makes rich Serve show each base
+    diagnostic, as `build` does. The width rule here then reaches each of
+    those lines. No option of either item depends on the other.
 - **Recommendation:** A. It is the smallest option that makes the contract
   match the full diagnostics on `origin/main`. E best protects the codebase.
 - **Action:** ask the user, because A changes the width rule for each base

@@ -44,6 +44,11 @@
   snapshot suite for the mockups.
 - **Wider fix:** None.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/design-helpers-copy-html-reads.md`: the
+  same file. Its option C replaces `words`, `hasClass`, and `elements` in
+  `tests/helpers/design_reasons.ts` with shared reads of
+  `tests/helpers/html.ts`. The heading lines of A here can use the shared
+  text read. The changes do not conflict.
 - **Recommendation:** A. It checks the drawn text of each artboard, where a
   drift shows.
 - **Action:** fix after merge, apply A, because the mockups are correct today.

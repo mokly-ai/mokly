@@ -68,7 +68,10 @@ export function EvidenceRuntime({
     onInstanceHover: ({ instance }) => {
       if (instance) probe.events.push(`hover:${instance.viewport}`);
     },
-    onPickEnd: ({ reason }) => probe.events.push(`end:${reason}`),
+    onPickEnd: (end) => {
+      probe.events.push(`end:${end.reason}`);
+      if ("element" in end) probe.pickedElement = end.element;
+    },
     onPickStart: () => probe.events.push("start"),
   });
   probe.frames = {
@@ -76,7 +79,7 @@ export function EvidenceRuntime({
     highlight: (instance) => requiredHandle(handle).highlightInstance(instance),
     highlightInstances: (instances) =>
       requiredHandle(handle).highlightInstances(instances),
-    startPick: () => requiredHandle(handle).startPick(),
+    startPick: (target) => requiredHandle(handle).startPick(target),
   };
   probe.setMarkersState = setMarkers;
   probe.setUsage = (viewport, usage) =>
@@ -84,6 +87,16 @@ export function EvidenceRuntime({
       setUsages((current) => ({ ...current, [viewport]: usage })),
     );
   const selected = views.filter((view) => view.colorScheme === "light");
+  // One identity for each view, because a new one mounts its frame again.
+  const [identities] = useState(
+    () =>
+      new Map(
+        selected.map((view) => [
+          view.viewport,
+          { kind: "document", documentKey: view.documentKey } as const,
+        ]),
+      ),
+  );
   return (
     <div
       className="mokly-viewer"
@@ -108,6 +121,7 @@ export function EvidenceRuntime({
             style={{ display: "inline-block", height: 300, width: 390 }}
           >
             <RegistryHarnessFrame
+              elementMapIdentity={identities.get(view.viewport)}
               entry={home}
               onEvent={() => undefined}
               usage={usages[view.viewport]}

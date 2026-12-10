@@ -17,7 +17,8 @@ import { WELCOME_VIEW, welcomeFrames } from "../parts/sketches.js";
 
 /**
  * Welcome with one of its instances selected on Mobile · Light: the canvas
- * zoomed onto that frame draws the selection, and Inspect opens at the
+ * zoomed onto that frame draws the selection, Inspect's Layers tree opens
+ * the instance's path and marks its row, and the details open at the
  * Selection section. On a phone, the one frame draws the selection, and the
  * pill above the dock names it.
  */
@@ -67,7 +68,7 @@ function selected(
 export const canvasSelectionScreen = defineScreen({
   ...canvasDesignMetadata,
   description:
-    "Welcome's View details Action selected on Mobile · Light: the outline with its handles, the name and size tags, and the padding redline, while Inspect shows the instance's props, size, box model, and source. On a phone, the pill above the dock names the selection and opens the Inspect sheet.",
+    "Welcome's View details Action selected on Mobile · Light: the outline with its handles, the name and size tags, and the padding redline, while Inspect marks its row in the Layers tree and shows the instance's props, size, box model, and source. On a phone, the pill above the dock names the selection and opens the Inspect sheet.",
   ...artboardStates(
     {
       state: "details",
@@ -84,17 +85,17 @@ export const canvasSelectionScreen = defineScreen({
       selected(
         "primary",
         "Action · primary",
-        "The Toolbar's first Action selected, an instance nested in the Toolbar.",
+        "The Toolbar's first Action selected, an instance nested in the Toolbar, whose row the Layers tree opens.",
       ),
       selected(
         "secondary",
         "Action · secondary",
-        "The Toolbar's second Action selected, an instance nested in the Toolbar.",
+        "The Toolbar's second Action selected, an instance nested in the Toolbar, whose row the Layers tree opens.",
       ),
     ],
   ),
   slug: "selection",
   rationale:
-    "A click on an element of a frame selects its component instance, so a reader sees which component drew it, the props it received, and its spacing, without leaving the canvas. The component tree selects the same instances.",
+    "A click on an element of a frame selects its component instance, so a reader sees which component drew it, the props it received, and its spacing, without leaving the canvas. The Layers tree selects the same instances.",
   title: "Selection",
 });

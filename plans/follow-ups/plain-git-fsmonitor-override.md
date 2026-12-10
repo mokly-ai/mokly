@@ -13,19 +13,23 @@
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
-  - **Plain group:** the process mode `ProcessMode::PlainGroup` of
-    `crates/mokly-git/src/command.rs`. The child starts in its own process
-    group through `Command::process_group(0)`, with no `pre_exec` hook, so
-    the standard library uses `posix_spawn` instead of a fork of the core. It
-    gets no new session and no Linux subreaper.
-  - **Full tree:** the default mode `ProcessMode::FullTree`. A `pre_exec` hook
-    starts a new session and, on Linux, makes the child a subreaper, so the
-    owner can still stop orphan descendants.
-  - **Filesystem monitor:** Git's `core.fsmonitor` setting. It names a hook
-    command, such as Git's sample Watchman hook, or, on macOS and Windows,
-    `true` for Git's built-in monitor daemon. Git starts it when a command
-    reads the index.
+  - **Plain group:** the mode `ProcessMode::PlainGroup` of
+    `crates/mokly-git/src/command.rs`, which starts the child in its own
+    process group with no `pre_exec` hook.
+  - **Full tree:** the default mode `ProcessMode::FullTree`, where a
+    `pre_exec` hook gives the child a new session and, on Linux, makes it a
+    subreaper.
+  - **Filesystem monitor:** Git's `core.fsmonitor` setting: a hook command,
+    or `true` for the built-in daemon on macOS and Windows, which Git starts
+    when a command reads the index.
 - **Background:**
+  - A plain-group child starts through `Command::process_group(0)`, with no
+    `pre_exec` hook, so the standard library uses `posix_spawn` instead of a
+    fork of the core. It gets no new session and no Linux subreaper.
+  - In full-tree mode, the owner can still stop orphan descendants of the
+    child.
+  - An example of a hook command of the filesystem monitor is Git's sample
+    Watchman hook.
   - On 2026-11-16 the plain group was chosen for `rev-parse`, `merge-base`,
     `ls-tree`, `rev-list` with lazy fetch disabled, `config` without editing,
     and `check-attr`, because these commands start no other process. The rule
@@ -115,8 +119,19 @@
   - `plans/follow-ups/git-helpers-outlive-commands.md`: helpers that start
     their own session, after a normal finish, in both modes.
   - [isolated-git-in-every-test-helper.md](./isolated-git-in-every-test-helper.md):
-    the same code. Its option B gives `SystemRunner` default environment
-    entries for tests, which reach `git_command` as option D here does.
+    the same function `git_command`. Its option B gives it default
+    environment entries for tests, and option D here adds an argument. The
+    two changes do not conflict, and one change of `git_command` can do
+    both.
+  - [publish-status-takes-optional-locks.md](./publish-status-takes-optional-locks.md):
+    the same function `git_command`. Its option C adds the variable
+    `GIT_OPTIONAL_LOCKS=0` for every Git process, and option D here adds an
+    argument for each plain request. The two changes do not conflict, and
+    one change of `git_command` can do both.
+  - Cal's answer of 2026-12-08 to the deleted item `program-lookups-search-relative-entries.md`, option G: every start of a program by name in Mokly finds the program through `mokly_platform::programs`, only on the absolute entries of `PATH`, and the render runtime has no fallback to the bare name `node`. A weak link, the same function `git_command`, which
+    now finds `git` itself and returns `io::Result<Command>`. Option D here
+    adds an argument to the command that it returns. The two changes do not
+    conflict.
 - **Recommendation:** D. It covers `check-attr` and `rev-parse` and every
   later plain call, keeps Git's attribute results and the speed gain, and
   costs one re-extraction of each cached base.

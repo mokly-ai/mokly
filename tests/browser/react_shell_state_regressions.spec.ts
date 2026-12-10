@@ -63,7 +63,7 @@ test("a history navigation to a variant entry scrolls its parent's row back into
 });
 
 async function expectInitialVariantEntry(page: Page): Promise<void> {
-  // The routed saved variant's frame is selected, so Inspect's Variants
+  // The routed saved variant's frame is selected, so the Variants list
   // checks its row.
   await expect(
     page.locator('[data-inspect-section="variants"] [data-checked]'),

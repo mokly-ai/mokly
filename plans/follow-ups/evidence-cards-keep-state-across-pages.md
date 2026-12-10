@@ -9,15 +9,15 @@
   - `packages/viewer/src/shell/views.tsx:147`, where `ShellMain` renders
     `TargetView` without a key, and `:106`, where `TargetView` renders
     `TargetPanel`.
-  - `packages/viewer/src/shell/target_panel.tsx:107`, the page evidence in
-    the Changes tab, and `:138`, the page evidence in Inspect.
+  - `packages/viewer/src/shell/target_panel.tsx:106`, the page evidence in
+    the Changes tab, and `:137`, the page evidence in the Browse tab.
   - `packages/viewer/src/shell/page_evidence.tsx:19`, `PageEvidence`, which
     renders `ComparisonEvidence` for a page.
   - `packages/ui/src/comparison-evidence/evidence-files.tsx:64`, where
     `FileList` keys the item of each file by the file's path.
   - `packages/ui/src/comparison-evidence/file-card.tsx:88`, where `FileCard`
     renders `<details open={open}>`.
-  - `packages/ui/README.md:207-211`, the sentences on the open state of a
+  - `packages/ui/README.md:206-210`, the sentences on the open state of a
     card.
   - `packages/viewer/tests/page_evidence_fixture.tsx:137`, `published`, the
     shell model of a published index with its loaded details, for the
@@ -25,8 +25,8 @@
   - `docs/protocol/fixtures/catalogue-v10.json` and
     `docs/protocol/fixtures/entry-details-v4.json`, the viewer fixture, which
     holds one page.
-  - `docs/protocol/mokly-css-evidence-shell.md:3`, the status line that names
-    this bug, which the fix removes.
+  - `docs/protocol/mokly-css-evidence-shell.md:3`, the status line whose
+    description of this bug the fix removes.
 - **Reason:** The fix changes a viewer container under `packages/viewer/src`,
   which the branch that found the problem kept out of its scope.
 
@@ -39,7 +39,7 @@
     outcomes starts open. With several, every card starts closed.
   - **Changes tab:** The right-panel tab that explains why the selected entry
     changed. A page that the Changes filter lists shows its evidence there.
-    Any other page shows it in Inspect.
+    Any other page shows it in the Browse tab.
   - **Evidence host:** A file that renders `ComparisonEvidence` and gives it
     its facts, such as a viewer container or a part of the Canvas mockups.
   - **Workspace:** The view of a screen or a component, which
@@ -50,7 +50,7 @@
     `docs/protocol/mokly-css-evidence-shell.md:48-54` states the open rule.
     The status line at line 3 of that page names this bug and links this
     item.
-  - `packages/ui/README.md:207-211` says that a card takes the open rule when
+  - `packages/ui/README.md:206-210` says that a card takes the open rule when
     it first renders. It takes the rule again when the list changes between
     one stylesheet with outcomes and several. Between those times, a reader's
     choice holds while the evidence stays mounted.
@@ -64,8 +64,8 @@
     target, such as a page, a document, or a use case, without a key. So one
     `TargetView` stays mounted from one page to the next.
   - `TargetPanel` renders `PageEvidence` in the Changes tab for a page that
-    the Changes filter lists, and in Inspect for any other page. The code is
-    at `target_panel.tsx:100-107` and `:137-138`.
+    the Changes filter lists, and in the Browse tab for any other page. The code is
+    at `target_panel.tsx:99-106` and `:137-138`.
   - A card carries the reader's toggle to the next page only when all of
     these hold:
     - Both pages list the same file, with outcomes.
@@ -101,7 +101,7 @@
     renders the whole shell. It moves by `history.pushState` and a `popstate`
     event, as `packages/viewer/tests/browser_history_state.test.tsx:62-68`
     does.
-  - `renderInShell` at `packages/viewer/tests/canvas_frame_fixture.tsx:116`
+  - `renderInShell` at `packages/viewer/tests/canvas_frame_fixture.tsx:120`
     does not fit. It passes no initial details, and it creates its data
     source inside the call without returning it.
   - The viewer fixture has one page. `docs/protocol/fixtures/catalogue-v10.json`
@@ -117,7 +117,7 @@
     - The Canvas mockup parts
       `examples/basic/specs/design/canvas/parts/changes.tsx:123`,
       `examples/basic/specs/design/canvas/components/parts/changes.tsx:78`,
-      and `examples/basic/specs/design/canvas/evidence/parts/inspect.tsx:41`.
+      and `examples/basic/specs/design/canvas/evidence/parts/inspect.tsx:29`.
     - The entry of the wrap browser test,
       `tests/browser/comparison_evidence_wrap_entry.tsx:10`.
   - The package tests render `ComparisonEvidence` 12 times: twice in
@@ -148,7 +148,7 @@
   keeping the reader's choices on that page?
 - **Options:**
   - **A.** Give `PageEvidence` a key built from the page path at both
-    placements, `target_panel.tsx:107` and `:138`. Add a regression case that
+    placements, `target_panel.tsx:106` and `:137`. Add a regression case that
     moves between two pages with the same stylesheet. Cost: two keys must stay
     the same. Effort: Small.
   - **B.** Build the keyed page evidence in one place, and pass it to the tab
@@ -160,7 +160,7 @@
     and restart only the file list when the identity changes. Effort: Medium.
     - Make the prop required. Every evidence host then names the entry that
       its evidence describes, as a new `fitKey` fits `CanvasStage` again, at
-      `packages/ui/src/canvas-stage/canvas-stage.tsx:122-126`.
+      `packages/ui/src/canvas-stage/canvas-stage.tsx:139-143`.
     - It also covers the moves inside a variant set, if the user chooses that
       their cards restart, as the variant set item asks. Its identity, the
       routed entry's path, then also restarts the cards on a move between a
@@ -236,6 +236,7 @@
     `ComparisonEvidence` and its host in `workspace_evidence.tsx`. C here adds
     a prop to the component and to each host, beside the paired props that
     that item names at `workspace_evidence.tsx:82`. They do not conflict.
+  - `plans/follow-ups/use-case-highlight-unavailable.md`: a weak link, the same file. That item changes the use case's Frames section in `packages/viewer/src/shell/target_panel.tsx:139-150`, and options A, B, and D here change the evidence placements of the same file. Neither answer depends on the other.
 - **Recommendation:** B. It fixes both page placements with the smallest
   change. It keeps the stepper mounted, so keyboard focus survives in the
   embedded viewer. It does not wait on the variant set question. C best
@@ -245,5 +246,5 @@
   scope.
 - **Done when:** A move between two whole-document pages that list the same
   file starts the file's card by the open rule. A mounted regression case
-  shows it. The status line of `docs/protocol/mokly-css-evidence-shell.md` is
-  gone.
+  shows it. The status line of `docs/protocol/mokly-css-evidence-shell.md`
+  no longer names the card state gap.

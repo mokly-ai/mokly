@@ -1,7 +1,7 @@
 /**
  * The Comparison evidence artboards of the Canvas viewer family: the shipped
  * evidence of a comparison, such as the stylesheet files that changed, in the
- * Changes tab of a changed entry and in Inspect of an entry without Changes.
+ * Changes tab of a changed entry and in the Browse tab of an entry without it.
  * `../../parts/destinations.ts` spreads them into `CANVAS_PAGES`, so Canvas
  * links reach them. Each key starts with `evidence`, so no key of another
  * state kind replaces one.

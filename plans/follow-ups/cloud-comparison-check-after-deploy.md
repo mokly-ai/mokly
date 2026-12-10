@@ -19,7 +19,7 @@
     `static/mokly-generated/{viewRoute}`, beside the comparison generation.
   - **Marked view:** a view whose entry detail carries `sameDocument: true`,
     because its before bytes equal its current page, under
-    `docs/protocol/mokly-comparison-panes.md:57-65`.
+    `docs/protocol/mokly-comparison-panes.md:61-69`.
   - **main-preview:** the Mokly Cloud environment that each push to `main`
     deploys.
 - **Background:**
@@ -37,7 +37,7 @@
     (Presentation) states these rules.
   - The previous version of a removed screen reads the removed entry detail
     and the before snapshots from the comparison generation, under
-    `docs/protocol/mokly-removed-previews.md:74-82` and `:162-173`.
+    `docs/protocol/mokly-removed-previews.md:78-90` and `:168-177`.
   - A stylesheet change alone keeps the markup of each view, so the build
     marks each view that the change reaches.
     `tests/static_changes_same_document.test.ts:72-81` shows this. A
@@ -59,7 +59,9 @@
   - The Mokly Cloud app hosts the workspace `@mokly/viewer`. Each push to
     `main` deploys main-preview. Production deploys only when the repository
     variable `MKC_PRODUCTION_ENABLED` is exactly `true`, under
-    `docs/protocol/cloud/deployment-smoke-checks.md:41-43`.
+    `docs/protocol/cloud/deployment-smoke-checks.md:41-44`, the paragraph
+    "Every configured stable release deploys" of
+    [Stable Promotion](../../docs/protocol/cloud/deployment-smoke-checks.md#stable-promotion).
   - On main-preview, the app is `https://br-main.preview.D` and the API is
     `https://br-main.preview.api.D`. `D` is the app and API domain, under
     `docs/ops/environment.md:13-15` and `:49-53`.
@@ -71,23 +73,23 @@
     `docs/protocol/cloud/catalogue-delivery.md:28-29` allows CORS with
     credentials only for the exact app origin and the admitted desktop
     origin.
-  - The embedded viewer sends its comparison and removed-preview reads
-    without credentials. So a private catalogue answers them with 401, under
-    `docs/protocol/cloud/catalogue-hosting.md:201-204`.
-    [private-catalogues-lose-changes-and-blocked-cookie-access.md](./private-catalogues-lose-changes-and-blocked-cookie-access.md)
-    records that gap. So the check needs a public project.
+  - This check uses a public project to verify the comparison layout after
+    deployment. On a private project the app's host transport sends the
+    catalogue cookie with comparison and removed-preview reads.
+    `docs/protocol/cloud/catalogue-hosting.md` (Private Access) gives the rule.
   - On the free plan, a new project is public. On the Team plan, a new
     project is private by default, under
     `docs/protocol/cloud/billing-plan-gates.md:18`.
   - The upload must name the repository and the exact config path of the
     project, under `docs/protocol/cloud/publication-ingest.md:19-21`. Both
     are read-only after creation, under
-    `docs/protocol/cloud/product-accounts-and-roles.md:150-153`. A workspace
+    `docs/protocol/cloud/product-accounts-and-roles.md:153-156`. A workspace
     holds one project for each repository and config path, under
     `docs/protocol/cloud/platform-model.md:205-207`.
   - Released CLIs write "after" copies until an npm release holds the merge.
     The Publish Proof section of `docs/ops/deploy.md` installs
-    `@mokly/mokly@latest`, at line 756. So this check publishes with the
+    `@mokly/mokly@latest`, at line 764, the command "npm install --prefix" of
+    [Publish Proof](../../docs/ops/deploy.md#publish-proof). So this check publishes with the
     workspace CLI of this repository.
   - The automatic tests run the viewer against local hosts, not against the
     deployed cloud.
@@ -150,7 +152,7 @@
   7. Open `example/screens/welcome`, then `example/team/members`. For each,
      open the Changes tab of the right panel. Choose Side by side, then
      Overlay. The keys 2 and 3 choose them, under
-     `docs/guides/catalogue/changes.md:132-138`.
+     `docs/guides/catalogue/changes.md:133-139`.
   8. In the network panel and the console, check each comparison:
      - Both panes load. No pane request fails, and the console shows no CORS
        error.
@@ -194,9 +196,9 @@
     `example/screens/removed-check`, so one publication serves both tasks.
     Neither item waits for the other.
   - [private-catalogues-lose-changes-and-blocked-cookie-access.md](./private-catalogues-lose-changes-and-blocked-cookie-access.md):
-    it holds the cause that makes this check need a public project. The
-    embedded viewer reads comparisons and removed previews without
-    credentials. Neither item waits for the other.
+    that item covers browsers that block a private catalogue's cookie.
+    This task exercises the comparison layout on a public catalogue.
+    Neither item waits for the other.
   - [stable-publish-proof-incomplete.md](./stable-publish-proof-incomplete.md):
     a weak link. It publishes to main-preview through the Publish Proof of
     `docs/ops/deploy.md`, whose `@mokly/mokly@latest` command this task must

@@ -73,6 +73,7 @@ from its entry's path under the [artifact path contract](./mokly-artifact-paths.
 | `mokly-viewer/index.json`                          | the catalogue index with `revision: 0`, the stamped `deploymentId`, and no `live` field         |
 | `mokly-viewer/deployment.json`                     | the static deployment file with `schemaVersion: 1` and the index's `deploymentId`               |
 | `mokly-viewer/entries/<entry path>.json`           | one entry detail per current entry, with a content `detailId`                                   |
+| `mokly-viewer/elements/<document key>.json`        | one [element map](./mokly-element-map.md) per current screen and component view that has one    |
 | `static/mokly-generated/<route>`                   | every rendered view and document, with the instance and slot markers of the comparison contract |
 | `static/<closure path>`                            | the authored resources the documents reference                                                  |
 | `mokly-viewer/diffs/generations/<generation>/**`   | one comparison generation: removed entries' details, snapshots, resources, and previews         |
@@ -155,8 +156,11 @@ grows with the catalogue and has no limit.
 
 ### Input Fingerprint
 
-The input fingerprint continues in
-[Static Build Input Fingerprint](./mokly-export-fingerprint.md).
+`build` fingerprints its inputs when it starts, and checks every input again
+before installation. An edit to a fingerprinted input during the build aborts
+with `export-invalid` and the instruction to build again, and the earlier
+output stays in place. The [input fingerprint contract](./mokly-export-fingerprint.md)
+defines the inputs, their baselines, and the final check.
 
 ### Assembly And Installation
 
@@ -209,3 +213,5 @@ Output confinement and ownership reservations follow the separate
 [safety contract](./mokly-export-safety.md). The output inventory and the
 imported CSS capture continue in the [public files contract](./mokly-export-public-files.md);
 the [ownership marker](./mokly-export-ownership.md) records exact file bytes.
+The [input fingerprint contract](./mokly-export-fingerprint.md) defines the
+inputs that a build checks.

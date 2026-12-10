@@ -17,7 +17,7 @@ export type ScreenSubject =
   | "profileSecurity";
 
 interface SubjectMetadata {
-  /** The address that a screen declares, which Inspect's Address row shows. */
+  /** The address that a screen declares, which the Address row shows. */
   address?: string;
   description: string;
   /** The path a moved entry had at the branch point. */
@@ -111,7 +111,7 @@ export const SUBJECTS: Record<ScreenSubject, SubjectMetadata> = {
       "Customers open an invoice to see what they owe and pay it, so the amount due and the payment action come first.",
     relatedDocs: false,
     schemes: "light",
-    source: "specs/account/billing/invoice.mockup.tsx",
+    source: "specs/account/billing/invoice.screen.html",
     tags: [],
     tour: false,
   },

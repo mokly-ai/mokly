@@ -27,11 +27,12 @@ impl fmt::Debug for Node {
                 Node::Element(element) => {
                     write!(
                         formatter,
-                        "Element(Element {{ style_owners: {:?}, origin: {:?}, navigation: {:?}, source: {:?}, name: {:?}, namespace: {:?}, attributes: {:?}, children: [",
+                        "Element(Element {{ style_owners: {:?}, origin: {:?}, navigation: {:?}, source: {:?}, link_control_source: {:?}, name: {:?}, namespace: {:?}, attributes: {:?}, children: [",
                         element.style_owners,
                         element.origin,
                         element.navigation,
                         element.source,
+                        element.link_control_source,
                         element.name,
                         element.namespace,
                         element.attributes

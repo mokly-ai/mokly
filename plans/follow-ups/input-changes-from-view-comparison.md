@@ -10,8 +10,8 @@
   when the view pass of `build` and `publish` started to keep the base usage
   of each changed view.
 - **Location:** `crates/mokly-compare/src/projection_inputs.rs:49-53`,
-  `crates/mokly-compare/src/comparison_consumer.rs:222-235`,
-  `crates/mokly-compare/src/reuse_usage.rs:28-48`,
+  `crates/mokly-compare/src/comparison_consumer.rs:225-238`,
+  `crates/mokly-compare/src/reuse_usage.rs:29-49`,
   `crates/mokly-compare/src/comparison_types.rs:80-102`,
   `crates/mokly-compare/src/reuse_weight.rs:16-71`,
   `crates/mokly-static/src/comparison_pass_files.rs:61-63`,
@@ -45,14 +45,14 @@
   - **Same-document view:** a paired view whose two sides have one route and
     documents with equal bytes. `Consumer::consume` records it as
     `DocumentComparison.same_document`, at
-    `crates/mokly-compare/src/comparison_consumer.rs:184-186`.
+    `crates/mokly-compare/src/comparison_consumer.rs:188-190`.
   - **Counterpart component:** a current component entry that the comparison
     paired with a base component entry
     (`crates/mokly-compare/src/projection_context.rs:34-38`).
   - **View comparison:** the `review.compare-views` step, declared at
     `crates/mokly-compare/src/comparison.rs:47-48`,
     `crates/mokly-compare/src/comparison_reuse.rs:128`, and, for the view
-    pass of a build, `crates/mokly-compare/src/build_comparison.rs:102`. It
+    pass of a build, `crates/mokly-compare/src/build_comparison.rs:103`. It
     reads both sides of every paired view.
 - **Background:**
   - Since 2026-12-03, a `mokly build` or `mokly publish` with Changes writes
@@ -115,13 +115,13 @@
     (`crates/mokly-server/src/changes.rs:146-155`,
     `crates/mokly-server/src/snapshot.rs:34`), and no bound charges it.
   - The view comparison holds both usages of each paired view in
-    `Consumer::consume` (`comparison_consumer.rs:222-235`). For a view that
-    Serve reuses, `reuse_usage::collect` reads them (`reuse_usage.rs:28-48`).
+    `Consumer::consume` (`comparison_consumer.rs:225-238`). For a view that
+    Serve reuses, `reuse_usage::collect` reads them (`reuse_usage.rs:29-49`).
     Both keep only the instance key, the component path, and the owner of
     each instance (`InstanceLink::of`,
-    `crates/mokly-compare/src/comparison_views.rs:57-78`), not the props. The
+    `crates/mokly-compare/src/comparison_views.rs:60-81`), not the props. The
     results of `Consumer::consume` reach `ComparisonResult` through
-    `PairViews` (`comparison_views.rs:109-114`) and
+    `PairViews` (`comparison_views.rs:112-117`) and
     `crates/mokly-compare/src/comparison_closing.rs`. The instance links also
     reach `affected::collect` at `comparison_closing.rs:113`.
   - Conductive is the repository `Firna-AI/conductive`, a large Mokly
@@ -249,7 +249,7 @@
       `Consumer::consume` in the same way. They were `same_document` and
       `before_embed_markup`, first named `before_frames`. Commit `4a2abae9f`
       deleted `before_embed_markup`. `same_document` stays, at
-      `comparison_consumer.rs:184-186`.
+      `comparison_consumer.rs:188-190`.
     - Effort: Large.
   - **C.** Skip the base read when no instance of the head view whose props
     the entry supplies has a counterpart component, because the projection

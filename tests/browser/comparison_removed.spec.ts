@@ -105,7 +105,7 @@ for (const changed of [false, true])
       : [comparisonPaths.quietParent, comparisonPaths.quietRemoved, "Old tag"];
     await page.goto(`/view/${parent}/`);
     await chooseFilter(page, "changed");
-    // The catalogue lists no variants, so Inspect's Variants list opens it.
+    // The catalogue lists no variants, so the Variants list opens it.
     const removed = inspectVariant(page, variant);
     await expect(removed).toHaveAttribute(
       "href",

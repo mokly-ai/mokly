@@ -306,6 +306,13 @@ only the memory bound. The CLI selects it for `build` and `publish`.
 PostCSS timeout diagnostics include phase timings for child spawn,
 configuration load, plugin construction, and the latest stylesheet run.
 
+At each start, `NodeFactory` resolves `Launch.node` with
+`mokly_platform::programs::resolve`, by the
+[program lookup rule](../../docs/protocol/mokly-program-lookup.md). A relative
+path with a folder part resolves against the current folder of the process,
+not the source working directory. When no program is found, the sidecar is
+unavailable.
+
 `NodeFactory` uses the selected source working directory. It removes every
 inherited variable whose name starts with `MOKLY_`, matched without case on
 Windows, and `INIT_CWD`, `npm_package_json`, and `npm_config_local_prefix`.
@@ -370,7 +377,7 @@ explicit incomplete coverage mark.
 ## Quick Start
 
 The executable composition root assembles the pool. It passes the installed
-`dist/sidecar.js` path, the source root, the Node executable, and the binary
+`dist/sidecar.js` path, the source root, the Node value, and the binary
 package version in `Launch`:
 
 ```rust
@@ -600,8 +607,9 @@ spawn the built sidecar and render a component, screen, story, and page. The
   the `WorkerFactory` that starts Node with whole-tree ownership. It sends the
   `CaptureHint` in `hello` when the launch asks for capture durability. Its
   `spawn` decides whether each failure is `SpawnFailure::NotStarted` or
-  `SpawnFailure::Started`. `NodeFactory::with_heap_growth` asks each sidecar
-  to use a fixed V8 heap growth factor.
+  `SpawnFailure::Started`. It resolves `Launch.node` at each start.
+  `NodeFactory::with_heap_growth` asks each sidecar to use a fixed V8 heap
+  growth factor.
 - [`src/process_threads.rs`](./src/process_threads.rs) defines the `PipeThreads`
   boundary and its `SystemPipeThreads` host implementation.
 - [`src/process_environment.rs`](./src/process_environment.rs) holds the pure
@@ -646,8 +654,13 @@ spawn the built sidecar and render a component, screen, story, and page. The
   inventory. `BundleRequest` flattens
   the persisted `Bundle` settings and adds the optional request-only
   `BundleCapture`, `Full` by default or `ServeEdit`, the optional
-  request-only `plan` of a Serve edit, and the optional request-only
-  `preparation`. [`src/postcss_preparation.rs`](./src/postcss_preparation.rs)
+  request-only `plan` of a Serve edit, the optional request-only
+  `preparation`, and the request-only `end_service` flag. A request with
+  `end_service` asks the sidecar to end its idle esbuild service, as the
+  [idle service end rules](../../docs/protocol/mokly-sidecar-kept-context.md#idle-service-end)
+  say. The wire omits the flag when it is false, so a
+  request without it keeps its bytes.
+  [`src/postcss_preparation.rs`](./src/postcss_preparation.rs)
   defines that `PostcssPreparation`, which names one context and each distinct
   PostCSS module of the parts. It also defines `PrepareContext`, the params of
   `Call::PrepareContext`, which the pool builds for each module of a prepared
@@ -758,6 +771,7 @@ spawn the built sidecar and render a component, screen, story, and page. The
 ### Related Docs
 
 - [Sidecar contract](../../docs/protocol/mokly-sidecar.md).
+- [Program lookup](../../docs/protocol/mokly-program-lookup.md).
 - [Bundle cache entries](../../docs/protocol/mokly-base-cache.md#bundle-entries).
 - [Compiled recipes and capture modes](../../docs/protocol/mokly-sidecar-recipes.md).
 - [Serve edit plans](../../docs/protocol/mokly-sidecar-plans.md).

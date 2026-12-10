@@ -105,7 +105,8 @@
     - `vite-static-build-input-evidence.md`: `vite-compiler.ts:82` →
       `vite-graph-compile.ts:75-76`, `vite-compiler.ts:95-96`, and the
       stylesheet check at `:155-156`.
-      `crates/mokly-cli/src/static_build.rs:207` → `:204`.
+      `crates/mokly-cli/src/static_build.rs:207` → `:235`, the final input
+      check before installation.
       `vite-context.ts:112` → `:172`. `vite-setup-snapshot.ts:154` → `:172`,
       `verifySetup`. `crates/mokly-static/src/fingerprint.rs:198` →
       `:205-206`. `crates/mokly-static/src/fingerprint_evidence.rs:76` →
@@ -243,9 +244,9 @@
       `crates/mokly-sidecar/src/bundle_params.rs:79-88` has no cache path.
       Only the core has it, at `crates/mokly-compare/src/locations.rs:48-66`.
     - `vite-static-build-input-evidence.md`: the export page also checks the
-      Storybook discovery inputs, at `docs/protocol/mokly-export-fingerprint.md:5-8` ([Static Build Input Fingerprint](../../docs/protocol/mokly-export-fingerprint.md#static-build-input-fingerprint): "`build` fingerprints every inventoried source, the configuration ...")
-      and `:40-41`
-      ([Static Build Input Fingerprint](../../docs/protocol/mokly-export-fingerprint.md#static-build-input-fingerprint):
+      Storybook discovery inputs, at `docs/protocol/mokly-export-fingerprint.md:9-12` ([Fingerprinted Inputs](../../docs/protocol/mokly-export-fingerprint.md#fingerprinted-inputs): "`build` fingerprints every inventoried source, the configuration ...")
+      and `:46-47`
+      ([Baselines And The Final Check](../../docs/protocol/mokly-export-fingerprint.md#baselines-and-the-final-check):
       "Before walking the roots, `build` checks every ..."), which bears on G.
       The inputs list also names the
       optional file, the Storybook folder candidates, the files of a loaded
@@ -292,10 +293,9 @@
   decides the items that need a decision from their text, so it fails the
   goal. Code pointers with no line: no open item proposes that convention, and
   `folder-evidence-line-pointers.md` leaves it out.
-- **Wider fix:** None in this item. The open class fixes are option E of
-  `follow-up-protocol-pointers-by-section.md` and option B of
-  `item-fields-after-added-facts.md`, both in the shared skills. For code
-  lines that move, the `documentation` skill is the rule in force.
+- **Wider fix:** None in this item. Option E of
+  `follow-up-protocol-pointers-by-section.md` is open. For code lines that
+  move, the `documentation` skill is the rule in force.
 - **Previous examples:**
   [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md), with
   49 moved code pointers in 12 items. Commit `f0cc14f0a` of 2026-12-01 moved
@@ -310,9 +310,9 @@
     pointers of the first nine items here, and C takes that form.
   - [confined-inputs-line-references.md](./confined-inputs-line-references.md):
     the same class, in one more item. Neither waits for the other.
-  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a
-    shared wider fix. Its option B keeps the links and fields of an item true
-    when a change adds facts.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md):
+    its option B covered these stale links and fields. Cal declined it on
+    2026-12-03. Its status-line question stays open.
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md): a
     shared wider fix. Its option B keeps the list of the places that classify
     an env candidate complete, once `vite-env-fifo-candidate.md` adds it.
@@ -321,6 +321,25 @@
     `crates/mokly-render/src/bundle_style_roots.rs` and
     `packages/mokly/src/sidecar/vite-css-transform.ts` at a later commit. One
     branch can fix both, and neither item waits for the other.
+  - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: the same
+    class. Its options D and E list or prevent the line pointers that later
+    commits move, such as the 78 here. Neither item waits for the other.
+  - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
+    the same class and fix, for the pointers that three branches moved. Both
+    items hold pointers in `evidence-metadata-fifo-open.md`,
+    `vite-setup-read-time-evidence.md`, and
+    `vite-tailwind-source-edit-reload.md`. One branch can fix both, and
+    neither item waits for the other.
+  - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md):
+    a rule for code pointers. Its option B puts a symbol beside each code
+    pointer, and its option D proposes code pointers with no line. So the
+    **Left out** and the **Wider fix** here are no longer true.
+    `follow-up-text-errors-2026-12-03.md` corrects them. Neither item waits
+    for the other.
+  - [follow-up-text-errors-2026-12-03.md](./follow-up-text-errors-2026-12-03.md):
+    the same class. Its option B corrects the **Left out** and the **Wider
+    fix** here on a rule for code pointers. Neither item waits for the
+    other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.

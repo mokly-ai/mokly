@@ -40,8 +40,8 @@ test("a light-only screen deep link keeps effective Light evidence through a bac
     },
   );
 
-  // Inspect's head shows the entry's description.
-  await openPanelTab(page, "Inspect");
+  // The Browse tab's head shows the entry's description.
+  await openPanelTab(page, "Browse");
   await expect(head).toContainText("The stable screen after review");
   await expect(page.locator("[data-workspace-status]")).toHaveText(
     "Unmodified",

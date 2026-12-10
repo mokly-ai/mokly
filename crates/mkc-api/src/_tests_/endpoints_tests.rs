@@ -39,7 +39,7 @@ fn every_document_operation_dispatches_exactly_when_implemented() {
             route.anonymous_read,
             "{operation:?}"
         );
-        if operation.upload() || operation.live() {
+        if !route.uses_endpoint_action() {
             assert!(route.implemented, "separate handler for {operation:?}");
             continue;
         }

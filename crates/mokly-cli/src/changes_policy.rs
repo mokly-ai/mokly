@@ -8,15 +8,17 @@ use mokly_html::error::HtmlError;
 use mokly_model::runtime_diagnostic::RuntimeCode;
 
 use crate::codes::Code;
+use crate::fixed;
+use crate::redaction::Fixed;
 
-const VALIDATION: &str = "base validation failed";
+const VALIDATION: Fixed = fixed!("base validation failed");
 
-pub(crate) fn unavailable(error: &Error) -> Option<&'static str> {
+pub(crate) fn unavailable(error: &Error) -> Option<Fixed> {
     match error {
         Error::Base { source, .. } => unavailable(source),
         Error::Git {
             source: mokly_git::error::Error::Conversion { .. },
-        } => Some("base resource unavailable"),
+        } => Some(fixed!("base resource unavailable")),
         Error::Catalogue { source } => match source {
             CatalogueError::Runtime { source } => runtime(source.code),
             CatalogueError::Internal(_) => None,
@@ -29,12 +31,12 @@ pub(crate) fn unavailable(error: &Error) -> Option<&'static str> {
     }
 }
 
-fn runtime(code: RuntimeCode) -> Option<&'static str> {
+fn runtime(code: RuntimeCode) -> Option<Fixed> {
     match code {
         RuntimeCode::Cancelled | RuntimeCode::Protocol => None,
-        RuntimeCode::Timeout => Some("base runtime timed out"),
-        RuntimeCode::Unavailable => Some("base runtime unavailable"),
-        RuntimeCode::Version => Some("base runtime version mismatch"),
+        RuntimeCode::Timeout => Some(fixed!("base runtime timed out")),
+        RuntimeCode::Unavailable => Some(fixed!("base runtime unavailable")),
+        RuntimeCode::Version => Some(fixed!("base runtime version mismatch")),
         RuntimeCode::Configuration
         | RuntimeCode::Build
         | RuntimeCode::Bundle
@@ -42,7 +44,7 @@ fn runtime(code: RuntimeCode) -> Option<&'static str> {
     }
 }
 
-fn graph(error: &GraphError) -> Option<&'static str> {
+fn graph(error: &GraphError) -> Option<Fixed> {
     match error {
         GraphError::Runtime { source } => runtime(source.code),
         GraphError::Document { source, .. } => graph(source),
@@ -91,7 +93,7 @@ pub(crate) fn failure_code(error: &GraphError) -> Code {
     }
 }
 
-fn html(error: &HtmlError) -> Option<&'static str> {
+fn html(error: &HtmlError) -> Option<Fixed> {
     match error {
         HtmlError::Runtime { source } => runtime(source.code),
         HtmlError::Internal(_) => None,

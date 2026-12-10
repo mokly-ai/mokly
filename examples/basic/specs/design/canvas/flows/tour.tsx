@@ -15,7 +15,7 @@ import { FITS } from "../parts/sketches.js";
 
 import { UseCaseChanges } from "./parts/changes.js";
 import { FLOW_PAGES as F, type FlowDestination } from "./parts/destinations.js";
-import { UseCaseInspect } from "./parts/inspect.js";
+import { UseCaseBrowse } from "./parts/inspect.js";
 import { UseCaseStage } from "./parts/stage.js";
 import { TOUR_FITS, TOUR_STEPS, type StepFrames } from "./parts/steps.js";
 
@@ -31,9 +31,12 @@ interface UseCaseState {
   scheme: FrameScheme;
   picked?: number | undefined;
   sheet?: boolean | undefined;
-  /** The right panel's tab; Inspect by default. */
-  tab?: PanelTab | undefined;
+  /** The right panel's tab; Browse by default. */
+  tab?: UseCaseTab | undefined;
 }
+
+/** A tab of the use case: it has no Inspect. */
+type UseCaseTab = Exclude<PanelTab, "inspect">;
 
 const STATES = {
   tour: { design: F.useCase, viewport: "desktop", scheme: "light" },
@@ -60,20 +63,20 @@ const STATES = {
 } as const satisfies Record<string, UseCaseState>;
 
 /**
- * The catalogue on each tab: All on Inspect, and the Changes filter on the
+ * The catalogue on each tab: All on Browse, and the Changes filter on the
  * Changes tab, where the rows of Welcome and Details keep the tab.
  */
 const CATALOGUES = {
-  inspect: { filter: "all", activeKey: "example/tour" },
+  browse: { filter: "all", activeKey: "example/tour" },
   changes: {
     filter: "changes",
     activeKey: "example/tour",
     targets: { welcome: C.changesCurrent, details: C.addedChanges },
   },
-} as const satisfies Record<PanelTab, CatalogueView>;
+} as const satisfies Record<UseCaseTab, CatalogueView>;
 
 /**
- * The Example tour as one section of its two steps: on Inspect, selected
+ * The Example tour as one section of its two steps: on Browse, selected
  * from All, or on the Changes tab, selected from the Changes filter, which
  * lists the tour because the branch changed both step screens. On a desktop,
  * the zoom pill fits the section. On a phone, the compact layout shows the
@@ -90,7 +93,7 @@ function UseCase({
   viewport: ArtboardViewport;
 }) {
   const entry = CANVAS_ENTRIES.tour;
-  const tab = state.tab ?? "inspect";
+  const tab = state.tab ?? "browse";
   const changes = tab === "changes";
   const sheet = viewport === "mobile" && state.sheet === true;
   const chosen: StepFrames = {
@@ -108,7 +111,7 @@ function UseCase({
         changes ? (
           <UseCaseChanges />
         ) : (
-          <UseCaseInspect chosen={chosen} initial={sheet} />
+          <UseCaseBrowse chosen={chosen} initial={sheet} />
         )
       }
       sheet={sheet ? "panel" : undefined}
@@ -157,7 +160,7 @@ export const canvasUseCaseScreen = defineScreen({
       {
         colorSchemes: canvasDesignMetadata.colorSchemes,
         description:
-          "The Frames filter chooses Mobile, which turns Desktop off, so each step shows its Mobile · Light frame and the section fits again. On a phone, the Inspect sheet is open at the Frames filter.",
+          "The Frames filter chooses Mobile, which turns Desktop off, so each step shows its Mobile · Light frame and the section fits again. On a phone, the Browse sheet is open at the Frames filter.",
         desktop: <UseCase state={STATES.mobile} viewport="desktop" />,
         mobile: <UseCase state={STATES.mobile} viewport="mobile" />,
         slug: "mobile",

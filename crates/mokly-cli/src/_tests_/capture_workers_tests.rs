@@ -82,6 +82,7 @@ fn a_base_capture_wait_leaves_the_foreground_worker_available() {
             .answers_arc(Arc::new(move |_, route| {
                 foreground_ids.lock().unwrap().push(thread::current().id());
                 Ok(Arc::new(Artifact {
+                    elements: None,
                     bytes: route.as_bytes().to_vec(),
                     content_type: "text/html".into(),
                     document: None,
@@ -194,6 +195,7 @@ fn background_lookup_reuses_the_inner_worker_without_capture_capacity_reads() {
                         .map(|value| value.name()),
                 ));
                 Ok(BackgroundRead::Complete(Arc::new(Artifact {
+                    elements: None,
                     bytes: route.as_bytes().to_vec(),
                     document: None,
                     fragment: None,

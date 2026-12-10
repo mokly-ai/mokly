@@ -70,10 +70,11 @@ export async function browse(
   const cachedPreviewMs = performance.now() - cached;
   await page.goto(`${url}/view/area-1/components/action/`);
   // Props is a section of Inspect. On a variant set, Props edits the row of
-  // the selected frame, so this chooses the component's own example.
+  // the selected frame, so this first chooses the component's own example in
+  // the Browse tab's Variants.
+  await chooseOwnExample(page, "Action");
   await openPanelTab(page, "Inspect");
   const props = await openInspectFold(page, "props");
-  await chooseOwnExample(page, "Action");
   const edited = performance.now();
   await props
     .getByRole("textbox", { name: "label", exact: true })

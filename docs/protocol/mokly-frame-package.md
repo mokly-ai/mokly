@@ -1,5 +1,7 @@
 # Frame Package
 
+Status: The shared clip rules still ignore clip margins and clip at overflow ancestors that do not clip the box in CSS, until [the containing blocks item](../../plans/follow-ups/frame-clip-edges-follow-containing-blocks.md) follows the CSS model. They still miss three paint cases of CSS, such as a visible child of a hidden wrapper, until [the paint rule item](../../plans/follow-ups/frame-paint-rule-misses-css-cases.md) applies them.
+
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 
 ## Package And Entries

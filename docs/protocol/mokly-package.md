@@ -100,14 +100,13 @@ command: a validation-only run is `build --strict` into a temporary
 directory. Every warning follows the count and failure boundary in
 [Build Warnings](./mokly-build-warnings.md).
 
-Common options are `--config <path>`, `--sidecars <n>` under the sidecar
-contract, and the opt-in `--debug-timings` of the
-[diagnostic contract](./mokly-timings.md). Serve accepts `--port`, `--base`,
-`--watch`, `--no-watch`, and `--open`. `build` accepts `--out`, `--base`, `--strict`, and `--no-changes`. `publish`
-accepts `--base`, `--no-changes`, and the options of the upload contract; it
-has no `--out`. `--out` on `serve` is rejected. Screen comparisons are requested
-from the catalogue. A flag after the package name belongs to Mokly; docs must
-show npx arguments in a form that is unambiguous to current npm.
+The [help and version contract](./mokly-terminal-help.md) gives the options of
+each command. The [sidecar contract](./mokly-sidecar.md) defines `--sidecars`,
+and the [diagnostic contract](./mokly-timings.md) defines the opt-in
+`--debug-timings`. `publish` has no `--out`, and `--out` on `serve` is
+rejected. Screen comparisons are requested from the catalogue. A flag after the
+package name belongs to Mokly; docs must show npx arguments in a form that is
+unambiguous to current npm.
 
 Every long option taking a value accepts `--name=value` as well as
 `--name value`. Split at the first `=` only. Assigned values may start with
@@ -232,8 +231,8 @@ root and `MOKLY_NODE_EXECUTABLE` as its `process.execPath`. The binary starts
 `dist/sidecar.js` from that package with the resolved repository as its working
 directory. A catalogue that starts no sidecar under the
 [sidecar start rules](./mokly-sidecar-pool.md#sidecar-pool) needs neither Node
-nor a sidecar entry. Direct binary execution uses `node` from
-`PATH` when `MOKLY_NODE_EXECUTABLE` is absent. It first checks the adjacent installed package, then
+nor a sidecar entry. Direct binary execution finds Node by the
+[program lookup rule](./mokly-program-lookup.md). Its sidecar entry search first checks the adjacent installed package, then
 walks invocation-directory and executable ancestors for
 `node_modules/@mokly/mokly/dist/sidecar.js` or `packages/mokly/dist/sidecar.js`.
 These inputs do not select a consumer React runtime; consumer resolution

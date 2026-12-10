@@ -13,7 +13,7 @@ pub struct NodeKey(pub String);
 pub enum NodeKind {
     /// Resolved data-only config and Mokly version.
     Config,
-    /// Digest of the complete authored file bytes.
+    /// Repository-relative POSIX path and digest of the complete authored file bytes.
     EntrySource,
     /// HTML component source and transitive component keys.
     HtmlComponent,

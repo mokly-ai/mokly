@@ -1,0 +1,93 @@
+# Connect cannot use a machine's own login
+
+- **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-07, from the "Later work" section of the Mokly connect plan, on the branch `calummoore/mokly-connect-m13-main-merge-and-high-gk1b`.
+- **Location:** In `Firna-AI/agent-runner` at commit `00656b3`: `LoginKind` at `crates/runner-protocol/src/credentials.rs:15-21`, `TurnCredential` at `:48-67`, the required `credential` of `TurnCommand` at `crates/runner-protocol/src/turns.rs:170`, the login kinds that `Program::probe` offers at `crates/runner-agents/src/program.rs:50`, `inherit` and `allowed` at `crates/runner-agents/src/environment.rs:58-80`, the login names and `Driver::has_login_environment` at `:22-51`, the start warning at `crates/runner-cli/src/composition.rs:82-86`, `CLAUDE_CONFIG_DIR` at `crates/runner-agents/src/claude/launch.rs:133`, `CODEX_HOME` at `crates/runner-agents/src/codex/launch.rs:125`, and the Codex `auth.json` at `crates/runner-agents/src/codex/config.rs:144`. In this repository: `settings` at `crates/mokly-cli/src/connect/runner/settings.rs:68-107`, which builds the runner settings of `connect`. `WarningLayer` at `crates/mokly-cli/src/connect/warnings.rs:73-87`, which prints the warnings of the runner. The pin of the runner crates at `Cargo.toml:37-41`. `docs/protocol/mokly-connect-agents.md`, which states no login rule. The section "Turn Cap" at `docs/protocol/cloud/connected-machines.md:171-175`.
+- **Reason:** Its work waits for the open decision items `plans/follow-ups/connect-cannot-tell-member-machine.md`, `plans/follow-ups/connect-shared-machine-subscription.md` and `plans/follow-ups/connect-host-cannot-ask-machine-login.md`, and decision 180 of 2026-12-04 keeps machine logins out of v1.
+
+- **Source:** Design.
+- **Category:** Security.
+- **Terms:**
+  - **Machine login:** the login that `claude` or `codex` already holds on a member's own machine.
+  - **Cloud gateway:** the model gateway in `mkc-api`, under decision 6 A, which adds a stored login or a Mokly key to each model request of a turn.
+  - **Turn token:** a credential for one turn, signed by the API, that the gateway accepts and that expires a little after the 2-hour turn cap.
+  - **agent-runner:** the MIT runner of `Firna-AI/agent-runner`, embedded in the `mokly` binary, which runs `claude` and `codex` for the turns of a host.
+  - **Member's own machine:** a computer of a project member, such as a laptop or a server, that runs `mokly connect` itself.
+- **Background:**
+  - Decision 180, Cal, 2026-12-04, sets the direction of v1. In his words: "for v1, lets only support using our own cloud sandboxes (which will use connect - which will function like serve over the remote) later we will enable support for running locally, and running connect yourself", and "we can just support claude for now".
+  - Decision 6 A, 2026-11-26: no model login enters a machine that runs customer code in a Mokly sandbox. A gateway in `mkc-api` adds the login, and each turn gets a one-turn token.
+  - At commit `b653d205a`, `mkc-api` has no model gateway route, no turn token and no `runner-sidecar` dependency yet. The agents panel work adds them.
+  - Decision 14 A, 2026-12-02: each turn picks its login when it starts: personal login, then workspace login, then Mokly credits.
+  - Decision 15 D, Cal, 2026-12-04. The text of option D:
+    - The cloud gateway carries stored logins and Mokly credits on every machine.
+    - A member's own machine can also use its machine login, with no sidecar and no turn token.
+    - agent-runner gains an opt-in turn with no turn token, behind a runner setting that a Mokly sandbox never sets.
+    - On that machine, the machine login comes before the order of decision 14 A.
+    - It changes the security boundary of agent-runner for both agents.
+    - On a machine that several members share, the machine login must not be a subscription.
+  - Cal chose D for v1, where only Mokly sandboxes run. The machine logins wait for the later work for members' own machines.
+  - Decision 18 D, 2026-12-03: `connect` uses the machine's own programs. The runner change of decision 15 D lets these programs read the machine login.
+  - Decision 42 B, 2026-12-03: Mokly stops a turn after 2 hours, and the panel says why. The turn token expires a little after the cap.
+  - While the link is down, the stop of the host waits for the link, and the expiry of the token ends the model requests. The section "Turn Cap" gives this rule.
+  - A turn on the machine login has no turn token. So nothing ends its model requests while the link is down.
+  - The design of 2026-12-03 for such a turn: `connect` itself stops the turn after the cap, also while the link is down.
+  - At commit `00656b3`, agent-runner has no setting for a turn with no turn token. Its `LoginKind` has only `Token`, for a subscription token or a ChatGPT sign-in, and `ApiKey`, for a provider API key.
+  - Each turn command of the runner protocol carries a required credential with a gateway URL and a turn token. The `hello` of the runner offers only the login kinds `Token` and `ApiKey` for each program.
+  - A machine login can live in the default folders `~/.claude` and `~/.codex`, or in the folders that the member's own `CLAUDE_CONFIG_DIR` and `CODEX_HOME` name.
+  - It can also live in a variable of the member, such as `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`. By the vendor documentation, Claude Code on macOS keeps its sign-in in the Keychain. Nobody checked the vendor facts in this repository.
+  - agent-runner points each agent at a private configuration folder. It sets `CLAUDE_CONFIG_DIR` to its own storage, and `CODEX_HOME` to a folder of its own, where it writes the Codex `auth.json` of a turn.
+  - So a login that `claude` or `codex` keeps in a configuration folder of the member does not reach the agent.
+  - `inherit` of agent-runner copies the environment into each agent process. It drops each name that starts with `ANTHROPIC_`, `CLAUDE_`, `OPENAI_` or `CODEX_`. So a machine login in such a variable does not reach the agent either.
+  - Before any thread starts, `connect` removes `MOKLY_CONNECT_CODE` and `MOKLY_ENDPOINT` from its environment. It keeps only the absolute entries of the seventeen search variables of the section "Secrets" of `docs/protocol/mokly-connect.md`, such as `PATH`. It changes no login variable.
+  - A list of named variables for every child was not chosen on 2026-12-07, because serve and the agent processes run code of the checkout by design, so the filter is no boundary for the credentials of a turn.
+  - agent-runner warns at each start when a GitHub or provider login variable is set in its environment or in its env file. `Driver::has_login_environment` checks eight provider names, such as `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`, and four GitHub token names.
+  - `connect` prints each warning of a `runner_` target on stderr. So a member whose machine login is such a variable sees the warning "[runner-cli] GitHub or provider login variables are set in the runner environment or agents.env_file" at each start of the runner.
+  - `connect` names no host, by design call D1 of the Mokly connect plan, 2026-12-02. Its inputs are an endpoint, a code, a configuration, a label, and the global `--debug-timings`, which only selects plain output.
+  - So no input tells `connect` today that it runs on a member's machine. No input tells it that several members share the machine, or which kind of login a program holds.
+  - Three questions of this work pass the decision test, and each has its own decision item:
+    - `plans/follow-ups/connect-cannot-tell-member-machine.md` asks how `connect` learns that it runs on a member's machine.
+    - `plans/follow-ups/connect-shared-machine-subscription.md` asks how a shared machine keeps a subscription out of its machine login.
+    - `plans/follow-ups/connect-host-cannot-ask-machine-login.md` asks how the host knows that a machine can run a turn on its machine login, and how it starts that turn before the logins of decision 14 A.
+  - One question of this work fails the decision test, so it is a design call of 2026-12-07, made when a fresh check of the new follow-up items found it:
+    - With the runner setting on, agent-runner leaves the provider login variables out of its start warning, and keeps the GitHub token names in it. Reason: decision 15 D lets such a variable hold the machine login, so the warning would call the chosen login wrong at each start, and decision 15 D covers model logins only.
+- **Problem:** A turn on a member's own machine cannot use the login that the machine holds. Decision 15 D allows it, but its build waits for the answers to three open questions.
+- **Impact if no action:** A member's machine uses only the logins of the cloud gateway. The login that `claude` already holds there stays unused.
+- **Root question:** How does a turn on a member's own machine use the login that the machine already holds, and never in a Mokly sandbox?
+- **Options:** Decision 15 of the agents panel plan answered this question. Cal chose D on 2026-12-04.
+  - **D.** The opt-in turn with no turn token of decision 15 D, as the Background gives it, with the answers of the three decision items and the design call of 2026-12-07. Effort: Large.
+- **Left out:** The options of decision 15 that Cal did not choose on 2026-12-04:
+  - A, a local sidecar only on members' machines.
+  - B, the cloud gateway everywhere.
+  - C, B plus a local sidecar.
+  - E, no stored subscription until Anthropic confirms Mokly in writing.
+- **Wider fix:** None. The work builds one recorded decision, not a fix of a class of defects.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/connect-cannot-tell-member-machine.md`: a decision item of this work. The work waits for its answer.
+  - `plans/follow-ups/connect-shared-machine-subscription.md`: a decision item of this work. The work waits for its answer.
+  - `plans/follow-ups/connect-host-cannot-ask-machine-login.md`: a decision item of this work. The work waits for its answer.
+  - `plans/follow-ups/connect-member-link.md`: only a member's link may turn on the machine login. This item waits for it.
+  - `plans/follow-ups/connect-agent-version-rule.md`: its rule decides which programs of the machine read the machine login.
+  - `plans/follow-ups/connect-codex-agent.md`: decision 15 D covers both agents. A machine login of Codex waits for that item.
+  - `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`: its option C also needs an agent-runner commit and a new pin at `Cargo.toml:37-41`. One pin move can carry both changes.
+  - `plans/follow-ups/native-binary-notices-hand-kept.md`: a weak link. A new pin of agent-runner can make its notices file stale, and no check fails.
+  - `plans/follow-ups/connect-members-guide.md`: a weak link. The guide says which login a turn uses on a member's machine.
+  - `plans/follow-ups/runner-pin-adds-unmaintained-yaml-parser.md`: a shared pin move. Its option G needs an agent-runner commit and a new pin at `Cargo.toml:37-41`, so one pin move can carry both changes.
+- **Recommendation:** D, the answer of Cal of 2026-12-04, built with the answers of the three decision items.
+- **Action:** ask the user, because the work depends on the three open decision items, and no build of D is clearly best before their answers.
+- **Task:**
+  - In a sub-workspace of `Firna-AI/agent-runner`, add the opt-in turn with no turn token, behind a runner setting.
+  - Let the host ask for that turn in the form that the answer of `plans/follow-ups/connect-host-cannot-ask-machine-login.md` gives.
+  - In that turn, let the agent program read the machine login from the configuration folders, the variables and the Keychain of the member.
+  - With the runner setting on, leave the provider login variables out of the start warning of agent-runner, and keep the GitHub token names in it, by the design call of 2026-12-07.
+  - Let `connect` stop a turn on the machine login after 2 hours, also while the link is down.
+  - Move the pin of the runner crates at `Cargo.toml:37-41` to the merged commit.
+  - Turn the setting on in `connect` only on a member's machine, by the answer of `plans/follow-ups/connect-cannot-tell-member-machine.md`. Never turn it on in a Mokly sandbox.
+  - Keep a subscription out of the machine login of a shared machine, by the answer of `plans/follow-ups/connect-shared-machine-subscription.md`.
+  - Put the machine login before the order of decision 14 A on that machine.
+  - State the logins of a member's machine in `docs/protocol/mokly-connect-agents.md`.
+- **Needs:** The member's link of `plans/follow-ups/connect-member-link.md`, the answers of the user to the three decision items, and a sub-workspace on `Firna-AI/agent-runner`.
+- **Done when:** A turn on a member's machine runs with the machine login and stops after 2 hours, also while the link is down. No Mokly sandbox turns the setting on, a shared machine uses no subscription, and the start warning names no provider login variable while the setting is on.
+
+Source: [the "Later work" section](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L1990-L2025) and [decision 180](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L96-L101) of the Mokly connect plan at commit `b653d205a`, with [decision 15 D](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L120-L132), [decision 42 B](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L91-L92) and [the former machine logins milestone](https://github.com/mokly-ai/mokly/blob/b653d205a6a1b65f3fec701583b5ef259cb6d4a4/plans/mokly-connect.md?plain=1#L1938-L1943), the design before v1 at commit `6000e269b`: [the turn cap on a machine](https://github.com/mokly-ai/mokly/blob/6000e269bf17511734432f3bea96abbb7806cc99/plans/mokly-connect.md?plain=1#L425-L430) and [the tasks of the machine logins](https://github.com/mokly-ai/mokly/blob/6000e269bf17511734432f3bea96abbb7806cc99/plans/mokly-connect.md?plain=1#L649-L668), and [option D of decision 15](https://github.com/mokly-ai/mokly/blob/eb5e5a67c2e66dee3cab57eb4c0a4b5cc4b353e5/plans/agents-panel.md?plain=1#L468-L475) of the agents panel plan at commit `eb5e5a67c`.

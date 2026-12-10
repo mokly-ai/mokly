@@ -1,0 +1,39 @@
+# Preview pushes cancel the privileged deploy run
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-07, from the live proof of Milestone 12 of `plans/mokly-connect.md`, on branch `calummoore/mokly-connect-m12-live-proof-7zol`.
+- **Location:** `.github/workflows/preview.yml:15-17` (the workflow `concurrency`), `.github/workflows/preview.yml:79-92` (job `deploy-pr`), `.github/workflows/preview.yml:344`, `:386` and `:429` (jobs `build`, `capture` and `release`), `.github/workflows/preview.yml:661-668` (job `required`), `infra/scripts/preview-event.py:16-22`, `tests/preview_workflow.test.ts:89`, and `docs/protocol/cloud/preview-scripts.md:118-119`.
+- **Reason:** The fix changes the Preview workflow, which the live proof does not change. A `pull_request` run reads the workflow from its pull request, but a `pull_request_target` run reads it from `main`, so only a merge into `main` proves the group of the privileged run.
+
+- **Terms:**
+  - **Pages run:** the run of `.github/workflows/preview.yml` for the `pull_request` event. Its job "Deploy PR Preview" deploys a Cloudflare Pages preview at `https://pr-N.mokabook.pages.dev`, and its job "Close PR Preview" removes it when the pull request closes.
+  - **Privileged run:** the run of the same workflow for the `pull_request_target` event. For a same-repository pull request, `infra/scripts/preview-event.py:16-22` chooses its action: `deploy` for a push, a reopen or the `preview` label of a labelled pull request, `destroy` for a close or the removal of the `preview` label, and `skip` for other events, such as a label event for another label. On `deploy`, its jobs build the images, and the job "Deploy or remove preview workloads" deploys the namespace `mkc-preview-pr-N`, with the API at `https://pr-N.preview.api.mokly.ai`.
+- **Background:**
+  - Each push to a labelled pull request starts one Pages run and one privileged run.
+  - Both runs share the workflow concurrency group `preview-${{ github.event.pull_request.number || github.ref }}`, with `cancel-in-progress: false` and the default `queue: single`. `tests/preview_workflow.test.ts:89` checks that workflow-level `cancel-in-progress`.
+  - With `queue: single`, GitHub keeps at most one pending run in a group. When a run of the group is in progress, a newly queued run waits, and the run that was pending before it is cancelled. GitHub does not promise which of the two runs of one push queues first, so either kind can be cancelled. With `queue: max`, up to 100 runs can wait.
+  - `docs/protocol/cloud/preview-scripts.md:118-119` asks only that deploy and destroy run one at a time: "Serialise deploy/destroy under concurrency group `preview-pr-N` with `cancel-in-progress: false`." The workflow names that group `preview-N`.
+  - The job `required` runs in every run with `if: ${{ always() }}`, and it passes when the run chose no lifecycle action. So "Preview required" can pass while no deploy ran.
+- **Problem:** On 2026-12-07 two pushes to pull request #750, five minutes apart, cancelled both privileged runs, so no preview namespace was deployed:
+  - Run 47769143077 (`pull_request_target`, head `5fa86cdf9`) waited from 07:06:29 UTC while the Pages run 47769140601 ran from 07:06:28 to 07:12:49. It was cancelled at 07:11:40, when the next push queued its runs.
+  - Run 47769844118 (`pull_request_target`, head `c44613386`) queued at 07:11:39 and was cancelled at 07:11:41, after the Pages run 47769846870 of the same push queued at 07:11:40.
+  - Both cancelled runs had no jobs. The Pages run 47769846870 set "Preview required" to success at 07:13:05, and the pull request comment named only the Pages preview. A rerun of 47769844118 at 12:01 UTC, with no other run of the group active, started its jobs.
+- **Impact if no action:** A push, or a label event for another label, that arrives while a Preview run of the same pull request is in progress can cancel the pending preview deploy, and no check fails. The preview then stays missing or out of date until someone reruns the cancelled run.
+- **Root question:** How does each change of a labelled pull request get its preview deploy, while the deploys and destroys of one pull request still run one at a time?
+- **Options:**
+  - **A.** Give the Pages run its own concurrency group, for example with the group expression `preview-${{ github.event_name == 'pull_request' && 'pages-' || '' }}${{ github.event.pull_request.number || github.ref }}`. A newer privileged run still replaces an older pending one. Risk: a privileged `skip` run, such as a label event for another label, can still cancel a pending deploy. Effort: Small.
+  - **B.** A, and a third group for the label events of other labels, so that only the events that deploy or destroy the preview share the privileged group. The group expression adds `github.event.label.name` to its choice. Effort: Small.
+  - **C.** Keep one group, and set `queue: max`. No run is cancelled until 100 wait. Cost: the runs of older pushes still run, one after the other, before the newest deploy. Effort: Small.
+  - **D.** Keep the workflow, and state in `docs/ops/preview.md` that an operator reruns a cancelled privileged run with `gh run rerun {run id}`. It keeps the cancellation. Effort: Small.
+- **Left out:**
+  - `cancel-in-progress: true`, because it cancels a running deploy or destroy, which the serialisation rule of `docs/protocol/cloud/preview-scripts.md` forbids.
+  - A group on the privileged jobs alone in place of the workflow group, because a job-level group serialises each job alone, so the jobs of two privileged runs can interleave.
+- **Wider fix:** B. Only the runs that change the preview share its queue, and the newest of them wins.
+- **Previous examples:** Privileged run 45717142398 of 2026-11-25 waited behind Pages run 45717142443 and was cancelled before it had jobs. Privileged run 46923430691 of 2026-12-02 is the same case. Pages runs 45717684711 and 45688984570 were cancelled the same way.
+- **Related:**
+  - `plans/follow-ups/preview-jobs-share-one-comment-marker.md` holds the separate question of the one comment marker. Under A or B, the Pages run and the privileged run write that comment at the same time, so fix both items in one change.
+  - `plans/follow-ups/shared-preview-comment-publisher.md` changes the same comment steps.
+  - `plans/follow-ups/preview-proof-runs-not-recorded.md`: its task records the push path of a labelled preview run, which this defect can cancel. Fix this item first, or rerun a cancelled run during that task.
+- **Recommendation:** B. Each push still reaches the newest deploy at once, and no run that leaves the preview as it is can replace a pending deploy. C is right if the queue of older runs costs less than the extra group expression.
+- **Action:** fix after merge, apply B, because the fix changes the Preview workflow outside this branch, and only a merge into `main` proves the group of the privileged run.

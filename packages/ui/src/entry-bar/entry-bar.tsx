@@ -8,7 +8,7 @@
  * on a wide canvas, is absent.
  */
 
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import type { CanvasFrameKind } from "../canvas-frame/canvas-frame.js";
 import { CanvasIcon } from "../icons/canvas-icons.js";
@@ -66,6 +66,7 @@ export function EntryBar({
   component = false,
   picker,
   quietLabel,
+  ref,
   status,
   title,
 }: {
@@ -78,13 +79,15 @@ export function EntryBar({
    * as `Showing previous version` for a removed entry.
    */
   quietLabel?: string | undefined;
+  /** Receives the bar, such as for a host that places marks below it. */
+  ref?: Ref<HTMLDivElement> | undefined;
   /** The entry's change status, such as a `ChangeStatus`. */
   status?: ReactNode;
   /** The entry's title. */
   title: string;
 }) {
   return (
-    <div className="mbk-entry-bar mbk-reset" data-entry-bar="">
+    <div className="mbk-entry-bar mbk-reset" data-entry-bar="" ref={ref}>
       <span className="mbk-entry-bar-title mbk-reset">
         <span className="mbk-canvas-title-tag mbk-reset">{title}</span>
         {component ? (

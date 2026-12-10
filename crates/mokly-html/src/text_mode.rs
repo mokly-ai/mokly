@@ -1,17 +1,10 @@
-//! Shared plaintext activation in the foreign-content contexts of serialized tags.
+//! Shared parser context for the plaintext and noscript serialization rules.
 
 use std::collections::BTreeMap;
 
+use crate::foreign_content::{Namespace, breakout};
 use crate::noscript_text;
 use crate::tree::Element;
-
-#[derive(Clone, Copy, Default, Eq, PartialEq)]
-enum Namespace {
-    #[default]
-    Html,
-    Svg,
-    Math,
-}
 
 #[derive(Clone, Copy)]
 enum Integration {
@@ -26,6 +19,7 @@ struct Frame {
     name: String,
     namespace: Namespace,
     integration: Integration,
+    wrapper: Option<&'static str>,
 }
 
 impl Frame {
@@ -50,7 +44,8 @@ impl Frame {
 pub(crate) struct Token {
     id: usize,
     index: usize,
-    namespace: Namespace,
+    /// Namespace of the serialized start tag.
+    pub(crate) namespace: Namespace,
 }
 
 impl Token {
@@ -66,6 +61,7 @@ pub(crate) struct TextMode {
     names: BTreeMap<String, Vec<usize>>,
     html: Vec<usize>,
     noscript: usize,
+    templates: usize,
     next: usize,
     plaintext: bool,
     allow_plaintext: bool,
@@ -78,6 +74,7 @@ impl Default for TextMode {
             names: BTreeMap::new(),
             html: Vec::new(),
             noscript: 0,
+            templates: 0,
             next: 0,
             plaintext: false,
             allow_plaintext: true,
@@ -98,13 +95,35 @@ impl TextMode {
         self.plaintext
     }
 
-    /// Write raw text, guarding the closing text of an open HTML noscript.
-    pub(crate) fn write_raw(&self, value: &str, output: &mut String) {
-        noscript_text::write_raw(self.noscript > 0, value, output);
+    /// Whether a serialized HTML noscript is open.
+    pub(crate) fn inside_noscript(&self) -> bool {
+        self.noscript > 0
     }
 
-    /// Advance the effective parser context for a serialized start tag.
-    pub(crate) fn enter(&mut self, element: &Element) -> Token {
+    /// Whether the parser is in the contents of an HTML template.
+    pub(crate) fn in_html_template(&self) -> bool {
+        self.templates > 0
+    }
+
+    /// Write raw text, guarding the closing text of an open HTML noscript.
+    pub(crate) fn write_raw(&self, value: &str, output: &mut String) {
+        noscript_text::write_raw(self.inside_noscript(), value, output);
+    }
+
+    /// Namespace of a lowercase start tag after any foreign breakout.
+    pub(crate) fn namespace_for(&self, name: &str) -> Namespace {
+        match self.open.last() {
+            Some(parent) if !parent.html_child(name) => parent.namespace,
+            _ => match name {
+                "svg" => Namespace::Svg,
+                "math" => Namespace::Math,
+                _ => Namespace::Html,
+            },
+        }
+    }
+
+    /// Advance the parser context for the element or its generated wrapper.
+    pub(crate) fn enter(&mut self, element: &Element, wrapper: Option<&'static str>) -> Token {
         let id = self.next;
         self.next += 1;
         if self.plaintext {
@@ -114,7 +133,7 @@ impl TextMode {
                 namespace: Namespace::Html,
             };
         }
-        let name = element.name.to_ascii_lowercase();
+        let name = wrapper.unwrap_or(&element.name).to_ascii_lowercase();
         if self
             .open
             .last()
@@ -129,14 +148,7 @@ impl TextMode {
                 self.pop();
             }
         }
-        let namespace = match self.open.last() {
-            Some(parent) if !parent.html_child(&name) => parent.namespace,
-            _ => match name.as_str() {
-                "svg" => Namespace::Svg,
-                "math" => Namespace::Math,
-                _ => Namespace::Html,
-            },
-        };
+        let namespace = self.namespace_for(&name);
         self.plaintext =
             self.allow_plaintext && namespace == Namespace::Html && name == "plaintext";
         let integration = match (namespace, name.as_str()) {
@@ -161,8 +173,10 @@ impl TextMode {
             .push(token.index);
         if namespace == Namespace::Html {
             self.html.push(token.index);
-            if name == "noscript" {
-                self.noscript += 1;
+            match name.as_str() {
+                "noscript" => self.noscript += 1,
+                "template" => self.templates += 1,
+                _ => {}
             }
         }
         self.open.push(Frame {
@@ -170,38 +184,90 @@ impl TextMode {
             name,
             namespace,
             integration,
+            wrapper,
         });
         token
     }
 
-    /// Apply an end tag even when foreign-content repair removed its original node.
-    pub(crate) fn leave(&mut self, token: Token, name: &str) {
+    /// Resolve an authored end and report the tags to write in parser order.
+    pub(crate) fn leave(
+        &mut self,
+        token: Token,
+        name: &str,
+        written: bool,
+        mut write_wrapper: impl FnMut(&'static str),
+    ) -> bool {
         if self.plaintext {
-            return;
+            return written;
         }
         if self.open.last().is_some_and(|frame| frame.token == token) {
             self.pop();
-            return;
+            return written;
         }
-        if self
-            .open
-            .last()
-            .is_some_and(|frame| frame.namespace != Namespace::Html)
-            && let Some(index) = self
-                .names
-                .get(&name.to_ascii_lowercase())
-                .and_then(|indices| indices.last())
-                .copied()
-            && self.html.last().is_none_or(|html| index > *html)
-        {
-            self.truncate(index);
-        } else if self
+        let name = name.to_ascii_lowercase();
+        let target = self.named_end_target(&name, false);
+        if let Some(index) = target.filter(|&index| self.open[index].wrapper.is_some()) {
+            let Some(authored) = self.named_end_target(&name, true).filter(|_| written) else {
+                return false;
+            };
+            let mut next = Some(index);
+            while let Some(index) = next.filter(|&index| index > authored) {
+                let Some(wrapper) = self.close_wrapper(self.open[index].token) else {
+                    return false;
+                };
+                write_wrapper(wrapper);
+                next = self.named_end_target(&name, false);
+            }
+            self.truncate(authored);
+            return true;
+        }
+        let original = self
             .open
             .get(token.index)
-            .is_some_and(|frame| frame.token == token)
+            .filter(|frame| frame.token == token);
+        if let Some(index) = target
+            .filter(|&index| self.open[index].namespace != Namespace::Html)
+            .or(original.map(|frame| frame.token.index))
         {
-            self.truncate(token.index);
+            self.truncate(index);
         }
+        written
+    }
+
+    /// Close a generated wrapper only when its own frame is the end tag's target.
+    pub(crate) fn close_wrapper(&mut self, token: Token) -> Option<&'static str> {
+        let frame = self.open.get(token.index)?;
+        let name = frame.wrapper?;
+        let live = frame.token == token && self.named_end_target(name, false) == Some(token.index);
+        if self.plaintext || !live {
+            return None;
+        }
+        self.truncate(token.index);
+        Some(name)
+    }
+
+    /// Resolve a foreign name match or an HTML applet in scope.
+    fn named_end_target(&self, name: &str, skip_wrappers: bool) -> Option<usize> {
+        let visible = |&index: &usize| !skip_wrappers || self.open[index].wrapper.is_none();
+        let html = self.html.iter().rev().find(|&&index| visible(&index));
+        let mut names = self.names.get(name)?.iter().rev().copied().filter(visible);
+        let nearest = names.next()?;
+        if html.is_none_or(|&html| nearest > html) {
+            return Some(nearest);
+        }
+        if name != "applet" {
+            return None;
+        }
+        let index = std::iter::once(nearest)
+            .chain(names)
+            .find(|&index| self.open[index].namespace == Namespace::Html)?;
+        self.open[index + 1..]
+            .iter()
+            .all(|frame| {
+                (skip_wrappers && frame.wrapper.is_some())
+                    || !frame.namespace.stops_html_scope(&frame.name)
+            })
+            .then_some(index)
     }
 
     fn truncate(&mut self, index: usize) {
@@ -221,62 +287,12 @@ impl TextMode {
             }
             if frame.namespace == Namespace::Html {
                 self.html.pop();
-                if frame.name == "noscript" {
-                    self.noscript -= 1;
+                match frame.name.as_str() {
+                    "noscript" => self.noscript -= 1,
+                    "template" => self.templates -= 1,
+                    _ => {}
                 }
             }
         }
     }
-}
-
-fn breakout(name: &str, element: &Element) -> bool {
-    matches!(
-        name,
-        "b" | "big"
-            | "blockquote"
-            | "body"
-            | "br"
-            | "center"
-            | "code"
-            | "dd"
-            | "div"
-            | "dl"
-            | "dt"
-            | "em"
-            | "embed"
-            | "h1"
-            | "h2"
-            | "h3"
-            | "h4"
-            | "h5"
-            | "h6"
-            | "head"
-            | "hr"
-            | "i"
-            | "img"
-            | "li"
-            | "listing"
-            | "menu"
-            | "meta"
-            | "nobr"
-            | "ol"
-            | "p"
-            | "pre"
-            | "ruby"
-            | "s"
-            | "small"
-            | "span"
-            | "strong"
-            | "strike"
-            | "sub"
-            | "sup"
-            | "table"
-            | "tt"
-            | "u"
-            | "ul"
-            | "var"
-    ) || (name == "font"
-        && ["color", "face", "size"]
-            .iter()
-            .any(|name| element.get(name).is_some()))
 }

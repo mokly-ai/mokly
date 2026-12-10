@@ -122,12 +122,4 @@ export const viewerStageSituations = [
     name: "catalogue",
     states: ["default", "loading", "error"],
   },
-  {
-    path: "product/viewer/standalone/catalogue/comparison",
-    family: "viewer",
-    screen: "standalone",
-    name: "comparison",
-    parent: "product/viewer/standalone/catalogue",
-    states: ["default"],
-  },
 ] as const satisfies readonly ProductSituation[];

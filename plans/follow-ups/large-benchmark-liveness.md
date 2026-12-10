@@ -76,10 +76,15 @@
 - **Previous examples:** The build scenario's liveness window in
   `scripts/large/build_liveness.ts`. The watch scenario's 30-minute browser
   liveness allowance, stated in `tests/fixtures/large/README.md:97-100`.
-- **Related:** [large-build-benchmark-overhead.md](large-build-benchmark-overhead.md)
-  is about the time that the harness adds to a build. Both concern the same
-  harness, but that item measures overhead and this item stops healthy
-  runs.
+- **Related:**
+  - [large-build-benchmark-overhead.md](large-build-benchmark-overhead.md)
+    is about the time that the harness adds to a build. Both concern the same
+    harness, but that item measures overhead and this item stops healthy
+    runs.
+  - [large-benchmark-release-build-limit.md](large-benchmark-release-build-limit.md):
+    the same class in the same harness. The release build that comes before
+    the `build`, `serve`, and `startup` scenarios stops after a fixed 600 s,
+    and a cold build took 541 s. One branch can take both.
 - **Recommendation:** B. Serve already writes a line at least every few
   seconds, so the window that the build scenario uses tells slow progress
   from a stuck run.

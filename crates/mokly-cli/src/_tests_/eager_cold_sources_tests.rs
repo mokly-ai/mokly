@@ -159,5 +159,8 @@ fn source_tree(events: Events) -> Unimock {
                     kind: FileKind::File,
                 }])
             })),
+        SourceTreeMock::non_native_paths
+            .each_call(matching!((path) if *path == Path::new("/repo/specs")))
+            .answers(&|_, _| Ok(Vec::new())),
     ))
 }

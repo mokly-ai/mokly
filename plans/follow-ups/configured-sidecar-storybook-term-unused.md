@@ -17,7 +17,7 @@
     `source_generation`. A pending read of `main.*` leaves the inventory
     empty there. The function then calls `configured_sidecar` with the base
     configuration to set `needs_sidecar`.
-  - `crates/mokly-cli/README.md:545` to line 550, the sentences of the Key
+  - `crates/mokly-cli/README.md:744` to line 749, the sentences of the Key
     Code bullet of `src/changes_base.rs` that describe the term.
 - **Reason:** Commit `2741e4e0a` of 2026-11-25 added the term, and the
   reviewed diff of the branch that found it does not change

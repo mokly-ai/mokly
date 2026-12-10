@@ -54,8 +54,9 @@ fn first_root(nodes: &mut [Node]) -> Option<&mut Element> {
     None
 }
 
+/// Keep the invocation location for link diagnostics before normalization.
 pub(crate) fn source(nodes: &mut [Node], source: Option<SourceLocation>) {
     if let Some(root) = first_root(nodes) {
-        root.source = source;
+        root.link_control_source = Some(Box::new(source));
     }
 }

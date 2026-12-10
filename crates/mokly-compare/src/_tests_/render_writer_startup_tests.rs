@@ -28,6 +28,7 @@ impl Drop for Release {
 #[test]
 fn prepared_writer_reads_while_writes_wait_for_completed_changes() {
     let artifact = Arc::new(Artifact {
+        elements: None,
         bytes: b"complete document".to_vec(),
         content_type: "text/html".into(),
         fragment: None,

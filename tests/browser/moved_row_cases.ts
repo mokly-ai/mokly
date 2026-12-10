@@ -99,7 +99,7 @@ export function registerMovedRowCases(
 
   test("Details name the path each moved entry came from", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    // Inspect's head holds the Details rows of a screen, a variant and a page.
+    // The entry's head holds the Details rows of a screen, a variant and a page.
     for (const [entry, previous] of [
       [INVOICE, `${PREVIOUS}/invoice`],
       [moves.keptInvoiceVariant, `${PREVIOUS}/invoice/overdue`],

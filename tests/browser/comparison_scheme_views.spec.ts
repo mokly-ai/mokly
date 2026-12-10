@@ -22,7 +22,7 @@ import {
 const SCHEME_DOT = '[data-view-changed="scheme"]';
 const VIEWPORT_DOT = '[data-view-changed="viewport"]';
 
-/** Inspect's Frames filter, whose toggles carry the change marks. */
+/** The Frames filter, whose toggles carry the change marks. */
 function framesFilter(page: Page): Locator {
   return page.getByRole("group", {
     name: "Frames",

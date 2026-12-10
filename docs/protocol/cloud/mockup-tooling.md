@@ -185,7 +185,6 @@ filename suffixes do not determine them.
 | `product/settings/tokens/create`             | `reveal`         |
 | `product/settings/tokens/create`             | `copy`           |
 | `product/settings/tokens/revoke`             | `menu`           |
-| `product/viewer/standalone/catalogue`        | `comparison`     |
 | `product/viewer/standalone/build/failed`     | `timed-out`      |
 | `product/viewer/standalone/build/failed`     | `infrastructure` |
 | `product/viewer/standalone/build/failed`     | `plan`           |

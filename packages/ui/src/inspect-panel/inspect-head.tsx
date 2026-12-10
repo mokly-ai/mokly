@@ -1,5 +1,5 @@
 /**
- * The head of Inspect and the section of an entry's rationale. The head
+ * The entry's head and the section of the entry's rationale. The head
  * names the entry: its title, the `Component` kind tag of a component, and
  * its change status, then its description and its Details rows, which the
  * host draws with `@mokly/ui/metadata-row`.
@@ -75,7 +75,7 @@ export function InspectRationale({
   );
 }
 
-/** One variant of Inspect's list: the entry itself or one of its variants. */
+/** One row of the Variants list: the entry itself or one of its variants. */
 export interface InspectVariant {
   /**
    * Whether the variant changed since the branch point, which draws the

@@ -28,7 +28,7 @@
   - Replace `len` with `Deref<Target = [u8]>`: it exposes every slice method, so it fails the goal.
   - A repository-wide check for unused public items: `plans/follow-ups/rust-unused-public-items-check.md` holds it, and it needs a user decision because it adds a gate.
 - **Wider fix:** None here. The class wider fix, a check that reports unused public items of workspace-only crates, is option B of `plans/follow-ups/rust-unused-public-items-check.md`, which waits for the user.
-- **Previous examples:** `EncodedView::usage` in `crates/mokly-graph/src/document_codec.rs`, deleted by the branch that found this item. `build_output::summary` in `crates/mokly-cli/src/build_output.rs`, in `plans/follow-ups/unused-discovery-summary-formatter.md`.
+- **Previous examples:** `EncodedView::usage` in `crates/mokly-graph/src/document_codec.rs`, deleted by the branch that found this item. `build_output::summary` in `crates/mokly-cli/src/build_output.rs`, deleted by the branch `calummoore/mokly-connect-544-f-terminal-message-npqp`.
 - **Related:**
   - `plans/follow-ups/rust-unused-public-items-check.md`: the same class. Its check would report this method.
   - `plans/follow-ups/capture-style-buffers-charge-length.md`: its option C adds a helper for exact buffers that `crates/mokly-compare` can use. If that helper uses `ExactBytes` from another crate, the type must stay public, and A fits instead of B.

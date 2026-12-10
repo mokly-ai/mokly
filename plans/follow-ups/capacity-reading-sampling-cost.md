@@ -83,3 +83,4 @@
 - **Related:**
   - [cold-start-base-overlap-memory.md](./cold-start-base-overlap-memory.md): same code, because its option G gates early base work on the default-pool admission that this item makes cheaper.
   - [eager-base-competes-with-head-usage.md](./eager-base-competes-with-head-usage.md): the same code, because `Pool::eager_claim` runs `Pool::admission` at `crates/mokly-sidecar/src/pool_eager.rs:22`. This item makes that reading cheaper.
+  - [link-admission-ignores-api-memory.md](./link-admission-ignores-api-memory.md): a weak link, only if its option G reuses the memory reader of `mokly-sidecar`.

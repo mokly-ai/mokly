@@ -46,7 +46,20 @@
 - **Related:** The workspace gate uses `--locked`, so that a stale
   `Cargo.lock` of the workspace fails the gate. This item concerns the
   separate reviewed lock of the audit tool, which already builds with
-  `--locked`. The causes and fixes differ. [unused-rust-dependency-check.md](./unused-rust-dependency-check.md) is a weak link: its option B pins and builds a new Rust tool in the same way as this audit tool. Neither item waits for the other.
+  `--locked`. The causes and fixes differ.
+  `plans/follow-ups/rust-audit-tool-lock-pins-vulnerable-crates.md`: the
+  same lock and a shared fix. That item records the advisories of this lock,
+  RUSTSEC-2026-0384 of this `tokio` 1.54.0 included, so one reviewed lock
+  change can settle both items.
+  [unused-rust-dependency-check.md](./unused-rust-dependency-check.md) is a
+  weak link: its option B pins and builds a new Rust tool in the same way as
+  this audit tool. Neither item waits for the other.
+  `plans/follow-ups/workspace-lock-holds-yanked-pin-project-lite.md`: the
+  same class in the workspace lock, and a shared fix. Both items leave out a
+  check for yanked releases. Its option B updates `pin-project-lite` in both
+  locks with option B of
+  `plans/follow-ups/rust-audit-tool-lock-pins-vulnerable-crates.md`, which
+  also moves the `tokio` 1.54.0 here to 1.54.1.
 - **Recommendation:** A. It removes the yanked release with the
   smallest reviewed change.
 - **Action:** fix after merge, apply A, because the audit-tool lock lies outside

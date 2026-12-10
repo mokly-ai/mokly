@@ -11,10 +11,12 @@ use axum::response::Response;
 use axum::{Router, routing};
 use mokly_model::namespace::{generated, viewer};
 use mokly_model::paths::is_entry_path;
+use mokly_model::routes;
 use tokio::sync::watch;
 
 use crate::application_evidence::{CompletionQueue, EvidencePublisher};
 use crate::diagnostics::Diagnostics;
+use crate::host_origin::HostHeaders;
 use crate::json_delivery::JsonBody;
 use crate::preview::PreviewStore;
 use crate::publication::Publications;
@@ -26,6 +28,8 @@ use crate::{
 
 /// Application services are independent of socket and signal ownership.
 pub struct Application {
+    /// The headers of the external origin allowed to use the catalogue.
+    pub host_origin: Option<HostHeaders>,
     /// Retained Changes and on-demand comparison generations.
     pub comparisons: Option<Arc<dyn crate::comparison_store::Comparisons>>,
     /// One atomic source for every route and event.
@@ -45,6 +49,7 @@ impl Application {
         diagnostics: Arc<dyn Diagnostics>,
     ) -> Self {
         Self {
+            host_origin: None,
             comparisons: None,
             publisher: Arc::new(CompletionQueue::new(
                 publications.clone(),
@@ -101,6 +106,9 @@ async fn dispatch(
 ) -> Response {
     let head = request.method() == Method::HEAD;
     let mut result = route(&app, request, stop).await;
+    if let Some(origin) = &app.host_origin {
+        origin.apply(result.headers_mut());
+    }
     if head {
         *result.body_mut() = Body::empty();
     }
@@ -145,6 +153,9 @@ async fn route(app: &Application, request: Request, stop: watch::Receiver<bool>)
     let snapshot = &delivery.snapshot;
     if let Some(status) = shell(&path, snapshot) {
         return response::bytes(status, "text/html; charset=utf-8", snapshot.stub.clone());
+    }
+    if let Some(key) = routes::element_map_key(&path) {
+        return generated_routes::element_map(app, &delivery, &path, key, request.headers()).await;
     }
     if let Some(file) = snapshot.files.get(&path) {
         let body = file.body(snapshot.index.revision);
@@ -223,3 +234,7 @@ fn shell(path: &str, snapshot: &Snapshot) -> Option<StatusCode> {
         }
     })
 }
+
+#[cfg(test)]
+#[path = "_tests_/element_delivery/mod.rs"]
+mod element_delivery_tests;

@@ -1,3 +1,24 @@
+import { list } from "tar";
+
+/** Read the exact notice bytes from an npm archive. */
+export async function readPackedNotices(
+  archivePath: string,
+): Promise<Buffer | undefined> {
+  let contents: Buffer | undefined;
+  await list({
+    file: archivePath,
+    filter: (path) => path === "package/THIRD-PARTY-NOTICES",
+    onReadEntry(entry) {
+      const chunks: Buffer[] = [];
+      entry.on("data", (chunk: Buffer) => chunks.push(chunk));
+      entry.on("end", () => {
+        contents = Buffer.concat(chunks);
+      });
+    },
+  });
+  return contents;
+}
+
 /** Minimal packed inventory shared by release guard and propagation tests. */
 export interface PackageReport {
   files: Array<{ path: string; size: number }>;

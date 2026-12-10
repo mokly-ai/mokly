@@ -28,15 +28,15 @@ publish proofs have not been repeated for the new names.
 CI builds API and catalogue once and the app separately for each environment's
 baked origins. It pushes all three immutable digests, deploys the shared origin Worker,
 runs the required `preview-platform` job, publishes a real main-preview
-Terraform plan plus rendered Helm inputs, applies that exact saved plan, and
-deploys/smokes main-preview. Deployment does not run the optional Stripe
-catalogue `archive` command; an operator may invoke it under the
+Terraform plan plus rendered Helm inputs, applies that exact saved plan,
+deploys/smokes main-preview and runs its connect probe. Deployment does not run
+the optional Stripe catalogue `archive` command; an operator may invoke it under the
 [manual clean-up contract](../protocol/cloud/billing-catalogue.md#archive).
 
 Production promotion is opt-in: leave repository variable
 `MKC_PRODUCTION_ENABLED` unset or `false` while only main-preview is provisioned.
 The required check then requires origin-router, preview-platform and
-main-preview rollout/smoke success and
+main-preview rollout/smoke success and a passed main-preview connect probe, and
 reports production as disabled. Other values besides `true` and `false` fail
 before builds or deployment start. Image builds and publication still prepare
 both app variants.
@@ -467,9 +467,11 @@ defines the comparison and aliases.
    `billing.enabled` is true; the key read fails closed.
 5. The deploy identity rolls out those exact values and requires public smoke
    success.
+6. In main-preview, the deploy identity then probes the internal connect route
+   of each API pod. Production planning starts only after the probe passed.
 
-The promotion sequence ends after rollout and smoke; it has no automatic
-catalogue archive step.
+The promotion sequence ends after rollout, smoke and the main-preview connect
+probe. It has no automatic catalogue archive step.
 
 The workflow-level concurrency group serializes stable promotions and the GCS
 backend lock protects each state. The required aggregate rejects a failed
@@ -586,10 +588,13 @@ zero persisted workload, network or CSI resources. This is a render/admission
 proof only; it neither installs the release nor clears the cache-rule gate.
 
 The renderer requires built Artifact Registry digests for all three workloads. The wrapper creates the namespace and loads `origin-tls`.
-Helm creates the ServiceAccounts, SecretProviderClass and NetworkPolicy as
-pre-install/pre-upgrade hooks at weight -5, retained until the next hook execution.
-The policy restricts migration egress even on the first install. The migration
-Job runs at weight 0, with a deadline and zero retries. Direct
+Helm creates the ServiceAccounts, SecretProviderClass and NetworkPolicy
+`mokly-cloud` as pre-install/pre-upgrade hooks at weight -5, retained until the
+next hook execution. The policy restricts migration egress even on the first
+install. The chart also renders the same policy spec as the ordinary
+NetworkPolicy `mokly-cloud-serving`. It keeps the rules of the serving pods in
+force while Helm deletes and creates the hook again during an upgrade. The
+migration Job runs at weight 0, with a deadline and zero retries. Direct
 `helm upgrade --install` also orders prerequisites correctly when the namespace
 and TLS secret exist. All three ServiceAccounts disable Kubernetes token
 automount; workloads use Workload Identity/CSI and do not call the Kubernetes API.
@@ -626,8 +631,11 @@ a client-supplied forwarded header. Reassess using real traffic and add a
 Cloudflare health rate-limit rule if per-client edge throttling is needed.
 Kubelet and GCLB health probes reach the backend without this public policy.
 
-Post-rollout HTTP smoke is mandatory. A first install allows up to 15 minutes
-for the new GCE load balancer; later releases use a 60-second retry budget.
+Post-rollout HTTP smoke is mandatory. It includes the two connect requests.
+Main-preview then runs the connect probe. A failed probe keeps the release, and
+production waits. [Connect checks](./connect-checks.md) gives the operator
+steps for both. A first install allows up to 15 minutes for the new GCE load
+balancer; later releases use a 60-second retry budget.
 That budget is shorter than GCE's one-to-three-minute URL-map and certificate
 propagation, so before a release that changes an environment's ingress
 hostnames or origin certificate, stage the new hostnames on the live ingress
@@ -635,10 +643,10 @@ and the new certificate in its `origin-tls` Secret, wait for the ingress sync
 events, and drop the `kubectl-patch` entry from the ingress managed fields so
 Helm's server-side apply does not conflict. The 2026-09-24 unified-domain
 rollouts of main-preview and production needed exactly this.
-Stable CI rollout jobs allow 40 minutes for tool setup, Helm and smoke. A
-failure fails the workflow and rolls back to the preceding Helm revision when
-one exists. Database migrations are never rolled back automatically; use
-backward-compatible forward migrations for live upgrades. A reset that fails
+Stable CI rollout jobs allow 40 minutes for tool setup, Helm and smoke. A Helm
+or smoke failure fails the workflow and rolls back to the preceding Helm
+revision when one exists. Database migrations are never rolled back
+automatically; use backward-compatible forward migrations for live upgrades. A reset that fails
 after database recreation leaves serving and maintenance workloads stopped;
 correct the failure and dispatch the same reset again, or explicitly restore a
 Cloud SQL backup. Helm cannot recover the deleted rows. First-install failure
@@ -801,9 +809,9 @@ A Mokly change that changes the upload or catalogue formats needs an ordered
 cutover after its merge: deploy the receiver first, reset the stable
 environments, republish the dogfood catalogue and recreate the labelled PR
 previews. [Mokly release cutover](./mokly-release-cutover.md) covers the
-0.19.0 frame upgrade and the earlier format cutover. A frame wire change
-needs no database reset and no republication, because the catalogue server
-serves its own frame probe.
+frame upgrade and the earlier format cutover. A frame wire change needs no
+database reset or republication, because the catalogue server serves the
+probe of its own deploy.
 
 The dated proofs above remain historical evidence. Record a new credentialed
 proof after the cutover; local Markdown checks do not supply it.
@@ -888,10 +896,13 @@ and the chart has no rollback hook:
 - `database-reset.yaml` creates the Jobs `mokly-cloud-reset-database` and
   `mokly-cloud-grant-database` during a reset.
 
-After a rollback, the bootstrap objects and the network policy keep the form of
-the newer release until the next upgrade replaces them. Helm deletes each Job
-when it succeeds. A failed Job stays until the next run of that hook, so its
-logs stay readable.
+After a rollback, the bootstrap objects and the hook policy `mokly-cloud` keep
+the form of the newer release until the next upgrade replaces them. The
+ordinary NetworkPolicy `mokly-cloud-serving`, which each release renders with
+the rules of its hook policy, is part of the release manifest. So the rollback
+brings back its earlier form, or deletes it when the restored revision has
+none. Helm deletes each Job when it succeeds. A failed Job stays until the next
+run of that hook, so its logs stay readable.
 
 Reconcile the kept objects with the restored revision `N`. In
 `helm history mokly-cloud -n "mkc-$ENVIRONMENT"`, `N` is the revision before
@@ -916,5 +927,5 @@ kubectl -n "mkc-$ENVIRONMENT" apply -f .context/restored-hooks.yaml
 ```
 
 Do not delete these objects. Serving pods need the ServiceAccounts and the
-SecretProviderClasses. The network policy limits the traffic of every pod in
-the namespace.
+SecretProviderClasses. The policy `mokly-cloud` limits the traffic of every pod
+in the namespace.

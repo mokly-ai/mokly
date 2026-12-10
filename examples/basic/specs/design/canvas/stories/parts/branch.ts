@@ -5,9 +5,8 @@ import type { CatalogueView } from "../../parts/catalogue.js";
 import type { ComponentIdentity } from "../../parts/component_identity.js";
 import type { CanvasEntry } from "../../parts/entries.js";
 import { CANVAS_ALL_ROWS, retarget } from "../../parts/nav_rows.js";
-import type { PanelTab } from "../../parts/panel.js";
 
-import { STORY_PAGES as S } from "./destinations.js";
+import { STORY_PAGES as S, type StoryDestination } from "./destinations.js";
 
 /*
  * The Storybook stories branch, synthetic content of these artboards and
@@ -28,6 +27,7 @@ export const MENU: ComponentIdentity = {
   path: "example/components/Menu",
   source: "src/components/Menu.stories.tsx",
   tags: [],
+  root: "div.cv-menu",
 };
 
 /** A story of the Menu stories file, as its entry shows it. */
@@ -72,7 +72,7 @@ function shownChange(changes: CatalogueChanges): CanvasEntry["status"] {
  * A story of the Menu from its entry's own Changes record, which gives the
  * status pill. The comparison's eligibility is a fact of its own: the panel
  * has Changes where Changes lists the entry or where its comparison is
- * eligible.
+ * eligible. A story's page is a component's page, so the panel has Inspect.
  */
 function menuStory({
   changes,
@@ -94,6 +94,7 @@ function menuStory({
       path,
       kind: "component",
       ...(status === undefined ? {} : { status }),
+      inspectable: true,
       changed: listed(changes) || eligible,
     },
     changes,
@@ -139,7 +140,7 @@ const STORIES: readonly MenuStory[] = Object.values(MENU_STORIES);
 /** The Menu's stories that Changes lists, in the Changes filter's order. */
 const LISTED = STORIES.filter((story) => listed(story.changes));
 
-/** Whether a story carries the changed mark in Inspect. */
+/** Whether a story carries the changed mark, in Variants and on its row. */
 export function storyMarked(story: MenuStory): boolean {
   return shownChange(story.changes) !== undefined;
 }
@@ -165,10 +166,11 @@ export const STORY_CHANGES = {
 } as const;
 
 /**
- * The Menu's row below the Components folder. The variant records supply
- * its changed mark and current state.
+ * The Menu's row below the Components folder, which opens the Menu's own
+ * page in the filter that shows the row. The variant records supply its
+ * changed mark and current state.
  */
-function menuRows(depth: number): NavNode[] {
+function menuRows(depth: number, page: StoryDestination): NavNode[] {
   const story = (shown: MenuStory): NavNode => ({
     key: shown.entry.path,
     changed: storyMarked(shown),
@@ -182,6 +184,7 @@ function menuRows(depth: number): NavNode[] {
       depth,
       kind: "component",
       label: MENU.title,
+      to: page,
     },
     story(MENU_STORIES.expanded),
     story(MENU_STORIES.disabled),
@@ -201,7 +204,7 @@ const CHANGES_ROWS: readonly NavNode[] = [
     label: "Components",
     open: true,
   },
-  ...menuRows(2),
+  ...menuRows(2, S.storybookLinkInChanges),
 ];
 
 /**
@@ -220,24 +223,21 @@ function allRows(): NavNode[] {
   const at = end === -1 ? rows.length : end;
   return [
     ...rows.slice(0, at),
-    ...menuRows(folder.depth + 1),
+    ...menuRows(folder.depth + 1, S.storybookLink),
     ...rows.slice(at),
   ];
 }
 
 /**
- * The branch's catalogue in the Changes filter. The Menu row opens its own
- * page and is a picture on the Changes tab, whose Menu artboard is absent.
+ * The branch's catalogue in the Changes filter. The Menu row opens the
+ * Menu's own page, which shows Browse alone among the Menu's artboards, so
+ * it opens that page from every tab, as the row rule of the catalogue says.
  */
-export function storyChanges(activeKey: string, tab: PanelTab): CatalogueView {
+export function storyChanges(activeKey: string): CatalogueView {
   return {
     filter: "changes",
     activeKey,
     rows: CHANGES_ROWS,
-    targets:
-      tab === "inspect"
-        ? { [STORY_KEYS.menu]: S.storybookLinkInChanges }
-        : undefined,
     changedCount: STORY_CHANGES.total,
   };
 }

@@ -44,6 +44,8 @@
 - **Left out:** A retry or a longer wait: both hide the cause.
 - **Wider fix:** None, because the cause is not known yet.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/ancestor-churn-disables-durable-capture.md`: the same mechanism. A change in an ancestor folder during the first capture makes the capture not durable, so the store gets no record, as the `NoRecord` failure here shows.
 - **Recommendation:** A. It names the cause first, and B can follow when the
   product needs the guarantee.
 - **Action:** fix after merge, apply A, because the test is outside the

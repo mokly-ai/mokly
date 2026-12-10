@@ -97,7 +97,6 @@
   `posix_spawn`.
 
 - **Related:**
-
   - [plain-git-fsmonitor-override.md](./plain-git-fsmonitor-override.md): a
     plain-group `check-attr` or `rev-parse` can start the user's filesystem
     monitor hook, because the index read starts it.

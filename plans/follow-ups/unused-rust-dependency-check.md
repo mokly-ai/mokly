@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-08, from round 1 of the review of the branch `calummoore/mokly-config-parts-jx9q`, the blocked wider fix of finding 20.
-- **Location:** `Cargo.toml:73-75`, the `[workspace.lints.rust]` table, which 31 of the 49 crates under `crates/` take through `[lints] workspace = true`. `xtask/Cargo.toml`, which does not take the workspace lints. `xtask/src/check/commands.rs:124-157`, the steps of the repository suite in `repository_checks`, where a new tool step would go beside `repository-ratchets.mjs` at `:154`. `docs/protocol/verification-ratchets.md`, where the requirement of a new check belongs.
+- **Location:** `Cargo.toml:82-84`, the `[workspace.lints.rust]` table, which 32 of the 51 crates under `crates/` take through `[lints] workspace = true`. `xtask/Cargo.toml`, which does not take the workspace lints. `xtask/src/check/commands.rs:124-157`, the steps of the repository suite in `repository_checks`, where a new tool step would go beside `repository-ratchets.mjs` at `:154`. `docs/protocol/verification-ratchets.md`, where the requirement of a new check belongs.
 - **Reason:** Each fix adds a lint or a gate step, and only the user can approve a new gate.
 
 - **Source:** Review.

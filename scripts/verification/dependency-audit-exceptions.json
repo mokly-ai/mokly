@@ -529,6 +529,34 @@
   },
   {
     "kind": "private-app",
+    "advisory": "GHSA-5qxq-cgm8-6j7r",
+    "package": "tar",
+    "path": [
+      "packages/desktop",
+      "node_modules/electron-builder",
+      "node_modules/app-builder-lib",
+      "node_modules/tar"
+    ],
+    "until": "2027-01-02",
+    "reason": "The root pins tar 7.5.24 as the contract fixture packer, and desktop packaging reaches it through app-builder-lib and node-gyp. These tools read archives that the repository builds, checksum-verified downloads, and Electron and Node.js release downloads. Cloud users cannot supply these archives. Accept this archive-parsing risk for 31 days. No tar 7 release fixes it; tar 8.0.0 does, but app-builder-lib 26.18.0 and node-gyp 13.1.0 accept only tar 7.",
+    "tracking": "https://github.com/advisories/GHSA-5qxq-cgm8-6j7r"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-343g-5v7x-x325",
+    "package": "tar",
+    "path": [
+      "packages/desktop",
+      "node_modules/electron-builder",
+      "node_modules/app-builder-lib",
+      "node_modules/tar"
+    ],
+    "until": "2027-01-02",
+    "reason": "The root pins tar 7.5.24 as the contract fixture packer, and desktop packaging reaches it through app-builder-lib and node-gyp. These tools read archives that the repository builds, checksum-verified downloads, and Electron and Node.js release downloads. Cloud users cannot supply these archives. Accept this archive-parsing risk for 31 days. No tar 7 release fixes it; tar 8.0.0 does, but app-builder-lib 26.18.0 and node-gyp 13.1.0 accept only tar 7.",
+    "tracking": "https://github.com/advisories/GHSA-343g-5v7x-x325"
+  },
+  {
+    "kind": "private-app",
     "advisory": "GHSA-mrhx-c7xc-m3w5",
     "package": "zod",
     "path": [

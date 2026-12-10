@@ -40,6 +40,7 @@ export function viewerComparisonEnvironment(
   scrollTogether?: ScrollTogetherPreference,
   deploymentChanged?: () => void,
   checkDeployment = true,
+  getTransport?: ComparisonEnvironment["getTransport"],
 ): ComparisonEnvironment {
   return {
     baseUrl: loaded.root,
@@ -48,6 +49,7 @@ export function viewerComparisonEnvironment(
       comparisonUrl: loaded.index.comparisonUrl,
     }),
     fetch: (input, init) => fetch(input, init),
+    ...(getTransport ? { getTransport } : {}),
     ...(checkDeployment && deploymentChanged && loaded.index.live === undefined
       ? {
           deploymentCheck: deploymentCheck(

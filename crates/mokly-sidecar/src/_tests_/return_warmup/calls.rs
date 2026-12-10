@@ -32,6 +32,7 @@ pub(super) fn bundle(generation: &str) -> Call {
             evaluation: None,
         },
         capture: None,
+        end_service: false,
     })
 }
 

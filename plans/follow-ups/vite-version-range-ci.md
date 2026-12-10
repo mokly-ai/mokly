@@ -9,7 +9,7 @@
   finding check. The update added the supported Storybook range, with two
   sentences outside the scope of that review that call the range tested.
 - **Location:**
-  - `packages/mokly/package.json:53`, `scripts/release/manifest.mjs:232`,
+  - `packages/mokly/package.json:53`, `scripts/release/manifest.mjs:239`,
     `package-lock.json:26233-26234`, `.github/workflows/ci.yml:175-179`, and the section
     "Loading Vite" of `docs/protocol/mokly-vite-adapter.md`, for Vite.
   - `testedViteRange` in `packages/mokly/src/sidecar/load-storybook-main.ts`
@@ -57,7 +57,7 @@
   - CI installs Vite 8.3.8 from the one workspace lockfile, at
     `package-lock.json:26233-26234`. The runtime matrix of the viewer job, at
     `.github/workflows/ci.yml:175-179`, varies Node only. The release check at
-    `scripts/release/manifest.mjs:232` requires the optional Vite peer to use
+    `scripts/release/manifest.mjs:239` requires the optional Vite peer to use
     `*`.
   - The guide `docs/guides/authoring/vite.md:17` tells users to install
     `vite@^8`, which gives the newest Vite 8. No workflow moves the lockfile

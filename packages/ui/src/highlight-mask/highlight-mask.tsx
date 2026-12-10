@@ -1,10 +1,11 @@
 /**
  * The highlight mask: a dimmed layer over a preview with a cutout and an
  * outline for each highlighted box, drawn as an SVG mask. Boxes that overlap
- * cut out one area, so their shared pixels never dim. The host measures the
- * boxes in the coordinates of the drawn area. A static depiction that cannot
- * measure gives SVG lengths instead, which the drawing resolves against its
- * area.
+ * cut out one area, so their shared pixels never dim. A host can also keep
+ * areas clear of the scrim without an outline, such as the marks of a
+ * selection over the preview. The host measures the boxes in the coordinates
+ * of the drawn area. A static depiction that cannot measure gives SVG
+ * lengths instead, which the drawing resolves against its area.
  */
 
 import { useId } from "react";
@@ -40,6 +41,7 @@ function maskId(generated: string): string {
 
 export function HighlightMask({
   boxes,
+  clear = [],
   height,
   id,
   placement,
@@ -47,6 +49,8 @@ export function HighlightMask({
 }: {
   /** The highlighted boxes, in their drawing order. */
   boxes: readonly HighlightBox[];
+  /** Areas that the scrim leaves clear without an outline. */
+  clear?: readonly HighlightBox[] | undefined;
   /** The height of the dimmed area. */
   height: HighlightLength;
   /**
@@ -70,7 +74,7 @@ export function HighlightMask({
     >
       <mask id={mask} maskUnits="userSpaceOnUse">
         <rect className="mbk-highlight-kept" height={height} width={width} />
-        {boxes.map((box, index) => (
+        {[...boxes, ...clear].map((box, index) => (
           <rect
             className="mbk-highlight-cutout"
             height={box.height}

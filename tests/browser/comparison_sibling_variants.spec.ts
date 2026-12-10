@@ -3,12 +3,12 @@
  * output, under the variant navigation, selected comparison and comparison
  * panes contracts. A variant set compares each row whose shown views are
  * eligible, and an added variant's row keeps its current frames. Opening a
- * sibling variant from Inspect keeps the mode and the rows' comparisons; on
+ * sibling variant from the Variants list keeps the mode and the rows' comparisons; on
  * an added sibling's route the set still offers its modes while another row
  * compares.
- * While a mode stays chosen, Inspect shows the current frames, so Props shows
- * their controls without a comparison line, and the comparison leaves
- * highlighting alone.
+ * While a mode stays chosen, the other tabs show the current frames, so
+ * Props shows their controls without a comparison line, and the comparison
+ * leaves highlighting alone.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -30,7 +30,7 @@ import {
   revealInPanel,
 } from "./workspace_actions.js";
 
-/** The Highlight components switch of Inspect's Frames filter. */
+/** The Highlight components switch of the Frames filter. */
 function highlightSwitch(page: Page): Locator {
   return page.getByRole("switch", {
     name: "Highlight components",
@@ -40,11 +40,11 @@ function highlightSwitch(page: Page): Locator {
 }
 
 /**
- * Open a sibling variant through its row in Inspect's Variants list, because
+ * Open a sibling variant through its row in the Browse tab's Variants list, because
  * the catalogue lists no variants.
  */
 async function openSibling(page: Page, path: string): Promise<void> {
-  await openPanelTab(page, "Inspect");
+  await openPanelTab(page, "Browse");
   const row = inspectVariant(page, path);
   await revealInPanel(page, row);
   await row.click();
@@ -76,7 +76,7 @@ test("component comparisons follow changed variants while added variants stay cu
       .locator("[data-workspace-evidence]"),
   ).toHaveCount(1);
   await expect(page.locator("[data-workspace-evidence]")).toHaveCount(1);
-  // Inspect shows the current frames, so the comparison leaves highlighting
+  // Outside Changes the frames are current: the comparison leaves highlighting
   // alone; Card renders no registered component.
   await revealInPanel(page, highlightSwitch(page));
   await expect(highlightSwitch(page)).toBeDisabled();

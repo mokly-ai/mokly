@@ -1,28 +1,21 @@
 import type { ReactNode } from "react";
 
-import { CANVAS_PAGES } from "../canvas/parts/destinations.js";
 import { HighlightLayer } from "../components/parts/highlight.js";
 
-import { DesignLink } from "./design_navigation.js";
 import { MiniInstances, type MiniForm } from "./mini_views.js";
+import { SketchLink, useSketchTargets } from "./sketch_links.js";
 
 interface MiniScreenProps {
   compact?: boolean;
-  /** Shown inside a comparison, where links do nothing, so it carries none. */
+  /**
+   * Shown where links do nothing, such as in a comparison or on a branch of
+   * its own, so it carries none. Elsewhere its links follow the depicted
+   * tab: they open their screens' artboards on Browse, and stay inert on
+   * Inspect, on the Changes tab, and in a library sample.
+   */
   inert?: boolean;
   restyled?: boolean;
   revised?: boolean;
-}
-
-/**
- * Welcome's link to Details' Canvas artboard, which a comparison draws inert.
- */
-function WelcomeLink({ inert }: { inert?: boolean | undefined }) {
-  return (
-    <DesignLink to={inert ? undefined : CANVAS_PAGES.added}>
-      <span className="mbk-shot-link">Open the details screen</span>
-    </DesignLink>
-  );
 }
 
 /** Welcome's heading and the revision's new introduction. */
@@ -37,22 +30,25 @@ function WelcomeHeading({ revised }: { revised?: boolean | undefined }) {
 
 /**
  * A mini screen's sheet: the screen's surface, which a phone marks compact,
- * and the highlight of the depicted view over it.
+ * and the highlight of the depicted view over it, whose labels an inert
+ * screen draws as pictures.
  */
 function Shot({
   children,
   compact,
+  inert,
   restyled,
 }: {
   children: ReactNode;
   compact?: boolean | undefined;
+  inert?: boolean | undefined;
   restyled?: boolean | undefined;
 }) {
   const flags = `${compact ? " mbk-shot--compact" : ""}${restyled ? " mbk-shot--restyled" : ""}`;
   return (
     <div className={`mbk-shot${flags}`}>
       <div className="mbk-shot-pad">{children}</div>
-      <HighlightLayer viewport={compact ? "mobile" : "desktop"} />
+      <HighlightLayer inert={inert} viewport={compact ? "mobile" : "desktop"} />
     </div>
   );
 }
@@ -68,25 +64,34 @@ export function MiniWelcome({
   revised,
 }: MiniScreenProps) {
   const form: MiniForm = revised ? "welcome-revised" : "welcome";
+  const targets = useSketchTargets(inert);
   return (
-    <Shot compact={compact} restyled={restyled}>
+    <Shot compact={compact} inert={inert} restyled={restyled}>
       <div className="mbk-shot-nav">
         {compact ? "Menu" : "Example navigation"}
       </div>
       <WelcomeHeading revised={revised} />
-      <MiniInstances form={form} link={<WelcomeLink inert={inert} />} />
+      <MiniInstances
+        form={form}
+        link={
+          <SketchLink className="mbk-shot-link" to={targets.details}>
+            Open the details screen
+          </SketchLink>
+        }
+        targets={targets}
+      />
     </Shot>
   );
 }
 
 /**
  * Miniature depiction of the example Details fragment, with the Action and
- * the Toolbar that the real screen renders. An inert Details carries no link,
- * as on the canvas of another design family.
+ * the Toolbar that the real screen renders.
  */
 export function MiniDetails({ compact, inert }: MiniScreenProps) {
+  const targets = useSketchTargets(inert);
   return (
-    <Shot compact={compact}>
+    <Shot compact={compact} inert={inert}>
       <h2>{compact ? "Details" : "Example catalogue details"}</h2>
       <p className="mbk-shot-text">
         This screen is synthetic and belongs only to the package example.
@@ -94,10 +99,11 @@ export function MiniDetails({ compact, inert }: MiniScreenProps) {
       <MiniInstances
         form="details"
         link={
-          <DesignLink to={inert ? undefined : CANVAS_PAGES.overview}>
-            <span className="mbk-shot-link">Return to welcome</span>
-          </DesignLink>
+          <SketchLink className="mbk-shot-link" to={targets.welcome}>
+            Return to welcome
+          </SketchLink>
         }
+        targets={targets}
       />
     </Shot>
   );

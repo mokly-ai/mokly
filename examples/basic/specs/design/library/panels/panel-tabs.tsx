@@ -11,7 +11,7 @@ import {
 
 import { PanelTabsView } from "./panel-tabs.view.js";
 
-const tab = { enum: ["inspect", "changes"] } as const;
+const tab = { enum: ["browse", "inspect", "changes"] } as const;
 const propSchema = {
   type: "object",
   additionalProperties: false,
@@ -20,7 +20,7 @@ const propSchema = {
     tabs: {
       type: "array",
       minItems: 1,
-      maxItems: 2,
+      maxItems: 3,
       items: {
         type: "object",
         additionalProperties: false,
@@ -33,12 +33,17 @@ const propSchema = {
 } as const;
 export type PanelTabsProps = LibraryProps<typeof propSchema>;
 
-const both = {
+const all = {
   tabs: [
-    { id: "inspect", label: "Inspect", destination: CANVAS_PAGES.overview },
-    { id: "changes", label: "Changes" },
+    { id: "browse", label: "Browse", destination: CANVAS_PAGES.overview },
+    { id: "inspect", label: "Inspect", destination: CANVAS_PAGES.selection },
+    {
+      id: "changes",
+      label: "Changes",
+      destination: CANVAS_PAGES.changesCurrent,
+    },
   ],
-  selected: "inspect",
+  selected: "browse",
 } as const;
 
 export const panelTabs = defineComponent({
@@ -46,10 +51,10 @@ export const panelTabs = defineComponent({
     "panels",
     "panel-tabs",
     "Panel tabs",
-    "The right panel's text tabs: Inspect, and Changes on a changed entry.",
+    "The right panel's text tabs: Browse, Inspect on an entry that a reader can inspect, and Changes on a changed entry.",
   ),
   propSchema,
-  props: both,
+  props: all,
   controls: {
     selected: {
       kind: "select",
@@ -59,19 +64,31 @@ export const panelTabs = defineComponent({
   },
   render: PanelTabsView,
   variants: [
-    { slug: "changed", title: "Changed entry", props: both },
+    { slug: "changed", title: "Changed entry", props: all },
     {
       slug: "unchanged",
       title: "Unchanged entry",
       props: {
         tabs: [
           {
-            id: "inspect",
-            label: "Inspect",
+            id: "browse",
+            label: "Browse",
             destination: CANVAS_PAGES.unchanged,
           },
+          { id: "inspect", label: "Inspect" },
         ],
-        selected: "inspect",
+        selected: "browse",
+      },
+    },
+    {
+      slug: "document",
+      title: "Document",
+      props: {
+        tabs: [
+          { id: "browse", label: "Browse", destination: CANVAS_PAGES.document },
+          { id: "changes", label: "Changes" },
+        ],
+        selected: "browse",
       },
     },
   ],

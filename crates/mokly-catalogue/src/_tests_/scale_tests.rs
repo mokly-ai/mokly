@@ -44,6 +44,9 @@ fn run(size: usize) -> BTreeMap<PathBuf, usize> {
                     kind: FileKind::File,
                 })
                 .collect())),
+        SourceTreeMock::non_native_paths
+            .some_call(matching!((path) if *path == Path::new("/repo/specs")))
+            .returns(Ok(Vec::new())),
     )));
     let config = Loader { tree: tree.clone() }
         .load(Path::new("/repo"), Some("mokly.config.json"))

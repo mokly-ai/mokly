@@ -9,8 +9,9 @@
   plan record. `docs/protocol/mokly-sidecar-plans.md:82-92`, the rule for that
   key and its decision. `crates/mokly-sidecar/src/bundle_params.rs:19`, `:23`,
   and `:43`, the `vite`, `vite_inputs`, and `instance_name_props` fields of the
-  bundle settings. The line numbers of this item are those of the working
-  tree of the branch `calummoore/mokly-config-parts-jx9q` on 2026-12-08.
+  bundle settings. The line numbers of this item are those of the branch
+  `calummoore/build-esbuild-memory-after-config-parts-nfgj` on 2026-12-09,
+  after the configuration parts work merged as #789.
 - **Reason:** The mismatch is older than the branches that found it, and the
   recommended fix changes the key rule in force on the protocol page, which
   waits for the user.
@@ -24,8 +25,8 @@
   - **Resolution settings:** the key of a plan record.
   - **Bundle settings:** the persisted compilation settings of a `bundle`
     request, the `Bundle` type in `crates/mokly-sidecar/src/bundle_params.rs`.
-    The request-only values `capture`, `plan`, and `preparation` are not
-    bundle settings.
+    The request-only values `capture`, `plan`, `preparation`, and
+    `endService` are not bundle settings.
   - **Capture mode:** the `BundleCapture` value of a `bundle` request, at
     `crates/mokly-sidecar/src/methods.rs:85-91`. Serve compiles with `Full`
     until it publishes its head, and with `ServeEdit` after that.
@@ -53,16 +54,19 @@
   - The code keys a record only by `moduleResolution`, `sourceRoot`,
     `configurationDirectory`, and `repositoryRoots`.
   - Serve stores a record only from a compile in `Full` capture, at
-    `crates/mokly-render/src/bundle_attempt.rs:47-56`. So it stores records
+    `crates/mokly-render/src/bundle_attempt.rs:48-57`. So it stores records
     only before it publishes its head
     (`crates/mokly-cli/src/serve_services.rs:227-231`,
-    `crates/mokly-cli/src/entry_serve.rs:237`). Each later edit compile looks
-    up the record of its resolution settings, at `bundle_attempt.rs:65-80`.
+    `crates/mokly-cli/src/entry_serve.rs:239`, the call
+    `services.head_published()`). Each later edit compile looks
+    up the record of its resolution settings, at `bundle_attempt.rs:66-81`.
     The serialized settings of each record count against the 8 MiB bound of
     the kept records, at `edit_plans.rs:74`.
   - A Vite request goes to `ViteCompiler.bundle` without the plan, at
-    `packages/mokly/src/sidecar/session.ts:131-132`. Only the esbuild path gets
-    the plan, at `:144`. A Vite result carries no plan, at
+    `packages/mokly/src/sidecar/session.ts:128-129`, the call
+    `this.vite.bundle(params, this.compile, capture)`. Only the esbuild path
+    gets the plan, at `:141`, the `plan` argument of `bundle`. A Vite result
+    carries no plan, at
     `packages/mokly/src/sidecar/vite-compiler.ts:119`, so Serve stores no
     record from a Vite compile.
   - `viteInputs` is absent without the Vite adapter, at
@@ -161,6 +165,11 @@
     gives Vite results a plan, the three Vite settings here can then change
     a planned import target, and the answer here must be checked again.
     Neither item waits for the other.
+  - `plans/follow-ups/serve-plan-per-import-evidence.md`: a weak link, the
+    same code, `crates/mokly-render/src/edit_plans.rs`. Its option B
+    replaces the candidate filter of a plan record with per-import evidence.
+    A record of that form still needs the key settings that this item
+    chooses. Neither item waits for the other.
 - **Recommendation:** D. The code shows that none of the three settings can
   change a planned import target today, and the destructuring keeps the page
   and the key aligned when a later change adds a bundle setting, as the
