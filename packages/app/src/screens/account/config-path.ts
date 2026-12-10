@@ -1,4 +1,13 @@
 import type { ConfigPaths } from "../../api/types";
+import {
+  blurSuggestedValue,
+  createSuggestedValue,
+  editSuggestedValue,
+  focusSuggestedValue,
+  shownSuggestedValue,
+  updateAutomaticValue,
+} from "../../data/suggested-value";
+import type { SuggestedValue } from "../../data/suggested-value";
 import type { Resource } from "../../data/use-resource";
 
 /** What the field holds when the chosen repository names no configuration. */
@@ -6,15 +15,14 @@ export const defaultConfigPath = "mokly.config.json";
 
 /**
  * The Config path field of the repository step and what fills it. A fill is
- * the chosen repository's detected path, or a path the reader pressed among
- * the offered ones. An edit is what the reader typed. A result fills the field
- * only when the reader has not edited it since the last fill.
+ * the chosen repository's first detected path, or a found path the reader
+ * pressed. An edit is what the reader typed. The field follows the focus rule
+ * of the slug fields: a fill that lands while the reader is in the field waits
+ * until focus leaves it, and a fill never replaces what the reader typed.
  */
 export interface ConfigPathState {
-  /** What the field holds. */
-  value: string;
-  /** Whether the reader typed in the field since the last fill. */
-  edited: boolean;
+  /** What the field shows, and what the reader typed or focused over. */
+  field: SuggestedValue;
   /** The chosen repository, the only one whose result may fill the field. */
   repositoryId: string;
   /**
@@ -26,13 +34,19 @@ export interface ConfigPathState {
 
 /** The field before any repository is chosen: the default, untouched. */
 export function initialConfigPath(): ConfigPathState {
-  return { value: defaultConfigPath, edited: false, repositoryId: "" };
+  return { field: createSuggestedValue(defaultConfigPath), repositoryId: "" };
+}
+
+/** What the field shows. */
+export function configPathValue(state: ConfigPathState): string {
+  return shownSuggestedValue(state.field);
 }
 
 /**
- * A repository was chosen. Its read has not answered, so nothing is offered.
- * A field the reader has not edited goes back to the default at once, so a
- * path detected in the repository left behind is never sent for this one.
+ * A repository was chosen. Its read has not answered, so nothing is found and
+ * the read runs. A field the reader has not edited goes back to the default at
+ * once, so a path detected in the repository left behind is never sent for
+ * this one.
  */
 export function chooseConfigRepository(
   state: ConfigPathState,
@@ -40,8 +54,7 @@ export function chooseConfigRepository(
 ): ConfigPathState {
   if (repositoryId === state.repositoryId) return state;
   return {
-    value: state.edited ? state.value : defaultConfigPath,
-    edited: state.edited,
+    field: updateAutomaticValue(state.field, defaultConfigPath),
     repositoryId,
   };
 }
@@ -49,8 +62,9 @@ export function chooseConfigRepository(
 /**
  * The read of one repository settled with `paths`. Only the first answer for
  * the chosen repository counts: an answer for a repository the reader has
- * since left, or a second answer for this one, changes nothing. An unedited
- * field takes the first path, or the default when there is none.
+ * since left, or a second answer for this one, changes nothing. The first
+ * path, or the default when there is none, fills a field the reader has not
+ * edited; while the reader is in the field, it waits for the blur.
  */
 export function settleConfigPaths(
   state: ConfigPathState,
@@ -62,7 +76,7 @@ export function settleConfigPaths(
   return {
     ...state,
     found: paths,
-    value: state.edited ? state.value : (paths[0] ?? defaultConfigPath),
+    field: updateAutomaticValue(state.field, paths[0] ?? defaultConfigPath),
   };
 }
 
@@ -71,30 +85,54 @@ export function editConfigPath(
   state: ConfigPathState,
   value: string,
 ): ConfigPathState {
-  return { ...state, value, edited: true };
+  return { ...state, field: editSuggestedValue(state.field, value) };
+}
+
+/** The reader entered the field, which showed `shown`. */
+export function focusConfigPath(
+  state: ConfigPathState,
+  shown: string,
+): ConfigPathState {
+  return { ...state, field: focusSuggestedValue(state.field, shown) };
+}
+
+/** The reader left the field: a fill that waited lands unless they typed. */
+export function blurConfigPath(state: ConfigPathState): ConfigPathState {
+  return { ...state, field: blurSuggestedValue(state.field) };
 }
 
 /**
- * The reader pressed one offered path. It is a fill, not an edit, so the next
+ * The reader pressed one found path. A press on the path the field holds
+ * changes nothing. Another path is a fill, not an edit, so the next
  * repository the reader chooses fills the field again.
  */
 export function pickConfigPath(
   state: ConfigPathState,
   path: string,
 ): ConfigPathState {
-  return { ...state, value: path, edited: false };
+  if (path === selectedConfigPath(state)) return state;
+  return { ...state, field: createSuggestedValue(path) };
 }
 
 /**
- * The detected paths offered under the field: with two or more, each one the
- * field does not hold, in the order of the result. One path offers nothing,
- * because the field already holds it or the reader chose to replace it.
+ * The found paths that the row under the field offers: with two or more,
+ * every one in the order of the result. One path offers nothing, because the
+ * field already holds it or the reader chose to replace it.
  */
-export function offeredConfigPaths(state: ConfigPathState): readonly string[] {
+export function foundConfigPaths(state: ConfigPathState): readonly string[] {
   const found = state.found ?? [];
-  if (found.length < 2) return [];
-  const held = state.value.trim();
-  return found.filter((path) => path !== held);
+  return found.length < 2 ? [] : found;
+}
+
+/** The found path that the field holds, which the row shows as selected. */
+export function selectedConfigPath(state: ConfigPathState): string | undefined {
+  const held = configPathValue(state).trim();
+  return state.found?.find((path) => path === held);
+}
+
+/** Whether the chosen repository's read runs, so nothing may be sent yet. */
+export function readingConfigPaths(state: ConfigPathState): boolean {
+  return state.repositoryId !== "" && state.found === undefined;
 }
 
 /**

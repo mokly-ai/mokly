@@ -193,6 +193,22 @@ Design calls, made by the orchestrator on 2026-12-08 unless noted:
   equals a detected path; the fill on blur only moves the pressed state. The
   mockups draw no separate page for it, because its row looks like the
   `picked` drawing with another path pressed or with none.
+- **Form behaviour build.** Design calls of the ui implementor, 2026-12-10,
+  for Milestone 5d. The slug fields' pure value layer, the automatic,
+  focused and manual values, moved to one shared app module with neutral
+  names, and the slug hook and Config path both use it; reason: decision 2
+  chose the slug focus rule, and one tested model keeps the two fields equal
+  without a copy. A found path is selected when the field's text, trimmed as
+  the submit trims it, equals it; a press on the selected path changes
+  nothing, also when the reader typed that path, which stays the reader's
+  own. The app's `Action` draws the check glyph before the label of any
+  pressed control without a glyph of its own, as the registered Button of
+  the mockups does, and the app icon map gains `check` to match the
+  catalogue's map. The app's text `Field` takes the name of a running read
+  and draws the Spinner and its unseen name in the trailing slot, as the
+  mockups' Input does. The read's wait sits in **Create project**'s
+  `disabled` with the repository list's refresh, not in the write's
+  `sendable`, whose change clears a shown refusal.
 - **CLI form.** It keeps the fixed default `mokly.config.json`.
 - **Project config in the mockups.** Design call of the orchestrator,
   2026-12-08. The project-created page and the project settings form show the
@@ -390,12 +406,12 @@ Tags: ui
 
 Depends on: 5c
 
-- [ ] Show the loader and disable **Create project** while the read runs.
-- [ ] Keep every detected path in the row and show the field's path as
+- [x] Show the loader and disable **Create project** while the read runs.
+- [x] Keep every detected path in the row and show the field's path as
       selected.
-- [ ] Hold an answer that comes while the field has focus, on the focus
+- [x] Hold an answer that comes while the field has focus, on the focus
       rule of the slug fields.
-- [ ] Unit tests and browser checks for each rule, and the README. Remove
+- [x] Unit tests and browser checks for each rule, and the README. Remove
       the status lines of Milestone 5d.
 
 ## Milestone 6: Verification, commit, review, and pull request

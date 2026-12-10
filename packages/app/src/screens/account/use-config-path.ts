@@ -4,21 +4,27 @@ import { listConfigPaths } from "../../data/installations";
 import { useResource } from "../../data/use-resource";
 
 import {
+  blurConfigPath,
   chooseConfigRepository,
+  configPathValue,
   detectedConfigPaths,
   editConfigPath,
+  focusConfigPath,
+  foundConfigPaths,
   initialConfigPath,
-  offeredConfigPaths,
   pickConfigPath,
+  readingConfigPaths,
+  selectedConfigPath,
   settleConfigPaths,
 } from "./config-path";
 
 /**
  * The repository step's Config path for the chosen repository: what the field
- * holds, the detected paths it offers, and the two things the reader does to
- * it. Each repository the screen passes is read for its config paths. The
- * field stays editable while the read runs, and the read fills it under the
- * rule of `config-path.ts`. The read has no invalidation scope: a settings
+ * holds, the paths found and the one it holds, whether the read runs, and
+ * what the reader does to it. Each repository the screen passes is read for
+ * its config paths. The field stays editable while the read runs, and the
+ * read fills it under the rule of `config-path.ts`, which waits for the blur
+ * while the reader is in the field. The read has no invalidation scope: a settings
  * write that reads the workspace again must not fill the field a second time.
  */
 export function useConfigPath(chosen: string) {
@@ -48,14 +54,26 @@ export function useConfigPath(chosen: string) {
     (value: string) => setState((current) => editConfigPath(current, value)),
     [],
   );
+  const focus = useCallback(
+    (shown: string) => setState((current) => focusConfigPath(current, shown)),
+    [],
+  );
+  const blur = useCallback(
+    () => setState((current) => blurConfigPath(current)),
+    [],
+  );
   const pick = useCallback(
     (path: string) => setState((current) => pickConfigPath(current, path)),
     [],
   );
   return {
-    value: state.value,
-    offered: offeredConfigPaths(state),
+    value: configPathValue(state),
+    found: foundConfigPaths(state),
+    selected: selectedConfigPath(state),
+    reading: readingConfigPaths(state),
     edit,
+    focus,
+    blur,
     pick,
   };
 }

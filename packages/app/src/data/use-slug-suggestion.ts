@@ -5,62 +5,21 @@ import type { ApiError } from "../api/errors";
 
 import { createRequestSequence } from "./request-sequence";
 import type { RequestSequence } from "./request-sequence";
+import {
+  blurSuggestedValue,
+  createSuggestedValue,
+  editSuggestedValue,
+  editedSuggestedValue,
+  focusSuggestedValue,
+  shownSuggestedValue,
+  updateAutomaticValue,
+} from "./suggested-value";
+import type { SuggestedValue } from "./suggested-value";
 
 export type SlugSuggestionState =
   | { status: "idle" | "loading" }
   | { status: "ready"; value: string }
   | { status: "error"; error: ApiError };
-
-/** Values whose precedence keeps automatic updates out of an active edit. */
-export interface SuggestedSlugValues {
-  automatic: string;
-  focused?: string;
-  manual?: string;
-}
-
-/** Create an untouched suggestion-backed field. */
-export function createSuggestedSlugValues(): SuggestedSlugValues {
-  return { automatic: "" };
-}
-
-/** Retain the newest automatic value behind any focused or manual value. */
-export function updateAutomaticSlug(
-  values: SuggestedSlugValues,
-  automatic: string,
-): SuggestedSlugValues {
-  return { ...values, automatic };
-}
-
-/** Freeze the text the browser actually displayed when interaction began. */
-export function focusSuggestedSlug(
-  values: SuggestedSlugValues,
-  focused: string,
-): SuggestedSlugValues {
-  return values.manual === undefined ? { ...values, focused } : values;
-}
-
-/** Give a manual value permanent ownership, including an empty value. */
-export function editSuggestedSlug(
-  values: SuggestedSlugValues,
-  manual: string,
-): SuggestedSlugValues {
-  return { automatic: values.automatic, manual };
-}
-
-/** Reveal the latest automatic value after an untouched interaction ends. */
-export function blurSuggestedSlug(
-  values: SuggestedSlugValues,
-): SuggestedSlugValues {
-  if (values.focused === undefined) return values;
-  return values.manual === undefined
-    ? { automatic: values.automatic }
-    : { automatic: values.automatic, manual: values.manual };
-}
-
-/** The value rendered by the controlled input. */
-export function suggestedSlugValue(values: SuggestedSlugValues): string {
-  return values.manual ?? values.focused ?? values.automatic;
-}
 
 /** Read an API-derived slug suggestion and discard every stale response. */
 export function useSlugSuggestion(
@@ -123,39 +82,37 @@ export function useSuggestedSlug(
   reload: () => void;
 } {
   const suggestion = useSlugSuggestion(source, load);
-  const [values, setValues] = useState<SuggestedSlugValues>(
-    createSuggestedSlugValues,
-  );
+  const [values, setValues] = useState<SuggestedValue>(createSuggestedValue);
 
   useEffect(() => {
     const state = suggestion.state;
     if (state.status === "ready") {
-      setValues((current) => updateAutomaticSlug(current, state.value));
+      setValues((current) => updateAutomaticValue(current, state.value));
     }
     if (state.status === "idle") {
-      setValues((current) => updateAutomaticSlug(current, ""));
+      setValues((current) => updateAutomaticValue(current, ""));
     }
   }, [suggestion.state]);
 
   const edit = useCallback(
-    (next: string) => setValues((current) => editSuggestedSlug(current, next)),
+    (next: string) => setValues((current) => editSuggestedValue(current, next)),
     [],
   );
   const focus = useCallback(
     (observed: string) =>
-      setValues((current) => focusSuggestedSlug(current, observed)),
+      setValues((current) => focusSuggestedValue(current, observed)),
     [],
   );
   const blur = useCallback(
-    () => setValues((current) => blurSuggestedSlug(current)),
+    () => setValues((current) => blurSuggestedValue(current)),
     [],
   );
   return {
     ...suggestion,
-    value: suggestedSlugValue(values),
+    value: shownSuggestedValue(values),
     edit,
     focus,
     blur,
-    edited: values.manual !== undefined,
+    edited: editedSuggestedValue(values),
   };
 }

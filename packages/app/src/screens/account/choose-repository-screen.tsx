@@ -222,8 +222,12 @@ export function ChooseRepositoryScreen({
           configPath={
             <ConfigPathField
               value={configPath.value}
-              offered={configPath.offered}
+              found={configPath.found}
+              selected={configPath.selected}
+              reading={configPath.reading}
               onChange={configPath.edit}
+              onFocus={configPath.focus}
+              onBlur={configPath.blur}
               onPick={configPath.pick}
               disabled={write.working}
             />
@@ -252,7 +256,11 @@ export function ChooseRepositoryScreen({
                     block
                     write={write}
                     operation="Creating project"
-                    disabled={refreshing}
+                    // The reader sees the path before the step sends it, so
+                    // the control also waits for the config path read. The
+                    // wait is not the write's `sendable`, whose change would
+                    // clear a refusal the control shows.
+                    disabled={refreshing || configPath.reading}
                     onPress={() => void submit()}
                     testID="create-project"
                   />

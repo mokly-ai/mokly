@@ -1,12 +1,5 @@
 # Product Accounts And Roles
 
-Status: The repository step does not yet show the loader in Config path,
-disable **Create project** while the config path read runs, keep every found
-path with the selected one, or hold an answer that comes while Config path has
-focus.
-[Milestone 5d of the config path plan](../../../plans/config-path-detection.md#milestone-5d-form-behaviour-for-the-review-answers)
-builds them.
-
 Account entry and onboarding, the workspace and project roles, the slug
 rules, and the states every owning screen has. The routes these screens live
 on, their resolution and fallbacks, and the navigation shell are in
