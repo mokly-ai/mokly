@@ -17,20 +17,20 @@ Each row defines parent `design/library/{group}/{slug}` and its variant entries
 under the same rules as the
 [library inventory](./mokly-design-component-library.md#components-and-saved-examples).
 
-| Group / slug              | Variant names                                                              |
-| ------------------------- | -------------------------------------------------------------------------- |
-| canvas / canvas-frame     | `desktop-light`, `mobile-dark`, `component`, `document`, `swipe`, `before` |
-| canvas / zoom-pill        | `fitted`, `zoomed`, `fit`                                                  |
-| canvas / selection        | `action`, `toolbar`, `small`, `frame`                                      |
-| canvas / pointer          | `mouse`, `touch`                                                           |
-| canvas / swipe-divider    | `centred`, `moved`                                                         |
-| panels / floating-panel   | `catalogue`, `panel`, `sheet`                                              |
-| panels / panel-tabs       | `changed`, `unchanged`, `document`                                         |
-| panels / phone-dock       | `browse`, `inspect`, `home`                                                |
-| panels / change-stepper   | `first`, `second`                                                          |
-| panels / compare-modes    | `current`, `side-by-side`, `swipe`, `added`                                |
-| inspector / frames-filter | `screen`, `component`, `light-only`, `dark-hidden`                         |
-| inspector / box-model     | `action`, `toolbar`                                                        |
+| Group / slug              | Variant names                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------ |
+| canvas / canvas-frame     | `desktop-light`, `mobile-dark`, `dimmed`, `component`, `document`, `swipe`, `before` |
+| canvas / zoom-pill        | `fitted`, `zoomed`, `fit`                                                            |
+| canvas / selection        | `action`, `toolbar`, `small`, `frame`                                                |
+| canvas / pointer          | `mouse`, `touch`                                                                     |
+| canvas / swipe-divider    | `centred`, `moved`                                                                   |
+| panels / floating-panel   | `catalogue`, `panel`, `sheet`                                                        |
+| panels / panel-tabs       | `changed`, `unchanged`, `document`                                                   |
+| panels / phone-dock       | `browse`, `inspect`, `home`                                                          |
+| panels / change-stepper   | `first`, `second`                                                                    |
+| panels / compare-modes    | `current`, `side-by-side`, `swipe`, `added`                                          |
+| inspector / frames-filter | `screen`, `component`, `light-only`, `dark-hidden`                                   |
+| inspector / box-model     | `action`, `toolbar`                                                                  |
 
 The samples render light only, in the Canvas palette of `@mokly/ui`, as the
 root of a Canvas artboard declares it. A static sample runs no script, so each
@@ -44,10 +44,11 @@ its switch are native controls that work in place.
    `light/dark`, label, optional entry slug, nominal width and height, zoom,
    optional compare mode `overlay/difference/swipe`, optional Side by side
    version `before/after`, optional variant slug, a selected flag, an optional
-   light-only flag, and a use case's optional step number from 1 to 99, screen
-   destination and description. Slots: `children` holds the current version,
-   `before` the version before, and `overlay` what lies over the frame
-   unclipped, such as a selection. Controls: label, scheme, zoom and selected.
+   light-only flag, an optional dimmed flag, and a use case's optional step
+   number from 1 to 99, screen destination and description. Slots: `children`
+   holds the current version, `before` the version before, and `overlay` what
+   lies over the frame unclipped, such as a selection. Controls: label,
+   scheme, zoom, selected and dimmed.
    The frame draws its
    label and size tag as the
    [canvas frames](./mokly-shell-device-chrome.md#canvas-frames) say, scales
@@ -56,6 +57,8 @@ its switch are native controls that work in place.
    draws the label as the link to the step's screen, and draws the
    description below the label. A light-only frame keeps its light view under
    Dark, and its label adds `Light only` after its name, in a lighter weight.
+   A dimmed frame draws the frame that is not active, as
+   [Dimmed Frames](./mokly-shell-canvas-active-frame.md#dimmed-frames) says.
 2. **Zoom pill:** zoom in percent, presentation `pill/fit`, and optional Zoom
    out, Zoom in and Fit destinations. Controls: zoom and presentation. The
    `fit` presentation is Fit alone, as the phone dock holds it.

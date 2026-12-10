@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 
 import { hasMarker, markPage } from "./browse_assertions.js";
 import { test } from "./browser_test.js";
+import { readServedDetail } from "./live_shell_fixture.js";
 import { serveChanges } from "./serve_changes_fixture.js";
 
 test("native base-ref changes reclassify the accepted head without a page reload", async ({
@@ -10,8 +11,8 @@ test("native base-ref changes reclassify the accepted head without a page reload
   const fixture = await serveChanges();
   try {
     const first = await fixture.index();
-    const key = first.screens.find((entry) => entry.path === "sample")!
-      .views[0]!.documentKey;
+    const key = (await readServedDetail(fixture.url, "sample")).views[0]!
+      .documentKey;
     const original = (
       await fixture.git("rev-parse", "fixture-base")
     ).stdout.trim();
@@ -38,8 +39,7 @@ test("native base-ref changes reclassify the accepted head without a page reload
       .toBe(true);
     const settled = await fixture.index();
     expect(
-      settled.screens.find((entry) => entry.path === "sample")!.views[0]!
-        .documentKey,
+      (await readServedDetail(fixture.url, "sample")).views[0]!.documentKey,
     ).toBe(key);
     expect(settled.live).toEqual(first.live);
     expect(await hasMarker(page)).toBe(true);

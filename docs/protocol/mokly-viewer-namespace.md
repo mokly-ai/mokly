@@ -12,15 +12,16 @@ fixed.
 
 | Path below `mokly-viewer/`                                   | Purpose                                                         | Where         |
 | ------------------------------------------------------------ | --------------------------------------------------------------- | ------------- |
-| `index.json`                                                 | the catalogue index v10                                         | Serve, output |
+| `index.json`                                                 | the catalogue index v11                                         | Serve, output |
 | `deployment.json`                                            | the deployment file v1                                          | output only   |
-| `entries/<entry path>.json`                                  | one entry detail v4 per current entry                           | Serve, output |
+| `entries/<family path>.json`                                 | one family file, entry detail v5, per current family            | Serve, output |
 | `elements/<document key>.json`                               | the element map v1 of one screen or component view              | Serve, output |
-| `diffs/generations/<generation>/entries/<entry path>.json`   | the entry detail v4 of a removed entry                          | Serve, output |
+| `diffs/generations/<generation>/entries/<entry path>.json`   | the historical file, entry detail v5, of a removed entry        | Serve, output |
 | `diffs/generations/<generation>/snapshots/**`, `previews/**` | snapshot documents and resources, removed page preview metadata | Serve, output |
 | `diffs/generations/<generation>/`                            | the generation root, which renews a retained generation         | Serve only    |
 | `client/**`, `shell.css`, `fonts/**`                         | the shell bundle, the frame probe, styles, and fonts            | Serve, output |
 | `live.json`                                                  | the live descriptor v3                                          | Serve only    |
+| `build.json`                                                 | the build state v1                                              | Serve only    |
 | `events`                                                     | the event stream, one message per publication                   | Serve only    |
 | `diffs/selection`                                            | the on-demand selected comparison endpoint                      | Serve only    |
 | `components/**`                                              | live controls and transient component renders                   | Serve only    |
@@ -30,8 +31,9 @@ first three rows and the stub routes `/`, `/view/<route>`, and `/404.html`; the
 [element map routes](./mokly-element-map-routes.md),
 [comparison serving](./mokly-comparison-serving.md),
 [removed previews](./mokly-removed-previews.md),
-[on-demand](./mokly-on-demand.md), and
-[component controls](./mokly-component-controls.md) contracts own the others,
+[on-demand](./mokly-on-demand.md),
+[component controls](./mokly-component-controls.md), and
+[build state](./mokly-serve-build-state.md) contracts own the others,
 with their authentication, retention, and generation identity rules. Per-view
 usage, resource evidence, and the workspace lists travel in the entry
 details, and the navigation tree and the Changes marks in the index; no route
@@ -48,22 +50,22 @@ slash; HTTP URLs prepend `/`:
 ```text
 mokly-viewer/index.json
 mokly-viewer/deployment.json
-mokly-viewer/entries/<entry path>.json
+mokly-viewer/entries/<family path>.json
 mokly-viewer/elements/<document key>.json
 mokly-viewer/diffs/generations/<64 lowercase hex>/entries/<entry path>.json
 static/mokly-generated/<document route>
 static/<catalogue-relative authored closure file>
 ```
 
-The static output never contains `live.json`, `events`, `diffs/selection`,
-`components/**`, or any other live capability, and no comparison generation
-contains a review file. The upload Plan contains only `mokly-upload.json`,
+The static output never contains `live.json`, `build.json`, `events`,
+`diffs/selection`, `components/**`, or any other live capability, and no
+comparison generation contains a review file. The upload Plan contains only `mokly-upload.json`,
 `.mokly-export-artifact`, and `mokly-viewer/index.json`, without a
 full-artifact upload; Blob digest, size, and snapshot
 accounting follow the [upload exchange](./mokly-upload-exchange.md).
 Catalogue references, frame URLs, the frame probe, geometry and navigation
-checks, CORS allowlists, deployment hashing, receiver fixtures, archive
-assertions, and provider adapters all use these exact paths. `/view/` and
+checks, deployment hashing, receiver fixtures, archive assertions, and
+provider adapters all use these exact paths. `/view/` and
 `/static/` keep their meanings. No other file or alias
 exists under `mokly-viewer/`, and a host does not rewrite another path to the
 index.
@@ -77,8 +79,9 @@ The public paths of a catalogue are `mokly-viewer/index.json`,
 `mokly-viewer/shell.css`, `mokly-viewer/fonts/**`, and the immutable
 generations under `mokly-viewer/diffs/generations/**`. Serve answers
 `live.json`, `events`, `diffs/selection`, and `components/**` to the
-same-origin shell only, outside the public paths. The public paths keep ordinary path confinement and grant no
-access to sources, controls, or the watcher.
+same-origin shell only, outside the public paths. Serve also answers
+`build.json` outside the public paths. The public paths keep ordinary path
+confinement and grant no access to sources, controls, or the watcher.
 
 ## Version Gates
 
@@ -94,7 +97,7 @@ viewer that does not know a layout can request a pane document that the layout
 omits. It then shows the comparison failure, not the
 [version failure](#compatibility-failure).
 
-Index v10 carries identity-only entries: no layout prefix, per-entry route,
+The index carries identity-only entries: no layout prefix, per-entry route,
 `documentPath`, or `fragmentPath`. A reader derives every file from the
 entry's path, viewport, and scheme through the artifact path contract. The
 index carries no `usage` and no `resourceEvidence`. The detail carries them.

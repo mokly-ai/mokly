@@ -9,156 +9,330 @@ expression: "canonical_view::pretty(&details).unwrap()"
       "count",
       "disabled"
     ],
-    "detailId": "2ecef1a056da3610e1267541d802f3cdf542abfc46a373005b18e3c7c62ecf7b",
-    "entry": {
-      "kind": "component",
-      "path": "components/button"
-    },
-    "identity": {
-      "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
-      "title": "Mokly"
-    },
-    "revision": 1,
-    "schemaVersion": 4,
-    "views": [
-      {
-        "colorScheme": "light",
-        "usage": {
-          "status": "pending"
-        },
-        "viewport": "mobile"
+    "controls": {
+      "count": {
+        "kind": "number",
+        "step": 1
       },
-      {
-        "colorScheme": "dark",
-        "usage": {
-          "status": "pending"
-        },
-        "viewport": "mobile"
+      "disabled": {
+        "kind": "boolean"
       },
-      {
-        "colorScheme": "light",
-        "usage": {
-          "status": "pending"
-        },
-        "viewport": "desktop"
-      },
-      {
-        "colorScheme": "dark",
-        "usage": {
-          "status": "pending"
-        },
-        "viewport": "desktop"
+      "label": {
+        "kind": "text"
       }
-    ]
-  },
-  "components/button/disabled": {
-    "controlOrder": [
-      "label",
-      "count",
-      "disabled"
+    },
+    "detailId": "6e7ad6fc05378fddfbb22fc946b1a6d89a4bc7961e4194d9561a3a6d48101578",
+    "entries": [
+      {
+        "details": {
+          "description": "",
+          "relatedDocs": []
+        },
+        "path": "components/button",
+        "props": {
+          "badge": [
+            "object",
+            [
+              [
+                "text",
+                [
+                  "string",
+                  "New"
+                ]
+              ]
+            ]
+          ],
+          "count": [
+            "number",
+            "2"
+          ],
+          "disabled": [
+            "boolean",
+            false
+          ],
+          "label": [
+            "string",
+            "Save"
+          ]
+        },
+        "views": [
+          {
+            "colorScheme": "light",
+            "documentKey": "c415ae70b3a74545e7d4a91c9e04f0f9c6537be2a296a6fc95ca4c48ab37df2e",
+            "usage": {
+              "status": "pending"
+            },
+            "viewport": "mobile"
+          },
+          {
+            "colorScheme": "dark",
+            "documentKey": "3a736284ede026f0be2d673684c24f8b7d3e81eeb2e17415985c4fb698885d63",
+            "usage": {
+              "status": "pending"
+            },
+            "viewport": "mobile"
+          },
+          {
+            "colorScheme": "light",
+            "documentKey": "b69502c8d9205a0f0dc80b93ff8985d219a3d15c7791e39342f506b9c535b72f",
+            "usage": {
+              "status": "pending"
+            },
+            "viewport": "desktop"
+          },
+          {
+            "colorScheme": "dark",
+            "documentKey": "1806881f1fd47ed0bbda7572cb4d246a3ce0f2baeec6953a831ffd03ecc3e960",
+            "usage": {
+              "status": "pending"
+            },
+            "viewport": "desktop"
+          }
+        ]
+      },
+      {
+        "details": {
+          "description": "",
+          "relatedDocs": []
+        },
+        "path": "components/button/disabled",
+        "props": {
+          "badge": [
+            "object",
+            [
+              [
+                "text",
+                [
+                  "string",
+                  "New"
+                ]
+              ]
+            ]
+          ],
+          "count": [
+            "number",
+            "2"
+          ],
+          "disabled": [
+            "boolean",
+            true
+          ],
+          "label": [
+            "string",
+            "Save"
+          ]
+        },
+        "views": [
+          {
+            "colorScheme": "light",
+            "documentKey": "eb8214e70c6fc27f1693be7d5b9d6ca945a7e2c865d701e673fd3769acb35fac",
+            "usage": {
+              "status": "pending"
+            },
+            "viewport": "mobile"
+          },
+          {
+            "colorScheme": "dark",
+            "documentKey": "435a3b89c2e6ce7c20552b72c650460fb37f06871d47bc5a350eacbe6f14533c",
+            "usage": {
+              "status": "pending"
+            },
+            "viewport": "mobile"
+          },
+          {
+            "colorScheme": "light",
+            "documentKey": "63696bffe17262854d51b4d1a45b23063621b8f298ff69cac610c9e0b7ad8398",
+            "usage": {
+              "status": "pending"
+            },
+            "viewport": "desktop"
+          },
+          {
+            "colorScheme": "dark",
+            "documentKey": "6fa5a79a12e4b1a8a2d7059ba6a11f6f08fa262544bd3fa10eafad274eae4884",
+            "usage": {
+              "status": "pending"
+            },
+            "viewport": "desktop"
+          }
+        ]
+      }
     ],
-    "detailId": "c2e38d90556ae91bbb2bcc46f30692e133ac1202ec1f326d0f2df0541d55265e",
-    "entry": {
-      "kind": "component",
-      "path": "components/button/disabled"
-    },
     "identity": {
       "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
       "title": "Mokly"
     },
+    "kind": "component",
+    "path": "components/button",
+    "propSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "badge": {
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "type": "object"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "type": "object"
+    },
+    "records": {
+      "instances": [],
+      "ranges": [],
+      "slots": []
+    },
     "revision": 1,
-    "schemaVersion": 4,
-    "views": [
-      {
-        "colorScheme": "light",
-        "usage": {
-          "status": "pending"
-        },
-        "viewport": "mobile"
-      },
-      {
-        "colorScheme": "dark",
-        "usage": {
-          "status": "pending"
-        },
-        "viewport": "mobile"
-      },
-      {
-        "colorScheme": "light",
-        "usage": {
-          "status": "pending"
-        },
-        "viewport": "desktop"
-      },
-      {
-        "colorScheme": "dark",
-        "usage": {
-          "status": "pending"
-        },
-        "viewport": "desktop"
-      }
-    ]
+    "schemaVersion": 5
   },
   "components/card": {
     "controlOrder": [
       "title",
       "ignored"
     ],
-    "detailId": "ed16b5be9a5b8698a482486d2095f7a6697b2e0658e5f6b84ef914ee7b77c6e7",
-    "entry": {
-      "kind": "component",
-      "path": "components/card"
+    "controls": {
+      "ignored": {
+        "kind": "boolean"
+      },
+      "title": {
+        "kind": "text"
+      }
     },
+    "detailId": "dee160f3d978e6979ae706f8acaa2bdff6d439d51a7fcf1b4f9105edf90b51ee",
+    "entries": [
+      {
+        "details": {
+          "description": "",
+          "relatedDocs": []
+        },
+        "path": "components/card",
+        "props": {
+          "ignored": [
+            "boolean",
+            false
+          ],
+          "title": [
+            "string",
+            "Card"
+          ]
+        },
+        "views": [
+          {
+            "colorScheme": "light",
+            "documentKey": "3ca95bec592ea502d1c52fad4e539d37a46dffeb0b68b0129f5e8578f0cd578e",
+            "usage": {
+              "status": "pending"
+            },
+            "viewport": "mobile"
+          },
+          {
+            "colorScheme": "dark",
+            "documentKey": "dbd70d1f949f8fa1b9922b5cb46a2e0146ebaff9d70e1cb3c205fd18aac3103f",
+            "usage": {
+              "status": "pending"
+            },
+            "viewport": "mobile"
+          },
+          {
+            "colorScheme": "light",
+            "documentKey": "355ed5a54e53d9409ddc9f27d3219128f24d98bafe91ae018c7ffae56c24f07e",
+            "usage": {
+              "status": "pending"
+            },
+            "viewport": "desktop"
+          },
+          {
+            "colorScheme": "dark",
+            "documentKey": "1da70f927282d6f993ede29bc86bcb1dc2a3370a8897f7480a7786ddf1782cbe",
+            "usage": {
+              "status": "pending"
+            },
+            "viewport": "desktop"
+          }
+        ]
+      }
+    ],
     "identity": {
       "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
       "title": "Mokly"
     },
+    "kind": "component",
+    "path": "components/card",
+    "propSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "ignored": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "type": "object"
+    },
+    "records": {
+      "instances": [],
+      "ranges": [],
+      "slots": []
+    },
     "revision": 1,
-    "schemaVersion": 4,
-    "views": [
-      {
-        "colorScheme": "light",
-        "usage": {
-          "status": "pending"
-        },
-        "viewport": "mobile"
-      },
-      {
-        "colorScheme": "dark",
-        "usage": {
-          "status": "pending"
-        },
-        "viewport": "mobile"
-      },
-      {
-        "colorScheme": "light",
-        "usage": {
-          "status": "pending"
-        },
-        "viewport": "desktop"
-      },
-      {
-        "colorScheme": "dark",
-        "usage": {
-          "status": "pending"
-        },
-        "viewport": "desktop"
-      }
-    ]
+    "schemaVersion": 5
   },
   "guide": {
-    "detailId": "77df9bcb299ce496812b6e4eedd2d680cc1b07f0233e9139caa5e4b032e71a26",
-    "entry": {
-      "kind": "document",
-      "path": "guide"
-    },
+    "detailId": "9d7998a7ea5c5d2d43735200abc96512e75edec77253a89fcb142fb544289ab4",
+    "entries": [
+      {
+        "details": {
+          "description": "",
+          "relatedDocs": []
+        },
+        "documentKeys": [
+          {
+            "colorScheme": "light",
+            "documentKey": "e22e4c7c591f8d4c312cc078aae8ba72ad6aa03ca90211b30940d8a74673dec7"
+          },
+          {
+            "colorScheme": "dark",
+            "documentKey": "a6fc84111cf511738210b2942106231d2303ef27edfd5ae6c5164ea2d040e424"
+          }
+        ],
+        "path": "guide",
+        "views": []
+      }
+    ],
     "identity": {
       "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
       "title": "Mokly"
     },
+    "kind": "document",
+    "path": "guide",
+    "records": {
+      "instances": [],
+      "ranges": [],
+      "slots": []
+    },
     "revision": 1,
-    "schemaVersion": 4,
-    "views": []
+    "schemaVersion": 5
   },
   "home": {
     "controlOrder": [
@@ -166,108 +340,226 @@ expression: "canonical_view::pretty(&details).unwrap()"
       "visible",
       "resource"
     ],
-    "detailId": "afd56fdaeea5ac8b9442be59c2057914ea982705acbb39763132ed66fe154310",
-    "entry": {
-      "kind": "screen",
-      "path": "home"
-    },
-    "identity": {
-      "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
-      "title": "Mokly"
-    },
-    "revision": 1,
-    "schemaVersion": 4,
-    "views": [
-      {
-        "colorScheme": "light",
-        "usage": {
-          "status": "pending"
-        },
-        "viewport": "mobile"
+    "controls": {
+      "label": {
+        "kind": "text"
       },
-      {
-        "colorScheme": "dark",
-        "usage": {
-          "status": "pending"
-        },
-        "viewport": "mobile"
+      "resource": {
+        "kind": "text"
       },
-      {
-        "colorScheme": "light",
-        "usage": {
-          "status": "pending"
-        },
-        "viewport": "desktop"
-      },
-      {
-        "colorScheme": "dark",
-        "usage": {
-          "status": "pending"
-        },
-        "viewport": "desktop"
+      "visible": {
+        "kind": "boolean"
       }
-    ]
-  },
-  "home/hidden": {
-    "controlOrder": [
-      "label",
-      "visible",
-      "resource"
+    },
+    "detailId": "52aa75658d971fdefb5ddae482db40d093428f3050ba80548d74dd12277fde06",
+    "entries": [
+      {
+        "details": {
+          "description": "",
+          "relatedDocs": []
+        },
+        "path": "home",
+        "props": {
+          "badge": [
+            "object",
+            [
+              [
+                "text",
+                [
+                  "string",
+                  "Ready"
+                ]
+              ]
+            ]
+          ],
+          "label": [
+            "string",
+            "<Save & \"go\">"
+          ],
+          "resource": [
+            "string",
+            "../../specs/assets/public.svg"
+          ],
+          "visible": [
+            "boolean",
+            true
+          ]
+        },
+        "views": [
+          {
+            "colorScheme": "light",
+            "documentKey": "b5e23fd7161bcaf234079bb39185a33efbef460001a56bf569a56bfff4546aa3",
+            "usage": {
+              "status": "pending"
+            },
+            "viewport": "mobile"
+          },
+          {
+            "colorScheme": "dark",
+            "documentKey": "d5be9cdf6c9922f2b3081ad63880a6ec7260add8e3c773bd1104737bc36d7e7f",
+            "usage": {
+              "status": "pending"
+            },
+            "viewport": "mobile"
+          },
+          {
+            "colorScheme": "light",
+            "documentKey": "5e5b9492b0478468a689e5b805ebfb432b3515846dde66dd0a977157eaa46b98",
+            "usage": {
+              "status": "pending"
+            },
+            "viewport": "desktop"
+          },
+          {
+            "colorScheme": "dark",
+            "documentKey": "1442abaae6288476a6112280e629ab380f629d7d0744a4f4c6a5c6739440a3bd",
+            "usage": {
+              "status": "pending"
+            },
+            "viewport": "desktop"
+          }
+        ]
+      },
+      {
+        "details": {
+          "description": "",
+          "relatedDocs": []
+        },
+        "path": "home/hidden",
+        "props": {
+          "badge": [
+            "object",
+            [
+              [
+                "text",
+                [
+                  "string",
+                  "Ready"
+                ]
+              ]
+            ]
+          ],
+          "label": [
+            "string",
+            "<Save & \"go\">"
+          ],
+          "resource": [
+            "string",
+            "../../../specs/assets/public.svg"
+          ],
+          "visible": [
+            "boolean",
+            false
+          ]
+        },
+        "views": [
+          {
+            "colorScheme": "light",
+            "documentKey": "a6507a0635d09b1d2d3b21cfc5740a35df0805b4ad441b2c458a1c8c3a172a90",
+            "usage": {
+              "status": "pending"
+            },
+            "viewport": "mobile"
+          },
+          {
+            "colorScheme": "dark",
+            "documentKey": "ee60a7e35ece9e72e670dd3d2ca088d63bd04a6d378a02993beb9cfb0c9e4946",
+            "usage": {
+              "status": "pending"
+            },
+            "viewport": "mobile"
+          },
+          {
+            "colorScheme": "light",
+            "documentKey": "5bb264d12f1c361e37be447567f190c44fecf03e93726b1a9aa8f1effc44d48d",
+            "usage": {
+              "status": "pending"
+            },
+            "viewport": "desktop"
+          },
+          {
+            "colorScheme": "dark",
+            "documentKey": "142e4c3c75531e226c623547b46ecf8c9128d697609968a48b942743630de894",
+            "usage": {
+              "status": "pending"
+            },
+            "viewport": "desktop"
+          }
+        ]
+      }
     ],
-    "detailId": "d68cd09fd83dd629c9f6b7fb370f58d9b1cab2eb15a14eb602fd4152822b6b01",
-    "entry": {
-      "kind": "screen",
-      "path": "home/hidden"
-    },
     "identity": {
       "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
       "title": "Mokly"
     },
+    "kind": "screen",
+    "path": "home",
+    "propSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "badge": {
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "type": "object"
+        },
+        "label": {
+          "type": "string"
+        },
+        "resource": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "badge",
+        "label",
+        "resource",
+        "visible"
+      ],
+      "type": "object"
+    },
+    "records": {
+      "instances": [],
+      "ranges": [],
+      "slots": []
+    },
     "revision": 1,
-    "schemaVersion": 4,
-    "views": [
-      {
-        "colorScheme": "light",
-        "usage": {
-          "status": "pending"
-        },
-        "viewport": "mobile"
-      },
-      {
-        "colorScheme": "dark",
-        "usage": {
-          "status": "pending"
-        },
-        "viewport": "mobile"
-      },
-      {
-        "colorScheme": "light",
-        "usage": {
-          "status": "pending"
-        },
-        "viewport": "desktop"
-      },
-      {
-        "colorScheme": "dark",
-        "usage": {
-          "status": "pending"
-        },
-        "viewport": "desktop"
-      }
-    ]
+    "schemaVersion": 5
   },
   "page": {
-    "detailId": "4acdf907cc3ef1a7ea019e95b53e7f753803a8dfed901e5ce20a5ba2f174a967",
-    "entry": {
-      "kind": "page",
-      "path": "page"
-    },
+    "detailId": "04a25816f5df25344afbfa3ec08d4e069a778e6fa8ffb83444765f8b3b667899",
+    "entries": [
+      {
+        "details": {
+          "description": "",
+          "relatedDocs": []
+        },
+        "documentKey": "b954cbb38d6a0c8dda90541f3b28161fee9738fc87aad45ba743a132144384d5",
+        "path": "page",
+        "views": []
+      }
+    ],
     "identity": {
       "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
       "title": "Mokly"
     },
+    "kind": "page",
+    "path": "page",
+    "records": {
+      "instances": [],
+      "ranges": [],
+      "slots": []
+    },
     "revision": 1,
-    "schemaVersion": 4,
-    "views": []
+    "schemaVersion": 5
   }
 }

@@ -1,7 +1,9 @@
 //! Typed startup and internal delivery failures.
 
+use std::borrow::Cow;
 use std::io;
 
+use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::error::GraphError;
 use thiserror::Error;
 
@@ -25,11 +27,13 @@ pub enum ServerError {
         /// Original typed graph error.
         source: GraphError,
     },
-    /// A hosted document failed frame probe injection.
+    /// A hosted document cannot accept the frame probe.
     #[error("[mokly-server/frame_probe] {source}")]
     FrameProbe {
         /// Original publication failure and document route.
         source: Box<mokly_static::error::Error>,
+        /// Private composition warnings that must print before the refusal.
+        warnings: Vec<Warning>,
     },
     /// A temporary render passed its admission-to-completion deadline.
     #[error("[mokly-server/render] temporary render exceeded the ten-second deadline")]
@@ -66,6 +70,17 @@ pub enum ServerError {
     Internal(#[from] InternalError),
 }
 
+impl ServerError {
+    /// The retained warnings to report before a failed render's diagnostic.
+    pub(crate) fn render_warnings(&self) -> Option<Cow<'_, [Warning]>> {
+        match self {
+            Self::Render { source } => Some(Cow::Owned(source.warnings())),
+            Self::FrameProbe { warnings, .. } => Some(Cow::Borrowed(warnings)),
+            _ => None,
+        }
+    }
+}
+
 /// Original source types retained across the internal boundary.
 #[derive(Debug, Error)]
 pub enum InternalError {
@@ -75,9 +90,18 @@ pub enum InternalError {
         /// Declared document route.
         route: String,
     },
-    /// The canonical detail preimage has no fixed-width zero identity token.
-    #[error("canonical detail identity is not a quoted 64-zero value")]
-    CanonicalDetailIdentity,
+    /// A projected family member has no typed detail.
+    #[error("missing projected detail for {path:?}")]
+    MissingDetail {
+        /// Missing entry path.
+        path: String,
+    },
+    /// The shared detail encoder failed.
+    #[error("cannot encode detail: {source}")]
+    Detail {
+        /// Original typed encoding failure.
+        source: mokly_model::detail_encoding::EncodeError,
+    },
     /// An injected runtime provider failed.
     #[error("runtime provider failed: {source}")]
     Provider {

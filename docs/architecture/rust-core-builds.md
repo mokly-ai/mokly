@@ -67,8 +67,8 @@ closing work: validation, catalogue-wide comparison, strict check,
 6. The closing work needs every view. The comparison engine runs the closing
    validation of both sides and computes the Changes result from the
    facts of every view. The CLI runs the strict check. The static output
-   writes the files that need every view, such as the public files, the entry
-   details, and the index. The CLI then checks the inputs and installs the
+   writes the files that need every view, such as the public files, the
+   family and historical detail files, and the index. The CLI then checks the inputs and installs the
    output.
 
 The [memory section](#memory) says what the view pass holds. A failed build

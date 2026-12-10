@@ -58,9 +58,12 @@ which `element_map` exports.
 - [`src/element_map_seed.rs`](./src/element_map_seed.rs) defines the serde
   seeds that reserve the strings, the regions, and the rows before they
   allocate them.
-- [`src/element_map_wire.rs`](./src/element_map_wire.rs) provides
-  `deserialize_integer` and the other visitors for portable numbers and fixed
-  tuples.
+- [`src/json_integer.rs`](./src/json_integer.rs) provides
+  `deserialize_integer` and `deserialize_optional_integer`, which decode the
+  portable integers of the map. The record positions of a detail file use the
+  same decoder.
+- [`src/element_map_wire.rs`](./src/element_map_wire.rs) provides the visitors
+  for fixed tuples and region kinds.
 - [`src/element_map_validation.rs`](./src/element_map_validation.rs) checks
   map rules that the wire types cannot express.
 - [`src/element_map_encoding.rs`](./src/element_map_encoding.rs) implements

@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { EntryDetailV4 } from "../packages/model/dist/index.js";
-
 import {
   suspenseCases,
   suspenseComponents,
@@ -10,7 +8,8 @@ import {
   suspenseRenderer,
   suspenseScreen,
 } from "./fixtures/sidecar/story-suspense.js";
-import { build, json, write } from "./helpers/static_changes.js";
+import { currentDetail } from "./helpers/detail_files.js";
+import { build, write } from "./helpers/static_changes.js";
 import {
   storyUseFixture,
   withoutUsageMarkers,
@@ -120,9 +119,10 @@ for (const vite of [false, true]) {
           }),
         );
         const result = await build(fixture.root, ["--no-changes"], "plain");
-        const detail = await json<EntryDetailV4>(
+        const detail = await currentDetail(
           result.output,
-          "mokly-viewer/entries/screen/numbering.json",
+          "screen/numbering",
+          "screen",
         );
         const usage = detail.views[0]?.usage;
         assert.equal(usage?.status, "ready");

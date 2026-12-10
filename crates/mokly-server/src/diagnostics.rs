@@ -2,6 +2,8 @@
 
 use std::io;
 
+use mokly_model::build_state::BuildDiagnostic;
+
 use crate::error::ServerError;
 
 /// CLI-owned typed error reporting boundary.
@@ -26,5 +28,20 @@ impl Diagnostics for TracingDiagnostics {
     }
     fn accept_recovered(&self) {
         tracing::info!("listener can accept connections again");
+    }
+}
+
+/// CLI-owned text of a failed render, which the build state route lists.
+#[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = FailureTextMock))]
+pub trait FailureText: Send + Sync {
+    /// The errors that the command's reporter prints for `error`, in plain mode.
+    fn diagnostics(&self, error: &ServerError) -> Vec<BuildDiagnostic>;
+}
+
+/// Library consumers without a reporter keep no text for a failed render.
+pub struct NoFailureText;
+impl FailureText for NoFailureText {
+    fn diagnostics(&self, _error: &ServerError) -> Vec<BuildDiagnostic> {
+        Vec::new()
     }
 }

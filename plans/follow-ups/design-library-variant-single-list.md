@@ -36,5 +36,6 @@
 - **Related:**
   - `plans/follow-ups/design-screen-lists-single-source.md`: the same browser inventory and a shared fix. Its option D derives the whole browser inventory from one list of design entries, which is C here. Give the two changes one design.
   - `plans/follow-ups/storybook-row-rule-single-source.md`: its option B adds a library component with a saved variant, which needs the two edits of this item.
+  - `plans/follow-ups/design-copies-of-package-parts.md`: its option B updates the same `tests/fixtures/design/expectations.json`. The later change adapts to the earlier one.
 - **Recommendation:** B. One list removes the last duplicate edit of a library variant. C does the same and also covers the design screens, at the cost of one list of every entry.
 - **Action:** fix after merge, apply B, because it changes the shared browser setup outside the change that found it.

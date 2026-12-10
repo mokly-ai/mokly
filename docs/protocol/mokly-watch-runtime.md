@@ -24,8 +24,10 @@ candidate is adopted in one step with its documents: the model, the route
 set, and the cache entries of the moved nodes replace the old ones together,
 and one revision is published. A failed candidate keeps the last-good model,
 route set, cache, and comparison evidence serving; the error is reported
-through the watch failure line. After a failed attempt, a regular-file event
-in any watched, non-denied directory starts a fresh attempt. This includes
+through the watch failure line and the
+[build state](./mokly-serve-build-state.md#rebuilds) of Serve. After a failed
+attempt, a regular-file event in any watched, non-denied directory starts a
+fresh attempt. This includes
 a newly created import target that the accepted inventory does not name. Warning scopes follow the
 [watched Serve generations](./mokly-build-warnings.md#watched-serve-generations)
 rule: an attempt starts a new scope, a failed attempt flushes only its own

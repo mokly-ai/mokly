@@ -6,6 +6,8 @@
 
 import { expect } from "@playwright/test";
 
+import { readDetailEntry } from "../helpers/detail_files.js";
+
 import { test } from "./serve_comparison_test.js";
 import {
   canvasFrame,
@@ -64,11 +66,16 @@ test("a live publication updates Used by on a component variant without a page l
 }) => {
   const variant = changes.paths.changedVariant;
   await page.goto(`/view/${variant}/`);
-  const variantDetail = await (
-    await page.request.get(`/mokly-viewer/entries/${variant}.json`)
-  ).json();
-  expect(variantDetail.workspace.usedBy).toBeUndefined();
-  expect(variantDetail.workspace.affected).toBeUndefined();
+  const variantDetail = readDetailEntry(
+    await (
+      await page.request.get(
+        `/mokly-viewer/entries/${changes.paths.component}.json`,
+      )
+    ).json(),
+    variant,
+  );
+  expect(variantDetail.workspace!.usedBy).toBeUndefined();
+  expect(variantDetail.workspace!.affected).toBeUndefined();
   const usage = await openInspectFold(page, "usage");
   await expect(
     usage.getByRole("link", { name: "Consumer screen", exact: true }).first(),

@@ -258,6 +258,7 @@
     `crates/mokly-css/src/compiler.rs:56-68`. Its option C changes the route
     form that this check tests, and B here changes how a failure of the
     check reaches the terminal. Neither item waits for the other.
+  - `plans/follow-ups/static-error-codes-default-by-catch-all.md`: the same class in another crate. Two classifiers of the CLI give each static error its printed code through a catch-all arm, so a new static error takes `export-invalid` by default. Its option C matches every variant with no catch-all arm, as B here does. Neither item waits for the other.
 - **Recommendation:** B. It fixes each catalogued stylesheet failure of the
   `mokly-render` crate and leaves one copy of each text.
 - **Action:** fix after merge, apply B, because the gap predates the

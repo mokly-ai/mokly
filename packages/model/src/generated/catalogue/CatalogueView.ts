@@ -17,8 +17,4 @@ colorScheme: ColorScheme,
 /**
  * View comparison availability.
  */
-comparison: ComparisonSelection,
-/**
- * Render graph document input hash.
- */
-documentKey: string, };
+comparison: ComparisonSelection, };

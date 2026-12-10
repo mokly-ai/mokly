@@ -87,6 +87,7 @@ export function CanvasUseCaseFrame({
       description={step.description}
       error={frame.status === "error"}
       outdated={frame.status === "outdated"}
+      dimmed={input.dimmed}
       focusVisible={input.focusVisible}
       height={size.height}
       kind={plan.kind}

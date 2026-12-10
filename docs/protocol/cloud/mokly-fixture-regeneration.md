@@ -27,11 +27,16 @@ improvements to the frozen coverage. The complete export archive stays under
 640 KiB, so the committed golden file stays small while it holds the frozen
 viewer client.
 
-The live smoke uses a separate producer-owned 0.19 fixture under
-`scripts/cloud/fixtures/`, whose checked-in catalogue is source only.
-It must not consume the product catalogue or the contract fixture. The live
-smoke and the deployed proof use the newest npm release, `@mokly/mokly@latest`.
-They record the installed version. See [Publish smoke](../../ops/publish-smoke.md).
+## Live Smoke
+
+The live smoke uses a separate producer-owned 0.19 fixture under `scripts/cloud/fixtures/`, whose checked-in catalogue is source only.
+It must not consume the product catalogue or the contract fixture. It publishes with the workspace CLI until the
+[CLI floor](./cloud-build-runner.md#steps) rises to the first release that writes catalogue index 11, because every earlier
+release writes an index that the receiver refuses. Then it uses the newest npm release, `@mokly/mokly@latest`, when that release
+meets the floor, and the workspace CLI otherwise. The deployed proof uses the newest npm release. Each records the version of its CLI.
+Decision: the smoke changes its CLI when the floor rises, and does not choose its CLI by the format that the newest release
+writes, because a short gap does not matter before launch. Decision: the proof of the published package moves past the merge
+of a format change, because no published release can pass the receiver before that change ships. See [Publish smoke](../../ops/publish-smoke.md).
 
 ## Frozen Viewer Client
 
@@ -80,12 +85,15 @@ consumer of a component implementation change that Changes does not include.
 
 `mokly build --strict --out` writes the complete export into an ignored
 directory of the checkout, with Changes against the baseline commit.
-`mokly publish --strict` then sends its Plan request to a
-loopback receiver, which records the request body and refuses the upload.
+`mokly publish --strict` then sends its Plan request to a loopback receiver,
+which records the request body and refuses the upload with HTTP 426.
 The publish names repository `github.com/mokly-ai/mokly-cloud`,
 branch `fixture`, config `mokly.config.json`, the same base and a null pull
 request. The Plan's marker declares the files of the complete
-export with the same digests and sizes, plus the envelope.
+export with the same digests and sizes, plus the envelope. Decision: the
+complete export is the `build` output, not the output that the refused
+`publish` keeps in its private directory, because both commands write the same
+files, and the marker check proves it at each regeneration.
 
 The CLI has no option that fixes the envelope's client time. The generator
 therefore sets `exportedAt` to `2000-01-01T00:00:00.000Z`.
@@ -128,7 +136,7 @@ records the changed, added, removed and moved counts of the
 [Changes count](./publication-review.md#changes-count), or the cloud rejection
 kind of an index that the receiver refuses. Check mode runs the
 corpus, both real producer indexes and the published
-`fixtures/catalogue-v10.json` through the Rust reader and through the public
+`fixtures/catalogue.json` through the Rust reader and through the public
 `readCatalogueIndex` of `@mokly/viewer`. The rule for the two
 readers is in
 [Publication index](./publication-review.md#reader-conformance-and-cloud-checks).

@@ -243,7 +243,11 @@ async fn refused_admission_does_not_start_ready_projection() {
         activity: None,
         watching: false,
     };
-    let work = pass.publish(origin, input.clone(), files());
+    let metadata = crate::comparison_metadata::Metadata {
+        files: files(),
+        detail_ids: Default::default(),
+    };
+    let work = pass.publish(origin, input.clone(), metadata);
     tokio::pin!(work);
     assert!(
         std::future::poll_fn(|cx| Poll::Ready(work.as_mut().poll(cx)))

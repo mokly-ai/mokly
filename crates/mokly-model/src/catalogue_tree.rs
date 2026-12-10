@@ -51,14 +51,12 @@ fn shallow(node: &CatalogueNode) -> CatalogueNode {
             title,
             index,
             hidden,
-            order,
             ..
         } => CatalogueNode::Folder {
             path: path.clone(),
             title: title.clone(),
             index: index.clone(),
             hidden: hidden.clone(),
-            order: order.clone(),
             children: vec![],
         },
         CatalogueNode::Entry { path, children } => CatalogueNode::Entry {
@@ -89,12 +87,11 @@ impl fmt::Debug for CatalogueNode {
                     title,
                     index,
                     hidden,
-                    order,
                     children,
                 } => {
                     write!(
                         output,
-                        "Folder {{ path: {path:?}, title: {title:?}, index: {index:?}, hidden: {hidden:?}, order: {order:?}, children: ["
+                        "Folder {{ path: {path:?}, title: {title:?}, index: {index:?}, hidden: {hidden:?}, children: ["
                     )?;
                     (children.as_slice(), "] }")
                 }

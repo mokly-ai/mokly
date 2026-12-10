@@ -3,6 +3,7 @@
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 
+use super::response_headers;
 use super::support;
 
 async fn raw(url: &str, path: &str, host: &str) -> String {
@@ -81,7 +82,7 @@ async fn namespace_path_attacks_and_foreign_hosts_fail_closed() {
             .await
             .unwrap();
         assert_eq!(response.status(), 405);
-        support::headers(&response);
+        response_headers::headers(&response);
     }
     harness.close().await;
 }

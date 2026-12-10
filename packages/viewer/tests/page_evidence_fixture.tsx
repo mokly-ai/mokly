@@ -4,7 +4,7 @@ import type {
   CataloguePage,
   CatalogueReadModel,
   EntryChangeReason,
-  EntryDetailV4,
+  EntryDetailV5,
   ViewEvidence,
 } from "@mokly/model";
 
@@ -12,20 +12,18 @@ import {
   changedFileList,
   evidenceCard,
 } from "../../../tests/helpers/evidence_card_markup.js";
-import {
-  detailKey,
-  type DetailRequest,
-} from "../src/catalogue/detail_fences.js";
+import type { DetailRequest } from "../src/catalogue/detail_fences.js";
 import type { ShellCatalogueReadModel } from "../src/catalogue/scoped_types.js";
 import type { Catalogue } from "../src/shell/catalogue.js";
 import { ShellMain } from "../src/shell/views.js";
 
 import {
   detailPairs,
+  heldFiles,
   indexFixture,
   rawDetailFixtures,
   shellModelFixture,
-} from "./catalogue_v10_fixture.js";
+} from "./catalogue_reader_fixture.js";
 import { storeMarkup } from "./shell_markup.js";
 
 export const BASE = "origin/main";
@@ -123,9 +121,9 @@ export function publishedIndex(
 export function publishedDetails(
   evidence?: ViewEvidence,
   reasons?: EntryChangeReason[],
-): (readonly [DetailRequest, EntryDetailV4])[] {
+): (readonly [DetailRequest, EntryDetailV5])[] {
   const fixtures = rawDetailFixtures();
-  const guide = fixtures.current["guide"];
+  const guide = fixtures.current["guide"]?.entries[0];
   assert.ok(guide);
   delete guide.resourceEvidence;
   if (evidence) guide.resourceEvidence = evidence;
@@ -140,12 +138,7 @@ export function published(
 ): ShellCatalogueReadModel {
   return shellModelFixture(
     publishedIndex(page),
-    new Map(
-      publishedDetails(evidence).map(([request, detail]) => [
-        detailKey(request),
-        detail,
-      ]),
-    ),
+    heldFiles(publishedDetails(evidence)),
   );
 }
 

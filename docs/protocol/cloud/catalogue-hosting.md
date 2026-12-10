@@ -78,7 +78,7 @@ Every stored file keeps its export-relative path from the
 | `/view/<path>/index.html`                                                      | Exact shell file, retaining extension                                   |
 | `/static/mokly-generated/**`                                                   | Current generated documents, styles and resources                       |
 | `/static/**`                                                                   | Exact indexed authored asset closure                                    |
-| `/mokly-viewer/index.json`, `/mokly-viewer/entries/**`                         | Exact indexed catalogue index and current entry details                 |
+| `/mokly-viewer/index.json`, `/mokly-viewer/entries/**`                         | Exact indexed catalogue index and current family files                  |
 | `/mokly-viewer/elements/**`                                                    | Exact indexed element maps                                              |
 | `/mokly-viewer/deployment.json`                                                | Exact indexed deployment file                                           |
 | `/mokly-viewer/client/frame-probe.js`                                          | The cloud's [frame probe](#frame-probe) when indexed                    |
@@ -101,9 +101,9 @@ the same refusal to an indexed path reached through `/__blobs/`.
 
 The entry `<path>` follows the [entry path grammar](./publication-review.md#versions-and-entry-paths).
 Do not map old `/view/screens/<id>.html` URLs to entries. A publication
-serves no live Serve route: `mokly-viewer/live.json`, `mokly-viewer/events`,
-`mokly-viewer/diffs/selection` and `mokly-viewer/components/**` are ordinary
-missing files.
+serves no live Serve route: `mokly-viewer/live.json`, `mokly-viewer/build.json`,
+`mokly-viewer/events`, `mokly-viewer/diffs/selection` and
+`mokly-viewer/components/**` are ordinary missing files.
 
 Only GET and HEAD serve files; HEAD returns identical metadata without bytes.
 Query parameters never participate in file lookup. Decode each path segment
@@ -143,22 +143,23 @@ wire version of the deploy without a republish.
 
 ## Viewer Resource Reads
 
-The app fetches `mokly-viewer/index.json` and each entry detail it needs.
-A current entry's detail is `mokly-viewer/entries/<path>.json`.
-Index 10 `comparisonUrl` is null or
+The app fetches `mokly-viewer/index.json` and each detail file it needs.
+A current family's file is `mokly-viewer/entries/<family path>.json`, where
+`<family path>` is the path of the family's parent.
+Index 11 `comparisonUrl` is null or
 `mokly-viewer/diffs/generations/<64 lowercase hex>/`, without a leading slash;
-resolve it from the catalogue origin root. A removed entry's
-detail is `entries/<path>.json` inside that generation.
-Removed screen previews and before panes read
+resolve it from the catalogue origin root. A removed entry's historical
+file is `entries/<path>.json` inside that generation.
+Removed screen previews and the before side of comparison panes read
 `snapshots/before/mokly-generated/<path>/index.<viewport>[.dark].html`
-inside that generation. After panes read the current document
-`static/mokly-generated/<path>/index.<viewport>[.dark].html` from the
-catalogue origin root. The before pane of a view with `sameDocument: true`
-reads that current document too, under the
-[pane contract](../mokly-comparison-panes.md#presentation). The before side of
-a move uses the detail's `before` path, which names the previous path.
-Removed pages and documents fetch `previews/<path>/index.json` there, with
-`schemaVersion: 3`, `baseRef`, `baseCommit` and `path`, then their historical
+inside that generation. The after side of a comparison pane reads the current
+document `static/mokly-generated/<path>/index.<viewport>[.dark].html`,
+under the [pane roots](../mokly-comparison-panes.md#pane-roots). The catalogue
+origin keeps those document bytes. With `sameDocument: true`, the before pane
+reads the current document and resolves its resources from the before side. The before side of a move uses the
+detail's `before` path, which names the previous path. Removed pages and documents
+fetch `previews/<path>/index.json` there, with `schemaVersion: 3`, `baseRef`,
+`baseCommit` and `path`, then their historical
 `snapshots/before/mokly-generated/<path>/index[.dark].html` and referenced
 resources. The package reads `mokly-viewer/elements/<document key>.json`, the
 element map of a current screen or component view, when the

@@ -9,8 +9,8 @@ import { removedPreviewData } from "../src/shell/previews.js";
 import {
   catalogueFixture,
   indexFixture,
-  rawDetailFixtures,
-} from "./catalogue_v10_fixture.js";
+  decodedDetailFixtures,
+} from "./catalogue_reader_fixture.js";
 
 function metadata(url: string, init?: ResponseInit): Response {
   const response = Response.json(
@@ -198,7 +198,7 @@ test("removed document descriptors and requests retain historical schemes", asyn
 });
 
 test("a removed screen's preview uses its held detail without another read", async () => {
-  const fixtures = rawDetailFixtures();
+  const fixtures = decodedDetailFixtures();
   const [snapshotId, detail] = Object.entries(fixtures.removed).find(
     ([, candidate]) => candidate.entry.kind === "screen",
   )!;

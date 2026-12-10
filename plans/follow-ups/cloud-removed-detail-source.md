@@ -3,12 +3,12 @@
 - **Severity:** Medium. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Post-merge task.
 - **Added:** 2026-11-02, from the branch `calummoore/mokly-viewer-responsibilities`: the unchecked post-merge task of the plan for the viewer's leftover layers.
-- **Location:** The host code is `detailUrl` in `packages/app/src/viewer/catalogue-source.web.ts:52-68`, with its test `packages/app/src/_tests_/viewer/catalogue-source.test.ts:153-175` and the browser spec `packages/app/src/_tests_/viewer/retained.spec.ts:6-29`.
-- **Reason:** Mokly Cloud now runs a viewer release with this change, but no live check of a removed screen's preview in Mokly Cloud is recorded.
+- **Location:** The host code is `detailUrl` in `packages/app/src/viewer/catalogue-source.web.ts:52-68`, with its test `packages/app/src/_tests_/viewer/catalogue-source.test.ts:138-167` and the browser spec `packages/app/src/_tests_/viewer/retained.spec.ts:52-73`.
+- **Reason:** Mokly Cloud runs the workspace viewer, which holds this change since release 0.19.0, but no live check of a removed screen's preview in Mokly Cloud is recorded.
 
 - **Terms:**
-  - **Removed detail:** the entry detail of a removed entry. It lives in the comparison generation that the index's `comparisonUrl` names.
-  - **`detail` source:** the prop of the `MoklyViewer` component through which a React host supplies entry details, in `docs/protocol/mokly-viewer.md:60-75`.
+  - **Removed detail:** the entry detail of a removed entry, at `entries/{path}.json` in the comparison generation that the index's `comparisonUrl` names. It carries the `snapshotId` of its record. With entry detail version 5 it is a historical file: a family of one, whose head holds its `snapshotId` and no `revision`.
+  - **`detail` source:** the prop of the `MoklyViewer` component through which a React host supplies entry details, in `docs/protocol/mokly-viewer.md:63-83`.
 - **Background:**
   - On 2026-11-01 the user chose that a removed screen's preview takes its views from the removed detail that the route loads and fences. The preview no longer reads that detail itself.
   - `docs/protocol/mokly-removed-previews.md` states the rule. An embedded viewer takes that detail from its host's `detail` source, which the viewer calls with the entry path and the removed record's `snapshotId`.
@@ -17,13 +17,15 @@
   - The app embeds the workspace `@mokly/viewer` of this repository, which holds PR #281.
   - Facts about Mokly Cloud, checked on 2026-11-18 at its `main` commit `767be7b2`. The paths are those of this repository.
     - `detailUrl` in `packages/app/src/viewer/catalogue-source.web.ts:52-68` reads a removed detail under the comparison generation that the index's `comparisonUrl` names.
-    - The test "current and removed details are read from their own paths", in `packages/app/src/_tests_/viewer/catalogue-source.test.ts:153-175`, reads a current detail and a removed detail, each from its own path.
+    - The test "a current family and a historical file are read from their own paths", in `packages/app/src/_tests_/viewer/catalogue-source.test.ts:138-167`, reads a current family file and the historical file of a removed screen with its `snapshotId`, each from its own path. On 2026-12-09 the detail-source tests moved into that file.
     - No live check of a removed screen's preview in Mokly Cloud is recorded.
-  - The browser spec "a removed entry opens its advertised snapshot in Changes", in `packages/app/src/_tests_/viewer/retained.spec.ts:6-29`, runs the app against a local API. It opens a removed screen in Changes and expects the screen's heading in the preview frame. It is not a live check in a deployed Mokly Cloud.
-- **Task:** In the Mokly Cloud viewer host, open a published catalogue with a removed screen, and confirm that the `detail` source answers the removed record's path and `snapshotId` with the removed detail. Fix the host when it does not.
+  - The browser spec "a removed entry opens its advertised snapshot in Changes", in `packages/app/src/_tests_/viewer/retained.spec.ts:52-73`, runs the app against a local API. It opens a removed screen in Changes and expects the screen's heading in the preview frame. It is not a live check in a deployed Mokly Cloud.
+- **Task:** In the Mokly Cloud viewer host, open a public published catalogue with a removed screen, and confirm that the `detail` source answers the removed record's path and `snapshotId` with the removed detail. Fix the host when it does not.
 - **Impact if no action:** A removed screen's preview in Mokly Cloud can show the unavailable state, while the standalone shell shows it.
-- **Needs:** A catalogue with a removed screen, published to Mokly Cloud. Mokly Cloud already runs a viewer release that contains this change, 0.19.0.
-- **Done when:** A removed screen's preview renders in Mokly Cloud, and the host's `detail` source answers removed records.
+- **Needs:** A public catalogue with a removed screen, published to Mokly Cloud. Mokly Cloud runs the workspace `@mokly/viewer` and needs an index 11 publication for this check. The removed detail source first shipped in viewer 0.19.0.
+- **Done when:** A removed screen's preview renders in a public Mokly Cloud catalogue, and the host's `detail` source answers removed records.
 - **Related:**
-  - [cloud-comparison-check-after-deploy.md](./cloud-comparison-check-after-deploy.md): its publication on main-preview has the removed screen `example/screens/removed-check`, and its last step opens the previous version of that screen. One publication serves both tasks. Neither item waits for the other.
+  - [viewer-data-hides-detail-paths.md](./viewer-data-hides-detail-paths.md): the same code. Its option B moves `detailUrl` to the path functions of `@mokly/viewer/data`.
+  - [private-catalogues-lose-changes-and-blocked-cookie-access.md](./private-catalogues-lose-changes-and-blocked-cookie-access.md): the same previews. A private catalogue loses the previous versions of removed entries, so this check needs a public catalogue.
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md): the same viewer upgrade and the same removed details. That task reads each removed detail of an upload with `readers::detail_lenient` before Complete, and this task checks that the host's `detail` source serves those details. Neither item waits for the other.
+  - [cloud-comparison-check-after-deploy.md](./cloud-comparison-check-after-deploy.md): its publication on main-preview has the removed screen `example/screens/removed-check`, and its last step opens the previous version of that screen. One publication serves both tasks. Neither item waits for the other.

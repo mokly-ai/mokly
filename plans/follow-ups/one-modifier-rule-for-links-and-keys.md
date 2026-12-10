@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707), Cal's answer to review finding 9.
-- **Location:** `rowKeyAction` at `packages/app/src/viewer/panels/active-row.ts:124-134`, the `open` function of `SwitcherPanel` at `packages/app/src/viewer/panels/switcher.tsx:158-168`, the click handler `press` of `AppLink` at `packages/app/src/components/app-link.tsx:35-55`, the modified-Enter sentences at `docs/protocol/cloud/viewer-chrome.md:196-201`, `packages/app/README.md:272` and `:273` and its `src/components/` entries, and `packages/app/src/_tests_/viewer/panels/active-row.test.ts`.
+- **Location:** `rowKeyAction` at `packages/app/src/viewer/panels/active-row.ts:124-134`, the `open` function of `SwitcherPanel` at `packages/app/src/viewer/panels/switcher.tsx:158-168`, the click handler `press` of `AppLink` at `packages/app/src/components/app-link.tsx:35-55`, the modified-Enter sentences at `docs/protocol/cloud/viewer-chrome-switcher.md:20-25`, `packages/app/README.md:272` and `:273` and its `src/components/` entries, and `packages/app/src/_tests_/viewer/panels/active-row.test.ts`.
 - **Reason:** Cal chose on 2026-12-04 to add the shared rule after the merge, and the rule waits for the rendered-link test of `plans/follow-ups/app-link-modified-clicks-untested.md`, which guards it.
 
 - **Terms:**

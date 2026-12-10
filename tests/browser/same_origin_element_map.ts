@@ -4,18 +4,18 @@ import { expect, type APIRequestContext } from "@playwright/test";
 
 import type { ElementMapV1 } from "@mokly/model";
 
+import { readDetailEntry } from "../helpers/detail_files.js";
+
 import type { crossOriginFixture } from "./frame_adapter_fixture.js";
 
 export async function builtMap(
   request: APIRequestContext,
   fixture: Awaited<ReturnType<typeof crossOriginFixture>>,
 ): Promise<ElementMapV1> {
-  const view = fixture.index.screens
-    .find(({ path }) => path === "home")
-    ?.views.find(
-      ({ viewport, colorScheme }) =>
-        viewport === "mobile" && colorScheme === "light",
-    );
+  const view = readDetailEntry(fixture.details.current["home"]).views.find(
+    ({ viewport, colorScheme }) =>
+      viewport === "mobile" && colorScheme === "light",
+  );
   assert.ok(view);
   const response = await request.get(
     `${fixture.host.url}/mokly-viewer/elements/${view.documentKey}.json`,

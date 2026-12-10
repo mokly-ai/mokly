@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-04, from `calummoore/switcher-key-footer-and-no-search-focus-em5e` (#707). A finding check of its second review round named this problem in the **Left out** of `plans/follow-ups/key-strip-shows-on-wide-touch-screens.md`, after the change's last fix round. The fresh check of the branch's follow-up items asked for its own item.
-- **Location:** `takesFocus` and the focus effect of `SwitcherSearch` at `packages/app/src/viewer/panels/switcher-search.tsx:58-63`, its comment at `:35-38`, `useCompact` at `packages/app/src/layout/viewport.ts:12-15`, the desktop focus sentence at `docs/protocol/cloud/viewer-chrome.md:191-192`, the search sentence of `packages/app/README.md:272`, and the switcher's browser tests in `packages/app/src/_tests_/viewer/switcher-keys.spec.ts`.
+- **Location:** `takesFocus` and the focus effect of `SwitcherSearch` at `packages/app/src/viewer/panels/switcher-search.tsx:58-63`, its comment at `:35-38`, `useCompact` at `packages/app/src/layout/viewport.ts:12-15`, the desktop focus sentence at `docs/protocol/cloud/viewer-chrome-switcher.md:15-16`, the search sentence of `packages/app/README.md:272`, and the switcher's browser tests in `packages/app/src/_tests_/viewer/switcher-keys.spec.ts`.
 - **Reason:** The recommended fix changes the requirement that the desktop search takes the focus once it can be searched, so the product owner decides it; a finding check found it after the branch's last fix round, so it waits until after the merge.
 
 - **Terms:**
@@ -43,4 +43,4 @@
   - `plans/follow-ups/switcher-drawings-mark-focus-unlike-app.md`: the same cause. The width test that this item changes also decides which switcher drawing marks a row, so the drawings follow this item's answer.
   - `plans/follow-ups/switcher-docs-promise-desktop-tabs.md`: its D cuts the search entry of `packages/app/README.md:272` to an entry point, so the README update of A and C here then has no rule sentence to change.
 - **Recommendation:** C. It keeps the desktop focus for a reader with a pointer, opens a touch screen without the keyboard, and gives the key strip and More's rows the same answer.
-- **Action:** ask the user, because options A and C change the requirement of `docs/protocol/cloud/viewer-chrome.md:191-192` that the desktop search takes the focus once it can be searched, and no recorded decision of the product owner covers that change.
+- **Action:** decide after merge, because A and C change the requirement of `docs/protocol/cloud/viewer-chrome-switcher.md:15-16` that the desktop search takes the focus once it can be searched.

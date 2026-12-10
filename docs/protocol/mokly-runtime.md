@@ -9,13 +9,13 @@ crates; the pages linked below own the exact rules of each subsystem.
 
 ## Source Of Truth
 
-The catalogue reads HTML screens, components, pages, use case files, Markdown
-documents, folder records, entry modules, and stories from the configured roots.
-It also reads the configuration file, the
+The catalogue reads HTML screens, components and pages, use case files,
+Markdown documents, folder records, entry modules and stories from the
+configured roots. It also reads the configuration file, the
 [inputs of each read of `main.*` before discovery](./mokly-storybook-main.md#inputs),
 and the renderer modules and configured stylesheets of the parts. Mokly
 rebuilds the model in memory at startup and after each watched change. The
-public model consists of the [catalogue index v10](./mokly-shell-delivery.md#catalogue-index) and [entry detail v4](./mokly-shell-delivery.md#entry-detail).
+public model is the [catalogue index](./mokly-shell-delivery.md#catalogue-index) and [entry details](./mokly-entry-details.md).
 
 ## Discovery And Validation
 
@@ -107,15 +107,16 @@ Git only through the bounded comparison work of the
 `mokly build` runs discovery and validation, renders every view of every
 entry, reports warnings, and writes the static site into the directory `--out`
 names, `mokly-static/` at the repository root by default, which Git must
-ignore. It writes the shell stub per route, the index, one detail per entry,
+ignore. It writes the shell stub per route, the index, the entry details,
 every document, the comparison generation, the viewer bundle, styles, and
 fonts under the [static build contract](./mokly-export.md) and the
-[static delivery contract](./mokly-export-delivery.md). An error, or a warning
-with `--strict`, fails every build before installation. Every build renders
-and writes each view in the [view pass](./mokly-build-pass.md), and a build
-with Changes also compares each view there. The output transaction stages the
-whole site, replaces the output directory in one step, and rolls back on
-failure, so the last successful output stays in place.
+[static delivery contract](./mokly-export-delivery.md). An error, or with
+`--strict` [a counted warning](./mokly-build-warnings.md#strict-mode), fails
+every build before installation. Every build renders and writes each view in
+the [view pass](./mokly-build-pass.md), and a build with Changes also compares
+each view there. The output transaction stages the whole site, replaces the
+output directory in one step, and rolls back on failure, so the last
+successful output stays in place.
 
 `mokly publish` builds into its own directory outside the repository and uploads
 the result through the [upload exchange](./mokly-upload-exchange.md). There is

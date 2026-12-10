@@ -125,11 +125,11 @@ function writeIndex(
 
 for (const [name, outcome, damage] of [
   [
-    "an index version other than 9",
+    "an unsupported index version",
     "invalid",
     (fixture: CommandFixture) =>
       writeIndex(fixture, (index) => {
-        index.schemaVersion = 8;
+        index.schemaVersion = 10;
       }),
   ],
   [

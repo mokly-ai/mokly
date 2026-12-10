@@ -5,8 +5,9 @@ pub const VIEWER_DIRECTORY: &str = "mokly-viewer";
 /// Generated document, stylesheet, and asset route namespace.
 pub const GENERATED_DIRECTORY: &str = "mokly-generated";
 /// The viewer's Geist and Geist Mono faces beneath its namespace, in that order.
-/// The shell and every Markdown document load them, and every comparison
-/// generation holds a copy of each for its snapshot documents.
+/// The shell and every Markdown document load them, and each comparison
+/// generation that holds before files holds a copy of each for its snapshot
+/// documents.
 pub const FONT_FACES: [&str; 2] = [
     "fonts/Geist-Variable.woff2",
     "fonts/GeistMono-Variable.woff2",

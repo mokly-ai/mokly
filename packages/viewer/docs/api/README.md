@@ -6,8 +6,8 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 
 | Prop                                 | Purpose                                                                                                                            |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `index`                              | The catalogue index v10 as an object, or its absolute HTTP(S) URL                                                                  |
-| `detail`                             | Function from an entry path and an optional snapshot id to one entry detail v4, its URL, or a promise of either                    |
+| `index`                              | The catalogue index v11 as an object, or its absolute HTTP(S) URL                                                                  |
+| `detail`                             | Function from a family's parent path, or a removed entry's path and snapshot id, to one entry detail v5, its URL, or a promise     |
 | `baseUrl`                            | Required origin root for an object `index`; invalid for a URL `index`                                                              |
 | `frameAdapter`                       | Preview transport; defaults to `sameOriginAdapter()`                                                                               |
 | `transport`                          | Optional `ViewerTransport` for element maps, comparison documents, and previous-version reads                                      |
@@ -156,7 +156,7 @@ See the
 
 | Import                     | Purpose                                                                                                                          |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `@mokly/viewer`            | `MoklyViewer`, its types, the frame adapters, `resolveInstance`, and the readers of the catalogue index and the entry detail     |
+| `@mokly/viewer`            | `MoklyViewer`, its types, the frame adapters, `resolveInstance`, the index and detail readers, and `decodeEntryDetail`           |
 | `@mokly/viewer/styles.css` | The scoped stylesheet of an embedded root; import it once                                                                        |
 | `@mokly/viewer/browser`    | Mounts the standalone Browse shell into the stub that `mokly serve` and `mokly build` deliver                                    |
 | `@mokly/viewer/data`       | Pure path functions, directory names, the path grammar, and the prop schema and props value validators, with no React dependency |
@@ -176,6 +176,25 @@ The embedded viewer reports the same failure through `onError` with code
 `version`. The
 [format version inventory](../../../../docs/protocol/mokly-format-versions.md#version-inventory)
 lists every boundary.
+
+`readEntryDetail` returns the whole detail file: the family file of a parent
+entry and its variants, or the historical file of a removed entry.
+`decodeEntryDetail` returns the entries of that file in file order, the parent
+first, as `EntryDetail` values. It is not a reader. Each view holds its own
+`usage`. The decoder builds one slot and one range record for each table
+record, and one instance record for each table record and `order`. The views
+that hold the same record share that object, and each instance shares the
+`props` value of its table record.
+It throws when a view or a record of the file holds a
+[position that names no record](../../../../docs/protocol/mokly-component-usage-records.md#encoded-records),
+or when the records name each other in a cycle. A screen, a
+component parent, and a removed screen or component also hold the prop schema and the controls of their file, and their
+usage lists under the
+[usage list rule](../../../../docs/protocol/mokly-entry-details.md#usage-lists).
+A current component variant holds no prop schema, control order or usage
+lists, and uses those of its parent. It holds its own `controls` only when its
+entry in the file holds them, and then uses them in place of the controls of
+its parent.
 
 `@mokly/viewer/data` exports the path functions and the directory names
 `GENERATED_DIRECTORY` and `VIEWER_DIRECTORY` of the

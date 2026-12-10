@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 
-import { readEntryDetail } from "../../packages/viewer/src/catalogue/detail_reader.js";
+import { readDetailEntry } from "../helpers/detail_files.js";
 
 import { comparisonSection, paneFrame } from "./comparison_sections.js";
 import { showMode } from "./comparison_ui.js";
@@ -27,12 +27,11 @@ test("Serve opens Overlay for the Card variant with parent-owned stylesheet evid
   ]);
   expect(selected.status()).toBe(204);
   // The variant's detail carries the comparison facts that the panes show.
-  const variant = readEntryDetail(
+  const variant = readDetailEntry(
     await (
-      await request.get(
-        `/mokly-viewer/entries/${changes.paths.changedVariant}.json`,
-      )
+      await request.get(`/mokly-viewer/entries/${changes.paths.component}.json`)
     ).json(),
+    changes.paths.changedVariant,
   );
   expect(variant.before?.path).toBe(changes.paths.changedVariant);
   expect(variant.views[0]!.state).toBe("changed");

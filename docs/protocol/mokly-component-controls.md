@@ -24,7 +24,10 @@ file's argTypes enrich the derived controls under the
 `defineScreen` and `defineComponent` may declare `controls` to replace the
 derived ones; a declared control must name a declared prop, and optionality
 and types come only from the schema. A prop whose shape has no control is
-shown but not editable. The read model carries the result as `controls`.
+shown but not editable. The detail file of each screen or component family
+carries the result as `controls`, once for the family, and a component variant
+whose result differs carries its own, under the
+[entry details](./mokly-entry-details.md#files).
 
 The [generated control type](../../packages/model/src/generated/catalogue/ComponentControl.ts)
 defines its data shape.
@@ -32,15 +35,21 @@ defines its data shape.
 Controls keep their explicit declaration order. Derived controls follow schema
 property order. Inferred schemas use first-seen prop order: own props first,
 then variant props in variant order. Uneditable properties are omitted.
-Each visual entry's detail carries that order in `controlOrder`. Saved variants
-inherit it. The viewer follows the detail's order instead of sorting prop names.
+The detail file of each screen or component family carries that order once in
+`controlOrder`, beside the prop schema and the controls, and its saved
+variants use it. A historical file carries those of its one entry. The viewer
+follows the file's order instead of sorting prop names.
 Until all route details arrive, Props shows `Loading props…` and no
-fields, so the fields first appear in that order and never move. A current
-component variant waits for its own detail and its parent's detail under the
-[route delivery rules](./mokly-shell-delivery.md#fetch-and-fences). A failed
-detail shows `Props couldn’t be loaded.` with `Try again` after all route
+fields, so the fields first appear in that order and never move. A variant
+waits for its family file, which holds its parent too, under the
+[route delivery rules](./mokly-shell-fences.md#fetch-and-fences). A failed
+file shows `Props couldn’t be loaded.` with `Try again` after all route
 details settle.
-Showing the index's fields at once was rejected: the index carries no order.
+Decision: each screen family file holds its own prop schema, controls and
+control order, as a component family does, so that a route fetches one file
+and makes no request that waits for another. Schema files that screens share
+were rejected, because a route then waits for its family file, or for an index
+field, before it can request the schema.
 
 Text length is a non-negative integer of Unicode code points, as the schema's
 `maxLength` counts; the shell checks it itself and never uses the input's
@@ -55,9 +64,9 @@ build with `component-controls`, because it would offer invalid values.
 The read model stores effective number limits for declared controls. Each
 bound uses the control's own value, else the schema's `minimum` or `maximum`.
 Step uses the control's own value, else the schema's `multipleOf`, else 1 for
-an integer, else no step. Parents and saved variants carry the same limits.
-Saved props or story args outside their controls produce `props-control-bounds`
-build warnings. This includes Storybook hints and the
+an integer, else no step. The controls that each entry uses carry these
+effective limits. Saved props or story args outside their controls produce
+`props-control-bounds` build warnings. This includes Storybook hints and the
 [complete props](./mokly-entry-props.md#one-model) of variants.
 Each warning names the entry or the variant, including a Storybook story. Its
 message is `saved prop <JSON-quoted-pointer> is outside its control bounds`,

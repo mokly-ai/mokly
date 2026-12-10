@@ -6,12 +6,12 @@ import test from "node:test";
 import {
   currentDocumentPath,
   type ComponentWireValue,
-  type EntryDetailV4,
 } from "../packages/model/dist/index.js";
 import { viewRoute } from "../packages/viewer/src/navigation/routes.js";
 
 import { viteFixture } from "./fixtures/vite/support.js";
-import { build, git, json, write } from "./helpers/static_changes.js";
+import { currentDetail } from "./helpers/detail_files.js";
+import { build, git, write } from "./helpers/static_changes.js";
 import { command } from "./helpers/static_publication.js";
 
 const badge = (implementation: string) => `
@@ -114,8 +114,7 @@ for (const vite of [false, true]) {
         ["two", { status: "ready", included: false, kind: "unmodified" }],
       ],
     );
-    const detail = (entry: string) =>
-      json<EntryDetailV4>(result.output, `mokly-viewer/entries/${entry}.json`);
+    const detail = (entry: string) => currentDetail(result.output, entry);
     const edited = await detail("edit");
     const input = edited.workspace!.inputChanges.find(
       ({ viewport, colorScheme }) =>
@@ -191,9 +190,10 @@ for (const vite of [false, true]) {
     assert.equal(usage?.status, "ready");
     const instance = usage.instances.find(({ id }) => id === "Badge_Story-2");
     assert.ok(instance);
-    const site = instance.source
-      ? ` at "usage/Badge.tsx":${instance.source.line}:${instance.source.column}`
-      : "";
+    // The second Badge use of Repeated. A detail file carries no source.
+    const lines = badge("After implementation").split("\n");
+    const line = lines.findIndex((row) => row.includes("<><Badge"));
+    const site = ` at "usage/Badge.tsx":${line + 1}:${lines[line]!.lastIndexOf("<Badge") + 1}`;
     const message = `component "Badge_Story" instance "Badge_Story-2"${site} has a numbered id; give the use a key that is unique in its input scope`;
     assert.deepEqual(numbered, [
       `[mokly/warning] component "composite": ${message}`,

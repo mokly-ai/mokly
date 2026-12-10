@@ -26,7 +26,7 @@
   `crates/mokly-render/src/stylesheet_cache.rs:81-116`
   (`CachedStylesheets::lookup`), `:178` (the `css.bundle` span of
   `CachedStylesheets::compile`), and `:189-209` (`CachedStylesheets::bundle`),
-  `crates/mokly-render/src/runtime.rs:204`,
+  `crates/mokly-render/src/runtime.rs:209`,
   `crates/mokly-render/src/stylesheet_closures.rs:30-48` (the kept compilations),
   `crates/mokly-render/src/stylesheet_commit.rs:16-41` (`CachedStylesheets::key`
   and `CachedStylesheets::commit`),
@@ -158,7 +158,7 @@
     preparation of its Changes run the class-map pass and then graph
     preparation on the same attempt (`crates/mokly-render/src/graph.rs:82-94`).
     Each runtime starts its own 64 MiB store
-    (`crates/mokly-render/src/runtime.rs:204`). Nobody measured these
+    (`crates/mokly-render/src/runtime.rs:209`). Nobody measured these
     compilations in Serve.
   - A new memory owner needs a bound: `docs/protocol/mokly-imported-styles-assets.md:191-192`
     rejected one without a bound, because every other memory owner of a build
@@ -352,9 +352,13 @@
     measurement rule. That item applies Cal's memory bars of 2026-12-03 to
     the heap growth factor of the sidecars, and the factor 1.75 fails both
     bars. Neither item waits for the other.
+  - `plans/follow-ups/config-keys-hash-written-values.md`: a weak link, the
+    same function. Its option D gives `stylesheets::attempt` a new key from
+    one configuration identity, and the stylesheet record key here holds the
+    settings of the attempt. Neither item waits for the other.
 - **Recommendation:** F. It removes the most compilations, the second
   compilation of every root and the base compilations of unchanged roots,
   inside the existing store bounds and with no new memory owner.
-- **Action:** ask the user, because each option trades memory against
+- **Action:** decide after merge, because each option trades memory against
   compilations under the memory of `main`, and no option is clearly best
   before the compact forms are designed and measured.

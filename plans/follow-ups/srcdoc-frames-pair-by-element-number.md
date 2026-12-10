@@ -34,5 +34,6 @@
   - `plans/follow-ups/one-sided-ignore-region-leaves-css-matching.md`: it changes which regions carry the `ignored` mark that discovery skips, so it changes which frames A counts. Land it first or adapt the count.
   - `plans/follow-ups/css-documents-reference-table.md`, `plans/follow-ups/css-evidence-skips-frame-documents.md`, and `plans/follow-ups/mixed-case-public-html.md`: they rewrite the same loop of discovery. Whichever lands second must keep the frame count of A.
   - `plans/follow-ups/css-analysis-span-covers-whole-view.md`: the same loop of `comparison_resources::evidence`. This item changes the frame documents that it pairs, and so the stylesheet and document pairs that options B and D of that item count. Neither item waits for the other.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items of `crates/mokly-compare/src/owned_style_instances.rs` out of the product code. Neither item waits for the other.
 - **Recommendation:** A. It removes the regression of `3de924fc1` with a few lines and keeps the protocol. C best protects the codebase, but it needs a user decision.
 - **Action:** fix after merge, apply A, because a review found it after the branch's two fix rounds and it is not critical.

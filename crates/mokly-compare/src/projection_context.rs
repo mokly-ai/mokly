@@ -7,7 +7,7 @@ use mokly_model::catalogue::EntryMetadata;
 use mokly_model::public_metadata::ChangeKind;
 use mokly_model::review::ReviewState;
 
-use crate::comparison_types::{ComparisonResult, EntryClassification};
+use crate::comparison_types::{ComparisonResult, DocumentComparison, EntryClassification};
 
 pub(crate) struct Context<'a> {
     pub(crate) metadata: BTreeMap<&'a str, &'a EntryMetadata>,
@@ -86,46 +86,34 @@ impl<'a> Context<'a> {
 
     pub(crate) fn eligible(&self, entry: &EntryClassification) -> bool {
         self.can_compare(&entry.path, entry.kind)
-            && if entry.kind == EntryKind::Component {
-                matches!(
-                    self.comparison_kind(entry),
-                    ChangeKind::Changed | ChangeKind::Removed
-                )
-            } else {
-                entry
-                    .documents
-                    .iter()
-                    .any(|view| view.state == ReviewState::Changed)
-            }
+            && entry.documents.iter().any(|document| {
+                let kind = Self::view_kind(document.state);
+                (kind != ChangeKind::Removed || self.removed.contains(entry.path.as_str()))
+                    && kind.view_comparison_eligible(entry.kind, document.key.viewport)
+            })
     }
 
     pub(crate) fn can_compare(&self, path: &str, kind: EntryKind) -> bool {
         kind == EntryKind::Component || (kind == EntryKind::Screen && !self.removed.contains(path))
     }
 
-    /// Affected links use the displayed scheme, including the viewer's Light fallback.
-    pub(crate) fn view_can_compare(
+    /// Find the view an Affected link opens, including the viewer's Light fallback.
+    pub(crate) fn shown_view(
         &self,
         path: &str,
-        kind: EntryKind,
         viewport: Viewport,
         color_scheme: ColorScheme,
-    ) -> bool {
-        if !self.can_compare(path, kind) {
-            return false;
-        }
-        self.classifications
-            .get(path)
-            .and_then(|entry| {
-                let find = |scheme| {
-                    entry.documents.iter().find(|document| {
-                        document.key.viewport == Some(viewport)
-                            && document.key.color_scheme == scheme
-                    })
-                };
-                find(color_scheme).or_else(|| find(ColorScheme::Light))
+    ) -> Option<&DocumentComparison> {
+        let entry = self.classifications.get(path)?;
+        let include_removed = self.removed.contains(path);
+        let find = |scheme| {
+            entry.documents.iter().find(|document| {
+                document.key.viewport == Some(viewport)
+                    && document.key.color_scheme == scheme
+                    && (include_removed || document.state != ReviewState::Removed)
             })
-            .is_none_or(|document| document.state != ReviewState::Added)
+        };
+        find(color_scheme).or_else(|| find(ColorScheme::Light))
     }
 
     pub(crate) fn view_kind(state: ReviewState) -> ChangeKind {

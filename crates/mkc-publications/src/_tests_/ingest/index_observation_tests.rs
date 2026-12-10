@@ -38,7 +38,7 @@ fn stored_index_counts_and_comparison_screen_selections_are_persisted() {
     });
     for (bytes, expected, expected_views) in [
         (
-            include_bytes!("../../../../mkc-mokly-contract/fixtures/index-v10.json").to_vec(),
+            include_bytes!("../../../../mkc-mokly-contract/fixtures/index.json").to_vec(),
             counts,
             vec![
                 (

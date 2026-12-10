@@ -28,7 +28,7 @@ test("every site screen owns its folder, viewports and schemes", () => {
     assert.equal(entry.kind, "screen", id);
     if (entry.kind !== "screen") continue;
     assert.equal(entry.path.split("/").slice(0, 2).join("/"), "design/site");
-    assert.equal(entry.variantOf, undefined);
+    assert.equal("variantOf" in entry ? entry.variantOf : undefined, undefined);
     assert.deepEqual(entry.colorSchemes, ["light", "dark"]);
     for (const viewport of ["mobile", "desktop"] as const)
       for (const scheme of ["light", "dark"] as const)
@@ -56,7 +56,10 @@ test("the Site folder holds the nine canonical screens, the open menu and their 
   );
   const menu = siteEntry("design/site/home/menu");
   assert.equal(menu.kind, "screen");
-  if (menu.kind === "screen") assert.equal(menu.variantOf, "design/site/home");
+  assert.equal(
+    "variantOf" in menu ? menu.variantOf : undefined,
+    "design/site/home",
+  );
 
   const tour = siteEntry("design/site/tour");
   assert.equal(tour.kind, "use-case");

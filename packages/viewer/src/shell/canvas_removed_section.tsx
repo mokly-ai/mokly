@@ -68,7 +68,7 @@ export function RemovedHolding({ children }: { children: ReactNode }) {
   return <CanvasState routed>{children}</CanvasState>;
 }
 
-/** The unavailable state in place of the section, with Retry when given. */
+/** The unavailable state in place of the section, with Try again when given. */
 export function RemovedUnavailable({
   retry,
 }: {

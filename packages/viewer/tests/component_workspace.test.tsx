@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { ShellCatalogueComponent } from "../src/catalogue/scoped_types.js";
+import type { VisualProps } from "../src/catalogue/scoped_types.js";
 import { encodeProps } from "../src/components/codec.js";
 import {
   controlDraft,
@@ -15,7 +15,7 @@ import { componentWorkspaceFixture } from "./component_workspace_fixture.js";
 const { source, sourceVariant } = componentWorkspaceFixture();
 
 test("control drafts preserve primitive edits and emit typed overrides", () => {
-  const declared: Pick<ShellCatalogueComponent, "controls" | "propSchema"> = {
+  const declared: Pick<VisualProps, "controls" | "propSchema"> = {
     controls: {
       label: { kind: "text" },
       count: { kind: "number", minimum: -1, maximum: 10 },
@@ -55,17 +55,23 @@ test("control drafts preserve primitive edits and emit typed overrides", () => {
     removed: false,
     value: {
       ...sourceVariant,
-      ...declared,
-      props: encodeProps({
-        label: "Continue",
-        count: -0,
-        disabled: true,
-        tone: "quiet",
-        hint: "Optional",
-      }),
+      props: {
+        status: "ready",
+        value: {
+          ...declared,
+          controlOrder: Object.keys(declared.controls),
+          props: encodeProps({
+            label: "Continue",
+            count: -0,
+            disabled: true,
+            tone: "quiet",
+            hint: "Optional",
+          }),
+        },
+      },
     },
   };
-  // The Props controls edit the shown saved variant with its own declarations.
+  // The Props controls edit the shown saved variant with the control schema in its parent detail.
   const target = controlTarget(source, variant, false);
   assert.ok(target);
   const draft = controlDraft(target);

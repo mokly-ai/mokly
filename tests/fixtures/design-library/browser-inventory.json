@@ -282,6 +282,18 @@
   },
   {
     "kind": "screen",
+    "path": "design/canvas/flows/tour/failed",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/flows/tour"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/flows/tour/loading",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/flows/tour"
+  },
+  {
+    "kind": "screen",
     "path": "design/canvas/flows/tour/mobile",
     "colorSchemes": ["light", "dark"],
     "variantOf": "design/canvas/flows/tour"
@@ -455,6 +467,18 @@
   },
   {
     "kind": "screen",
+    "path": "design/canvas/loading/entry/component",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/loading/entry"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/loading/entry/component-failed",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/loading/entry"
+  },
+  {
+    "kind": "screen",
     "path": "design/canvas/loading/entry/failed",
     "colorSchemes": ["light", "dark"],
     "variantOf": "design/canvas/loading/entry"
@@ -534,6 +558,18 @@
   },
   {
     "kind": "screen",
+    "path": "design/canvas/outcomes/removed-document/inspect-loading",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/outcomes/removed-document"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/outcomes/removed-document/inspect-unavailable",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/outcomes/removed-document"
+  },
+  {
+    "kind": "screen",
     "path": "design/canvas/outcomes/removed-document/light-only",
     "colorSchemes": ["light", "dark"],
     "variantOf": "design/canvas/outcomes/removed-document"
@@ -569,7 +605,31 @@
   },
   {
     "kind": "screen",
+    "path": "design/canvas/outcomes/removed-variant/inspect-loading",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/outcomes/removed-variant"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/outcomes/removed-variant/inspect-unavailable",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/outcomes/removed-variant"
+  },
+  {
+    "kind": "screen",
     "path": "design/canvas/outcomes/removed/inspect",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/outcomes/removed"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/outcomes/removed/inspect-loading",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/outcomes/removed"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/outcomes/removed/inspect-unavailable",
     "colorSchemes": ["light", "dark"],
     "variantOf": "design/canvas/outcomes/removed"
   },
@@ -823,7 +883,19 @@
   },
   {
     "kind": "screen",
+    "path": "design/canvas/stage/document/failed",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/stage/document"
+  },
+  {
+    "kind": "screen",
     "path": "design/canvas/stage/document/light-only",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/stage/document"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/stage/document/loading",
     "colorSchemes": ["light", "dark"],
     "variantOf": "design/canvas/stage/document"
   },
@@ -891,6 +963,12 @@
   {
     "kind": "component",
     "path": "design/library/canvas/canvas-frame/desktop-light",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/canvas/canvas-frame"
+  },
+  {
+    "kind": "component",
+    "path": "design/library/canvas/canvas-frame/dimmed",
     "colorSchemes": ["light"],
     "variantOf": "design/library/canvas/canvas-frame"
   },

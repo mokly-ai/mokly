@@ -9,7 +9,10 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { fenceDetail } from "../packages/viewer/src/catalogue/detail_fences.js";
-import { readEntryDetail } from "../packages/viewer/src/catalogue/detail_reader.js";
+import {
+  decodeEntryDetail,
+  readEntryDetail,
+} from "../packages/viewer/src/catalogue/detail_reader.js";
 import { readCatalogueIndex } from "../packages/viewer/src/catalogue/index_reader.js";
 
 const shim = fileURLToPath(
@@ -102,39 +105,41 @@ test(
       const index = await (
         await fetch(`${url}/mokly-viewer/index.json`, { signal })
       ).json();
-      const detail = await (
-        await fetch(`${url}/mokly-viewer/entries/button.json`, { signal })
-      ).json();
+      const file = readEntryDetail(
+        await (
+          await fetch(`${url}/mokly-viewer/entries/button.json`, { signal })
+        ).json(),
+      );
+      const [detail] = decodeEntryDetail(file);
+      assert.ok(detail);
+      const rows = detail.workspace?.usedBy?.filter(
+        (row) => row.entryPath === "home",
+      );
       if (
         detail.revision === index.revision &&
         index.changesStatus === "unavailable" &&
-        detail.workspace?.usedBy.some(
-          (use: { entryPath: string }) => use.entryPath === "home",
-        )
+        rows?.length
       ) {
         revision = index.revision;
         assert.ok(revision > 1);
-        assert.ok(
-          detail.views.every(
-            (view: { usage: { status: string } }) =>
-              view.usage.status === "ready",
-          ),
-        );
+        assert.ok(detail.views.every((view) => view.usage.status === "ready"));
         const model = readCatalogueIndex(index);
         assert.equal(
-          fenceDetail(model, { path: "button" }, readEntryDetail(detail)).kind,
+          fenceDetail(model, { path: "button" }, file).kind,
           "accepted",
         );
-        const home = readEntryDetail(
+        const homeFile = readEntryDetail(
           await (
             await fetch(`${url}/mokly-viewer/entries/home.json`, { signal })
           ).json(),
         );
         assert.equal(
-          fenceDetail(model, { path: "home" }, home).kind,
+          fenceDetail(model, { path: "home" }, homeFile).kind,
           "accepted",
         );
-        for (const { usage } of home.views) {
+        const [home] = decodeEntryDetail(homeFile);
+        assert.ok(home);
+        const buttonKeys = home.views.map(({ usage }) => {
           assert.equal(usage.status, "ready");
           if (usage.status !== "ready") assert.fail("Home usage is not ready");
           assert.equal(usage.instances.length, 2);
@@ -142,14 +147,25 @@ test(
           const button = usage.instances.find(
             (use) => use.componentId === "button",
           );
-          assert.equal(button?.slotKey, usage.slots[0]!.key);
-          assert.ok(
-            detail.workspace.usedBy.some(
-              (use: { entryPath: string; instanceKey: string }) =>
-                use.entryPath === "home" && use.instanceKey === button?.key,
-            ),
-          );
-        }
+          assert.ok(button);
+          assert.equal(button.slotKey, usage.slots[0]!.key);
+          return button.key;
+        });
+        assert.deepEqual(rows, [
+          {
+            entryPath: "home",
+            entryKind: "screen",
+            title: "Home",
+            viewport: "mobile",
+            colorScheme: "light",
+            instanceKey: buttonKeys[0],
+            direct: true,
+            removed: false,
+            comparisonEligible: false,
+            instances: 1,
+            views: 2,
+          },
+        ]);
         break;
       }
       await stream.read();

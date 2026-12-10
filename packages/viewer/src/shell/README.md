@@ -262,8 +262,8 @@ title and folder crumbs. `tags.tsx` renders the search field's tag picker
 with `@mokly/ui/tag-picker` and each tag chip of the Details rows with
 `@mokly/ui/tag-chip`. `right_panel.tsx` renders the right panel's tabs with
 `@mokly/ui/panel-tabs`. `workspace_browse.tsx`, `workspace_inspect.tsx`,
-`target_panel.tsx`, and `inspect_head.tsx` render the Browse tab and Inspect
-with `@mokly/ui/inspect-panel`,
+`target_panel.tsx`, `inspect_head.tsx`, and `inspect_head_rows.tsx` render the
+Browse tab and Inspect with `@mokly/ui/inspect-panel`,
 `@mokly/ui/metadata-row`, and `@mokly/ui/inspect-selection`, and
 `inspect_frames.tsx` renders `@mokly/ui/frames-filter`. `workspace_inspect.tsx`
 renders Inspect's split and `workspace_layers.tsx` its Layers tree with
@@ -306,7 +306,9 @@ and the loading, failure, and version states of both roots render
 host's inspection render `@mokly/ui/highlight-label`.
 `catalogue_boundary.tsx` wraps the ready shell of both roots. A document of the
 supported version that the shell cannot render, an entry detail included,
-moves the root to its failure state with Try again. A value that host code
+moves the root to its failure state with Try again. A detail file that
+`decodeEntryDetail` refuses with `DetailPositionError` fails only the route
+that requested it. A value that host code
 throws passes on to the host. Both
 inspection layers
 draw one `@mokly/ui/highlight-mask` over each highlighted frame from the same
@@ -346,8 +348,7 @@ Its `entries` holds current records, and `removedEntries` holds `ShellRemovedEnt
 records. Its `byPath` index contains both sets, whose paths are unique across them.
 An explicit snapshot selects its exact removed record. `createCatalogue` builds
 these lookups, tags, Dark availability, and accepted move pairs. A publication
-reuses the lookups when the projected records, tree, and tree order stay the
-same.
+reuses the lookups when the projected records and the tree stay the same.
 `registry/catalogue_hierarchy.ts` reads the index `tree` for folders, titles,
 hidden flags, and ancestor titles. `filterHierarchy` derives and orders each
 navigation section. The catalogue's `publicModel` joins held details separately.
@@ -399,21 +400,21 @@ frame destination changes only an uncontrolled or standalone display;
 controlled viewers report the frame error and wait for host-owned selection.
 
 `data_controller.ts` owns one shell root's data outside React: the installed
-index, the entry details whose fences accepted them, the publications of the
-event stream, and the live descriptor. Static sources also check the deployment
-file during navigation. `data_requests.ts` lists the details a route renders
-from. A current component variant requests its own detail and its parent's
-detail. A component's route, the parent's or a variant's, also requests the
-detail of each current saved variant of the set, whose rows the canvas shows
-with their usage. The catalogue's hierarchy lists those variants, as
-`public_variants.ts` reads them, so the module follows no `variantOf`. A
-publication refresh builds the hierarchy of its new index. A use case also
-requests each step screen's detail. The
-module loads
-each detail under the fences of the
+index, the detail files whose fences accepted them, with their decoded
+entries, the publications of the event stream, and the live descriptor.
+Static sources also check the deployment file during navigation. `data_requests.ts` lists the detail files a route
+renders from. A current route requests the family file of its entry by the
+parent's path, so a variant and its parent share one request. That file holds
+every current saved variant of the set, whose rows the canvas shows with their
+usage. A removed route requests the entry's historical file by its path and
+snapshot. A use case also requests the family file of each distinct step
+screen. `data_loading.ts` loads
+each file under the fences of the
 [shell delivery contract](../../../../docs/protocol/mokly-shell-delivery.md#fetch-and-fences),
-and loads a publication refresh; `data_refresh.ts` runs one such refresh at a
-time for the controller and keeps the route whose refresh failed.
+decodes it after its fence accepts it, and loads a publication refresh;
+`data_refresh.ts` runs one such refresh at a time for the controller and keeps
+the route whose refresh failed. `held_details.ts` in `../catalogue` holds each
+accepted file with its decoded entries by path.
 `data_commit.ts` adopts a new index and its details as one snapshot and
 rebinds the route and the disclosures to it;
 `data_store.ts` binds the controller to the store, and `data_context.tsx`
@@ -423,7 +424,13 @@ uses that action to discard the held detail and request it under the same
 fences. The catalogue keeps its index lookups while the detail loads. The stage renders
 the frames once the routed details arrive; until then `stage_delivery.tsx`
 shows the loading state, or the unavailable state with retry, which
-`@mokly/ui/preview-state` draws. A use case
+`@mokly/ui/preview-state` draws. The Browse tab's head of `inspect_head.tsx` shows
+the title and the Details rows of the index at once, and it reads the routed
+delivery with `useRouteDelivery()`: until every route detail arrives, its
+description's place holds `Loading description…`, or after a failure
+`Description couldn’t be loaded.` with Try again, and the rationale and the
+Related docs row wait too. A route without details, such as a removed entry
+without a comparison generation, shows no such line. A use case
 shows the unavailable state, also after a failed publication refresh, only
 after each of its details has arrived, failed, or been replaced, because a
 detail that still loads can show another deployment. Until then the stage
@@ -437,8 +444,8 @@ until the new data arrives, from the standalone shell's full page load or from
 the `index` that an embedded host supplies. The element generation of `frame_source_hook.ts` advances
 only when a frame's `documentKey` changes at the same source, so a publication
 reloads only the frames whose document changed. Saved component view records
-supplied by prop controls keep their index `documentKey`. Only a temporary
-render URL bypasses that key.
+supplied by prop controls keep the `documentKey` that the entry detail holds
+for their view. Only a temporary render URL bypasses that key.
 
 A use case stands on the canvas at every width, under the
 [use-case rule](../../../../docs/protocol/mokly-shell-canvas-stage.md#use-case)
@@ -634,7 +641,16 @@ selection that the canvas draws on a live frame make the frame active, so a
 selection that the Browse tab keeps without a drawing makes its frame active
 once Inspect shows it again. The hook's `forwardScroll`
 tells the frame's mount, or `forwardCanvasInput` for a frame without an
-adapter, to forward the plain wheel while the frame is not active.
+adapter, to forward the plain wheel while the frame is not active. The
+hook's `dimmed`, from the context's `dimmed(key)`, is true while another
+frame of the canvas is active, and each caller passes it to its
+`CanvasFrame`. `CanvasEntryStage` wraps each frame of its section with
+`withFrameShown` of `canvas_frame_shown.tsx`, and the hook records its key
+with the context's `show` while its frame is not hidden, so `dimmed` is false
+while the active frame is hidden: by the Frames filter, or as a live frame
+while the canvas compares. It is also false while no frame is active and in the
+compact layout, and the panes of Side by side share the active key, so both
+stay clear.
 `canvas_input.ts` turns a forwarded `canvas-scroll` into the handle's `panBy`.
 A click on the empty canvas, the Escape of `canvas_escape.ts`, and a change
 of layout end the active frame, and in the compact layout every frame is
@@ -694,12 +710,13 @@ controlled hosts and history. Headings, crumbs, Details and previous-preview loo
 the resolved removed record and route.
 
 `workspace_data.ts` describes shell data. Its `entry` is always the exact
-routed screen, component parent, or component variant; component routes retain
-their parent schema separately for controls. A screen or component parent reads
-its lists from its own detail. A current component variant reads Used by and
-Affected from its parent's detail, while its own detail supplies its other
-workspace facts. Every value is projected only from the installed index and
-detail records: every catalogue of a delivery carries its published records.
+routed screen, component parent, or component variant; component routes also
+retain their parent component's record. A screen or component parent reads
+its lists from its own decoded entry. A current component variant reads Used by
+and Affected from its parent's entry in the same family file, while its own
+entry supplies its other workspace facts. Every value is projected only from
+the installed index and detail records: every catalogue of a delivery carries
+its published records.
 
 `workspace_evidence_data.ts` merges an entry's own reasons, which
 `publicWorkspace` reads from the routed entry detail's `reasons`, the selected
@@ -761,24 +778,26 @@ screen a `screen` reason names, by the step's title or else its screen's.
 An entry detail that is not held carries `omitted` usage, and no list is
 derived from it. `use_workspace_data.ts` exposes loading until every detail
 the route needs is accepted. A current component variant therefore waits for
-its own and its parent's detail. It exposes the failed state with retry after a
+its family file, which holds its own and its parent's entry. It exposes the
+failed state with retry after a
 failed or rejected load, rather than publishing a partial or false-empty list.
 It keeps one entry-owned workspace object, so a publication that replaces the
 details keeps loaded usage and local editor state. Its `detailDelivery` also
 holds back the Props fields in `workspace_props.tsx`, which shows `Loading
-props…` or the failed state with retry until the route details bring their
-declared order, so the fields never appear in the index's name order and then
-move.
-`workspace_usage.tsx` keys each Usage row
-by its entry and removal state only, so a publication that changes a row's
-comparison eligibility keeps its link element and the focus on it. Its
-`usageHref` opens an Affected screens consumer, or a removed one, in Side by
-side when the linked view is eligible. An Added consumer opens Current
-because it has no base side. A current Used by link opens Current and names
-the instance only, so the destination keeps the reader's viewport and preview
-scheme. `routeSelection` in `canvas_selection_frames.ts` then picks the shown
-frame of that view, and lists the other shown frames, which the canvas
-selection tries in order until a frame's usage holds the instance.
+props…` or the failed state with retry until every route detail arrives, as
+the [controls contract](../../../../docs/protocol/mokly-component-controls.md#scope-and-user-behaviour)
+requires.
+`workspace_usage.tsx` displays the detail's usage rows with their counts and
+links to their first uses. Its key uses the entry kind, path, and removal
+state, with a number for repeats in the same section. An eligibility update
+keeps the link element and its focus when the key stays equal. `usageHref`
+opens an eligible affected or removed consumer in Side by side, at its
+recorded view. A current Used by row opens Current and names the instance
+only, so the destination keeps the reader's viewport and preview scheme.
+`routeSelection` in `canvas_selection_frames.ts` then picks the shown frame of
+that view, and lists the other shown frames, which the canvas selection tries
+in order until a frame's usage holds the instance. See the
+[usage row contract](../../../../docs/protocol/mokly-live-evidence.md#usage-rows).
 
 Standalone composition lives in `src/standalone`: `shell.tsx` loads the index
 from the stub's origin, shows the loading, failed, and version states, and
@@ -805,7 +824,7 @@ and `component_control_fields.tsx` derives each control's field, which
 `@mokly/ui/prop-field` lays out as a row, its name in
 a label column and then its value, help, and error, as the
 [controls design](../../../../docs/protocol/mokly-component-controls-design.md)
-draws them. Numeric fields use the effective bounds and step of the index's `controls`.
+draws them. Numeric fields use each control's effective bounds and step.
 `control_numbers.ts` aligns those bounds with the HTML input's zero-based step.
 The focused `workspace_*` containers turn evidence, usage, instances and
 supplied props into the records of the Browse tab's and Inspect's sections,
@@ -1318,11 +1337,11 @@ request lifecycle reads preview
 data directly from props. It advertises a packaged address only when the accepted
 public catalogue publishes one, so a delivery without that descriptor stays
 quiet. A removed screen uses the route's held, fenced detail. Its stage waits
-for that detail and shows the unavailable state with Retry if the detail fails
-or is rejected. Retry requests the route detail again. Page and document
+for that detail and shows the unavailable state with Try again if the detail fails
+or is rejected. Try again requests the route detail again. Page and document
 previews fetch their own metadata. If provided, the host transport receives
 metadata and historical document reads as `previous-version`. The stage
-also waits for its historical documents and offers Retry if a read fails.
+also waits for its historical documents and offers Try again if a read fails.
 The request fencing lives in
 `use_removed_preview.ts`; it creates the
 shared snapshot-presentation loader for the loaded generation with only the
@@ -1334,8 +1353,12 @@ only a script-disabled, viewer-origin `srcdoc`, with
 `data-mokly-preview-source` naming the immutable snapshot address. The
 viewer-owned guard cancels links and forms, scrolls same-document anchors
 without native navigation, and restores the accepted presentation after any
-later frame navigation. The copy and Retry contract comes from
-[`previews/copy.ts`](../previews/copy.ts).
+later frame navigation. The copy and Try again contract comes from
+[`previews/copy.ts`](../previews/copy.ts). After Try again, focus moves to the
+loading state and then to the first frame of the section, under the recovery
+focus rule: `canvas_removed.tsx` gives its loading state the status ref of
+`retry_focus.ts`, and each `SnapshotFrame` of the section offers its frame as
+the content.
 `views.tsx` uses it for removed pages and `workspace.tsx` for removed screens;
 neither offers a compare mode there, while a removed component or variant
 offers every mode.

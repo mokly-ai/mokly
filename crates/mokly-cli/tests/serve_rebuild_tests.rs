@@ -192,7 +192,7 @@ async fn ready(host: &str, minimum_revision: u64) -> Value {
             if !matches!(
                 index["changesStatus"].as_str(),
                 Some("pending" | "preparing")
-            ) && detail["workspace"].is_object()
+            ) && detail["entries"][0]["workspace"].is_object()
                 && detail["revision"] == index["revision"]
                 && index["revision"].as_u64().unwrap() >= minimum_revision
             {

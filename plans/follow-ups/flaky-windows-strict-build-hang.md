@@ -1,0 +1,64 @@
+# Strict build test hangs once on Windows
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from CI run 48095467343, attempt 1, of pull request #768, on the branch `calummoore/smaller-json-milestone-8-records-by-qmnl`.
+- **Location:** `crates/mokly-cli/tests/changes_pass_tests.rs:249-285`, the test. `crates/mokly-cli/tests/changes_support/mod.rs:53-97`, `run_configured`, which starts each `mokly build`, waits for it with `Command::output` at line 82, and checks the cache lines of its stdout. `.config/nextest.toml:17-21`, the 300-second hang guard.
+- **Reason:** The change that saw the failure changed no runtime code of the build's process and stop paths, and the source of the hang is unknown.
+
+- **Source:** Implementation.
+- **Category:** Test.
+- **Terms:**
+  - **Native job:** the CI job `cargo xtask check --suite native` on macOS and Windows, in shards. It runs the native test scope, `cargo nextest run --locked -p "mokly-*" -p xtask` with a filter that leaves out the platform-neutral and stress tests that `xtask/src/check/native_scope.rs` lists. The failed job ran on `windows-2025`.
+  - **Export reservation:** the directory `.mokly-export-reservations/locks/{output}` beside the output, which admits one writer of the output at a time.
+  - **Render sidecar:** the Node process that bundles and renders the JavaScript entries for the Rust core. The tests start one with `--sidecars 1`.
+  - **Hang guard:** the nextest setting `slow-timeout = { period = "60s", terminate-after = 5 }`, which stops and fails a test after 300 seconds.
+- **Background:**
+  - The test `strict_failure_abandons_written_views_and_preserves_the_installed_output` runs three `mokly build` child processes on one temporary catalogue, each with `--base fixture-base`, so each build has Changes.
+  - The first is a plain build. It must succeed.
+  - The second is a `--strict` build that fails on a warning. It must exit with code 1, keep the installed output, and leave no export reservation.
+  - The third is a `--strict` build with `MOKLY_TEST_STATIC_FAULTS=stage-cleanup`. It must exit with code 1 and leave its staged file.
+  - `run_configured` waits with `Command::output`. That call reads the stdout and stderr pipes of the child until every process that holds them closes them, and only then returns. So a hung build prints nothing that the test can show. `run_configured` starts `mokly` with a plain `Command`, outside any job object or process group.
+  - Each build stops its render sidecar twice. A build with Changes releases its idle sidecars through `Pool::release_idle` when its view pass returns views, before the strict check. The pool then stops at the end of the build. Both paths call `ProcessControl::finish` at `crates/mokly-sidecar/src/process_control.rs:67-80`.
+  - `finish` waits for the exit until a two-second deadline. When the sidecar has not exited, it kills the process group and then calls `exited_after_kill` at `crates/mokly-sidecar/src/process_clock.rs:63-65`. That call waits on the exit channel with no deadline.
+  - On Windows, the process-tree owner `ProcessGroups` of `crates/mokly-platform` puts each owned tree in a job object, at `crates/mokly-platform/src/windows.rs:60-90`. Line 75 sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, so closing the job handle ends each process in the job. Every child of a Mokly build starts through this owner.
+  - The export reservation and the cache locks do not wait. `reservation::acquire` in `crates/mokly-static/src/reservation.rs` fails at once with `Error::Reserved` when the reservation exists. The cache locks of `crates/mokly-platform/src/locks.rs` use only `try_lock` and `try_lock_shared`.
+  - The pull request that saw the failure changed no file of `crates/mokly-cli/src`, `crates/mokly-sidecar`, `crates/mokly-platform`, or `crates/mokly-static/src` outside the tests. It changed the detail code of `crates/mokly-model/src`, which every build runs. Its new key walk, `compute` at `crates/mokly-model/src/detail_keys.rs:57-114`, visits each record once and stops with an error on a cycle, so it cannot hang.
+- **Problem:**
+  - CI run 48095467343, attempt 1, job "Native (windows-2025, shard 7/8)", on 2026-12-08, failed the test with `TIMEOUT [ 300.014s] (108/108) mokly-cli::changes_pass_tests strict_failure_abandons_written_views_and_preserves_the_installed_output`.
+  - Its stdout said "test strict_failure_abandons_written_views_and_preserves_the_installed_output has been running for over 60 seconds", then "(test timed out)". The shard summary was "108 tests run: 107 passed, 1 timed out, 2 skipped".
+  - Attempt 2 reran the failed jobs. The shard passed, and the test took 4.594 s.
+  - The output does not show which of the three builds hung.
+  - Suspected source: unknown. A hang of 300 s against a normal 4.6 s points to a wait that does not end. These are candidates only:
+    - A sidecar that does not exit after its kill. `exited_after_kill` then waits without end, so the build does not exit. A sidecar that stays alive after its `shutdown` reply reaches this kill at each stop.
+    - One `mokly build` does not exit for another reason.
+    - The build exits, but a descendant, such as the render sidecar or one of its child processes, keeps the stdout or stderr pipe open, so `Command::output` does not return. The job object above makes this need a process outside the owned job.
+- **Impact if no action:** The Windows native job of the required CI fails now and then on a change that does not touch this code. Each failure costs a rerun and five minutes of the job, and the next hang again names no source.
+- **Root question:** How does this test stop failing at random on Windows, without hiding a real hang of `mokly build`?
+- **Options:**
+  - **A.** Change nothing in the code. Record each new hang of this test in this item, with its run, its job, and its date, until two cases show a pattern. Each hang still names no build and no process. Effort: Small.
+  - **B.** Make the next hang name its source. In `run_configured`, start the child through `ProcessGroups` of `crates/mokly-platform`, so that the test owns its whole tree. Read its stdout and stderr on threads, and wait with a deadline below the hang guard, such as 120 s. At the deadline, print the arguments of the build, the output so far, and the live processes of the tree, then end the tree and fail. Keep the cache checks of lines 83-96 and every assertion. No helper lists the processes of a tree on Windows today, because `windows.rs` uses `CreateToolhelp32Snapshot` only for threads, so B adds that list. Effort: Medium.
+  - **C.** Build the runner of B once in `crates/mokly-test-support`, which `mokly-cli` already uses as a dev-dependency. Each of the 28 files under `crates/mokly-cli/tests` that start `env!("CARGO_BIN_EXE_mokly")`, 3 of them support modules, then gets the same report on a hang. Effort: Large.
+  - **D.** Reproduce on purpose. No workflow under `.github/workflows` repeats one test on Windows. Push a temporary workflow commit that runs the test in a loop on a `windows-2025` runner, for example 200 runs, with the report of B. Then fix the named source, with a test that fails without the fix. Effort: Large.
+- **Left out:**
+  - A retry of this test in nextest. It hides a real hang, and a retry needs the user's approval under the flaky-test rule of the `testing` skill.
+  - A longer hang guard. A wait that does not end does not end later either, and a longer limit needs the user's approval.
+  - Skip the test on Windows. It removes a check of the export reservation and the installed output on one platform, which needs the user's approval.
+- **Wider fix:** C. One runner that bounds every `mokly` child of the tests and reports its live processes makes each later hang of this kind name its source.
+- **Previous examples:**
+  - This test: no other hang or failure found. A search read the attempt-1 failed logs of 67 runs: the 49 other failed CI runs from 2026-12-04 to 2026-12-08, and the 18 runs of that range whose second attempt cleared a failure. The command `gh run list --workflow CI --status failure --created 2026-12-04..2026-12-08 --limit 500` lists the failed runs. The test passed in 4.233 s on `windows-2025` in run 47518350594.
+  - The class: [flaky-postcss-context-release.md](./flaky-postcss-context-release.md) records a test with real Node processes that failed once on the Windows native job, in CI run 40674917367 on 2026-10-28. Its source is still unknown.
+- **Related:**
+  - [forced-kill-reap-wait.md](./forced-kill-reap-wait.md): the same code and a candidate cause. It records the wait with no deadline after a forced kill in `ProcessControl::finish`, which each build of this test runs at the idle release and at the stop. A sidecar that does not exit after its kill hangs the build.
+  - [flaky-postcss-context-release.md](./flaky-postcss-context-release.md): the same job, the same class, and a shared fix. Its options A, D, and E repeat the test on Windows or add failure details, as D and B here do. On 2026-11-26 the user chose its option B, to change nothing until the test fails again. That choice is a precedent for A here.
+  - [sidecar-shutdown-keeps-esbuild.md](./sidecar-shutdown-keeps-esbuild.md): a weaker link, a possible same cause. A sidecar there stays alive after its `shutdown` reply until the kill at the two-second deadline. Each build of this test drains its sidecar at the release and at the stop, and the first candidate here names the wait after that kill.
+  - [macos-plain-group-test-timeout.md](./macos-plain-group-test-timeout.md): a weak link, a shared fix. Its option A prints the live processes of the group at a timeout, as B here does. Its failure is the macOS form of the last candidate here: a member of the tree kept the test's pipe open after a stop.
+  - [idle-release-loses-stop-control.md](./idle-release-loses-stop-control.md): the same code path at most. Each build of this test runs the idle release. The defect of that item needs a forced stop or a request that overlaps the release, and this test sends neither, so that defect cannot cause this hang by itself.
+  - [git-helpers-outlive-commands.md](./git-helpers-outlive-commands.md): the same code. That item says that no helper can leave the Windows job object that `crates/mokly-platform/src/windows.rs:75` configures. A report of B that shows a live descendant outside the job contradicts that statement.
+  - [integration-tests-need-gnu-timeout.md](./integration-tests-need-gnu-timeout.md): a shared fix. It asks for a bounded child runner that keeps the output, for the `mkc-` tests. C here builds such a runner for the `mokly` tests. A Mokly crate cannot depend on `mkc-test-support`, so one shared runner must live in a Mokly crate.
+  - [isolated-git-in-every-test-helper.md](./isolated-git-in-every-test-helper.md): the same code. Its options change the environment of the `mokly` children that `run_configured` starts. B and C here change how `run_configured` starts and waits for them. The branch that lands second keeps both changes.
+  - [flaky-postcss-static-input-recheck.md](./flaky-postcss-static-input-recheck.md): the same helper. Its flaky test also starts `mokly build` through `run_configured`, with another failure. The report of B or C also covers a hang of that test.
+  - [failed-read-serializes-recovery-reads.md](./failed-read-serializes-recovery-reads.md): a weak link. It cites other tests of `crates/mokly-cli/tests/changes_pass_tests.rs`.
+  - [view-pass-progress-and-timings.md](./view-pass-progress-and-timings.md): a weak link. It cites other tests and helpers of `crates/mokly-cli/tests/changes_pass_tests.rs`.
+- **Recommendation:** B. It changes one test helper at Medium effort, and the next hang then names the build and the processes that hold it. C best protects the codebase, but it is Large, and the report of B decides whether every `mokly` test needs it. So C waits for that report.
+- **Action:** decide after merge, because the source of the hang is unknown and no run reproduced it, so no option is clearly best until a report names the build that hangs.

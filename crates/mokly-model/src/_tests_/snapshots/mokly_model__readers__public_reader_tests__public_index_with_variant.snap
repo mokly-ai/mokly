@@ -15,7 +15,7 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
   "pages": [],
   "removedEntries": [],
   "revision": 0,
-  "schemaVersion": 10,
+  "schemaVersion": 11,
   "screens": [
     {
       "changes": {
@@ -24,37 +24,12 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
       "colorSchemes": [
         "light"
       ],
-      "controls": {
-        "value": {
-          "kind": "number"
-        }
-      },
       "detailId": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
       "details": {
-        "description": "",
-        "relatedDocs": [],
         "sourcePath": "specs/home.screen.html"
       },
       "kind": "screen",
       "path": "home",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {
-          "value": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "value"
-        ],
-        "type": "object"
-      },
-      "props": {
-        "value": [
-          "number",
-          "-0"
-        ]
-      },
       "tags": [],
       "title": "Home",
       "useCasePaths": [],
@@ -64,7 +39,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "disabled"
           },
-          "documentKey": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
           "viewport": "mobile"
         },
         {
@@ -72,7 +46,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "disabled"
           },
-          "documentKey": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
           "viewport": "desktop"
         }
       ]
@@ -84,37 +57,11 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
       "colorSchemes": [
         "light"
       ],
-      "controls": {
-        "value": {
-          "kind": "number"
-        }
-      },
-      "detailId": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
       "details": {
-        "description": "",
-        "relatedDocs": [],
         "sourcePath": "specs/home.screen.html"
       },
       "kind": "screen",
       "path": "home/one",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {
-          "value": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "value"
-        ],
-        "type": "object"
-      },
-      "props": {
-        "value": [
-          "number",
-          "-0"
-        ]
-      },
       "tags": [],
       "title": "Home",
       "useCasePaths": [],
@@ -125,7 +72,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "disabled"
           },
-          "documentKey": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
           "viewport": "mobile"
         },
         {
@@ -133,7 +79,6 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
           "comparison": {
             "status": "disabled"
           },
-          "documentKey": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
           "viewport": "desktop"
         }
       ]

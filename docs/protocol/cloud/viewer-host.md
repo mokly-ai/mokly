@@ -52,9 +52,10 @@ host passes both as objects that it read itself, for public and private
 catalogues alike. The host reads them from the paths that
 [Viewer catalogue](./viewer-catalogue.md#fetch-and-version-gate) gives, and
 it passes the index with `baseUrl` set to the root of the catalogue origin.
-The package asks the `detail` source for one entry at a time,
-by entry path, and adds the `snapshotId` of a removed record. The host answers
-with the current or removed entry detail that it reads. Each
+The package asks the `detail` source for one detail file at a time: a
+current family by the path of its parent, or a removed entry by its path and
+the `snapshotId` of its record. The host answers with the family file or the
+historical file that it reads. Each
 read omits credentials for a public catalogue, includes them for a private
 catalogue only after its access exchange has been confirmed, and rejects
 redirects to another origin and unsuccessful responses. A
@@ -117,7 +118,7 @@ codes: `catalogue`, `version`, `selection`, `frame`, `comparison` and
 The public readers check the version of the index and every detail.
 They do not validate content. The
 [reader contract](./mokly-artifact-compatibility.md#frame-boundary)
-applies. They accept catalogue index 10 and entry detail 4 only, and reject any other
+applies. They accept catalogue index 11 and entry detail 5 only, and reject any other
 version before they use an entry or a path. On a rejected
 version the package draws its own headline, without an action and without
 host slots, and reports `onError({ code: "version", message, details })` with

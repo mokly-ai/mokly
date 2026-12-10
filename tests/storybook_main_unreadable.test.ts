@@ -52,12 +52,12 @@ for (const [order, name, candidates, initialId] of [
       const running = await serve(context, root, process.env, [], true);
       const url = await running.ready();
       const initial = await completed(url, running.signal, "button");
-      assert.deepEqual(initial.index.components[0].story, expected);
+      assert.deepEqual(initial.index.components[0]?.story, expected);
       await fs.chmod(unreadable, 0o600);
       const updated = await completed(url, running.signal, "button", fetch, {
         afterRevision: initial.index.revision,
       });
-      assert.deepEqual(updated.index.components[0].story, {
+      assert.deepEqual(updated.index.components[0]?.story, {
         name: "Primary",
         url: `https://example.com/?path=/story/${indexedId}`,
       });

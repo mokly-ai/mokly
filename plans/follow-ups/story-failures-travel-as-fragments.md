@@ -110,10 +110,11 @@
     `crates/mokly-graph/src/_tests_/validation_retry_tests.rs:21`. It shows
     that a transient render failure must leave the next attempt free to
     succeed.
-- **Related:** `plans/follow-ups/links-to-failed-stories-fail-builds.md`, the
-  same cause. Its option C gives both anchor checks one failed-view state.
-  The result type of B here can carry that state. Neither fix waits for the
-  other.
+- **Related:**
+  - `plans/follow-ups/links-to-failed-stories-fail-builds.md`, the same cause.
+    Its option C gives both anchor checks one failed-view state. The result
+    type of B here can carry that state. Neither fix waits for the other.
+  - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md): a weak link, the same file at other lines. Its option D changes Serve's temporary render at `crates/mokly-graph/src/temporary.rs:108-110`, so that it reads the parent's schema. Neither item waits for the other.
 - **Recommendation:** B. It keeps a story failure a result, as the result
   design call says, and the type then guards every site that caches a
   fragment.

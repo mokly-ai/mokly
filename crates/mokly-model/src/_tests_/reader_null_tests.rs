@@ -2,10 +2,15 @@
 
 use serde_json::{Value, json};
 
+use crate::controls::{ComponentControl, ControlInput};
+use crate::detail_usage_read::UsageRead;
+use crate::prop_schema::Primitive;
 use crate::read_contract::ContractViolation;
 use crate::readers::public_reader_tests::empty_index;
 use crate::readers::reader_fixtures;
 use crate::readers::{self, ReadError};
+use crate::usage::ComponentInputOwner;
+use crate::wire_props::{ComponentWireValue, NullTag};
 
 #[test]
 fn raw_optional_fields_reject_present_null() {
@@ -30,22 +35,35 @@ fn raw_optional_fields_reject_present_null() {
 
 #[test]
 fn derived_optional_fields_reject_present_null() {
-    for pointer in [
-        "/live",
-        "/components/0/propSchema/properties/label/title",
-        "/components/0/controls/label/label",
+    let mut index = reader_fixtures::index();
+    index["live"] = Value::Null;
+    for result in [
+        readers::index_lenient(&index.to_string()),
+        readers::index(&index.to_string()),
     ] {
-        let mut value = reader_fixtures::index();
+        assert!(matches!(
+            result,
+            Err(ReadError::Invalid {
+                boundary: "catalogue index",
+                ..
+            })
+        ));
+    }
+    for pointer in [
+        "/propSchema/properties/label/title",
+        "/controls/label/label",
+    ] {
+        let mut value = reader_fixtures::detail("components/action");
         *value.pointer_mut(pointer).unwrap() = Value::Null;
         for result in [
-            readers::index_lenient(&value.to_string()),
-            readers::index(&value.to_string()),
+            readers::detail_lenient(&value.to_string()),
+            readers::detail(&value.to_string()),
         ] {
             assert!(
                 matches!(
                     result,
                     Err(ReadError::Invalid {
-                        boundary: "catalogue index",
+                        boundary: "entry detail",
                         ..
                     })
                 ),
@@ -54,7 +72,7 @@ fn derived_optional_fields_reject_present_null() {
         }
     }
     let mut value = reader_fixtures::detail("product");
-    value["before"] = Value::Null;
+    value["entries"][0]["before"] = Value::Null;
     for result in [
         readers::detail_lenient(&value.to_string()),
         readers::detail(&value.to_string()),
@@ -105,20 +123,32 @@ fn nullable_comparison_constants_and_tagged_props_keep_their_values() {
         assert!(result.is_ok(), "a null comparisonUrl must remain accepted");
         assert_eq!(serde_json::to_value(result.unwrap()).unwrap(), expected);
     }
-    let mut value = reader_fixtures::index();
-    value["components"][0]["propSchema"] = json!({"type":"object","additionalProperties":false,
+    let mut value = reader_fixtures::detail("components/action");
+    value["propSchema"] = json!({"type":"object","additionalProperties":false,
         "properties":{"label":{"const":null}},"required":["label"]});
-    value["components"][0]["props"] = json!({"label":["null"]});
-    value["components"][0]["controls"] = json!({});
+    value["entries"][0]["props"] = json!({"label":["null"]});
+    value["controls"] = json!({});
+    value["controlOrder"] = json!([]);
     for result in [
-        readers::index_lenient(&value.to_string()),
-        readers::index(&value.to_string()),
+        readers::detail_lenient(&value.to_string()),
+        readers::detail(&value.to_string()),
     ] {
         assert!(
             result.is_ok(),
             "const null and tagged null props must remain accepted"
         );
-        assert_eq!(serde_json::to_value(result.unwrap()).unwrap(), value);
+        let read = result.unwrap();
+        let detail = read.entries().next().unwrap();
+        let schema = detail.prop_schema().unwrap();
+        assert_eq!(schema.required, Some(vec!["label".into()]));
+        assert_eq!(
+            schema.properties.as_ref().unwrap()["label"].constant,
+            Some(Primitive::Null)
+        );
+        assert_eq!(
+            detail.props(),
+            Some(&[("label".into(), ComponentWireValue::Null([NullTag::Value]))].into())
+        );
     }
 }
 
@@ -127,7 +157,6 @@ fn unknown_null_extensions_remain_additive() {
     let expected = reader_fixtures::index();
     let mut value = expected.clone();
     value["identity"]["later"] = Value::Null;
-    value["components"][0]["controls"]["label"]["later"] = Value::Null;
     let result = readers::index_lenient(&value.to_string());
     assert!(
         result.is_ok(),
@@ -141,15 +170,46 @@ fn unknown_null_extensions_remain_additive() {
             ..
         })
     ));
+    let expected_control = reader_fixtures::detail("components/action");
+    let mut control = expected_control.clone();
+    control["controls"]["label"]["later"] = Value::Null;
+    let decoded = readers::detail_lenient(&control.to_string()).unwrap();
+    assert_eq!(
+        decoded,
+        readers::detail(&expected_control.to_string()).unwrap()
+    );
+    assert_eq!(
+        decoded.entries().next().unwrap().controls().unwrap()["label"],
+        ComponentControl {
+            label: Some("Label".into()),
+            description: None,
+            input: ControlInput::Text {
+                max_length: Some(20.into()),
+            },
+        }
+    );
+    assert!(matches!(
+        readers::detail(&control.to_string()),
+        Err(ReadError::Contract {
+            message: ContractViolation::UnknownField,
+            ..
+        })
+    ));
     let expected = reader_fixtures::detail("product/browse/home");
     let mut value = expected.clone();
-    value["views"][0]["usage"]["instances"][0]["owner"]["later"] = Value::Null;
+    value["records"]["instances"][0]["owner"]["later"] = Value::Null;
     let result = readers::detail_lenient(&value.to_string());
     assert!(
         result.is_ok(),
         "unknown null detail fields must remain additive"
     );
-    assert_eq!(serde_json::to_value(result.unwrap()).unwrap(), expected);
+    let decoded = result.unwrap();
+    assert_eq!(decoded, readers::detail(&expected.to_string()).unwrap());
+    let view = decoded.entries().next().unwrap().views().next().unwrap();
+    let UsageRead::Ready { instances, .. } = view.usage() else {
+        panic!("expected decoded usage");
+    };
+    assert_eq!(instances[0].record.owner, ComponentInputOwner::Entry);
     assert!(matches!(
         readers::detail(&value.to_string()),
         Err(ReadError::Contract {

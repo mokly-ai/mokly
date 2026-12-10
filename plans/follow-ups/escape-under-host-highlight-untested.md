@@ -107,6 +107,11 @@
     weak link. That item names `useCanvasEscape` in `canvas_escape.ts` as the
     listener that frame Escapes reach, and B here changes how that listener
     reads the claim. Neither item waits for the other.
+  - `plans/follow-ups/canvas-escape-skips-checkbox-inputs.md`: the same
+    hook, `useCanvasEscape`. Its option A narrows the text-field check of
+    the `keydown` listener at `canvas_escape.ts:49`, and this item tests the
+    early return of the `escape` step at lines 40-44. Neither item waits for
+    the other.
   - `plans/follow-ups/viewer-mutation-check.md`: the same class of evidence.
     A mutation check reports a one-line break such as a claim kind added to
     the early return of Escape. Neither item waits for the other.

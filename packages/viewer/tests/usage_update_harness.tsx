@@ -31,11 +31,12 @@ import { FrameStageContext } from "../src/shell/frame_layout_context.js";
 import { ViewerHostBridge } from "../src/viewer/host_bridge.js";
 
 import { ORIGIN, registerDom, renderInShell } from "./canvas_frame_fixture.js";
-import { indexFixture, shellModelFixture } from "./catalogue_v10_fixture.js";
+import { indexFixture, shellModelFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
 import { fixtureMap, screenPath, usage } from "./frame_element_host_fixture.js";
 import { atMapUrl, elementMount } from "./frame_elements_fixture.js";
 import { RegistryHarnessFrame } from "./frame_registry_harness.js";
+import { heldDocumentKey } from "./held_document_key.js";
 
 /** The revision of the latest ready usage that `readyUpdate` built. */
 let revision = 0;
@@ -133,9 +134,12 @@ export async function usageUpdateHost(
       element: 0,
     }) satisfies ElementRef;
   // One identity for each frame, because a new one mounts the frame again.
-  const identity = { kind: "document", documentKey: view.documentKey } as const;
+  const identity = {
+    kind: "document",
+    documentKey: heldDocumentKey(view),
+  } as const;
   const mobileIdentity = mobile?.elementMap
-    ? ({ kind: "document", documentKey: mobileView.documentKey } as const)
+    ? ({ kind: "document", documentKey: heldDocumentKey(mobileView) } as const)
     : undefined;
   const picks: ("start" | PickEnd)[] = [];
   const errors: ViewerError[] = [];
@@ -220,9 +224,9 @@ export async function usageUpdateHost(
   await act(flush);
   return {
     /** Element 0 of the Desktop frame's document. */
-    element: elementOf(view.documentKey, "desktop"),
+    element: elementOf(heldDocumentKey(view), "desktop"),
     /** Element 0 of the Mobile frame's document. */
-    mobileElement: elementOf(mobileView.documentKey, "mobile"),
+    mobileElement: elementOf(heldDocumentKey(mobileView), "mobile"),
     errors,
     picks,
     handle: () => {

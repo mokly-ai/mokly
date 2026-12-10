@@ -4,6 +4,7 @@ import {
   artboardStates,
   type ArtboardViewport,
 } from "../../parts/artboards.js";
+import type { PendingDetails } from "../loading/parts/details.js";
 import type { CanvasDestination } from "../parts/destinations.js";
 import type { CanvasFrameSpec } from "../parts/frames.js";
 import { FITS } from "../parts/sketches.js";
@@ -65,8 +66,8 @@ function Page({
 
 /**
  * Printing tips while its previous version loads, and Style notes after its
- * request failed. No artboard shows Style notes loading again, so its Retry
- * is a picture. A reading frame has no frame picker.
+ * request failed. No artboard shows Style notes loading again, so its Try
+ * again is a picture. A reading frame has no frame picker.
  */
 function PendingPage({
   failed,
@@ -91,21 +92,53 @@ function PendingPage({
 }
 
 /**
+ * Payment terms' detail, the historical file that carries its description,
+ * while it loads, or after its load failed, where Try again loads that file
+ * alone again, which shows it loading.
+ */
+const PENDING_DETAIL = {
+  loading: { status: "loading" },
+  failed: { status: "failed", retry: O.removedDocumentInspectLoading },
+} as const satisfies Record<PendingDetails["status"], PendingDetails>;
+
+/** The artboard of each state of Payment terms on Browse. */
+function lightOnlyDesign(details: PendingDetails | undefined) {
+  if (details === undefined) return O.removedDocumentLightOnly;
+  return details.status === "failed"
+    ? O.removedDocumentInspectUnavailable
+    : O.removedDocumentInspectLoading;
+}
+
+/**
  * The Payment terms document, which a branch of its own removed after the
  * catalogue enabled Dark, on Browse, which holds its head alone. Its
  * previous version has a light render only, so its reading frame keeps the
- * light version under Dark, and the head's label then says so.
+ * light version under Dark, and the head's label then says so. A removed
+ * document loads its reading frame from its own preview file, apart from
+ * its detail. So while the detail loads, or after its load failed, the
+ * frame still shows the previous version, and only the head waits or fails.
+ * On a phone, the Browse sheet is then open.
  */
-function LightOnly({ viewport }: { viewport: ArtboardViewport }) {
+function LightOnly({
+  details,
+  viewport,
+}: {
+  /** The detail while it loads or failed; it arrived by default. */
+  details?: PendingDetails | undefined;
+  viewport: ArtboardViewport;
+}) {
   return (
     <PreviousArtboard
       catalogue={LIGHT_ONLY_CHANGES}
       compactZoom={FITS.document}
-      design={O.removedDocumentLightOnly}
+      design={lightOnlyDesign(details)}
       frames={lightOnlyFrames()}
       lightOnly
-      panel={<RemovedDocumentBrowse record={LIGHT_ONLY_RECORD} />}
+      panel={
+        <RemovedDocumentBrowse details={details} record={LIGHT_ONLY_RECORD} />
+      }
       record={LIGHT_ONLY_RECORD}
+      sheet={details === undefined ? undefined : "panel"}
       tab="browse"
       viewport={viewport}
       zoom={FITS.document}
@@ -161,7 +194,7 @@ export const canvasRemovedDocumentScreen = defineScreen({
       removedState(
         "unavailable",
         "Unavailable",
-        "Style notes after its previous version could not be loaded: the canvas says so, and Retry repeats the request.",
+        "Style notes after its previous version could not be loaded: the canvas says so, and Try again repeats the request.",
         (viewport) => <PendingPage failed viewport={viewport} />,
       ),
       removedState(
@@ -169,6 +202,22 @@ export const canvasRemovedDocumentScreen = defineScreen({
         "Light only",
         "Payment terms, removed after the catalogue enabled Dark, has a light previous render only. Under Dark, its reading frame keeps the light version, and the section head reads Showing previous version — Light only.",
         (viewport) => <LightOnly viewport={viewport} />,
+      ),
+      removedState(
+        "inspect-loading",
+        "Browse loading",
+        "Payment terms on Browse while its detail loads. A removed document loads its reading frame apart from its detail, so the frame shows the previous version, as in Light only. Browse holds the head alone, which shows the title, status, path, source and folders at once, and Loading description… where the description stands. On a phone, the panel sheet is open.",
+        (viewport) => (
+          <LightOnly details={PENDING_DETAIL.loading} viewport={viewport} />
+        ),
+      ),
+      removedState(
+        "inspect-unavailable",
+        "Browse unavailable",
+        "Payment terms on Browse after its detail could not be loaded. The reading frame still shows the previous version. The head reads Description couldn’t be loaded., and its Try again loads the detail alone again, which shows it loading.",
+        (viewport) => (
+          <LightOnly details={PENDING_DETAIL.failed} viewport={viewport} />
+        ),
       ),
     ],
   ),

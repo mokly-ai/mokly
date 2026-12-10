@@ -17,6 +17,7 @@ use mokly_cli::serve::CatalogueServe;
 use mokly_graph::types::{GraphFactoryMock, RenderGeneration, RenderGraph, RenderGraphMock};
 use mokly_model::catalogue::CatalogueModel;
 use mokly_server::publication::{PublicationWriterMock, PublicationsMock};
+use mokly_server::rebuilds::MemoryRebuilds;
 use mokly_server::shutdown::FixedLifecycle;
 use tokio::sync::{Notify, mpsc};
 use unimock::{MockFn, Unimock, matching};
@@ -214,6 +215,7 @@ async fn a_watcher_burst_during_an_action_runs_exactly_one_later_action() {
         publications: Arc::new(mock.clone()),
         writer: Arc::new(mock.clone()),
         reporter: Arc::new(mock.clone()),
+        rebuilds: Arc::new(MemoryRebuilds::default()),
         cwd: "/repo".into(),
         options: Common::default(),
     };

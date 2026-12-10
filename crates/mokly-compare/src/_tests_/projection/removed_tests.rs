@@ -12,7 +12,7 @@ use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
 use mokly_model::catalogue::EntryContent;
 use mokly_model::projection;
 use mokly_model::public_index::RemovedPreview;
-use mokly_model::public_records::{CatalogueRecord, CatalogueStory};
+use mokly_model::public_records::{CatalogueStory, RemovedCatalogueRecord};
 use mokly_model::review::{EntryChangeReason, ReviewState};
 use mokly_model::usage::CatalogueUsage;
 use serde_json::json;
@@ -59,7 +59,7 @@ fn removed_records_and_previews_share_the_pinned_identity_and_metadata() {
     let base = index
         .components
         .iter()
-        .find(|entry| entry.entry.path == "button")
+        .find(|entry| entry.fields().entry.path == "button")
         .unwrap();
     assert_eq!(
         serde_json::to_value(base).unwrap()["story"],
@@ -82,10 +82,15 @@ fn removed_records_and_previews_share_the_pinned_identity_and_metadata() {
         );
         assert!(matches!(
             (&record.entry, &record.preview),
-            (CatalogueRecord::Screen(_), Some(RemovedPreview::Screen))
-                | (CatalogueRecord::Page(_), Some(RemovedPreview::Page))
-                | (CatalogueRecord::Document(_), Some(RemovedPreview::Document))
-                | (CatalogueRecord::Component(_), None)
+            (
+                RemovedCatalogueRecord::Screen(_),
+                Some(RemovedPreview::Screen)
+            ) | (RemovedCatalogueRecord::Page(_), Some(RemovedPreview::Page))
+                | (
+                    RemovedCatalogueRecord::Document(_),
+                    Some(RemovedPreview::Document)
+                )
+                | (RemovedCatalogueRecord::Component(_), None)
         ));
     }
     let previews = projection_removed::previews(&result);
@@ -130,16 +135,14 @@ fn removed_related_docs_keep_authored_labels_after_base_index_projection() {
 
     let historical = projection_index::base_index(&result, &state);
 
+    let current = projection::pending_details(&result.before.catalogue().model, &historical, &[]);
     assert_eq!(
-        historical.screens[0].entry.details.related_docs,
+        current["screen"].details.related_docs,
         ["docs/notes.md", "mock:guide"]
     );
-    let records = projection_removed::records(&result, historical);
-    let CatalogueRecord::Screen(screen) = &records[0].entry else {
-        panic!("the selected removed entry is a screen")
-    };
+    let details = projection_removed::details(&result, &historical).unwrap();
     assert_eq!(
-        screen.entry.details.related_docs,
+        details["screen"].details.related_docs,
         ["docs/notes.md", "specs/guide.md"]
     );
 }

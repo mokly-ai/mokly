@@ -19,7 +19,7 @@ use crate::clock::ClockMock;
 use crate::delivery_support::{body, request, router};
 use crate::preview::{MemoryPreviews, PreviewStore, PreviewStoreMock};
 use crate::publication::FixedPublication;
-use crate::publication_support::snapshot;
+use crate::publication_support::{snapshot, with_fixture_detail};
 
 use super::support::{COMPONENT, COMPONENT_MAP, MAP, application, artifact, documents};
 
@@ -38,7 +38,7 @@ fn preview_request(
                 closure: Default::default(),
             })),
     );
-    let state = snapshot(0, documents);
+    let state = with_fixture_detail(&snapshot(0, documents), COMPONENT);
     let render = Request::builder()
         .method(Method::POST)
         .uri(format!("/{}", viewer("components/render")))

@@ -7,9 +7,15 @@ import { canvasChangesMetadata } from "../parts/metadata.js";
 export const canvasChangesOverlayScreen = defineScreen({
   ...canvasChangesMetadata,
   description:
-    "Overlay compares every frame in place: the current version at half strength over the version before. On a phone, the one frame shows the overlay.",
+    "Overlay compares every frame in place: the current version at half strength over the version before. A press in Desktop · Light made it the active frame, so the other three frames dim, while both versions in it stay clear. On a phone, the one frame shows the overlay, and nothing dims.",
   ...artboards({
-    desktop: <WelcomeChangesArtboard mode="overlay" viewport="desktop" />,
+    desktop: (
+      <WelcomeChangesArtboard
+        active="desktop-light"
+        mode="overlay"
+        viewport="desktop"
+      />
+    ),
     mobile: <WelcomeChangesArtboard mode="overlay" viewport="mobile" />,
   }),
   slug: "overlay",
