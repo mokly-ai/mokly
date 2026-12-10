@@ -104,14 +104,15 @@ export function agentAccess(input: {
 }
 
 /**
- * Whether the viewer follows the read of the agent branch that it shows, so
- * that the pill can say Starting, Live or Paused. Every reader with member
- * access follows it where the deployment runs branch sandboxes, also one
- * without the Agent tab, such as a member with no connected GitHub account,
- * because the pill says what the stage shows, and the branch read needs only
- * member access. Without member access the read answers `not-found`. A reader
- * whose access no read proves follows while the probe runs, because the
- * follow's first read is the probe, and after it answers `member`.
+ * Whether the viewer follows the read of the agent branch that it shows, for
+ * the Agent tab and for the reader report. Every reader with member access
+ * follows it where the deployment runs branch sandboxes, also one without the
+ * Agent tab, such as a member with no connected GitHub account, because the
+ * app reports each reader that shows the branch, and the report and the
+ * branch read need only member access. Without member access the read answers
+ * `not-found`. A reader whose access no read proves follows while the probe
+ * runs, because the follow's first read is the probe, and after it answers
+ * `member`.
  */
 export function followsAgentBranch(input: {
   session: Session;

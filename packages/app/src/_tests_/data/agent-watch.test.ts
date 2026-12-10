@@ -102,7 +102,6 @@ test("the branch watch follows socket cadence, pauses when hidden and refreshes 
     "agent-branch",
     "agent-session",
     "agent-event",
-    "connect-link",
   ]);
   assert.deepEqual(subject.count(), [1, 1, 1, 1]);
   assert.deepEqual(subject.clock.intervals(), [3_000, 60_000]);
@@ -137,7 +136,7 @@ test("the branch watch follows socket cadence, pauses when hidden and refreshes 
   assert.equal(subject.left(), true);
 });
 
-test("notices only refresh the affected branch, and a link notice reads its branch facts", async (t) => {
+test("notices only refresh the affected branch, and a link notice reads nothing", async (t) => {
   const subject = watcher(t);
   const link = { id: "link", online: true, serve: "ready" as const };
   const linked = agentBranch({
@@ -159,15 +158,12 @@ test("notices only refresh the affected branch, and a link notice reads its bran
   assert.deepEqual(subject.count(), [4, 4, 4, 1]);
   assert.deepEqual(subject.calls.lookup, ["elsewhere-session", "new-session"]);
 
+  // The stage reads the branch again on a link notice. The tab's watch does not.
   subject.nextBranch(linked);
-  subject.notice("connect-link", "just-created");
-  await setImmediate();
-  assert.deepEqual(subject.count(), [5, 4, 4, 1]);
-  subject.notice("connect-link", "other-link");
-  assert.deepEqual(subject.count(), [5, 4, 4, 1]);
   subject.notice("connect-link", link.id);
   await setImmediate();
-  assert.deepEqual(subject.count(), [6, 4, 4, 1]);
+  assert.deepEqual(subject.count(), [4, 4, 4, 1]);
+  assert.deepEqual(subject.calls.lookup, ["elsewhere-session", "new-session"]);
 });
 
 test("live wakes and a stop answer share one catch-up read after an in-flight read", async (t) => {

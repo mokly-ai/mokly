@@ -37,7 +37,7 @@ function follow(over: Partial<AgentFollowInput> = {}) {
   });
 }
 
-test("the pill discovers the branch with one row and the open tab reads all pages and the chosen log", async () => {
+test("the follow discovers the branch with one row and the open tab reads all pages and the chosen log", async () => {
   const { branch, session } = agentStart();
   const older = agentSession({ id: "older", hidden: true });
   const calls: unknown[] = [];

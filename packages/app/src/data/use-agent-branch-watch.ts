@@ -44,7 +44,10 @@ export interface AgentBranchWatchOptions {
   initial?: AgentBranchCreated;
 }
 
-/** Call once in the viewer. The bar and Agent tab share its branch read. */
+/**
+ * Call once in the viewer. The Agent tab and the reader report share its
+ * branch read.
+ */
 export function useAgentBranchWatch({
   projectId,
   branchName,

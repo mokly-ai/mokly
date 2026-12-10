@@ -60,16 +60,22 @@ reader of the session sees the new name on its next read, as the
 
 The branch read takes `sandbox.link` from the current link of the branch's
 sandbox. A write of that link sends only its
-[`connect-link` notice](./connected-machines.md#notices). The panel then
-reads again the branch whose `sandbox.link.id` is the notice's `id`, and each
-branch whose `sandbox.link` is null. Decision: the panel follows that notice,
-rather than an `agent-branch` notice from each link write, because
-Connected machines leaves the read after a link notice to the panel.
+[`connect-link` notice](./connected-machines.md#notices). At an agent
+branch's address, the [stage](./viewer-chrome-live-stage.md#the-stage-and-the-pill)
+then reads the branch again when its `sandbox.link.id` is the notice's `id`
+or its `sandbox.link` is null. Decision: the stage follows that notice,
+rather than an `agent-branch` notice from each link write, because Connected
+machines lets the agents panel name the read after a link notice. Decision:
+the panel reads nothing on that notice, rather than the branch again,
+because the panel shows nothing of the link, and the pill takes its state
+from the stage.
 
 While a visible tab shows an agent branch, the panel follows the branch read
-for the pill and the Agent tab. While the Agent tab shows a session, the panel
-also follows the session list and that session's events. It reads them through
-the [routes](./agent-sessions-routes.md) on each `agent-branch`,
+for the Agent tab and for the
+[reader report](./agent-sessions-sandbox.md#pause-and-resume). While the
+Agent tab shows a session, the panel also follows the session list and that
+session's events. It reads them through the
+[routes](./agent-sessions-routes.md) on each `agent-branch`,
 `agent-session` and `agent-event` notice of the branch, and on each
 [resync](./live-channel.md#resync). It also polls every 30 seconds with an open
 live socket and every three seconds without one. A hidden tab pauses the reads,

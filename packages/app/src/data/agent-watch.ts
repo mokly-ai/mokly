@@ -100,7 +100,6 @@ export function watchAgentBranch(input: AgentWatchInput): AgentBranchWatch {
 
   // Registered callbacks take no argument, so a browser event never becomes a scope.
   const refreshAll = () => wake("all");
-  const refreshBranch = () => wake("branch");
   // A read that does not wait: the follower then drops the answers of the
   // older read, and the new read covers the scope that waited.
   const readNow = () => {
@@ -131,7 +130,7 @@ export function watchAgentBranch(input: AgentWatchInput): AgentBranchWatch {
 
   function notice(notice: LiveNotice) {
     if (stopped || !schedule.visible()) return;
-    const { branchId, branch } = follower.state();
+    const { branchId } = follower.state();
     switch (notice.kind) {
       case "agent-branch":
         if (branchId === undefined || branchId === notice.id) refreshAll();
@@ -140,22 +139,13 @@ export function watchAgentBranch(input: AgentWatchInput): AgentBranchWatch {
       case "agent-event":
         sessionNotice(notice.id);
         break;
-      case "connect-link":
-        if (branchId === undefined) break;
-        if (
-          branch.status !== "ready" ||
-          branch.value?.sandbox.link === null ||
-          branch.value?.sandbox.link?.id === notice.id
-        )
-          refreshBranch();
-        break;
     }
   }
 
   let cancelTimer = schedule.every(refreshAll, pollIntervalMs.down);
   const cancelVisibility = schedule.onVisibilityChange(readNow);
   const leaveLive = live.subscribe(projectId, {
-    kinds: ["agent-branch", "agent-session", "agent-event", "connect-link"],
+    kinds: ["agent-branch", "agent-session", "agent-event"],
     onNotice: notice,
     onResync: refreshAll,
     onState(next) {

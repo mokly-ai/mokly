@@ -23,8 +23,8 @@ import type { AgentAccess } from "../agent-access";
  * The access rule and the one follow of the shown agent branch. On a public
  * project whose reads prove no member access, the follow's first read, the
  * member-only session list of the shown branch, probes it: while it reads,
- * the tab and the + stay hidden, an answer gives the read-only tab and the
- * pill's follow, and a refusal ends the follow.
+ * the tab and the + stay hidden, an answer gives the read-only tab and keeps
+ * the follow for the reader report, and a refusal ends the follow.
  */
 export function useAgentFollow(input: {
   session: Session;
@@ -54,7 +54,8 @@ export function useAgentFollow(input: {
     workspace: input.workspace,
     probe: "none",
   });
-  // The pill follows the branch for every member, the tab only with access.
+  // The reader report follows the branch for every member, the tab only
+  // with access.
   const follows =
     probing ||
     unprobed.kind !== "hidden" ||

@@ -249,7 +249,7 @@ test("a reader of a public project whose reads prove no member access waits for 
   assert.equal(read({ status: "error", error: unexpectedError() }), "pending");
 });
 
-test("every member follows the shown agent branch for the pill", () => {
+test("every member follows the shown agent branch for the reader report", () => {
   const follows = (over: Partial<Parameters<typeof followsAgentBranch>[0]>) =>
     followsAgentBranch({
       session,
@@ -259,7 +259,7 @@ test("every member follows the shown agent branch for the pill", () => {
       ...over,
     });
   // A member with no connected GitHub account has no Agent tab, and still
-  // reads the branch, so the pill says what the stage shows.
+  // follows the branch, so the reader report keeps its sandbox awake.
   const noGitHub = { ...session.user, githubConnected: false };
   assert.equal(
     access({ session: { ...session, user: noGitHub } }).kind,
