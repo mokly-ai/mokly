@@ -85,8 +85,8 @@
     index 10.
   - Two copies left out marker 3 then: the build runner page and the item
     `plans/follow-ups/unsupported-version-message-blames-service.md`.
-  - The index 11 merge is the merge `bb1ff176b` of `main` with pull request
-    #667 into the branch `calummoore/json-optimisation-plan-4bg8` on
+  - The index 11 merge is the merge of `main` at `5cec8d4f2`, with pull
+    request #667, into the branch `calummoore/json-optimisation-plan-4bg8` on
     2026-12-02. It corrected the two copies.
   - Since then, three pages link the section Version Boundary of
     `mokly-artifact-compatibility.md` for the accepted versions:
@@ -327,8 +327,11 @@
     version other than 9".
   - The assertion of the index version in
     `docs/mockups/src/_tests_/path-migration.test.ts` took three hand edits
-    before its deletion on 2026-12-09: `6aae9c8bb` and #646 (`a52bb078a`)
-    from 9 to 10, and `c55ee81fd` from 10 to 11.
+    before its deletion on 2026-12-09: the change of the branch
+    `calummoore/json-optimisation-plan-4bg8` on 2026-12-01 that moved the
+    per-entry fields to entry detail 5, and #646 (`a52bb078a`), from 9 to
+    10, and the change of the same branch on 2026-12-02 that writes catalogue
+    index 11, from 10 to 11.
 - **Related:**
   - `plans/follow-ups/unsupported-version-message-blames-service.md`: the
     same gate list. Its third Background line copies the gates, and the index

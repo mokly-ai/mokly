@@ -115,8 +115,10 @@
     Small.
   - **C.** Add one `mokly-server` helper that runs each blocking Serve job
     under a lease, and move every `spawn_blocking` site of `mokly-server` to
-    it. The crate had 14 such sites in nine files on 2026-11-20. At commit
-    `cf50a84bd` it has 19 sites in 11 files outside its tests. A later
+    it. The crate had 14 such sites in nine files on 2026-11-20. On 2026-12-02,
+    after the merge of #649, the family file change, into the smaller
+    catalogue JSON branch, and on 2026-12-10, at the head of that branch,
+    it has 19 sites in 11 files outside its tests. A later
     blocking job then cannot miss the lease. It does not cover the
     CLI Git wrapper, the sidecar release thread, or a response body after its
     job. Effort: Medium.

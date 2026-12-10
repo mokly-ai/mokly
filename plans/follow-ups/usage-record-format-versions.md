@@ -26,7 +26,7 @@
   - On 2026-11-30 the user deferred the open Storybook items until after
     the Storybook branch merged. It merged into `main` on 2026-12-03 as
     `e7631becf` (#664), with index 10 and entry detail 4. The same day, the
-    merge `961edac69` of `main` into the primary branch
+    merge of `main` at `68a6f6904` into the primary branch
     `calummoore/json-optimisation-plan-4bg8` put the existing Storybook
     usage rules under index 11 and entry detail 5. They reach `main` when
     that branch merges.

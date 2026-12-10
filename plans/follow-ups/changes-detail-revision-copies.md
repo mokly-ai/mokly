@@ -118,14 +118,15 @@
   - `SharedPublication::changes` takes the build lock and calls
     `changes::project` with the current snapshot. This runs on each Changes
     publication, on the path to the Changes result.
-  - `changes::project`, at `crates/mokly-server/src/changes.rs:158-211`, runs
-    these parts in this order:
+  - `changes::project`, at `crates/mokly-server/src/changes.rs:159-167`,
+    calls `project_with`, at `:199-251`, which runs these parts in this
+    order:
     - `projection::index` builds the whole index from the catalogue model and
       the view keys.
     - `projection_index::apply` adds the comparison result. The records and
       the detail ids of removed entries follow.
     - Then `project` builds the next snapshot from clones of the parts of the
-      current one, at lines 194-204.
+      current one, at lines 234-244.
     - `changes_detail::apply` computes the inputs of each detail: the source
       detail, the workspace projection of the entry, and its Changes
       evidence. For each family, it compares the inputs of every member with
@@ -135,8 +136,10 @@
       it cloned each detail, cleared its comparison fields, computed the usage
       workspaces of all details again, and put each detail in a new `Arc`.
       From 2026-11-22
-      until commit `b513abd6d` of 2026-12-01, it shared or built each detail
-      alone.
+      until the family file change of 2026-12-01, it shared or built each
+      detail alone. The family file change is the change of the branch
+      `calummoore/json-optimisation-plan-4bg8` that writes one detail file for
+      each family, a parent and its variants.
     - Only a built or changed family takes `Some(next.index.revision)`. Then
       `RecentDetails::publish` reuses the file of an equal earlier family, or
       encodes the family file. Until 2026-11-22 a loop stamped the revision
@@ -146,16 +149,19 @@
       value tree.
   - After `project`, the publication installs the comparison metadata files.
     Then it swaps the snapshot and sends one event.
-  - The unit of reuse before commit `b513abd6d`, at its parent `585caa977`
-    of 2026-12-01. The lines in this list are those of `585caa977`:
+  - The unit of reuse before the family file change, on 2026-12-01. The
+    lines in this list are those of the branch
+    `calummoore/json-optimisation-plan-4bg8` just before that change, after
+    its merge of `main` with #630 and #643. The head no longer holds these
+    lines, so each pointer is a GitHub permalink at that merge:
     - Serve built, encoded and reused one detail for each entry. It kept the
       details by entry path in `Snapshot::details` at
-      `crates/mokly-server/src/snapshot.rs:40`, kept four slots for each path
-      in `RecentDetails` at
-      `crates/mokly-server/src/detail_publication.rs:15-17`, and wrote each
-      detail as `entries/{path}.json` at
-      `crates/mokly-server/src/changes_detail.rs:45`.
-    - At that commit, the change that raises the catalogue index to version
+      [`crates/mokly-server/src/snapshot.rs:40`](https://github.com/mokly-ai/mokly/blob/585caa977b88d9f2ccc4bb2c0c6266935347491b/crates/mokly-server/src/snapshot.rs#L40),
+      kept four slots for each path in `RecentDetails` at
+      [`crates/mokly-server/src/detail_publication.rs:15-17`](https://github.com/mokly-ai/mokly/blob/585caa977b88d9f2ccc4bb2c0c6266935347491b/crates/mokly-server/src/detail_publication.rs#L15-L17),
+      and wrote each detail as `entries/{path}.json` at
+      [`crates/mokly-server/src/changes_detail.rs:45`](https://github.com/mokly-ai/mokly/blob/585caa977b88d9f2ccc4bb2c0c6266935347491b/crates/mokly-server/src/changes_detail.rs#L45).
+    - At that point, the change that raises the catalogue index to version
       10 and the entry detail to version 5, on the branch
       `calummoore/json-optimisation-plan-4bg8`, set `ENTRY_DETAIL` to 5 in
       `crates/mokly-model/src/versions.rs`, and no code built a family file.
@@ -167,8 +173,8 @@
       `docs/protocol/mokly-format-versions.md` named the family and historical
       files, and the source of the after pane of a comparison, as not built
       yet. It did not name the reuse in Serve.
-  - The unit of reuse since commit `b513abd6d` of 2026-12-01, on the branch
-    `calummoore/json-optimisation-plan-4bg8`:
+  - The unit of reuse since the family file change of 2026-12-01, on the
+    branch `calummoore/json-optimisation-plan-4bg8`:
     - Serve builds, encodes and reuses one family file for each family.
       `RecentDetails` keeps four records for each family, by the path of its
       parent, at `crates/mokly-server/src/detail_publication.rs:18-20`. Each
@@ -191,18 +197,19 @@
       timed the stamp alone.
     - From 2026-11-22 an unchanged detail was shared, and the stamp loop was
       gone, so the question closed.
-    - Since commit `b513abd6d`, Serve shares, stamps and encodes whole
+    - Since the family file change, Serve shares, stamps and encodes whole
       families, so the unchanged members of a changed family are copied
-      again. By a read of the code at `cf50a84bd`:
+      again. By a read of the code on 2026-12-10, at the head of the smaller
+      catalogue JSON branch:
       - The Changes publication shares the record of a family only when the
         inputs of every member equal the record. Otherwise `rebuilt` clones
         every member, also the unchanged ones, at
-        `crates/mokly-server/src/changes_detail.rs:50-71` and `:187-206`.
+        `crates/mokly-server/src/changes_detail.rs:55-76` and `:197-217`.
         `RecentDetails::publish` then copies nothing more, because each
         rebuilt member has one owner and already holds the new revision.
       - Usage completion and the rebuild copy the unchanged members of each
-        family that they encode. Usage completion is `evidence::complete` at
-        `crates/mokly-server/src/evidence.rs:43`. `stamp` at
+        family that they encode. Usage completion is `evidence::project` at
+        `crates/mokly-server/src/evidence.rs:102`. `stamp` at
         `crates/mokly-server/src/detail_publication.rs:120-130` and the
         `detailId` writes at `crates/mokly-server/src/detail_encoding.rs:35-39`
         call `Arc::make_mut` on members that the previous snapshot or the
@@ -227,9 +234,10 @@
     keep the details of the startup generation at idle after the first ready
     Changes, or reuse the stored bytes of the unchanged details. At that date
     each Serve `detail.build` span wrapped the encode of one entry detail.
-    Since commit `b513abd6d` it wraps the encode of one family file, at
+    Since the family file change it wraps the encode of one family file, at
     `crates/mokly-server/src/detail_encoding.rs:25`.
-  - By a read of the code at `cf50a84bd`, the cause still holds for family
+  - By a read of the code on 2026-12-02, after the merge of #649, the family
+    file change, into the smaller catalogue JSON branch, the cause still holds for family
     files. While an edited entry has pending usage,
     `projection_usage::workspaces` gives no workspace, at
     `crates/mokly-model/src/projection_usage.rs:108-114`. So the first
@@ -246,8 +254,8 @@
       55.6 ms in the ready publication, almost all of it in
       `changes::project`, which built the whole index and every detail again.
     - The figures of this item come from 2026-11-21 and 2026-11-22, when
-      Serve built, encoded and reused one detail for each entry. Since commit
-      `b513abd6d` it does so for each family.
+      Serve built, encoded and reused one detail for each entry. Since the
+      family file change it does so for each family.
     - Nobody has measured since then the number of family encodes of the
       first edit after a warm start, their time, the parts of
       `changes::project`, or the memory that H and I keep for each family.
@@ -257,9 +265,9 @@
       [Updates In Serve](../../docs/protocol/mokly-shell-delivery.md#updates-in-serve).
     - The index lists the `detailId` of each detail file. A family whose
       content does not change keeps the `detailId` and the bytes of its file,
-      apart from `revision`. Source: the same section. Since commit
-      `b513abd6d` of 2026-12-01, Serve applies the rule to each family file.
-      In release `v0.23.0`, and until that commit, it applied the rule to the
+      apart from `revision`. Source: the same section. Since the family file
+      change of 2026-12-01, Serve applies the rule to each family file.
+      In release `v0.23.0`, and until that change, it applied the rule to the
       detail of each entry.
     - The event stream writes one message for each publication. A failed
       candidate leaves the last published state in place. Source: the same
@@ -297,8 +305,9 @@
       `mokly serve --config mokly.config.json --base HEAD --sidecars 4 --port 4289 --debug-timings`
       from the restored source. Then it made two one-line title edits in
       `docs/mockups/src/screens/product/settings/slug-editor.tsx`, at line 35
-      of that file at `mokly-cloud` commit `194fdb789`. At `cf50a84bd` the
-      title lines of the same file are lines 27 and 36.
+      of that file at `mokly-cloud` commit `194fdb789`. On 2026-12-10, at the
+      head of the smaller catalogue JSON branch, the title lines of the same
+      file are lines 27 and 36.
     - The harness waited for each `ready` publication through the Serve
       events. It added no timeout, retry, or sleep.
     - In each warm edit, all 1,508 views took part: 1,464 reused and 44
@@ -344,7 +353,8 @@
   detail files again, because Serve keeps no record in the shape of that
   rebuild. On 2026-11-22, before the family files, that work had 366
   `detail.build` spans of one entry detail each on mokly-cloud, with a mean
-  of 125 ms. Since commit `b513abd6d` Serve encodes one file for each family,
+  of 125 ms. Since the family file change of 2026-12-01 Serve encodes one
+  file for each family,
   and nobody has measured this edit for family files.
 - **Impact if no action:** The first edit after each warm start keeps more
   work on the path to published Changes than the later edits: about 125 ms on
@@ -368,7 +378,7 @@
     timed only the stamp loop, at effort Small. Since 2026-11-22, A splits
     the first edit after a warm start with one clock, before any code, as the
     performance orchestrator asked: the 366 `detail.build` spans and the work
-    around them. Since commit `b513abd6d`, A counts the family files that the
+    around them. Since the family file change, A counts the family files that the
     first edit encodes and times their encodes, because each `detail.build`
     span now wraps one family. Effort: Medium.
   - **B.** Copy and stamp only the details that change in this publication,
@@ -377,7 +387,7 @@
     helps only if A shows that the stamp copies details. Effort: Medium.
     Applied on 2026-11-22 for one detail for each entry: an unchanged detail
     was shared with its typed revision, and only a built or changed detail
-    took the new revision. Since commit `b513abd6d` the share unit is the
+    took the new revision. Since the family file change the share unit is the
     family. When one member's inputs differ, `rebuilt` clones and stamps every
     member, the unchanged ones too, at
     `crates/mokly-server/src/changes_detail.rs:62-71` and `:194-195`.
@@ -399,8 +409,8 @@
     and encode the index with fewer copies. Each classification still
     projects every view. Cost: it helps only the parts that a split names.
     Effort: Medium. Applied on 2026-11-22: no clone of an unchanged detail,
-    and an index encoder with no second value tree. Since commit `b513abd6d`
-    the unchanged members of a changed family are cloned again, as B says.
+    and an index encoder with no second value tree. Since the family file
+    change the unchanged members of a changed family are cloned again, as B says.
   - **F.** Start the projection parts that do not read the comparison result
     while the comparison runs, such as `projection::index`. Apply the
     comparison result after it ends. Each classification still runs every
@@ -482,8 +492,8 @@
       arm. The whole-tree peak is the highest sample of the anonymous memory
       and swap of one session, read from its cgroup. The check passes when the
       paired mean of the peak differences is at most 2% of the peak of `main`.
-  - **I.** H, with no typed copy in a ready record. Since commit `b513abd6d`
-    the unit of reuse is the family, so H and I keep one ready record and one
+  - **I.** H, with no typed copy in a ready record. Since the family file
+    change the unit of reuse is the family, so H and I keep one ready record and one
     check for each family, not for each entry path. Effort: Medium.
     - The idle step builds the members of each family with the code of the
       rebuild, as H did for each entry. It checks that each member equals the

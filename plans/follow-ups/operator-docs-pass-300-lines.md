@@ -5,7 +5,7 @@
 - **Added:** 2026-10-30, from outside-the-scope notes of the Milestone 5 and 6B review TODOs in the deleted `plans/foundation-terraform-from-ci.md`, on the branch `calummoore/plans-skill-update`.
 - **Location:** `docs/ops/deploy.md`, `docs/ops/secrets.md`, `docs/ops/environment.md`, `infra/terraform/README.md`, `xtask/README.md` and the root `README.md`.
 - **Reason:** The split moves runbook and README text that operators and developers follow, and the branch that found these docs changed none of them.
-- **Checked:** 2026-12-02, at commit `cf50a84bd`.
+- **Checked:** 2026-12-02, on the smaller catalogue JSON branch after its merge of pull request #649, the family file change. The line counts of **Problem** and of option A were checked again on 2026-12-10, at the head of that branch.
 - **Category:** Docs or spec.
 
 - **Background:**
@@ -20,11 +20,11 @@
     repository cap as a user decision.
   - `docs/ops/deploy.md` already moved its Mokly release cutover steps to `docs/ops/mokly-release-cutover.md`. Its "Mokly Release Cutover" section, at line 798, keeps a short summary and a link.
   - Outside `plans/`, about 20 files each name `docs/ops/deploy.md`, `docs/ops/secrets.md` and `docs/ops/environment.md`, with 25 anchor links to them in all. 10 places in 5 files name `infra/terraform/README.md`.
-- **Problem:** Six docs pass 300 lines. At commit `cf50a84bd`, `docs/ops/deploy.md` has 911 lines, `docs/ops/secrets.md` 573, `docs/ops/environment.md` 499, `infra/terraform/README.md` 459, `xtask/README.md` 412 and the root `README.md` 342.
+- **Problem:** Six docs pass 300 lines. On 2026-12-10, at the head of the smaller catalogue JSON branch, `docs/ops/deploy.md` has 931 lines, `docs/ops/secrets.md` 573, `docs/ops/environment.md` 548, `infra/terraform/README.md` 459, `xtask/README.md` 415 and the root `README.md` 342.
 - **Impact if no action:** Operators and developers read long pages to find one step, and each change makes a split harder.
 - **Root question:** How do these six docs get under the split limit of the always-on rules, when no check reads their length?
 - **Options:**
-  - **A.** Split each of the six docs into linked pages by task, and retarget every inbound link and anchor. Cost: A moves 3,196 lines, 2,442 of them in the four operator docs. It retargets the links of about 20 files for each runbook, 25 anchor links among them, the 10 links to `infra/terraform/README.md`, and the links to the two READMEs. Each rule that it moves must stay. Effort: Large.
+  - **A.** Split each of the six docs into linked pages by task, and retarget every inbound link and anchor. Cost: A moves 3,268 lines, 2,511 of them in the four operator docs. It retargets the links of about 20 files for each runbook, 25 anchor links among them, the 10 links to `infra/terraform/README.md`, and the links to the two READMEs. Each rule that it moves must stay. Effort: Large.
   - **B.** Split only `docs/ops/deploy.md`, the longest. Cost: it retargets the links of about 20 files and 15 anchor links, and the five other docs stay past the split limit. Effort: Medium.
   - **C.** Leave them, because `AGENTS.md` and its gate cap no runbook or README. Cost: the six docs stay past the split limit of the always-on rules. Effort: Small.
 - **Left out:** A length check for runbooks and READMEs. It is a new gate, which needs the user, and [changed-files-have-no-length-check.md](./changed-files-have-no-length-check.md) holds that choice.

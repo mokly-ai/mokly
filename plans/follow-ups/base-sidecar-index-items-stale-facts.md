@@ -70,7 +70,9 @@
   - An arrow leads from a pointer, as the item writes it, to its target. On
     2026-12-02 each target was a line of the branch of #664, or of the
     working tree for a protocol page. On 2026-12-08 each open target below
-    holds at `cc5742c7e`. A `.ts` file without a directory is under
+    held after the merge of #703 into the smaller catalogue JSON branch. On
+    2026-12-10 each one was corrected to the head of that branch, where it
+    holds that day. A `.ts` file without a directory is under
     `packages/mokly/src/sidecar/`.
 - **Problem:** On 2026-12-09, these items hold 27 line pointers that miss
   their target, 11 missing links between two items, and the content
@@ -81,26 +83,17 @@
       `:126`, the `fs.promises.access` hook. `vite-config-bundle.ts:63` →
       `:68`, `entryPoints: [file]`. `vite-config.ts:59` → `:95`, `configFile`,
       with `configPresent` at 105-113. `vite-context.ts:110` → `:166-171`.
-      `crates/mokly-cli/src/changes_base.rs:166` → `:169-173`. In section "Tree,
+      `crates/mokly-cli/src/changes_base.rs:166` → `:174-178`. In section "Tree,
       Blob, And Source Archive Reads" of `docs/protocol/mokly-git.md`: `:151`
-      → `:154-155`, "Extraction preserves executable files", `:127` →
-      `:130-132`, "A base file read requires exact regular-file mode", and
-      `:142` to line 166 → `:145-169`.
+      → `:156-157`, "Extraction preserves executable files", `:127` →
+      `:132-134`, "A base file read requires exact regular-file mode", and
+      `:142` to line 166 → `:147-171`.
     - `base-link-target-batch-reads.md`: `docs/protocol/mokly-git.md:142` →
-      `:143-147`, "One Git process converts each bounded batch", and `:151` →
-      `:152-153`. `docs/protocol/mokly-base-cache.md:23` → `:24-25`, with the
+      `:147-151`, "One Git process converts each bounded batch", and `:151` →
+      `:156-157`. `docs/protocol/mokly-base-cache.md:23` → `:24-25`, with the
       source identity at `:228`. `crates/mokly-cli/src/changes_base.rs:166` →
-      `:169-173`. `crates/mokly-compare/src/base_vite_env.rs:35` → `:45`,
+      `:174-178`. `crates/mokly-compare/src/base_vite_env.rs:35` → `:45`,
       `repository.read_link`.
-    - `static-evidence-callback-boundary.md`, after `87e8984cf`:
-      `crates/mokly-cli/src/changes_base.rs:174` to line 181 →
-      `NativeBase::prepare` at `:47-48`, `NativePhases::admit` at `:53-59`,
-      and `graph.prepare` at `:212`. `:178` → `:54-56`.
-      `base_render_admission.rs:23` → `:24`.
-      `crates/mokly-graph/src/types.rs:111` → `:132`, and `:98` and line 121 →
-      119-120, 146, 151, 156, and 181-182. `document_composition.rs:16` →
-      `:18`. `session_render.rs:47` → `:52`. `temporary.rs:114` → `:135`.
-      `static_build.rs:209` → `:204`.
     - The deleted `index-room-under-file-ceiling.md` had pointed to the
       wrong lines of the "Canonical Bytes" section of
       `docs/protocol/mokly-catalogue-serialization.md`. The index 11
@@ -110,14 +103,14 @@
       `nativePath`. `style-adapters-plugin.ts:22` and line 46 → `:26-28` and
       `:62-67`. `importer-resolution.ts:26` → `package-directory.ts:65-67`.
     - `mokly-parameter-getters-run-early.md`: `story-parameters.ts:20` and
-      `:32` → `:21` and `:38`. `stories.ts:46` → `:93-95`.
+      `:32` → `:21` and `:38`. `stories.ts:46` → `:94-96`.
       `packages/mokly/src/authoring/data.ts:12` → `:22`, `copyData`.
     - `story-parameter-surrogate-warnings-merge.md`, in its **Location**:
       `story-parameters.ts:21` and `:33` → `:22` and `:39`, the two
       `toWellFormed()` calls. `crates/mokly-catalogue/src/diagnostic.rs:219-229`
-      → `:221-232`, `normalize_warnings` with its `warnings.dedup()` at line 231.
+      → `:265-276`, `normalize_warnings` with its `warnings.dedup()` at line 275.
     - `base-batch-fallback-processes.md`, at its lines 30 and 49:
-      `docs/protocol/mokly-git.md:106` → `:158-161`, "When a batch conversion
+      `docs/protocol/mokly-git.md:106` → `:160-163`, "When a batch conversion
       fails", the retry of each file alone.
     - `css-base-imports-read-one-at-a-time.md`, in its **Location**:
       `crates/mokly-css/src/compiler.rs:97` → `:122`, `Preparation::source`,
@@ -157,7 +150,7 @@
       `upload-plan-index-version-status.md` through the 426 answer.
     - `mokly-parameter-getters-run-early.md` pairs with
       `describe-preview-error-names-a-story.md`: options that interact, at
-      `story-reader.ts:86-88`. Also `storybook-discovery-reads-framework.md`:
+      `story-reader.ts:89-91`. Also `storybook-discovery-reads-framework.md`:
       a weak link, the same class. The second names the first in **Previous
       examples**.
     - `story-parameter-surrogate-warnings-merge.md` pairs with
@@ -169,7 +162,7 @@
       **Recommendation** adds the rejection of
       `docs/protocol/mokly-root-discovery.md:13-19`. Split it into a parent
       item and one decision item for each question. Its **Screenshot**, at
-      line 121, is a capture request. Undefined terms: the default compiler is
+      line 123, is a capture request. Undefined terms: the default compiler is
       the esbuild path, the config record is `ConfigReads` at
       `vite-setup-input.ts:12-21`, and the reuse stamp is the `stamp` of
       `setupEvidence` at `vite-setup-snapshot.ts:74-80`. `ViteBaseEnv.target`
@@ -215,15 +208,15 @@
       `:62-67`, `metafile-edges.ts:33-46`, `package-directory.ts:22-26` and
       `:61-68`, and `resolution-request.ts:20-27`. Six calls in five files use
       `resolutionRequest`: `metafile-edges.ts:133`, `pnp-inputs.ts:123`,
-      `resolution-evidence.ts:111` and `:226`, `serve-edit-imports.ts:38`, and
+      `resolution-evidence.ts:112` and `:227`, `serve-edit-imports.ts:38`, and
       `workspace-imports.ts:44`. Its callers sort the aliases at
-      `resolution-evidence.ts:45-47`, `serve-edit-imports.ts:24-26`,
+      `resolution-evidence.ts:46-48`, `serve-edit-imports.ts:24-26`,
       `serve-edit-lookups.ts:18-20`, and `workspace-imports.ts:44-49`.
     - `mokly-parameter-getters-run-early.md`: the **Action** applies A, while
       the wider fix C is not blocked, so the **Action** and the
       **Recommendation** must name C. **Terms** misses `contentSlots`, from
       a commit of #664. B's composition boundary is `readStories` at
-      `story-reader.ts:60`.
+      `story-reader.ts:61`.
 - **Impact if no action:** A later branch opens the wrong code, misses linked
   work, or chooses an option from a fact that no longer holds. For example,
   `shared-longest-alias-rule.md` names files that hold no copy of its rule

@@ -120,7 +120,7 @@
     `serve_diagnostics.rs:34`. Three protocol rules change:
     `docs/protocol/mokly-terminal-output.md:56` to line 62,
     `docs/protocol/mokly-terminal-errors.md:58` to line 60, and
-    `docs/protocol/mokly-build-warnings.md:127` to line 132. F also keeps the
+    `docs/protocol/mokly-build-warnings.md:130` to line 135. F also keeps the
     whole rich hint line of an error, which the user's choice of 2026-10-29
     requires. Effort: Medium.
 - **Shared assumptions:** Every option except D shares five assumptions.

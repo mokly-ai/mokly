@@ -100,9 +100,9 @@
   - In release `v0.24.0`, current details live under `mokly-viewer/entries/`, one for each entry.
   - In the same release, removed details live under `mokly-viewer/diffs/generations/{generation}/entries/` in the comparison generation that the index's `comparisonUrl` names.
   - With entry detail version 5, a current family file lives at `mokly-viewer/entries/{parent path}.json`, and a historical file at the same place in the generation as the removed detail.
-  - At commit `c3e1026b3`, `detail_context::validate` at `crates/mokly-model/src/detail_context.rs:23-25` builds `UsageSchemas` from the components of the index.
+  - On 2026-12-01, when the smaller catalogue JSON branch stated index 10 and entry detail 5 in the protocol docs, `detail_context::validate` at [`crates/mokly-model/src/detail_context.rs:23-25`](https://github.com/mokly-ai/mokly/blob/c3e1026b3adb5c3fd4b9617fe0cf4397257f1ea9/crates/mokly-model/src/detail_context.rs#L23-L25) builds `UsageSchemas` from the components of the index.
   - The change that raises the index to version 11 moves the prop schemas, the props and the controls out of the index, into the details. With that change, the context check takes the component schemas from the component family files of the upload.
-  - At commit `c3e1026b3` no function of `crates/mokly-model` checked a family file. The branch `calummoore/json-optimisation-plan-4bg8` of that change adds the check: `FamilyValidation::validate_family` at `crates/mokly-model/src/family_validation.rs:50`, which takes one `DetailFileRead`.
+  - On 2026-12-01, when the smaller catalogue JSON branch stated index 10 and entry detail 5 in the protocol docs, no function of `crates/mokly-model` checked a family file. The branch `calummoore/json-optimisation-plan-4bg8` of that change adds the check: `FamilyValidation::validate_family` at `crates/mokly-model/src/family_validation.rs:50`, which takes one `DetailFileRead`.
   - The change that raises the index to version 11 also makes the parser of `crates/mkc-mokly-contract/src/index.rs` accept index version 11 only, through `INDEX_VERSION` at line 15. This task then runs the readers of that version.
   - Under entry detail version 5, the placement rule of the usage lists is part of the check. `docs/protocol/mokly-entry-details.md`, section Usage Lists, says that the head of a screen or component file carries both lists exactly when its entries carry their workspace, and that a file of another kind carries neither list.
   - Details reach the receiver as Blobs. The context check depends on the index of this upload, so a reused Blob needs the check again.
@@ -111,11 +111,11 @@
   - PR #285 added the lenient readers and removed the content checks of `@mokly/viewer`. It merged on 2026-11-06 as `b2196424`.
   - `CHANGELOG.md` lists PR #285 as a breaking change of release 0.19.0, dated 2026-11-12.
   - Since `@mokly/viewer` 0.19.0, `readCatalogueIndex` and `readEntryDetail` check only the format version, and then they return a copy of the value. So they trust the content.
-  - At commit `c3e1026b3` the checks are `checkCatalogueIndex` at `packages/viewer/src/catalogue/index_reader.ts:25` and `checkEntryDetail` at `packages/viewer/src/catalogue/detail_reader.ts:23`. In the working tree of 2026-12-09, `checkEntryDetail` is at line 51 of that file.
+  - On 2026-12-01, when the smaller catalogue JSON branch stated index 10 and entry detail 5 in the protocol docs, the checks are `checkCatalogueIndex` at `packages/viewer/src/catalogue/index_reader.ts:25` and `checkEntryDetail` at `packages/viewer/src/catalogue/detail_reader.ts:23`. In the working tree of 2026-12-09, `checkEntryDetail` is at line 51 of that file.
   - The readers of 0.18.0 still checked every field.
   - At the head of the element inspection branch on 2026-12-04, the same readers still checked only the version, then index version 10 and entry detail version 4.
   - After the merge of that branch, they require index version 11 and entry detail version 5 (`index_reader.ts:25-28` and `detail_reader.ts:51-54`).
-  - The app embeds the workspace `@mokly/viewer` of this repository, 0.24.0 at `packages/app/package.json:23` at commit `cf50a84bd`, with these readers.
+  - The app embeds the workspace `@mokly/viewer` of this repository, 0.27.0 at `packages/app/package.json:23` on 2026-12-10, at the head of the smaller catalogue JSON branch, with these readers.
   - Facts about Mokly Cloud, checked on 2026-11-18 at its `main` commit `767be7b2`, except where a line gives another date. The paths and lines are those of this repository.
     - On 2026-11-03, Cloud commit `908484d2` moved the `@mokly/viewer` pin from 0.5.0 to 0.18.0.
     - On 2026-11-17, Cloud commit `6d5163d6` moved the pin to 0.19.0.
@@ -124,8 +124,8 @@
     - `crates/mkc-mokly-contract/Cargo.toml` still has no dependency on a Mokly crate.
     - The receiver reads no entry detail.
     - The receiver reads the index only with its own parser. On 2026-11-18 the parser accepted index version 9 only.
-    - Since commit `a52bb078a` of 2026-12-02 it accepted index version 10 only: at commit `cf50a84bd`, `CatalogueIndex::parse` at `crates/mkc-mokly-contract/src/index.rs:31-46` accepted only index version 10, through `INDEX_VERSION` at line 15.
-    - Commit `c55ee81fd` of 2026-12-02, on the branch `calummoore/json-optimisation-plan-4bg8`, renumbered the index to 11.
+    - Since commit `a52bb078a` of 2026-12-02 it accepted index version 10 only: on 2026-12-02, after the merge of #649, the family file change, into the smaller catalogue JSON branch, `CatalogueIndex::parse` at `crates/mkc-mokly-contract/src/index.rs:31-46` accepted only index version 10, through `INDEX_VERSION` at line 15.
+    - On 2026-12-02 the branch `calummoore/json-optimisation-plan-4bg8` renumbered the index to 11.
     - The parser answers 426 for another version. It checks only the index fields that the receiver reads.
   - So no part of Mokly Cloud checks the content of an upload beyond the read index fields. The Mokly pages and the cloud pages that the last **Task** step names carry status lines for this gap.
   - The first order of this item was the receiver check first and the viewer upgrade second. That order did not happen.
@@ -398,8 +398,9 @@
     table check only decodes the props, at
     `crates/mokly-model/src/detail_view_check.rs:23`.
   - [fallback-keys-checkout-folder.md](./fallback-keys-checkout-folder.md):
-    a former shared status line. Until commit `c3e1026b3` of 2026-12-01, the
-    status line of `docs/protocol/mokly-shell-delivery.md` named both items.
+    a former shared status line. Until 2026-12-01, when the smaller
+    catalogue JSON branch stated index 10 and entry detail 5 in the protocol
+    docs, the status line of `docs/protocol/mokly-shell-delivery.md` named both items.
     Now that line links only that item, and the status line of
     `docs/protocol/mokly-entry-details.md` links only this item. So step 11
     here and option A there edit different lines. Neither item waits for the

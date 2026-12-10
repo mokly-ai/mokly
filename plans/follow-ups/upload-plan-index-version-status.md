@@ -34,7 +34,9 @@
     unsupported envelope or a present ownership `schemaVersion` other than 3. A malformed archive gets 400 or 422.
   - Each receiver accepts exactly the index versions that it knows. The
     Mokly Cloud receiver in this repository reads one index version: version
-    9 at commit `c3e1026b3`, in `crates/mkc-mokly-contract/src/index.rs:30`, and version
+    9 on 2026-12-01, when the smaller catalogue JSON branch stated index 10
+    and entry detail 5 in the protocol docs, in
+    `crates/mkc-mokly-contract/src/index.rs:30` at that point, and version
     11 with the change that raises the catalogue index to version 11. Its
     parser moves with each new index version.
   - `docs/protocol/mokly-format-versions.md:90` says that a receiver that

@@ -9,7 +9,7 @@
   owner accepted its remaining warm readiness cost.
 - **Location:** `crates/mokly-cli/src/serve_services.rs:75-79` and `:211-269`,
   `crates/mokly-cli/src/serve_preparation.rs:24` to
-  line 81, `crates/mokly-cli/src/entry_serve.rs:192` to line 239 and `:269`,
+  line 81, `crates/mokly-cli/src/entry_serve.rs:192` to line 239 and `:270`,
   `crates/mokly-cli/src/serve_eager.rs:79` to line 118,
   `crates/mokly-cli/src/serve_eager_task.rs:108` to line 140,
   `crates/mokly-cli/src/serve_eager_sources.rs:28` to line 151,
@@ -88,7 +88,7 @@
       the snapshot, the bind, and the readiness layout.
     - `timing.ready()` closes the readiness span at
       `crates/mokly-cli/src/entry_serve.rs:238`. Then `head_published` at line
-      239 sets the readiness latch. The usage pass starts at line 269.
+      239 sets the readiness latch. The usage pass starts at line 270.
   - Three groups of eager work can run before readiness:
     - **Startup source work** runs at every Serve start, cold and warm. The
       pin runs `git rev-parse --show-toplevel`, a promisor read with

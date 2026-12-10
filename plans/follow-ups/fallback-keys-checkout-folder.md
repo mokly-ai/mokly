@@ -144,8 +144,9 @@
     Remove the status line of `docs/protocol/mokly-shell-delivery.md:3`,
     whose only link names this item. The clause about
     `plans/follow-ups/receiver-read-model-validation.md` stands in the
-    status line of `docs/protocol/mokly-entry-details.md` since commit
-    `c3e1026b3` of 2026-12-01, and it stays there.
+    status line of `docs/protocol/mokly-entry-details.md` since
+    2026-12-01, when the smaller catalogue JSON branch stated index 10 and
+    entry detail 5 in the protocol docs, and it stays there.
     Effort: Medium. Keep the link-only read rule and the three conditions
     from the finding check:
     - Leave out the loaded `stories` entries of a link-only read of
@@ -256,8 +257,9 @@
     keeps a side identity in the new fallback key. Neither item waits for
     the other.
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md):
-    a former shared status line. Until commit `c3e1026b3` of 2026-12-01, the
-    status line of `docs/protocol/mokly-shell-delivery.md` named both items.
+    a former shared status line. Until 2026-12-01, when the smaller
+    catalogue JSON branch stated index 10 and entry detail 5 in the protocol
+    docs, the status line of `docs/protocol/mokly-shell-delivery.md` named both items.
     Now that line links only this item, and the status line of
     `docs/protocol/mokly-entry-details.md` links only that item. So option A
     here and step 9 there edit different lines. Neither item waits for the

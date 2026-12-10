@@ -2,7 +2,7 @@
 
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-08, from CI run 48095467343, attempt 1, of pull request #768, at commit `0c72e3f4a`.
+- **Added:** 2026-12-08, from CI run 48095467343, attempt 1, of pull request #768, on the branch `calummoore/smaller-json-milestone-8-records-by-qmnl`.
 - **Location:** `crates/mokly-cli/tests/changes_pass_tests.rs:249-285`, the test. `crates/mokly-cli/tests/changes_support/mod.rs:53-97`, `run_configured`, which starts each `mokly build`, waits for it with `Command::output` at line 82, and checks the cache lines of its stdout. `.config/nextest.toml:17-21`, the 300-second hang guard.
 - **Reason:** The change that saw the failure changed no runtime code of the build's process and stop paths, and the source of the hang is unknown.
 
@@ -25,7 +25,7 @@
   - The export reservation and the cache locks do not wait. `reservation::acquire` in `crates/mokly-static/src/reservation.rs` fails at once with `Error::Reserved` when the reservation exists. The cache locks of `crates/mokly-platform/src/locks.rs` use only `try_lock` and `try_lock_shared`.
   - The pull request that saw the failure changed no file of `crates/mokly-cli/src`, `crates/mokly-sidecar`, `crates/mokly-platform`, or `crates/mokly-static/src` outside the tests. It changed the detail code of `crates/mokly-model/src`, which every build runs. Its new key walk, `compute` at `crates/mokly-model/src/detail_keys.rs:57-114`, visits each record once and stops with an error on a cycle, so it cannot hang.
 - **Problem:**
-  - CI run 48095467343, attempt 1, job "Native (windows-2025, shard 7/8)", on 2026-12-08, at commit `0c72e3f4a`, failed the test with `TIMEOUT [ 300.014s] (108/108) mokly-cli::changes_pass_tests strict_failure_abandons_written_views_and_preserves_the_installed_output`.
+  - CI run 48095467343, attempt 1, job "Native (windows-2025, shard 7/8)", on 2026-12-08, failed the test with `TIMEOUT [ 300.014s] (108/108) mokly-cli::changes_pass_tests strict_failure_abandons_written_views_and_preserves_the_installed_output`.
   - Its stdout said "test strict_failure_abandons_written_views_and_preserves_the_installed_output has been running for over 60 seconds", then "(test timed out)". The shard summary was "108 tests run: 107 passed, 1 timed out, 2 skipped".
   - Attempt 2 reran the failed jobs. The shard passed, and the test took 4.594 s.
   - The output does not show which of the three builds hung.

@@ -11,9 +11,9 @@
 - **Terms:**
   - **`detail` source:** the host callback of the embedded `@mokly/viewer`,
     `(entryPath, snapshotId?)`. The viewer calls it for each detail that it
-    does not hold. At commit `c3e1026b3` it asks for each entry by its path, as
-    `entryDetailPath` at `packages/viewer/src/catalogue/delivery_paths.ts:31`
-    shows. With entry detail version 5, it asks for each family file by the
+    does not hold. On 2026-12-01, before pull request #649, it asked for each entry by its
+    path, as `entryDetailPath` at
+    `packages/viewer/src/catalogue/delivery_paths.ts:31` showed. With entry detail version 5, it asks for each family file by the
     path of the family's parent.
   - **Family:** a parent entry and its variants. An entry without variants
     is a family of one.

@@ -18,7 +18,8 @@
 - **Related:**
   - [static-tabs-mix-held-details.md](./static-tabs-mix-held-details.md): the same reply, under its option C only. That option adds a document key to the `ready` reply and raises the wire version of the frame probe, so one more version shares the envelope check that A here builds. The change that lands second adapts.
   - Main's #667 review found a stale Rust frame wire constant on 2026-12-02.
-    The index 11 branch had already removed that constant in `6aae9c8bb`.
+    The index 11 branch had already removed that constant on 2026-12-01,
+    when it moved the per-entry fields from index 10 to entry detail 5.
     `@mokly/frame` still owns the envelope version that this item checks.
 - **Recommendation:** A.
 - **Action:** fix after merge, apply A, because it touches the current wire schema.

@@ -17,8 +17,8 @@
   - The wire on `main` was 3 then, as it was at `7058b0dde`, #286 of 2026-11-04, so the copy was right.
   - `6d4f4f6cf`, #488 of 2026-11-24, raised the wire to 4 on `main`, and "v3" went stale.
   - On 2026-12-09, `origin/main` at `a9ce3cdfe` still says "wire v3".
-  - On the branch `calummoore/json-optimisation-plan-4bg8`, commit `c3e1026b3` of 2026-12-01 wrote "wire v4", which was right at that commit.
-  - `30f5f86d7`, #642 of 2026-12-02, raised the wire to 5, and the merge `bb1ff176b` brought it into that branch the same day, so "v4" went stale too.
+  - On the branch `calummoore/json-optimisation-plan-4bg8`, the commit of 2026-12-01 that stated index 10 and entry detail 5 before the code wrote "wire v4", which was right on that day.
+  - `30f5f86d7`, #642 of 2026-12-02, raised the wire to 5, and the merge of `main` at `5cec8d4f2` brought it into that branch the same day, so "v4" went stale too.
   - A fix pass of that branch on 2026-12-09 wrote "wire v5".
   - #808 (`f3dadbacb`) of 2026-12-09, the element inspection change, raised the wire to 6 on `main`.
   - The merge of `main` at `c11dea03e` brought that change into the branch, so "v5" went stale too, and that merge wrote "wire v6".

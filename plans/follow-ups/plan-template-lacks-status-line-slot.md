@@ -13,7 +13,7 @@
   - The `plans` skill, `skills/plans/SKILL.md:123-127`, says that the commit that completes a milestone also removes or narrows each status line that links that milestone.
   - The template gives an implementation milestone only `<TODO>` slots, at `skills/plans/templates/plan.md:49-59`. No slot names the status lines.
   - In the plan `plans/smaller-catalogue-json.md` of this repository, three milestones in a row finished without that step on 2026-12-01. The delegated agents of Milestones 5 and 6 work through the TODO list of their milestone.
-    - Milestone 3 left 26 status lines, which commit `74c8c6bdb` narrowed later.
+    - Milestone 3 left 26 status lines, which the smaller catalogue JSON branch `calummoore/json-optimisation-plan-4bg8` narrowed later on 2026-12-01.
     - Milestone 5 left one, in `docs/protocol/cloud/viewer-read-model.md`.
     - Milestone 6 left two, in `docs/protocol/mokly-live-evidence.md` and `docs/protocol/mokly-entry-details.md`.
   - That plan then added the TODO "Remove or narrow each status line that links this milestone, and correct each rule on another page that the new behaviour contradicts." to each open milestone that a status line links: Milestones 4, 6, 7, 8 and 9. No status line links Milestones 10 and 11, which are also open, so they have no such TODO. That copy covers only that plan.

@@ -10,13 +10,13 @@
 - **Category:** UX wording.
 - **Terms:**
   - **Recovery:** the action of a failure state that repeats a failed load, such as Try again under "Props couldn’t be loaded."
-  - **Detail:** the JSON file that the viewer loads after the index, which holds the usage, the props and the other data of an entry. Since commit `b513abd6d`, each family of a parent entry and its variants has one family file, as `docs/protocol/mokly-entry-details.md:12-17` and `docs/protocol/mokly-component-explorer.md:110-111` say.
+  - **Detail:** the JSON file that the viewer loads after the index, which holds the usage, the props and the other data of an entry. Since the change of 2026-12-01 that writes one detail file for each family, each family of a parent entry and its variants has one family file, as `docs/protocol/mokly-entry-details.md:12-17` and `docs/protocol/mokly-component-explorer.md:110-111` say.
 - **Background:**
   - `docs/protocol/mokly-component-explorer.md` states the rules of the component pages of the viewer and of the Components section of Inspect.
   - On 2026-12-05 the user answered the label question of the smaller catalogue JSON change with D: "11 = D - but add mokly change as a follow up". So the removed stage says Try again, as every other failure does. Since 2026-12-08 every recovery of the shell says Try again.
   - The package states draw Try again: `StageFailure` at `packages/ui/src/preview-state/preview-state.tsx:37`, and the Usage status in `packages/ui/src/usage-list/usage-list.tsx`.
   - `docs/protocol/mokly-viewer.md:110-119` holds the table of each Try again of the shell and its focus. `docs/protocol/mokly-removed-previews.md:70-74` states Try again for the removed stage, and it says that Retry was rejected.
-  - On 2026-12-01 commit `c3e1026b3` changed Retry to Try again in `docs/protocol/mokly-shell-design.md` and `docs/protocol/mokly-component-controls-design.md`. It did not change the component page rule.
+  - On 2026-12-01 the commit of the branch `calummoore/json-optimisation-plan-4bg8` that stated index 10 and entry detail 5 before the code changed Retry to Try again in `docs/protocol/mokly-shell-design.md` and `docs/protocol/mokly-component-controls-design.md`. It did not change the component page rule.
 - **Problem:** `mokly-component-explorer.md:111-113` says that a detail that fails to load "leaves the entry unavailable with a retry control under the shell delivery contract. Retry preserves the state of the inspector and local edits." The control says Try again. On 2026-12-08 `git grep -n '\bRetry\b' -- docs/protocol ':!docs/protocol/cloud'` found this line as the only Mokly protocol line that uses Retry as the name of a shell recovery.
 - **Impact if no action:** A reader of the rule can look for a Retry button that the shell does not draw. A later change can build a second label from the rule.
 - **Root question:** Does the component page rule name the recovery as the shell draws it?
@@ -27,7 +27,7 @@
 - **Left out:** A lint that rejects Retry in the protocol pages. It is a new check, which needs the user. Retry also has correct uses, such as the rejected label at `mokly-removed-previews.md:73` and the upload rule at `mokly-upload-exchange.md:173`.
 - **Wider fix:** None. The `documentation` skill already requires a search of `docs/` for an old name when a change renames it. The `git grep` of **Problem** finds this line.
 - **Previous examples:**
-  - Commit `c3e1026b3` of 2026-12-01 renamed Retry in two protocol pages and left this one.
+  - On 2026-12-01 the branch `calummoore/json-optimisation-plan-4bg8` renamed Retry in two protocol pages and left this one.
   - The removed stage said Retry from #98 until 2026-12-08.
 - **Related:**
   - [cloud-drafts-say-retry.md](./cloud-drafts-say-retry.md): the same class in the cloud drafts. Four lines of the cloud drafts and of the site name a recovery Retry. One docs change can fix both. Neither item waits for the other.

@@ -46,8 +46,8 @@
     `packages/frame/README.md:169` and `packages/model/README.md:98` repeat
     the snake_case rule, "as `AGENTS.md` says for every package except
     `@mokly/ui`". The other package READMEs state no file-name rule.
-  - At commit `992aab0b2` of 2026-12-08, `packages/mokly/src/sidecar` holds
-    250 module files. 229 of their names have more than one word. 227 of
+  - On 2026-12-08, after the second merge of the smaller catalogue JSON
+    branch into the branch of #767 that day, `packages/mokly/src/sidecar` holds 250 module files. 229 of their names have more than one word. 227 of
     these names use hyphens, and 2 use snake_case: `heap_growth.ts` and
     `html_input.ts`. At commit `deb0bcc13`, the merge of #667 on 2026-12-02,
     the folder held 143 module files, and 120 of its 122 names with more
@@ -108,16 +108,18 @@
     `packages/frame`. The lint leaves out their generated type modules under
     `src/generated`, which take PascalCase names from the Rust types. It also
     leaves out the cloud packages, so the written rule still contradicts
-    them. Update the `AGENTS.md` lint sentence, as C does. At commit
-    `992aab0b2`, 2357 lines in 480 files name the hyphenated modules, and
+    them. Update the `AGENTS.md` lint sentence, as C does. On 2026-12-08,
+    after that merge, 2357 lines in 480 files name the hyphenated modules, and
     212 of these files are other follow-up items. At commit `deb0bcc13` the
     counts were 904 lines, 239 files, and 78 follow-up items, so the work of
     D grows with each new module. Effort: Medium. These commands count the
-    lines, the files, and the follow-up items at that commit, without this
-    item:
+    lines, the files, and the follow-up items at the commit in `rev`, without
+    this item. With `rev=HEAD` they count the head. On 2026-12-10, at the
+    head of the smaller catalogue JSON branch, they print 2446 lines, 495
+    files and 223 follow-up items:
 
     ```sh
-    rev=992aab0b2
+    rev=HEAD
     names=$(git ls-tree --name-only "$rev" packages/mokly/src/sidecar/ | sed -n 's#.*/\(.*-.*\)\.ts$#\1#p' | paste -sd '|' -)
     pattern="(^|[^a-z0-9_-])($names)\.(ts|js)([^a-z0-9_-]|$)"
     skip=':!plans/follow-ups/sidecar-file-name-convention.md'
@@ -168,7 +170,7 @@
 - **Previous examples:**
   - `cb233fb50`, #408 on 2026-11-20, added `html_input.ts`, the first
     snake_case sidecar module, beside 95 hyphenated ones.
-  - From `e4c6d2c85` to `992aab0b2`, the hyphenated sidecar modules grew from
+  - From `e4c6d2c85` to 2026-12-08, the hyphenated sidecar modules grew from
     60 to 227, against the written rule. They were 120 at `deb0bcc13`.
   - The branch of #662 first named its new module `heap-growth.ts`, and its
     review asked for `heap_growth.ts`.

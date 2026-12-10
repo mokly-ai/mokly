@@ -14,7 +14,7 @@
     `publish_family` and `write_usage` of usage completion.
   - `crates/mokly-server/src/replacement.rs:71-107`: `encode_details` of the
     rebuild.
-  - `crates/mokly-server/src/changes_detail.rs:50-71` and `:187-208`: the
+  - `crates/mokly-server/src/changes_detail.rs:55-76` and `:197-217`: the
     share check of the Changes publication, and `rebuilt`.
   - `crates/mokly-model/src/detail_encoding.rs:181-190`: the encoder check of
     one revision for each family.
@@ -61,7 +61,7 @@
     - `stamp` compares it with the id of the member, at line 122.
   - The reads in `RecentDetails::publish` and `stamp` only carry the id from
     a stored entry to a new one. C below removes them with `stamp`.
-  - The Serve README at `crates/mokly-server/README.md:73-93` says that a
+  - The Serve README page at `crates/mokly-server/family-files.md:19-39` says that a
     shared family keeps the typed `revision` of the publication that built
     it. No response serves that value, because every served file takes the
     current revision from `RevisionFile`. The `detailId` and the bytes do not
@@ -104,13 +104,13 @@
       earlier record. So `Arc::make_mut` copies every entry of each family
       that the rebuild does not take whole from the previous snapshot or a
       record. That is every family at Serve start, and each changed family on
-      a rebuild. Before commit `b513abd6d`, which writes one detail file for
-      each family, Serve gave each detail one owner when it encoded it.
+      a rebuild. Before #649, which writes one detail file for each
+      family, Serve gave each detail one owner when it encoded it.
     - Changes: when the inputs of one member change, the family-level share
-      check at `crates/mokly-server/src/changes_detail.rs:50-61` fails. Then
-      `rebuilt`, at lines 187-208, copies every member of the family with
-      `source.clone()`. Before commit `b513abd6d`, Serve rebuilt only the
-      changed entry.
+      check at `crates/mokly-server/src/changes_detail.rs:55-66` fails. Then
+      `rebuilt`, at lines 197-217, copies every member of the family with
+      `source.clone()`. Before the change to one detail file for each family,
+      Serve rebuilt only the changed entry.
   - The three share checks compare a family with a recent record in one
     walk. `RecentDetails::matching`, at
     `crates/mokly-server/src/detail_publication.rs:90-101`, takes the family
@@ -163,9 +163,9 @@
       stops the comparison of member revisions. The rewrite keeps
       `RecentDetails::matching` and `each_member` for the reuse of a whole
       file, and it changes only the call in `changes_detail::apply`.
-    - Update the reuse section of `crates/mokly-server/README.md:61-105`. A
+    - Update the reuse section of `crates/mokly-server/family-files.md:7-51`. A
       stored entry keeps the empty `detail_id` of its projection, and the
-      README says so, as it says for `revision` at lines 73-93.
+      page says so, as it says for `revision` at lines 19-39.
     - Add two tests. After one view of a variant completes, its parent and its
       other variants are `Arc::ptr_eq` with the previous snapshot. After the
       Changes inputs of one member change, its siblings are `Arc::ptr_eq`
@@ -173,7 +173,8 @@
     - Served bytes and ids do not change, because the identity preimage sets
       `revision` to `0` and `RevisionFile` inserts the active revision.
     - Cost: the Serve tests that read a stored `detail_id` move to the index
-      or to `Snapshot::detail`. At `cf50a84bd`, this search finds 21 such
+      or to `Snapshot::detail`. On 2026-12-10, at the head of the smaller
+      catalogue JSON branch, this search finds 21 such
       reads on 20 lines in 7 files:
       `grep -rnoP '\.detail_id\b(?!\s*\()(?!\s*=[^=])' crates/mokly-server/src/_tests_/`.
       The pattern skips the index method `detail_id()`, the `detail_ids` maps

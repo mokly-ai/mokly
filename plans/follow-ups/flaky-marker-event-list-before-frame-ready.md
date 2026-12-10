@@ -2,7 +2,7 @@
 
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-08, from CI run 48095467343, attempt 1, of pull request #768, at commit `0c72e3f4a`.
+- **Added:** 2026-12-08, from CI run 48095467343, attempt 1, of pull request #768, on the branch `calummoore/smaller-json-milestone-8-records-by-qmnl`.
 - **Location:** `tests/browser/viewer_markers_position.spec.ts:41-64`, the test and its exact event list. `tests/browser/viewer_marker_test_helpers.ts:66-102`, `openMarkerViewer` and `setViewerMarkers`. `packages/viewer/src/shell/frame_markers.ts:95-158`, `ShellFrameMarkers.evaluate`. `packages/viewer/src/shell/marker_geometry.ts:71-84`, `markerStatus`. `docs/protocol/mokly-viewer-markers.md:52-61`, the marker states.
 - **Reason:** The change that saw the failure changed neither this test, its helpers, nor the marker code, and one fix in its own branch reaches every open branch.
 

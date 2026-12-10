@@ -39,10 +39,11 @@
   - Releases 0.18.0 and 0.19.0 wrote index version 9 with raw source paths.
     At both releases, `projection_records::metadata` copied authored
     `related_docs` unchanged. Both releases used catalogue index version 9.
-  - At commit `c3e1026b3`, the viewer's version gate accepts version 9 and copies its
+  - On 2026-12-01, when the smaller catalogue JSON branch stated index 10
+    and entry detail 5 in the protocol docs, the viewer's version gate accepts version 9 and copies its
     content. The published package exports `MoklyViewer`. Its public `index`
     prop accepts an object or a URL through `host/types.ts` and
-    `catalogue/sources.ts`. So at that commit, released version-9 indexes
+    `catalogue/sources.ts`. So at that point, released version-9 indexes
     still reached the lookup.
   - Since #646, commit `a52bb078a` of 2026-12-02, the viewer gate reads
     only catalogue index version 10, and release v0.25.0 shipped it.
@@ -54,7 +55,7 @@
   - `packages/viewer/docs/concepts/README.md:24-25` (section "Catalogue sources") tells hosts to supply
     Mokly's files unchanged. Released indexes meet that rule. Mokly Cloud
     also shows retained publications through one viewer. Its
-    `packages/app/package.json` names `@mokly/viewer` `0.23.0` at commit `c3e1026b3`, the
+    `packages/app/package.json` names `@mokly/viewer` `0.27.0` on 2026-12-10, at the head of the smaller catalogue JSON branch, the
     version of the workspace package, so the cloud runs `packages/viewer` of
     this repository.
   - On 2026-11-30 the user chose one format change. It uses catalogue index

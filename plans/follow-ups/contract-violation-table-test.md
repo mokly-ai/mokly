@@ -29,9 +29,10 @@
   and G, and the merge kept that later recommendation. So the
   recommendation was A, then D from 2026-12-04, then the scheduled run from
   2026-12-08, now H. Updated on 2026-12-09 on the branch
-  `calummoore/smaller-json-milestone-14-comparison-e5pq`: its commit
-  `db35a5f5c` made the two tests of `comparison_eligibility_tests.rs` assert
-  the typed variant, so the counts now carry their commits, a command
+  `calummoore/smaller-json-milestone-14-comparison-e5pq`, pull request #816:
+  its fix made the two tests of `comparison_eligibility_tests.rs` assert
+  the typed variant, so the counts now carry their commits, which a later
+  pass of 2026-12-10 replaced with dated points in words, a command
   replaces the copied list of the variants that no test names, and the
   pointers into that file follow the rewritten test.
 - **Location:** `crates/mokly-model/src/read_contract.rs:7`,
@@ -103,7 +104,8 @@
       2026-12-09. The parent of that commit has 59.
     - The index 11 change added the variant `UsageRow`. So at the merge of
       the two changes on 2026-12-09 the enum had 71 variants.
-    - At that merge, commit `51d76e459` of 2026-12-09, the tests under
+    - At that merge, the merge of `main` at `c11dea03e` into the primary
+      branch on 2026-12-09, the tests under
       `crates/mokly-model/src/_tests_/` named 46 of the 71 directly, as
       `ContractViolation::` paths. The helper `reject` of
       `comparison_eligibility_tests.rs` then checked two more variants,
@@ -113,7 +115,7 @@
       index 11 also removed the variant `TreeOrder`, which no test named.
     - On `origin/main` at commit `327a80652`, the enum had 59 variants, and
       the tests named 26.
-    - Commit `db35a5f5c` of 2026-12-09 rewrote the helper `reject` of
+    - The fix of pull request #816 on 2026-12-09 rewrote the helper `reject` of
       `crates/mokly-model/src/_tests_/comparison_eligibility_tests.rs:54-61`.
       It now asserts the typed variant,
       `assert_eq!(message, violation, "{value}")` at line 59, and then the
@@ -125,12 +127,13 @@
         `ContractViolation::ComponentComparisonEligibility` at line 66.
       - `current_and_removed_views_require_eligibility_to_match_selectable_frames`
         passes `ContractViolation::ComparisonEligibility` at line 143.
-    - So at commit `ef318657e` of 2026-12-09 the tests name 48 of the 71
+    - So on 2026-12-09, on the branch of #816 after its first merge of the
+      primary branch with `main` at `c11dea03e`, the tests name 48 of the 71
       variants, and 23 variants have no test that names them, including
       `Tags`. Option A gives the command that prints them.
     - On 2026-12-10, on the branch
       `calummoore/smaller-json-milestone-14-index-types-hk0o` after its merge
-      of the primary branch at `17c64ca8d`, the enum has 70 variants, the
+      of the primary branch that held #816, the enum has 70 variants, the
       tests name 48 of them, and 22 variants have no test that names them,
       including `Tags`.
     - A later change can add or remove a variant. Three open items can add
@@ -268,8 +271,8 @@
     records that name each other by position, before their code existed:
     the record tests that the design listed named no invalid table
     reference.
-  - The commit `bca9cf676` added a bad position, a cycle, and a valid deep
-    chain to that list.
+  - The fix of that review, on the same day, added a bad position, a cycle,
+    and a valid deep chain to that list.
   - Since 2026-12-09, four tests in
     `crates/mokly-model/src/_tests_/public_validation_tests.rs` read an index
     through `readers::index` and expect one exact violation for each case:
@@ -366,12 +369,13 @@
     `ComponentVariant`, `FlowMembership` and `FlowStep` already have their
     rejected documents in `public_validation_tests.rs`, as the
     **Background** says, so the table needs no row for them. Effort: Medium.
-    - On 2026-12-09, at the merge commit `51d76e459` of the index 11 change
-      with the element inspection work, `ContractViolation` in
+    - On 2026-12-09, at the merge of `main` at `c11dea03e`, which brought
+      the element inspection work into the index 11 change, `ContractViolation` in
       `crates/mokly-model/src/read_contract.rs` had 71 variants. A test under
       `crates/*/src/_tests_/` or `crates/*/tests/` named 46 of them as
       `ContractViolation::X`. Each element map variant was among them.
-    - At commit `ef318657e` of 2026-12-09 the enum still has 71 variants, and
+    - On 2026-12-09, on the branch of #816 after the merge that the
+      **Background** names, the enum still has 71 variants, and
       the tests name 48. The two new names are `ComparisonEligibility` and
       `ComponentComparisonEligibility`, which the tests of
       `comparison_eligibility_tests.rs` now assert as typed variants, as the
@@ -385,13 +389,14 @@
       `comm -23 <(grep -oE '^    [A-Z][A-Za-z]*,$' crates/mokly-model/src/read_contract.rs | tr -d ' ,' | sort -u) <(grep -rhoE 'ContractViolation::[A-Z][A-Za-z]+' crates/*/src/_tests_ crates/*/tests | sed 's/.*:://' | sort -u)`.
       Its first list holds the variants of the enum, and its second list
       holds the names that the tests give as `ContractViolation::X`. Add
-      `| wc -l` for the count. At commit `ef318657e` of 2026-12-09 it prints
-      23 names, `Tags` among them, and on 2026-12-10 it prints 22. The
+      `| wc -l` for the count. On 2026-12-09, at that point of the branch of
+      #816, it prints 23 names, `Tags` among them, and on 2026-12-10 it prints 22. The
       commands at the end of the counts of the **Background** give the same
       counts. A `git grep` misses a test file that Git does not track yet,
       so the command reads the working tree.
     - Cost: one new rejected document for each name that the command
-      prints, 23 at commit `ef318657e` and 22 on 2026-12-10, across the
+      prints, 23 on the branch of #816 at that point and 22 on 2026-12-10,
+      across the
       index, detail and live descriptor readers. Each row proves one call
       site of its rule, so A
       misses a second call site that no test reaches, as in the family check
@@ -413,9 +418,10 @@
   - **D.** Apply A, and build the table through an exhaustive `match` over
     `ContractViolation`. A new variant without a row then fails to compile.
     The `match` needs one rejected document for each variant of the live
-    enum, 71 at commit `ef318657e` of 2026-12-09 and 70 on 2026-12-10, not
+    enum, 71 on the branch of #816 at that point and 70 on 2026-12-10, not
     only for the variants that the command of A prints. The variants that a
-    test names, 48 at that commit and 48 on 2026-12-10, already have
+    test names, 48 on the branch of #816 at that point and 48 on 2026-12-10,
+    already have
     documents in other tests: for example the four of
     `public_validation_tests.rs`, the two of `comparison_eligibility_tests.rs`,
     the eight variants of
@@ -520,7 +526,7 @@
   the two conditions of the owner and place rules of the element map,
   found on 2026-12-04, and the field checks and the path forms of the map
   corpus, found in round 2 of the same review, inside rules that had a
-  rejected document; the design review of 2026-11-30, fixed in `bca9cf676`;
+  rejected document; the design review of 2026-11-30, fixed on the same day;
   the family check of 2026-12-08; and the record position checks of
   `RecordTable` of 2026-12-08, as the **Background** says. The shared corpus
   test of the element map reader, `shared_corpus_enforces_each_element_map_rule`,
@@ -599,9 +605,9 @@
   - [order-tests-skip-step-swaps.md](./order-tests-skip-step-swaps.md): the same option and a shared tool. Its option D adds a mutation-testing gate, such as `cargo-mutants` on the changed lines, as option E here adds a `cargo-mutants` suite that can run on the changed lines of a branch. One decision and one suite can serve both. Neither item waits for the other.
   - A shared prerequisite, a new property-test library: option C of [layout-order-class-tests.md](./layout-order-class-tests.md), option G of [fallback-tests-hand-write-each-wrapper-tree.md](./fallback-tests-hand-write-each-wrapper-tree.md), option C of [blocked-move-candidates-stay-open.md](./blocked-move-candidates-stay-open.md) and option B of [two-decoders-for-tagged-props.md](./two-decoders-for-tagged-props.md) each need such a library, such as `proptest`, as option I here does. The workspace has none. One approval of that library can cover each of these items. Neither item of a link waits for the other.
   - Items that record this item as a case. Neither item of a link waits for the other:
-    - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): its **Previous examples** record the counts, the pointers and the claim of this item that commit `db35a5f5c` of 2026-12-09 made false, as a case for its options D, E and H. It is also the same case as the merge of the primary branch on 2026-12-09 that brought the removed variant `TreeOrder` and its old count back into option A here, after the branch that removed it had searched for the name. Option E there repeats such a search after each merge.
+    - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): its **Previous examples** record the counts, the pointers and the claim of this item that the fix of pull request #816 on 2026-12-09 made false, as a case for its options D, E and H. It is also the same case as the merge of the primary branch on 2026-12-09 that brought the removed variant `TreeOrder` and its old count back into option A here, after the branch that removed it had searched for the name. Option E there repeats such a search after each merge.
     - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md): its **Previous examples** record the same case. The list of the variants that no test names went stale, although this item gave its count command next to the list.
-    - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): its **Previous examples** record the **Action** of this item, which had three sentences at `f1a7dfe6c`, two after the merge `51d76e459`, and one after the fix pass `4e9a8b041`.
+    - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): its **Previous examples** record the **Action** of this item, which had three sentences after the merge of the fix pass of the final review, #806, into the primary branch, two after the merge of `main` at `c11dea03e`, and one after the last outcome pass, all on 2026-12-09.
   - [detail-contract-error-helper-copies.md](./detail-contract-error-helper-copies.md): a weak link, the same files at other lines. Its option B changes the helper import and the error calls of `crates/mokly-model/src/detail_records.rs` and `crates/mokly-model/src/family_validation.rs`, and its option A only the helper import at `detail_records.rs:5`. The **Location** here names `RecordTable::check_view` at `detail_records.rs:93-112` and `family_validation.rs`. Neither item waits for the other.
   - [repository-path-rule-copies-differ.md](./repository-path-rule-copies-differ.md): a weak link, the same rule. Its option A makes three more checks call `is_repository_path` at `crates/mokly-model/src/paths.rs:34-39`, with no change of result. The **Background** here says that no map case breaks only the NUL, backslash, empty-segment or `.` check of that predicate. Neither item waits for the other.
 - **Recommendation:** H. It finds the call-site gaps that A and D miss,

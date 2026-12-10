@@ -26,10 +26,10 @@
 - **Problem:** These pointers cite lines that no longer hold the named code or text.
   - The workspace creation branch. The values are the lines at commit `fa672a172`. No remote branch holds that commit, and pull request #686 holds it:
     - `projects-panel-unused-workspace-id.md:6`: `panel-host.tsx:89-91` is now `:86-88` (the `onCreateProject` prop).
-    - `desktop-menu-installer-can-edit-after-set.md:7-11`: `menu.ts:23` is now `:81` (`installMenu`), `lifecycle.ts:109` is now `:113`, `menu.test.ts:38` is now `:40-41`, and `packages/desktop/README.md:272` is now `:259-262` at `cc5742c7e`, after #706 (`183b304f3`) moved it again. `main.ts:152` did not move.
+    - `desktop-menu-installer-can-edit-after-set.md:7-11`: `menu.ts:23` is now `:81` (`installMenu`), `lifecycle.ts:109` is now `:113`, `menu.test.ts:38` is now `:40-41`, and `packages/desktop/README.md:272` is now `:259-262` on 2026-12-10, at the head of the smaller catalogue JSON branch, after #706 (`183b304f3`) moved it again. `main.ts:152` did not move.
     - `manage-members-shown-to-project-guests.md:16`: `product-accounts-and-roles.md:134` is now `:137`.
     - `real-phone-slug-keyboards-unverified.md:6`: `create-workspace-screen.tsx:33` is now `:39` (the slug field).
-    - `desktop-release-before-layout-release.md:60`: `packages/desktop/README.md:175-187` is now `:163-174` at `cc5742c7e`, after #706 (`183b304f3`) moved it again.
+    - `desktop-release-before-layout-release.md:60`: `packages/desktop/README.md:175-187` is now `:163-174` on 2026-12-10, at the head of the smaller catalogue JSON branch, after #706 (`183b304f3`) moved it again.
     - `viewer-projects-without-workspaces-lacks-mockup.md:6` and `:15`: `projects.tsx:133` ("No workspaces yet") is now `:242`, and the range `:122-141` is now about `:239-243`. Wrong on `origin/main` too.
     - `write-done-runs-after-unmount.md:6`: `create-workspace-screen.tsx:128` is now `:137`.
     - `suggestion-failure-moves-the-form.md:6`: the app range `:110-126` is now `:119-135`, and the mockup range `:102-109` is now `:112-119`.

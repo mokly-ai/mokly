@@ -59,7 +59,7 @@
   - Branded position types for each table. They stop a read from the wrong table, not a skipped check, so they fail this goal alone. Both readers have them since 2026-12-09, as **Background** says, and C and D keep them.
 - **Wider fix:** D. It is the structural fix of the class in both languages: a later list, field or site gets the check through the type or the wrapper, with no new case.
 - **Previous examples:**
-  - Commit `af84622d8` of 2026-12-02: the viewer decoder read a view position as `table[position]`, so the text `"length"` returned a property of the list. The fix added `recordAt` and one test for that value.
+  - A review fix of pull request #649 on 2026-12-02: the viewer decoder read a view position as `table[position]`, so the text `"length"` returned a property of the list. The fix added `recordAt` and one test for that value.
   - A review fix of 2026-12-08 that added `ownerAt`: the slot owner site could read the wrong table, and no test failed.
   - The same review on 2026-12-08 found that the Rust tests refused only the instance list of a view and the slot of an instance, and that the viewer tests refused two of the ten sites. Its fix added the literal cases and the viewer walk above.
 - **Related:**

@@ -52,8 +52,8 @@
     three index sites call it, at `crates/mokly-server/src/snapshot.rs:180`,
     `crates/mokly-server/src/evidence.rs:98` and
     `crates/mokly-server/src/changes.rs:208`. On 2026-11-22, when this item
-    was added, each current detail also went through it. Since commit
-    `412ab3ff5` of 2026-12-02, `EncodedDetails::encode` at
+    was added, each current detail also went through it. Since a
+    review fix of #649 on 2026-12-02, `EncodedDetails::encode` at
     `crates/mokly-server/src/detail_encoding.rs:40-46` takes the revision
     range from the shared encoder. It builds the `RevisionFile` of a current
     family file from that range, with no search. A missing range returns
@@ -65,8 +65,8 @@
     kind: `response.rs:65-66`, and `render_request.rs:203-204`, `:209-210`,
     and `:221-222`. The merge of `main` at `c11dea03e` removed the `expect`
     of the preview metadata in `preview.rs`.
-  - At commit `cf50a84bd`, the Mokly crates other than `mokly-test-support`
-    have 103 production `expect` lines in 59 files of 11 crates. The count
+  - On 2026-12-02, after the merge of #649, the family file change, into the
+    smaller catalogue JSON branch, the Mokly crates other than `mokly-test-support` have 103 production `expect` lines in 59 files of 11 crates. The count
     leaves out the `_tests_` files and the `#[cfg(test)]` items.
   - On 2026-12-09, at the head of the branch
     `calummoore/smaller-json-final-review-fixes-3eob`, the same count gives

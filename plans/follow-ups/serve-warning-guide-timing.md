@@ -16,9 +16,9 @@
   - **Background pass:** the work of Serve after readiness that renders every
     view, to fill the render cache and the usage of every entry detail.
 - **Background:**
-  - `docs/protocol/mokly-build-warnings.md:150-152` says that a successful attempt
+  - `docs/protocol/mokly-build-warnings.md:153-155` says that a successful attempt
     prints its collected warnings once, before its `Catalogue ready` line.
-  - Lines 153-155 of that page say that a view that first renders on demand
+  - Lines 156-158 of that page say that a view that first renders on demand
     after readiness prints its warnings once when they appear.
   - Since PR #225, merged on 2026-10-28, the background pass reports each
     view's warnings in catalogue order, under

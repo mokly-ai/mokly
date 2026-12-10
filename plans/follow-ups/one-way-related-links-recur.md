@@ -67,7 +67,7 @@
   - The fresh item check of pull request #798 found none of the 60.
   - On 2026-12-09 the new item `site-readme-guide-count.md` named `xtask-readme-browser-sidecar-count.md` and `docs-copy-ci-shard-totals.md` only under **Previous examples**. Each of those two items had a **Related** line that named the new item.
   - The fresh item check of that branch did not report the gap. The same branch then added the two **Related** lines to the new item.
-  - On 2026-12-09 commit `9552618c1` added a **Related** line that names `index-carries-unused-order-fields.md` to `index-types-allow-mixed-records.md` and to `test-index-edits-keep-unknown-fields.md`. The user answered the first two items on 2026-12-09, and the branch that built the answers deleted both.
+  - On 2026-12-09 the fix of a fresh item check on the branch `calummoore/smaller-json-final-review-fixes-3eob`, pull request #800, added a **Related** line that names `index-carries-unused-order-fields.md` to `index-types-allow-mixed-records.md` and to `test-index-edits-keep-unknown-fields.md`. The user answered the first two items on 2026-12-09, and the branch that built the answers deleted both.
   - The order fields item named neither. The same branch then added the two reverse lines to it.
   - On 2026-12-08 a scan at the base `798503991` of pull request #787 found 279 one-way links in 191 items, as `follow-up-text-errors-2026-12-08-pr-787.md` records.
   - Until 2026-12-09 the report of option F here was option B of `follow-up-text-errors-2026-12-02.md`. That item applies its option A after the merge, and the branch that applies A deletes the item. So the report moved to `item-fields-after-added-facts.md` and then here.

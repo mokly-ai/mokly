@@ -13,7 +13,7 @@
 - **Category:** Docs or spec.
 - **Terms:**
   - **Control hints:** the select options, the number bounds and step, the label and the help text that a story's `argTypes` give.
-  - **`props-control-bounds`:** the build warning for a saved prop or story arg outside its control bounds, under `docs/protocol/mokly-build-warnings.md:67`.
+  - **`props-control-bounds`:** the build warning for a saved prop or story arg outside its control bounds, under `docs/protocol/mokly-build-warnings.md:70`.
 - **Background:**
   - The guides under `docs/guides` ship with the npm package and describe the released product.
   - A story's `argTypes` give the control hints to the derived Props controls of its entry.

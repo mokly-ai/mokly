@@ -82,7 +82,8 @@
     for a family file above 64 MiB, at
     `crates/mokly-model/src/detail_encoding.rs:106-108`, and it can return
     internal errors.
-  - Before commit `b513abd6d`, which writes one detail file for each family,
+  - Before the change of pull request #649, dated 2026-12-01, which writes one detail file for
+    each family,
     the static code encoded each detail with `json(detail)`. That call could
     not fail, so the span had no failure to report.
   - Serve encodes in `EncodedDetails::encode`. Its

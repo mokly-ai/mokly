@@ -62,22 +62,24 @@
     after #413.
   - On 2026-12-08 the branch
     `calummoore/smaller-json-milestones-12-and-4-removed-0l99`, pull request
-    #767, added the failed line of Inspect's head at commit `7d3da814a`, in
+    #767, added the failed line of Inspect's head in
     `packages/ui/src/inspect-panel/inspect-head-description.tsx`. It writes
     the plain text "Try again". Two lists then missed it: the writers of the
-    recovery label in `recovery-label-owned-by-ui.md`, lines 26 to 31 at that
-    commit, and the failed states in `retry-focus-repeated-failure.md`, line 6
+    recovery label in `recovery-label-owned-by-ui.md`, lines 26 to 31 on that
+    day, and the failed states in `retry-focus-repeated-failure.md`, line 6
     and option B at line 25. Only the review found them.
   - On 2026-12-09 the branch
     `calummoore/smaller-json-milestone-14-comparison-e5pq`, pull request
     #816, rewrote `crates/mokly-model/src/_tests_/comparison_eligibility_tests.rs`
-    in commit `db35a5f5c`. Its two tests now assert the typed variants
+    when it set the comparison flags to what a reader can select. Its two tests now assert the typed variants
     `ContractViolation::ComparisonEligibility` and
     `ContractViolation::ComponentComparisonEligibility`. The list of the
     variants that no test names in
     [contract-violation-table-test.md](./contract-violation-table-test.md)
-    then held these two names too: 25 names, where 23 were right at commit
-    `ef318657e`. The item gave its count command next to its list, as B
+    then held these two names too: 25 names, where 23 were right after that
+    branch first merged the primary branch
+    `calummoore/json-optimisation-plan-4bg8` with `main` at `c11dea03e` the
+    same day. The item gave its count command next to its list, as B
     here asks, and the list still went stale, because no rule asked the
     branch to run the command again. The review of that pull request found
     it, and its fix replaced the copied list with a command that prints the

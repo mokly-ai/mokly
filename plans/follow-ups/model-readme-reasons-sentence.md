@@ -40,7 +40,8 @@
     `crates/mokly-model/src/detail_context.rs:143-150` requires `reasons`
     exactly on ready included entries. Lines 151-156 require `before` exactly
     on ready current screens and components whose change is not `added`.
-  - On 2026-12-02 commit `af84622d8` changed the `reasons` sentence of the
+  - On 2026-12-02 a review fix of pull request #649, which writes one
+    detail file for each family, changed the `reasons` sentence of the
     same paragraph, so that it links the entry details contract. It left the
     sentence of line 128 as it was. `origin/main` has the same sentence, at line 87 at its commit `c11dea03e` of 2026-12-09.
 - **Problem:** The sentence at line 128 gives the workspace rule of `reasons`
@@ -68,7 +69,7 @@
 - **Wider fix:** None. The one-home rule of the `documentation` skill already
   covers the class: each fact lives in one place, and other docs link to it.
   B applies it.
-- **Previous examples:** Commit `af84622d8` corrected the "detail-root
+- **Previous examples:** A review fix of #649 on 2026-12-02 corrected the "detail-root
   `reasons`" wording in the same paragraph and in
   `crates/mokly-static/README.md`. Both sentences still described the
   per-entry file.

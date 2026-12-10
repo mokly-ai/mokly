@@ -55,8 +55,8 @@
   - A request for a missing snapshot file renders it on demand only for
     the before side of a removed entry, at
     `crates/mokly-server/src/comparison_files.rs:84-100`.
-  - At commit `c3e1026b3`, a static build wrote every document to both
-    sides. On 2026-11-28 the user decided to keep only the before files that
+  - On 2026-12-01, on the smaller catalogue JSON branch, a static build
+    wrote every document to both sides. On 2026-11-28 the user decided to keep only the before files that
     a reader opens. "Before Side Of A Build" of
     `docs/protocol/mokly-comparison-serving.md` states that rule, and
     [unread-comparison-snapshots.md](./unread-comparison-snapshots.md)

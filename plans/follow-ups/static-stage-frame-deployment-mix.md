@@ -68,7 +68,8 @@
     `packages/viewer/src/shell/data_detail_loader.ts:104-117` replaces the
     page, with `replace()` at line 112. So the stage frames of such a
     navigation do not wait for the check.
-  - One check holds the stage. Since commit `af84622d8` of 2026-12-02,
+  - One check holds the stage. Since a review fix of pull request #649 on
+    2026-12-02,
     `heldScreenToCheck`, at `data_detail_loader.ts:46-62`, checks the first
     in-shell visit to a screen whose family file arrived with another entry.
     `routeDetailDelivery` keeps the stage loading until that check answers,

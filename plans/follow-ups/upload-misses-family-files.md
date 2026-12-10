@@ -49,7 +49,7 @@
   - A rule in the file format cannot find a missing variant, because only the index lists the variants of a family.
   - So the check must run in the receiver, and the only choice is one copy in the core or one in each receiver.
 - **Wider fix:** B. One core check holds every rule across files, so a new rule reaches every receiver.
-- **Previous examples:** A review fix of 2026-12-02, commit `af84622d8`, fixed an earlier case. The receiver example of `crates/mokly-model/README.md` read each file alone and missed a family file that lacked a member. Commit `412ab3ff5` then moved that check into `FamilyValidation`.
+- **Previous examples:** A review fix of pull request #649 on 2026-12-02 fixed an earlier case. The receiver example of `crates/mokly-model/README.md` read each file alone and missed a family file that lacked a member. A later review fix of #649 on the same day then moved that check into `FamilyValidation`.
 - **Related:**
   - [empty-generation-publish-unchecked.md](./empty-generation-publish-unchecked.md): work that protects this one. Its option E publishes the real upload of a build whose comparison generation holds no file in each gate run, so it fails the gate when the check of B rejects such an upload. Neither item waits for the other.
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md): work that waits for the answer. Its receiver task would call the check. Under B, its steps 2 to 5 become one call. Under A, its step 4 changes, because it says to add no rule that the readers do not apply.

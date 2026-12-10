@@ -218,6 +218,7 @@
     second keeps the fix of the first. Neither item waits for the other.
   - [component-variants-copy-family-controls.md](./component-variants-copy-family-controls.md): a weak link, the same file at other lines. Its option D changes the change snapshot at `crates/mokly-compare/src/snapshots.rs:167-175`, beside lines 45-55 here. Neither item waits for the other.
   - [enclosing-component-rows-borrow-other-uses.md](./enclosing-component-rows-borrow-other-uses.md): the same code. Its options B, C and D change which uses fill the related components of `crates/mokly-compare/src/projection_affected.rs:61-76`, which this item keys by side as well as by path. The branch that lands second keeps the fix of the first. Neither item waits for the other.
+  - [affected-link-rule-omits-removed-component-views.md](./affected-link-rule-omits-removed-component-views.md): a weak link, the same code. That item records that the eligibility decision at `crates/mokly-compare/src/projection_affected.rs:40-57` makes a Removed view of a component eligible, at `:50`, while the Affected link rule of `docs/protocol/mokly-changes-controls.md` names no Removed view. Neither item waits for the other.
 - **Recommendation:** B. It follows the side rule of the branch-point lookup
   contract in every reader of the projection, and it fixes the moved parent,
   while A fixes only the parent of a shared path. C adds the shared parent

@@ -112,7 +112,8 @@
       found that name in two more items on its branch:
       `follow-up-list-hides-item-choices.md:6` and
       `doc-splits-have-no-removal-audit.md:30`. The catalogue JSON branch
-      corrected the first item on 2026-12-02 in `8110387d7`. The second
+      corrected the first item on 2026-12-02, when it recorded the
+      follow-up items of the review of #649. The second
       item still needs the correction.
     - `follow-up-list-hides-item-choices.md:42` gives the reason "condition 6
       holds". The `decisions-and-findings` skill forbids a citation of a

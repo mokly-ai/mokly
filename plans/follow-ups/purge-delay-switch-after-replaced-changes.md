@@ -10,9 +10,9 @@
   `crates/mokly-server/src/changes_execution.rs:62-74`, the sentence of the
   section "What This Crate Does" at `crates/mokly-cli/README.md:50-51` that
   names the trigger, the Key Code entry of
-  `src/allocator.rs` in `crates/mokly-cli/README.md:515-522`, the module and
+  `src/allocator.rs` in `crates/mokly-cli/README.md:538-545`, the module and
   trait docs of `crates/mokly-cli/src/allocator.rs:1-13` and `:66-73`, the
-  sentence of `docs/architecture/rust-core.md:74-76` that names the trigger,
+  sentence of `docs/architecture/rust-core.md:76-78` that names the trigger,
   and the definition in
   `plans/follow-ups/purge-delay-unmeasured-platforms.md:35-37`.
 - **Reason:** The fix rule of the `decisions-and-findings` skill defers this
@@ -74,7 +74,7 @@
     path of `mokly-server`, and a test that cancels right after a real ready
     publication. Effort: Small.
   - **B.** Notify the Changes source from the successful state swap in
-    `SharedPublication`, at `crates/mokly-server/src/shared_publication.rs:116`
+    `SharedPublication`, at `crates/mokly-server/src/shared_publication.rs:88`
     (`state.publish`) inside `cancel.commit`. This puts the publication and its
     notification in one place. It adds work under the lock that every Changes
     publication takes. On 2026-11-22, this code was in `publication.rs`. That
@@ -89,30 +89,30 @@
     that a replaced ready result does not count. Edit the sentence of
     `crates/mokly-cli/README.md` that starts with "After Serve publishes its
     first ready Changes", the module and trait docs of `allocator.rs`, the
-    sentence of `docs/architecture/rust-core.md:74-76` that says the CLI
+    sentence of `docs/architecture/rust-core.md:76-78` that says the CLI
     shortens the purge delay "after Serve's first ready Changes", and the
     definition and Background of
     `plans/follow-ups/purge-delay-unmeasured-platforms.md`. Also edit the Key
-    Code entry of `src/allocator.rs` in `crates/mokly-cli/README.md:515-522`.
+    Code entry of `src/allocator.rs` in `crates/mokly-cli/README.md:538-545`.
     It says that `Source::finished` calls the switch "after each ready Changes
     result". Keep the rule of the README: state the setting, not a time.
     Effort: Small.
   - **E.** Keep `mokly-server` unchanged. In
-    `crates/mokly-cli/src/serve_delivery.rs:153`, give `ChangesPass` a CLI
+    `crates/mokly-cli/src/serve_delivery.rs:159`, give `ChangesPass` a CLI
     wrapper around the shared publications. It forwards each `Publications`
     method and calls `PurgeDelay` when a ready `changes` call returns
     `Ok(true)`. A method that the wrapper misses silently uses the trait
     default. The trait and its default methods are at
-    `crates/mokly-server/src/publication.rs:59-94`. Effort: Small.
+    `crates/mokly-server/src/publication.rs:60-103`. Effort: Small.
 - **Left out:**
   - Running the hook after classification: Serve can still reject the result
-    before its publication (`crates/mokly-server/src/changes_execution.rs:154-165`
-    and line 180), and only a ready result switches the delay.
+    before its publication (`crates/mokly-server/src/changes_execution.rs:153-164`
+    and line 179), and only a ready result switches the delay.
   - Running the completion for each ready publication, also after a later
     cancel: the terminal would report a comparison that Serve already replaced,
     and the staging and sidecar steps skip a replaced comparison on purpose.
 - **Wider fix:** None. `install_ready` is the only ready publisher
-  (`crates/mokly-server/src/changes_execution.rs:198`), so A and B are direct
+  (`crates/mokly-server/src/changes_execution.rs:197`), so A and B are direct
   fixes for this one switch. The `documentation` skill already requires the
   docs to match the code.
 - **Previous examples:** None found.

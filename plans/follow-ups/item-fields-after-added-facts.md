@@ -228,12 +228,14 @@
   - On 2026-12-09 the review of the branch
     `calummoore/smaller-json-final-review-fixes-3eob` found a status line
     case:
-    - On 2026-12-02 commit `8110387d7` added a strict fact to
-      `input-failures-discard-warnings.md`, with its condition: a strict
+    - On 2026-12-02 the branch `calummoore/json-optimisation-plan-4bg8`,
+      when it recorded the follow-up items of the review of #649, added a
+      strict fact to `input-failures-discard-warnings.md`, with its condition: a strict
       attempt stops before assembly when it counts a preparation warning.
-    - The same commit wrote the **Problem** and the **Impact** of that item
+    - The same edit wrote the **Problem** and the **Impact** of that item
       without the condition. Option B here covers that step.
-    - On 2026-12-09 commit `ebfadfd49` wrote the status line of
+    - On 2026-12-09 the branch under review, when it marked every missing
+      size warning, wrote the status line of
       `docs/protocol/mokly-build-warnings.md` from that **Problem**, as
       option C here asks.
     - The line said that a strict attempt stops before assembly and omits the
@@ -252,7 +254,8 @@
       of `docs/guides/start/upgrade.md`. Its record position bullet, in the
       same section, names a position that names no record. Its option D links
       a protocol page that the package ships by its relative path.
-    - Commit `81c384cea` of that branch added the record position bullet to
+    - On 2026-12-10 that branch, when it kept the record position rule only
+      on its protocol page, added the record position bullet to
       the **Location**, a previous example and a **Related** entry of that item.
     - The item kept its **Problem**, its options D, F and G and their costs
       for the size bullet only. It did not say that B and E link the size

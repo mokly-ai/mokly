@@ -163,9 +163,9 @@
   found this class.
   - **A.** Re-anchor each wrong pointer by reading the page. The branch
     applied A on 2026-12-01, with a section link beside each corrected line
-    in prose, in the 17 items that the **Previous examples** name. Commit
-    `6aae9c8bb` of the primary branch `calummoore/json-optimisation-plan-4bg8`
-    deleted one of them, `index-room-under-file-ceiling.md`, on the same day,
+    in prose, in the 17 items that the **Previous examples** name. The
+    change of the primary branch `calummoore/json-optimisation-plan-4bg8`
+    that moved the per-entry fields to entry detail 5 deleted one of them, `index-room-under-file-ceiling.md`, on the same day,
     so 16 remain on that branch. `main` still holds that item. A also
     re-anchors the three doc pointers below. The branch
     `calummoore/mokly-connect-181-c-settlements-pqsm` found the first two
@@ -296,9 +296,9 @@
   - The line pointers of
     `plans/follow-ups/storybook-setup-failure-process-replacement.md` into
     the setup page, which a status line of the same branch moved.
-  - The 17 items that the branch re-anchored on 2026-12-01. Commit
-    `6aae9c8bb` of the primary branch `calummoore/json-optimisation-plan-4bg8`
-    deleted `index-room-under-file-ceiling.md` on the same day, and `main`
+  - The 17 items that the branch re-anchored on 2026-12-01. The change of
+    the primary branch `calummoore/json-optimisation-plan-4bg8` that moved
+    the per-entry fields to entry detail 5 deleted `index-room-under-file-ceiling.md` on the same day, and `main`
     still holds it:
     `vite-tailwind-scan-scopes.md`, `index-room-under-file-ceiling.md`,
     `vite-sass-outside-root-reads.md`, `vite-tailwind-source-edit-reload.md`,
@@ -506,7 +506,8 @@
     branch removed ten status lines of two lines each, grew READMEs and
     tests, moved code, and merged the primary branch. 45 of the 49 pointed
     into protocol pages and READMEs. 20 of them were already wrong after
-    commit `f4b1e4ff9` of the primary branch shifted them by an offset,
+    a commit of the primary branch on 2026-12-08, which recorded the answers
+    of 2026-12-05, shifted them by an offset,
     without a read of their targets. The fix
     re-anchored each pointer by a read of its target. Under E, the rule of D
     turns each of the 45 into a section link with the opening words of its

@@ -51,21 +51,22 @@
   - `CapturedGeneration::render` reads `comparison_document`. For a kept
     view, that read decompresses the document and decodes its tree. For
     another view, it reads `comparison_document` of the source.
-  - Before commit `b513abd6d` of 2026-12-01, Serve ran the projection on
+  - Before the change of #649, dated 2026-12-01, which writes one detail file for each
+    family, Serve ran the projection on
     acceptance and again on publication of the ready state. Both calls
     went through `crates/mokly-server/src/comparison_metadata.rs`.
   - Serve runs this projection once for each accepted classification. The
     accept path calls `comparison_metadata::prepare` at
-    `crates/mokly-server/src/changes_execution.rs:153`, and `prepare` calls
+    `crates/mokly-server/src/changes_execution.rs:152`, and `prepare` calls
     `projection_removed::details` at
     `crates/mokly-server/src/comparison_metadata.rs:31`.
   - Since the change of 2026-12-01 that writes one detail file for each
     family, the ready publication reuses the prepared detail ids. The ready Changes publication passes the
     classification and its ids as one ready value, `MetadataInstallation`,
-    at `changes_execution.rs:210-219` and
+    at `changes_execution.rs:209-218` and
     `crates/mokly-server/src/changes_install.rs:33-46`. `changes::project`
     reads the ids from that value, at
-    `crates/mokly-server/src/changes.rs:186-191`. It has no second
+    `crates/mokly-server/src/changes.rs:165` and `:227-231`. It has no second
     preparation of the historical files.
   - Since #734, commit `ddb4bd310` of 2026-12-06, a build with Changes captures no side. It runs
     `projection_removed::details_from_usage` instead, at
@@ -162,7 +163,7 @@
     2026-11-16 rejected a second retained usage copy, because it adds memory
     to every retained result.
   - Compute the removed details once for each accepted classification in
-    Serve. Commit `b513abd6d` already does this. It fails the goal alone,
+    Serve. #649 already does this. It fails the goal alone,
     because each acceptance still restores each kept document.
   - Skip the plans without a viewport in Serve. It drops the errors of those
     source reads on a base without a capture, so errors do not stay equal. B,

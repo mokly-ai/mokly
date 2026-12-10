@@ -5,7 +5,7 @@
 - **Added:** 2026-12-02, from finding 15 of round 2 of the review of branch
   `calummoore/smaller-json-milestone-7-family-files-jxf1`: the wider fix D
   that its final call split off. The fix round of that branch applied option
-  A in commit `412ab3ff5`.
+  A on 2026-12-02.
 - **Location:**
   - `crates/mokly-server/src/revision_file.rs:20-24` and `:58-97`:
     `RevisionFile::new`, its `expect`, and the `revision_range` scan.
@@ -48,8 +48,9 @@
     hashes the preimage for the `detailId`. It then parses the whole text
     again with `serde_json` to find the two slots, at
     `crates/mokly-model/src/detail_slot.rs:21-40`.
-  - On 2026-12-02 commit `412ab3ff5` applied the direct fix of a review
-    finding. The encoder returns the final revision range with the bytes, at
+  - On 2026-12-02 the fix round of the branch
+    `calummoore/smaller-json-milestone-7-family-files-jxf1`, pull request
+    #649, applied the direct fix of a review finding. The encoder returns the final revision range with the bytes, at
     `crates/mokly-model/src/detail_encoding.rs:38-39` and `:141-145`.
     `EncodedDetails::encode` builds the `RevisionFile` from that range with
     `RevisionFile::with_revision_range`, at
@@ -77,8 +78,8 @@
     revision `0`, at `crates/mokly-static/src/assembly.rs:154` and
     `crates/mokly-model/src/projection_details.rs:98`, and the splice skips
     `0`. So in production only Serve runs the splice, for digits that Serve
-    never sends. The Serve encoder before commit `b513abd6d`, which writes one
-    detail file for each family, wrote only the id.
+    never sends. The Serve encoder before the change of 2026-12-01 that writes
+    one detail file for each family wrote only the id.
   - A search for the first `"revision":` cannot replace the scan, because it
     can match a nested key. The test at
     `crates/mokly-server/src/_tests_/revision_file_tests.rs:11` pins that
@@ -98,7 +99,9 @@
 - **Root question:** How does each Serve file with a revision get the
   position of its slots without a search of its own new bytes?
 - **Options:**
-  - **A.** Applied on 2026-12-02 in `412ab3ff5`: return the final revision
+  - **A.** Applied on 2026-12-02 by the fix round of the branch
+    `calummoore/smaller-json-milestone-7-family-files-jxf1`, pull request
+    #649: return the final revision
     range with the encoded family bytes, and build `RevisionFile` from it.
     Effort: Small.
   - **B.** Give canonical encoding one revision-splitting API for the
@@ -109,7 +112,8 @@
     `FamilyOutput::Serve`, the encoder fills only `detailId`, keeps the `0`
     of the preimage, and returns that one-byte slot. Serve splits the bytes
     at the slot, so `RevisionFile` stays the only writer of a Serve revision,
-    as before commit `b513abd6d`. Build keeps the splice. Static output never
+    as before the change of 2026-12-01 that writes one detail file for each
+    family. Build keeps the splice. Static output never
     runs it, but the round-trip test at
     `crates/mokly-model/tests/detail_files/round_trip_tests.rs:31` encodes revision 17 and
     reads it back. Cost: `EncodedDetail.bytes` then means a final file in
