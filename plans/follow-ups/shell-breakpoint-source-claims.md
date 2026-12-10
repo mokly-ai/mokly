@@ -19,7 +19,7 @@
     right panel become sheets.
   - The comment of `NARROW_SHELL` in `layout_breakpoint.ts`, at lines 7-13,
     says that every shell and viewer rule and script reads this one query.
-    The shell README repeats the claim at lines 477-481, in the paragraph on `layout_breakpoint.ts`.
+    The shell README repeats the claim at lines 476-480, in the paragraph on `layout_breakpoint.ts`.
   - `layout_breakpoint.ts` also exports the 1180px panel step as
     `NARROW_PANELS`. The `@mokly/ui` stylesheets repeat both queries, and
     the viewer's styles test holds them to both. The 560px container query

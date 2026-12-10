@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-09, from the review of pull request #798, branch `calummoore/smaller-json-milestone-13-delete-the-hmpr`: a problem outside the scope of its review.
-- **Location:** `docs/protocol/fixtures/entry-details.json`, its `removed` files. `crates/mokly-model/src/_tests_/reader_fixtures.rs:220`, the test that checks the current files. `crates/mokly-model/src/canonical.rs:90` and `:113`, `detail_preimage` and `detail_id`. `crates/mokly-model/src/detail_encoding.rs:113`, `historical`.
+- **Location:** `docs/protocol/fixtures/entry-details.json`, its `removed` files. `crates/mokly-model/src/_tests_/reader_fixtures.rs:250`, the test that checks the current files. `crates/mokly-model/src/canonical.rs:90` and `:113`, `detail_preimage` and `detail_id`. `crates/mokly-model/src/detail_encoding.rs:113`, `historical`.
 - **Reason:** The two historical files predate the branch that found the gap, and their ids match their content on 2026-12-09, so no work waits for the test.
 
 - **Source:** Review.
@@ -14,7 +14,7 @@
   - **Entry details fixture:** `docs/protocol/fixtures/entry-details.json`, the example detail files of the protocol. Its `current` object holds six family files, and its `removed` object holds two historical files.
 - **Background:**
   - `canonical::detail_preimage` at `crates/mokly-model/src/canonical.rs:90` and `canonical::detail_id` at `:113` implement the rule. The encoder of `crates/mokly-model/src/detail_encoding.rs` computes each id from the preimage.
-  - On 2026-12-09 the test `fixture_literals_are_the_current_members_and_encode_to_their_published_families`, at `crates/mokly-model/src/_tests_/reader_fixtures.rs:220`, reads each current family of the fixture with `readers::detail`. It encodes the `EntryDetail` literals of `crates/mokly-model/src/_tests_/fixture_entry_details.rs` with `detail_encoding::family`. It compares the result with the fixture family as JSON values, `detailId` included. So the id of each of the six current families is checked.
+  - On 2026-12-09 the test `fixture_literals_are_the_current_members_and_encode_to_their_published_families`, at `crates/mokly-model/src/_tests_/reader_fixtures.rs:250`, reads each current family of the fixture with `readers::detail`. It encodes the `EntryDetail` literals of `crates/mokly-model/src/_tests_/fixture_entry_details.rs` with `detail_encoding::family`. It compares the result with the fixture family as JSON values, `detailId` included. So the id of each of the six current families is checked.
   - The two historical files are not checked: `product/browse/home/retired`, a screen, and `product/removed-page`, a page. No literal holds them, and no test encodes them or recomputes their id. `detail_encoding::historical`, at `crates/mokly-model/src/detail_encoding.rs:113`, encodes one removed `EntryDetail`.
   - The other readers of the fixture read the ids as opaque values: the reader tests of `mokly-model`, `packages/viewer/tests/catalogue_reader_fixture.ts`, `packages/app/src/_tests_/viewer/catalogue-source.test.ts`, `tests/helpers/viewer_catalogue.ts` and `scripts/release/smoke_browser.mjs:19`.
   - A scratch recomputation on 2026-12-09 found that all eight ids of the fixture equal the SHA-256 of their canonical preimage.

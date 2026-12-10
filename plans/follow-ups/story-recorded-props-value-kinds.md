@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 253, with the new problem of its check. Review round 2 of the same milestone corrected option E and added option H, from finding 554 and its check.
-- **Location:** `packages/mokly/src/sidecar/story-prop-values.ts:15-27`, the `scalar` function, `:29-35`, the `dateText` function, `:37-45`, the `enumerableFields` function, and `:97-154`, the `propDigest` function. `packages/mokly/src/sidecar/story-use-props.ts:64-71`, the `mokly:props` digest of `copyProps`, `:94-122`, the `copyValue` function, `:124-134`, the `copyElement` function, `:136-160`, the `copyContainer` function, and `:179-188`, the `copyObject` function, which drops each field whose value is `undefined` at line 182. `crates/mokly-model/src/material.rs:23`, the `props_key` function, `crates/mokly-model/src/detail_records.rs:152`, where the detail readers compute it, and `crates/mokly-model/src/usage_context.rs:58`, where the in-memory usage check compares it. `crates/mokly-compare/src/instance_impact.rs:30-47` and `crates/mokly-compare/src/projection_inputs.rs:77-82`, where Changes reads the props key. `docs/protocol/mokly-story-component-recorded-props.md`, section "Value Forms". `tests/story_use_props.test.ts:56`.
+- **Location:** `packages/mokly/src/sidecar/story-prop-values.ts:15-27`, the `scalar` function, `:29-35`, the `dateText` function, `:37-45`, the `enumerableFields` function, and `:97-154`, the `propDigest` function. `packages/mokly/src/sidecar/story-use-props.ts:64-71`, the `mokly:props` digest of `copyProps`, `:94-122`, the `copyValue` function, `:124-134`, the `copyElement` function, `:136-160`, the `copyContainer` function, and `:179-188`, the `copyObject` function, which drops each field whose value is `undefined` at line 182. `crates/mokly-model/src/material.rs:23`, the `props_key` function, `crates/mokly-model/src/detail_records.rs:152`, where the detail readers compute it, and `crates/mokly-model/src/usage_context.rs:59`, where the in-memory usage check compares it. `crates/mokly-compare/src/instance_impact.rs:30-47` and `crates/mokly-compare/src/projection_inputs.rs:77-82`, where Changes reads the props key. `docs/protocol/mokly-story-component-recorded-props.md`, section "Value Forms". `tests/story_use_props.test.ts:56`.
 - **Reason:** The recommended option E changes the value forms of `docs/protocol/mokly-story-component-recorded-props.md`, and no recorded user decision covers that change.
 
 - **Source:** Review.
@@ -190,7 +190,7 @@
     of an array subclass.
   - [usage-check-reencodes-props.md](./usage-check-reencodes-props.md): the
     same line. Its option A replaces the `props_key` call at
-    `crates/mokly-model/src/usage_context.rs:58`, which the Location here
+    `crates/mokly-model/src/usage_context.rs:59`, which the Location here
     names. The digest stays the same, so the fixes do not conflict.
   - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
     the same code. The props key comparison at

@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: the blocked wider fix B of review finding 101, and the problem outside the scope that the check of finding 101 found. The orchestrator asked it as user item 17 on 2026-12-02. Options A, B and C stand for options B, C and D of finding 101.
-- **Location:** `packages/viewer/src/shell/data_detail_loader.ts:46-62`, `:84-99` and `:165-169`, `packages/viewer/src/shell/data_controller.ts:139-145`, `packages/viewer/src/shell/data_loading.ts:44`, `docs/protocol/mokly-shell-fences.md:15-24`, and `docs/protocol/mokly-export-delivery.md:140-141`.
+- **Location:** `packages/viewer/src/shell/data_detail_loader.ts:46-62`, `:84-99` and `:165-169`, `packages/viewer/src/shell/data_controller.ts:139-145`, `packages/viewer/src/shell/data_loading.ts:44`, `docs/protocol/mokly-shell-fences.md:17-26`, the trigger rule of the deployment file, and `docs/protocol/mokly-export-delivery.md:140-141`.
 - **Reason:** On 2026-12-09 the user set the item aside until after the merge, no part of the gap is new in the smaller catalogue JSON change, and the fixed-address change of option B can close it.
 
 - **Source:** Review.
@@ -20,7 +20,7 @@
 - **Background:**
   - A static host can replace the catalogue and the preview pages at the same URLs while a reader keeps a tab open. `docs/protocol/mokly-export-delivery.md:92-93` says that a new deployment replaces them at the same paths.
   - `docs/protocol/mokly-export-delivery.md:140-141` says that an open tab keeps the deployment that it loaded for the page's lifetime.
-  - The viewer requests only the files that it does not hold, at `packages/viewer/src/shell/data_detail_loader.ts:84-91`. `docs/protocol/mokly-viewer.md:62-64` states that rule.
+  - The viewer requests only the files that it does not hold, at `packages/viewer/src/shell/data_detail_loader.ts:84-91`. `docs/protocol/mokly-viewer.md:63-65`, the paragraph on the `detail` source, states that rule.
   - The viewer makes a deployment check with each detail request of an in-shell navigation, at lines 94-99. `startDeploymentCheck` at `packages/viewer/src/shell/data_loading.ts:44` starts no check when the step requests no file.
   - The change that put each family into one family file lost the check on the first visit to a screen variant. The parent's file already held that variant, so the visit made no request. A review fix of 2026-12-02, commit `af84622d8`, brought the check back.
   - Since that fix, `heldScreenToCheck` at `packages/viewer/src/shell/data_detail_loader.ts:46-62` checks the deployment on the first in-shell visit to a screen whose family file arrived with another entry.
@@ -59,7 +59,7 @@
 - **Wider fix:** C. Only C checks the document that actually loaded, so no window stays between a check and the load, however the details arrived.
 - **Previous examples:** `f93afceaa` of 2026-10-29 added the deployment file for open static tabs. `af84622d8` of 2026-12-02 brought the check back on the first visit to a screen variant.
 - **Related:**
-  - [kept-file-rule-misstated.md](./kept-file-rule-misstated.md): the same section and the same promise. Each option there corrects the sentence at `docs/protocol/mokly-shell-fences.md:74`: "The shell keeps the index and the details for the page's lifetime". This item reports a gap in that promise. A static tab keeps its held files while the host replaces its preview pages. Option A here edits the trigger rule at lines 15-24 of the same section. When both apply, make the edits in one pass.
+  - [kept-file-rule-misstated.md](./kept-file-rule-misstated.md): the same section and the same promise. Each option there corrects the sentence at `docs/protocol/mokly-shell-fences.md:74`: "The shell keeps the index and the details for the page's lifetime". This item reports a gap in that promise. A static tab keeps its held files while the host replaces its preview pages. Option A here edits the trigger rule at lines 17-26 of the same section. When both apply, make the edits in one pass.
   - [refresh-restart-refetches-files.md](./refresh-restart-refetches-files.md): the same code. Its option D changes the request and abort rules of `DetailLoader.request` in `packages/viewer/src/shell/data_detail_loader.ts`, where option A here adds its check. The options do not conflict. The change that lands second adapts.
   - [frame-ready-validator-per-version.md](./frame-ready-validator-per-version.md): the same reply, under option C only. C adds a document key to the `ready` reply and raises the message version of the frame probe. That item joins the two checks of the same reply, in `packages/frame/src/probe/schema.ts` and `packages/frame/src/adapters/earlier_probe.ts`. The change that lands second adapts.
   - [route-failure-drops-decoder-message.md](./route-failure-drops-decoder-message.md): a weak link, the same files at other lines. Its option B changes the failed branch of `packages/viewer/src/shell/data_detail_loader.ts` and the hosts in `data_controller.ts`. Neither item waits for the other.

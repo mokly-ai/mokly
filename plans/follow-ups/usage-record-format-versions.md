@@ -215,11 +215,11 @@
     other.
   - [rust-readers-accept-position-cycles.md](./rust-readers-accept-position-cycles.md):
     the same section. Its option G narrows the viewer sentence at lines
-    146-149 of the section "Validation" of
+    147-150 of the section "Validation" of
     `docs/protocol/mokly-component-usage-records.md`. The branch that lands
     second keeps the words of the first. Neither item waits for the other.
   - [usage-record-names-two-things.md](./usage-record-names-two-things.md):
-    a weak link, the same section. Its option A rewords lines 131-133 of the
+    a weak link, the same section. Its option A rewords lines 132-134 of the
     section "Validation" that the **Location** here names. Neither item waits
     for the other.
   - [index-readers-accept-misplaced-story.md](./index-readers-accept-misplaced-story.md):

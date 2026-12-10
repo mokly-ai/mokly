@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: the blocked wider fix D of review finding 104, with options C and D of its check. The orchestrator asked it as user item 21 on 2026-12-02. Options A, B and C stand for options A, C and D of finding 104. The review fix applied option A.
-- **Location:** `packages/viewer/src/shell/data_loading.ts:122-189`, `packages/viewer/src/shell/data_commit.ts:105-131`, `packages/viewer/src/shell/data_reuse.ts:90-104`, `docs/protocol/mokly-shell-delivery.md:154-171`, and `docs/protocol/mokly-shell-fences.md:60-61`.
+- **Location:** `packages/viewer/src/shell/data_loading.ts:122-189`, `packages/viewer/src/shell/data_commit.ts:105-131`, `packages/viewer/src/shell/data_reuse.ts:90-104`, `docs/protocol/mokly-shell-delivery.md:157-174`, the refresh rule, and `docs/protocol/mokly-shell-fences.md:60-61`.
 - **Reason:** The repeated fetch costs a few milliseconds of each Serve refresh and changes no format, so the choice of the refresh rule can wait for the user after the merge.
 
 - **Source:** Review.
@@ -13,7 +13,7 @@
   - **Family file and held file:** a family file holds the details of a parent entry and all its variants. A held file is a family file that the viewer keeps after it loads it.
   - **`detailId`:** the content id of a family file. It is the SHA-256 of the file's canonical JSON with `detailId` zeroed and `revision` set to `0`, under `docs/protocol/mokly-catalogue-serialization.md:72-78`.
   - **Fence:** the checks that link a fetched detail file to the catalogue index before the viewer uses it. For a family file, they check the `revision`, the `detailId`, the identity, and the `path` and `kind` through `matchesEntry` at `packages/viewer/src/catalogue/detail_fences.ts:108-113`.
-  - **Refresh rule:** the rule at `docs/protocol/mokly-shell-delivery.md:154-171`, with one `revision` at line 158, that each publication fetches the index and the route's detail files again, all with one `revision`.
+  - **Refresh rule:** the rule at `docs/protocol/mokly-shell-delivery.md:157-174`, with one `revision` at line 161, that each publication fetches the index and the route's detail files again, all with one `revision`.
   - **Held-file rule:** the sentence at `docs/protocol/mokly-shell-fences.md:60-61`, in Fetch And Fences: "Held files stay installed when a new index lists the same `detailId`; a current family file also keeps its `revision`."
   - **Record position:** a number in a view or in a record of a family file that names one record of the file's record table.
 - **Background:**
