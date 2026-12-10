@@ -105,6 +105,6 @@ impl Silent {
 }
 
 /// The serve origin of a listener address.
-fn origin(address: SocketAddr) -> ServeOrigin {
+pub(super) fn origin(address: SocketAddr) -> ServeOrigin {
     ServeOrigin::from_setting(Some(OsStr::new(&format!("http://{address}")))).unwrap()
 }

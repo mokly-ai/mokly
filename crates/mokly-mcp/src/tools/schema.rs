@@ -1,4 +1,4 @@
-//! The two tools and the descriptions that `tools/list` gives.
+//! The tools and the descriptions that `tools/list` gives.
 
 use serde::Serialize;
 
@@ -9,11 +9,13 @@ pub enum ToolName {
     ListEntries,
     /// `render_entry`.
     RenderEntry,
+    /// `build_errors`.
+    BuildErrors,
 }
 
 impl ToolName {
     /// Every tool, in the order of `tools/list`.
-    pub const ALL: [Self; 2] = [Self::ListEntries, Self::RenderEntry];
+    pub const ALL: [Self; 3] = [Self::ListEntries, Self::RenderEntry, Self::BuildErrors];
 
     /// The tool with this name.
     pub fn parse(name: &str) -> Option<Self> {
@@ -25,6 +27,7 @@ impl ToolName {
         match self {
             Self::ListEntries => "list_entries",
             Self::RenderEntry => "render_entry",
+            Self::BuildErrors => "build_errors",
         }
     }
 
@@ -37,6 +40,7 @@ impl ToolName {
                 Properties::Render(RENDER_PROPERTIES),
                 &["path"][..],
             ),
+            Self::BuildErrors => (BUILD_ERRORS, Properties::Empty(EmptyProperties {}), &[][..]),
         };
         ToolDescriptor {
             name: self.as_str(),
@@ -57,6 +61,8 @@ impl ToolName {
 const LIST_ENTRIES: &str = "List the current entries of the catalogue that serve shows: screens, components, pages, documents and use cases. Each entry has its path, kind, title and source file, and the views that render_entry takes. Give query to keep the entries whose path or title holds it.";
 
 const RENDER_ENTRY: &str = "Make a PNG picture of one entry as serve renders it now, in its frame in the viewer: desktop 1280 × 800, mobile 390 × 844, or the reading frame 760 × 800 of a page or a document without a viewport. A component shows its desktop view in a frame that fits its content. Give the path from list_entries. After you change a screen, a component or a style, render each changed entry and check it.";
+
+const BUILD_ERRORS: &str = "Wait for serve to settle and report its failed rebuild and failed views. Call this after you change a screen, a component or a style. The answer also shows any views that still wait for their first render.";
 
 const LIST_PROPERTIES: ListProperties = ListProperties {
     query: Property::text(
@@ -107,7 +113,11 @@ struct InputSchema {
 enum Properties {
     List(ListProperties),
     Render(RenderProperties),
+    Empty(EmptyProperties),
 }
+
+#[derive(Clone, Debug, Serialize)]
+struct EmptyProperties {}
 
 #[derive(Clone, Debug, Serialize)]
 struct ListProperties {

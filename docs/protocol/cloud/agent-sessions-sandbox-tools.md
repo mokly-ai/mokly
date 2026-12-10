@@ -1,6 +1,6 @@
 # Agent Sessions: Sandbox Screens And Tools
 
-Status: The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live screens, the [Mokly MCP server milestone](../../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the build errors tool of the MCP server, and the follow-up item [Restart commit count falls after a push](../../../plans/follow-ups/restart-commit-count-falls-after-push.md) the count after a push, and the base of `gh`, in a new sandbox whose start branch is gone.
+Status: The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the live screens, and the follow-up item [Restart commit count falls after a push](../../../plans/follow-ups/restart-commit-count-falls-after-push.md) the count after a push, and the base of `gh`, in a new sandbox whose start branch is gone.
 
 This is the sub-contract of [Agent sessions: branch sandboxes](./agent-sessions-sandbox.md)
 for the live screens of a branch's sandbox, `git` and `gh` in it, and its

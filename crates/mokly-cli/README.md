@@ -507,8 +507,11 @@ child finds a program, a library, or a module in the work tree through a
 relative or empty entry of these variables.
 
 The hidden `mcp` command serves the Mokly MCP tools of the `mokly-mcp` crate on
-standard input and output. The top-level help and the CLI guides do not list
-it. `mokly mcp --help` prints its own help, and a snapshot test checks it. The
+standard input and output. `list_entries` lists the catalogue entries.
+`render_entry` makes a PNG picture of one view. `build_errors` waits for
+serve to settle and reports rebuild and render failures. The top-level help
+and the CLI guides do not list the command. `mokly mcp --help` prints its own
+help, and a snapshot test checks it. The
 command takes no options of its own. Like `connect`, it builds only on Unix,
 and on another platform `mokly mcp` fails with `cli-invalid` as an unknown
 command. The binary starts it before `options::validate`. It reads

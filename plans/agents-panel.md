@@ -90,7 +90,8 @@ Cal answered decisions 400 to 403 of Milestone 6 on 2026-12-04, and decision
 1200 of Milestone 32 and decision 1300 of Milestone 35 on 2026-12-08.
 Cal answered decision 1100 of Milestone 8 on 2026-12-08. Decision 1500 F of
 Milestone 34 is a design call of 2026-12-08 under rule 185, which Cal can
-reverse. Milestone 33 asked decision 2200 on 2026-12-09. Cal answered
+reverse. Milestone 33 asked decision 2200 on 2026-12-09, and Cal answered it
+and decision 2290 of the serve build state route on 2026-12-09. Cal answered
 decision 2141 of Milestone 9 on 2026-12-09.
 
 ### 1. How the agent runs in every place: G
@@ -2115,7 +2116,19 @@ options E to H, and changed the recommendation from D to F. Its report is in
 - **Action:** ask the user, because each option adds a refusal at a new route,
   and the plan's TODO asks for this choice as a decision.
 
-### 2200. How the MCP server reads serve's build errors
+### 2200. How the MCP server reads serve's build errors: F
+
+Decided 2026-12-09, Cal: **F**. Serve answers a new JSON route under
+`mokly-viewer/` with the number and the state of the newest rebuild, whether
+a rebuild waits for its delay or runs, the views that wait for a first render,
+the failed renders and their diagnostics, with a row in
+`mokly-format-versions.md`. The build errors tool waits until serve settles,
+up to about 60 seconds. `render_entry` and `list_entries` add one line when
+the newest rebuild failed. A serve without the route gives "this serve cannot
+report build errors", never "no errors". Not chosen: A to E and G to J, as
+below. The serve part is the route `/mokly-viewer/build.json`, which #813
+merged into `origin/main` as `37ad6166f`, with decision 2290 C. The tool part
+is the design's calls of 2026-12-10. The item as it was asked follows.
 
 Asked 2026-12-09 by Milestone 33, whose TODO asks the server to read serve's
 build errors. Under rule 185 Cal answers it, because each option changes
@@ -2337,6 +2350,23 @@ of their own. **D**, one owner of the list for every kind of sandbox. **E**,
 an allow list through an egress proxy. B and D stay in
 `plans/follow-ups/branch-sandbox-egress-skips-operator-deny-list.md` as
 optional extra safety, with the outcome decide after merge.
+
+### 2290. Hosted views that fail the probe look healthy: C
+
+Decided 2026-12-09, Cal: **C**. With a host origin, one settle function is the
+only writer of the usage and the render result of a view, and it checks the
+frame probe first. A refusal writes `unavailable` usage and a failed render,
+so the build state, the usage and the answer of the view agree, and serve
+prints the refusal when the background pass reaches the view. Not chosen:
+**A**, keep the code and state that a refusal fails only the delivery; **B**,
+the probe check in each render path; **D**, a rejection of the reserved
+attributes in every render; **E**, a hosted copy without the reserved
+attributes; **F**, a bounded cache of checked hosted documents; **G**, a
+refusal recorded in the build state only. The review of the serve build state
+route (#813) found the item. #813 built C and merged into `origin/main` as
+`37ad6166f`, and it deleted the follow-up item
+`hosted-probe-rejection-keeps-ready-usage.md`, which held the problem since
+review item 342 of 2026-12-05.
 
 ### Answers of 2026-12-06 recorded in other places
 
@@ -2670,8 +2700,8 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
   Chromium's sandbox loads only the serve origin. Its proxy is a dead address,
   loopback port 0, where no socket can listen, and only the serve origin
   bypasses that proxy. Review finding 2282 moved it from port 1, where a
-  container or macOS lets another user listen. The answer line of its picture ends with " · without content from
-  other sites". Reason: a renderer without the sandbox parses each image,
+  container or macOS lets another user listen. The answer line of its picture
+  ends with " · without content from other sites". Reason: a renderer without the sandbox parses each image,
   font and frame that it loads with the rights of the server's user, and in
   the branch sandbox that user holds the tokens of the turn. Cost: on a host
   where the sandbox cannot start, an image, a font or a frame from another
@@ -2684,6 +2714,75 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
     protects only the branch sandbox, and only against known bugs.
   - A separate user as root, because its tests need a root host, and it does
     nothing for a host where the server does not run as root.
+- The orchestrator's call of 2026-12-09 under rule 185, for item 2285 of the
+  review of item 2279, which Cal can reverse: **A**. The section "Serve
+  Origin" of `mokly-mcp.md` states that the server trusts the process that
+  answers on the serve origin, and that a `MOKLY_SERVE_ORIGIN` that a person
+  sets must name a port that only the user of the server holds. Reason: under
+  `connect`, the command holds the port of its origin for its whole run. The
+  follow-up item
+  [mcp-serve-port-taken-while-serve-is-down.md](./follow-ups/mcp-serve-port-taken-while-serve-is-down.md)
+  keeps the wider fix D, decide after merge.
+- My calls of 2026-12-10, for the tool part of decision 2200 F:
+  - The tool is `build_errors`, with no arguments, because the agent asks one
+    question: whether serve has taken its edits, and what failed.
+  - It reads the build state about four times each second, and it answers
+    when serve stays settled for one second, or after 60 seconds. Reason:
+    serve counts a change only after its watcher reports the change, so a read
+    right after an edit can show the state before the edit. Not chosen: one
+    read, because it can report a success for an edit that serve has not
+    taken.
+  - A 503 means that serve is not ready, and the tool reads on, because
+    `connect` answers 503 while serve restarts.
+  - The answer is the build state as JSON with `settled`, within the
+    50,000-character bound of `list_entries`, so that the agent reads the
+    fields of the page of the route.
+  - A 404 is a tool error that names the shipped check, never an answer with
+    no errors.
+  - The failed rebuild line ends with the first line of the first diagnostic,
+    so that no mark follows the words of serve. A failed read of the build
+    state adds no line to `list_entries` or `render_entry`, because their own
+    answer stays true.
+  - The `initialize` instructions name `build_errors`.
+- My calls of 2026-12-10, from the two review rounds of the tool part. They
+  replace parts of the calls above, which stay as the record:
+  - A read confirms the quiet second only when it starts at least one second
+    after the first settled answer, because serve takes its state when it
+    handles a read, and a slow answer can carry an older state (finding
+    2320).
+  - One deadline bounds the whole wait for serve, also while a read still
+    runs (finding 2323). A reply that the tool received before the deadline
+    still counts, so the answer can come a moment after 60 seconds, while the
+    tool decodes that reply and writes its answer. Reason: the reply holds a
+    state that serve took before the limit, and in the release build the
+    delay is a few milliseconds for a realistic state. Not chosen: a decode in
+    a separate job that the deadline can stop, because it turns a true success
+    into `settled: false`, still writes the answer after the limit, and adds a
+    job boundary to each read (finding 2325).
+  - Each diagnostic text that a tool answer shows holds at most 8,000
+    characters, and a longer text ends with " … {n} more characters", so that
+    one long error leaves room for the others (finding 2321). The 8,000
+    characters include the mark, so a cut never makes a text longer (finding
+    2327). The failure line uses the same bound, so a cut line ends with that
+    mark. The hint of a cut answer says to wait when the cut leaves out only
+    pending views (finding 2321).
+  - When a cut answer holds no rebuild diagnostic and no failed view, its hint
+    names the strict build, because a later error never passes an earlier
+    one, so the answer holds no error to fix. Not chosen: a skip of a failed
+    view that can never fit, because only a declared path that no buildable
+    catalogue holds reaches the case, and the skip still needs this hint when
+    no error fits (finding 2326).
+  - The picture page says that the rebuild line flags an old picture only
+    while serve reports the rebuild of the edit, because one read after the
+    picture cannot prove that serve took the edit (finding 2328).
+  - The rebuild line follows the newest rebuild: the failure line only when
+    it failed, and a line that says that it has not finished while it waits
+    or runs, because an older failure that a waiting rebuild can repair would
+    otherwise read as the result of the repair (finding 2322). The failure
+    line keeps the words of decision 2200 F.
+  - Each tool refuses arguments that are not a JSON object, such as an array,
+    while the tools are not on `origin/main`, because a refusal after the
+    merge would change shipped behaviour (finding 2324).
 
 **Logins (decisions 4, 14 and 15 D)**
 
@@ -6235,7 +6334,7 @@ Depends on: 2, and the merge of `mokly-connect`
 Decision 176 A. The server is MIT code of the Mokly CLI, because the cloud may
 depend on Mokly and Mokly never depends on the cloud.
 
-- [ ] Add the Mokly MCP server to the CLI: list the catalogue's entries,
+- [x] Add the Mokly MCP server to the CLI: list the catalogue's entries,
       render an entry to a picture, and read serve's build errors.
   - [x] Add the `mokly-mcp` crate and the hidden `mokly mcp` command, with
         the MCP stdio protocol, `list_entries` and `render_entry`, as the
@@ -6244,16 +6343,17 @@ depend on Mokly and Mokly never depends on the cloud.
   - [x] Make a picture browser without Chromium's sandbox load only the
         serve origin, and say so in the answer line, as the call for item
         2279 says. Branch: `calummoore/agents-panel-m33-mcp-fallback-serve-only`.
-  - [ ] Read serve's build errors as decision 2200 answers. The serve pages
-        that the answer can change, `mokly-connect.md`, `mokly-serve-host.md`
-        and `mokly-terminal-errors.md`, changed on `origin/main` in #783 and
-        #790, so the primary branch merges `origin/main` before that work.
+  - [x] Read serve's build errors as decision 2200 answers: the route
+        `/mokly-viewer/build.json` on `origin/main` (#813), and the
+        `build_errors` tool with the rebuild line.
+        Branch: `calummoore/agents-panel-m33-mcp-build-errors`.
 - [x] State it in a protocol doc under `docs/protocol/` and in the CLI
       README. Branch: `calummoore/agents-panel-m33-mokly-mcp-server-kiaa`.
-- [ ] Test each tool against the example catalogue.
+- [x] Test each tool against the example catalogue.
   - [x] Test `list_entries` and `render_entry` against the example
         catalogue. Branch: `calummoore/agents-panel-m33-mokly-mcp-server-kiaa`.
-  - [ ] Test the build errors tool against the example catalogue.
+  - [x] Test the build errors tool against the example catalogue.
+        Branch: `calummoore/agents-panel-m33-mcp-build-errors`.
 
 The briefs, the reports, the check logs and the test evidence are in
 `.context/agents-panel/m33/`.

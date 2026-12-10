@@ -3,7 +3,7 @@
 use thiserror::Error;
 
 use crate::browser::CaptureError;
-use crate::serve::{IndexError, OriginError, ServeError};
+use crate::serve::{BuildStateError, IndexError, OriginError, ServeError};
 
 use super::view::ChoiceError;
 
@@ -25,6 +25,15 @@ pub(super) enum ToolError {
     /// The index of serve cannot be read.
     #[error("[mokly-mcp/tools] the index of serve cannot be read")]
     Index { source: IndexError },
+    /// The build state of serve cannot be read.
+    #[error("[mokly-mcp/tools] the build state of serve cannot be read")]
+    BuildState { source: BuildStateError },
+    /// Serve answered only 503 until the limit.
+    #[error("[mokly-mcp/tools] serve was not ready before the limit")]
+    BuildStateNotReady,
+    /// The build errors could not be encoded.
+    #[error("[mokly-mcp/tools] the build errors could not be encoded")]
+    BuildErrorsEncode { source: serde_json::Error },
     /// The entry has no view to render.
     #[error("[mokly-mcp/tools] the entry has no view to render")]
     Choice { source: ChoiceError },
@@ -52,6 +61,11 @@ impl ToolError {
             Self::Origin { source } => source.message().into(),
             Self::Serve { source } => source.message(),
             Self::Index { source } => source.message(),
+            Self::BuildState { source } => source.message(),
+            Self::BuildStateNotReady => "Serve was not ready in 60 seconds.".into(),
+            Self::BuildErrorsEncode { source } => {
+                format!("The build errors could not be written: {source}.")
+            }
             Self::Choice { source } => source.message(),
             Self::Document { path, status: 404 } => format!(
                 "Serve has no document for {path} now. The catalogue changed while the picture was made. Try again."

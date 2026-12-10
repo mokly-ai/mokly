@@ -3,11 +3,8 @@
 use mokly_model::public_metadata::ChangesStatus;
 use serde::Serialize;
 
+use super::answer_size::{self, AnswerSize};
 use super::entries::EntryLine;
-
-/// The most characters of the JSON text of one answer, so that a client keeps
-/// the answer whole, as Claude Code does up to this size.
-const ANSWER_LIMIT: usize = 50_000;
 
 /// The text that tells the agent how to reach the entries that a cut answer
 /// leaves out.
@@ -34,48 +31,19 @@ pub(super) fn text(
     changes_status: ChangesStatus,
     entries: &[EntryLine<'_>],
 ) -> Result<String, serde_json::Error> {
-    let list = |kept: usize, omitted: Option<usize>| EntryList {
+    let list = |entries, omitted: Option<usize>| EntryList {
         revision,
         changes_status,
-        entries: &entries[..kept],
+        entries,
         omitted,
         hint: omitted.map(|_| HINT),
     };
-    let whole = serde_json::to_string(&list(entries.len(), None))?;
-    if characters(&whole) <= ANSWER_LIMIT {
+    let whole = serde_json::to_string(&list(entries, None))?;
+    if answer_size::fits(&whole) {
         return Ok(whole);
     }
-    let empty = serde_json::to_string(&list(0, Some(entries.len())))?;
-    let kept = fitting(entries, characters(&empty))?;
-    serde_json::to_string(&list(kept, Some(entries.len() - kept)))
-}
-
-/// The number of first entries that fit in a cut answer. `empty` is the
-/// length of the cut answer that holds no entry and omits each one. Each kept
-/// entry adds its own text and a comma after the first, and it takes one from
-/// the count of the others.
-fn fitting(entries: &[EntryLine<'_>], empty: usize) -> Result<usize, serde_json::Error> {
-    let total = entries.len();
-    let mut length = empty;
-    for (kept, entry) in entries.iter().enumerate() {
-        let others = total - kept;
-        let shorter_count = digits(others) - digits(others - 1);
-        let next = length + usize::from(kept > 0) + characters(&serde_json::to_string(entry)?)
-            - shorter_count;
-        if next > ANSWER_LIMIT {
-            return Ok(kept);
-        }
-        length = next;
-    }
-    Ok(total)
-}
-
-/// The characters of a text, as Rust counts them.
-fn characters(text: &str) -> usize {
-    text.chars().count()
-}
-
-/// The decimal digits of a count.
-fn digits(count: usize) -> usize {
-    count.checked_ilog10().map_or(1, |power| power as usize + 1)
+    let empty = serde_json::to_string(&list(&[][..], Some(entries.len())))?;
+    let mut size = AnswerSize::new(&empty, entries.len());
+    let kept = size.keep(entries)?;
+    serde_json::to_string(&list(kept, Some(size.omitted())))
 }

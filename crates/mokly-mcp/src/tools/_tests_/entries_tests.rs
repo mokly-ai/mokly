@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::serve::{ServeError, ServeOrigin, ServeReaderMock};
-use crate::tools::support::{fixture, index, origin, refused, text, tools};
+use crate::tools::support::{fixture, index, index_read, origin, refused, text, tools};
 use crate::tools::{McpTools, ToolName};
 
 #[tokio::test]
@@ -120,7 +120,7 @@ async fn each_failed_index_read_gives_its_tool_error() {
             "Serve gave an index that this Mokly cannot read: missing field `identity`.",
         ),
     ] {
-        let tools = tools(index(body), Unimock::new(()));
+        let tools = tools(Unimock::new(index_read(body)), Unimock::new(()));
         assert_eq!(
             text(&tools, ToolName::ListEntries, json!({})).await,
             (message.to_owned(), true),
