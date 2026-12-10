@@ -171,7 +171,7 @@ pub(super) fn blob(project_id: ProjectId, content: &[u8]) -> Blob {
 /// Current-only metadata for completion tests that keep one stored index file.
 pub(super) fn current_index() -> Vec<u8> {
     let mut index: Value = serde_json::from_slice(include_bytes!(
-        "../../../mkc-mokly-contract/fixtures/index-v10.json"
+        "../../../mkc-mokly-contract/fixtures/index.json"
     ))
     .unwrap();
     index.as_object_mut().unwrap().remove("baseCommit");

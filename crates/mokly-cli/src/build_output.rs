@@ -11,6 +11,7 @@ use crate::build::{BUILD_CANCELLED, BuildError, BuildSummary, strict_count};
 use crate::changes_diagnostics;
 use crate::codes::Code;
 use crate::computed_labels::SubjectKind;
+use crate::error_blocks::{self, ErrorBlock};
 use crate::fixed;
 use crate::output::{Mode, Style};
 use crate::pre_installation;
@@ -112,30 +113,38 @@ pub fn warning_records(failure: &BuildError) -> Vec<Warning> {
 
 /// Format only typed failure details, so watched actions can own warning order.
 pub fn failure_diagnostics(style: &Style, failure: &BuildError, redactor: &Redactor) -> SafeText {
-    match failure {
+    error_blocks::text(failure_blocks(style, failure, redactor))
+}
+
+/// The typed failure details, one block for each printed error.
+pub fn failure_blocks(style: &Style, failure: &BuildError, redactor: &Redactor) -> Vec<ErrorBlock> {
+    let block = match failure {
         BuildError::Comparison {
             base_ref, source, ..
         } => {
             if matches!(source.as_ref(), mokly_compare::error::Error::Git { .. }) {
-                return style.error(Code::GitFailed, git_failed(base_ref), redactor);
+                return vec![style.block(Code::GitFailed, git_failed(base_ref), redactor)];
             }
             let prefix = Message::new()
                 .fixed(fixed!("comparison against base ref "))
                 .input(format!("{base_ref:?}"))
                 .fixed(fixed!(" failed: "));
-            changes_diagnostics::failure(style, source, prefix, redactor)
+            ErrorBlock {
+                code: changes_diagnostics::failure_code(source),
+                text: changes_diagnostics::failure(style, source, prefix, redactor),
+            }
         }
         BuildError::RestartRequired { setting } => {
             let message = Message::new()
                 .fixed(*setting)
                 .fixed(fixed!(" changed. Restart Serve to apply this setting."));
-            style.error(Code::BuildInvalid, message, redactor)
+            style.block(Code::BuildInvalid, message, redactor)
         }
         BuildError::Interrupted { .. }
         | BuildError::Cancelled
         | BuildError::Static {
             source: mokly_static::error::Error::Cancelled,
-        } => style.error(Code::BuildInvalid, BUILD_CANCELLED, redactor),
+        } => style.block(Code::BuildInvalid, BUILD_CANCELLED, redactor),
         BuildError::Shutdown { primary, shutdown } => {
             let cancelled = pre_installation::cancelled(primary);
             let code = if cancelled {
@@ -159,7 +168,7 @@ pub fn failure_diagnostics(style: &Style, failure: &BuildError, redactor: &Redac
             let message = primary
                 .fixed(fixed!("\nRender shutdown failed: "))
                 .append(recovery_output::cause(shutdown));
-            style.error(code, message, redactor)
+            style.block(code, message, redactor)
         }
         BuildError::Cleanup {
             primary, cleanup, ..
@@ -167,20 +176,20 @@ pub fn failure_diagnostics(style: &Style, failure: &BuildError, redactor: &Redac
             let message = recovery_output::cause(primary)
                 .fixed(fixed!("\nRecovery failed: "))
                 .append(static_errors::detail(cleanup, LineFeeds::Keep));
-            style.error(Code::ExportInvalid, message, redactor)
+            style.block(Code::ExportInvalid, message, redactor)
         }
-        BuildError::Viewer => style.error(
+        BuildError::Viewer => style.block(
             Code::ViewerUnavailable,
             fixed!("Build or reinstall the matching @mokly/viewer package and retry."),
             redactor,
         ),
-        BuildError::Static { source } => style.error(
+        BuildError::Static { source } => style.block(
             static_errors::code(source),
             static_errors::detail(source, LineFeeds::Keep),
             redactor,
         ),
-        BuildError::Git { base, .. } => style.error(Code::GitFailed, git_failed(base), redactor),
-        BuildError::Rendering { source, .. } => render_diagnostics(style, source, redactor),
+        BuildError::Git { base, .. } => style.block(Code::GitFailed, git_failed(base), redactor),
+        BuildError::Rendering { source, .. } => return render_blocks(style, source, redactor),
         BuildError::Strict { warnings: records } => {
             let count = strict_count(records);
             let message = Message::new().computed(count).fixed(if count == 1 {
@@ -188,29 +197,31 @@ pub fn failure_diagnostics(style: &Style, failure: &BuildError, redactor: &Redac
             } else {
                 fixed!(" build warnings with --strict")
             });
-            style.error(Code::BuildInvalid, message, redactor)
+            style.block(Code::BuildInvalid, message, redactor)
         }
         BuildError::Catalogue {
             source: CatalogueError::Invalid { issues, .. },
-        } => issues
-            .iter()
-            .map(|issue| {
-                style.error(
-                    Code::BuildInvalid,
-                    render_errors::issue_text(issue, Code::BuildInvalid),
-                    redactor,
-                )
-            })
-            .collect(),
+        } => {
+            return issues
+                .iter()
+                .map(|issue| {
+                    style.block(
+                        Code::BuildInvalid,
+                        render_errors::issue_text(issue, Code::BuildInvalid),
+                        redactor,
+                    )
+                })
+                .collect();
+        }
         BuildError::Catalogue {
             source: CatalogueError::Runtime { source },
         } => {
             let diagnostic = render_errors::runtime(source);
-            style.error(diagnostic.code, diagnostic.message, redactor)
+            style.block(diagnostic.code, diagnostic.message, redactor)
         }
         BuildError::Catalogue {
             source: CatalogueError::Config(issue),
-        } => style.error(
+        } => style.block(
             Code::ConfigInvalid,
             render_errors::issue_text(issue, Code::ConfigInvalid),
             redactor,
@@ -221,12 +232,13 @@ pub fn failure_diagnostics(style: &Style, failure: &BuildError, redactor: &Redac
             let message = Message::new()
                 .fixed(fixed!("no mokly.config.json found; searched: "))
                 .input(searched.join(", "));
-            style.error(Code::ConfigMissing, message, redactor)
+            style.block(Code::ConfigMissing, message, redactor)
         }
         BuildError::Catalogue { source } => {
-            style.error(Code::BuildInvalid, Message::new().input(source), redactor)
+            style.block(Code::BuildInvalid, Message::new().input(source), redactor)
         }
-    }
+    };
+    vec![block]
 }
 
 /// The Git failure of a base ref, with the ref as input.
@@ -239,9 +251,14 @@ fn git_failed(base: &str) -> Message {
 
 /// Report borrowed graph failures without repeating per-request build warnings.
 pub fn render_diagnostics(style: &Style, error: &GraphError, redactor: &Redactor) -> SafeText {
+    error_blocks::text(render_blocks(style, error, redactor))
+}
+
+/// The graph failure details, one block for each printed error.
+pub fn render_blocks(style: &Style, error: &GraphError, redactor: &Redactor) -> Vec<ErrorBlock> {
     render_errors::diagnostics(error)
         .into_iter()
-        .map(|diagnostic| style.error(diagnostic.code, diagnostic.message, redactor))
+        .map(|diagnostic| style.block(diagnostic.code, diagnostic.message, redactor))
         .collect()
 }
 

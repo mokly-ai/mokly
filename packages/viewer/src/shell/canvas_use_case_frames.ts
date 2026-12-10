@@ -60,6 +60,10 @@ function stepFrame(
   const shown = schemeValue(choice.scheme, light, dark);
   const number = index + 1;
   const title = step.title ?? screen.title;
+  const description =
+    screen.details.status === "ready"
+      ? screen.details.value.description || undefined
+      : undefined;
   return {
     entry: screen,
     key: `step-${index}`,
@@ -69,8 +73,7 @@ function stepFrame(
     scheme: shown?.colorScheme ?? choice.scheme,
     selected: false,
     step: {
-      description:
-        step.description ?? (screen.details.description || undefined),
+      description: step.description ?? description,
       index,
       lightOnly: choice.scheme === "dark" && !dark && light !== undefined,
       number,

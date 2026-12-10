@@ -8,7 +8,7 @@ import {
   detailPairs,
   rawDetailFixtures,
   rawIndexFixture,
-} from "./catalogue_v10_fixture.js";
+} from "./catalogue_reader_fixture.js";
 import {
   heldEmbeddedMarkup,
   type HeldEmbeddedMarkupOptions,
@@ -81,7 +81,7 @@ test("a use case that Changes lists names each changed step by its own title, or
   assert.ok(tour);
   tour.changes = { status: "ready", kind: "changed", included: true };
   const details = rawDetailFixtures();
-  const held = details.current["tour"];
+  const held = details.current["tour"]?.entries[0];
   assert.ok(held);
   held.reasons = [
     { kind: "screen", screenPath: "product/browse/home" },

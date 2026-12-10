@@ -1,4 +1,4 @@
-"""The capture Plan reader uses envelope 3, marker 3 and required index 10."""
+"""The capture Plan reader checks each supported artifact version."""
 
 import json
 from pathlib import Path
@@ -6,6 +6,7 @@ import tempfile
 import unittest
 
 import support
+from publication_artifact_versions import ENVELOPE_VERSION, INDEX_VERSION, MARKER_VERSION
 from catalogue_capture_plan import PlanError, PlanTooLarge, missing_blobs, read_plan
 from test_catalogue_capture_receiver import ENVELOPE, INDEX, digest, export_files, marker_bytes, plan_archive
 
@@ -34,24 +35,24 @@ class PlanReadingTests(unittest.TestCase):
         self.assertEqual(plan.files, 5)
         self.assertNotIn(digest(files[INDEX]), plan.missing)
         self.assertNotIn("comparisonPath", plan.envelope)
-        self.assertEqual(plan.envelope["schemaVersion"], 3)
+        self.assertEqual(plan.envelope["schemaVersion"], ENVELOPE_VERSION)
 
     def test_envelope_versions_are_checked_before_marker_fields(self):
-        for version in [1, 2, "3", 3.0, True, None]:
+        for version in [1, 2, str(ENVELOPE_VERSION), float(ENVELOPE_VERSION), True, None]:
             files = export_files()
             envelope = json.loads(files[ENVELOPE])
             envelope["schemaVersion"] = version
             files[ENVELOPE] = json.dumps(envelope).encode()
-            with self.subTest(version=version), self.assertRaisesRegex(PlanError, "envelope must be schema 3"):
+            with self.subTest(version=version), self.assertRaisesRegex(PlanError, f"envelope must be schema {ENVELOPE_VERSION}"):
                 self.read(plan_archive(files, b"{}"))
 
-    def test_required_index_requires_schema_10(self):
-        for version in [5, 9, "10", 10.0, True, None]:
+    def test_required_index_checks_the_receiver_version(self):
+        for version in [5, INDEX_VERSION - 1, str(INDEX_VERSION), float(INDEX_VERSION), True, None]:
             files = export_files()
             index = json.loads(files[INDEX])
             index["schemaVersion"] = version
             files[INDEX] = json.dumps(index).encode()
-            with self.subTest(version=version), self.assertRaisesRegex(PlanError, "index must be schema 10"):
+            with self.subTest(version=version), self.assertRaisesRegex(PlanError, f"index must be schema {INDEX_VERSION}"):
                 self.read(plan_archive(files))
 
     def test_required_index_requires_a_json_object(self):
@@ -69,8 +70,8 @@ class PlanReadingTests(unittest.TestCase):
             "only its envelope, marker and index": plan_archive(
                 files, extra=[("index.html", b"<main>")]
             ),
-            "must be schema 3": plan_archive(
-                files, json.dumps(dict(marker, schemaVersion="3")).encode()
+            f"must be schema {MARKER_VERSION}": plan_archive(
+                files, json.dumps(dict(marker, schemaVersion=str(MARKER_VERSION))).encode()
             ),
             "marker is invalid": plan_archive(
                 files,

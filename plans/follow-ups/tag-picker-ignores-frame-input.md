@@ -14,7 +14,7 @@
   `packages/viewer/src/shell/canvas_input.ts:91` (`listenForShellKeys`);
   `packages/ui/src/tag-picker/tag-picker.tsx:125-130` (the focus move to a
   chip when the picker opens) and `:139-145` (the picker's own Escape);
-  `packages/viewer/src/shell/canvas_frame_input.tsx:76-80` (the viewer's
+  `packages/viewer/src/shell/canvas_frame_input.tsx:84-89` (the viewer's
   listener of `canvas-press`);
   `packages/viewer/src/shell/canvas_escape.ts:29` (`useCanvasEscape`, the
   canvas's one Escape listener, also for a forwarded `escape`), which
@@ -65,7 +65,7 @@
   each primary press while its subscription names it
   (`docs/protocol/mokly-frame-canvas-input.md:120-125`,
   `packages/frame/src/probe/runtime.ts:175-183`). The viewer hears it at
-  `canvas_frame_input.tsx:76-80` and only activates the frame.
+  `canvas_frame_input.tsx:84-89` and only activates the frame.
 - **Problem:** With the picker open, a click on an element in a canvas frame
   leaves the picker open. Escape pressed in that frame then steps the canvas
   selection up, and the picker stays open. In the shell, the same Escape closes
@@ -136,6 +136,14 @@
     the same code, `onShellKeyDown` at `store_host.ts:284`, which its option B
     splits, so the branch that applies that B corrects the pointer here.
     Neither answer depends on the other.
+  - [canvas-note-frames-skip-dimming.md](./canvas-note-frames-skip-dimming.md):
+    a weak link. Its option D changes `useCanvasFrameInput`, whose listener
+    hears the `canvas-press` that option D here reads. Neither item waits for
+    the other.
+  - [canvas-escape-skips-checkbox-inputs.md](./canvas-escape-skips-checkbox-inputs.md):
+    a weak link. It changes which shell targets `useCanvasEscape` of
+    `canvas_escape.ts` skips, the listener whose Escape B here lets the picker
+    take first. Neither item waits for the other.
   - [escape-under-host-highlight-untested.md](./escape-under-host-highlight-untested.md): the same code, a weak link. Its option B changes how `useCanvasEscape` reads the claim kinds. Neither item waits for the other.
 - **Recommendation:** C. It applies both rules of the tag picker page inside
   frames, with a small change in the shell's bindings. D reads an event that

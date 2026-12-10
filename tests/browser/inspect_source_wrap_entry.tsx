@@ -19,8 +19,7 @@ const selections: readonly InspectSelectionState[] = [
     component: { title: "Catalogue" },
     frame: "Desktop · Light",
     props: [],
-    source:
-      "examples/basic/specs/design/library/navigation/catalogue.mokly.tsx",
+    source: "examples/demo/specs/sample/library/navigation/catalogue.mokly.tsx",
   },
   {
     kind: "element",

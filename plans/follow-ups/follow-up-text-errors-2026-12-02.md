@@ -29,10 +29,7 @@
       `docs/protocol/mokly-component-props.md:3`.
     - `plans/follow-ups/viewer-clock-lint.md`:
       `docs/protocol/ci-test-timing.md:3`.
-  - One-way **Related** links:
-    `plans/follow-ups/site-defect-classes-lack-site-wide-checks.md` links
-    `plans/follow-ups/test-helper-unused-exports.md`, whose **Related** line
-    at lines 43 to 46 does not link back.
+  - One-way **Related** link:
     `plans/follow-ups/basic-stylesheet-chain.md` links
     `plans/follow-ups/postcss-request-order-varies.md`, which does not link
     back.
@@ -74,16 +71,26 @@
   - **B.** A, plus a report of `skills/plans/scripts/follow-ups.sh` in the
     shared skills repository `Firna-AI/skills`, with its test
     `tests/follow_ups_test.sh`. The report lists each item that a status
-    line links with no **Done when**, and each one-way **Related** link of
-    the plans directory. Effort: Medium.
+    line links with no **Done when**. Effort: Medium.
+    - The report of one-way **Related** links was part of B until
+      2026-12-09. It is now option F of
+      [one-way-related-links-recur.md](./one-way-related-links-recur.md),
+      which holds the options for links with no reverse side, so that the
+      report outlives this item.
 - **Left out:**
   - Change nothing, because the gaps stay.
   - A test in this repository, because the `testing` skill gives plans no
     test beyond the link check.
   - The two options are the direct fix and its detection fix. No structural
     fix stops an author from leaving out a slot or a link.
-- **Wider fix:** B. It is blocked, because a report that lists defects is a
-  check that only the user can approve.
+- **Wider fix:** B for the missing **Done when** slots, and option F of
+  `one-way-related-links-recur.md` for the one-way links. Both are
+  blocked, because a report that lists defects is a check that only the
+  user can approve. Option F there waits for the user in its own item. The
+  branch that applies A here deletes this item, and B with it. The `plans`
+  skill gives a blocked wider fix of a fixed finding its own item with the
+  kind Needs decision. So that branch records the report of B in a new
+  item before it deletes this one.
 - **Previous examples:**
   - `plans/follow-ups/follow-up-text-errors-2026-11-26.md`,
     `plans/follow-ups/follow-up-text-errors-2026-11-22.md`, and
@@ -91,6 +98,10 @@
     of errors in follow-up items.
   - `plans/follow-ups/experiment-records-related-lines.md` records missing
     **Related** lines in older experiment records.
+  - On 2026-12-09 the review of the branch
+    `calummoore/smaller-json-final-review-fixes-3eob` found four more one-way
+    links. **Previous examples** of `one-way-related-links-recur.md` records
+    them with the report of option F there.
 - **Related:**
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
     a shared wider fix. Its option B adds a report to the same script, so one
@@ -102,7 +113,27 @@
     a weak link, the same script. Its option B changes the score of
     `follow-ups.sh`, and option B here adds a report to it. Neither item
     waits for the other.
-- **Recommendation:** A. It fixes each named gap now, and the blocked report
-  of B waits for the user.
-- **Action:** fix after merge, apply A, because the texts predate the pull
-  request that found them.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same class.
+    Its options add upkeep rules to the shared `plans` skill, so that fewer
+    items need such a fix by hand. Neither item waits for the other.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): the
+    same class. Its options B and C add rules that keep the fields, the
+    **Related** links, and the status lines of an item true when a change adds
+    facts to it. Neither item waits for the other.
+  - [one-way-related-links-recur.md](./one-way-related-links-recur.md): the
+    same class. Its option F is the report of one-way links that was part of
+    option B here until 2026-12-09. Neither item waits for the other.
+  - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md): a weak link, the same page at other lines. The **Location** here names the status line at `docs/protocol/mokly-viewer.md:3`, which links `host-content-cleanup-errors.md`. Option A of that item adds the name `DetailPositionError` to that page. No option here edits the page, so no option here takes its free lines below the 250-line cap. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    the same class, and that item removes three done entries here and corrects
+    the counts of the title and the **Problem**.
+  - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md):
+    a weak link, the same script. Its option D adds two warnings to
+    `follow-ups.sh` and its test `tests/follow_ups_test.sh`, and option B here
+    adds a report to them. One pull request to the skills repository can carry
+    both. Neither item waits for the other.
+- **Recommendation:** A. It fixes each named gap without the user, and the
+  **Wider fix** gives the item where each blocked report waits for the user.
+- **Action:** fix after merge, apply A, because A edits only older item
+  texts outside the diffs of the branches that found the gaps, and changes
+  no rule that the user chose.

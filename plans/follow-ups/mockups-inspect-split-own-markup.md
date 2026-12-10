@@ -6,17 +6,14 @@
   `calummoore/element-inspection-layers-tree-m19-igr2`, Milestone 19 of the
   element inspection plan: the design call of its `ui implementor` that the
   mockups' split stays their own markup.
-- **Location:** `examples/basic/specs/design/canvas/parts/inspect_layers.tsx:100-118`
-  (`InspectBody`), `examples/basic/design-canvas-sections.css:20-65` (the
+- **Location:** `docs/design/specs/canvas/parts/inspect_layers.tsx:100-118`
+  (`InspectBody`), `docs/design/design-canvas-sections.css:20-65` (the
   rules of `.cv-float-body`, `.cv-ins`, `.cv-layers`, `--cv-layers-share`, and
-  `.cv-ins-details`), `examples/basic/design-library/inspector/layers-tree.css:6-13`
+  `.cv-ins-details`), `docs/design/design-library/inspector/layers-tree.css:6-13`
   (the `.cv-layers` wrapper rule),
-  `examples/basic/specs/design/library/inspector/layers-tree.view.tsx:105-117`
+  `docs/design/specs/library/inspector/layers-tree.view.tsx:105-117`
   (the wrapper `div.cv-layers` and its `--cv-layers-share` style),
-  `examples/basic/specs/design/library/canvas-parts.md:74-76` (the text on the
-  wrapper), `tests/helpers/design_layers_marks.ts:120` and `:154`,
-  `tests/browser/component_workspace_cases.ts:123` and `:125`, and the 18
-  cases with `"within": "cv-layers"` in `tests/fixtures/design/expectations.json`.
+  `docs/design/specs/library/canvas-parts.md:75-77` (the text on the wrapper).
 - **Reason:** The files of the mockups' Inspect body were outside the scope
   of the session that moved the Layers tree into `@mokly/ui`, and the change
   replaces mockup markup that the merge brings to `origin/main`.
@@ -26,7 +23,7 @@
     stands at the top, a separator under it splits the height, and the
     details (Selection, Props, and Usage) scroll apart below it.
   - **Design part:** a shared component of the example's design library under
-    `examples/basic/specs/design/library`, which the design mockups compose.
+    `docs/design/specs/library`, which the design mockups compose.
 - **Background:** Milestone 19 of the element inspection plan added the
   subpath `@mokly/ui/layers-tree` on 2026-12-09, in commit `3ec8e868f`. It
   exports `LayersTree` and `InspectSplit`
@@ -45,12 +42,12 @@
   `div.cv-ins-details`, and `design-canvas-sections.css` caps the tree's
   wrapper `.cv-layers` at `--cv-layers-share` (40% by default) and scrolls
   the details. `.cv-ins` wraps the body of every panel tab
-  (`examples/basic/specs/design/canvas/parts/panel.tsx:112`), and its rules
+  (`docs/design/specs/canvas/parts/panel.tsx:112`), and its rules
   at `design-canvas-sections.css:27-38` make Inspect's tab fill the panel's
   body. The cleared copy of a selection uses `.cv-ins-copy`
   (`design-canvas-sections.css:45-55` and
-  `examples/basic/design-canvas-compact.css:141-152`).
-  `examples/basic/specs/design/library/README.md:5-18` says that a part that
+  `docs/design/design-canvas-compact.css:141-152`).
+  `docs/design/specs/library/README.md:5-16` says that a part that
   `@mokly/ui` provides renders the package component, and exempts the eleven
   other Canvas viewer parts.
 - **Problem:** The mockups keep a second implementation of Inspect's split,
@@ -68,12 +65,10 @@
     `design-canvas-sections.css:27-38`, so that Inspect's tab still fills the
     panel's body, for example with the class `mbk-reset` on the tab body.
     Delete the cap at lines 40-43, the `.cv-ins-details` rule at lines 57-64,
-    and the `.cv-layers` wrapper of the design part with its rule. Move the
-    locators that read `.cv-layers` or `.cv-ins-details` to the package
-    classes: the two test helpers, `component_workspace_cases.ts`, and the 18
-    cases of `expectations.json`, which otherwise fail with
-    "{route}: no cv-layers container". Correct
-    `examples/basic/specs/design/library/canvas-parts.md:74-76`. The
+    and the `.cv-layers` wrapper of the design part with its rule. Update
+    the remaining styles that use `.cv-layers` or `.cv-ins-details` to use
+    the package classes. Correct
+    `docs/design/specs/library/canvas-parts.md:75-77`. The
     `.cv-ins-copy` rules must keep working. Effort: Medium.
   - **B.** Keep the mockups' split, and record it in the library README as an
     exception, with its reason. Effort: Small.
@@ -92,7 +87,7 @@
     problem for eleven other Canvas viewer parts. An answer there sets the
     answer here.
   - `plans/follow-ups/inspect-body-owns-selection-section.md`: the same
-    `InspectBody` and the same test helper.
+    `InspectBody` and the Selection section that it draws.
   - `plans/follow-ups/design-panels-scroll-only-in-chromium.md`: its option B
     changes `.cv-ins-details`, which A here deletes.
   - `plans/follow-ups/phone-frame-pick-keeps-old-panel.md`: it rebuilds the
@@ -105,7 +100,7 @@
     repository-path imports of `@mokly/ui` that A adds.
 - **Recommendation:** A. One implementation of the split cannot drift, and
   the design components contract asks for the package component.
-- **Action:** decide after merge, because A replaces mockup markup and test
-  locators that the merge brings to `origin/main`, and the same question for
+- **Action:** decide after merge, because A replaces mockup markup on
+  `origin/main`, and the same question for
   the other Canvas viewer parts already waits for the user in
   `plans/follow-ups/docs-deny-package-canvas-parts.md`.

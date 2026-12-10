@@ -7,7 +7,7 @@ import type { ShellContext } from "../src/shell/context.js";
 import { navNodeVisible } from "../src/shell/nav_model.js";
 import { buildNavSections } from "../src/shell/nav_tree.js";
 
-import { indexFixture, rawIndexFixture } from "./catalogue_v10_fixture.js";
+import { indexFixture, rawIndexFixture } from "./catalogue_reader_fixture.js";
 import { standaloneMarkup } from "./shell_markup.js";
 import {
   treeRecord as entry,

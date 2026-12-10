@@ -10,7 +10,7 @@
   - Firna's focusable selector and Tab trap in the installed 4.0.0: `node_modules/@firna/ui/dist/modal/WebModalFrame.web.js:13-21`, `:135-152` and `:213-248`. The same selector in the source repository `futex-ai/ui` at 5.3.0: `src/modal/webModalFocusTrap.ts:4-12`.
   - The Tab step: `packages/app/src/_tests_/viewer/switcher-keys.spec.ts:57-70`.
   - The four pins: `package.json:71`, `packages/app/package.json:21`, `apps/mockups/package.json:25` and `packages/tokens/package.json:29`. The recorded release: `docs/protocol/cloud/shared-controls.md:10`.
-  - The switcher paragraph: `docs/protocol/cloud/viewer-chrome.md:187-208`.
+  - The switcher paragraph: `docs/protocol/cloud/viewer-chrome-switcher.md:9-30`.
 - **Reason:** Each option either removes the Tab access to the row links that `origin/main` has, records a decision against the combobox pattern, or moves the `@firna/ui` pin that `shared-controls.md:10` records, so the owner decides.
 
 - **Terms:**
@@ -33,7 +33,7 @@
   - The `CHANGELOG.md` of `futex-ai/ui` lists the changes from 4.0.0 to 5.3.0. Among them, 5.0.0 stacks web dialogs so that only the top dialog is live, and 5.2.0 opens a web dialog with the focus on its surface.
   - The options differ also in which component keeps Tab and Shift+Tab inside the open switcher: the switcher, `ViewerPanel`, or the modal trap.
   - The catalogue's switcher drawings draw each row as a `MockLink`, the authoring API's link to another catalogue page, in the Tab order (`docs/mockups/src/screens/product/viewer/panel-rows.tsx:120-130`). `docs/mockups/src/_tests_/viewer-switcher-checks.ts:58-60` counts those links.
-  - A design call of 2026-12-04 keeps the roles that a drawing's registered controls give, so the drawn rows stay list items and links while the app's rows are options (`docs/mockups/README.md:279`). So under every option the drawn rows stay links in the Tab order, and no option changes the drawings. With D, the drawings and the app have the same Tab stops. With each other option, Tab reaches the drawn rows but not the app's options.
+  - A design call of 2026-12-04 keeps the roles that a drawing's registered controls give, so the drawn rows stay list items and links while the app's rows are options (`docs/mockups/README.md:281`). So under every option the drawn rows stay links in the Tab order, and no option changes the drawings. With D, the drawings and the app have the same Tab stops. With each other option, Tab reaches the drawn rows but not the app's options.
 - **Problem:** Each linked option is a Tab stop of the open switcher, against the combobox pattern. Tab from Close enters the results, and Shift+Tab from the search focuses the last result. The trap's code and the probe show it, and no test presses either key.
 - **Screenshot:** None, because the review ran no browser. The picture would show the focus outline on the last result after Shift+Tab from the search.
 - **Impact if no action:** A keyboard reader tabs through every result before returning to the search, and a result that has the focus takes no arrow keys.
@@ -58,4 +58,4 @@
   - `plans/follow-ups/one-modifier-rule-for-links-and-keys.md` and `plans/follow-ups/app-link-modified-clicks-untested.md`: weak links. Every option except D changes the `option` prop of `AppLink`, whose click rule those items change and test. They touch the same code, and their fixes do not depend on this item.
   - `plans/follow-ups/key-strip-shows-on-wide-touch-screens.md`: a weak link. E and F change `ViewerPanel`, whose key footer that item changes. It touches the same code, and its fix does not depend on this item.
 - **Recommendation:** C. It keeps one trap with one Tab-stop rule for every modal, and every option keeps its link. E is the better stopgap if the switcher must change before that release.
-- **Action:** ask the user, because the recommended C moves the `@firna/ui` 4.0.0 pin that `docs/protocol/cloud/shared-controls.md:10` records as a decision in force, and every other option either removes the Tab access to the row links that `origin/main` has or records a decision against the combobox pattern.
+- **Action:** decide after merge, because the recommended C moves the `@firna/ui` 4.0.0 pin that `docs/protocol/cloud/shared-controls.md:10` records as a decision in force.

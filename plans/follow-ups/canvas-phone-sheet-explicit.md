@@ -8,38 +8,38 @@
   split off its direct fix. Review round 2, finding 8, added the narrow
   desktop window and its wider fix B, which this item names F.
 - **Location:**
-  - `examples/basic/specs/design/canvas/parts/shell.tsx:57-58`, the optional
+  - `docs/design/specs/canvas/parts/shell.tsx:57-58`, the optional
     `sheet` prop of `CanvasShell`, `:159`, where only a mobile render is
     compact, and `:189-208`, where a phone render draws the catalogue or the
     right panel only for the named sheet.
-  - `examples/basic/specs/design/canvas/parts/set_stage.tsx:61`, the optional
+  - `docs/design/specs/canvas/parts/set_stage.tsx:61`, the optional
     `sheet` prop of `VariantSetArtboard`.
   - The six wrappers with an optional sheet of their own:
-    `examples/basic/specs/design/canvas/outcomes/parts/removed_artboard.tsx:28`,
-    `examples/basic/specs/design/canvas/components/affected.tsx:67`,
-    `examples/basic/specs/design/canvas/flows/tour.tsx:33`,
+    `docs/design/specs/canvas/outcomes/parts/removed_artboard.tsx:28`,
+    `docs/design/specs/canvas/components/affected.tsx:67`,
+    `docs/design/specs/canvas/flows/tour.tsx:34`,
     `WelcomeBrowseStage` at
-    `examples/basic/specs/design/canvas/browse/parts/stage.tsx:38`,
+    `docs/design/specs/canvas/browse/parts/stage.tsx:38`,
     `ScreenSelection` at
-    `examples/basic/specs/design/canvas/parts/selection_stage.tsx:48`, and
+    `docs/design/specs/canvas/parts/selection_stage.tsx:48`, and
     `WelcomeElementStage` at
-    `examples/basic/specs/design/canvas/elements/parts/stage.tsx:40`. Their
+    `docs/design/specs/canvas/elements/parts/stage.tsx:40`. Their
     callers pass `undefined` on one branch of a condition, as at
-    `examples/basic/specs/design/canvas/layers/element.tsx:62` and
-    `examples/basic/specs/design/canvas/layers/parts/highlight.tsx:166`.
+    `docs/design/specs/canvas/layers/element.tsx:62` and
+    `docs/design/specs/canvas/layers/parts/highlight.tsx:166`.
   - Every use of `CanvasShell` and `VariantSetArtboard` under
-    `examples/basic/specs/design/canvas/`.
-  - `examples/basic/design-canvas-compact.css:7-37`, the compact form, and
-    `examples/basic/specs/design/library/panels/floating-panel.view.tsx:45-63`,
+    `docs/design/specs/canvas/`.
+  - `docs/design/design-canvas-compact.css:7-37`, the compact form, and
+    `docs/design/specs/library/panels/floating-panel.view.tsx:45-63`,
     the sheet form of a floating panel.
-  - `docs/protocol/mokly-shell-canvas-inventory.md:29-33` and `:143-151`, the
+  - `docs/protocol/mokly-shell-canvas-inventory.md:30-34` and `:154-162`, the
     Phone sheet column and its family rule.
-  - The pan of G: `examples/basic/design-canvas-pan.css:24` and `:32`, the
+  - The pan of G: `docs/design/design-canvas-pan.css:24` and `:32`, the
     `:has()` tests of the open sheet; `useSheetPan` at
-    `examples/basic/specs/design/canvas/parts/sheet_pan.ts:156-177`, which
+    `docs/design/specs/canvas/parts/sheet_pan.ts:156-177`, which
     reads the tab with `useDepictedTab()` at line 162; `DepictedTabScope` at
-    `examples/basic/specs/design/canvas/parts/shell.tsx:175`; and the kept pan
-    at `examples/basic/specs/design/canvas/layers/parts/highlight.tsx:167`.
+    `docs/design/specs/canvas/parts/shell.tsx:175`; and the kept pan
+    at `docs/design/specs/canvas/layers/parts/highlight.tsx:167`.
 - **Reason:** E changes two shared Canvas scaffolds and about twenty of their
   uses across the Canvas folders, outside the Storybook mockups that the
   branch draws.
@@ -77,22 +77,21 @@
     each entry: "None means that no sheet opens." A mobile render draws "only
     the sheet that the Phone sheet column names". The other two Canvas
     inventory pages use the same column.
-  - Under `examples/basic/specs/design/canvas/`, `CanvasShell` has 41 uses in
-    39 files, and `VariantSetArtboard` has 11 uses in 8 files, on
-    2026-12-04, after the merge of Milestone 26. That merge added the use at
+  - Under `docs/design/specs/canvas/`, `CanvasShell` has 43 uses in
+    40 files, and `VariantSetArtboard` has 11 uses in 8 files, at the merge of
+    `main` at `c11dea03e` into the branch of the smaller catalogue JSON. The
+    merge of Milestone 26 on 2026-12-04 added the use at
     `layers/parts/loading.tsx:27`, which passes `sheet="panel"`.
-  - Twelve of these uses pass no `sheet`: eleven outside the stories folder,
+  - Eleven of these uses pass no `sheet`: ten outside the stories folder,
     and the failed story comparison at `stories/failed.tsx:81`.
   - Eight more pass `undefined` on one branch of a condition, as in
     `sheet={mode === "current" ? "panel" : undefined}`: the `CanvasShell`
-    uses at `flows/tour.tsx:105`, `layers/default.tsx:39`,
+    uses at `flows/tour.tsx:106`, `layers/default.tsx:39`,
     `outcomes/moved.tsx:56`, and `parts/changes_stage.tsx:52`, and the
     `VariantSetArtboard` uses at `components/compare.tsx:58`,
     `components/removed.tsx:52`, and `stage/parts/sets.tsx:66` and `:133`.
-  - The phone lists of `tests/fixtures/design/adoption.json` name the views
-    whose phone draws the panel sheet, as the part `panels/floating-panel`
-    does. The adoption check requires each listed view to draw it. It does
-    not catch a view that the list leaves out.
+  - The former adoption check required each listed phone view to draw its
+    panel sheet. A view outside those lists could omit it.
   - A desktop render ignores `sheet`. `CanvasShell` is compact only in a
     mobile render, at `shell.tsx:159`, so a desktop render draws both panels
     as floating panels, without `data-sheet`.
@@ -101,7 +100,7 @@
     sheet is open. So a narrow desktop document shows the stage and the dock,
     and never the sheet that its state specifies.
   - The Canvas inventory says that a desktop render turns compact below the
-    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:143-144`.
+    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:154-155`.
     The Phone sheet column names only the sheet of the mobile render. The
     compact layout of `docs/protocol/mokly-shell-device-chrome.md` says that
     the floating panels close below the breakpoint.
@@ -113,12 +112,12 @@
     desktop document opens a desktop document.
   - The review of pull request #727 on 2026-12-04 split off a wider fix, G
     below. The pan of a phone's canvas above the panel sheet reads the open
-    sheet in its stylesheet: `examples/basic/design-canvas-pan.css:24` and
+    sheet in its stylesheet: `docs/design/design-canvas-pan.css:24` and
     `:32` test it with `:has()`. Meanwhile `useSheetPan`, at
-    `examples/basic/specs/design/canvas/parts/sheet_pan.ts:156-177`, gives
+    `docs/design/specs/canvas/parts/sheet_pan.ts:156-177`, gives
     pan values to every stage that draws a selection, also with the sheet
     closed. `CanvasShell` knows the open sheet from its `sheet` prop, at
-    `examples/basic/specs/design/canvas/parts/shell.tsx:58`.
+    `docs/design/specs/canvas/parts/shell.tsx:58`.
 - **Problem:** A compact form can drop the sheet that its state specifies,
   and nothing tells the author:
   - In a mobile render, the default of `sheet` hides the panel. The three
@@ -133,12 +132,12 @@
     2026-11-25.
   - The pan of a phone's canvas can disagree with the drawn sheet. A check
     of the review of pull request #727 removed the open-sheet condition from
-    both selectors, today at `examples/basic/design-canvas-pan.css:24` and
+    both selectors, today at `docs/design/design-canvas-pan.css:24` and
     `:32`.
     Nine closed states then moved at 390 × 844, and no assertion failed.
-    Since then, a browser case checks one of them,
-    `design/canvas/inspect/selection/secondary`, at its rest place, so with
-    the condition removed only that row fails now.
+    A later browser case checked the rest position of
+    `design/canvas/inspect/selection/secondary`. Before the design tests
+    were removed, that case failed when the condition was removed.
 - **Screenshot:** The finding of round 1 asked for a picture of Link to
   Storybook and Added story on mobile. It boxes the Inspect control of the
   dock above the empty sheet area. No picture was saved. Before the direct
@@ -153,10 +152,11 @@
 - **Root question:** How does each Canvas artboard show, in its compact form,
   the sheet that its state specifies, so that no panel drops without notice?
 - **Options:** The letters follow the options of the review findings and of
-  their finding checks on the source branch. A, B, and C fixed the three
-  story views in round 1. The branch applied B:
+  their finding checks on the source branch. In round 1, A, B, and C were
+  direct fixes of the three story views only, so this item does not list
+  them. The branch applied B:
   `StoryInspectArtboard` in
-  `examples/basic/specs/design/canvas/stories/parts/artboard.tsx` opened the
+  `docs/design/specs/canvas/stories/parts/artboard.tsx` opened the
   panel sheet at Inspect for each story state. Since the mockups of
   2026-12-03, `StoryArtboard` in that file opens the panel sheet at Browse,
   where the Details rows are. The branch also added the
@@ -164,17 +164,11 @@
   B of round 2, for the narrow desktop window. G is the wider fix that the
   review of pull request #727 split off on 2026-12-04, for the pan of a
   phone's canvas.
-  - **D.** Add a family `^design/canvas/stories/` to
-    `tests/fixtures/design/adoption.json`. Give it a mobile
-    `inspector/metadata-row` part that leaves out
-    `design/canvas/stories/failed/changes`. The adoption check then fails for
-    a new story page whose phone omits Details. D covers the stories only. It
-    makes a gate check stricter, so the user must approve it. Effort: Small.
   - **E.** Make the phone sheet a required prop of `CanvasShell` and
     `VariantSetArtboard`, with an explicit `"none"`. Effort: Medium.
     - Type the prop as `"catalogue"`, `"panel"`, or `"none"`, with no
       default. The typecheck then names every use that states no sheet.
-    - Give `"none"` to the twelve uses that pass no sheet. Replace each
+    - Give `"none"` to the eleven uses that pass no sheet. Replace each
       `undefined` branch of a condition with `"none"`.
     - Give the same required prop to the six wrappers with an optional
       sheet:
@@ -200,20 +194,22 @@
       the same viewport.
     - F changes what a desktop render shows below the breakpoint. The Phone
       sheet column then names the sheet of the compact form in both renders,
-      so `docs/protocol/mokly-shell-canvas-inventory.md:29-33` and `:143-151`
+      so `docs/protocol/mokly-shell-canvas-inventory.md:30-34` and `:154-162`
       change. No requirement covers a sheet in a desktop render today, so F
       needs the user's decision.
     - F fits with E: E states the sheet of each artboard, and F shows it in
       both renders.
   - **G.** The shell passes the open panel sheet into the canvas, as it
     already passes the tab through `DepictedTabScope` at
-    `examples/basic/specs/design/canvas/parts/shell.tsx:175`, which
+    `docs/design/specs/canvas/parts/shell.tsx:175`, which
     `useDepictedTab()` reads at `parts/sheet_pan.ts:162`. `useSheetPan` then
     gives pan values only for an open panel sheet or the kept pan of
     `layers/parts/highlight.tsx:167`, and the stylesheet drops its `:has()`
-    test at `examples/basic/design-canvas-pan.css:24` and `:32`. It needs
+    test at `docs/design/design-canvas-pan.css:24` and `:32`. It needs
     the required `sheet` prop of E. Effort: Medium.
 - **Left out:**
+  - Option D extended the former adoption check to the story pages. The
+    design test suite was removed.
   - Moving the Details rows onto the canvas: the compact layout gives the
     entry bar only the title, the kind, the status, and the frame picker.
   - A default that opens the panel sheet: it changes the phone views that
@@ -241,6 +237,9 @@
   render, and F would make them open documents that show the sheet. So F
   replaces D. If F lands first, its branch also closes that item. If D lands
   first, the branch of F restores the desktop links that D removes.
+  `design-views-draw-unregistered-links.md` recorded that the former
+  adoption table listed pages by hand. Option D also used that table.
+  Both checks closed when the design tests were removed.
   [design-canvas-parts-copy-package-parts.md](design-canvas-parts-copy-package-parts.md)
   changes the same code. Its options C and D make the design floating panel
   render the package `FloatingPanel`, which writes `data-sheet-open` in

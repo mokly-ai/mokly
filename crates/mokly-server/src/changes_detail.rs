@@ -1,4 +1,4 @@
-//! Compose shared usage, comparison evidence, and workspace projections for Serve.
+//! Compose shared usage rows, comparison evidence, and workspace projections for Serve.
 //! A detail whose inputs equal the record of its publication kind shares that record.
 
 use std::collections::BTreeMap;
@@ -7,16 +7,15 @@ use std::sync::Arc;
 use mokly_compare::comparison_types::ComparisonResult;
 use mokly_compare::projection_detail::{EntryEvidence, Evidence};
 use mokly_compare::projection_workspace::WorkspaceProjection;
-use mokly_model::namespace::viewer;
-use mokly_model::projection;
 use mokly_model::projection_usage;
-use mokly_model::public_detail::{DetailView, EntryDetailV4, Workspace};
+use mokly_model::public_detail::{DetailView, EntryDetail, Workspace};
 use mokly_model::public_index::CatalogueReadModel;
 
 use crate::comparison_metadata::compared;
 use crate::detail_encoding::DetailEncoder;
+use crate::detail_family;
 use crate::detail_publication::PublicationKind;
-use crate::error::Result;
+use crate::error::{InternalError, Result};
 use crate::snapshot::Snapshot;
 
 /// The values that one Changes publication writes into a detail.
@@ -25,8 +24,13 @@ struct Inputs<'a> {
     evidence: EntryEvidence<'a>,
 }
 
-/// Publish every detail of `next`, whose details and files are still those of its origin.
-pub(crate) fn apply(next: &mut Snapshot, encoder: &dyn DetailEncoder) -> Result<()> {
+/// Publish the family files of `next` with its proposed usage. The published details
+/// and the files in `next` supply the previous bytes for reuse.
+pub(crate) fn apply(
+    next: &mut Snapshot,
+    published: &BTreeMap<String, Arc<EntryDetail>>,
+    encoder: &dyn DetailEncoder,
+) -> Result<()> {
     let sources = std::mem::take(&mut next.details);
     let changes = next.changes.clone();
     let kind = if changes.is_some() {
@@ -35,33 +39,59 @@ pub(crate) fn apply(next: &mut Snapshot, encoder: &dyn DetailEncoder) -> Result<
         PublicationKind::ChangesStatus
     };
     let result = changes.as_ref().map(|accepted| &accepted.result);
-    let inputs = inputs(&sources, &next.index, result)?;
+    let mut inputs = inputs(&sources, &next.index, result)?;
     let revision = next.index.revision;
-    for ((path, source), inputs) in sources.into_iter().zip(inputs) {
-        let Inputs {
-            workspace,
-            evidence,
-        } = inputs;
-        let route = viewer(&format!("entries/{path}.json"));
+    for (path, paths) in detail_family::layout(&next.index) {
+        let source = detail_family::members(&paths, &sources)?;
+        let projected = paths
+            .iter()
+            .map(|path| {
+                inputs
+                    .remove(path)
+                    .ok_or_else(|| InternalError::MissingDetail { path: path.clone() })
+            })
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        let route = detail_family::route(&path);
         let shared = next
             .recent_details
-            .record(&source.entry.path, kind)
-            .filter(|(record, _)| builds(record, &source, workspace.as_ref(), &evidence))
+            .matching(
+                &path,
+                kind,
+                &source,
+                &projected,
+                |record, source, inputs| {
+                    builds(record, source, inputs.workspace.as_ref(), &inputs.evidence)
+                },
+            )
             .map(|(record, file)| (record.clone(), file.clone()));
-        let (detail, file) = match shared {
+        let (members, file) = match shared {
             Some(shared) => shared,
             None => {
-                let mut detail = Arc::new(rebuilt(&source, workspace, evidence, revision));
-                let adjacent = next.files.get(&route).map(|file| (&source, file));
-                let file = next
-                    .recent_details
-                    .publish(kind, &mut detail, adjacent, encoder)?;
-                (detail, file)
+                let mut members = source
+                    .iter()
+                    .zip(projected)
+                    .map(|(source, inputs)| {
+                        Arc::new(rebuilt(source, inputs.workspace, inputs.evidence, revision))
+                    })
+                    .collect();
+                let previous = paths
+                    .iter()
+                    .map(|path| published.get(path).cloned())
+                    .collect::<Option<Vec<_>>>();
+                let adjacent = previous.as_ref().zip(next.files.get(&route));
+                let file = next.recent_details.publish(
+                    kind,
+                    &mut members,
+                    adjacent,
+                    revision,
+                    encoder,
+                    &next.generation.documents,
+                )?;
+                (members, file)
             }
         };
-        projection::set_detail_id(&mut next.index, &path, &detail.detail_id);
         next.files.insert(route, file);
-        next.details.insert(path, detail);
+        detail_family::install(&mut next.index, &mut next.details, &path, members)?;
     }
     Ok(())
 }
@@ -69,10 +99,10 @@ pub(crate) fn apply(next: &mut Snapshot, encoder: &dyn DetailEncoder) -> Result<
 /// Project the inputs of every detail before any is published, so a failed projection
 /// publishes nothing.
 fn inputs<'a>(
-    sources: &BTreeMap<String, Arc<EntryDetailV4>>,
+    sources: &BTreeMap<String, Arc<EntryDetail>>,
     index: &CatalogueReadModel,
     result: Option<&'a ComparisonResult>,
-) -> Result<Vec<Inputs<'a>>> {
+) -> Result<BTreeMap<String, Inputs<'a>>> {
     let references = sources
         .iter()
         .map(|(path, detail)| (path.clone(), detail.as_ref()))
@@ -84,7 +114,7 @@ fn inputs<'a>(
         .iter()
         .map(|(path, source)| {
             let workspace = usage.remove(path);
-            Ok(match &projections {
+            let projected = match &projections {
                 Some((evidence, workspaces)) => Inputs {
                     workspace: compared(workspaces.workspace(path, source, workspace))?,
                     evidence: evidence.entry(path, source),
@@ -93,7 +123,8 @@ fn inputs<'a>(
                     workspace,
                     evidence: EntryEvidence::default(),
                 },
-            })
+            };
+            Ok((path.clone(), projected))
         })
         .collect()
 }
@@ -101,8 +132,8 @@ fn inputs<'a>(
 /// Whether `record` equals the detail that `rebuilt` makes from `source` and its inputs,
 /// apart from its `detailId` and the revision that each publication stamps.
 fn builds(
-    record: &EntryDetailV4,
-    source: &EntryDetailV4,
+    record: &EntryDetail,
+    source: &EntryDetail,
     workspace: Option<&Workspace>,
     evidence: &EntryEvidence<'_>,
 ) -> bool {
@@ -113,29 +144,42 @@ fn builds(
 }
 
 /// Whether the fields that a Changes publication keeps from its source are equal.
-fn same_source(record: &EntryDetailV4, source: &EntryDetailV4) -> bool {
-    let EntryDetailV4 {
+fn same_source(record: &EntryDetail, source: &EntryDetail) -> bool {
+    let EntryDetail {
         schema_version,
         identity,
         detail_id: _,
         revision: _,
         entry,
+        details,
         reasons: _,
         before: _,
         views,
+        props,
+        prop_schema,
+        controls,
         control_order,
+        document_key,
+        document_keys,
         resource_evidence: _,
         workspace: _,
     } = record;
     *schema_version == source.schema_version
         && identity == &source.identity
         && entry == &source.entry
+        && details == &source.details
+        && props == &source.props
+        && prop_schema == &source.prop_schema
+        && controls == &source.controls
         && control_order == &source.control_order
+        && document_key == &source.document_key
+        && document_keys == &source.document_keys
         && views.len() == source.views.len()
         && views.iter().zip(&source.views).all(|(view, source)| {
             let DetailView {
                 viewport,
                 color_scheme,
+                document_key,
                 usage,
                 state: _,
                 ignored_ids: _,
@@ -144,66 +188,30 @@ fn same_source(record: &EntryDetailV4, source: &EntryDetailV4) -> bool {
             } = view;
             *viewport == source.viewport
                 && *color_scheme == source.color_scheme
+                && document_key == &source.document_key
                 && usage == &source.usage
         })
 }
 
 /// The source without its earlier Changes projection, with this publication's inputs.
 fn rebuilt(
-    source: &EntryDetailV4,
+    source: &EntryDetail,
     workspace: Option<Workspace>,
     evidence: EntryEvidence<'_>,
     revision: u64,
-) -> EntryDetailV4 {
-    let EntryDetailV4 {
-        schema_version,
-        identity,
-        detail_id,
-        revision: _,
-        entry,
-        reasons: _,
-        before: _,
-        views,
-        control_order,
-        resource_evidence: _,
-        workspace: _,
-    } = source;
-    let views = views
-        .iter()
-        .map(|view| {
-            let DetailView {
-                viewport,
-                color_scheme,
-                usage,
-                state: _,
-                ignored_ids: _,
-                resource_evidence: _,
-                same_document: _,
-            } = view;
-            DetailView {
-                viewport: *viewport,
-                color_scheme: *color_scheme,
-                usage: usage.clone(),
-                state: None,
-                ignored_ids: None,
-                resource_evidence: None,
-                same_document: None,
-            }
-        })
-        .collect();
-    let mut detail = EntryDetailV4 {
-        schema_version: *schema_version,
-        identity: identity.clone(),
-        detail_id: detail_id.clone(),
-        revision: Some(revision),
-        entry: entry.clone(),
-        reasons: None,
-        before: None,
-        views,
-        control_order: control_order.clone(),
-        resource_evidence: None,
-        workspace,
-    };
+) -> EntryDetail {
+    let mut detail = source.clone();
+    detail.revision = Some(revision);
+    detail.reasons = None;
+    detail.before = None;
+    detail.resource_evidence = None;
+    detail.workspace = workspace;
+    for view in &mut detail.views {
+        view.state = None;
+        view.ignored_ids = None;
+        view.resource_evidence = None;
+        view.same_document = None;
+    }
     evidence.apply(&mut detail);
     detail
 }

@@ -9,9 +9,8 @@ use ts_rs::TS;
 use crate::element_map_decode::{check_version, decode};
 use crate::element_map_memory::{MemoryLease, MemoryLimit};
 use crate::element_map_validation::validate;
-use crate::element_map_wire::{
-    deserialize_integer, deserialize_optional_integer, deserialize_source,
-};
+use crate::element_map_wire::deserialize_source;
+use crate::json_integer::{deserialize_integer, deserialize_optional_integer};
 use crate::output::validation::FILE_LIMIT;
 use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;

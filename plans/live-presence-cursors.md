@@ -346,7 +346,7 @@ reconnect, and a touch screen.
 - [x] Draw the readers of each catalogue row.
 - [x] Draw remote cursors with name tags and remote selection boxes on the
       canvas stage, over a frame and between frames, in the design mockups
-      under `examples/basic/specs/design`.
+      under `docs/design/specs`.
 - [x] Run the mockup checks named in `AGENTS.md` and in
       `docs/mockups/README.md`. Smoke-test the changed pages.
 - [x] Update the design and the TODOs of this plan for each problem that the

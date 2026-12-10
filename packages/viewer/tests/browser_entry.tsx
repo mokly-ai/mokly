@@ -10,13 +10,14 @@ import {
 } from "@mokly/viewer";
 import type {
   CatalogueReadModel,
-  EntryDetailV4,
+  EntryDetailV5,
   MoklyViewerHandle,
   MoklyViewerProps,
   ViewerSelection,
   ViewerTheme,
 } from "@mokly/viewer";
 
+import { CATALOGUE_INDEX_VERSION } from "../src/catalogue/index_reader.js";
 import type { MarkerTarget } from "../src/shell/frame_marker_elements.js";
 
 import { browserDetails } from "./browser_details.js";
@@ -38,7 +39,7 @@ interface HostOptions {
 interface Host {
   root: Root;
   props: MoklyViewerProps;
-  details: Record<string, EntryDetailV4>;
+  details: Record<string, EntryDetailV5>;
   ref: { current: MoklyViewerHandle | null };
   events: { name: string; value: unknown }[];
   render(): void;
@@ -53,8 +54,8 @@ const data = (
     fixture: {
       index: CatalogueReadModel;
       details: {
-        current: Record<string, EntryDetailV4>;
-        removed: Record<string, EntryDetailV4>;
+        current: Record<string, EntryDetailV5>;
+        removed: Record<string, EntryDetailV5>;
       };
       baseUrl: string;
     };
@@ -93,7 +94,7 @@ const start = (id: string, options: HostOptions = {}) => {
       if (
         typeof host.props.index === "object" &&
         !(host.props.index instanceof URL) &&
-        host.props.index.schemaVersion === 10
+        host.props.index.schemaVersion === CATALOGUE_INDEX_VERSION
       )
         host.details = browserDetails(host.props.index, host.details);
       const node = <MoklyViewer {...host.props} ref={ref} />;

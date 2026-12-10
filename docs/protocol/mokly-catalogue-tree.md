@@ -24,16 +24,17 @@ invalid. Removed records cannot carry `previousPath`.
 
 ## Order
 
-Children of a folder node follow the [order rule](./mokly-folders.md#order).
-A folder node carries `order` exactly when the folder record has one; the read
-model's `treeOrder` carries the top-level record's `order`.
+Children of a folder node and the top-level nodes follow the
+[order rule](./mokly-folders.md#order).
+
+Decision: the tree holds the authored order only as the order of its nodes. A
+copy of each folder record's `order` on its node and at the top level of the
+read model was rejected, because no reader used the copies and every reader
+had to validate them.
 
 Each section keeps the tree's order of the children that it shows. A folder's
 own page stays its first child, and variants keep their authored order. Every
 reader of the read model derives the same sections.
-
-Readers reject an `order` or `treeOrder` that is not an array of nonempty
-strings, names one child twice, or holds a path rather than a slug.
 
 ## Related Docs
 

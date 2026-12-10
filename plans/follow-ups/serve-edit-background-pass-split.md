@@ -40,7 +40,7 @@
     the dependency directories that the renders record.
   - `crates/mokly-server/src/shared_publication.rs:28` (`completed_many`) and `:77`
     (`changes`): the usage publication through
-    `crates/mokly-server/src/evidence.rs:42` (`complete`), and the Changes
+    `crates/mokly-server/src/evidence.rs:101` (`project`), and the Changes
     publication through `crates/mokly-server/src/changes.rs:158` (`project`)
     and `crates/mokly-server/src/changes_detail.rs:29` (`apply`).
   - `crates/mokly-compare/src/base_for_build.rs:117-136` (`select_base`): the
@@ -55,10 +55,8 @@
     that read.
   - `docs/protocol/mokly-on-demand.md:76`: the rule that no base capture or
     comparison starts before the pass of its state ends.
-- **Reason:** On 2026-11-22 the performance orchestrator chose to wait with
-  C2, C3, W2, and W4 until it chooses them, after B1, B2, and B4 merged in
-  #472 and after it measured and closed the second speed change of branch
-  `calummoore/mokly-edit-background-render-olos`.
+- **Reason:** The open cuts are Large work that pays only when a measurement
+  shows a gain, and no option is clearly best.
 
 - **Source:** Implementation.
 - **Category:** Performance.
@@ -379,11 +377,15 @@
     reply that returns a held generation, the pool sends that process its
     class maps, a `describe`, and its bindings again. This item measured the
     processes that did not bundle. Neither item waits for the other.
-  - [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md): the decision of 2026-11-22 here brings H back only after an allocator change removes the retained RSS that that item measures.
   - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md):
     work that it holds. It holds the cost of the 366 entry details of the
-    first edit after a warm start, and H with its option I. The decision of
-    2026-11-22 here brings H back only through that option.
+    first edit after a warm start, and H with its option I. This item
+    measured its option H with W1 and C1. Its option I cuts the memory cost
+    of H. The decision of 2026-11-22 here brings H back only through that
+    option.
+  - [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md)
+    measures the retained RSS. The decision of 2026-11-22 allows H with
+    option I only if an allocator change removes that retained RSS.
   - [kept-base-freshness-edit-cost.md](./kept-base-freshness-edit-cost.md):
     the same code, the kept-base check at
     `crates/mokly-compare/src/base_freshness.rs:137`. That item records the
@@ -434,6 +436,7 @@
   - [serve-edit-bundle-split.md](./serve-edit-bundle-split.md): the same
     goal. That record splits the edit bundle of each warm mokly-cloud edit,
     which comes before the background pass. Neither item waits for the other.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items out of a file that this item names, so the branch that lands second updates its line numbers. Neither item waits for the other.
 - **Decisions:**
   - 2026-11-22, the performance orchestrator chose B of the first decision of
     this item: split the serial work after the last view with the same probe,
@@ -569,12 +572,9 @@
   option F merged in #472. C1 and W1 were measured and reverted on 2026-11-22.
   On 2026-11-23 the performance orchestrator chose to bring C1 back for the
   cold start of Serve. Until 2026-11-22 the recommendation was F without B3.
-- **Action:** ask the user, because the performance orchestrator chose on
-  2026-11-22 to wait with C2, C3, W2, and W4 until it chooses them. H comes
-  back only through option I of
-  [changes-detail-revision-copies.md](./changes-detail-revision-copies.md).
-  A later proposal of B3 needs a protocol decision first. D, E, and the V8
-  code cache need their own scope approval.
+- **Action:** decide after merge, because no option is clearly best: A closes
+  the record at no cost, and G builds the open cuts C2, C3, W2 and W4 only when
+  a measurement shows a gain.
 
 ## Measurements of 2026-11-22
 
@@ -700,7 +700,7 @@ the thread that runs the step.
 
 | Step after the last view                                 | Wall | Thread CPU |
 | -------------------------------------------------------- | ---- | ---------- |
-| Usage publication, `evidence::complete`                  | 20   | 20         |
+| Usage publication, `evidence::project`                   | 20   | 20         |
 | Git reference read before the classification             | 3    | none       |
 | Base pin, `review.base-commit`, Git                      | 3    | 0.4        |
 | Kept-base check, `review.base-tree`                      | 23   | 6          |

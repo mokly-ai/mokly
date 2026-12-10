@@ -112,6 +112,11 @@
     weak links, the same file. Both change
     `crates/mokly-catalogue/src/storybook_links.rs`, which option C here also
     changes. D here does not touch that file.
+  - [config-keys-hash-written-values.md](./config-keys-hash-written-values.md):
+    a weak link, the same file. Its **Location** names `render_key_settings`
+    at `crates/mokly-catalogue/src/storybook_links.rs:57`, which option C here
+    does not change. Neither item waits for the other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md): a weak link, the same page, `docs/guides/authoring/storybook.md`. That item splits the guide, and it moves the link section where option A of `story-id-override-missing-from-guide.md` adds the ID override. Neither item waits for the other.
 - **Recommendation:** D. It rejects every confirmed case with the URL parser
   that browsers use, and it keeps the rule in one place. B best protects the
   codebase, but its router import can drop every link of a file.

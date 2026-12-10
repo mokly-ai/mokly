@@ -104,7 +104,7 @@ test("a malformed record before the selected component shows the failure state, 
   page,
   allowBrowserError,
 }) => {
-  allowBrowserError(caughtRenderError("path"));
+  allowBrowserError(caughtRenderError("variantOf"));
   const [component] = fixture.index.components;
   await page.goto(fixture.host.url);
   await page.waitForFunction(() => Boolean(window.viewerHarness));

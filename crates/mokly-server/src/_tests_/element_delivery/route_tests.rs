@@ -9,6 +9,7 @@ use flate2::read::GzDecoder;
 use mokly_graph::error::GraphError;
 use mokly_graph::types::RenderGenerationMock;
 use mokly_model::axes::{ColorScheme, Viewport};
+use mokly_model::public_detail::EntryDetail;
 use mokly_model::routes;
 use serde_json::{Value, json};
 use unimock::{MockFn, Unimock, matching};
@@ -18,6 +19,7 @@ use crate::diagnostics::DiagnosticsMock;
 use crate::error::ServerError;
 use crate::publication::{FixedPublication, Publications, SharedPublication};
 use crate::publication_support::ready;
+use crate::snapshot::Snapshot;
 
 use super::support::{
     COMPONENT, COMPONENT_MAP, MAP, SCREEN, application, artifact, projected_origin,
@@ -29,6 +31,16 @@ fn screen_route() -> String {
 
 fn map_url(key: &str) -> String {
     format!("/{}", routes::element_map(key))
+}
+
+/// The detail of one entry, which holds its document keys.
+fn detail(origin: &Snapshot, path: &str) -> EntryDetail {
+    origin.detail(path).unwrap()
+}
+
+/// The document key of an entry's first view, from its detail.
+fn view_key(origin: &Snapshot, path: &str) -> String {
+    detail(origin, path).views[0].document_key.clone()
 }
 
 fn json_headers(headers: &HeaderMap) {
@@ -54,8 +66,8 @@ async fn each_published_view_key_selects_its_own_map() {
                 Ok(artifact(Some(map)))
             })),
     );
-    let screen_key = &origin.index.screens[0].visual.views[0].document_key;
-    let component_key = &origin.index.components[0].visual.views[0].document_key;
+    let screen_key = &view_key(&origin, SCREEN);
+    let component_key = &view_key(&origin, COMPONENT);
     assert_ne!(screen_key, component_key);
     let app = router(application(
         Arc::new(FixedPublication::new(origin.clone())),
@@ -75,7 +87,7 @@ async fn two_gzip_map_requests_share_one_encoding_in_a_fixed_publication() {
             .each_call(matching!((route) if *route == screen_route()))
             .answers(&|_, _| Ok(artifact(Some(MAP)))),
     );
-    let url = map_url(&origin.index.screens[0].visual.views[0].document_key);
+    let url = map_url(&view_key(&origin, SCREEN));
     let app = router(application(
         Arc::new(FixedPublication::new(origin)),
         Unimock::new(()),
@@ -159,8 +171,12 @@ async fn unknown_nonvisual_and_mapless_keys_return_identity_404() {
     );
     let keys = [
         "f".repeat(64),
-        origin.index.pages[0].document_key.clone(),
-        origin.index.documents[0].document_keys[0]
+        detail(&origin, &origin.index.pages[0].entry.path)
+            .document_key
+            .unwrap(),
+        detail(&origin, &origin.index.documents[0].entry.path)
+            .document_keys
+            .unwrap()[0]
             .document_key
             .clone(),
         origin.document_keys[&view].clone(),

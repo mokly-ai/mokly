@@ -114,6 +114,12 @@
 - **Previous examples:** Commit `4614c4a90` applied the same resolve-once
   principle to the configured renderer and PostCSS paths.
 - **Related:**
+  - [mokly-production-expect-rule.md](./mokly-production-expect-rule.md):
+    a weak link, the same rule. The cost of A here counts a branch for a
+    lookup result that cannot be missing, because the `rust` skill forbids
+    `unwrap` and `expect`. Option A of that item allows `expect` for an
+    impossible state of same-version output, which can remove that branch.
+    Neither item waits for the other.
   - `plans/follow-ups/windows-base-names-bypass-the-walk.md`: the same code.
     Since 2026-12-04, a second pass after the walk checks the base files whose
     Git names Windows cannot hold. It applies the suffix rule again, for its

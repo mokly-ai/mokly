@@ -4,15 +4,15 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import type { EntryDetailV4 } from "../packages/model/dist/index.js";
 import { currentDocumentPath } from "../packages/model/src/catalogue/delivery_paths.js";
 import {
   snapshotViewPath,
   viewRoute,
 } from "../packages/viewer/src/navigation/routes.js";
 
+import { currentDetail } from "./helpers/detail_files.js";
 import { consumer } from "./helpers/mokly_serve.js";
-import { build, git, json, screen, write } from "./helpers/static_changes.js";
+import { build, git, screen, write } from "./helpers/static_changes.js";
 import { command } from "./helpers/static_publication.js";
 
 function warningLines(stderr: string) {
@@ -81,10 +81,7 @@ export const Cleanup = {
       "Cleanup &lt;failed&gt; &amp; stopped",
     ],
   ] as const) {
-    const detail = await json<EntryDetailV4>(
-      output,
-      `mokly-viewer/entries/${entry}.json`,
-    );
+    const detail = await currentDetail(output, entry, "Portal");
     assert.equal(detail.views.length, 4, entry);
     for (const view of detail.views) {
       const route = viewRoute(entry, view.viewport, view.colorScheme);
@@ -123,10 +120,7 @@ export const Cleanup = {
     }
   }
   assert.deepEqual(warningLines(result.stderr), warnings.sort());
-  const working = await json<EntryDetailV4>(
-    output,
-    "mokly-viewer/entries/Portal/Working.json",
-  );
+  const working = await currentDetail(output, "Portal/Working", "Portal");
   assert.equal(working.views.length, 4);
   for (const view of working.views) {
     const route = viewRoute("Portal/Working", view.viewport, view.colorScheme);
@@ -209,10 +203,7 @@ propSchema: {type: object, additionalProperties: false, properties: {}}
       eligible: false,
     });
   }
-  const detail = await json<EntryDetailV4>(
-    built.output,
-    "mokly-viewer/entries/Paths.json",
-  );
+  const detail = await currentDetail(built.output, "Paths");
   const view = detail.views.find(({ viewport }) => viewport === "mobile");
   assert.ok(view);
   assert.equal(view.sameDocument, true);
@@ -247,33 +238,30 @@ propSchema: {type: object, additionalProperties: false, properties: {}}
     slots: [],
     ranges: [{ id: "r-0", target: { kind: "root" } }],
   });
-  const buttonDetail = await json<EntryDetailV4>(
-    built.output,
-    "mokly-viewer/entries/button.json",
-  );
+  const buttonDetail = await currentDetail(built.output, "button");
   for (const list of [
     buttonDetail.workspace?.usedBy,
     buttonDetail.workspace?.affected,
   ]) {
     assert.deepEqual(
-      list?.map(({ entryPath, viewport, colorScheme, direct }) => ({
-        entryPath,
-        viewport,
-        colorScheme,
-        direct,
-      })),
+      list?.map(
+        ({ entryPath, viewport, colorScheme, direct, instances, views }) => ({
+          entryPath,
+          viewport,
+          colorScheme,
+          direct,
+          instances,
+          views,
+        }),
+      ),
       [
         {
           entryPath: "home",
           viewport: "mobile",
           colorScheme: "light",
           direct: true,
-        },
-        {
-          entryPath: "home",
-          viewport: "desktop",
-          colorScheme: "light",
-          direct: true,
+          instances: 1,
+          views: 2,
         },
       ],
     );

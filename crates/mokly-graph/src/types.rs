@@ -38,7 +38,7 @@ pub struct DocumentPlan {
     pub resource_key: String,
     /// Route inside the generated namespace.
     pub route: String,
-    /// Document node input hash, exposed as documentKey in the index.
+    /// Document node input hash, exposed as documentKey in the entry detail files.
     pub key: NodeKey,
     /// Index in the prepared catalogue's entry list.
     pub entry: usize,

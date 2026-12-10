@@ -2,9 +2,11 @@
 
 use std::path::Path;
 
+use mokly_graph::error::GraphError;
 use mokly_server::error::{InternalError, ServerError};
 
 use crate::codes::Code;
+use crate::error_blocks::{self, ErrorBlock};
 use crate::fixed;
 use crate::output::{Mode, Style};
 use crate::redaction::{Fixed, LineFeeds, Message, Redactor, SafeText};
@@ -28,11 +30,35 @@ pub fn snapshot_asset_changed(style: &Style, path: &Path, redactor: &Redactor) -
 
 /// Format a server failure without library-specific error wrappers.
 pub fn failure(style: &Style, error: &ServerError, redactor: &Redactor) -> SafeText {
+    error_blocks::text(failure_blocks(style, error, redactor))
+}
+
+/// The blocks of a failed render, as the Serve reporter prints them. Without watching,
+/// a source that changed during delivery asks for a restart.
+pub fn render_failure(
+    style: &Style,
+    error: &ServerError,
+    watching: bool,
+    redactor: &Redactor,
+) -> Vec<ErrorBlock> {
+    match error {
+        ServerError::Render {
+            source: GraphError::InputsChanged { path },
+        } if !watching => vec![ErrorBlock {
+            code: Code::BuildInvalid,
+            text: snapshot_asset_changed(style, path, redactor),
+        }],
+        _ => failure_blocks(style, error, redactor),
+    }
+}
+
+/// The server failure details, one block for each printed error.
+pub fn failure_blocks(style: &Style, error: &ServerError, redactor: &Redactor) -> Vec<ErrorBlock> {
     let (code, message) = match error {
         ServerError::Render { source } => {
-            return build_output::render_diagnostics(style, source, redactor);
+            return build_output::render_blocks(style, source, redactor);
         }
-        ServerError::FrameProbe { source } => (
+        ServerError::FrameProbe { source, .. } => (
             Code::BuildInvalid,
             static_errors::detail(source, LineFeeds::Escape),
         ),
@@ -74,11 +100,14 @@ pub fn failure(style: &Style, error: &ServerError, redactor: &Redactor) -> SafeT
         ),
         ServerError::ComparisonMetadataTooLarge => (Code::BuildInvalid, METADATA_TOO_LARGE.into()),
         ServerError::Comparison { source } => {
-            return changes_diagnostics::failure(style, source, Message::new(), redactor);
+            return vec![ErrorBlock {
+                code: changes_diagnostics::failure_code(source),
+                text: changes_diagnostics::failure(style, source, Message::new(), redactor),
+            }];
         }
         ServerError::Internal(source) => (Code::ServerFailed, internal(source)),
     };
-    style.error(code, message, redactor)
+    vec![style.block(code, message, redactor)]
 }
 
 fn internal(error: &InternalError) -> Message {
@@ -87,7 +116,7 @@ fn internal(error: &InternalError) -> Message {
             .fixed(fixed!("Serve could not read the rendered document "))
             .input(route)
             .fixed(fixed!(". Restart Serve.")),
-        InternalError::CanonicalDetailIdentity => {
+        InternalError::Detail { .. } | InternalError::MissingDetail { .. } => {
             fixed!("Serve could not publish catalogue data. Restart Serve.").into()
         }
         InternalError::Provider { source } => Message::new().input(source),

@@ -8,8 +8,9 @@ same registered implementations as those pages. One component implementation or
 owned-style edit appears at its component entry; consuming artboards are
 affected unless they also have independent changes.
 
-The components live in the repository's mockup catalogue under
-`examples/basic/specs/design`. The package's browser shell stays in the
+The components live in the repository's
+[design mockups](./repository-layout.md#mockup-catalogues), and their pages are
+the `design/library` entries. The package's browser shell stays in the
 package source, and consumer fixtures stay out of package runtime code. An
 inventory component that the [shared UI package](./mokly-ui-package.md)
 provides renders that package component through its `defineComponent`

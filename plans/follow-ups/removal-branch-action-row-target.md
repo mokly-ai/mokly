@@ -6,22 +6,20 @@
   `calummoore/storybook-milestone-1a-canvas-mockups-omnr`. The check of
   finding 3 found the removal branch outside the review scope.
 - **Location:**
-  - `examples/basic/specs/design/canvas/components/parts/branch.ts:86-102`
+  - `docs/design/specs/canvas/components/parts/branch.ts:86-102`
     (`ACTION_ROWS`), `:144-161` (`REMOVAL_BRANCH_ROWS`), and `:208-248`
     (`REMOVAL_TARGETS` and `removalChanges`), the Action record, removal
     rows, and target maps for the three panel tabs.
-  - `examples/basic/specs/design/canvas/components/parts/consumer.tsx:27-64`
+  - `docs/design/specs/canvas/components/parts/consumer.tsx:27-64`
     (`ConsumerArtboard`), where the two Farewell artboards use those targets.
-  - `examples/basic/specs/design/canvas/components/removed.tsx:32-104`
+  - `docs/design/specs/canvas/components/removed.tsx:32-104`
     (`RemovedSet` and `RemovedComparison`), where the three Compact artboards
     select Compact.
-  - `examples/basic/specs/design/canvas/parts/catalogue.tsx:105-134` and
-    `examples/basic/specs/design/library/chrome/catalogue-navigation-sections.ts:96-109`,
+  - `docs/design/specs/canvas/parts/catalogue.tsx:99-122` and
+    `docs/design/specs/library/chrome/catalogue-navigation-sections.ts:96-109`,
     which assign the row's link and derive its current state.
-  - The `links` entries of `tests/fixtures/design/expectations.json` whose
-    `source` is a removal artboard under `design/canvas/components/removed`:
-    the Action links, with the `namePattern` `^Action`, from `/consumer` and
-    `/consumer-changes`, and the related navigation.
+  - The Action links from `/consumer` and `/consumer-changes` under
+    `design/canvas/components/removed`.
   - [Changes Rows](../../docs/protocol/mokly-variant-navigation.md#changes-rows),
     [Tree](../../docs/protocol/mokly-shell-design-navigation.md#tree),
     [Transitions](../../docs/protocol/mokly-shell-design-catalogue.md#transitions),
@@ -81,10 +79,9 @@
   Action's parent page from the Changes filter?
 - **Options:**
   - **A.** Remove the Action-to-Compact entries from `REMOVAL_TARGETS` so the
-    Action row is a picture on each removal artboard. Give each Action
-    expectation from a Farewell artboard a `null` target. Add the same
-    expectation on each Compact artboard, which has none for Action
-    today. Describe the picture in Component Pages. Keep the stepper link from
+    Action row is a picture on each removal artboard. In Serve, verify the
+    picture on the Farewell and Compact artboards. Describe it in Component
+    Pages. Keep the stepper link from
     Farewell to Compact and the link from Compact's affected list to
     Farewell. Effort: Small.
   - **B.** Draw the unmodified Action parent on the removal branch in the
@@ -92,14 +89,11 @@
     artboards from the Action row and document the new destinations. Let the
     Variants list of the parent's Browse tab open Compact. Use the shared
     lookup in [canvas-aggregate-row-targets.md](canvas-aggregate-row-targets.md) when
-    it is available. Update Component Pages, Navigation Controls, and
-    the new entries in both test inventories:
-    `tests/fixtures/design/inventory.json:18-21` and
-    `tests/fixtures/design-library/browser-inventory.json:86-103`.
-    Update the link expectations and the Component Explorer table in
+    it is available. Update Component Pages, Navigation Controls, and the
+    Component Explorer table in
     `docs/protocol/mokly-component-design-inventory.md:40-44`. Recount the
-    family in `docs/protocol/mokly-shell-canvas-inventory.md:122-123` and
-    `examples/basic/README.md:173-174`. Effort: Medium.
+    family in `docs/protocol/mokly-shell-canvas-inventory.md:131-132` and
+    `docs/design/README.md:106-108`. Effort: Medium.
 - **Left out:**
   - Keeping the catalogue link to Compact breaks the Changes Rows rule.
   - Linking the Action row to an existing parent artboard from another
@@ -124,14 +118,14 @@
   both items. A standalone fix of the removal links closes this item.
   [canvas-narrow-desktop-dock-links.md](canvas-narrow-desktop-dock-links.md)
   covers a separate dock link on Farewell's Changes artboard.
-  [design-screen-lists-single-source.md](design-screen-lists-single-source.md)
-  tracks the test inventories that B updates.
+  `design-screen-lists-single-source.md` tracked the former test inventories.
+  It closed when the design tests were removed.
   [package-pictures-act-like-controls.md](package-pictures-act-like-controls.md)
   covers the pointer cursor and hover styling of the pictures in A.
   [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md) moves
   every catalogue row target into one record in its option D, this row's
   target among them.
-  [example-readme-passes-300-lines.md](example-readme-passes-300-lines.md)
+  `example-readme-passes-300-lines.md`, which the one mockup catalogue change fixed,
   moves the totals of `examples/basic/README.md:173-174` that B recounts.
   [design-rows-anchor-readers-by-css.md](design-rows-anchor-readers-by-css.md)
   changes the same code: its options B, C and D share the steps that merge
@@ -140,8 +134,7 @@
   so one branch rebases on the other.
 - **Recommendation:** A. It depicts the correct control where the current
   mockup has no parent outcome. Option C of the Canvas item prevents a repeat.
-- **Action:** ask the user, because A and B replace the removal mockup links
-  that #646 added to main and revise their documented behaviour.
+- **Action:** decide after merge, because A and B replace the removal mockup links that #646 put on `main` and revise their documented behaviour.
 
 The [source item before the rule changed](https://github.com/mokly-ai/mokly/blob/68e0ccdf7bfcf98ac2479fa6348180f241052bb0/plans/follow-ups/removal-branch-action-row-target.md)
 records the earlier options.

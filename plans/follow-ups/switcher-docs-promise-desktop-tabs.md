@@ -6,7 +6,7 @@
 - **Location:**
   - The search and switcher entries: `packages/app/README.md:273` and `:274`.
   - The `SwitcherPanel` doc comment at `packages/app/src/viewer/panels/switcher.tsx:99-101`, and the `rowKeyAction` doc comment at `packages/app/src/viewer/panels/active-row.ts:115-117`.
-  - The rule: `docs/protocol/cloud/viewer-chrome.md:198-201`.
+  - The rule: `docs/protocol/cloud/viewer-chrome-switcher.md:20-23`.
   - The desktop popup rule: `packages/desktop/src/navigation.ts:25-26` and `:81-84`, and `docs/protocol/cloud/desktop-app.md:129-134`.
 - **Reason:** A review found it after the branch had used both of its fix rounds, and the review rule sends a finding that is not critical after the merge.
 

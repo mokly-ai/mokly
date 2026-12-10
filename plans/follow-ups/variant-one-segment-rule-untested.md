@@ -1,0 +1,46 @@
+# No test breaks the variant one-segment rule
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the review of pull request #806, branch `calummoore/smaller-json-milestone-11-fix-pass-o7l5`: a problem outside the scope of its review.
+- **Location:** `crates/mokly-model/src/public_validation.rs:282-286`, `variant_path`, and its calls at `:129` and `:146`. `crates/mokly-model/src/_tests_/public_validation_tests.rs:71-103` and `:106-138`, the two tests. `docs/protocol/mokly-paths.md:13`, the rule.
+- **Reason:** The rule and its check came from `main`, the rule holds in the code on 2026-12-09, and only its test case is missing.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Variant:** a screen or a component entry that a parent entry declares, whose record in the catalogue index names the parent in `variantOf`.
+  - **Catalogue index:** the JSON file that lists every entry of a catalogue, which `readers::index` of `crates/mokly-model` reads and checks.
+  - **`ContractViolation`:** the enum of `crates/mokly-model/src/read_contract.rs` that names the rule that a strict reader refused.
+  - **Fixture index:** `docs/protocol/fixtures/catalogue.json`, the example catalogue index, which the reader accepts and the tests edit.
+- **Background:**
+  - `docs/protocol/mokly-paths.md:13` says: "A variant's path is its parent's final path plus exactly one segment, its slug."
+  - `variant_path` at `crates/mokly-model/src/public_validation.rs:282-286` holds that rule. It strips the parent path and one `/` from the variant path. It accepts the rest only when the rest is not empty and holds no `/`.
+  - `validate` calls it for each screen variant at line 129 and for each component variant at line 146. It refuses a failure with `ContractViolation::ScreenVariant` or `ContractViolation::ComponentVariant`. `family_paths_valid` at `crates/mokly-model/src/detail_placement.rs:62` also calls it for each member of a family file, and the decoder refuses a failure with `ContractViolation::DetailPath` at `crates/mokly-model/src/detail_decode.rs:76-83`.
+  - On 2026-12-09 the fix pass of the final review of the smaller catalogue JSON branch added `rejects_a_screen_variant_without_a_screen_parent_one_level_up` and `rejects_a_component_variant_without_a_component_parent_one_level_up` to `public_validation_tests.rs`. Each test reads five edited copies of the fixture index through `readers::index` and expects the exact violation.
+  - The five cases of each test: a missing parent, a parent that is itself a variant, a parent of the other kind, a parent path in another letter case, and "a variant outside the path of its parent", such as `product/browse/empty` with the parent `product/browse/home`.
+  - The tree check of the index runs after these checks, as the header comment of the test file says. So an added variant without a tree node still gets `ScreenVariant` or `ComponentVariant` first.
+  - That tree check, `tree_validation::validate`, runs from `crates/mokly-model/src/public_validation.rs:167`. It requires each variant node to sit in the node of its parent entry as a direct child, at `crates/mokly-model/src/tree_validation.rs:61-66`, `:96-105` and `:125-128`. So without the one-segment check, `readers::index` still refuses a variant two segments below its parent, with `TreeEntry`, `TreeVariant` or `TreeEntries` in place of `ScreenVariant` or `ComponentVariant`.
+  - The family file decoder has no depth check of its own. `family_paths_valid` at `crates/mokly-model/src/detail_placement.rs:47-65` checks each member with `variant_path` and `is_entry_path` only, and the encoder calls the same function at `crates/mokly-model/src/detail_encoding.rs:155`.
+- **Problem:** No case gives a variant two or more segments below its parent, such as `product/browse/home/a/b` with the parent `product/browse/home`. The cases "a variant of a screen variant" and "a variant of a component variant" are one segment below a parent that is a variant, so the parent check refuses them first. So a removal of `!slug.contains('/')` at line 285 can pass every test, but nobody ran that break on 2026-12-09.
+- **Impact if no action:** A change can drop the one-segment check with no failed test. `readers::index` still refuses such an index with a tree violation, but `readers::detail` then accepts a family file with a member two or more segments below its parent, and the encoder writes one.
+- **Root question:** How does the test suite show that the reader refuses a variant more than one segment below its parent?
+- **Options:**
+  - **A.** Add one case "a variant two segments below its parent" to each of the two tests. Effort: Small.
+    - In the screen test: `variant("product/browse/home/a/b", "product/browse/home")`, which expects `ScreenVariant`.
+    - In the component test: `variant("components/action/a/b", "components/action")`, which expects `ComponentVariant`. The fixture index holds both parents.
+    - Remove `!slug.contains('/')` from line 285 on purpose, see both new cases fail on their assertion with a tree violation in place of the expected one, and restore it.
+    - Cost: one case in each of two existing tests, with no new helper.
+- **Left out:**
+  - A unit test of `variant_path` with a table of paths and parents. The `testing` skill says to test through the entry point that real callers use, here `readers::index`, and not a private helper.
+  - A case at the family file call site, which refuses with `DetailPath`. Both call sites use the same function, so A already makes a break of the rule fail. No test names `DetailPath` yet, and option A of `contract-violation-table-test.md` adds its row.
+  - A test for every contract rule, such as the mutation run of `contract-violation-table-test.md`. It is a test for the class, which needs the user, and A closes this gap alone.
+  - Change nothing. It fails the goal, because a break of the rule then passes every test.
+  - The item has one real approach, because the rule stays and only one test case is missing.
+- **Wider fix:** None. The `testing` skill already says to remove each condition of a guard in turn and see a case fail. This gap is a miss of that rule, and the class fixes of `contract-violation-table-test.md` wait for the user there.
+- **Previous examples:** `contract-violation-table-test.md` records the tag rule at `crates/mokly-model/src/public_validation.rs:237-248`, whose duplicate check `!tags.insert(tag)` at line 239 no test breaks. It also records the family check, which had a test at one call site only until 2026-12-08.
+- **Related:**
+  - [contract-violation-table-test.md](./contract-violation-table-test.md): the same tests and violations. Its **Background** counts five cases of `ScreenVariant` and five of `ComponentVariant` in these two tests, and A here makes each six. Its option A adds a row for `DetailPath`, the refusal of the family file call site of `variant_path`. The branch that lands second updates the count. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): it records older text problems of this item, in lines that the branch of its **Added** line did not change. Neither item waits for the other.
+- **Recommendation:** A. Two literal cases make a break of the one-segment check fail, at the entry point that the other cases use.
+- **Action:** fix after merge, apply A, because the final review recorded the gap outside its scope: the rule and its check come from `main`, and the missing case lets no wrong index through.

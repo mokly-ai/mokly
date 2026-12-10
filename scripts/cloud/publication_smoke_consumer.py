@@ -60,13 +60,6 @@ def minimum_cli_version(root):
     return match.group(1)
 
 
-def workspace_cli(root):
-    """The workspace CLI, which stands in for npm `latest` below the floor."""
-    version = json.loads((root / "packages/mokly/package.json").read_bytes())["version"]
-    print("Workspace CLI used: @mokly/mokly@" + version)
-    return PublishedCli(root, root / "packages/mokly/bin/mokly.mjs", version)
-
-
 def install_published_cli(workspace, now=None, floor=None):
     """
     Install npm `latest` in its own prefix. With a `floor`, return nothing
@@ -106,3 +99,14 @@ def install_published_cli(workspace, now=None, floor=None):
         raise AssertionError("Published CLI executable is missing from its isolated installation")
     print("Published CLI installed: @mokly/mokly@" + metadata["version"])
     return PublishedCli(installation, executable, metadata["version"])
+
+
+def workspace_cli(root):
+    """Return the built workspace executable, which the smoke publishes with in place of an installed release."""
+    package = root / "packages/mokly"
+    metadata = json.loads((package / "package.json").read_bytes())
+    executable = package / metadata["bin"]["mokly"]
+    if not executable.is_file() or not (package / "dist/shim.mjs").is_file():
+        raise AssertionError("Missing workspace Mokly CLI; run npm run build")
+    print("Workspace CLI used: @mokly/mokly@" + metadata["version"])
+    return PublishedCli(root, executable, metadata["version"])

@@ -18,7 +18,7 @@ import { defaultSelection } from "../src/shell/selection.js";
 import { createInitialShellState } from "../src/shell/store_initial.js";
 import type { ShellState } from "../src/shell/store_state.js";
 
-import { indexFixture } from "./catalogue_v10_fixture.js";
+import { indexFixture } from "./catalogue_reader_fixture.js";
 
 /** Disclosure identity introduced only by the folder that a publication adds. */
 export const folderKey = "folder:specs:extra";

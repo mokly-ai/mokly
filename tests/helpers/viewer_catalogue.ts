@@ -2,12 +2,13 @@ import fs from "node:fs";
 
 import { createElement, type ReactElement, type ReactNode } from "react";
 
-import type {
-  CatalogueReadModel,
-  EntryDetailV4,
-} from "../../packages/model/dist/index.js";
+import type { CatalogueReadModel } from "../../packages/model/dist/index.js";
 import { detailKey } from "../../packages/viewer/dist/catalogue/detail_fences.js";
 import { readEntryDetail } from "../../packages/viewer/dist/catalogue/detail_reader.js";
+import {
+  holdDetail,
+  type HeldDetails,
+} from "../../packages/viewer/dist/catalogue/held_details.js";
 import { readCatalogueIndex } from "../../packages/viewer/dist/catalogue/index_reader.js";
 import type { ShellCatalogueReadModel } from "../../packages/viewer/dist/catalogue/scoped_types.js";
 import { shellCatalogueModel } from "../../packages/viewer/dist/catalogue/shell_model.js";
@@ -31,21 +32,23 @@ function fixtureJson(name: string): unknown {
   );
 }
 
-const index = readCatalogueIndex(fixtureJson("catalogue-v10.json"));
-const detailFixtures = fixtureJson("entry-details-v4.json") as {
+const index = readCatalogueIndex(fixtureJson("catalogue.json"));
+const detailFixtures = fixtureJson("entry-details.json") as {
   current: Record<string, unknown>;
   removed: Record<string, unknown>;
 };
-const details: ReadonlyMap<string, EntryDetailV4> = new Map([
-  ...Object.entries(detailFixtures.current).map(
-    ([path, raw]) => [detailKey({ path }), readEntryDetail(raw)] as const,
-  ),
-  ...Object.entries(detailFixtures.removed).map(([snapshotId, raw]) => {
-    const detail = readEntryDetail(raw);
+const details: HeldDetails = new Map([
+  ...Object.entries(detailFixtures.current).map(([path, raw]) => {
+    const request = { path };
     return [
-      detailKey({ path: detail.entry.path, snapshotId }),
-      detail,
+      detailKey(request),
+      holdDetail(request, readEntryDetail(raw)),
     ] as const;
+  }),
+  ...Object.entries(detailFixtures.removed).map(([snapshotId, raw]) => {
+    const file = readEntryDetail(raw);
+    const request = { path: file.path, snapshotId };
+    return [detailKey(request), holdDetail(request, file)] as const;
   }),
 ]);
 

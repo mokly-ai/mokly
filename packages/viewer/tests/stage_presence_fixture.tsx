@@ -17,7 +17,10 @@ import { MoklyViewer } from "../src/index.js";
 import { NARROW_SHELL } from "../src/shell/layout_breakpoint.js";
 
 import { fakeAdapter, ORIGIN, registerDom } from "./canvas_frame_fixture.js";
-import { detailFixture, rawIndexFixture } from "./catalogue_v10_fixture.js";
+import {
+  detailFileFixture,
+  rawIndexFixture,
+} from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
 
 export const HOME = "product/browse/home";
@@ -135,7 +138,10 @@ export async function stageViewer(
   const { adapter, mounts } = fakeAdapter();
   const index = rawIndexFixture();
   const detail = (screenPath: string, snapshotId?: string) =>
-    detailFixture({ path: screenPath, ...(snapshotId ? { snapshotId } : {}) });
+    detailFileFixture({
+      path: screenPath,
+      ...(snapshotId ? { snapshotId } : {}),
+    });
   const handle = createRef<MoklyViewerHandle>();
   const pointers: (StagePointer | null)[] = [];
   const views: StageViewEvent[] = [];

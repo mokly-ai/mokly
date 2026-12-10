@@ -13,7 +13,7 @@
   - `packages/ui/tests/icons.test.tsx`, the glyph tests of the 24-unit icon
     set: the test of every glyph at line 130, the workspace icon test at
     lines 145-158, which D copies, and the shape check of `external` at line 160.
-  - `examples/basic/specs/design/library/canvas/glyphs.tsx:4-28`,
+  - `docs/design/specs/library/canvas/glyphs.tsx:4-28`,
     `CanvasGlyphName`, the design library's own copy of the Canvas glyphs.
 - **Reason:** A test for the class waits for the user, and the branch that
   found it fixed only the `external` glyph.
@@ -61,7 +61,7 @@
     the icon tests. Its expected arrow and box do not come from the code
     under test.
   - The design mockups draw most glyphs from their own copy,
-    `CanvasGlyph` in `examples/basic/specs/design/library/canvas/glyphs.tsx`,
+    `CanvasGlyph` in `docs/design/specs/library/canvas/glyphs.tsx`,
     with 24 names. Eight come from `CanvasIcon`, through the package
     components that the mockups render: `external` through `ExternalLink`,
     `branch` through `CatalogueNavigation`, `chevron` and `document` through

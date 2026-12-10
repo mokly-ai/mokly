@@ -41,6 +41,7 @@ import {
   CanvasActiveFrameContext,
   useCanvasActiveFrame,
 } from "./canvas_active_frame.js";
+import { withFrameShown } from "./canvas_frame_shown.js";
 import { useCanvasLayout } from "./canvas_layout.js";
 import type { StageFrame } from "./canvas_stage_geometry.js";
 import { useCanvasKeys, useChromeZoom } from "./canvas_stage_input.js";
@@ -137,7 +138,7 @@ export function CanvasEntryStage({
   const store = useShellStore();
   const comparison = useCanvasComparison();
   const fitKey = comparison ? comparison.fitKey(liveKey) : liveKey;
-  const frames = comparison ? comparison.frames(live) : live;
+  const frames = withFrameShown(comparison ? comparison.frames(live) : live);
   const covered = comparison?.covered ?? false;
   const canvas = useRef<HTMLDivElement>(null);
   // The frames' stage: the canvas between the floating panels and above

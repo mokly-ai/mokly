@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: a problem outside the scope that the orchestrator of Milestone 17 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-17-documentation-of-browse-inspect-and-layers) listed after the review of pull request #697.
-- **Location:** In `@mokly/ui`: `packages/ui/src/compare-modes/compare-modes.tsx:14`. In `@mokly/viewer`: `packages/viewer/src/shell/component_controls.tsx:72-75` and `packages/viewer/src/shell/workspace_inspection_runtime.ts:84-88`, the comment of `inspectionAvailability`, which the branch `calummoore/element-inspection-browse-and-inspect-62jf` already reworded, so under B it only names the predicate. The term in force: `docs/protocol/mokly-changes-controls.md:148-156`.
+- **Location:** In `@mokly/ui`: `packages/ui/src/compare-modes/compare-modes.tsx:14`. In `@mokly/viewer`: `packages/viewer/src/shell/component_controls.tsx:72-75` and `packages/viewer/src/shell/workspace_inspection_runtime.ts:84-88`, the comment of `inspectionAvailability`, which the branch `calummoore/element-inspection-browse-and-inspect-62jf` already reworded, so under B it only names the predicate. The term in force: `docs/protocol/mokly-changes-controls.md:176-184`.
 - **Reason:** The review that found the comments did not change the code, and the comments sit in two packages.
 
 - **Source:** Review.
@@ -11,7 +11,7 @@
 - **Terms:**
   - **Compare modes:** the five tiles of the Changes tab of the right panel: Current, Side by side, Overlay, Difference, and Swipe.
 - **Background:**
-  - The Changes contract counts Current as a compare mode: "The compare modes are tiles in the order of their keys: Current (1), Side by side (2), Overlay (3), Difference (4) and Swipe (5)." It also says: "A comparison shows while Changes is the selected tab and its compare mode is not Current." (`docs/protocol/mokly-changes-controls.md:148-156`).
+  - The Changes contract counts Current as a compare mode: "The compare modes are tiles in the order of their keys: Current (1), Side by side (2), Overlay (3), Difference (4) and Swipe (5)." It also says: "A comparison shows while Changes is the selected tab and its compare mode is not Current." (`docs/protocol/mokly-changes-controls.md:176-184`).
   - A design call of 2026-12-03 of the orchestrator of Milestone 17 defined that condition once. Its reason: Current is a compare mode, and the edit reset and the Highlight components switch use the one condition.
   - The type `CompareMode` of `@mokly/ui` includes `"current"`. Its comment says: "A comparison presentation: Current, or one of the four compare modes." (`compare-modes.tsx:14`).
   - The prop `comparing` of the Props container in `@mokly/viewer` says: "A compare mode shows. Showing one, or leaving it, starts the edits again from the saved props" (`component_controls.tsx:72-75`). It means a mode other than Current.

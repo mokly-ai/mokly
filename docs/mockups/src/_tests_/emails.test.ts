@@ -13,6 +13,7 @@ import {
   EMAIL_STYLE_FILES,
 } from "../screens/design/email/parts/metadata";
 
+import { cloudStylesheetRules } from "./catalogue-config";
 import { catalogueEntries } from "./catalogue-index";
 import {
   catalogueRoot,
@@ -56,7 +57,7 @@ test("the Design Email folder owns both email screens with all four documents", 
     assert.equal(entry.kind, "screen", id);
     if (entry.kind !== "screen") continue;
     assert.equal(dirname(entry.path), "design/email");
-    assert.equal(entry.variantOf, undefined);
+    assert.equal("variantOf" in entry ? entry.variantOf : undefined, undefined);
     assert.deepEqual(entry.colorSchemes, ["light", "dark"]);
     for (const scheme of schemes)
       for (const viewport of viewports)
@@ -124,32 +125,8 @@ test("the catalogue's logos are the published lockups", () => {
   }
 });
 
-/** The stylesheet rules of the data-only Mokly configuration, in order. */
-function stylesheetRules(): { match: string; stylesheets: string[] }[] {
-  const config: unknown = JSON.parse(
-    readFileSync(resolve(repositoryRoot, "mokly.config.json"), "utf8"),
-  );
-  assert.ok(
-    typeof config === "object" &&
-      config !== null &&
-      "stylesheets" in config &&
-      Array.isArray(config.stylesheets),
-  );
-  return config.stylesheets.map((rule: unknown) => {
-    assert.ok(
-      typeof rule === "object" &&
-        rule !== null &&
-        "match" in rule &&
-        typeof rule.match === "string" &&
-        "stylesheets" in rule &&
-        Array.isArray(rule.stylesheets),
-    );
-    return { match: rule.match, stylesheets: rule.stylesheets.map(String) };
-  });
-}
-
 test("an email document links only the base sheet and the inbox frame", () => {
-  const rules = stylesheetRules();
+  const rules = cloudStylesheetRules();
   const matches = rules.map((rule) => rule.match);
   const email = matches.indexOf("design/email/**/index.html");
   assert.ok(email >= 0);

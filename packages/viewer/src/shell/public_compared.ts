@@ -1,6 +1,6 @@
 /** The routed entry's comparison facts from its index record and its held detail. */
 
-import type { EntryDetailV4 } from "@mokly/model";
+import type { EntryDetail } from "@mokly/model";
 
 import type {
   ShellCatalogueComponent,
@@ -16,7 +16,7 @@ import type { ComparedEntry, ReviewView } from "../review/types.js";
  */
 export function publicComparedEntry(
   entry: ShellCatalogueScreen | ShellCatalogueComponent,
-  detail: EntryDetailV4 | undefined,
+  detail: EntryDetail | undefined,
   basePath = detail?.before?.path,
 ): ComparedEntry | undefined {
   const views = entry.views.flatMap((view): ReviewView[] =>
@@ -43,8 +43,8 @@ export function publicComparedEntry(
     ...(basePath === undefined ? {} : { basePath }),
     reasons: detail?.reasons ?? [],
     views,
-    ...(entry.kind === "component" && before?.props
-      ? { savedProps: { before: before.props, after: entry.props } }
+    ...(entry.kind === "component" && before?.props && detail?.props
+      ? { savedProps: { before: before.props, after: detail.props } }
       : {}),
   };
 }

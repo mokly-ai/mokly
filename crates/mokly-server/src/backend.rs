@@ -5,7 +5,6 @@ use std::sync::{Arc, Mutex, Weak};
 
 use axum::body::Bytes;
 use mokly_catalogue::diagnostic::Warning;
-use mokly_graph::cache::Artifact;
 use mokly_graph::types::RenderGeneration;
 use mokly_model::data::Props;
 use mokly_model::usage::CatalogueUsage;
@@ -14,10 +13,14 @@ use crate::asset_streams::{AssetRequest, AssetStreams, Capture};
 use crate::assets::{File, Stylesheet};
 use crate::authored_assets::AuthoredAssets;
 pub use crate::authored_assets::AuthoredRequest;
+pub use crate::backend_render::RenderState;
+use crate::backend_render::{RenderSlot, Renders};
 use crate::backend_stylesheets::StylesheetSlot;
 use crate::background_read::BackgroundRead;
+use crate::diagnostics::{FailureText, NoFailureText};
 use crate::error::{Result, ServerError};
 use crate::host_origin::HostHeaders;
+use crate::probe_completion::ProbeCompletions;
 use crate::public_read::PublicReader;
 use crate::warnings::RenderWarnings;
 
@@ -56,6 +59,23 @@ pub trait Documents: Send + Sync {
     fn report(&self, warnings: &[Warning], failed: bool);
     /// Completed usage, retained separately from evictable document trees.
     fn usage(&self, route: &str) -> Option<CatalogueUsage>;
+    /// Usage from a probe refusal or recovery that can replace a published completion.
+    /// Read the settled record without waiting for a render of this route.
+    fn probe_usage(&self, _route: &str) -> Option<Arc<CatalogueUsage>> {
+        None
+    }
+    /// Whether the current usage record comes from a probe refusal.
+    fn probe_refused(&self, _route: &str) -> bool {
+        false
+    }
+    /// Pending probe completions for this backend, when hosted.
+    fn probe_completions(&self) -> Option<&ProbeCompletions> {
+        None
+    }
+    /// The render state of a declared document, absent when this backend keeps none.
+    fn render_state(&self, _route: &str) -> Option<RenderState> {
+        None
+    }
     /// Check public membership and reserve admission for a fresh authored read.
     fn authored_request(&self, path: String) -> Option<AuthoredRequest>;
     /// Render complete edited props through the shared graph without saving the document.
@@ -64,16 +84,16 @@ pub trait Documents: Send + Sync {
 
 /// Native graph adapter with one document lock per declared route.
 pub struct GraphDocuments {
-    /// The configured host enables the probe for document delivery.
-    pub(crate) host_origin: Option<HostHeaders>,
     /// Immutable graph generation.
     pub generation: Arc<dyn RenderGeneration>,
     /// Confined working-tree reads, separate from captured source bytes.
     pub public: Arc<dyn PublicReader>,
     /// Verified-capture boundary used after foreground admission.
     pub(crate) streams: Arc<dyn AssetStreams>,
-    warnings: Arc<dyn RenderWarnings>,
-    pub(crate) locks: BTreeMap<String, Arc<Mutex<Option<CatalogueUsage>>>>,
+    pub(crate) warnings: Arc<dyn RenderWarnings>,
+    pub(crate) slots: BTreeMap<String, Arc<RenderSlot>>,
+    /// Settings for settling the newest render result of each declared document.
+    pub(crate) renders: Renders,
     /// Only live requests and responses own the capture and its temporary file.
     pub(crate) asset_copies: Mutex<BTreeMap<String, Weak<Capture>>>,
     pub(crate) stylesheets: Mutex<BTreeMap<String, StylesheetSlot>>,
@@ -88,18 +108,18 @@ impl GraphDocuments {
         warnings: Arc<dyn RenderWarnings>,
         streams: Arc<dyn AssetStreams>,
     ) -> Self {
-        let locks = generation
+        let slots = generation
             .plans()
             .keys()
-            .map(|route| (route.clone(), Arc::new(Mutex::new(None))))
+            .map(|route| (route.clone(), Arc::default()))
             .collect();
         Self {
-            host_origin: None,
             generation,
             public,
             streams,
             warnings,
-            locks,
+            slots,
+            renders: Renders::new(Arc::new(NoFailureText), false),
             asset_copies: Mutex::new(BTreeMap::new()),
             stylesheets: Mutex::default(),
             authored_assets: AuthoredAssets::default(),
@@ -108,44 +128,15 @@ impl GraphDocuments {
 
     /// Enable the hosted frame probe in current and temporary documents.
     pub fn with_host_origin(mut self, host_origin: Option<HostHeaders>) -> Self {
-        self.host_origin = host_origin;
+        self.renders.hosted = host_origin.is_some();
         self
     }
-    /// Render a declared route and record its usage. A foreground render reports its
-    /// warnings here; a background render leaves them to the usage pass.
-    fn render(&self, route: &str, report: bool) -> Result<Option<Arc<Artifact>>> {
-        let Some(lock) = self.locks.get(route) else {
-            return Ok(None);
-        };
-        let mut usage = lock.lock().unwrap_or_else(|error| error.into_inner());
-        let rendered = self.generation.render(route);
-        match rendered {
-            Ok(artifact) => {
-                if let Some(document) = &artifact.document
-                    && report
-                {
-                    self.warnings.report(&document.warnings, false);
-                }
-                if usage.is_none() {
-                    *usage = Some(
-                        artifact
-                            .document
-                            .as_ref()
-                            .map_or(CatalogueUsage::Unavailable, |document| {
-                                document.usage.clone()
-                            }),
-                    );
-                }
-                Ok(Some(artifact))
-            }
-            Err(source) => {
-                if report {
-                    self.warnings.report(&source.warnings(), true);
-                }
-                usage.get_or_insert(CatalogueUsage::Unavailable);
-                Err(ServerError::Render { source })
-            }
-        }
+
+    /// Keep the text that the command's reporter prints for each failed render, so the
+    /// build state route can list it.
+    pub fn with_failure_text(mut self, text: Arc<dyn FailureText>) -> Self {
+        self.renders = Renders::new(text, self.renders.hosted);
+        self
     }
 }
 
@@ -159,14 +150,12 @@ impl Documents for GraphDocuments {
     }
 
     fn generated(&self, route: &str) -> Result<Option<File>> {
-        self.render(route, true)?
-            .map(|artifact| self.document_file(route, artifact))
-            .transpose()
+        self.render(route, true, |artifact| self.document_file(route, artifact))
     }
     fn element_map(&self, route: &str) -> Result<Option<Bytes>> {
         Ok(self
-            .render(route, true)?
-            .and_then(|artifact| artifact.elements.clone())
+            .render(route, true, |artifact| Ok(artifact.elements.clone()))?
+            .flatten()
             .map(Bytes::from_owner))
     }
     fn stylesheet(&self, route: &str) -> Result<Option<Stylesheet>> {
@@ -179,11 +168,27 @@ impl Documents for GraphDocuments {
         self.warnings.report(warnings, failed);
     }
     fn usage(&self, route: &str) -> Option<CatalogueUsage> {
-        self.locks
-            .get(route)?
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .clone()
+        self.slots.get(route)?.usage()
+    }
+    fn probe_usage(&self, route: &str) -> Option<Arc<CatalogueUsage>> {
+        if self.renders.hosted {
+            self.slots.get(route)?.probe_usage()
+        } else {
+            None
+        }
+    }
+    fn probe_refused(&self, route: &str) -> bool {
+        self.renders.hosted
+            && self
+                .slots
+                .get(route)
+                .is_some_and(|slot| slot.probe_refused())
+    }
+    fn probe_completions(&self) -> Option<&ProbeCompletions> {
+        self.renders.hosted.then_some(self.renders.probes.as_ref())
+    }
+    fn render_state(&self, route: &str) -> Option<RenderState> {
+        Some(self.slots.get(route)?.state())
     }
     fn authored_request(&self, path: String) -> Option<AuthoredRequest> {
         if !self.generation.contains_public_file(&path) {
@@ -210,27 +215,6 @@ impl Documents for GraphDocuments {
     }
 }
 
-impl GraphDocuments {
-    fn background_document(&self, route: &str) -> Result<Vec<Warning>> {
-        if self.locks.get(route).is_some_and(|state| {
-            state
-                .lock()
-                .unwrap_or_else(|error| error.into_inner())
-                .is_some()
-        }) {
-            return Ok(Vec::new());
-        }
-        Ok(self
-            .render(route, false)?
-            .and_then(|artifact| {
-                artifact
-                    .document
-                    .as_ref()
-                    .map(|document| document.warnings.clone())
-            })
-            .unwrap_or_default())
-    }
-}
 #[cfg(test)]
 #[path = "_tests_/backend_tests.rs"]
 mod backend_tests;

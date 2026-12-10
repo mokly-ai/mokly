@@ -63,6 +63,7 @@ function HistoricalFrame({
     );
   return (
     <CanvasFrame
+      dimmed={input.dimmed}
       focusVisible={input.focusVisible}
       height={size.height}
       kind={plan.viewport}

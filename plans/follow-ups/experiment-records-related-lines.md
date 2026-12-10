@@ -52,6 +52,10 @@
   - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md)
     proposes a `plans` skill rule that would also ask for these links when a
     change adds facts to an item.
+  - [one-way-related-links-recur.md](./one-way-related-links-recur.md): the
+    same class. Its options keep a new **Related** link from going one way,
+    and it gives this item as an earlier case. Neither item waits for the
+    other.
   - `plans/follow-ups/related-links-lack-return-entries.md`, the same files:
     its fix adds return entries to the **Related** fields of two of the four
     records here.

@@ -65,6 +65,10 @@
   - `plans/follow-ups/type-only-reexports-escape-export-audit.md`: a weak
     link. It names `workspace_data.ts:24`, two lines below the re-export that
     A deletes, and applies the same owner-module rule to viewer types.
+  - [affected-view-check-has-two-copies.md](./affected-view-check-has-two-copies.md):
+    a weak link, the same module. Its option B adds `affectedViewShown` to
+    `packages/viewer/src/shell/view_status.ts`, the module whose `EntryStatus`
+    at `:5` A here deletes. Neither item waits for the other.
 - **Recommendation:** A. One declaration for each record, with no behaviour
   change.
 - **Action:** fix after merge, apply A, because the copies are older than the

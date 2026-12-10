@@ -8,11 +8,11 @@
   `calummoore/canvas-redesign-m12-right-panel-and-fo8u`, after the Canvas
   designs replaced the design files that it named and drew the shipped
   `UsageList`.
-- **Location:** `examples/basic/specs/design/canvas/components/affected.tsx`,
+- **Location:** `docs/design/specs/canvas/components/affected.tsx`,
   the affected-screen artboard;
-  `examples/basic/specs/design/canvas/components/parts/inspect_default.tsx:31-50`,
+  `docs/design/specs/canvas/components/parts/inspect_default.tsx:31-50`,
   the Action's Affected list; `COMPONENT_STYLE_COPY` in
-  `examples/basic/specs/design/parts/stylesheet_evidence.tsx`, the component
+  `docs/design/specs/parts/stylesheet_evidence.tsx`, the component
   copy that no artboard draws; and
   `docs/protocol/mokly-component-design.md:80-87` and `:135-140`.
 - **Reason:** Option B sides with the product in a mockup and product
@@ -24,7 +24,7 @@
   - **Affected-only component:** a component that Changes does not list,
     but that uses a changed component, so its preview can differ.
   - **Artboard:** one design mockup state in the design catalogue under
-    `examples/basic/specs/design`.
+    `docs/design/specs`.
   - **Affected list:** the section of a changed component's Usage that lists
     the consumers that its change affects.
 - **Background:**
@@ -41,7 +41,7 @@
     changed" and that last sentence, but no design screen uses those two
     fields. The product writes the same words in
     `packages/viewer/src/shell/entry_wording.ts:91` and `:101`.
-  - The Moved artboard, `examples/basic/specs/design/canvas/outcomes/moved.tsx`,
+  - The Moved artboard, `docs/design/specs/canvas/outcomes/moved.tsx`,
     shows changed content, so it does not cover an Unmodified affected view.
   - The designs draw the shipped `UsageList` of `@mokly/ui`. The Action's
     Affected list holds only Welcome and Details, because the contract lists
@@ -82,13 +82,29 @@
   - [moved-entry-comparison-details.md](moved-entry-comparison-details.md)
     needs a design state for a pure move in the same shared-impact area. One
     mockup branch can draw both, but each item has its own state.
+  - [usage-heading-count-rule-unspecified.md](usage-heading-count-rule-unspecified.md):
+    the same section. Option B here adds components to the Affected lists of
+    Usage, and the heading count of those lists depends on the answer of
+    that item.
+  - [usage-rows-link-only-the-title.md](usage-rows-link-only-the-title.md):
+    the same part. That item makes the whole usage row the link in the
+    shipped `UsageList`, which the new artboards here draw.
   - [phone-frame-pick-keeps-old-panel.md](phone-frame-pick-keeps-old-panel.md)
     changes `inspect_default.tsx` too, to draw a panel for each picked frame.
     It copies no Usage, so the two changes touch different parts of that
     file.
+  - [enclosing-component-rows-borrow-other-uses.md](./enclosing-component-rows-borrow-other-uses.md):
+    a weak link, the same screen. That item decides which components show
+    the sentence "Changed components that this variant uses affect its
+    preview." and which page the Affected row of a component opens. B here
+    draws that sentence and a component in an Affected list. Each option
+    there keeps that sentence for a component whose own views use a changed
+    component, and keeps the component rows of an Affected list. So the
+    states that B here draws stay the same, whichever item lands first.
+    Neither item waits for the other.
 - **Recommendation:** B. It gives every product state a reviewed mockup.
-- **Action:** ask the user, because B lists components under Affected in the
-  design, while `docs/protocol/mokly-component-design.md:80-87` lists only
-  screens there, and no user decision settles that mismatch.
+- **Action:** decide after merge, because B decides a mockup and product
+  mismatch: it lists components under Affected, while
+  `docs/protocol/mokly-component-design.md:80-87` lists only screens.
 
 The full historical record is in the [Rust rebuild plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L5918).

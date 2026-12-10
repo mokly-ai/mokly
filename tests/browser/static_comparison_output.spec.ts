@@ -3,6 +3,8 @@ import path from "node:path";
 
 import { expect } from "@playwright/test";
 
+import { readDetailEntry } from "../helpers/detail_files.js";
+
 import {
   comparisonPaths,
   copiedComparisonDirectory,
@@ -24,20 +26,13 @@ test("the native comparison copy remains usable after its two-commit source repo
   expect(index.base).toBe("fixture-base");
   expect(index.comparisonUrl).toMatch(/\/generations\/[a-f0-9]{64}\/$/);
   expect(index.baseCommit).toMatch(/^[a-f0-9]{40}$/);
-  const parentDetail = (await (
+  const family = await (
     await request.get(
       `${baseURL}/mokly-viewer/entries/${comparisonPaths.component}.json`,
     )
-  ).json()) as {
-    workspace?: { usedBy?: unknown[]; affected?: unknown[] };
-  };
-  const variantDetail = (await (
-    await request.get(
-      `${baseURL}/mokly-viewer/entries/${comparisonPaths.changedVariant}.json`,
-    )
-  ).json()) as {
-    workspace?: { usedBy?: unknown[]; affected?: unknown[] };
-  };
+  ).json();
+  const parentDetail = readDetailEntry(family, comparisonPaths.component);
+  const variantDetail = readDetailEntry(family, comparisonPaths.changedVariant);
   expect(parentDetail.workspace?.usedBy).toBeDefined();
   expect(variantDetail.workspace?.usedBy).toBeUndefined();
   expect(variantDetail.workspace?.affected).toBeUndefined();
@@ -45,13 +40,13 @@ test("the native comparison copy remains usable after its two-commit source repo
     (record: { entry: { path: string } }) =>
       record.entry.path === comparisonPaths.removedVariant,
   )! as { snapshotId: string };
-  const removedDetail = (await (
-    await request.get(
-      `${baseURL}/${index.comparisonUrl}entries/${comparisonPaths.removedVariant}.json`,
-    )
-  ).json()) as {
-    workspace?: { usedBy?: unknown[]; affected?: unknown[] };
-  };
+  const removedDetail = readDetailEntry(
+    await (
+      await request.get(
+        `${baseURL}/${index.comparisonUrl}entries/${comparisonPaths.removedVariant}.json`,
+      )
+    ).json(),
+  );
   expect(removed.snapshotId).toMatch(/^[a-f0-9]{64}$/u);
   expect(removedDetail.workspace?.usedBy).toEqual([]);
   expect(removedDetail.workspace?.affected).toEqual(

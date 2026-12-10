@@ -4,12 +4,12 @@ import { test } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { examinedFiles } from "../../../tests/helpers/evidence_card_markup.js";
-import { detailKey } from "../src/catalogue/detail_fences.js";
+import { heldEntryDetail } from "../src/catalogue/held_details.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
 import { publicWorkspace } from "../src/shell/public_workspace.js";
 import { WorkspaceEvidence } from "../src/shell/workspace_evidence.js";
 
-import { heldDetails, shellModelFixture } from "./catalogue_v10_fixture.js";
+import { heldDetails, shellModelFixture } from "./catalogue_reader_fixture.js";
 import {
   componentWorkspaceFixture,
   editedComponentWorkspace,
@@ -36,6 +36,8 @@ test("a current variant reads Used by and Affected from its parent detail", () =
         direct: true,
         removed: false,
         comparisonEligible: true,
+        instances: 2,
+        views: 4,
       },
     ];
     parent.workspace!.affected = [
@@ -49,6 +51,8 @@ test("a current variant reads Used by and Affected from its parent detail", () =
         direct: true,
         removed: false,
         comparisonEligible: true,
+        instances: 1,
+        views: 2,
       },
     ];
   });
@@ -66,14 +70,8 @@ test("a current variant reads Used by and Affected from its parent detail", () =
     editedModel.model,
     variant,
   );
-  assert.deepEqual(
-    variantData.usedBy.map(({ entryPath }) => entryPath),
-    parentData.usedBy.map(({ entryPath }) => entryPath),
-  );
-  assert.deepEqual(
-    variantData.affected.map(({ entryPath }) => entryPath),
-    parentData.affected.map(({ entryPath }) => entryPath),
-  );
+  assert.deepEqual(variantData.usedBy, parentData.usedBy);
+  assert.deepEqual(variantData.affected, parentData.affected);
   assert.equal(variantData.usedBy[0]?.title, "Edited consumer");
   assert.equal(variantData.affected[0]?.title, "Edited affected");
   assert.notEqual(variantData.usageComplete, false);
@@ -82,7 +80,7 @@ test("a current variant reads Used by and Affected from its parent detail", () =
 test("a current variant does not show a zero list without its parent detail", () => {
   const partial = shellModelFixture(
     undefined,
-    heldDetails(["components/action/default"]),
+    heldDetails(["product/browse/home"]),
   );
   const partialCatalogue = createCatalogue(partial);
   const variant = partialCatalogue.byPath.get("components/action/default");
@@ -109,6 +107,8 @@ test("a removed entry reads its own workspace detail", () => {
         direct: true,
         removed: false,
         comparisonEligible: true,
+        instances: 3,
+        views: 2,
       },
     ];
     detail.workspace!.affected = [
@@ -122,6 +122,8 @@ test("a removed entry reads its own workspace detail", () => {
         direct: true,
         removed: false,
         comparisonEligible: true,
+        instances: 2,
+        views: 1,
       },
     ];
   });
@@ -138,21 +140,14 @@ test("a removed entry reads its own workspace detail", () => {
     (candidate) => candidate.entry.path === removed.path,
   );
   assert.ok(record?.snapshotId);
-  const expected = editedModel.model.details.get(
-    detailKey({
-      path: removed.path,
-      snapshotId: record.snapshotId,
-    }),
+  const expected = heldEntryDetail(
+    editedModel.model.details,
+    removed,
+    record.snapshotId,
   )?.workspace;
   assert.ok(expected);
-  assert.deepEqual(
-    data.usedBy.map(({ entryPath }) => entryPath),
-    expected.usedBy!.map(({ entryPath }) => entryPath),
-  );
-  assert.deepEqual(
-    data.affected.map(({ entryPath }) => entryPath),
-    expected.affected!.map(({ entryPath }) => entryPath),
-  );
+  assert.deepEqual(data.usedBy, expected.usedBy);
+  assert.deepEqual(data.affected, expected.affected);
   assert.equal(data.usedBy[0]?.title, "Edited removed consumer");
   assert.equal(data.affected[0]?.title, "Edited removed affected");
 });

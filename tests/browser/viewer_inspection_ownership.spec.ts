@@ -48,7 +48,7 @@ for (const { operation, fail, replacement } of CASES)
   }) => {
     const highlighted = operation === "highlight" || operation === "labels";
     await page.goto(fixture.host.url);
-    await startInspection(page);
+    await startInspection(page, fixture);
     // In the Browse tab a highlight leaves its frames in mode `off`, so a
     // highlight case holds its call in Inspect, where it gives mode
     // `highlight`.

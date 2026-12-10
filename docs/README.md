@@ -17,6 +17,8 @@ For Mokly:
   Mokly and the boundary between Mokly and each consumer.
 - [Developer guide](./development/README.md) — the tools and the commands for
   work on Mokly.
+- [Design mockups](./design/README.md) — the approved designs of the Browse
+  shell and its shared design components.
 - `guides/` — the user guides that ship with `@mokly/mokly`.
 
 For Mokly Cloud, the architecture doc, the protocol docs, the design mockups,

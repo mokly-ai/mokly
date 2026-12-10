@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
-use mokly_model::public_detail::EntryDetailV4;
+use mokly_model::public_detail::EntryDetail;
 use mokly_model::review::{ReviewEntryAddress, ReviewState};
 use mokly_model::review_affected::{
     AffectedConsumer, AffectedConsumerAddress, AffectedInstance, AffectedUsageEvidence,
@@ -79,7 +79,7 @@ fn project(result: &mut ComparisonResult) -> BTreeMap<String, (bool, Vec<String>
     projection_workspace::apply(&mut current, result).unwrap();
     current
         .into_iter()
-        .filter_map(|(path, detail): (String, EntryDetailV4)| {
+        .filter_map(|(path, detail): (String, EntryDetail)| {
             let workspace = detail.workspace?;
             let related = workspace
                 .related_components

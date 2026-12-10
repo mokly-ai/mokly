@@ -43,5 +43,6 @@
   - `plans/follow-ups/mockup-components-stylesheet-passes-300-lines.md`: the same cause and the same wider fix. The audit reads neither CSS nor Python, and E here covers both.
   - `plans/follow-ups/smoke-api-script-passes-300-lines.md`: the same class. `scripts/cloud/smoke_api.py` is another Python file past 300 lines that no gate reads, with one long function, and it shares the wider fix E here.
   - `plans/follow-ups/helm-check-assertions-cannot-fail.md`: the same file. A split that moves each check into a topic module makes its search for assertions that cannot fail shorter.
+  - `plans/follow-ups/model-readme-passes-300-lines.md`: a weak link, the same class. `crates/mokly-model/README.md` is another file past the 300-line split limit. Each item splits its own file, so neither waits for the other.
 - **Recommendation:** D. It brings `check.py` under the rule as B does, and its render context removes the reason that the connect checks touched nine places of `check()`. E best protects the whole class, and it waits for the user in the class item.
 - **Action:** fix after merge, apply D, because D is Medium, it adds files, and no end user meets the problem before a later branch can fix it.

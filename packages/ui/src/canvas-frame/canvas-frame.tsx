@@ -21,14 +21,12 @@
 
 import { useId, type CSSProperties, type ReactNode, type Ref } from "react";
 
-import {
-  FrameFailure,
-  FrameOutdated,
-  FrameUnavailable,
-  type FrameRetry,
-  type FrameScheme,
+import type {
+  FrameRetry,
+  FrameScheme,
 } from "../preview-frame/preview-frame.js";
 
+import { FrameBox } from "./frame-box.js";
 import {
   FrameLabel,
   type CanvasFrameLink,
@@ -71,48 +69,10 @@ function sizeStyle(
   } as CSSProperties;
 }
 
-/**
- * The frame's box: its document, or the line of a missing or failed one, and
- * what lies over the document at the frame's size.
- */
-function FrameBox({
-  children,
-  error,
-  held,
-  outdated,
-  overlay,
-  retry,
-}: {
-  children: ReactNode;
-  error: boolean;
-  held: boolean;
-  outdated: boolean;
-  overlay: ReactNode;
-  retry: FrameRetry | undefined;
-}) {
-  const unavailable = children === undefined || children === null;
-  return (
-    <div
-      className="mbk-canvas-frame-clip mbk-reset"
-      // The canvas reads the mark: a press here moves nothing alone.
-      data-canvas-held={held ? "" : undefined}
-    >
-      <div className="mbk-canvas-frame-document mbk-reset">{children}</div>
-      {overlay}
-      {unavailable || error || outdated ? (
-        <div className="mbk-canvas-frame-note mbk-reset">
-          {unavailable ? <FrameUnavailable /> : null}
-          {error ? <FrameFailure retry={retry} /> : null}
-          {outdated ? <FrameOutdated /> : null}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 export function CanvasFrame({
   children,
   description,
+  dimmed = false,
   error = false,
   focusVisible = false,
   height,
@@ -141,6 +101,13 @@ export function CanvasFrame({
    * muted, and a line too long for the frame ends in an ellipsis.
    */
   description?: string | undefined;
+  /**
+   * Whether the frame dims, such as while another frame of the canvas is
+   * active: a veil of the canvas colour lies over its document. Its label,
+   * its description, its overlay, and its marks stay clear. The dimming
+   * changes no input.
+   */
+  dimmed?: boolean;
   /** Whether the frame's document failed to load. */
   error?: boolean;
   /**
@@ -233,6 +200,7 @@ export function CanvasFrame({
       data-canvas-frame={kind}
       data-canvas-place={placed ? "" : undefined}
       data-canvas-side={side}
+      data-dimmed={dimmed ? "" : undefined}
       data-focus-visible={focusVisible ? "" : undefined}
       data-preview-color-scheme={scheme}
       data-selected={selected ? "" : undefined}

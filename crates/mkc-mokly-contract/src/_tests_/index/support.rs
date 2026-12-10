@@ -7,7 +7,7 @@ use crate::index::CatalogueIndex;
 use crate::limits::Limits;
 
 pub(super) fn valid() -> Value {
-    serde_json::from_slice(include_bytes!("../../../fixtures/catalogue-v10.json")).unwrap()
+    serde_json::from_slice(include_bytes!("../../../fixtures/catalogue.json")).unwrap()
 }
 
 pub(super) fn parse(document: &Value) -> Result<CatalogueIndex> {

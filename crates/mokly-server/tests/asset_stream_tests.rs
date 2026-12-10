@@ -13,6 +13,13 @@ use mokly_server::asset_streams::{AssetStreams, TemporaryAssets};
 #[path = "http/support.rs"]
 mod support;
 
+#[expect(
+    dead_code,
+    reason = "asset delivery checks only the cached header case"
+)]
+#[path = "http/response_headers.rs"]
+mod response_headers;
+
 fn opaque_fixture(root: &Path) {
     fs::write(root.join("css/opaque.svg"), vec![b'x'; 128 * 1024]).unwrap();
     let mut css = fs::read_to_string(root.join("css/base.css")).unwrap();
@@ -31,7 +38,7 @@ async fn get_and_head_stream_exact_checked_bytes_and_stale_sources_fail_closed()
     assert_eq!(head.status(), 200);
     assert_eq!(head.headers()["content-length"], (128 * 1024).to_string());
     assert_eq!(head.headers()["content-type"], "image/svg+xml");
-    support::headers_with_cache(&head, "no-cache");
+    response_headers::headers_with_cache(&head, "no-cache");
     assert!(head.bytes().await.unwrap().is_empty());
     let get = harness.client.get(&url).send().await.unwrap();
     assert_eq!(get.status(), 200);

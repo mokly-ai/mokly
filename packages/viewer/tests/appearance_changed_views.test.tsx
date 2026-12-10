@@ -5,8 +5,8 @@ import {
   detailPairs,
   indexFixture,
   rawDetailFixtures,
-} from "./catalogue_v10_fixture.js";
-import { withDarkViews } from "./presentation_v7_helpers.js";
+  withDarkViews,
+} from "./catalogue_reader_fixture.js";
 import { standaloneMarkup } from "./shell_markup.js";
 
 const SCREEN = "product/browse/home";
@@ -25,7 +25,7 @@ const index = indexFixture((model) => {
   }));
 });
 const fixtures = rawDetailFixtures();
-const detail = fixtures.current[SCREEN]!;
+const detail = fixtures.current[SCREEN]!.entries[0]!;
 detail.views = withDarkViews(detail.views);
 const details = detailPairs(undefined, fixtures);
 

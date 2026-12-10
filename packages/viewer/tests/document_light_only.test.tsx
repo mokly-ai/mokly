@@ -12,7 +12,7 @@ import { DisplaySelection } from "../src/shell/display_context.js";
 import { removedPreviewData } from "../src/shell/previews.js";
 import { defaultSelection } from "../src/shell/selection.js";
 
-import { indexFixture } from "./catalogue_v10_fixture.js";
+import { indexFixture } from "./catalogue_reader_fixture.js";
 import { storeMarkup } from "./shell_markup.js";
 
 test("a current document with no dark render keeps its light document under Dark, in every layout's reading frame", () => {
@@ -117,7 +117,6 @@ function removedStage(
         return screenSchemes.map((colorScheme) => ({
           ...light,
           colorScheme,
-          documentKey: hash(`${screen.path}:${viewport}:${colorScheme}`),
         }));
       });
     }
@@ -129,10 +128,6 @@ function removedStage(
         changes: { included: true, kind: "removed", status: "ready" },
         colorSchemes: [...documentSchemes],
         details: { ...document.details, sourcePath: `specs/${REMOVED}.md` },
-        documentKeys: documentSchemes.map((colorScheme) => ({
-          colorScheme,
-          documentKey: hash(`${REMOVED}:${colorScheme}`),
-        })),
         path: REMOVED,
         title: "Terms",
       },

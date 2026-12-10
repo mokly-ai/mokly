@@ -1,5 +1,7 @@
 # Changes Serving And Comparison
 
+Status: In a build with a comparable or removed entry, writing fewer before files that no reader opens waits for the [unread snapshots item](../../plans/follow-ups/unread-comparison-snapshots.md).
+
 Continuation of [Changes And Screen Comparisons](./mokly-changes.md).
 
 ## Generation and serving
@@ -47,12 +49,13 @@ output directory of `build`, with its symlink-resolved in-repository target,
 is excluded from source capture and resource comparison, so a build never affects
 its own Changes.
 
-A complete comparison is one generation: the entry detail v4 of every
-removed entry, the removed previews, and the before snapshots with their
-transitive resources, under the
-[generation rule](./mokly-comparison-serving.md#generation-and-serving). A
-selected generation of Serve holds the snapshots of both sides. The review
-result v8 of the
+A complete comparison is one generation. It holds each removed entry's
+historical file and preview. Static output also holds the before snapshots
+and resources that the
+[before side rule](./mokly-comparison-serving.md#before-side-of-a-build)
+keeps. A selected generation of Serve holds the snapshots of both sides,
+under the [selected comparison contract](./mokly-selected-comparisons.md).
+The review result v8 of the
 [comparison contract](./mokly-comparison.md#review-result-v8-and-snapshot-v4)
 stays in memory, and the index and the entry details carry its public facts.
 No HTML report, no summary file, and no navigation payload is written; the terminal reports the counts and the

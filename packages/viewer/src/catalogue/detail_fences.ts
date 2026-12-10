@@ -1,9 +1,9 @@
-/** The fences that bind one entry detail to the installed catalogue index. */
+/** The fences that bind one detail file to the installed catalogue index. */
 
 import type {
   CatalogueReadModel,
   CatalogueRecord,
-  EntryDetailV4,
+  EntryDetailV5,
 } from "@mokly/model";
 
 /** One requested detail: a current path, or a removed record's identity. */
@@ -12,21 +12,13 @@ export interface DetailRequest {
   snapshotId?: string;
 }
 
-/**
- * The detail that carries a selected entry's workspace lists.
- * The caller marks current records. Current component variants use their
- * parent's detail. Historical entries keep their own detail, with or without
- * a snapshot identity.
- */
-export function workspaceDetailRequest(
-  entry: Pick<CatalogueRecord, "kind" | "path"> & { variantOf?: string },
+/** The file that serves an entry. Current variants use their family's path. */
+export function entryDetailRequest(
+  entry: { path: string; variantOf?: string },
   current: boolean,
   snapshotId?: string,
 ): DetailRequest {
-  const path =
-    current && entry.kind === "component" && entry.variantOf !== undefined
-      ? entry.variantOf
-      : entry.path;
+  const path = current ? (entry.variantOf ?? entry.path) : entry.path;
   return {
     path,
     ...(snapshotId === undefined ? {} : { snapshotId }),
@@ -35,8 +27,8 @@ export function workspaceDetailRequest(
 
 /** The outcome of binding one detail to the installed index. */
 export type DetailFence =
-  | { kind: "accepted"; detail: EntryDetailV4 }
-  | { kind: "revision"; detail: EntryDetailV4 }
+  | { kind: "accepted"; detail: EntryDetailV5 }
+  | { kind: "revision"; detail: EntryDetailV5 }
   | { kind: "deployment" }
   | { kind: "rejected" };
 
@@ -48,19 +40,25 @@ export function detailKey(request: DetailRequest): string {
 }
 
 /**
- * Bind a detail by revision, detail id, and identity without checking content.
- * A revision mismatch runs first so a newer detail can refetch its own index.
+ * Bind a detail to its index record without checking its other content.
+ * A current family file must match the index revision, then its parent
+ * record's detail id, then the index identity, then that record's path and
+ * kind. A revision mismatch runs first so a newer detail can refetch its own
+ * index. A historical file must carry no revision and match the index
+ * identity and its removed record's path, snapshot id, detail id, and kind.
  */
 export function fenceDetail(
   index: CatalogueReadModel,
   request: DetailRequest,
-  detail: EntryDetailV4,
+  detail: EntryDetailV5,
 ): DetailFence {
   if (request.snapshotId === undefined) {
-    if (detail.revision !== index.revision) return { kind: "revision", detail };
+    if (!("revision" in detail) || detail.revision !== index.revision)
+      return { kind: "revision", detail };
     const entry = currentEntry(index, request.path);
     if (!entry) return { kind: "rejected" };
-    if (detail.detailId !== entry.detailId) return { kind: "deployment" };
+    const detailId = "detailId" in entry ? entry.detailId : undefined;
+    if (detail.detailId !== detailId) return { kind: "deployment" };
     if (!sameIdentity(detail.identity, index.identity))
       return { kind: "rejected" };
     return matchesEntry(entry, detail)
@@ -76,7 +74,8 @@ export function fenceDetail(
   );
   if (
     !record ||
-    detail.entry.snapshotId !== request.snapshotId ||
+    "revision" in detail ||
+    detail.snapshotId !== request.snapshotId ||
     detail.detailId !== record.entry.detailId ||
     !matchesEntry(record.entry, detail)
   )
@@ -106,6 +105,9 @@ function sameIdentity(
   return left.id === right.id && left.title === right.title;
 }
 
-function matchesEntry(entry: CatalogueRecord, detail: EntryDetailV4): boolean {
-  return detail.entry.path === entry.path && detail.entry.kind === entry.kind;
+function matchesEntry(
+  entry: Pick<CatalogueRecord, "path" | "kind">,
+  detail: EntryDetailV5,
+): boolean {
+  return detail.path === entry.path && detail.kind === entry.kind;
 }

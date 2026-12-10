@@ -209,9 +209,9 @@ test("the slowest tests come from browser tests and viewer files", async () => {
         9215,
       ],
       [
-        "chromium › static_component_workspace.spec.ts › view controls, folds, and highlighting work inside sandboxed Browse frames",
+        "chromium › serve_changes_loading.spec.ts › Changes loading preserves navigation layout and selection (desktop)",
         "browser 3/4, node-22.15.0",
-        8779,
+        8700,
       ],
     ],
   );

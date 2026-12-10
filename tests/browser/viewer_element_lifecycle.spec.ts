@@ -3,6 +3,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import type { ElementRef } from "@mokly/viewer";
 
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
+import { readDetailEntry } from "../helpers/detail_files.js";
 
 import { test } from "./browser_test.js";
 import { untilFrameLoads } from "./frame_load.js";
@@ -18,12 +19,10 @@ test.beforeAll(async () => {
 test.afterAll(async () => fixture?.close());
 
 function mobileElement(): ElementRef {
-  const view = fixture.index.screens
-    .find(({ path }) => path === "home")!
-    .views.find(
-      ({ viewport, colorScheme }) =>
-        viewport === "mobile" && colorScheme === "light",
-    )!;
+  const view = readDetailEntry(fixture.details.current["home"]).views.find(
+    ({ viewport, colorScheme }) =>
+      viewport === "mobile" && colorScheme === "light",
+  )!;
   return {
     screenPath: "home",
     viewport: "mobile",

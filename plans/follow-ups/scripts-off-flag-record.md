@@ -13,10 +13,10 @@
   `base_error` at lines 253-259,
   `BuildBase::pass_error` at `crates/mokly-compare/src/base_for_build.rs:102-113`,
   `StaticBase::admit` at `crates/mokly-cli/src/changes_static.rs:19-32`,
-  `scripts_off` at `crates/mokly-cli/src/changes_base.rs:56`, `:94-97`,
-  `:146-148`, and `:219`, `BasePreparationError::new` at
-  `crates/mokly-cli/src/changes_base.rs:64` and `:68`,
-  `crates/mokly-cli/src/base_render_admission.rs:15` to line 38, and
+  `scripts_off` at `crates/mokly-cli/src/changes_base.rs:57`, `:95-98`,
+  `:147-149`, and `:224`, `BasePreparationError::new` at
+  `crates/mokly-cli/src/changes_base.rs:65` and `:69`,
+  `crates/mokly-cli/src/base_render_admission.rs:16` to line 39, and
   `crates/mokly-cli/src/serve_changes_base.rs:163` and `:170`.
 - **Reason:** On 2026-10-29 the user kept this wider fix out of the pull
   request that added the flag, and applied the direct fix there.
@@ -24,9 +24,8 @@
 - **Source:** Review.
 - **Category:** Code structure.
 - **Terms:**
-  - **Tier two:** the private install of the base commit's dependencies in
-    the Mokly cache. Its lifecycle scripts stay off unless the user turns
-    them on.
+  - **Tier two:** `Tier::Installed` at `crates/mokly-compare/src/dependency_types.rs:17`,
+    the private install of the base dependencies in the Mokly cache.
   - **Scripts-off flag:** the `scripts_off` boolean. It is true only when a
     tier-two install supplied the base dependencies with lifecycle scripts
     off. It decides whether a base failure gets the scripts hint.
@@ -40,12 +39,14 @@
     preparation, in Serve's classification and in the base preparation of a
     build.
 - **Background:**
+  - A tier-two install keeps the lifecycle scripts off unless the user turns
+    them on.
   - On 2026-10-28 the user chose that `Error::Base` carries a typed
     scripts-off flag. One helper adds the scripts hint to every base failure
     after a scripts-off tier-two install, also to render failures in
     capture.
   - `NativeBase::prepare` in `crates/mokly-cli/src/changes_base.rs` computes
-    the flag after the dependency install, at lines 146-148.
+    the flag after the dependency install, at lines 147-149.
   - The flag travels in each provider result: `PreparedBase` on success and
     `BasePreparationError` on failure. Both are public types in
     `base_render.rs`. A kept base holds the flag in `KeptBase`, in
@@ -60,22 +61,22 @@
     `crates/mokly-cli/src/base_render_admission.rs`, and it only verifies the
     source evidence of `build` and `publish`. `NativeBase` calls the policy
     after base graph preparation.
-  - Since 2026-12-03, `StaticBase` writes its own `admit`, which verifies the
+  - Since 2026-12-06, commit `ddb4bd310` of #734, `StaticBase` writes its own `admit`, which verifies the
     evidence and starts no early render. It copies the flag into the
     `PreparedBase` or the `BasePreparationError` by hand, as the provided
     method does.
   - The provided method `BaseRenderAdmission::admit` puts the flag into the
     `PreparedBase` or the `BasePreparationError` that it returns.
     `NativePhases::admit` of `NativeBase` passes the flag to the admission and
-    returns its result, at `changes_base.rs:53-59`.
+    returns its result, at `changes_base.rs:54-60`.
   - `NativeBase` copies the flag into a `BasePreparationError` at
-    `changes_base.rs:97` and into a `PreparedBase` at line 219. It builds an
-    error with a false flag at lines 64 and 68, before any install.
+    `changes_base.rs:98` and into a `PreparedBase` at line 224. It builds an
+    error with a false flag at lines 65 and 69, before any install.
   - In Serve, `Changes::classify` copies the flag onto each `Error::Base` that
     it builds, through `base_error` in
     `crates/mokly-compare/src/base_classification.rs`: a preparation failure,
     a capture failure, a failed keep, and four paths for a source failure.
-  - Since 2026-12-03, a build captures no base. Its base preparation shares
+  - Since the same commit of 2026-12-06, a build captures no base. Its base preparation shares
     the preparation and source failures of `Changes::prepare_selected_base`.
     `BuildBase::pass_error`, in `crates/mokly-compare/src/base_for_build.rs`,
     copies the flag onto each base failure of the view pass.
@@ -83,15 +84,19 @@
     `HistoricalSources.failures` after `prepare` returns, for Serve and for a
     build. The flag can use the same kind of channel.
   - On 2026-10-29 the user applied option E in the pull request that added
-    the flag. A test now sends a true flag through each copy. Since
-    2026-12-03, `BuildBase::pass_error` copies the flag, and no test sends a
+    the flag. Its tests sent a true flag through each copy that existed then.
+    Since 2026-12-06, `BuildBase::pass_error` copies the flag, at
+    `crates/mokly-compare/src/base_for_build.rs:102`, and no test sends a
     true flag through it. The tests of `StaticBase::admit` send a true flag.
   - The tests of the providers are in `crates/mokly-cli/src/_tests_/`, in
-    `changes_base_success_tests.rs`, `changes_static_tests.rs`, and
-    `serve_changes_base_tests.rs`.
+    `changes_base_tests.rs`, `changes_base_success_tests.rs`,
+    `changes_static_tests.rs`, and `serve_changes_base_tests.rs`. The test
+    `native_base_reports_scripts_off_after_a_tier_two_install`, at line 40 of
+    `changes_base_tests.rs`, covers the copy at `changes_base.rs:98`.
   - The tests of `Changes::classify` are in
-    `crates/mokly-compare/src/_tests_/`, in `base_render_failures_tests.rs`
-    and `base_selection_tests.rs`.
+    `crates/mokly-compare/src/_tests_/`, in `base_render_failures_tests.rs`,
+    `base_selection_tests.rs`, `base_classification_tests.rs`, and
+    `base_reuse/lifecycle_tests.rs`.
   - The same day the user kept the wider fix, D, out of that pull request,
     for work after the merge.
 - **Problem:** Each provider wrapper, the admission step, and each
@@ -152,15 +157,29 @@
   - `plans/follow-ups/static-evidence-callback-boundary.md` studies where the
     static evidence check of the admission policy runs. A fix of either item
     touches `BaseRenderAdmission::admit` and the error path of `NativeBase`.
-  - `plans/follow-ups/cli-source-tree-mocks-repeat-each-call.md`: a weak
-    link, the same test file. D here changes the provider result that the
-    test `native_base_success_keeps_scripts_off_after_a_tier_two_install`
-    reads, in `crates/mokly-cli/src/_tests_/changes_base_success_tests.rs`.
+  - A weak link: `plans/follow-ups/build-error-static-converted-by-hand.md`
+    lists the `map_err` call of `StaticBase::admit` at
+    `crates/mokly-cli/src/changes_static.rs:25` among the calls that break
+    the error rules of the `rust` skill, and leaves it. Neither item waits
     Option B of that item replaces the `tree` fixture of the same file with
     one shared helper. No option of either item depends on the other.
+    for the other.
+  - A weak link: `plans/follow-ups/rich-base-diagnostics-width.md` keeps the
+    rich scripts hint line whole, the hint that the flag here selects.
+    Neither item waits for the other.
+  - [scripts-mode-remaining-copies.md](./scripts-mode-remaining-copies.md):
+    the same class, hand copies of the scripts state. Its option C changes
+    the `ChangesService::classify` trait in
+    `crates/mokly-compare/src/base_render.rs`, the file of the
+    `BaseProvider` types that D here changes. The change that lands second
+    adapts. Neither item waits for the other.
+  - [scheduler-defaults-hide-missing-forwards.md](./scheduler-defaults-hide-missing-forwards.md):
+    a weak link, the same class. There a wrapper can drop a forward, and no
+    test fails, as a wrapper here can drop the flag. The fixes share no
+    code. Neither item waits for the other.
+  - [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md):
+    a weak link. It names this item as history, for the pointers that it
+    corrected here on 2026-12-03. Neither item waits for the other.
 - **Recommendation:** D. One record of the flag removes the copies that the
   tests of E now guard one by one.
-- **Action:** fix after merge, apply D, because no condition of the
-  decision test holds, and on 2026-10-29 the user kept D out of the pull
-  request that added the flag. D changes only the code structure, changes no
-  requirement, and is not blocked.
+- **Action:** fix after merge, apply D, because on 2026-10-29 the user kept D out of the pull request that added the flag, and D changes only the code structure, with no new requirement, gate, or rejection.

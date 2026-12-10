@@ -56,6 +56,7 @@ function ReadingFrame({
     <CanvasFrame
       error={frame.status === "error"}
       outdated={frame.status === "outdated"}
+      dimmed={input.dimmed}
       focusVisible={input.focusVisible}
       kind="document"
       label={label}

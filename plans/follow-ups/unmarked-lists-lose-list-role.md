@@ -19,9 +19,9 @@
       depiction of the Layers tree, which the mockups draw, and
       `.mbk-layers-rows` at `packages/ui/src/layers-tree/layers-tree.css:64`.
       The interactive tree is a `ul` with `role="tree"`, so it needs no fix.
-    - `packages/ui/src/inspect-panel/inspect-head.tsx:205`, the Variants
+    - `packages/ui/src/inspect-panel/inspect-variants.tsx:135`, the Variants
       list, and `.mbk-inspect-variants` at
-      `packages/ui/src/inspect-panel/inspect-panel.css:142`.
+      `packages/ui/src/inspect-panel/inspect-panel.css:153`.
     - `packages/ui/src/compared-rail/compared-rail.tsx:51`, the Compared rail,
       an `ol`, and `.mbk-compared-rail` at
       `packages/ui/src/compared-rail/compared-rail.css:6`.
@@ -39,7 +39,7 @@
     `tests/helpers/evidence_card_markup.ts:65`, `:84`, and `:90`, and
     `packages/ui/tests/comparison-evidence.test.tsx:109`, `:113`, `:117`,
     `:170`, and `:250`.
-  - `packages/ui/README.md:885`, the file entry of `evidence-list.tsx`, which
+  - `packages/ui/README.md:896`, the file entry of `evidence-list.tsx`, which
     gets the rule that each list without markers uses the component.
 - **Reason:** The wider fix reaches five package components outside the diff
   of the branch that found it, and outside the scope of its task.
@@ -108,18 +108,18 @@
     - Keep each list's own class for its own layout, and delete the marker
       declarations from its rule.
     - Add a rule to `packages/ui/README.md`: each list without markers uses
-      the component. Update the file entry at line 806.
+      the component. Update the file entry of `evidence-list.tsx` at line 832.
     - Update the expected markup of the tests of the five lists in
       **Location**. Update the tests of `EvidenceList` too when its class or
       its name changes.
     - The Canvas mockups import `comparison-evidence.css`, `usage-list.css`,
       and `layers-tree.css`, through
-      `examples/basic/design-canvas-changes.css`,
-      `examples/basic/design-canvas-sections.css`, and
-      `examples/basic/design-library/inspector/layers-tree.css`. So run the mockup check of
+      `docs/design/design-canvas-changes.css`,
+      `docs/design/design-canvas-sections.css`, and
+      `docs/design/design-library/inspector/layers-tree.css`. So run the mockup check of
       `AGENTS.md`: `npm run build`, then
-      `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
-      Then smoke-test the changed pages through `npm run dev`.
+      `npm run mockups:check`.
+      Then smoke-test the changed pages through `npm run mockups:serve`.
     - Check once with VoiceOver in Safari that each list reads as a list. Save
       the result under `.context/`, because no test of the repository can run
       it.
@@ -163,7 +163,7 @@
     change the component that draws the list, and C of that item changes the
     parts inside each item. They do not conflict.
   - `plans/follow-ups/inspect-long-words-overflow.md`: the same Variants
-    list, in `inspect-head.tsx` and `inspect-panel.css`. That item changes
+    list, in `inspect-variants.tsx` and `inspect-panel.css`. That item changes
     the label and the height of a variant row, and D changes the list around
     the rows. They do not conflict.
   - `plans/follow-ups/hidden-labels-copy-clipping-rule.md`: the same Variants
@@ -184,6 +184,19 @@
     same `FileList`. Its option C passes each card's open state through it,
     and D grows the list component that it draws. Build that C on the
     component. They do not conflict.
+  - `plans/follow-ups/moved-code-pointers-have-no-report.md`: the same class.
+    A split of `inspect-head.tsx` on 2026-12-08 left this item's pointer on
+    the old file. Its option C, which waits for the user, would list such
+    pointers at the change.
+  - `plans/follow-ups/waiting-lines-copied-per-status.md`: a weak link, the
+    same `packages/ui/src/usage-list/usage-list.tsx`. Its option C moves the
+    waiting line of `UsageStatus`, at lines 145-152, into one package part,
+    and D here moves the usage list at line 58 to the list component. They do
+    not conflict.
+  - `plans/follow-ups/usage-rows-link-only-the-title.md`: the same file.
+    That item stretches the link of each usage row over the row in
+    `usage-list.tsx`, and D here moves the usage list at line 58 to the list
+    component. A fix of either touches the same markup and the same test.
   - `plans/follow-ups/design-panels-scroll-only-in-chromium.md`: the same kind
     of gap. Safari and Firefox ignore `scroll-initial-target`, so the design
     panels that the mockups draw open at a section or a selected Layers row

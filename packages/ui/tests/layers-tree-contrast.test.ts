@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
 
-import { contrast } from "../../../tests/helpers/design_palette.js";
-import { styleRules } from "../../../tests/helpers/design_styles.js";
+import {
+  contrast,
+  styleRules,
+} from "../../../tests/helpers/stylesheet_checks.js";
 
 /** The stylesheet of the Layers tree and Inspect's split. */
 const LAYERS_CSS = styleRules(

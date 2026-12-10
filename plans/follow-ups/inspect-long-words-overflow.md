@@ -10,17 +10,18 @@
   - `packages/ui/src/inspect-panel/inspect-panel.css:5`, `.mbk-inspect`, the
     root rule of Inspect.
   - `packages/ui/src/inspect-panel/inspect-panel.css:63`,
-    `.mbk-inspect-title > h2`, the entry title, and `:150`,
-    `.mbk-inspect-variant`, a variant row, with `height: 30px` at line 155.
-  - `packages/ui/src/inspect-panel/inspect-panel.css:119`,
-    `.mbk-inspect .mbk-meta-v`, the value of a Details row, and `:124`,
+    `.mbk-inspect-title > h2`, the entry title, and `:161`,
+    `.mbk-inspect-variant`, a variant row, with `height: 30px` at line 166.
+  - `packages/ui/src/inspect-panel/inspect-panel.css:130`,
+    `.mbk-inspect .mbk-meta-v`, the value of a Details row, and `:135`,
     `.mbk-inspect .mbk-code`, the wrapping rule of a path chip.
   - `packages/ui/src/metadata-row/metadata-row.css:20`, `.mbk-meta-v`, and
     `:58`, `.mbk-path`, the shared value and path rules.
   - `packages/ui/src/floating-panel/floating-panel.css:84`, the scroll body of
     the right panel.
-  - `packages/ui/src/inspect-panel/inspect-head.tsx:36`, the title, and
-    `:110`, `VariantContent`, the label of a variant row.
+  - `packages/ui/src/inspect-panel/inspect-head.tsx:70-76`, the title, and
+    `packages/ui/src/inspect-panel/inspect-variants.tsx:40`, `VariantContent`,
+    the label of a variant row.
   - `packages/viewer/src/shell/story_rows.tsx:53`, the Story row,
     `packages/viewer/src/shell/workspace_browse.tsx:39`, the sections of the
     Browse tab in the viewer, and
@@ -29,7 +30,7 @@
   - `docs/mockups/src/screens/product/viewer/published-browse.tsx`, a cloud
     mockup that draws the Browse tab with the package Inspect panel.
   - `packages/ui/README.md:225-226`, the sentence of `InspectPanel`, in the
-    paragraph at lines 214-249.
+    paragraph at lines 214-256.
   - `tests/browser/storybook_links.spec.ts` and
     `tests/browser/storybook_links_fixture.ts`, the browser test of the Story
     row and its built catalogue.
@@ -68,7 +69,7 @@
     shows the name of a variant. The head shows the entry title in an `h2`.
   - The right panel is 312px wide, and 284px below a window width of
     73.75rem, at `floating-panel.css:64` and `:102`. In the Browse tab, a Details row
-    has an 84px label column and an 8px gap, at `inspect-panel.css:104`, inside
+    has an 84px label column and an 8px gap, at `inspect-panel.css:115`, inside
     14px of padding. A value then has about 190px.
   - The scroll body of the panel, `.mbk-float-body[data-floating-scroll]` at
     `floating-panel.css:84`, sets `overflow-y: auto`. So the browser also
@@ -187,12 +188,21 @@
     so a path segment wider than the chip still runs past its edge after D.
     That item lets such a segment wrap inside the chip. They do not conflict.
   - `plans/follow-ups/unmarked-lists-lose-list-role.md`: the same variant
-    list, in `inspect-head.tsx` and `inspect-panel.css`. That item gives the
+    list, in `inspect-variants.tsx` and `inspect-panel.css`. That item gives the
     list its list role, and D changes the label and the height of each row.
     They do not conflict.
   - `plans/follow-ups/evidence-type-in-package-sheet.md`: the same text of
     the evidence of the Inspect panel, which D lets wrap a long word. That item gives the
     text its type and its inset. They do not conflict.
+  - `plans/follow-ups/moved-code-pointers-have-no-report.md`: the same class.
+    A split of `inspect-head.tsx` on 2026-12-08 left this item's pointers on
+    the old file. Its option C, which waits for the user, would list such
+    pointers at the change.
+  - `plans/follow-ups/design-copies-of-package-parts.md`: a weak link, the
+    same stylesheet. The design mockups draw their own Inspect parts and do
+    not load `inspect-panel.css`, so D here does not reach them. That item's
+    option B renders the package parts in the design mockups, which then get
+    D's default too. They do not conflict.
 - **Recommendation:** D. One inherited default keeps every name and value of
   Inspect inside the panel, and the path chips keep their rule.
 - **Action:** fix after merge, apply D, because the overflow needs one long

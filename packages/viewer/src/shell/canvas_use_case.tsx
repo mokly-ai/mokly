@@ -19,7 +19,7 @@
 
 import { useMemo } from "react";
 
-import type { CatalogueUseCase } from "@mokly/model";
+import type { ShellCatalogueUseCase } from "../catalogue/scoped_types.js";
 
 import { pickedAlone } from "./canvas_compact.js";
 import { DESKTOP_FRAME_SIZE, MOBILE_FRAME_SIZE } from "./canvas_frame_size.js";
@@ -52,7 +52,7 @@ export function CanvasUseCaseStage({
   catalogue: Catalogue;
   /** The viewport and the scheme that every step frame shows. */
   choice: UseCaseFramesChoice;
-  entry: CatalogueUseCase;
+  entry: ShellCatalogueUseCase;
   fragment?: string | undefined;
   /** The key of the step frame that the compact layout shows alone. */
   picked?: string | undefined;

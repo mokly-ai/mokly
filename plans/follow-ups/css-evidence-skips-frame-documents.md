@@ -67,7 +67,8 @@
       counts the `iframe`, `frame`, `embed`, and `object` elements and the
       `base` element. The build scans a before document that repeats its
       current page only when that function finds one of them, at
-      `crates/mokly-static/src/comparison_pass_files.rs:54`. That function
+      `crates/mokly-static/src/comparison_pass_files.rs:55`, in
+      `BeforeFiles::write`. That function
       and the scan share the `source_attribute` list of that file. The scan
       calls `source_attribute` at `comparison_embeds.rs:88`.
     - Only an HTML `iframe` reads `srcdoc`.

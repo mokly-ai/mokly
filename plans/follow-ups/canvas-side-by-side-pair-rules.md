@@ -7,20 +7,18 @@
   finding 1. It is the wider fix B, which the branch split off its direct
   fix.
 - **Location:**
-  - `examples/basic/specs/design/canvas/parts/stage.tsx:213`, where
+  - `docs/design/specs/canvas/parts/stage.tsx:213`, where
     `CanvasStage` sets `data-cv-chosen`, and `:217-227`, the `StageFrame`
     slot of each frame.
-  - `examples/basic/design-canvas-components.css:93-100` and
-    `examples/basic/design-canvas-changes.css:136-145`, the wide hide rules,
+  - `docs/design/design-canvas-components.css:93-100` and
+    `docs/design/design-canvas-changes.css:136-145`, the wide hide rules,
     one for each chosen frame name.
-  - `examples/basic/specs/design/library/canvas/canvas-frame.view.tsx:100-113`,
+  - `docs/design/specs/library/canvas/canvas-frame.view.tsx:100-113`,
     which writes the frame name to `data-cv-frame`.
-  - The compact picker rules: `examples/basic/design-canvas-compact.css:130-139`
-    and `:213-246`, and `examples/basic/design-canvas-components.css:167-188`
+  - The compact picker rules: `docs/design/design-canvas-compact.css:130-139`
+    and `:213-246`, and `docs/design/design-canvas-components.css:167-188`
     and `:266-280`.
-  - `examples/basic/design-canvas-shell.css:143`, the wide container query.
-  - `tests/browser/component_design_cases.ts`, the regression case of the
-    direct fix.
+  - `docs/design/design-canvas-shell.css:143`, the wide container query.
 - **Reason:** B replaces the selection rules of comparisons across the Canvas
   family, outside the Storybook mockups that the branch draws.
 
@@ -36,7 +34,7 @@
   - **Compact picker:** the frame picker of the compact layout. It is a
     native select, and its checked option shows its frames in place.
 - **Background:**
-  - The Canvas design mockups under `examples/basic/specs/design/canvas/`
+  - The Canvas design mockups under `docs/design/specs/canvas/`
     draw the Changes tab in Side by side. The stage holds the pair of every
     compared frame, so that the compact picker can swap pairs in place.
   - A desktop render turns compact below the shell's breakpoint, so its
@@ -56,10 +54,10 @@
     have a higher specificity than the hide rules, so they win there.
   - The three variant sets in Side by side build their pairs with one
     helper, `sidePairs` in
-    `examples/basic/specs/design/canvas/components/parts/sketches.tsx:87`.
+    `docs/design/specs/canvas/components/parts/sketches.tsx:87`.
     These are Default, the removed Compact, and the failed Expanded story,
     whose `expandedSideFrames` is at
-    `examples/basic/specs/design/canvas/stories/parts/sketches.tsx:145`.
+    `docs/design/specs/canvas/stories/parts/sketches.tsx:145`.
 - **Problem:** Each comparison needs a hide rule for its own chosen frame
   name. The failed story comparison, `design/canvas/stories/failed/changes`,
   chose `expanded-light`, and no rule named it. So its desktop stage showed
@@ -98,11 +96,9 @@
     - Outside the wide query, the rule must hide the `.cv-frame`, not its
       slot. A hidden slot hides its frame whatever rule shows the frame. The
       Frames filter hides the slot for that reason.
-    - Keep the regression case of the direct fix passing. It is the desktop
-      case "the failed story shows one Expanded · Light pair side by side" in
-      the Serve run of `tests/browser/component_design_cases.ts`. It expects
-      only the two `expanded-light` frames on
-      `design/canvas/stories/failed/changes`.
+    - Open the failed story in Serve on desktop. Check that
+      `design/canvas/stories/failed/changes` shows only the two
+      `expanded-light` frames side by side.
     - Check every Side by side artboard on a desktop and on a phone:
       - `design/canvas/changes/side-by-side`
       - `design/canvas/evidence/styles`, with its `unresolved` and `unnamed`
@@ -114,8 +110,8 @@
       - `design/canvas/stories/failed/changes`
   - **C.** Draw the chosen pair in a wide-only stage, and the pickable pairs
     in a separate phone stage. The document then holds the chosen pair twice.
-    `tests/helpers/design_rules.ts:167` rejects repeated instance keys in a
-    view, so one stage must scope its instance names. Effort: Medium.
+    Scope the instance names of one stage so the two stages have distinct
+    keys. Effort: Medium.
   - **D.** Make the checked option of the compact picker the one source of
     the shown pair in both layouts. Effort: Medium.
     - Move the picker's show rules out of their compact container queries.
@@ -148,7 +144,7 @@
     the panel for each picked frame, shown by those rules, so D here and that
     option change the same rules and must agree.
   - [evidence-type-in-package-sheet.md](evidence-type-in-package-sheet.md): the
-    same `examples/basic/design-canvas-changes.css`. Its option C removes the
+    same `docs/design/design-canvas-changes.css`. Its option C removes the
     evidence type rules at lines 90-125 and shifts the wide hide rules at
     lines 136-145. Update those line pointers after that change. The options
     can land in either order.
@@ -161,7 +157,7 @@
     not conflict.
   - [evidence-paired-props-unstyled.md](evidence-paired-props-unstyled.md):
     the same stylesheet. Its option A deletes
-    `examples/basic/design-canvas-components.css:111-140`, which moves the
+    `docs/design/design-canvas-components.css:111-140`, which moves the
     compact picker rules that this item cites at `:167-188` and `:266-280`.
     Update those line pointers after that change. The options can land in
     either order.

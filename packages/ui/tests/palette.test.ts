@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
 
-import { contrast } from "../../../tests/helpers/design_palette.js";
+import { contrast } from "../../../tests/helpers/stylesheet_checks.js";
 import { palettes } from "../src/palette/palette.js";
 import type { PaletteColors } from "../src/palette/palette.js";
 

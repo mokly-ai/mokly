@@ -4,11 +4,12 @@ use mkc_domain::ids::PublicationId;
 use mkc_mokly_contract::index::INDEX_PATH;
 use mkc_store_interface::publication::{Publication, PublicationFailure};
 
-use crate::completion_outcome::{self, Outcome, StoredIndex, ingested};
+use crate::completion_outcome::{self, Outcome, ingested};
 use crate::error::{Error, ErrorResultExt, Result};
 use crate::ingest::{Ingested, PublicationIngest, UploadAuthorization};
 use crate::lifecycle::Lifecycle;
 use crate::reservation::Completion;
+use crate::stored_index::StoredIndex;
 use crate::upload_authorization::UploadPolicy;
 
 pub(crate) trait CompleteUpload {
@@ -126,13 +127,8 @@ impl CompletionSteps for PublicationIngest {
         let Some(file) = file else {
             return Ok(StoredIndex::Missing);
         };
-        let Some(index) = self
-            .files
+        self.files
             .load(&file.key)
-            .context("read stored catalogue index")?
-        else {
-            return Ok(StoredIndex::Missing);
-        };
-        Ok(StoredIndex::Loaded(Box::new(index)))
+            .context("read stored catalogue index")
     }
 }

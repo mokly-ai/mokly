@@ -37,6 +37,8 @@
 - **Related:**
   - [canvas-touch-pinch-over-frames.md](./canvas-touch-pinch-over-frames.md): the same pinch over a held frame, in `canvas-gestures.ts`, and the same section "Page Without Input" of `docs/protocol/mokly-shell-canvas-active-frame.md`. The `pointers.set` fix here keeps that pinch right after a swipe. Neither answer depends on the other.
   - [inert-frame-hold-chromium-only.md](./inert-frame-hold-chromium-only.md): the same hold, whose `inert` frame lets the press reach the frame's box. Neither answer depends on the other.
+  - [canvas-note-frames-skip-dimming.md](./canvas-note-frames-skip-dimming.md): the same status line. Line 3 of `docs/protocol/mokly-shell-canvas-active-frame.md` names three gaps, each with its own item: this press, the note frames that do not dim, and the Escape that a focused checkbox keeps. Each item removes only its own sentence of the line. Neither item waits for the other.
+  - [canvas-escape-skips-checkbox-inputs.md](./canvas-escape-skips-checkbox-inputs.md): the same status line, as above. Neither item waits for the other.
 - **Recommendation:** B. One rule at the stage covers every press that starts away from the empty canvas, also the control case that predates the branch.
 - **Action:** fix after merge, apply B, because the likelihood is Rare, the severity is Low, and the control case predates the branch that found it.
-- **Done when:** A press on a held frame that ends on the empty canvas keeps the selection and the active frame, and the status line of `docs/protocol/mokly-shell-canvas-active-frame.md` is gone.
+- **Done when:** A press on a held frame that ends on the empty canvas keeps the selection and the active frame, and the status line of `docs/protocol/mokly-shell-canvas-active-frame.md` no longer has its sentence on a press on a held frame. The line goes only when the note frame item and the checkbox Escape item have also removed their sentences.

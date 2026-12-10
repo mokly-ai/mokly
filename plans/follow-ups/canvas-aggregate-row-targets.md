@@ -6,26 +6,24 @@
   `calummoore/storybook-milestone-1a-canvas-mockups-omnr`, review round 1,
   finding 3. The branch split off the wider catalogue fix from its direct fix.
 - **Location:**
-  - `examples/basic/specs/design/canvas/parts/catalogue.tsx:105-134`, where
+  - `docs/design/specs/canvas/parts/catalogue.tsx:99-122`, where
     `CanvasCatalogue` gets each row's destination.
-  - `examples/basic/specs/design/canvas/stories/parts/branch.ts:167-205` and
+  - `docs/design/specs/canvas/stories/parts/branch.ts:167-205` and
     `:228-243`, where the stories branch sets the Menu's rows and targets.
-  - `examples/basic/specs/design/canvas/components/parts/branch.ts:86-102`
+  - `docs/design/specs/canvas/components/parts/branch.ts:86-102`
     (`ACTION_ROWS`), `:144-161` (`REMOVAL_BRANCH_ROWS`), and `:208-248`
     (`REMOVAL_TARGETS` and `removalChanges`), the shared Action rows and
     removal targets.
-  - `examples/basic/specs/design/parts/variant_nav_data.ts:26-68` and
-    `examples/basic/specs/design/canvas/outcomes/parts/removed_branches.ts:142-152`,
+  - `docs/design/specs/parts/variant_nav_data.ts:26-68` and
+    `docs/design/specs/canvas/outcomes/parts/removed_branches.ts:142-152`,
     the rows and targets of Welcome's variant group.
-  - `examples/basic/specs/design/library/chrome/catalogue-navigation.tsx:22-46`,
+  - `docs/design/specs/library/chrome/catalogue-navigation.tsx:22-46`,
     the row schema.
-  - `examples/basic/specs/design/library/chrome/catalogue-navigation-sections.ts:96-119`
+  - `docs/design/specs/library/chrome/catalogue-navigation-sections.ts:96-119`
     and
-    `examples/basic/specs/design/library/chrome/catalogue-navigation.view.tsx:60-67`,
+    `docs/design/specs/library/chrome/catalogue-navigation.view.tsx:60-67`,
     which derive the variant mark and current row.
-  - The Action and Menu link expectations: the `links` entries of
-    `tests/fixtures/design/expectations.json` within `mbk-nav` whose
-    `namePattern` starts with `^Action` or `^Menu`. Their `source` paths are
+  - The Action and Menu catalogue links on
     `design/canvas/components/removed/consumer` and `/consumer-changes` for
     the Action, and `design/canvas/stories/storybook/added`,
     `design/canvas/stories/failed`, `/failed/changes`, and `/failed/inspect`
@@ -112,7 +110,7 @@
     has no matching parent artboard. Split the removal branch's Action
     record from the directly changed Action records and mark Compact's
     variant record so the library derives the dot. Update Component Pages
-    and the removal link expectations. Each future fixture must follow the
+    and verify the removal links in Serve. Each future fixture must follow the
     same rules. Use the link outcome approved in the removal item.
     Effort: Small for each fixture.
   - **C.** Share the parent destination lookup in `CanvasCatalogue`. Give
@@ -128,7 +126,7 @@
     these are the five artboards under `design/canvas/components/removed`:
     the base path, `/browse`, and `/changes` for Compact, and `/consumer`
     and `/consumer-changes` for Farewell.
-    Update the link expectations and the affected design navigation,
+    Verify the links on those artboards in Serve. Update design navigation,
     Component Pages, and inventory text.
     Effort: Medium.
   - **F.** Replace the Canvas fixture target maps with one registry of all
@@ -179,7 +177,7 @@
   items do not conflict, so one branch rebases on the other.
   [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md) puts
   every catalogue row target in one record in its option D. `rowTarget` in
-  `examples/basic/specs/design/canvas/parts/row_targets.ts` already gives a
+  `docs/design/specs/canvas/parts/row_targets.ts` already gives a
   row the link of its destination's tab strip for the current tab. C here
   and that option must agree on where a row's target comes from.
 - **Recommendation:** C. It gives every aggregate row the same destination

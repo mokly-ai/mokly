@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { EntryDetailV4 } from "../packages/model/dist/index.js";
 import type { Definitions } from "../packages/mokly/src/generated/sidecar/Definitions.js";
 import type { RenderResult } from "../packages/mokly/src/generated/sidecar/RenderResult.js";
 
@@ -14,9 +13,10 @@ import {
   uiStory,
 } from "./fixtures/storybook_folder_graphs.js";
 import { reactViteMain } from "./fixtures/storybook_vite.js";
+import { currentDetail } from "./helpers/detail_files.js";
 import { consumer } from "./helpers/mokly_serve.js";
 import { installBindings } from "./helpers/sidecar.js";
-import { build, json } from "./helpers/static_changes.js";
+import { build } from "./helpers/static_changes.js";
 import { withoutUsageMarkers } from "./helpers/story_use_render.js";
 
 test("a Vite screen records another folder's story components by their declaring paths", async (context) => {
@@ -154,10 +154,7 @@ test("a named Vite folder records a story use from the repository-root graph", a
     "plain",
     context.signal,
   );
-  const detail = await json<EntryDetailV4>(
-    result.output,
-    "mokly-viewer/entries/consumer.json",
-  );
+  const detail = await currentDetail(result.output, "consumer");
   const usage = detail.views[0]?.usage;
   assert.equal(usage?.status, "ready");
   assert.deepEqual(

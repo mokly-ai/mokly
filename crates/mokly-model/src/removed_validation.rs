@@ -6,8 +6,8 @@ use crate::namespace;
 use crate::output::validation::hexadecimal;
 use crate::public_index::CatalogueReadModel;
 use crate::public_metadata::{CatalogueChanges, ChangeKind, ChangesStatus};
-use crate::public_records::CatalogueRecord;
-use crate::public_validation::{hash, invalid, metadata, visual};
+use crate::public_records::RemovedCatalogueRecord;
+use crate::public_validation::{detail_id, hash, invalid, metadata, visual};
 use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
 
@@ -30,20 +30,20 @@ pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
     let mut paths = BTreeSet::new();
     let mut snapshots = BTreeSet::new();
     for removed in &index.removed_entries {
-        let (entry, parent) = match &removed.entry {
-            CatalogueRecord::Screen(record) => {
-                visual(&record.visual)?;
-                (&record.entry, record.variant_of.as_deref())
+        let parent = match &removed.entry {
+            RemovedCatalogueRecord::Screen(record) => {
+                visual(&record.fields.visual)?;
+                record.variant_of.as_deref()
             }
-            CatalogueRecord::Component(record) => {
-                visual(&record.visual)?;
-                (&record.entry, record.variant_of.as_deref())
+            RemovedCatalogueRecord::Component(record) => {
+                visual(&record.fields.visual)?;
+                record.variant_of.as_deref()
             }
-            CatalogueRecord::Page(record) => (&record.entry, None),
-            CatalogueRecord::Document(record) => (&record.entry, None),
-            CatalogueRecord::UseCase(record) => (&record.entry, None),
+            _ => None,
         };
+        let entry = removed.entry.entry();
         metadata(entry)?;
+        detail_id(removed.entry.detail_id())?;
         if !matches!(
             entry.changes,
             CatalogueChanges::Ready {

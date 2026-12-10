@@ -4,35 +4,40 @@ use std::collections::BTreeMap;
 
 use mokly_model::deployment::DeploymentFileV1;
 use mokly_model::namespace::viewer;
+use mokly_model::output::artifact::File;
 use mokly_model::output::ownership::Entry;
 use mokly_model::output::validation::digest;
-use mokly_model::routes;
+use mokly_model::{readers, routes};
 
 use super::element_output_support::{build_through_view_pass, map};
+
+/// The document key of each view of one parent entry, from its family file.
+fn view_keys(files: &[File], path: &str) -> impl Iterator<Item = String> {
+    let family = viewer(&format!("entries/{path}.json"));
+    let file = files.iter().find(|file| file.path == family).unwrap();
+    let detail = readers::detail(std::str::from_utf8(&file.bytes).unwrap()).unwrap();
+    let entry = detail.entries().find(|entry| entry.path() == path).unwrap();
+    entry
+        .views()
+        .map(|view| view.document_key().to_owned())
+        .collect::<Vec<_>>()
+        .into_iter()
+}
 
 #[test]
 fn static_output_owns_only_the_maps_of_current_views_that_have_one() {
     let (index, marker, files) = build_through_view_pass(2);
-    let expected: BTreeMap<_, _> = index
-        .screens
-        .iter()
-        .filter(|entry| entry.entry.path == "current")
-        .flat_map(|entry| {
-            entry
-                .visual
-                .views
-                .iter()
-                .map(|view| (view.document_key.as_str(), 2))
-        })
-        .chain(index.components.iter().flat_map(|entry| {
-            entry
-                .visual
-                .views
-                .iter()
-                .map(|view| (view.document_key.as_str(), 3))
-        }))
-        .map(|(key, line)| (routes::element_map(key), map(line)))
-        .collect();
+    let expected: BTreeMap<_, _> =
+        index
+            .screens
+            .iter()
+            .filter(|entry| entry.fields().entry.path == "current")
+            .flat_map(|entry| view_keys(&files, &entry.fields().entry.path).map(|key| (key, 2)))
+            .chain(index.components.iter().flat_map(|entry| {
+                view_keys(&files, &entry.fields().entry.path).map(|key| (key, 3))
+            }))
+            .map(|(key, line)| (routes::element_map(&key), map(line)))
+            .collect();
     assert_eq!(expected.len(), 4);
     assert_eq!(index.pages.len(), 1);
     assert_eq!(index.documents.len(), 1);

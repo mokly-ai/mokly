@@ -24,7 +24,7 @@ async function linkedRevision(url: string, signal: AbortSignal, after: number) {
   let current = await completed(url, signal, "button", fetch, {
     afterRevision: after,
   });
-  while (current.index.components[0].story?.url === undefined) {
+  while (current.index.components[0]?.story?.url === undefined) {
     current = await completed(url, signal, "button", fetch, {
       afterRevision: current.index.revision,
     });
@@ -44,7 +44,7 @@ test("Serve adds story links when a watched main file appears", async (context) 
   const running = await serve(context, root, process.env, [], true);
   const url = await running.ready();
   const initial = await completed(url, running.signal, "button");
-  assert.deepEqual(initial.index.components[0].story, { name: "First Item" });
+  assert.deepEqual(initial.index.components[0]?.story, { name: "First Item" });
   await write(
     root,
     ".storybook/main.ts",
@@ -55,13 +55,17 @@ test("Serve adds story links when a watched main file appears", async (context) 
     running.signal,
     initial.index.revision,
   );
-  assert.deepEqual(updated.index.components[0].story, {
+  assert.deepEqual(updated.index.components[0]?.story, {
     name: "First Item",
     url: "https://example.com/?path=/story/library-button--first-item",
   });
   assert.deepEqual(
-    updated.index.components[0].views,
-    initial.index.components[0].views,
+    updated.index.components[0]?.views,
+    initial.index.components[0]?.views,
+  );
+  assert.deepEqual(
+    updated.detail.views.map(({ documentKey }) => documentKey),
+    initial.detail.views.map(({ documentKey }) => documentKey),
   );
   await running.close();
 });
@@ -82,14 +86,14 @@ test("Serve restores a Storybook link when data read by a failed main is repaire
   const running = await serve(context, root, process.env, [], true);
   const url = await running.ready();
   const initial = await completed(url, running.signal, "button");
-  assert.deepEqual(initial.index.components[0].story, { name: "First Item" });
+  assert.deepEqual(initial.index.components[0]?.story, { name: "First Item" });
   await write(root, ".context/prefix.txt", "Library");
   const updated = await linkedRevision(
     url,
     running.signal,
     initial.index.revision,
   );
-  assert.deepEqual(updated.index.components[0].story, {
+  assert.deepEqual(updated.index.components[0]?.story, {
     name: "First Item",
     url: "https://example.com/?path=/story/library-button--first-item",
   });

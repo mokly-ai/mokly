@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
-import type { EntryDetailV4 } from "@mokly/model";
+import type { EntryDetail } from "@mokly/model";
 
-import { detailKey } from "../catalogue/detail_fences.js";
+import { heldEntryDetail } from "../catalogue/held_details.js";
 import { DeploymentChangedError } from "../catalogue/sources.js";
 import { previewKey } from "../previews/descriptor.js";
 import {
@@ -49,7 +49,7 @@ interface OwnedState {
 }
 
 interface LoadedOwner {
-  detail: EntryDetailV4 | undefined;
+  detail: EntryDetail | undefined;
   environment: NonNullable<ReturnType<typeof useComparisonEnvironment>>;
   key: string;
   loader: SnapshotPresentationLoader;
@@ -96,13 +96,8 @@ export function useRemovedPreview({
   const reloadDetail = useReloadDetail();
   const deliveryStatus = data.kind === "screen" ? delivery?.status : undefined;
   const detail =
-    data.kind === "screen"
-      ? model.details.get(
-          detailKey({
-            path: data.path,
-            ...(data.snapshotId ? { snapshotId: data.snapshotId } : {}),
-          }),
-        )
+    data.kind === "screen" && data.snapshotId !== undefined
+      ? heldEntryDetail(model.details, data, data.snapshotId)
       : undefined;
   const key = previewKey(data);
   const viewport = data.kind === "screen" ? selectedViewport : "both";

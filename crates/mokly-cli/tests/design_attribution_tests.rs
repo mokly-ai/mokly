@@ -1,4 +1,4 @@
-//! Steady-state attribution over two registered commits copied from the design catalogue.
+//! Steady-state attribution over two registered commits of a small catalogue.
 
 use std::env;
 use std::path::PathBuf;

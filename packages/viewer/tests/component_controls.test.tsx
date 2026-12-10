@@ -23,7 +23,7 @@ import {
   catalogueFixture,
   detailPairs,
   indexFixture,
-} from "./catalogue_v10_fixture.js";
+} from "./catalogue_reader_fixture.js";
 import { FakeDataSource, flush, liveDescriptor } from "./data_fakes.js";
 
 type PanelProps = Parameters<typeof ComponentControlsPanel>[0];
@@ -62,7 +62,7 @@ test("a failed render's alert names the props that the edited row's shown frames
     ...workspaceData(catalogue, { base: index.base ?? "" }, entry),
     views: [light, dark],
   };
-  const details = detailPairs(["components/action", target.path]);
+  const details = detailPairs(["components/action"]);
   const url = new URL(routeHref(target.path), "http://localhost");
   const recovery = new RetryFocus();
   const workspaceRef = { current: null };

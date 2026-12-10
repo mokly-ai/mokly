@@ -14,8 +14,9 @@ import { defaultSelection, revealSelection } from "../src/shell/selection.js";
 
 import {
   publishedScreen,
-  publishedModel,
+  publishedScreenVariant,
 } from "./published_entries_fixture.js";
+import { publishedModel } from "./published_model_fixture.js";
 
 /**
  * Profile is the Account/Profile folder's own page with one variant. The
@@ -68,14 +69,12 @@ function opened(
   requested = "account/profile",
 ): string {
   const model = publishedModel({
-    screens: screens.map(([path, title, variantOf]) =>
-      publishedScreen(
-        path,
-        title,
-        changed.includes(path) ? "changed" : "unmodified",
-        variantOf,
-      ),
-    ),
+    screens: screens.map(([path, title, variantOf]) => {
+      const change = changed.includes(path) ? "changed" : "unmodified";
+      return variantOf
+        ? publishedScreenVariant(path, title, change, variantOf)
+        : publishedScreen(path, title, change);
+    }),
     tree,
   });
   const catalogue = createCatalogue(model);
@@ -113,12 +112,9 @@ test("a parent row opens the parent, also when only a variant or a folder member
 test("Changes stays on for a parent row that Changes shows, and switches to All for an entry outside it", () => {
   const model = publishedModel({
     screens: screens.map(([path, title, variantOf]) =>
-      publishedScreen(
-        path,
-        title,
-        path === "account/profile/unverified" ? "changed" : "unmodified",
-        variantOf,
-      ),
+      variantOf
+        ? publishedScreenVariant(path, title, "changed", variantOf)
+        : publishedScreen(path, title),
     ),
     tree,
   });

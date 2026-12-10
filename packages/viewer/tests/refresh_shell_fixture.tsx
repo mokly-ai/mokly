@@ -85,8 +85,8 @@ export async function renderPublicationShell(
   index: CatalogueReadModel,
   details: readonly DetailPair[],
   boundaries: readonly InstanceBoundary[] = [],
+  source = new FakeDataSource(true),
 ) {
-  const source = new FakeDataSource(true);
   const { adapter, mounts } = recordingAdapter(boundaries);
   const view = render(
     <ShellStoreProvider
@@ -108,6 +108,7 @@ export async function renderPublicationShell(
   return {
     view,
     mounts,
+    source,
     publish: (next: CatalogueReadModel, ...held: DetailPair[]) =>
       act(() => publish(source, next, held)),
   };

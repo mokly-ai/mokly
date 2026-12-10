@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import path from "node:path";
 import test from "node:test";
 
-import type { EntryDetailV4 } from "../packages/model/dist/index.js";
-
-import { build, git, json, write } from "./helpers/static_changes.js";
+import { detailJson } from "./helpers/detail_files.js";
+import { build, git, write } from "./helpers/static_changes.js";
 import { files } from "./helpers/static_faults.js";
 import { publicationFixture } from "./helpers/static_publication.js";
 
@@ -19,12 +19,19 @@ test(
         "mokly.config.json",
         '{"review":{"base":"fixture-base"}}',
       );
+      const retired = "specs/retired.md";
       await write(root, "specs/note.md", "# Note\n\nBefore text\n");
+      await write(root, retired, "# Retired document\n");
       await git(root, "add", "-A");
       await git(root, "commit", "-qm", "base document");
       await git(root, "branch", "fixture-base");
       await write(root, "specs/note.md", "# Note\n\nAfter text\n");
+      await fs.unlink(path.join(root, retired));
       const built = await build(root);
+      assert.deepEqual(
+        built.index.removedEntries.map(({ entry }) => entry.path),
+        ["retired"],
+      );
       assert.deepEqual(built.index.documents[0]!.changes, {
         status: "ready",
         kind: "changed",
@@ -46,7 +53,7 @@ test(
           .map((entry) => entry.path),
         ["note"],
       );
-      const note = await json<EntryDetailV4>(
+      const note = await detailJson(
         built.output,
         "mokly-viewer/entries/note.json",
       );
@@ -94,7 +101,7 @@ test(
       await git(root, "branch", "fixture-base");
       await write(root, "renderer.ts", renderer("blue"));
       const built = await build(root);
-      const detail = await json<EntryDetailV4>(
+      const detail = await detailJson(
         built.output,
         "mokly-viewer/entries/home.json",
       );

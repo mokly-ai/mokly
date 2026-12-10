@@ -7,7 +7,7 @@ defines the stage callbacks, `setStageView`, and the props of other readers.
 
 ```ts
 import type { CSSProperties, ReactNode, Ref } from "react";
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/viewer";
+import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/viewer";
 import type { FrameAdapter, Box, FrameNavigation } from "@mokly/viewer";
 import type { InstanceRef, ElementRef } from "@mokly/viewer";
 import type { ViewerMarker, MarkerState } from "@mokly/viewer";
@@ -23,10 +23,11 @@ interface ViewerSelection {
   search: string;
   tags: readonly string[];
 }
-/** The catalogue index v10 as an object, or its absolute HTTP(S) URL. */
+/** The catalogue index as an object, or its absolute HTTP(S) URL. */
 type IndexSource = CatalogueReadModel | string | URL;
-type DetailResult = EntryDetailV4 | string | URL;
-/** One entry detail v4, or its URL; a removed entry names its snapshot. */
+type DetailResult = EntryDetailV5 | string | URL;
+/** One detail file, or its URL: a current family's file by the path of its
+ * parent, or a removed entry's historical file by its path and snapshot. */
 type DetailSource = (
   entryPath: string,
   snapshotId?: string,

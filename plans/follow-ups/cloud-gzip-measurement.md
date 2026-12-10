@@ -54,7 +54,8 @@
     until an npm release writes the formats that the receiver reads.
   - [cloud-compatibility-stale-version-claims.md](./cloud-compatibility-stale-version-claims.md)
     records the stale CLI minimum of the Task and of **Needs**: releases
-    before 0.25.0 write index 9 and get HTTP 426. Neither item waits for the
+    before the first release that writes catalogue index 11 write index 9 or
+    10 and get HTTP 426. Neither item waits for the
     other.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/gzip-blob-uploads.md?plain=1#L413).
