@@ -21,5 +21,6 @@
 - **Left out:** Change nothing fails the goal. Stripe in the window breaks the decision in `docs/protocol/cloud/desktop-app.md` "Billing". Holding the reader on Billing while the write runs breaks "Write in progress". An empty popup opened at the press fails, because the shell denies every popup.
 - **Wider fix:** D. One operation is correct in a tab and in the window, so no caller can skip the screen check. The same branch can gate `done` with the check and close `write-done-runs-after-unmount.md`.
 - **Previous examples:** PR #390 fixed late GitHub answers through `useLeavePage`.
+- **Related:** `plans/follow-ups/agent-start-moves-a-reader-who-left.md`, same class: a late agent branch start moves a reader who left the viewer page. Its option F widens the same Write in progress composition as option F here, so one branch can write both sentences.
 - **Recommendation:** D, then F when the user accepts the requirement sentence.
 - **Action:** Fix after merge, apply D, because the bug needs uncommon timing and the fix reaches the shared write layer.

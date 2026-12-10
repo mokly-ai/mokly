@@ -16,5 +16,6 @@
 - **Left out:** Cancel the request on unmount. The build is still created, so the reader should be able to find it in the switcher.
 - **Wider fix:** See `plans/follow-ups/write-done-runs-after-unmount.md`, the same class for every write.
 - **Previous examples:** `packages/app/src/navigation/leave-page.ts`, which leaves only while its screen is shown.
+- **Related:** `plans/follow-ups/agent-start-moves-a-reader-who-left.md`, shared fix: a late agent branch start moves a reader who left the viewer page. Its option B, one navigation step for the viewer's writes, also covers the move of `send`.
 - **Recommendation:** A.
 - **Action:** fix after merge, apply A, because the file is outside the change that found it.

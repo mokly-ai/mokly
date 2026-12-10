@@ -1,0 +1,41 @@
+# The Agent tab reads while nobody sees it
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, review finding 2737 and its check.
+- **Location:** `packages/app/src/viewer/agent/use-viewer-agent.tsx:114-121` (the tab follow that it gives the watch), `packages/app/src/viewer/agent/use-agent-follow.ts:62-67` (passes the tab follow to the watch), `packages/app/src/data/use-agent-branch-watch.ts:98-106` and `:123-129` (selects the tab, and drops `events` from the published state while no session is selected), `packages/app/src/data/agent-watch.ts:86-87`, `:109-133` and `:148-150` (the full refresh, the notices and the polls that start each read), `packages/app/src/data/agent-follow.ts:58-65`, `:67-78`, `:113-121` and `:132-136` (the published state, the held log, the log read and the full read), `packages/app/src/viewer/agent-panel.tsx:181-186` (the wait in place of `SessionLog`), `packages/ui/src/floating-panel/floating-panel.css:130-131` (a closed sheet stays mounted with `display: none`), `packages/ui/src/panel-tabs/panel-tabs.tsx:224`, `packages/viewer/src/shell/views.tsx` (`ShellMain`), `docs/protocol/cloud/agent-sessions-notices.md` ("Reads").
+- **Reason:** The extra reads change no output, so they can wait for a branch that also measures the content.
+
+- **Terms:**
+  - **Agent tab:** the cloud's tab of the viewer's right panel, `packages/app/src/viewer/agent-panel.tsx`.
+  - **Tab follow:** the value `{ kind: "open", sessionId }` or `{ kind: "closed" }` that the viewer gives the watch of the shown agent branch. It says whether the Agent tab shows the conversation, and which session.
+  - **Full read:** the read of the shown branch, the session list, and the selected session's new events, which `agent-follow.ts:132-136` makes only while the tab follow is open.
+- **Background:**
+  - `docs/protocol/cloud/agent-sessions-notices.md` says that the app follows the branch read for the pill, and the session list and the events only while the Agent tab shows a session.
+  - The app treats "the Agent tab is the current tab" as "the Agent tab shows a session".
+  - A full read runs on an `agent-branch` notice, on a session or event notice of a session on the branch, on a resync, on the return to a visible browser tab, and on each poll. The poll runs every 30 seconds with a live socket and every 3 seconds without one. A `connect-link` notice reads only the branch (`agent-watch.ts:120-128`).
+  - On a phone, the reader closes the right panel's sheet and the Agent tab stays the current tab. The closed sheet stays mounted with `display: none` (`floating-panel.css:130-131`).
+  - On an address with no entry, such as the address that Create pushes, `ShellMain` in `packages/viewer/src/shell/views.tsx` draws the home or the missing state. No `EntryRightPanel` mounts, and the Agent tab stays the current tab.
+  - A tab body that is not current carries the `hidden` attribute (`panel-tabs.tsx:224`).
+- **Problem:** At `use-viewer-agent.tsx:114-121` the tab follow is open whenever the Agent tab is the current tab. So behind a closed phone sheet, and on an address with no entry, the app keeps the full read, although nobody sees the conversation.
+- **Impact if no action:** Each poll, and each notice that starts a full read, adds a session-list read beside the branch read. While a session is selected, it also adds a log read. Without a live socket, the poll runs every 3 seconds.
+- **Root question:** How does the viewer read conversation data only while the reader can see the conversation?
+- **Options:**
+  - **A.** Observe through a ref whether the Agent tab's own content is mounted and has a box. Effort: Medium.
+    - The box test covers each hidden case: a closed sheet has `display: none`, a tab body that is not current has `hidden`, and an address with no entry mounts no right panel.
+    - The tab counts as hidden until its content has a box, and again after it unmounts.
+    - Pause only the full read. Keep the selected session, the branch read and the reader reports.
+    - Do not send the tab follow `{ kind: "closed" }`. The follower keeps its log (`agent-follow.ts:67-69`), but the published state then drops `events` (`agent-follow.ts:59-62`, `use-agent-branch-watch.ts:123-129`). The panel shows its wait in place of `SessionLog` (`agent-panel.tsx:181-186`), and that unmount loses each turn's fold state and the scroll place.
+    - Read the conversation at once when the content shows again, through the watch's zero-argument full refresh (`agent-watch.ts:86`).
+    - State in `agent-sessions-notices.md` that a closed sheet does not show the tab.
+  - **B.** Give the host a viewer signal for when its tab's content is visible, from the selected tab and the sheet. It adds a public viewer capability. Effort: Medium.
+  - **C.** Keep the reads while the Agent tab is current, and state it in `agent-sessions-notices.md`. The conversation is current at once when the sheet opens. Effort: Small.
+- **Left out:** Unmount the closed sheet, because it changes the shipped behaviour of Inspect and Changes and stops no read, which lives outside the content. A sheet that the host controls, because B gives the host the same signal with a smaller change to the public viewer API, so B is better on every point. React `Activity`, because it raises the viewer's React peer range.
+- **Wider fix:** A, because the box test covers each cause that hides the content, also a later one, with no new viewer API.
+- **Previous examples:** `plans/follow-ups/settled-build-card-keeps-live-socket.md` (an idle socket of the build card).
+- **Related:**
+  - `plans/follow-ups/visibility-callbacks-drop-the-event-type.md`, same file: both items change `use-agent-branch-watch.ts`. Option A here reads again through the zero-argument full refresh, the pattern that item makes shared. They do not conflict.
+  - `plans/follow-ups/agent-start-moves-a-reader-who-left.md`, same file: both items change `use-viewer-agent.tsx`. They do not conflict.
+  - `plans/follow-ups/latest-publication-poll-extends-idle-sessions.md`, weak link: its **Impact** names agent polls, and its option C pauses the automatic reads of an idle tab. Option A here lowers the number of those reads. Neither waits for the other.
+- **Recommendation:** A. It stops the reads that nobody sees, on a phone and on an address with no entry, with no new viewer API.
+- **Action:** fix after merge, apply A, because the reads change no output and A is Medium.

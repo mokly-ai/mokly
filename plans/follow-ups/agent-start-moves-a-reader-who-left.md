@@ -1,0 +1,48 @@
+# A late agent start moves a reader away
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, review finding 2736 and its check.
+- **Location:** `packages/app/src/viewer/agent/use-viewer-agent.tsx:142-150` (`onStarted`, the step that opens the new branch after a start) and `:106-112` (the new branch's viewer takes the held answer), `packages/app/src/viewer/agent/start-handoff.ts:11-35` (`handOffStart` and `takeStart`), `packages/app/src/viewer/agent/use-agent-tab.ts:85` and `:146-155` (the draft's start, which calls `onStarted`), `packages/app/src/viewer/panels/new-branch-state.ts:126-142` and `packages/app/src/screens/viewer/new-branch-host.tsx:81-88` (Create of the New branch dialog), `packages/app/src/navigation/leave-page.ts:33-96` (`useLeavePage`, the model of the guard), `packages/app/src/viewer/build-request.ts:24-29` (another late move that option B covers), `packages/app/src/_tests_/viewer/new-branch.spec.ts`.
+- **Reason:** The move needs a slow answer and a reader who left before it arrives, so normal use rarely meets it.
+
+- **Terms:**
+  - **Agent branch start:** the write that makes a new agent branch and its first session, `POST /v1/projects/{projectId}/agent-branches`. The New branch dialog's Create sends it, and so does the first message of the Agent tab's draft on a branch that Mokly did not make.
+  - **New branch dialog:** the cloud panel that the + beside the branch selector opens. It is not in the address. It belongs to the page that opened it.
+  - **Held answer:** the start's answer that `handOffStart` keeps outside React, so that the viewer of the new branch can take it once through `takeStart`. A viewer that takes it opens the Agent tab, and on a phone the right panel's sheet.
+- **Background:**
+  - After a start answers, `onStarted` hands the answer off and pushes the address of the new branch. The viewer then shows the branch with the Agent tab current, as `docs/protocol/cloud/viewer-chrome-agent.md` ("New Branch") says.
+  - Both starts call the same `onStarted` inside the work of their `useWrite` (`use-agent-tab.ts:147`, `new-branch-state.ts:130-141`). `useWrite` awaits that work and has no check of where the reader is.
+  - A client cannot undo a start: when its answer arrives, the API already made the branch.
+  - The address of a branch is its project path with the branch name in the `branch` query value (`packages/app/src/navigation/paths.ts:119-126`). The viewer writes the selection and the open panel into the same query (`packages/app/src/screens/viewer/panel-address.ts:29`), and Settings writes its `settings` value there too (`packages/app/src/screens/viewer/viewer-screen.tsx:148-155`).
+  - All branch pages share one route, so a move to another branch keeps the viewer screen mounted.
+  - `useLeavePage` already holds the same rule for a write that leaves for another site: it leaves only while the screen that asks is still mounted. `useWrite.leave` uses it (`packages/app/src/settings/write.ts:217-221`).
+- **Problem:** `onStarted` at `use-viewer-agent.tsx:142-150` calls `handOffStart` and `router.push` with no check. So when the reader leaves the page, or goes to another address, before a start answers, the late answer still moves the viewer to the new branch.
+- **Impact if no action:** A slow start takes the reader away from the page that they chose. If a guard skips only the push, the held answer stays, and a later visit to that branch opens the Agent tab and the phone sheet without a start.
+- **Root question:** How does a start that answers after the reader moved on leave the reader where they went, and still let them reach the new branch?
+- **Options:**
+  - **A.** Tie the move to the dialog and the route that sent Create, and move only while both are still active. It misses the draft's start, and it hides the new branch after a reader closes the dialog. Effort: Small.
+  - **B.** Give the viewer's writes one shared navigation step, owned by the viewer screen, that moves only while the route that sent the write is active. Effort: Medium.
+    - Build it beside `useLeavePage` in `packages/app/src/navigation/`, as a hook that the viewer screen makes once.
+    - The step records the address when the write is sent. It moves only while the viewer screen is mounted and the address still shows the same page.
+    - The same page means the same path and the same `branch` query value. The step ignores the selection, the panel and `settings`, which the viewer writes into the same query.
+    - The start's move uses the step, and the step owns C's guard. `handOffStart` runs only when the step moves, so a skipped move leaves no held answer.
+    - The dialog does not own the step, so a reader who only closes the dialog still sees the new branch.
+    - `useBuildRequest` (`build-request.ts:24-29`) can use the same step for its late move.
+    - Tests: a Node test of the step, and one case with a held answer in `new-branch.spec.ts` for the dialog and for the draft.
+    - Cost: the move closes a panel, the settings pane or a dialog that the reader opened while the start ran.
+  - **C.** Guard only the step that both starts share. Each start records the viewer's address when it is sent. `onStarted` hands the answer off and opens the new branch only while that viewer is mounted and shows the same page, with the comparison of B. Add one case with a held answer to `new-branch.spec.ts`. Cost: the same as B, and other late moves keep their own checks. Effort: Small.
+  - **D.** When the guard skips the move, show a toast that names the new branch, with Open. It is new UI, so it needs a drawing and a check against `docs/protocol/cloud/product-copy.md`. Effort: Medium.
+  - **E.** Add one navigation hook that moves only while its screen is mounted, use it for every route change that follows an async answer, and add a lint that rejects a direct router call in a screen. The lint is a new gate, which needs the user. Effort: Large.
+  - **F.** With the chosen option, state the rule in `docs/protocol/cloud/viewer-chrome-agent.md` ("New Branch"), and widen the Write in progress composition of `docs/protocol/cloud/folio-chrome.md` to moves inside the app. These sentences change a requirement, so they need the user's review. Effort: Small.
+- **Left out:** Abort the request, because the API already made the branch. Block the dialog's dismissal, because Back still leaves the page while Create runs. Move to the proposed name before the answer, because the API can replace a taken name.
+- **Wider fix:** E prevents the whole class, because its hook covers every late move in the app and its lint keeps new code on the hook. Its lint needs the user. B is the structural part without the lint: it covers each viewer write that uses its step.
+- **Previous examples:** `plans/follow-ups/build-request-opens-after-leaving.md` and `plans/follow-ups/desktop-stripe-opens-after-leaving.md` record the same late move.
+- **Related:**
+  - `plans/follow-ups/password-sign-in-redirects-after-leaving.md`, same class: a late password answer moves a reader who left Sign in. Its option D is option E here. Its option F writes the same sentence of Write in progress as option F here, so one branch can write both.
+  - `plans/follow-ups/write-done-runs-after-unmount.md`, same class: `useWrite` runs `done` after its screen is gone. Its fix gates `done` and does not cover this item, because both starts move inside the work that `run` awaits.
+  - `plans/follow-ups/build-request-opens-after-leaving.md`, shared fix: a build request opens its build after the reader left its card. The step of option B, or the hook of option E, covers it too.
+  - `plans/follow-ups/desktop-stripe-opens-after-leaving.md`, same class: a late Stripe answer opens the browser after the reader left Billing. Its option F widens the same Write in progress composition as option F here.
+  - `plans/follow-ups/agent-tab-reads-while-hidden.md`, same file: both items change `use-viewer-agent.tsx`. They do not conflict.
+- **Recommendation:** B, then F once the user accepts the rule. B is a structural fix that is not blocked, so the outcome rules rank it above the direct fix C. E best protects the codebase, but its lint needs the user.
+- **Action:** fix after merge, apply B, because the move needs a slow answer and a reader who left, which normal use rarely meets.

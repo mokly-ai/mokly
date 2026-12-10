@@ -1,0 +1,50 @@
+# A pressed write can bypass useWrite
+
+- **Severity:** Low. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, the wider fix of review finding 2735, which that branch fixed directly.
+- **Location:**
+  - `packages/app/src/settings/write.ts:172-254` (`useWrite`, whose `run` at `:192-216` runs a write's work).
+  - The data-layer writes: the `POST`, `PATCH`, `PUT` and `DELETE` requests of eleven modules under `packages/app/src/data/`: `agent-branches.ts`, `agent-logins.ts`, `agent-sessions.ts`, `auth.ts`, `billing.ts`, `builds.ts`, `installations.ts`, `projects.ts`, `publications.ts`, `tokens.ts` and `workspaces.ts`.
+  - The writes that no control presses: `reportAgentBranchReader` at `packages/app/src/data/agent-branches.ts:58`, `issueCatalogueGrant` called at `packages/app/src/viewer/access.ts:58`, and sign-out's `endSession` at `packages/app/src/session/context.tsx:48-57`, outside `data/`.
+  - The writes that a caller passes on: `packages/app/src/settings/panes/agents-pane.tsx:127-129`, `packages/app/src/settings/panes/members-pane.tsx:92-98` and `packages/app/src/viewer/build-request.ts:27`.
+  - For option F: `rules/typescript/` beside `derive-disabled-from-write.yml` and `write-failure-through-the-fragment.yml`, `rules/_tests_/`, `sgconfig.yml` and `xtask/src/check/commands.rs:144-145`.
+- **Reason:** The direct defect is fixed, and the wider fix changes every pressed write of the data layer and its controls, far outside the files of the branch that found it.
+
+- **Terms:**
+  - **`useWrite`:** the app's one hook for a write that a control sends. It gives the control its busy state, its working word and its refused state, and its `around` places the write-failure fragment beside the control.
+  - **Pressed write:** a data-layer write, such as a hide of a session's tab, that a control's press runs.
+- **Background:**
+  - The Write in progress and Write failure compositions of `docs/protocol/cloud/folio-chrome.md` ask each write to wait on its control and to report a refusal beside it.
+  - `useWrite` gives both, and the app's ast-grep rules hold its shapes.
+  - In the agents panel, the hide and the show of a session's tab first called the data layer directly, outside `useWrite`. So a refused hide or show showed nothing, and a show could read a stale hidden flag (review finding 2735).
+  - The fix bound both controls to one `useWrite` of the tab row, `rowWrite` at `packages/app/src/viewer/agent-panel.tsx:75`, which runs `hideAgentSessionTab` and `showAgentSessionTab` at `:86-100`.
+  - On 2026-12-10 the data layer held 41 write requests in eleven modules, and the app held 44 calls of `useWrite`.
+- **Problem:** Each data-layer write is a plain exported function, for example `hideAgentSessionTab`, so a control can call it outside `useWrite`. No type, helper or rule stops that.
+- **Impact if no action:** A later control can send a write with no wait and no refusal, and only a review catches it.
+- **Root question:** How does the app keep each pressed write on `useWrite`?
+- **Options:**
+  - **F.** Add an ast-grep rule that rejects a call of a data-layer write outside a `useWrite(...).run(...)` closure. Effort: Medium.
+    - Put the rule in `rules/typescript/` and its tests in `rules/_tests_/`, which `sgconfig.yml` names.
+    - The repository suite runs `ast-grep test --skip-snapshot-tests` and `ast-grep scan crates xtask packages apps` (`xtask/src/check/commands.rs:144-145`).
+    - The rule holds a list of write names, which can drift. The writes that no control presses and the writes that a caller passes on, as **Location** lists, need ignores.
+    - `plans/follow-ups/write-failure-rule-matches-shapes.md` shows that shape rules of this kind leak.
+    - It is a new lint, so it needs the user.
+  - **G.** Change nothing, and keep the class to the review and to the folio compositions. Effort: Small.
+  - **H.** Make each pressed write an operation that only `useWrite` can run. Effort: Large.
+    - `settings/write.ts` gets an opaque `WriteOperation` type and a `writeOperation(request)` helper.
+    - `run` gives its work an `invoke` function, for example `run(async (invoke) => { await invoke(hideAgentSessionTab, projectId, sessionId) })`. An operation is not a function, so only `invoke` can send it.
+    - Each pressed write under `data/` becomes an operation. The writes that no control presses stay plain functions.
+    - The writes that a caller passes on pass the operation, and the receiving control runs it through its own `useWrite`. `build-request.ts:27` passes `invoke` with `requestBuild`.
+    - It adds no lint, gate or check of code that stays: it changes what the data layer exports, and it moves every caller in the same change.
+    - Cost: every caller of a pressed write changes. A new write can still be exported as a plain function, so the review still checks each new export.
+- **Left out:** A runtime guard in each data-layer write, because a write cannot tell who called it. An import rule that lets only `run` closures import a data-layer write, because it is a lint like F with the same need of the user, and H removes the call that it would find.
+- **Wider fix:** H, because a write that is not a function cannot be called outside `run`, with no list to keep. F is a detection fix: it also catches a new write, but its list drifts and it needs the user.
+- **Previous examples:** Review finding 2735 of the agents panel branch, fixed in commit `9a167ad1b`. No earlier case found.
+- **Related:**
+  - `plans/follow-ups/write-failure-rule-matches-shapes.md`, same kind of fix: an ast-grep rule of the same `rules/typescript/` directory. It shows that shape rules leak, and it proposes an import rule. Neither waits for the other.
+  - `plans/follow-ups/write-done-runs-after-unmount.md`, same file: it changes `run` in `settings/write.ts`. H changes the signature of the work that `run` takes. One branch rebases on the other.
+  - `plans/follow-ups/retry-removes-the-refusal.md`, same file: it changes how `run` clears a refusal in `settings/write.ts`. They do not conflict.
+  - `plans/follow-ups/write-failure-survives-changed-input.md`, same file: its option B changes every `useWrite` call. H changes the same calls, so do them in one branch, or rebase one on the other.
+- **Recommendation:** H. It is the structural fix that is not blocked, so the outcome rules rank it above the lint F, and it needs no list of names. F also catches a new write, but its lint needs the user.
+- **Action:** fix after merge, apply H, because it changes every pressed write of the data layer and its controls, outside the branch that found it.
