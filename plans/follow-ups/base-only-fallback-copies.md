@@ -12,7 +12,7 @@
   of the build, in `BeforeFiles::write`),
   `crates/mokly-static/src/_tests_/comparison/embed_tests.rs:196-205` (the
   test case "generated base"), and the before side rule in
-  `docs/protocol/mokly-comparison-serving.md:111-116`.
+  `docs/protocol/mokly-comparison-serving.md:116-121`.
 - **Reason:** The fix narrows a rule of the before side protocol that commit
   `deb0bcc13` added on 2026-12-02, so it needs the user.
 
@@ -28,7 +28,7 @@
     catalogue that the team uses to measure build time.
 - **Background:**
   - The before side rule, at
-    `docs/protocol/mokly-comparison-serving.md:107-116`, says: "When the
+    `docs/protocol/mokly-comparison-serving.md:112-121`, says: "When the
     build cannot resolve such a local address or `<base href>`, or such an
     address under `mokly-generated/` names no before document or resource,
     the generation keeps every before snapshot." The addresses are the

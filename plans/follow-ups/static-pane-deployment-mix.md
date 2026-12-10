@@ -17,7 +17,7 @@
   `docs/protocol/mokly-comparison-panes.md:40-43`,
   `docs/protocol/mokly-export-delivery.md:19-21`,
   `docs/protocol/mokly-shell-fences.md:17-26`,
-  `docs/protocol/mokly-comparison-serving.md:148-151`, and
+  `docs/protocol/mokly-comparison-serving.md:153-156`, and
   `docs/protocol/mokly-selected-comparisons.md:46-49`.
 - **Reason:** On 2026-12-02 the user chose option C as its own change, which
   needs its own plan and two user decisions first.
@@ -82,7 +82,7 @@
     of an open comparison. The viewer makes the first in `requestComparison`,
     at `packages/viewer/src/shell/comparison_request.ts:44`, and the second
     in `renewComparison`, at `:81`.
-    `docs/protocol/mokly-comparison-serving.md:148-151` and
+    `docs/protocol/mokly-comparison-serving.md:153-156` and
     `docs/protocol/mokly-selected-comparisons.md:46-49` restate both
     triggers, so a new comparison trigger edits those two pages too.
     [comparison-pages-restate-deployment-trigger.md](./comparison-pages-restate-deployment-trigger.md)

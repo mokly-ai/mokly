@@ -200,11 +200,6 @@
     layout change, and its option B states that rule in
     `docs/protocol/mokly-format-versions.md`, the page whose rules this item
     applies. Neither item waits for the other.
-  - [generation-rule-keeps-unread-files.md](./generation-rule-keeps-unread-files.md):
-    the same format rules. Its option C changes what `comparison.eligible`
-    means, and after a release that writes index 11 it needs index 12,
-    because the index 11 readers reject the new values. E here would catch
-    such a change before a release. Neither item waits for the other.
   - [unsupported-version-message-blames-service.md](./unsupported-version-message-blames-service.md)
     and
     [upload-plan-index-version-status.md](./upload-plan-index-version-status.md):

@@ -6,7 +6,9 @@
   review round 1: the wider fix of finding 2. Updated on 2026-12-02 on the
   branch `calummoore/element-inspection-answered-follow-ups-b9o4`: the
   **Left out** field names the link check of follow-up paths that Cal approved
-  that day.
+  that day. Updated on 2026-12-09 from the branch
+  `calummoore/smaller-json-milestone-14-comparison-e5pq`, pull request #816:
+  the case of `contract-violation-table-test.md` under **Previous examples**.
 - **Location:** `skills/plans/references/follow-up-items.md:160-174`, section
   "Keeping an item current", in the `Firna-AI/skills` repository at commit
   `435da4b` of 2026-12-08.
@@ -66,6 +68,23 @@
     recovery label in `recovery-label-owned-by-ui.md`, lines 26 to 31 at that
     commit, and the failed states in `retry-focus-repeated-failure.md`, line 6
     and option B at line 25. Only the review found them.
+  - On 2026-12-09 the branch
+    `calummoore/smaller-json-milestone-14-comparison-e5pq`, pull request
+    #816, rewrote `crates/mokly-model/src/_tests_/comparison_eligibility_tests.rs`
+    in commit `db35a5f5c`. Its two tests now assert the typed variants
+    `ContractViolation::ComparisonEligibility` and
+    `ContractViolation::ComponentComparisonEligibility`. The list of the
+    variants that no test names in
+    [contract-violation-table-test.md](./contract-violation-table-test.md)
+    then held these two names too: 25 names, where 23 were right at commit
+    `ef318657e`. The item gave its count command next to its list, as B
+    here asks, and the list still went stale, because no rule asked the
+    branch to run the command again. The review of that pull request found
+    it, and its fix replaced the copied list with a command that prints the
+    names.
+    [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md)
+    records the same case under **Previous examples**, as a case for its
+    options D, E and H.
 - **Related:**
   - `plans/follow-ups/follow-up-effort-grade-mismatch.md`: another rule for the
     shared `plans` skill from the same review. The two can change the skill in
@@ -136,6 +155,10 @@
     misses a reader of its hand-off that #664 added. B here keeps such lists
     complete. Neither item waits for the other.
   - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same cause. That item corrects lists of code places in other items that went stale. Neither item waits for the other.
+  - [contract-violation-table-test.md](./contract-violation-table-test.md):
+    a case of this item, which **Previous examples** here record. Its list of
+    the variants that no test names went stale on 2026-12-09, although it gave
+    its count command next to the list. Neither item waits for the other.
   - [warning-subject-type-picked-by-hand.md](./warning-subject-type-picked-by-hand.md):
     a weak link, the same class. Its option D ends with a step that gives the
     pattern and the `grep` command that list every line outside the tests that

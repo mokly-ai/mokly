@@ -12,9 +12,9 @@ generation of `build` holds the
 [removed previews contract](./mokly-removed-previews.md), and its
 [before side](#before-side-of-a-build) at the paths of the
 [artifact path contract](./mokly-artifact-paths.md). It holds no after
-snapshot. It holds no file when no reader can open one, under the
-[before side rule](#before-side-of-a-build). The after pane of its comparison
-reads the current document. A
+snapshot. It holds no file when no reader can open one, which the comparison
+flags decide under the [before side rule](#before-side-of-a-build). The after
+pane of its comparison reads the current document. A
 selected generation of Serve holds the before and after snapshots with their
 transitive resources.
 Decision: `build` writes no after snapshot and no repeated before snapshot,
@@ -81,9 +81,14 @@ build writes no generation file, because a reader opens one only for the
 before pane of a compared row or for a removed entry. Setting `comparisonUrl`
 to `null` was rejected, because readers take `null` as a build without a ready
 comparison. Decision: a row compares by either kind of flag, because the
-viewer opens a before pane from either one. The detail flag alone was
-rejected, because no rule ties it to the index flags that the viewer reads
-first.
+viewer opens a before pane from either one, and the
+[flag rule](./mokly-changes-controls.md#screen-controls) sets both kinds. A
+row rule from a second copy of the viewer's rule of shown views was rejected,
+because a drift between the copies drops the before files of a compared row
+and breaks its before pane. The detail flag alone was rejected, because an
+entry omits its workspace until its
+[usage lists](./mokly-entry-details.md#usage-lists) are proven, while the
+index flags need no usage list.
 
 Every other generation of `build` holds only the before files that a reader
 opens, and both viewer faces. A kept document is a before snapshot that the

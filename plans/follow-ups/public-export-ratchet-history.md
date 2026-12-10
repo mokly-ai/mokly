@@ -101,6 +101,13 @@
     newest release tag, as the export ratchet does, so a clone without the
     newest tags gets false findings there too. The answer here applies to
     that check too. Neither item waits for the other.
+  - [upgrade-guide-passes-300-lines.md](./upgrade-guide-passes-300-lines.md):
+    a weak link, the input of the ratchet. That item lays out
+    `docs/guides/start/upgrade.md`, the only file whose code spans count as
+    removal notes. Its
+    option D retires the steps of older releases from that page, so a clone
+    without the newest tags also reports the removals of the retired
+    sections. Neither item waits for the other.
 - **Recommendation:** A. It names the missing preparation step
   where contributors look for it, with no new failure mode and no network
   dependency in the gate. C best protects the codebase, at the cost of

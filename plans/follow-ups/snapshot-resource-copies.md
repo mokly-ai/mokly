@@ -15,7 +15,7 @@
 - **Location:** `crates/mokly-static/src/comparison_files.rs:33-41` and
   `:42-53` (the two copy loops of `write_resources`),
   `crates/mokly-static/src/comparison_output.rs:116-124` (`faces`), and
-  `docs/protocol/mokly-comparison-serving.md:122-130`.
+  `docs/protocol/mokly-comparison-serving.md:127-135`.
 - **Reason:** The cost of these copies on a catalogue with large images is not
   known, and each known fix changes a protocol rule.
 
@@ -71,7 +71,7 @@
     resources are the current files. The before pane of a marked view
     presents the current document against its before snapshot address, so
     its stylesheets and assets resolve under `snapshots/before/`.
-  - `docs/protocol/mokly-comparison-serving.md:122-130` requires each
+  - `docs/protocol/mokly-comparison-serving.md:127-135` requires each
     before resource that a kept document reaches, and the two faces, in each
     generation of `build` that holds a file. A kept document is a before
     snapshot that the generation holds, or the current document of a marked

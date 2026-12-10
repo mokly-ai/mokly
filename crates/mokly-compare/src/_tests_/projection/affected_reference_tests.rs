@@ -68,6 +68,7 @@ pub(super) fn rows(
     assert_eq!(
         projected.consumers,
         rows.iter()
+            .filter(|row| row.comparison_eligible)
             .map(|row| row.entry_path.clone())
             .collect::<BTreeSet<_>>()
     );

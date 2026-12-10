@@ -45,7 +45,7 @@ test(
           assert.deepEqual(view.comparison, {
             status: "ready",
             kind: "removed",
-            eligible: true,
+            eligible: view.viewport === "desktop",
           });
         const detail = await detailJson(
           built.output,

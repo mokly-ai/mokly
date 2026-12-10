@@ -93,6 +93,15 @@
     changes `inspect_default.tsx` too, to draw a panel for each picked frame.
     It copies no Usage, so the two changes touch different parts of that
     file.
+  - [enclosing-component-rows-borrow-other-uses.md](./enclosing-component-rows-borrow-other-uses.md):
+    a weak link, the same screen. That item decides which components show
+    the sentence "Changed components that this variant uses affect its
+    preview." and which page the Affected row of a component opens. B here
+    draws that sentence and a component in an Affected list. Each option
+    there keeps that sentence for a component whose own views use a changed
+    component, and keeps the component rows of an Affected list. So the
+    states that B here draws stay the same, whichever item lands first.
+    Neither item waits for the other.
 - **Recommendation:** B. It gives every product state a reviewed mockup.
 - **Action:** decide after merge, because B decides a mockup and product
   mismatch: it lists components under Affected, while

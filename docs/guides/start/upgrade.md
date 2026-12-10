@@ -556,6 +556,30 @@ one.
   no entry is removed, `mokly build` and `mokly publish` write no file into the
   comparison generation. The index still names the generation in
   `comparisonUrl`.
+- In the index, a ready `comparison` has `eligible: true` only when a reader
+  can select the comparison. A view is eligible when its `comparison.kind` is
+  `changed`, or `removed` for a component, and the viewer shows the view. The
+  viewer shows every view of a screen, but only the Desktop views of a
+  component, so the Mobile view of a component is never eligible. A ready
+  component record is eligible exactly when one of its views is eligible. Its
+  `comparison.kind` gives the rendered change of its views, so it aggregates
+  the review states of all its views, including the views that an edit
+  removed, while its `changes.kind` gives the change of the entry. When the
+  only change of a component removes its Dark scheme, the record's
+  `comparison.kind` reads `changed`, while the `comparison.kind` of each view
+  that the record lists reads `unmodified`. A component record can read
+  `comparison.kind: "changed"` with `comparison.eligible: false`. A change
+  only in a component's Mobile view, or a new Dark view beside Unmodified
+  Light views, no longer makes the component's flags true on its own, in the
+  index or in `workspace.comparisonEligible` of its detail. Such a component
+  does not make its own row compare, so it alone writes no file into the
+  comparison generation. A changed component that an entry uses only in an
+  Added view, or only in another entry's view, for example with the props
+  that a screen passes to the entry, no longer makes
+  `workspace.comparisonEligible` of that entry true. If your code reads
+  `comparison.eligible` to learn whether an entry changed, read
+  `changes.kind` for the change of the entry, and `changes.included` while
+  `changes.status` is `ready` for its membership in Changes.
 - If the catalogue and the embedding application use different origins, serve
   the catalogue from its own origin. Send these headers on every response of
   that origin, GET, HEAD, and error responses included: the correct

@@ -1,6 +1,6 @@
 # Entry Details
 
-Status: No receiver checks the placement of the usage lists yet, until the [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud.
+Status: No receiver checks the placement of the usage lists yet, until the [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud. The `relatedComponents` of a component can still name a changed component that it renders only inside another entry's view, until the [enclosing component rows item](../../plans/follow-ups/enclosing-component-rows-borrow-other-uses.md) settles which uses the list counts.
 
 This page supplements the [shell delivery contract](./mokly-shell-delivery.md)
 with the detail files that the
@@ -118,10 +118,14 @@ holds the one pair of lists of each file, because the lists of each entry are
 those of its family's parent. Copies on each entry were rejected, because they
 repeat the same usage data.
 
-Each screen or component entry also carries its workspace: `comparisonEligible`,
-true when the entry can be compared, `relatedComponents`, the changed
-components that affect the entry's own views, and `inputChanges`, the
-instances whose props differ from the base render. The affected evidence keys
+Each screen or component entry also carries its workspace:
+`comparisonEligible`, `relatedComponents`, and `inputChanges`.
+`comparisonEligible` is the comparison flag of the entry, which the
+[flag rule](./mokly-changes-controls.md#screen-controls) sets.
+`relatedComponents` lists the changed components that affect the entry's
+own views. `inputChanges` lists the instances whose props differ from the
+base render.
+The affected evidence keys
 each changed component by the entry whose views it names, so a component
 variant names the changed components that its own views use, and a parent only
 those of the parent's own views. The entry's change state is the index's
