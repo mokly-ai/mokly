@@ -105,6 +105,12 @@ li:has(> .content-list-row > :is(.row-link, .row-choice):focus-visible) {
   gap: inherit;
   align-content: start;
 }
+/* The waiting region's pass-through form draws no box of its own, so what
+   it holds lays out in the region's parent as it does at rest, such as a
+   state part in a body that another package lays out. */
+.fo-wait.fo-wait-through {
+  display: contents;
+}
 /* A text that the answer supplies: one line box of the text it stands for,
    from the element it sits in or its own class, holding a bar whose height
    follows that text's size. */

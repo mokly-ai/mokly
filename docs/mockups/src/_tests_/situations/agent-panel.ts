@@ -95,10 +95,13 @@ const agentSessionSituations = [
   variantOf("draft", "spent"),
   variantOf("draft", "sign-in"),
   variantOf("draft", "hidden"),
-  // The session history, the home of hidden tabs, and a hide that Mokly
-  // refused around the tab row.
+  // The session history, the home of hidden tabs, a hide that Mokly refused
+  // around the tab row, and the history that the clock opens for Cal and for
+  // Sam, a reviewer, after each hid every tab.
   besideAgent("history"),
   variantOf("history", "refused"),
+  variantOf("history", "all-hidden"),
+  variantOf("history", "reviewer"),
   // The branch line links the pull request that Open pull request opened
   // or found. Its variants draw each refusal after which Open pull request
   // keeps its label, and the screens beside them in its folder the refusal

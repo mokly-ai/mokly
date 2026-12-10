@@ -5958,7 +5958,11 @@ reverse each one. None of this is on `origin/main`.
   the Wait composition draws the glyph tile as a placeholder. Left out: the
   tab row, the branch line, the log and the composer in their placeholder
   forms, because they guess an agent branch, and the package parts take
-  their words as text, so they draw no bar.
+  their words as text, so they draw no bar. Review finding 3017 asked that
+  the page state this as a decision: the Wait composition draws a layout
+  that depends on the answer in its most common form, and here every part
+  of the tab depends on the answer, so the wait takes the body that the
+  tab's other answers share.
 - 3001: the wait's title says the read's name as the package's state part
   takes a title, as text with no ellipsis, as "Starting the sandbox" does,
   and the waiting region adds no name of its own, so the read is named once.
@@ -6043,6 +6047,13 @@ reverse each one. None of this is on `origin/main`.
   as variants. `unreadable` follows `standalone/workspace-unreadable`.
   Reason: the hierarchy rule's four variants, with each state beside the
   drawing whose layout it shares.
+- 3019, from review finding 3014 on 2026-12-10: the Session history of a
+  reader who hid every tab opens that reader's own history, which lists
+  both sessions as Hidden: `history/all-hidden` for Cal, with the draft as
+  the row's only tab, and `history/reviewer` for Sam, a reviewer, with no
+  tab and no + in the row. Each caller of the tab row names where its clock
+  leads. Reason: one drawing cannot show two readers, and the clock of a
+  reviewer that led to Cal's history showed a starter's composer.
 
 **Replaced design calls**
 
@@ -6852,8 +6863,13 @@ dialog that no drawing shows (calls 2726 and 2727).
       Branch: `calummoore/agents-panel-m63-mockups-of-the-panel-abjh`.
 
 The calls from the mockups of the agents panel's waits give the design. The
-screenshots, the check logs and the review are in
-`.context/agents-panel/m63/`.
+review of 2026-12-10 found 3013 to 3018, all fixed in the branch. Its
+follow-up items are `agent-copy-has-two-sources.md` (the wider fix of 3016),
+`agent-failed-read-copies-state-layout.md`,
+`agent-drawings-link-another-readers-view.md`,
+`agent-limit-cause-has-no-parity-check.md` and
+`agent-chrome-status-lists-built-turns.md`. The screenshots, the check logs
+and the review are in `.context/agents-panel/m63/`.
 
 ## Milestone 64: The agents panel's drawn waits in the app
 
@@ -6865,17 +6881,14 @@ Depends on: 63
       reads and the limit refusal that Milestone 63 draws, in `Pending` with
       the parts of `src/components/placeholders.tsx`, as
       `packages/app/README.md` asks: the tab's wait as its state part with
-      the glyph tile's placeholder, named once by its title (calls 3000 and
-      3001), its failed read centred in the body (call 3002), the Start from
-      list's one waiting row (call 3004), and its failed read's announced
-      cause in the list's header over Try again as the list's one row (call
-      3005). The drawings already name the app's files as their owners (call
-      3011).
-- [ ] State in `viewer-chrome-agent.md` what the Agent tab shows while it
-      reads the shown branch and after that read failed, what a reader who
-      hid every tab sees, and what the New branch dialog shows while it reads
-      and while Create runs (calls 2717, 2719, 2723 and 3000 to 3010).
-      Milestone 63 found that no page states them.
+      the glyph tile's placeholder, named once by its title, in the waiting
+      region's form that draws no box of its own (calls 3000 and 3001,
+      review finding 3018), its failed read centred in the body (call 3002),
+      the Start from list's one waiting row (call 3004), and its failed
+      read's announced cause in the list's header over Try again as the
+      list's one row (call 3005). The drawings already name the app's files
+      as their owners (call 3011), and `viewer-chrome-agent.md` states the
+      waits.
 
 ## Milestone 65: The exact start branch first in a search
 

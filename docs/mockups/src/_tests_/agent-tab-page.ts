@@ -10,9 +10,17 @@ import { readFileSync } from "node:fs";
 import { parse } from "parse5";
 import type { DefaultTreeAdapterMap } from "parse5";
 
+import { agentCopy } from "../fixtures/agent-copy";
+import { members } from "../fixtures/product";
+
 import { screenFile } from "./catalogue-paths";
 import type { Viewport } from "./catalogue-paths";
-import { attribute, elements, label } from "./design-site-test-helpers";
+import {
+  attribute,
+  byClass,
+  elements,
+  label,
+} from "./design-site-test-helpers";
 import type { Element } from "./design-site-test-helpers";
 
 export type Node = DefaultTreeAdapterMap["node"];
@@ -87,4 +95,53 @@ export function currentTabs(panel: Element): string[] {
   return stripTabs(panel)
     .filter((tab) => tab.current)
     .map((tab) => tab.label);
+}
+
+/** A predicate for the elements that carry one class. */
+export function classed(name: string): (element: Element) => boolean {
+  return (element) =>
+    (attribute(element, "class") ?? "").split(/\s+/).includes(name);
+}
+
+/** Each registered button inside a part. */
+function buttons(node: Node): Element[] {
+  return elements(node, (element) =>
+    /^firna-button-[a-z]+$/.test(attribute(element, "data-testid") ?? ""),
+  );
+}
+
+/** The names of the members, as the bar's account control names its reader. */
+const readerNames: readonly string[] = members.map((member) => member.name);
+
+/**
+ * What one drawing's Agent tab row shows: its tabs, each with its title and
+ * whether it is the current one; how many close controls stand beside them;
+ * the names of the registered controls at the row's end; the drawing that
+ * the closed clock leads to; what the open history says of each session;
+ * and the reader whom the bar's account control names.
+ */
+export function tabRow(page: Node, at: string) {
+  const row = only(page, classed("mbk-agent-tabs"), at);
+  const list = only(row, classed("mbk-agent-tab-list"), at);
+  const end = buttons(only(row, classed("mbk-agent-tabs-end"), at));
+  const clock = end.find(
+    (button) => attribute(button, "aria-label") === agentCopy.history,
+  );
+  return {
+    tabs: elements(list, classed("mbk-agent-tab-item")).map((item) => [
+      label(only(item, classed("mbk-agent-tab-title"), at)),
+      attribute(item, "data-current") !== undefined,
+    ]),
+    closes: buttons(list).length,
+    end: end.map((button) => attribute(button, "aria-label")),
+    clock:
+      clock === undefined ? undefined : attribute(clock, "data-mokly-link"),
+    history: elements(
+      row,
+      (element) => attribute(element, "role") === "menuitem",
+    ).map((entry) => byClass(entry, "firna-text").map(label).at(-1)),
+    account: buttons(page)
+      .map((button) => attribute(button, "aria-label") ?? "")
+      .filter((name) => readerNames.includes(name)),
+  };
 }

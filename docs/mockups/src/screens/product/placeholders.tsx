@@ -59,9 +59,12 @@ export function PendingName({
  * heading, as a function of the hidden name. A part that takes the name as
  * its own text, such as the Agent tab's state part, which takes its title as
  * a string, gets the name itself, as a function of it, and the region draws
- * no name of its own, so a screen reader hears the read once.
+ * no name of its own, so a screen reader hears the read once. `passThrough`
+ * draws the region with no box of its own, so what it holds lays out in the
+ * region's parent as it does at rest, such as the Agent tab's state part in
+ * the tab's body, which `@mokly/ui` owns; the region still sets `aria-busy`.
  */
-export type WaitProps = { label: string } & (
+export type WaitProps = { label: string; passThrough?: boolean } & (
   | { labelMode?: "visible"; children: (name: ReactNode) => ReactNode }
   | {
       labelMode: "screen-reader-only";
@@ -96,7 +99,12 @@ function waitContent(props: WaitProps): ReactNode {
  */
 export function WaitRegion(props: WaitProps) {
   return (
-    <div className="fo-wait" aria-busy="true">
+    <div
+      className={
+        props.passThrough === true ? "fo-wait fo-wait-through" : "fo-wait"
+      }
+      aria-busy="true"
+    >
       <SkeletonPulseProvider>{waitContent(props)}</SkeletonPulseProvider>
     </div>
   );

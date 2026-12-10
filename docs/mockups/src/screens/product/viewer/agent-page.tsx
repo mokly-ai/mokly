@@ -5,7 +5,6 @@ import type { Viewport } from "@mokly/mokly";
 import "../../../../styles/product/agents.css";
 import { agentCopy } from "../../../fixtures/agent-copy";
 import { agentBranch } from "../../../fixtures/agent-session";
-import type { SandboxState } from "../../../fixtures/agent-session";
 import { sample } from "../../../fixtures/product";
 import { publication } from "../../../fixtures/publications";
 
@@ -17,69 +16,101 @@ import type { AgentAccess } from "./published-viewer";
 import { ViewerScreen } from "./screen";
 
 /**
- * What the stage shows under the Agent tab of an agent branch, as its
- * sandbox decides: its live screens, the start branch's screens while its
- * sandbox starts, or its newest publication while its sandbox is paused or
- * lost.
+ * A publication that the stage shows: its short SHA, the day that the pill
+ * names, and whether its screens hold the session's edit, so a drawing can
+ * name no publication and show the screens of another.
  */
-export type AgentStage = SandboxState;
+export interface StagePublication {
+  sha: string;
+  published: string;
+  edited: boolean;
+}
+
+/** A branch with the publication that the stage shows of it. */
+export interface ShownBranch extends StagePublication {
+  name: string;
+}
 
 /**
- * A branch with the publication that it shows: one that Mokly did not make,
- * or an agent branch before the tab's read answers.
+ * What the stage of an agent drawing shows, and what the pill says of it:
+ *
+ * - `live`: the agent branch's live screens, as the session changed them or
+ *   not, with Live in the pill and in the stage's tag row.
+ * - `starting`: the start branch's screens, dimmed under their note, while
+ *   the sandbox starts, and Starting in the pill.
+ * - `paused`: the publication that a paused or lost sandbox leaves on the
+ *   stage, the branch's newest or, while it has none, its start branch's,
+ *   and Paused with its short SHA in the pill.
+ * - `published`: a branch's publication, Ready in the pill: a branch that
+ *   Mokly did not make, or an agent branch while the Agent tab reads it,
+ *   because the pill and the stage keep that publication until the read
+ *   answers.
  */
-export interface ShownBranch {
-  name: string;
-  published: string;
-  sha: string;
-}
+export type AgentStage =
+  | { kind: "live"; edited: boolean }
+  | { kind: "starting" }
+  | { kind: "paused"; publication: StagePublication }
+  | { kind: "published"; branch: ShownBranch };
+
+/**
+ * The stage of a paused or lost sandbox on Cal's agent branch: the branch's
+ * newest publication, which holds the session's pushed edit.
+ */
+export const pausedStage: AgentStage = {
+  kind: "paused",
+  publication: agentBranch.publication,
+};
 
 /** The branch that Cal reads, which Mokly did not make. */
 export const readBranch: ShownBranch = {
   name: publication.branch,
   published: publication.published,
   sha: publication.sha,
+  edited: false,
 };
 
-/**
- * What the pill says of the agent branch on each stage. A paused stage
- * names the short SHA of the publication that it shows.
- */
-function agentSubject(stage: AgentStage, pausedSha: string): PublishedSubject {
+/** What the pill says of the stage. */
+function stageSubject(stage: AgentStage): PublishedSubject {
+  if (stage.kind === "published")
+    return {
+      label: stage.branch.name,
+      detail: readyDetail(stage.branch.published),
+      sha: stage.branch.sha,
+      kind: "branch",
+    };
+  const state = stage.kind;
   const subject = {
     label: agentBranch.name,
     kind: "branch",
-    state: stage,
-    detail: agentCopy.states[stage],
+    state,
+    detail: agentCopy.states[state],
   } as const;
-  return stage === "paused" ? { ...subject, sha: pausedSha } : subject;
+  return stage.kind === "paused"
+    ? { ...subject, sha: stage.publication.sha }
+    : subject;
 }
 
-/** What the pill says of a branch that Mokly did not make. */
-function branchSubject(branch: ShownBranch): PublishedSubject {
-  return {
-    label: branch.name,
-    detail: readyDetail(branch.published),
-    sha: branch.sha,
-    kind: "branch",
-  };
+/** Whether the stage's screens hold the session's edit. */
+function stageEdited(stage: AgentStage): boolean {
+  switch (stage.kind) {
+    case "live":
+      return stage.edited;
+    case "starting":
+      return false;
+    case "paused":
+      return stage.publication.edited;
+    case "published":
+      return stage.branch.edited;
+  }
 }
 
 /**
  * One drawing of the agents panel: the ready viewer with its right panel on
  * the Agent tab, 440px wide, or 412px below the package's 73.75rem panel
- * step, or the panel's sheet on that tab on a phone.
+ * step, or the panel's sheet on that tab on a phone, as `panel` draws it.
  * The canvas keeps its room, because the tab floats over its edge as
- * Inspect does. On an agent branch, `stage` says what the stage shows and
- * the pill says Live, Starting or Paused: the live screens with Live in the
- * stage's tag row, the start branch's screens dimmed under their note, or
- * the branch's newest publication, or its start branch's, as `pausedSha`
- * names it, while the branch has none. `edited` draws the screens as the
- * session changed them. On a branch that Mokly did not make, `branch` names
- * it, and the stage shows its publication; so it does on an agent branch
- * while the Agent tab reads the branch, because the pill and the stage keep
- * the branch's publication until the read answers. `sheet` says that a
- * phone's sheet is closed, as `panel` draws it.
+ * Inspect does. `stage` says what the stage shows and what the pill says of
+ * it.
  */
 // status: "ahead" (agent sessions, Claude)
 export function AgentPage({
@@ -87,9 +118,6 @@ export function AgentPage({
   screen,
   panel,
   stage,
-  pausedSha = agentBranch.publication.sha,
-  branch,
-  edited = false,
   project = sample.project,
   account,
   access = "start",
@@ -98,21 +126,14 @@ export function AgentPage({
   /** The drawing's own entry path. */
   screen: string;
   panel: ReactNode;
-  stage?: AgentStage;
-  /** The short SHA of the publication that a paused stage shows. */
-  pausedSha?: string;
-  branch?: ShownBranch;
-  edited?: boolean;
+  stage: AgentStage;
   /** The project in the bar, when it is not Mokly Cloud. */
   project?: string;
   /** Who the bar calls the reader, when it is not Cal. */
   account?: AccountLabel;
   access?: AgentAccess;
 }) {
-  const shown =
-    branch !== undefined
-      ? branchSubject(branch)
-      : agentSubject(stage ?? "live", pausedSha);
+  const shown = stageSubject(stage);
   return (
     <ViewerScreen
       id="product/viewer/standalone"
@@ -127,11 +148,9 @@ export function AgentPage({
       access={access}
       agent={{
         panel,
-        edited: branch === undefined && stage !== "starting" && edited,
-        ...(branch === undefined && (stage ?? "live") === "live"
-          ? { tag: <LiveTag /> }
-          : {}),
-        ...(branch === undefined && stage === "starting"
+        edited: stageEdited(stage),
+        ...(stage.kind === "live" ? { tag: <LiveTag /> } : {}),
+        ...(stage.kind === "starting"
           ? { cover: <StartCover from={agentBranch.from} /> }
           : {}),
       }}

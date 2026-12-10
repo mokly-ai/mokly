@@ -37,6 +37,8 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/draft/hidden": panel,
   "product/viewer/standalone/agent/history": panel,
   "product/viewer/standalone/agent/history/refused": panel,
+  "product/viewer/standalone/agent/history/all-hidden": panel,
+  "product/viewer/standalone/agent/history/reviewer": panel,
   "product/viewer/standalone/agent/pull-request": panel,
   "product/viewer/standalone/agent/pull-request/sign-in": panel,
   "product/viewer/standalone/agent/pull-request/no-commits": panel,

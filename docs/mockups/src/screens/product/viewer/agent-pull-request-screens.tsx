@@ -42,6 +42,7 @@ function PullRequestPage({
     <AgentPage
       viewport={viewport}
       screen={screen}
+      stage={{ kind: "live", edited: true }}
       panel={
         refusal === undefined ? (
           <FinishedPanel
@@ -57,7 +58,6 @@ function PullRequestPage({
           />
         )
       }
-      edited
     />
   );
 }

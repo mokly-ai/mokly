@@ -5,8 +5,8 @@
    `agents-new-branch.css`, the New branch dialog that the + opens;
    `agents-refusals.css`, the refusals that the cloud places in the Agent
    tab;
-   `agents-waits.css`, the waits of the Agent tab and of the New branch
-   dialog, and the tab's failed read;
+   `agents-waits.css`, the Agent tab's failed read and the New branch
+   dialog's wait;
    `viewer-canvas-stage.css`, the Canvas look of the cloud's stage;
    `viewer-canvas-panels.css`, of the panels the slots open;
    `viewer-canvas-settings.css`, of the settings dialog and its layer;

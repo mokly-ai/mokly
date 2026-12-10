@@ -22,11 +22,12 @@ import { agentPath } from "./agent-tabs";
  * both viewports.
  */
 
-/** The default branch, with its publication on the stage. */
+/** The default branch, with its publication on the stage, which no session edited. */
 export const mainBranch: ShownBranch = {
   name: defaultBranch.name,
   published: defaultBranch.detail,
   sha: defaultBranch.sha,
+  edited: false,
 };
 
 /**
@@ -39,8 +40,8 @@ export function AgentScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={agentPath}
+      stage={{ kind: "live", edited: true }}
       panel={<FinishedPanel viewport={viewport} screen={agentPath} />}
-      edited
     />
   );
 }
@@ -55,6 +56,7 @@ export function AgentDiffScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
+      stage={{ kind: "live", edited: true }}
       panel={
         <FinishedPanel
           viewport={viewport}
@@ -62,7 +64,6 @@ export function AgentDiffScreen({ viewport }: { viewport: Viewport }) {
           openDiff={turn.files[0].name}
         />
       }
-      edited
     />
   );
 }
@@ -73,7 +74,7 @@ export function AgentEmptyScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={agentPath + "/empty"}
-      branch={mainBranch}
+      stage={{ kind: "published", branch: mainBranch }}
       panel={
         <BranchDraftPanel viewport={viewport} branch={defaultBranch.name} />
       }
@@ -91,7 +92,7 @@ export function AgentLoadingScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
-      stage="starting"
+      stage={{ kind: "starting" }}
       panel={<StartingPanel viewport={viewport} screen={screen} />}
     />
   );
@@ -104,6 +105,7 @@ export function AgentErrorScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
+      stage={{ kind: "live", edited: false }}
       panel={<FailedPanel viewport={viewport} screen={screen} />}
     />
   );
@@ -116,6 +118,7 @@ export function AgentWorkingScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
+      stage={{ kind: "live", edited: false }}
       panel={<WorkingPanel viewport={viewport} screen={screen} />}
     />
   );
@@ -132,10 +135,10 @@ export function AgentClosedScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
+      stage={{ kind: "live", edited: true }}
       panel={
         <FinishedPanel viewport={viewport} screen={screen} sheet="closed" />
       }
-      edited
     />
   );
 }

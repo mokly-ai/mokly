@@ -25,23 +25,25 @@ import { agentPath } from "./agent-tabs";
 /** The drawing of the read while it runs, which Try again reads again. */
 const readingPath = agentPath + "/reading";
 
-/** Cal's agent branch with its newest publication, as the pill names it. */
+/**
+ * Cal's agent branch with its newest publication, as the pill names it and
+ * the stage shows it, with the session's pushed edit.
+ */
 const agentPublication: ShownBranch = {
   name: agentBranch.name,
-  published: agentBranch.publication.published,
-  sha: agentBranch.publication.sha,
+  ...agentBranch.publication,
 };
 
 /**
  * The read while it runs: the tab's state part in its placeholder form,
- * inside the waiting region, centred in the body as the tab's other states
- * are. Its glyph tile is a placeholder, and its title is the read's name,
+ * inside the waiting region's pass-through form, which draws no box, so the
+ * part centres itself in the body as the tab's other states do. Its glyph tile is a placeholder, and its title is the read's name,
  * which the part takes as its own text, so the region names the read once.
  */
 function ReadingPanel({ viewport }: { viewport: Viewport }) {
   return (
     <AgentPanel viewport={viewport} under={{ kind: "none" }}>
-      <Pending label={agentCopy.reading} labelMode="part-text">
+      <Pending label={agentCopy.reading} labelMode="part-text" passThrough>
         {(name) => <AgentTabState glyph={<GlyphPlaceholder />} title={name} />}
       </Pending>
     </AgentPanel>
@@ -83,7 +85,7 @@ export function AgentReadingScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={readingPath}
-      branch={agentPublication}
+      stage={{ kind: "published", branch: agentPublication }}
       panel={<ReadingPanel viewport={viewport} />}
     />
   );
@@ -95,7 +97,7 @@ export function AgentUnreadableScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={agentPath + "/unreadable"}
-      branch={agentPublication}
+      stage={{ kind: "published", branch: agentPublication }}
       panel={<UnreadablePanel viewport={viewport} />}
     />
   );

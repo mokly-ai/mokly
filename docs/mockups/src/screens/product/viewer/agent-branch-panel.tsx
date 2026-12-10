@@ -10,8 +10,8 @@ import { causes, failureReference } from "../../../fixtures/product-states";
 import { AgentPanel, SessionLog } from "./agent-panel";
 import { RefusedBranchLine } from "./agent-pull-request";
 import type { PullRequestRefusal } from "./agent-pull-request";
-import { BranchLine, SessionTabs } from "./agent-tabs";
-import type { PullRequestOffer, SessionTab } from "./agent-tabs";
+import { BranchLine, SessionTabs, starterReader } from "./agent-tabs";
+import type { PullRequestOffer, SessionTab, TabReader } from "./agent-tabs";
 import { FinishedTurn } from "./agent-turns";
 import { composerAtRest } from "./agent-under";
 import type { UnderLog } from "./agent-under";
@@ -32,8 +32,14 @@ const firstTab = (running: boolean): readonly SessionTab[] => [
   { session: "wider", running },
 ];
 
-/** How the tab's head draws: its tabs, the shown one, and the branch line. */
+/**
+ * How the tab's head draws: its reader, its tabs, the shown one, and the
+ * branch line.
+ */
 export interface BranchHead {
+  /** The reader whose row and session history the head draws. */
+  reader: TabReader;
+  /** The reader's tabs, as `readerTabs` gives them, with a draft or a turn. */
   tabs: readonly SessionTab[];
   current: number;
   /** The drawing's own entry path, which the shown tab names. */
@@ -45,12 +51,8 @@ export interface BranchHead {
    * which the branch line draws around itself in place of `pullRequest`.
    */
   refusal?: PullRequestRefusal;
-  /** Whether the reader can add a session, which draws the row's +. */
-  newSession?: boolean;
   /** Whether the session history is open. */
   history?: boolean;
-  /** Whether the shown tab draws its ×, as it does unless it is the draft alone. */
-  closable?: boolean;
   /**
    * Whether Mokly refused the last write of the tab row, a hide through the
    * shown tab's ×, which the row draws around itself.
@@ -106,9 +108,8 @@ export function BranchPanel({
       tabs={head.tabs}
       current={head.current}
       screen={head.screen}
-      newSession={head.newSession ?? true}
+      reader={head.reader}
       history={head.history ?? false}
-      closable={head.closable ?? true}
     />
   );
   return (
@@ -135,6 +136,7 @@ export function BranchPanel({
 /** The head of the branch after Cal's first turn: one commit, pushed. */
 export function pushedHead(screen: string): BranchHead {
   return {
+    reader: starterReader,
     tabs: bothTabs,
     current: 0,
     screen,
@@ -204,6 +206,7 @@ export function FinishedPanel({
 /** The head of the new branch before its first commit. */
 export function newHead(screen: string, running: boolean): BranchHead {
   return {
+    reader: starterReader,
     tabs: firstTab(running),
     current: 0,
     screen,

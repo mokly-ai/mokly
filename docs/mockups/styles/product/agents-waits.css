@@ -1,20 +1,10 @@
-/* The waits that the cloud places in the Agent tab and in the New branch
-   dialog, and the tab's failed read. `viewer.css` imports this sheet, so
-   the application and the drawings draw each wait from the same rules.
+/* The Agent tab's failed read and the New branch dialog's wait. The tab's
+   own wait needs no rule here, because its waiting region passes its state
+   part through to the tab's body. `viewer.css` imports this sheet, so the
+   application and the drawings draw each from the same rules.
    Every rule is scoped to the element that carries `data-color-scheme` and
    styles cloud elements only, never a registered control's own parts or a
    package part. */
-
-/* While the tab reads the shown branch, its body holds the waiting region
-   around the tab's state part. The region is a grid by default, so in the
-   body it fills the body as a column, as the body does, and the state part
-   centres itself in it as it does at rest. */
-[data-color-scheme] .mbk-agent-tab-body > .fo-wait {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
 
 /* The tab's failed read stands where the state part stands: centred in the
    body, at the state part's inset, and it scrolls where the body is too

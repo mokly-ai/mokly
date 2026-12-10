@@ -16,6 +16,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { agentCopy } from "../fixtures/agent-copy";
+import { sessions } from "../fixtures/agent-session";
+import { members } from "../fixtures/product";
 
 import {
   composers,
@@ -25,6 +27,7 @@ import {
   only,
   rightPanel,
   stripTabs,
+  tabRow,
 } from "./agent-tab-page";
 import type { Viewport } from "./catalogue-paths";
 import {
@@ -228,58 +231,58 @@ test("New branch, the Agent tab and the composer show only to a reader who has t
 });
 
 /**
- * The tab row of each reader who hid every tab: its tabs, each with its
- * title and whether it is the current one, and the names of the controls
- * at the row's end. A reviewer's row holds the session history alone. The
- * draft, Untitled, is the only tab of a reader who can start, with + and
- * the session history at the row's end.
+ * The tab row of each reader who hid every tab: the reader whom the bar
+ * names on desktop, the row's tabs, each with its title and whether it is
+ * the current one, and the names of the controls at the row's end. A
+ * reviewer's row holds the session history alone. The draft, Untitled, is
+ * the only tab of a reader who can start, with + and the session history at
+ * the row's end.
  */
 const hiddenRows = [
-  ["product/viewer/standalone/agent/reviewer/hidden", [], [agentCopy.history]],
+  [
+    "product/viewer/standalone/agent/reviewer/hidden",
+    members[2].name,
+    [],
+    [agentCopy.history],
+  ],
   [
     "product/viewer/standalone/agent/draft/hidden",
+    members[0].name,
     [[agentCopy.untitled, true]],
     [agentCopy.newSession, agentCopy.history],
   ],
 ] as const;
 
-/** A predicate for the elements that carry one class. */
-function classed(name: string): (element: Element) => boolean {
-  return (element) =>
-    (attribute(element, "class") ?? "").split(/\s+/).includes(name);
-}
+/** What the open history says of each session: its starter, and Hidden. */
+const allHidden = [sessions.dark.starter, sessions.wider.starter].map(
+  (starter) => starter + " · " + agentCopy.hidden,
+);
 
 // Catches a reviewer's row that draws a draft or a + that a reviewer cannot
-// use, and a draft that draws the × of a close that would bring it back at
-// once (review finding 2745).
-test("the tab row of a reader who hid every tab holds the draft only for a reader who can start, with no ×", () => {
-  for (const [path, tabs, end] of hiddenRows)
+// use, a draft that draws the × of a close that would bring it back at once
+// (review finding 2745), and a clock that opens the history of another
+// reader, with another row, another + or a tab that the reader hid shown.
+test("the tab row of a reader who hid every tab holds the draft only for a reader who can start, with no ×, and its clock opens that reader's history", () => {
+  for (const [path, reader, tabs, end] of hiddenRows)
     for (const viewport of viewports) {
       const at = path + " " + viewport;
-      const row = only(drawn(path, viewport), classed("mbk-agent-tabs"), at);
-      const list = only(row, classed("mbk-agent-tab-list"), at);
-      assert.deepEqual(
-        byClass(list, "mbk-agent-tab-item").map((item) => [
-          label(only(item, classed("mbk-agent-tab-title"), at)),
-          attribute(item, "data-current") !== undefined,
-        ]),
-        tabs,
+      const row = tabRow(drawn(path, viewport), at);
+      assert.deepEqual(row.tabs, tabs, at);
+      assert.equal(row.closes, 0, at);
+      assert.deepEqual(row.end, end, at);
+      if (viewport === "desktop") assert.deepEqual(row.account, [reader], at);
+      // The clock leads to the history of the same reader, open over the
+      // same row, with both sessions Hidden.
+      assert.ok(row.clock !== undefined, at);
+      const opened = tabRow(drawn(row.clock, viewport), row.clock);
+      assert.deepEqual(opened.account, row.account, at);
+      assert.deepEqual(opened.tabs, row.tabs, at);
+      assert.equal(opened.closes, 0, at);
+      assert.equal(
+        opened.end.includes(agentCopy.newSession),
+        row.end.includes(agentCopy.newSession),
         at,
       );
-      // A close control stands beside the shown tab, in the list, and the
-      // controls that add or show a tab stand at the row's end. Each is a
-      // registered button, drawn as a link where it leads to a drawing.
-      const buttons = (node: Element) =>
-        elements(node, (element) =>
-          /^firna-button-[a-z]+$/.test(attribute(element, "data-testid") ?? ""),
-        );
-      assert.deepEqual(buttons(list), [], at);
-      assert.deepEqual(
-        buttons(only(row, classed("mbk-agent-tabs-end"), at)).map((button) =>
-          attribute(button, "aria-label"),
-        ),
-        end,
-        at,
-      );
+      assert.deepEqual(opened.history, allHidden, at);
     }
 });

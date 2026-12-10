@@ -2,10 +2,9 @@ import type { Viewport } from "@mokly/mokly";
 
 import { creditCopy } from "../../../fixtures/agent-usage";
 import { members } from "../../../fixtures/product";
-import { publication } from "../../../fixtures/publications";
 
 import { namedReader } from "./account-trigger";
-import { AgentPage } from "./agent-page";
+import { AgentPage, pausedStage, readBranch } from "./agent-page";
 import { DraftTabPanel, StoppedPanel } from "./agent-session-panels";
 import { agentPath } from "./agent-tabs";
 import { SpentPanel } from "./agent-wait-panels";
@@ -35,8 +34,7 @@ export function AgentTeamSpentScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={teamSpentPath}
-      stage="paused"
-      edited
+      stage={pausedStage}
       panel={
         <SpentPanel viewport={viewport} screen={teamSpentPath} plan="team" />
       }
@@ -59,9 +57,8 @@ export function AgentTeamSpentReaderScreen({
     <AgentPage
       viewport={viewport}
       screen={screen}
+      stage={pausedStage}
       account={namedReader(members[1])}
-      stage="paused"
-      edited
       panel={
         <SpentPanel
           viewport={viewport}
@@ -84,8 +81,7 @@ export function AgentDraftSpentScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
-      stage="paused"
-      edited
+      stage={pausedStage}
       panel={
         <DraftTabPanel
           viewport={viewport}
@@ -113,8 +109,7 @@ export function AgentStoppedMinutesScreen({
     <AgentPage
       viewport={viewport}
       screen={screen}
-      stage="paused"
-      pausedSha={publication.sha}
+      stage={{ kind: "paused", publication: readBranch }}
       panel={
         <StoppedPanel
           viewport={viewport}
@@ -143,6 +138,7 @@ export function AgentStoppedCreditsScreen({
     <AgentPage
       viewport={viewport}
       screen={screen}
+      stage={{ kind: "live", edited: false }}
       panel={
         <StoppedPanel
           viewport={viewport}

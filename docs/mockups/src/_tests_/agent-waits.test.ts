@@ -13,10 +13,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { agentCopy, newBranchCopy } from "../fixtures/agent-copy";
-import { agentBranch, startBranches, turn } from "../fixtures/agent-session";
+import { agentBranch, startBranches } from "../fixtures/agent-session";
 import { sample } from "../fixtures/product";
 import { failureReference } from "../fixtures/product-states";
 
+import {
+  alerts,
+  bareBody,
+  create,
+  messageField,
+  pathOf,
+} from "./agent-waits-page";
 import type { Viewport } from "./catalogue-paths";
 import {
   attribute,
@@ -24,19 +31,15 @@ import {
   childElements,
   elements,
   label,
-  textContent,
 } from "./design-site-test-helpers";
-import type { Element } from "./design-site-test-helpers";
 import {
   buttonsIn,
-  controlStates,
   destination,
   drawnPage,
   only,
   pendingLabels,
   waitRegion,
 } from "./drawn-page";
-import type { DrawnPage } from "./drawn-page";
 import {
   agentBarSituations,
   agentPanelSituations,
@@ -45,19 +48,6 @@ import {
 const viewports: readonly Viewport[] = ["desktop", "mobile"];
 
 const agentPath = "product/viewer/standalone/agent";
-
-/** The path of one situation, found by its parent and its name. */
-function pathOf(
-  situations: readonly { path: string; name: string; parent?: string }[],
-  name: string,
-  parent: string,
-): string {
-  const path = situations.find(
-    (situation) => situation.name === name && situation.parent === parent,
-  )?.path;
-  assert.ok(path !== undefined, parent + "/" + name);
-  return path;
-}
 
 const tabReading = pathOf(agentPanelSituations, "reading", agentPath);
 const tabFailed = pathOf(agentPanelSituations, "unreadable", agentPath);
@@ -68,19 +58,6 @@ const dialogReading = pathOf(
 );
 const listSearch = pathOf(agentBarSituations, "search", dialogReading);
 const listFailed = pathOf(agentBarSituations, "failed", dialogReading);
-
-/** Every element of a part with the role of an alert. */
-function alerts(node: Element): Element[] {
-  return elements(node, (element) => attribute(element, "role") === "alert");
-}
-
-/** The Agent tab's body, after a check that the tab draws no head or foot. */
-function bareBody(page: DrawnPage, where: string): Element {
-  const tab = only(page.main, "mbk-agent-tab");
-  assert.deepEqual(byClass(tab, "mbk-agent-tab-head"), [], where);
-  assert.deepEqual(byClass(tab, "mbk-agent-tab-foot"), [], where);
-  return only(tab, "mbk-agent-tab-body");
-}
 
 // Catches a tab that guesses an agent branch's tab row, branch line or
 // composer while it reads, a second name of the read for screen readers,
@@ -142,26 +119,40 @@ test("the Agent tab's failed read stands in its body as an alert, with Try again
   }
 });
 
-/** The dialog's message field, with the text that it holds and its state. */
-function messageField(page: DrawnPage, where: string): Element {
-  const [field, ...more] = elements(
-    page.main,
-    (element) =>
-      attribute(element, "aria-labelledby") === "mkc-new-branch-message-label",
-  );
-  assert.ok(field, where);
-  assert.equal(more.length, 0, where);
-  assert.equal(textContent(field), turn.prompt, where);
-  assert.notEqual(attribute(field, "aria-disabled"), "true", where);
-  return field;
-}
+/** The paused drawing, whose stage shows the branch's newest publication. */
+const paused = pathOf(agentPanelSituations, "paused", agentPath);
 
-/** Create, by its name, and whether it is disabled. */
-function create(page: DrawnPage): [string, boolean][] {
-  return controlStates(only(page.main, "fo-new-branch-body")).filter(
-    ([name]) => name === newBranchCopy.create,
-  );
-}
+// Catches a read of the branch whose pill names the agent branch's newest
+// publication while its stage draws the screens without the pushed edit
+// that the publication holds, as the paused drawing draws them.
+test("while the Agent tab reads the branch and after the read failed, the stage shows the publication that the pill names, with the session's edit", () => {
+  for (const path of [paused, tabReading, tabFailed])
+    for (const viewport of viewports) {
+      const where = path + " " + viewport;
+      const { html } = drawnPage(path, viewport);
+      const pills = [
+        ...html.matchAll(/class="fo-canvas-pill[^"]*" title="([^"]*)"/g),
+      ].map((pill) => pill[1]);
+      assert.ok(pills.length > 0, where);
+      for (const pill of pills)
+        assert.ok(
+          pill.startsWith(agentBranch.name + ", ") &&
+            pill.endsWith(", " + agentBranch.publication.sha),
+          where + " " + pill,
+        );
+      const actions = [
+        ...html.matchAll(
+          /class="fo-sample-action( fo-sample-action-edited)?"/g,
+        ),
+      ];
+      assert.ok(actions.length > 0, where);
+      assert.deepEqual(
+        actions.filter((action) => action[1] === undefined),
+        [],
+        where,
+      );
+    }
+});
 
 // Catches a top row that names a guessed branch while its reads run, a read
 // named twice or not at all, a field pulled into the wait, which would drop
@@ -243,8 +234,9 @@ test("while a search of the Start from list reads, one placeholder row stands un
 });
 
 // Catches a cause that only the active row would announce, a Try again
-// drawn as a footer or checked as a chosen branch, a Details disclosure in a
-// list of options, and a branch control that names a branch no read gave.
+// drawn as a footer or checked as a chosen branch, a search that does not
+// name its active row to a screen reader, a Details disclosure in a list of
+// options, and a branch control that names a branch no read gave.
 test("after the Start from list's read failed, the cause leads the list and Try again is its one active row", () => {
   for (const viewport of viewports) {
     const where = listFailed + " " + viewport;
@@ -268,6 +260,25 @@ test("after the Start from list's read failed, the cause leads the list and Try 
     );
     assert.deepEqual(options.map(label), [newBranchCopy.retry], where);
     const [retry] = options;
+    // The search is the list's combobox: it names the listbox and the
+    // active row, so a screen reader on the search hears Try again.
+    const [search] = elements(list, (element) => element.tagName === "input");
+    const [listbox] = elements(
+      list,
+      (element) => attribute(element, "role") === "listbox",
+    );
+    assert.ok(search && listbox && attribute(retry, "id"), where);
+    assert.equal(attribute(search, "role"), "combobox", where);
+    assert.equal(
+      attribute(search, "aria-activedescendant"),
+      attribute(retry, "id"),
+      where,
+    );
+    assert.equal(
+      attribute(search, "aria-controls"),
+      attribute(listbox, "id"),
+      where,
+    );
     // The cause stands above the row that retries it.
     const order = elements(list, () => true);
     assert.ok(order.indexOf(cause) < order.indexOf(retry), where);
