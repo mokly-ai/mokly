@@ -84,14 +84,10 @@ pub enum ComparisonSelection {
     },
 }
 
-/// Authored display metadata with no source-serving permission.
+/// Repository metadata with no source-serving permission.
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct CatalogueDetails {
-    /// Description text.
-    pub description: String,
-    /// Validated document references or display labels.
-    pub related_docs: Vec<String>,
     /// Repository-relative source metadata.
     pub source_path: String,
 }
@@ -102,8 +98,6 @@ pub struct CatalogueDetails {
 pub struct CatalogueEntry {
     /// Complete entry path.
     pub path: String,
-    /// Content id of this entry's detail.
-    pub detail_id: String,
     /// Paired previous path, when Changes proves a move.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -112,7 +106,7 @@ pub struct CatalogueEntry {
     pub title: String,
     /// Authored unique tags.
     pub tags: Vec<String>,
-    /// Authored display details.
+    /// Repository metadata.
     pub details: CatalogueDetails,
     /// Entry-level Changes state.
     pub changes: CatalogueChanges,

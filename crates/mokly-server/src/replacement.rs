@@ -3,22 +3,23 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use mokly_model::namespace::viewer;
 use mokly_model::projection_usage;
-use mokly_model::public_detail::EntryDetailV4;
+use mokly_model::public_detail::EntryDetail;
 use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::routes;
 use mokly_model::usage::CatalogueUsage;
 
+use crate::backend::Documents;
 use crate::detail_encoding::DetailEncoder;
-use crate::detail_publication::{PublicationKind, RecentDetails, equivalent};
+use crate::detail_family;
+use crate::detail_publication::{PublicationKind, RecentDetails};
 use crate::error::Result;
 use crate::evidence::Completion;
 use crate::revision_file::RevisionFile;
 use crate::snapshot::Snapshot;
 
 pub(crate) fn reuse_usage(
-    details: &mut BTreeMap<String, EntryDetailV4>,
+    details: &mut BTreeMap<String, EntryDetail>,
     index: &CatalogueReadModel,
     keys: &BTreeMap<String, String>,
     previous: Option<&Snapshot>,
@@ -69,27 +70,39 @@ pub(crate) fn reuse_usage(
 }
 
 pub(crate) fn encode_details(
-    details: BTreeMap<String, EntryDetailV4>,
+    details: BTreeMap<String, EntryDetail>,
     index: &mut CatalogueReadModel,
     previous: Option<&Snapshot>,
     recent: &mut RecentDetails,
     files: &mut BTreeMap<String, RevisionFile>,
     encoder: &dyn DetailEncoder,
-) -> Result<BTreeMap<String, Arc<EntryDetailV4>>> {
+    documents: &Arc<dyn Documents>,
+) -> Result<BTreeMap<String, Arc<EntryDetail>>> {
+    let sources = details
+        .into_iter()
+        .map(|(path, detail)| (path, Arc::new(detail)))
+        .collect();
     let mut result = BTreeMap::new();
-    recent.retain_paths(&details);
-    for (path, mut detail) in details {
-        let route = viewer(&format!("entries/{path}.json"));
-        let adjacent = previous
-            .and_then(|previous| previous.details.get(&path).zip(previous.files.get(&route)));
-        detail.revision = adjacent
-            .filter(|(old, _)| equivalent(&detail, old))
-            .map_or(Some(index.revision), |(old, _)| old.revision);
-        let mut detail = Arc::new(detail);
-        let file = recent.publish(PublicationKind::Rebuild, &mut detail, adjacent, encoder)?;
-        mokly_model::projection::set_detail_id(index, &path, &detail.detail_id);
+    let layout = detail_family::layout(index);
+    let previous = previous.map(|snapshot| (snapshot, detail_family::layout(&snapshot.index)));
+    recent.retain_paths(&layout);
+    for (path, paths) in layout {
+        let route = detail_family::route(&path);
+        let mut members = detail_family::members(&paths, &sources)?;
+        let adjacent = match &previous {
+            Some((snapshot, layout)) => detail_family::previous(snapshot, layout, &path, &route)?,
+            None => None,
+        };
+        let file = recent.publish(
+            PublicationKind::Rebuild,
+            &mut members,
+            adjacent.as_ref().map(|(members, file)| (members, *file)),
+            index.revision,
+            encoder,
+            documents,
+        )?;
+        detail_family::install(index, &mut result, &path, members)?;
         files.insert(route, file);
-        result.insert(path, detail);
     }
     Ok(result)
 }

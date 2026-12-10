@@ -27,9 +27,13 @@ design/library/controls/tag-chip -> design/canvas/loading/changes/preparing
 design/library/controls/tag-chip -> design/canvas/loading/changes/unavailable
 design/library/controls/tag-chip -> design/canvas/loading/changes/without-changes
 design/library/controls/tag-chip -> design/canvas/loading/entry
+design/library/controls/tag-chip -> design/canvas/loading/entry/component
+design/library/controls/tag-chip -> design/canvas/loading/entry/component-failed
 design/library/controls/tag-chip -> design/canvas/loading/entry/failed
 design/library/controls/tag-chip -> design/canvas/outcomes/added
 design/library/controls/tag-chip -> design/canvas/outcomes/removed-variant/inspect
+design/library/controls/tag-chip -> design/canvas/outcomes/removed-variant/inspect-loading
+design/library/controls/tag-chip -> design/canvas/outcomes/removed-variant/inspect-unavailable
 design/library/controls/tag-chip -> design/canvas/overview
 design/library/controls/tag-chip -> design/canvas/props/read-only/browse
 design/library/controls/tag-chip -> design/canvas/props/read-only/disabled-browse

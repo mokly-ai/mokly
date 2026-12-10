@@ -15,7 +15,7 @@
   - `tests/fixtures/design/adoption.json`, the adoption table.
   - `tests/helpers/design_catalogue_checks.ts:107`, where each shared
     component needs one consumer in each viewport.
-  - `tests/helpers/served_design.ts:21`, `ServedView`, whose `document` is the
+  - `tests/helpers/served_design.ts:26`, `ServedView`, whose `document` is the
     parsed document of a served design view.
   - `packages/ui/src/external-link/external-link.tsx`, `ExternalLink`, which
     draws the `a` element with the class `mbk-external-link`.
@@ -127,6 +127,10 @@
     `packages/ui/src/reset/reset.css`, which every design view loads. A view
     that draws the link without its registered use then still hides the
     label. The missing usage record and stylesheet link stay for this item.
+  - [canvas-phone-sheet-explicit.md](./canvas-phone-sheet-explicit.md): a
+    weak link, the same file. Its option D adds a family part to
+    `tests/fixtures/design/adoption.json`, the hand list of pages whose gap
+    the **Background** here records. Neither item waits for the other.
   - `plans/follow-ups/design-catalogue-test-at-line-cap.md`: room in the same
     test file. `tests/design_catalogue.test.ts` has 297 of its 300 lines, so
     a new test for C or D here fails the file-length gate. Under option D of
@@ -141,5 +145,5 @@
 - **Recommendation:** C. It closes the gap for the one shared component that
   no view had to record, at Small effort and with no page list. D best
   protects the codebase, because it covers every shared component.
-- **Action:** ask the user, because C and D each add a test for the class,
-  which the shared skills list as a blocked option.
+- **Action:** decide after merge, because C and D each add a test for the
+  class, which the shared skills list as a blocked option.

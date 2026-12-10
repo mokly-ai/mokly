@@ -12,7 +12,7 @@ use mkc_store_interface::publication_event::PublicationEvent;
 use crate::check_summary;
 use crate::check_worker::PublicationChecks;
 use crate::error::{self, Error as PublicationError};
-use crate::stored_index::Error as IndexReadError;
+use crate::stored_index::{Error as IndexReadError, StoredIndex};
 
 /// Shared immutable publication rendering for publication and build outboxes.
 #[unimock::unimock(api = CheckRendererMock)]
@@ -105,8 +105,11 @@ impl CheckRenderer for PublicationChecks {
                 .context("load check catalogue index reference")?;
             let file = file.ok_or_else(|| Error::internal(PublicationError::NotFound))?;
             let index = match self.files.load(&file.key) {
-                Ok(Some(index)) => index,
-                Ok(None) => return Err(Error::internal(PublicationError::NotFound)),
+                Ok(StoredIndex::Loaded(index)) => index,
+                Ok(StoredIndex::OlderVersion(_)) => return Ok(Some(check)),
+                Ok(StoredIndex::Missing) => {
+                    return Err(Error::internal(PublicationError::NotFound));
+                }
                 Err(IndexReadError::Invalid(_)) => return Err(Error::Validation),
                 Err(error) => return Err(Error::internal(error)),
             };

@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { detailKey } from "../src/catalogue/detail_fences.js";
 
-import { detailFixture, indexFixture } from "./catalogue_v10_fixture.js";
+import { detailFileFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import { controllerFixture } from "./data_controller_fixture.js";
 import { flush } from "./data_fakes.js";
 
@@ -42,7 +42,7 @@ function indexWithSecondVariant() {
 test("navigation fetches the destination's detail and adopts it in one commit", async () => {
   const fixture = controllerFixture(indexFixture());
   fixture.navigate(`/view/${HOME}/`);
-  fixture.source.detail(HOME).resolve(detailFixture({ path: HOME }));
+  fixture.source.detail(HOME).resolve(detailFileFixture({ path: HOME }));
   await flush();
   assert.equal(fixture.commits.length, 1);
   assert.ok(fixture.controller.snapshot.details.has(detailKey({ path: HOME })));
@@ -61,7 +61,7 @@ test("static navigation checks one deployment file per page change", async () =>
   const index = indexFixture();
   const fixture = controllerFixture(index, { static: true });
   fixture.navigate(`/view/${HOME}/`);
-  fixture.source.detail(HOME).resolve(detailFixture({ path: HOME }));
+  fixture.source.detail(HOME).resolve(detailFileFixture({ path: HOME }));
   await flush();
   fixture.navigate("/view/guide/");
   assert.equal(fixture.source.deployments.length, 1);
@@ -69,7 +69,7 @@ test("static navigation checks one deployment file per page change", async () =>
     schemaVersion: 1,
     deploymentId: index.deploymentId,
   });
-  fixture.source.detail("guide").resolve(detailFixture({ path: "guide" }));
+  fixture.source.detail("guide").resolve(detailFileFixture({ path: "guide" }));
   await flush();
   assert.equal(fixture.source.deployments.length, 1);
 });
@@ -78,7 +78,7 @@ test("a changed static deployment reports replaced status", async () => {
   const index = indexFixture();
   const fixture = controllerFixture(index, { static: true });
   fixture.navigate(`/view/${HOME}/`);
-  fixture.source.detail(HOME).resolve(detailFixture({ path: HOME }));
+  fixture.source.detail(HOME).resolve(detailFileFixture({ path: HOME }));
   await flush();
   fixture.navigate("/view/guide/");
   fixture.source.deployment().resolve({
@@ -95,7 +95,7 @@ test("a failed detail is suppressed when the deployment check replaces it", asyn
   const index = indexFixture();
   const fixture = controllerFixture(index, { static: true });
   fixture.navigate(`/view/${HOME}/`);
-  fixture.source.detail(HOME).resolve(detailFixture({ path: HOME }));
+  fixture.source.detail(HOME).resolve(detailFileFixture({ path: HOME }));
   await flush();
   fixture.navigate("/view/guide/");
   fixture.source.detail("guide").reject(new Error("offline"));
@@ -112,11 +112,11 @@ test("a failed static deployment file changes nothing", async () => {
   const index = indexFixture();
   const fixture = controllerFixture(index, { static: true });
   fixture.navigate(`/view/${HOME}/`);
-  fixture.source.detail(HOME).resolve(detailFixture({ path: HOME }));
+  fixture.source.detail(HOME).resolve(detailFileFixture({ path: HOME }));
   await flush();
   fixture.navigate("/view/guide/");
   fixture.source.deployment().reject(new Error("missing"));
-  fixture.source.detail("guide").resolve(detailFixture({ path: "guide" }));
+  fixture.source.detail("guide").resolve(detailFileFixture({ path: "guide" }));
   await flush();
   assert.equal(fixture.controller.replaced, false);
   assert.ok(
@@ -130,53 +130,49 @@ test("navigating away aborts the load the new route no longer wants", async () =
   const first = fixture.source.detail(HOME);
   fixture.navigate("/view/guide/");
   assert.equal(first.signal.aborted, true);
-  first.resolve(detailFixture({ path: HOME }));
+  first.resolve(detailFileFixture({ path: HOME }));
   await flush();
   assert.equal(fixture.commits.length, 0);
   fixture.navigate(`/view/${HOME}/`);
   assert.equal(fixture.source.details.length, 3);
 });
 
-test("a sibling variant keeps its held parent detail and its set's loads", async () => {
+test("sibling variants share an in-flight and then a held family file", async () => {
   const fixture = controllerFixture(indexWithSecondVariant());
-  fixture.navigate("/view/components/action/default/");
-  // The variant set shows each saved variant's row, so the first route
-  // already reads its sibling.
-  const firstVariant = fixture.source.detail("components/action/default");
-  const parent = fixture.source.detail("components/action");
-  const sibling = fixture.source.detail(SECOND_VARIANT);
-  parent.resolve(detailFixture({ path: "components/action" }));
-  await flush();
+  const path = "components/action";
+  const first = `/view/${path}/default/`;
+  fixture.navigate(first);
+  const family = fixture.source.detail(path);
 
   fixture.navigate(`/view/${SECOND_VARIANT}/`);
+  assert.equal(family.signal.aborted, false);
+  const file = detailFileFixture({ path });
+  file.entries.push({
+    ...structuredClone(file.entries[1]!),
+    path: SECOND_VARIANT,
+  });
+  family.resolve(file);
+  await flush();
 
-  // The sibling's route shows the same set, so no load is abandoned or read
-  // again.
-  assert.equal(firstVariant.signal.aborted, false);
-  assert.equal(sibling.signal.aborted, false);
-  assert.ok(
-    fixture.controller.snapshot.details.has(
-      detailKey({ path: "components/action" }),
-    ),
+  fixture.navigate(first);
+  const held = fixture.controller.snapshot.details.get(detailKey({ path }));
+  assert.ok(held);
+  assert.deepEqual(
+    [...held.entries.keys()],
+    [path, `${path}/default`, SECOND_VARIANT],
   );
   assert.deepEqual(
     fixture.source.details.map((item) => item.input),
-    [
-      { path: "components/action/default" },
-      { path: "components/action" },
-      { path: SECOND_VARIANT },
-    ],
+    [{ path }],
   );
 });
 
-test("a route outside the variant set abandons the set's loads", async () => {
+test("a route outside the family abandons its load", async () => {
   const fixture = controllerFixture(indexWithSecondVariant());
   fixture.navigate("/view/components/action/default/");
-  const firstVariant = fixture.source.detail("components/action/default");
-  const sibling = fixture.source.detail(SECOND_VARIANT);
+  const family = fixture.source.detail("components/action");
   fixture.navigate("/view/guide/");
-  assert.equal(firstVariant.signal.aborted, true);
-  assert.equal(sibling.signal.aborted, true);
+  assert.equal(family.signal.aborted, true);
 });
 
 test("a failed detail stays unavailable until a retry", async () => {
@@ -192,7 +188,7 @@ test("a failed detail stays unavailable until a retry", async () => {
   assert.equal(fixture.source.details.length, 1);
   fixture.controller.retry([key]);
   assert.equal(fixture.controller.failed.has(key), false);
-  fixture.source.detail("guide").resolve(detailFixture({ path: "guide" }));
+  fixture.source.detail("guide").resolve(detailFileFixture({ path: "guide" }));
   await flush();
   assert.equal(fixture.commits.length, 1);
 });
@@ -202,7 +198,7 @@ test("a detail from another deployment is reported once and keeps loading", asyn
   fixture.navigate("/view/guide/");
   fixture.source
     .detail("guide")
-    .resolve({ ...detailFixture({ path: "guide" }), detailId: OTHER });
+    .resolve({ ...detailFileFixture({ path: "guide" }), detailId: OTHER });
   await flush();
   assert.equal(fixture.source.deploymentChanges, 1);
   assert.equal(fixture.commits.length, 0);
@@ -223,7 +219,7 @@ test("a step that fails after another deployment answered leaves the use case re
   );
   assert.equal(steps.length, 2);
   fixture.source.detail("tour").resolve({
-    ...detailFixture({ path: "tour" }),
+    ...detailFileFixture({ path: "tour" }),
     revision: 0,
     detailId: OTHER,
   });

@@ -3,12 +3,12 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use mokly_model::axes::EntryKind;
 use mokly_model::catalogue::CatalogueModel;
 use mokly_model::diagnostic::{AuthoringKind, Context};
+use mokly_model::fixture_entry_details;
 use mokly_model::projection;
-use mokly_model::public_detail::{DetailEntry, DetailView, EntryDetailV4};
-use mokly_model::public_index::{CatalogueNode, CatalogueReadModel};
+use mokly_model::public_detail::EntryDetail;
+use mokly_model::public_index::CatalogueNode;
 use mokly_model::public_metadata::{CatalogueChanges, ComparisonSelection};
 use mokly_model::readers;
 use mokly_model::usage::CatalogueUsage;
@@ -23,11 +23,12 @@ use crate::snapshot::Snapshot;
 
 pub(crate) fn snapshot(count: usize, documents: Arc<dyn Documents>) -> Arc<Snapshot> {
     let mut index = readers::index(include_str!(
-        "../../../../docs/protocol/fixtures/catalogue-v10.json"
+        "../../../../docs/protocol/fixtures/catalogue.json"
     ))
     .unwrap();
     index.revision = 1;
     let template = index.screens[0].clone();
+    let template_detail = &fixture_details()[&template.fields().entry.path];
     let original_screens = std::mem::take(&mut index.screens);
     let mut details = BTreeMap::new();
     let mut routes = Vec::new();
@@ -35,49 +36,28 @@ pub(crate) fn snapshot(count: usize, documents: Arc<dyn Documents>) -> Arc<Snaps
     for number in 0..count {
         let path = format!("screen-{number}");
         let mut screen = template.clone();
-        screen.entry.path = path.clone();
-        screen.entry.changes = CatalogueChanges::Unavailable;
-        screen.use_case_paths.clear();
-        screen.visual.views[0].comparison = ComparisonSelection::Unavailable;
-        screen.visual.views[1].comparison = ComparisonSelection::Unavailable;
-        let view = &screen.visual.views[0];
-        let desktop = &screen.visual.views[1];
-        let detail = EntryDetailV4 {
-            schema_version: 4,
-            control_order: Some(screen.visual.controls.keys().cloned().collect()),
-            identity: index.identity.clone(),
-            detail_id: "d".repeat(64),
-            revision: Some(1),
-            entry: DetailEntry {
-                path: path.clone(),
-                kind: EntryKind::Screen,
-                snapshot_id: None,
-            },
-            views: vec![
-                DetailView {
-                    viewport: view.viewport,
-                    color_scheme: view.color_scheme,
-                    usage: CatalogueUsage::Pending,
-                    state: None,
-                    ignored_ids: None,
-                    resource_evidence: None,
-                    same_document: None,
-                },
-                DetailView {
-                    viewport: desktop.viewport,
-                    color_scheme: desktop.color_scheme,
-                    usage: ready(),
-                    state: None,
-                    ignored_ids: None,
-                    resource_evidence: None,
-                    same_document: None,
-                },
-            ],
-            resource_evidence: None,
-            reasons: None,
-            before: None,
-            workspace: None,
-        };
+        let fields = screen.fields_mut();
+        fields.entry.path = path.clone();
+        fields.entry.changes = CatalogueChanges::Unavailable;
+        fields.use_case_paths.clear();
+        fields.visual.views[0].comparison = ComparisonSelection::Unavailable;
+        fields.visual.views[1].comparison = ComparisonSelection::Unavailable;
+        let view = &fields.visual.views[0];
+        let mut detail = template_detail.as_ref().clone();
+        detail.entry.path = path.clone();
+        detail.detail_id = "d".repeat(64);
+        detail.revision = Some(1);
+        detail.before = None;
+        detail.reasons = None;
+        detail.workspace = None;
+        for view in &mut detail.views {
+            view.state = None;
+            view.ignored_ids = None;
+            view.resource_evidence = None;
+            view.same_document = None;
+        }
+        detail.views[0].usage = CatalogueUsage::Pending;
+        detail.views[1].usage = ready();
         routes.push(RenderRoute {
             route: format!("{path}/index.mobile.html"),
             path: path.clone(),
@@ -100,7 +80,9 @@ pub(crate) fn snapshot(count: usize, documents: Arc<dyn Documents>) -> Arc<Snaps
     for (path, detail) in &mut details {
         files.insert(
             format!("mokly-viewer/entries/{path}.json"),
-            EncodedDetails.encode(Arc::make_mut(detail)).unwrap(),
+            EncodedDetails
+                .encode(std::slice::from_mut(detail), &documents)
+                .unwrap(),
         );
         projection::set_detail_id(&mut index, path, &detail.detail_id);
     }
@@ -108,7 +90,7 @@ pub(crate) fn snapshot(count: usize, documents: Arc<dyn Documents>) -> Arc<Snaps
         changes: None,
         document_keys: BTreeMap::new(),
         generation: Arc::new(Generation {
-            prop_validators: prop_validators(&index),
+            prop_validators: prop_validators(&details),
             model: Arc::new(empty_model()),
             view_keys: Vec::new(),
             config_path: "mokly.config.json".into(),
@@ -133,18 +115,35 @@ pub(crate) fn snapshot(count: usize, documents: Arc<dyn Documents>) -> Arc<Snaps
     })
 }
 
-fn prop_validators(index: &CatalogueReadModel) -> BTreeMap<String, Arc<PropValidator>> {
+/// The current members of the published fixture, by path.
+pub(crate) fn fixture_details() -> BTreeMap<String, Arc<EntryDetail>> {
+    fixture_entry_details::current()
+        .into_iter()
+        .map(|detail| (detail.entry.path.clone(), Arc::new(detail)))
+        .collect()
+}
+
+/// A copy of a snapshot that also holds the published fixture detail of one
+/// entry and its prop validator, so a render of that entry reads its props
+/// and its schema from the detail.
+pub(crate) fn with_fixture_detail(snapshot: &Snapshot, path: &str) -> Arc<Snapshot> {
+    let mut next = snapshot.clone();
+    let detail = fixture_details().remove(path).unwrap();
+    let fixture = BTreeMap::from([(path.to_owned(), detail.clone())]);
+    let mut generation = Generation::clone(&next.generation);
+    generation.prop_validators.extend(prop_validators(&fixture));
+    next.generation = Arc::new(generation);
+    next.details.insert(path.to_owned(), detail);
+    Arc::new(next)
+}
+
+fn prop_validators(
+    details: &BTreeMap<String, Arc<EntryDetail>>,
+) -> BTreeMap<String, Arc<PropValidator>> {
     let mut schemas = BTreeMap::new();
-    index
-        .screens
+    details
         .iter()
-        .map(|entry| (&entry.entry.path, &entry.visual.prop_schema))
-        .chain(
-            index
-                .components
-                .iter()
-                .map(|entry| (&entry.entry.path, &entry.visual.prop_schema)),
-        )
+        .filter_map(|(path, detail)| detail.prop_schema.as_ref().map(|schema| (path, schema)))
         .map(|(path, schema)| {
             let schema = serde_json::to_value(schema).unwrap();
             let validator = schemas

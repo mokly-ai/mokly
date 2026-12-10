@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 
+import { readServedDetail } from "./live_shell_fixture.js";
 import { test } from "./serve_comparison_test.js";
 
 test("shared Serve comparison fixture renews selected generations after a watched edit", async ({
@@ -17,15 +18,17 @@ test("shared Serve comparison fixture renews selected generations after a watche
   expect(await (await request.get(before)).text()).toContain("Before screen");
   expect((await request.head(initial.url())).ok()).toBe(true);
   const index = await changes.index();
-  const previousKey = index.screens.find(
-    (entry) => entry.path === changes.paths.changed,
-  )!.views[0]!.documentKey;
+  const previous = await readServedDetail(changes.url, changes.paths.changed);
   const next = await changes.edit(
     `specs/${changes.paths.changed}.screen.html`,
     '---\ntitle: Changed screen\n---\n<h1>Watched edit</h1><p class="accent">Changed CSS</p>',
-    (current) =>
-      current.screens.find((entry) => entry.path === changes.paths.changed)!
-        .views[0]!.documentKey !== previousKey,
+    async (current) => {
+      const detail = await readServedDetail(changes.url, changes.paths.changed);
+      return (
+        detail.revision === current.revision &&
+        detail.views[0]!.documentKey !== previous.views[0]!.documentKey
+      );
+    },
   );
   expect(next.revision).toBeGreaterThan(index.revision);
   expect(next.live).not.toEqual(index.live);
@@ -48,9 +51,7 @@ test("shared Serve comparison fixture can move and restore its independent base 
   changes,
 }) => {
   const initial = await changes.index();
-  const originalKey = initial.screens.find(
-    (entry) => entry.path === changes.paths.changed,
-  )!.views[0]!.documentKey;
+  const original = await readServedDetail(changes.url, changes.paths.changed);
   const atHead = await changes.moveBase("head");
   expect(atHead.revision).toBeGreaterThan(initial.revision);
   expect(atHead.removedEntries).toEqual([]);
@@ -61,9 +62,9 @@ test("shared Serve comparison fixture can move and restore its independent base 
   ).toBe(true);
   expect(atHead.baseCommit).toBe(changes.headCommit);
   expect(
-    atHead.screens.find((entry) => entry.path === changes.paths.changed)!
-      .views[0]!.documentKey,
-  ).toBe(originalKey);
+    (await readServedDetail(changes.url, changes.paths.changed)).views[0]!
+      .documentKey,
+  ).toBe(original.views[0]!.documentKey);
   expect(atHead.live).toEqual(initial.live);
   const restored = await changes.moveBase("base");
   expect(restored.baseCommit).toBe(changes.baseCommit);

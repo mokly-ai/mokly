@@ -1,0 +1,63 @@
+# Option order rule conflicts with added letters
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-09, from the branch calummoore/smaller-json-milestone-10-large-inu5, the review of the large catalogue check.
+- **Location:** In the shared skills repository `Firna-AI/skills`, at commit `dcd1662`: the section "Options" of `skills/decisions-and-findings/SKILL.md`, at lines 191-196, and its copies of the order in `skills/implementation-review/SKILL.md:94-95` and `skills/implementation-review/references/review-prompt.md:139-141`. The four places that give a later option the next free letter: the section "Decisions" of `skills/plans/SKILL.md`, at lines 73-74, `skills/implementation-review/references/findings-file.md:96`, `skills/implementation-review/references/second-pass-prompt.md:88` and `skills/decisions-and-findings/references/explaining-items-again.md:14-15`. The **Options** placeholder of `skills/plans/templates/follow-up.md`, at lines 30-31.
+- **Reason:** Each option except A changes a rule of the shared skills that every repository follows, and the user has not answered.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Follow-up item:** one Markdown file under `plans/follow-ups/` that records work for after a merge and holds every fact that the work needs.
+  - **Options rule:** the sentence "Order the options from the smallest effort to the largest" in the section "Options" of the `decisions-and-findings` skill.
+  - **Check:** a fresh agent that reviews the options of an item and can add one, such as the finding check of `implementation-review`.
+- **Background:**
+  - The section "Options" of `decisions-and-findings` says: "Give one lettered option for each real choice. Order the options from the smallest effort to the largest, and give each its own grade." It gives no exception. The `implementation-review` skill repeats the order in its `SKILL.md` and in `references/review-prompt.md`.
+  - The same section says: "When you explain an item again, keep the recorded letters and their order."
+  - Four places of the shared skills give a later option the next free letter, so its effort can be smaller than the effort of an earlier option. Three of them give it to an option that a check adds, and the fourth to a wider fix that an agent adds when it explains an item again:
+    - the section "Decisions" of the `plans` skill, for a new option of the options check of a plan decision: "A new option keeps the letter that the check gave it."
+    - `references/findings-file.md` of the `implementation-review` skill, for a new option of the finding check
+    - `references/second-pass-prompt.md` of the same skill, which asks the check for each new option with the next free letter
+    - `references/explaining-items-again.md` of the `decisions-and-findings` skill, for a wider fix that an agent finds when it explains an item again
+  - The **Options** placeholder of `templates/follow-up.md` gives only "**A.** The change, its cost or risk. Effort: Small, Medium, or Large." It gives no order.
+  - On 2026-12-08 the review of the branch above listed the conflict of the Options rule with these places as a problem outside its scope. Its follow-up item was `item-check-skips-fix-scale-and-order-rules.md`, until the split of 2026-12-09 moved the question here.
+  - On 2026-12-09 a scan of `plans/follow-ups/` on the branch above, after its review fix round 1 on 2026-12-09 and before it merged `main` at `fd1eb9a3d` through the primary branch `calummoore/json-optimisation-plan-4bg8`, read the 1,187 items other than `item-check-skips-fix-scale-and-order-rules.md`. It found 261 items whose option efforts fall from one letter to the next. Examples: `member-rows-end-in-manage-control.md:28-30` grades its options Medium, Large and Small. `hot-cache-may-not-pay-for-memory.md:18-20` and `late-comparison-intent-overrides-reader-tab.md:93-123` grade theirs Small, Medium and Small. Some of these letters came from a check, under the four places above.
+  - On 2026-12-08 the branch above added two items with falling efforts, and a fresh item check passed both. The review found them, and the branch corrected both before its merge:
+    - `embedded-entry-links-open-missing-page.md` gave B Large before C Medium. The correction grades C Large, because C must also move each entry link.
+    - `hot-cache-logs-each-eviction.md` gave B Medium before C Small. The correction swaps B and C, and the letter that `dev-cloud-stop-signal-skips-drain.md` cites.
+- **Problem:** The Options rule orders the options by effort with no exception, but four places of the shared skills give a later option the next free letter. Three of them serve an option that a check adds, and the fourth a wider fix that an agent adds when it explains an item again. When such an option is cheaper, an agent cannot obey both rules, and on that branch at that point of 2026-12-09 261 items showed falling efforts.
+- **Impact if no action:** A review cannot tell a wrong order from a letter that a check gave by rule, so it reports cases that follow the rules. A reader cannot trust the order of the options as an order of cost.
+- **Root question:** Which letter and which place does an option take when a check or an explanation adds it after the first writer?
+- **Options:**
+  - **A.** Change nothing. Cost: the two rules keep their conflict, and reviews and checks keep reporting falling efforts that the letter rules caused. Effort: Small.
+  - **B.** Add an exception to the section "Options": an option that a check or an explanation adds keeps the next free letter, also when its effort is smaller. Put the order and this exception in the **Options** placeholder of the template too. Cost: the order holds only for the options of the first writer, so a checked item can still show falling efforts. Effort: Small.
+  - **C.** Drop the order rule from the section "Options" and from its two copies in the `implementation-review` skill. Letters then follow the order of writing. Cost: the reader loses the order by cost, and the order point and the order warning of `item-check-skips-fix-scale-and-order-rules.md` go. Effort: Small.
+  - **D.** Keep the next free letter, but list each option at its place in the order by effort, so a list can read A, C, B. Change the section "Options" and the **Options** placeholder to say so. Cost: the letters stop following the list, so a reader must search for a letter, and the rule "keep the recorded letters and their order" of the same section changes. Effort: Small.
+  - **E.** Reletter: an option that a check adds takes its place in the order by effort, and the later options move one letter on, before the item reaches the user. Change the four places and the **Options** placeholder to say so. Cost: each reletter breaks the letters that a findings file, a check report or another item already cites, and the rule "keep the recorded letters and their order" changes. Effort: Medium.
+- **Left out:**
+  - A warning in `scripts/follow-ups.sh` for falling efforts. It is the second warning of option D of [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md), and it does not settle which rule wins.
+  - The options share one assumption: a check can add an option after the first writer. Its source is the four places above, and no user answer asks to stop it.
+- **Wider fix:** B. It ends the conflict at the source of both rules with one sentence, and it keeps the order by cost for the options of the first writer.
+- **Previous examples:**
+  - The 261 items of the scan of 2026-12-09, with the three examples that **Background** gives.
+  - `embedded-entry-links-open-missing-page.md` and `hot-cache-logs-each-eviction.md` on 2026-12-08.
+- **Related:**
+  - [item-check-skips-fix-scale-and-order-rules.md](./item-check-skips-fix-scale-and-order-rules.md): a peer item, and work that waits for the answer here. On 2026-12-09 the same branch split this question out of it. The third point of its option B and the second warning of its option D wait for the answer here: C here removes both, and B here makes both skip the letters of the exception.
+  - [severity-scale-unclear-on-workarounds-and-style.md](./severity-scale-unclear-on-workarounds-and-style.md): a peer item from the same split, the same page `skills/decisions-and-findings/SKILL.md` at the section "Scales". One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): the same template and the same option grades. Its option B states the effort rule in the first-line placeholder of `skills/plans/templates/follow-up.md`, and B, D and E here change the **Options** placeholder of the same template. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same pages. Its option B limits the **Action** placeholder of `skills/plans/templates/follow-up.md` and the **Action** of the item layout in `skills/decisions-and-findings/SKILL.md`. Each option here except A changes the section "Options" of the same `SKILL.md`, and B, D and E also change the **Options** placeholder. One pull request to the skills repository can carry both. Neither item waits for the other.
+  - Weak links, the same template at other placeholders. Each item changes `skills/plans/templates/follow-up.md`, whose **Options** placeholder B, D and E here change. One pull request to the skills repository can carry them all. Neither side waits for the other:
+    - [closed-experiment-record-kind.md](./closed-experiment-record-kind.md): its option A adds a kind.
+    - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): its option C, which Cal, the maintainer of Mokly, chose on 2026-12-05, changes the body placeholder.
+    - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md): its option D changes the **Location** slot.
+    - [follow-up-template-workspace-rule.md](./follow-up-template-workspace-rule.md): its option B changes the body and **Reason** placeholders.
+    - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): its option C adds a field for each kind of condition to the placeholders.
+    - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): its option B changes the **Location**, **Terms** and **Done when** slots.
+    - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): its options C and D change the Kind field.
+    - [follow-up-code-pointer-symbols.md](./follow-up-code-pointer-symbols.md): its option B changes the **Location** slot.
+  - Weak links, cases of this item. Each item gave its options falling efforts on 2026-12-08, and its branch corrected them before its merge, as **Background** says. No option here changes them. Neither side waits for the other:
+    - [embedded-entry-links-open-missing-page.md](./embedded-entry-links-open-missing-page.md)
+    - [hot-cache-logs-each-eviction.md](./hot-cache-logs-each-eviction.md)
+- **Recommendation:** B. It ends the conflict with one sentence and keeps the order by cost wherever no check added an option.
+- **Action:** decide after merge, because each option except A changes a rule of the shared skills that the user merged, and B, C and E trade the order by cost against stable letters with no option clearly best.

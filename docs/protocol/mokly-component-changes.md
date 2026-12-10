@@ -1,5 +1,7 @@
 # Component Change Attribution
 
+Status: The Affected row of a component that renders a changed component only inside another entry's view names that component, not the entry whose view holds the use, until the [enclosing component rows item](../../plans/follow-ups/enclosing-component-rows-borrow-other-uses.md) settles which entry such a row opens.
+
 ## Changes Membership
 
 Changes counts directly changed entries, components and component variants

@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 303, with the two new problems of its check and the new problem of the check of finding 301. Review round 2 of the same milestone added option E and the conflict with the process replacement, from the re-check of finding 303.
 - **Location:** `packages/mokly/src/sidecar/describe.ts:207-218`, the loop that describes each stories file, and `:31`, which answers with the cached definitions. `packages/mokly/src/sidecar/stories.ts:56-85`, in the `describeStoryFile` function, which stores the data keys of each story at line 84, and `:140-168`, the `storyProps` function. `packages/mokly/src/sidecar/story-reader.ts:67`, where `readStories` finds the folder, `:144`, where it composes each story for `describe`, and `:169-174`, where it reads the hooks with `previewSetupHooks`. `packages/mokly/src/sidecar/story-render.ts:110-153`, the `prepareStory` function, which runs `setupStories` at line 118 and removes the omitted data keys at lines 123-125. `packages/mokly/src/sidecar/story-setup.ts:36-69`, the `setupStories` function. `crates/mokly-sidecar/src/pool_preparation.rs:204-214`, where a process runs `describe` before its first render. `crates/mokly-sidecar/src/methods.rs:41`, the `Describe` request, and `packages/mokly/src/generated/sidecar/DescribeParams.ts`, its generated type. `packages/mokly/src/sidecar/README.md:69-79`, `:86-104`, and `:160-173`, the entries of `describe.ts`, `story-reader.ts`, and `story-render.ts`. `docs/protocol/mokly-storybook.md:118-132` ([The Entry And Its Variants](../../docs/protocol/mokly-storybook.md#the-entry-and-its-variants): "The story id is the file path ..."), section "The Entry And Its Variants", and `:141-164` ([Args And Props](../../docs/protocol/mokly-storybook.md#args-and-props): "Mokly classifies the args of a story ..."), section "Args And Props". `docs/protocol/mokly-storybook-setup.md:11-16` and `:40-61`, section "Setup Before Render". `docs/guides/authoring/storybook.md`, section "Loaders and hooks".
-- **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option C runs the setup at `describe`, which the setup page sentence states but the code never did, and it needs a new rule for a hook error at `describe`. Its options also conflict with the process replacement of `storybook-setup-failure-process-replacement.md`, so the user decides both items together.
+- **Reason:** The recommended option C runs the setup at `describe`, which the setup page sentence states but the code never did, and it needs a new rule for a hook error at `describe`. Its options also conflict with the process replacement of `storybook-setup-failure-process-replacement.md`, so the user decides both items together.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -209,6 +209,19 @@
     the same `storyProps` function. Its fix bounds the element-array test of
     the args, so a change of when `describe` reads the args must keep that
     bound.
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): a weak link, the same file. Its options B and C move or rewrite the text of `packages/mokly/src/sidecar/README.md` that the **Location** here names, so a line pointer here can move. Neither item waits for the other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    the same file, `docs/guides/authoring/storybook.md`. That item splits the
+    guide into pages by concept. Its options A and B move the section "Loaders
+    and hooks", which the **Location** here names, to a new page, such as
+    `authoring/story-rendering.md`. Option C here changes the text of that
+    section, and that text then goes to the page that takes the section. The
+    branch that lands second updates the path. Neither item waits for the other.
+  - [warning-subject-type-picked-by-hand.md](./warning-subject-type-picked-by-hand.md):
+    a weak link, the same status line. Both items have a clause on the status
+    line of `docs/protocol/mokly-storybook-setup.md`, and the **Done when** of
+    each item narrows that line. The change that lands second keeps the
+    clauses of the others. Neither item waits for the other.
 - **Recommendation:** C, changed from the review's B by its check. C removes
   the cause with sidecar changes only. A probe with Storybook 10.6.2 gave
   `{label, extra}` in Storybook and in today's saved view, and `{label}`
@@ -217,11 +230,9 @@
   `storybook-setup-failure-process-replacement.md`, apply E. If the user
   declines both C and E, apply B. The user decides this item and that item
   together.
-- **Action:** ask the user, because C makes `describe` run the setup, which
-  the setup page sentence states but the code never did, and it needs a new
-  rule for a hook error there. Its options also conflict with the process
-  replacement of `storybook-setup-failure-process-replacement.md`, and no
-  rule settles which one wins, so the user decides both items together.
+- **Action:** decide after merge, because C needs a new rule for a hook error at
+  `describe`, and its options conflict with the process replacement of
+  `storybook-setup-failure-process-replacement.md`, which no rule settles.
 - **Done when:** `describe` and each render compose under the setup that the
   answer chooses, and the setup page sentence names the composition that it
   covers. Under A, B, or D, that sentence covers only the composition of a

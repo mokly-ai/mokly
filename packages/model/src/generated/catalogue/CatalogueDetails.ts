@@ -3,14 +3,6 @@
 // prettier-ignore
 export type CatalogueDetails = {
 /**
- * Description text.
- */
-description: string,
-/**
- * Validated document references or display labels.
- */
-relatedDocs: Array<string>,
-/**
  * Repository-relative source metadata.
  */
 sourcePath: string, };

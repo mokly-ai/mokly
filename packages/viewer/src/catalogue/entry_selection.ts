@@ -9,19 +9,28 @@ interface CatalogueIdentity {
   previousPath?: string;
 }
 
-interface CatalogueIndex<Entry extends CatalogueIdentity> {
-  screens: readonly Entry[];
-  pages: readonly Entry[];
-  documents: readonly Entry[];
-  useCases: readonly Entry[];
-  components: readonly Entry[];
-  removedEntries: readonly { entry: Entry; snapshotId?: string }[];
+interface CurrentCatalogueIndex {
+  screens: readonly CatalogueIdentity[];
+  pages: readonly CatalogueIdentity[];
+  documents: readonly CatalogueIdentity[];
+  useCases: readonly CatalogueIdentity[];
+  components: readonly CatalogueIdentity[];
 }
+
+interface CatalogueIndex extends CurrentCatalogueIndex {
+  removedEntries: readonly { entry: CatalogueIdentity; snapshotId?: string }[];
+}
+
+type CurrentEntry<Index extends CurrentCatalogueIndex> =
+  Index[keyof CurrentCatalogueIndex][number];
+
+type IndexEntry<Index extends CatalogueIndex> =
+  CurrentEntry<Index> | Index["removedEntries"][number]["entry"];
 
 type ComponentVariant<Entry extends CatalogueIdentity> = Extract<
   Entry,
-  { kind: "component"; variantOf: string }
->;
+  { kind: "component" }
+> & { variantOf: string };
 type ComponentParent<Entry extends CatalogueIdentity> = Exclude<
   Extract<Entry, { kind: "component" }>,
   { variantOf: string }
@@ -35,9 +44,9 @@ export interface ResolvedCatalogueEntry<
 }
 
 /** Current routed entries in public model order. */
-export function currentCatalogueEntries<Entry extends CatalogueIdentity>(
-  model: CatalogueIndex<Entry>,
-): readonly Entry[] {
+export function currentCatalogueEntries<Index extends CurrentCatalogueIndex>(
+  model: Index,
+): readonly CurrentEntry<Index>[] {
   return [
     ...model.screens,
     ...model.pages,
@@ -51,17 +60,16 @@ export function currentCatalogueEntries<Entry extends CatalogueIdentity>(
  * The component parent a path names: a current or removed parent at that path,
  * or else the current parent a move paired with that previous path.
  */
-function catalogueComponentParent<
-  Entry extends CatalogueIdentity = CatalogueRecord,
->(
-  model: CatalogueIndex<Entry>,
+function catalogueComponentParent<Index extends CatalogueIndex>(
+  model: Index,
   componentId: string,
-): ComponentParent<Entry> | undefined {
-  const parents = [
+): ComponentParent<IndexEntry<Index>> | undefined {
+  const entries: IndexEntry<Index>[] = [
     ...model.components,
     ...model.removedEntries.map(({ entry }) => entry),
-  ].filter(
-    (entry): entry is ComponentParent<Entry> =>
+  ];
+  const parents = entries.filter(
+    (entry): entry is ComponentParent<IndexEntry<Index>> =>
       entry.kind === "component" && !("variantOf" in entry),
   );
   return (
@@ -75,19 +83,18 @@ function catalogueComponentParent<
  * A moved parent also keeps the variants removed at its previous path, under
  * either of its paths.
  */
-export function catalogueComponentVariants<
-  Entry extends CatalogueIdentity = CatalogueRecord,
->(
-  model: CatalogueIndex<Entry>,
+export function catalogueComponentVariants<Index extends CatalogueIndex>(
+  model: Index,
   componentId: string,
-): readonly ComponentVariant<Entry>[] {
+): readonly ComponentVariant<IndexEntry<Index>>[] {
   const parent = catalogueComponentParent(model, componentId);
   const paths = new Set([componentId, parent?.path, parent?.previousPath]);
-  return [
+  const entries: IndexEntry<Index>[] = [
     ...model.components,
     ...model.removedEntries.map(({ entry }) => entry),
-  ].filter(
-    (entry): entry is ComponentVariant<Entry> =>
+  ];
+  return entries.filter(
+    (entry): entry is ComponentVariant<IndexEntry<Index>> =>
       entry.kind === "component" &&
       "variantOf" in entry &&
       typeof entry.variantOf === "string" &&
@@ -96,11 +103,11 @@ export function catalogueComponentVariants<
 }
 
 /** Resolve the complete public selection; explicit snapshots never downgrade. */
-export function resolveCatalogueSelection<Entry extends CatalogueIdentity>(
-  model: CatalogueIndex<Entry>,
+export function resolveCatalogueSelection<Index extends CatalogueIndex>(
+  model: Index,
   entryId: string,
   snapshotId?: string,
-): ResolvedCatalogueEntry<Entry> | undefined {
+): ResolvedCatalogueEntry<IndexEntry<Index>> | undefined {
   if (snapshotId !== undefined) {
     const historical = model.removedEntries.find(
       (record) =>
@@ -125,11 +132,11 @@ export function resolveCatalogueSelection<Entry extends CatalogueIdentity>(
 }
 
 /** Resolve one path address with a kind constraint, inferring its published snapshot when unique. */
-export function resolveCatalogueEntry<Entry extends CatalogueIdentity>(
-  model: CatalogueIndex<Entry>,
-  identity: { path: string; kind: Entry["kind"] },
+export function resolveCatalogueEntry<Index extends CatalogueIndex>(
+  model: Index,
+  identity: { path: string; kind: IndexEntry<Index>["kind"] },
   snapshotId?: string,
-): ResolvedCatalogueEntry<Entry> | undefined {
+): ResolvedCatalogueEntry<IndexEntry<Index>> | undefined {
   const selected = resolveCatalogueSelection(model, identity.path, snapshotId);
   return selected?.entry.kind === identity.kind ? selected : undefined;
 }

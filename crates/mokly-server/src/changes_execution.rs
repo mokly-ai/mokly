@@ -1,6 +1,5 @@
 //! Classify once, then retry bounded metadata installation without repeating render work.
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -8,12 +7,12 @@ use mokly_model::material::digest;
 use mokly_model::public_metadata::ChangesStatus;
 use tokio::sync::Notify;
 
-use crate::assets::File;
 use crate::changes::{self, Accepted, ChangeCancellation, ChangeProgress, ChangeSource, Commit};
 use crate::changes_background::ChangesPass;
 use crate::changes_install::MetadataInstallation;
 use crate::changes_signal::ChangeSignal;
 use crate::comparison_capture::MAX_BYTES;
+use crate::comparison_metadata::{self, Metadata};
 use crate::error::{InternalError, Result, ServerError};
 use crate::publication::Publications;
 use crate::snapshot::{Snapshot, encode};
@@ -59,8 +58,11 @@ impl ChangesPass {
             Err(source) => Err(InternalError::Task { source }.into()),
         };
         let result = match result {
-            Ok((accepted, files)) => {
-                match self.publish(origin.clone(), accepted.clone(), files).await {
+            Ok((accepted, metadata)) => {
+                match self
+                    .publish(origin.clone(), accepted.clone(), metadata)
+                    .await
+                {
                     Ok(true) => {
                         tracing::Span::current().record("status", "ok");
                         completed = cancel.commit(&Commit(&|| {
@@ -90,7 +92,6 @@ impl ChangesPass {
                         ChangesStatus::Unavailable,
                         None,
                         cancel.as_ref(),
-                        None,
                     ) {
                         Ok(true) => {
                             tracing::Span::current().record("status", "ok");
@@ -128,7 +129,7 @@ impl ChangesPass {
         cancel: Arc<dyn ChangeCancellation>,
         progress: Arc<dyn ChangeProgress>,
         references: Result<String>,
-    ) -> Result<(Arc<Accepted>, BTreeMap<String, File>)> {
+    ) -> Result<(Arc<Accepted>, Metadata)> {
         if !progress.status(ChangesStatus::Pending)? {
             return Err(ServerError::ChangesReplaced);
         }
@@ -148,23 +149,29 @@ impl ChangesPass {
             id: digest(&identity.bytes),
             result,
         });
-        let files = changes::metadata(&accepted, &origin)?;
-        if files.values().map(|file| file.bytes.len()).sum::<usize>() > MAX_BYTES {
+        let metadata = comparison_metadata::prepare(&accepted, &origin)?;
+        if metadata
+            .files
+            .values()
+            .map(|file| file.bytes.len())
+            .sum::<usize>()
+            > MAX_BYTES
+        {
             return Err(ServerError::ComparisonMetadataTooLarge);
         }
         if self.watching && source.references(cancel.clone())? != references {
             return Err(ServerError::ChangesReplaced);
         }
-        Ok((accepted, files))
+        Ok((accepted, metadata))
     }
 
     async fn publish(
         &self,
         origin: Arc<Snapshot>,
         accepted: Arc<Accepted>,
-        files: BTreeMap<String, File>,
+        metadata: Metadata,
     ) -> Result<bool> {
-        let files = Arc::new(files);
+        let metadata = Arc::new(metadata);
         let wake = Arc::new(RetryWake(Notify::new()));
         let listener: Arc<dyn ChangeSignal> = wake.clone();
         accepted.cancel.observe(Arc::downgrade(&listener));
@@ -173,7 +180,7 @@ impl ChangesPass {
                 return Ok(false);
             }
             let result = self
-                .install_ready(origin.clone(), accepted.clone(), files.clone())
+                .install_ready(origin.clone(), accepted.clone(), metadata.clone())
                 .await;
             match result {
                 Err(ServerError::ComparisonCapacity) => {
@@ -191,9 +198,10 @@ impl ChangesPass {
         &self,
         origin: Arc<Snapshot>,
         accepted: Arc<Accepted>,
-        files: Arc<BTreeMap<String, File>>,
+        metadata: Arc<Metadata>,
     ) -> Result<bool> {
-        self.comparisons.check_capacity(&accepted, &files)?;
+        self.comparisons
+            .check_capacity(&accepted, &metadata.files)?;
         let owner = self.clone();
         let parent = tracing::Span::current();
         match tokio::task::spawn_blocking(move || {
@@ -201,13 +209,12 @@ impl ChangesPass {
                 owner.publications.changes(
                     &origin,
                     ChangesStatus::Ready,
-                    Some(accepted.clone()),
-                    accepted.cancel.as_ref(),
                     Some(&MetadataInstallation {
                         store: owner.comparisons.as_ref(),
                         accepted: &accepted,
-                        files: &files,
+                        metadata: &metadata,
                     }),
+                    accepted.cancel.as_ref(),
                 )
             })
         })
@@ -243,7 +250,7 @@ impl ChangeProgress for Progress {
             return Ok(false);
         }
         self.publications
-            .changes(&self.origin, status, None, self.cancel.as_ref(), None)
+            .changes(&self.origin, status, None, self.cancel.as_ref())
     }
 }
 

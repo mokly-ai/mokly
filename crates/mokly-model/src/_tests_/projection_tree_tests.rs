@@ -110,7 +110,6 @@ fn an_index_screen_is_the_first_child_of_its_folder_and_owns_only_its_variants()
         title,
         index,
         hidden,
-        order,
         children,
         ..
     } = &tree[0]
@@ -120,7 +119,6 @@ fn an_index_screen_is_the_first_child_of_its_folder_and_owns_only_its_variants()
     assert_eq!(title, "Panel");
     assert_eq!(index.as_deref(), Some("panel"));
     assert!(hidden.is_some());
-    assert_eq!(order.as_deref(), Some(["guide".to_string()].as_slice()));
     assert_eq!(
         children.iter().map(path).collect::<Vec<_>>(),
         ["panel", "panel/guide"]

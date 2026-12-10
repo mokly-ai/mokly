@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 
-import type {
-  CatalogueReadModel,
-  CatalogueRecord,
-} from "../../packages/model/dist/index.js";
+import type { CatalogueReadModel } from "../../packages/model/dist/index.js";
+import {
+  familyDetailPath,
+  removedEntryDetailPath,
+} from "../../packages/viewer/src/catalogue/delivery_paths.js";
 import { readCatalogueIndex } from "../../packages/viewer/src/catalogue/index_reader.js";
 
 import { files } from "./static_faults.js";
@@ -48,51 +49,41 @@ function detailId(bytes: Buffer, expected: string) {
   assert.equal(actual, expected);
 }
 
-function records(index: CatalogueReadModel): Map<string, CatalogueRecord> {
-  return new Map(
-    [
-      ...index.screens,
-      ...index.components,
-      ...index.pages,
-      ...index.documents,
-      ...index.useCases,
-    ].map((entry) => [entry.path, entry]),
-  );
-}
-
 function checkDetailIds(
   inventory: ReadonlyMap<string, Buffer>,
   index: CatalogueReadModel,
   comparisonUrl: string,
 ) {
-  const current = records(index);
-  const removed = new Map(
-    index.removedEntries.map((entry) => [entry.entry.path, entry.entry]),
-  );
-  const seenCurrent = new Set<string>();
-  const seenRemoved = new Set<string>();
+  const expected = new Map<string, string>();
+  for (const entry of [
+    ...index.screens,
+    ...index.components,
+    ...index.pages,
+    ...index.documents,
+    ...index.useCases,
+  ])
+    if ("detailId" in entry)
+      expected.set(familyDetailPath(entry.path), entry.detailId);
+  for (const { entry } of index.removedEntries)
+    expected.set(
+      removedEntryDetailPath(comparisonUrl, entry.path),
+      entry.detailId,
+    );
+
   for (const [name, bytes] of inventory) {
     const file = name.replaceAll("\\", "/");
-    let expected: string | undefined;
-    if (file.startsWith("mokly-viewer/entries/") && file.endsWith(".json")) {
-      const path = file.slice("mokly-viewer/entries/".length, -".json".length);
-      expected = current.get(path)?.detailId;
-      if (expected !== undefined) seenCurrent.add(path);
-    } else if (
-      file.startsWith(`${comparisonUrl}entries/`) &&
-      file.endsWith(".json")
-    ) {
-      const path = file.slice(
-        `${comparisonUrl}entries/`.length,
-        -".json".length,
-      );
-      expected = removed.get(path)?.detailId;
-      if (expected !== undefined) seenRemoved.add(path);
-    }
-    if (expected !== undefined) detailId(bytes, expected);
+    if (
+      !file.endsWith(".json") ||
+      (!file.startsWith("mokly-viewer/entries/") &&
+        !file.startsWith(`${comparisonUrl}entries/`))
+    )
+      continue;
+    const id = expected.get(file);
+    assert.ok(id !== undefined, `Unexpected detail file ${file}`);
+    detailId(bytes, id);
+    expected.delete(file);
   }
-  for (const path of current.keys()) assert.ok(seenCurrent.has(path), path);
-  for (const path of removed.keys()) assert.ok(seenRemoved.has(path), path);
+  assert.deepEqual([...expected.keys()], [], "Missing detail files");
 }
 
 export async function checkIdentity(

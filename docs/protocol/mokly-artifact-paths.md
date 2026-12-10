@@ -133,11 +133,12 @@ snapshot path names a file of a selected generation of Serve only. A
 generation of `build` holds no after side, and a pinned after pane uses the
 current document path `static/mokly-generated/<viewRoute(...)>` instead. The
 catalogue index and the entry details carry paths and axes, never these file
-names. A generation also holds the viewer's faces at
+names. A generation that holds the viewer's faces holds them at
 `snapshots/mokly-viewer/fonts/Geist-Variable.woff2` and
 `snapshots/mokly-viewer/fonts/GeistMono-Variable.woff2`, where the relative face
-address of a snapshot document resolves, under the
-[closure contract](./mokly-public-closure.md#serve-reads-and-the-static-output).
+address of a snapshot document resolves. The
+[closure contract](./mokly-public-closure.md#serve-reads-and-the-static-output)
+says which generations hold them.
 
 ## Shell Documents And Browser Paths
 
@@ -192,10 +193,10 @@ once, resolves the logical route through the path functions, and keeps a
 valid fragment separately; authored closure URLs are resources, not entry
 routes. In Serve, the comparison snapshots of a current
 [compared row](./mokly-selected-comparisons.md) resolve from the generation of
-the row's own selection. Every other comparison snapshot, a removed entry's
-included, and every removed preview resolve from the generation that the
-index's `comparisonUrl` names. Their `snapshots/before/` and `snapshots/after/`
-paths are generation-local, never current `/static/` paths. No frame adapter
+the row's own selection. Other snapshot and removed preview paths resolve
+from the generation that the index's `comparisonUrl` names. A pinned after
+pane and a pinned before pane with `sameDocument: true` fetch the current
+document from the source origin root. No frame adapter
 mounts a comparison pane or a removed preview, also when a pinned pane fetches
 a current document under `/static/mokly-generated/`. The
 [pane contract](./mokly-comparison-panes.md#presentation) and the

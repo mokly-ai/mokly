@@ -14,7 +14,7 @@ type Fixture = Mutable<CatalogueReadModel>;
 
 async function fixture(): Promise<Fixture> {
   return JSON.parse(
-    await readFile("docs/protocol/fixtures/catalogue-v10.json", "utf8"),
+    await readFile("docs/protocol/fixtures/catalogue.json", "utf8"),
   ) as Fixture;
 }
 

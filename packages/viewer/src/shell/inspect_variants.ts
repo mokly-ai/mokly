@@ -15,6 +15,7 @@
 import type { InspectVariant } from "@mokly/ui/inspect-panel";
 
 import type { ShellCatalogueRoutedEntry } from "../catalogue/scoped_types.js";
+import { isComponentVariant } from "../catalogue/variants.js";
 import { viewHref } from "../navigation/routes.js";
 
 import type { Catalogue } from "./catalogue.js";
@@ -114,7 +115,7 @@ export function setVariants(
   return rows.map(({ removed, value }) => ({
     ...rowState(catalogue, value, removed === true, marks),
     current: value.path === chosen,
-    ...(value.variantOf === undefined && removed !== true
+    ...(!isComponentVariant(value) && removed !== true
       ? { onChoose: () => choose(value.path) }
       : { href: entryHref(catalogue, value) }),
     key: value.path,

@@ -1,0 +1,47 @@
+# The affected view check has two copies
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from the review of pull request #816, branch `calummoore/smaller-json-milestone-14-comparison-e5pq`, outside the scope of its fix of the proof of Affected links.
+- **Location:**
+  - `packages/viewer/src/shell/workspace_views.ts:129-149` (`affectedViewShown` with its comment) and its call at `:120`.
+  - `packages/viewer/src/shell/comparison_eligible_frames.ts:90-107` (`affectedViewShown` with its comment) and its call at `:133`.
+  - `packages/viewer/src/review/shared_impact.ts:44-65` (`viewAxesKey` and `viewsUsingComponents`, which both copies call).
+- **Reason:** Both copies are on `origin/main` in viewer files that pull request #816 does not change.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Affected view check:** `affectedViewShown`, which says whether a shown view reads Unmodified while its usage holds a changed component that the entry detail names.
+  - **`relatedComponents`:** the list of the changed components that affect an entry, in the workspace of its entry detail.
+- **Background:**
+  - `docs/protocol/mokly-changes-controls.md:98-100` says that an eligible Affected link names a view that its destination can compare: "a Changed view, or an Unmodified view whose usage holds the changed component."
+  - The viewer applies that rule in two places. `resolveWorkspaceView`, at `packages/viewer/src/shell/workspace_views.ts:90-127`, decides it for the routed view, at `:115-120`. `rowDecision`, in `packages/viewer/src/shell/comparison_eligible_frames.ts`, decides it for each row of the Changes canvas, at `:133`.
+  - Both call a private function `affectedViewShown` with the same three parameters: the shown views, their view states, and `relatedComponents`. The two bodies are equal, 17 lines each from the signature to the closing brace. Only their doc comments differ.
+  - Each body calls `viewsUsingComponents` and `viewAxesKey` of `packages/viewer/src/review/shared_impact.ts:44-65`. The comment of that module, at `:1-5`, says that it covers "the views whose usage holds a changed component that the entry's detail names". The package exports of `packages/viewer/package.json` do not include the module.
+  - Both files import `ViewState` and `resolveViewPresentation` from `packages/viewer/src/shell/view_status.ts`.
+  - The first copy came with the Rust core rebuild, #199, commit `d935e6a66` of 2026-10-25. The second came with the Canvas redesign, #488, commit `6d4f4f6cf` of 2026-11-24.
+  - `packages/viewer/tests/affected_comparison.test.ts` tests the routed view through `resolveWorkspaceView`. `packages/viewer/tests/comparison_eligible_frames.test.ts` tests the rows through `comparisonFrames`.
+- **Problem:** Two equal copies of `affectedViewShown` exist, at `packages/viewer/src/shell/workspace_views.ts:133-149` and `packages/viewer/src/shell/comparison_eligible_frames.ts:91-107`. Nothing ties them, so a change to one copy leaves the other.
+- **Impact if no action:** If one copy changes alone, the routed view and the Changes canvas give two answers for the same view. One then offers Side by side, and the other does not.
+- **Root question:** Where does the viewer keep its one check that an Unmodified shown view uses a changed component that the entry detail names?
+- **Options:**
+  - **A.** Export one `affectedViewShown` from `packages/viewer/src/review/shared_impact.ts`, beside `viewsUsingComponents` and `viewAxesKey`, which it calls. Import it in both files, and delete both copies. Each file already imports `shared_impact.ts`, at `packages/viewer/src/shell/workspace_views.ts:6` and `packages/viewer/src/shell/comparison_eligible_frames.ts:15`, so A adds a name to that import and no new module import. Give the view states a structural parameter type, as `viewsUsingComponents` does for the views, so that the review module imports nothing from the shell. The tests of both callers keep their cases. Effort: Small.
+  - **B.** Export one `affectedViewShown` from `packages/viewer/src/shell/view_status.ts`, beside `resolveViewPresentation`, which both files already import. Import it in both files, and delete both copies. Cost: the view status module then imports the usage helpers of `shared_impact.ts`, which it does not read today. Effort: Small.
+  - **C.** Move the check into `@mokly/model`, with the shared rule of shown views of option D of `shown-view-rule-has-two-copies.md`. Cost: it waits for that item, and the check reads viewer view states. Effort: Medium.
+  - **D.** Export the copy of one file, and import it in the other. Delete the other copy. The copy keeps its `ViewState` parameter type, so D needs no structural parameter type. Cost: a new import between the two shell modules, which import nothing from each other today. Effort: Small.
+- **Left out:**
+  - A test that runs both copies on one table of cases. It keeps two copies, and a test for the class needs the user's approval under the `testing` skill.
+  - Change nothing. It fails the goal, because the copies can drift.
+- **Wider fix:** A. One function that both callers import removes the copy, so no second copy can drift.
+- **Previous examples:** [shown-view-rule-has-two-copies.md](./shown-view-rule-has-two-copies.md) records two copies of the rule of shown views. [detail-view-match-copies.md](./detail-view-match-copies.md) records six copies of the detail view match. [instance-key-form-copied-beside-model.md](./instance-key-form-copied-beside-model.md) records copies of the instance key form.
+- **Related:**
+  - [shown-view-rule-has-two-copies.md](./shown-view-rule-has-two-copies.md): a weak link, the same file at other lines. Its option D moves `shownViews` of `packages/viewer/src/shell/comparison_eligible_frames.ts` to one shared rule, and C here moves the check to the same place. Neither item waits for the other.
+  - [enclosing-component-rows-borrow-other-uses.md](./enclosing-component-rows-borrow-other-uses.md): a weak link. Both copies read `relatedComponents`, which options B, C and D there limit to the entry's own uses. Each copy also checks the usage of the shown view itself, so neither item waits for the other.
+  - [changes-click-on-gated-set-untested.md](./changes-click-on-gated-set-untested.md): a weak link, the same file. Its set gate `comparisonOffered` counts the frames of `comparisonFrames`, whose rows `rowDecision` decides with the copy at `packages/viewer/src/shell/comparison_eligible_frames.ts:91-107`. Neither item waits for the other.
+  - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): a weak link, the same rule. Its **Background** cites both calls of the check, at `packages/viewer/src/shell/workspace_views.ts:115-123` and `packages/viewer/src/shell/comparison_eligible_frames.ts:133`, as the viewer's rule for an Unmodified view that uses a changed component. A moves the check, not the calls. Neither item waits for the other.
+  - [affected-link-axis-tests.md](./affected-link-axis-tests.md): a weak link, the same tests. Its **Location** names `packages/viewer/tests/affected_comparison.test.ts`. On 2026-12-10, at the head of the smaller catalogue JSON branch, the tests of that file that check which views offer a comparison, at `:105-192`, run through `resolveWorkspaceView`, and its link tests are at `:210-222`. In `resolveWorkspaceView`, line 120 of `packages/viewer/src/shell/workspace_views.ts` holds the call of the first copy, and that copy is at `:133-149`. A here moves that copy, and those tests keep their cases. Neither item waits for the other.
+  - [viewer-copies-package-records.md](./viewer-copies-package-records.md): a weak link, the same module. Its **Location** names `EntryStatus` at `packages/viewer/src/shell/view_status.ts:5`, and B here adds `affectedViewShown` to that module. Neither item waits for the other.
+  - [affected-link-rule-omits-removed-component-views.md](./affected-link-rule-omits-removed-component-views.md): a weak link, the same page rule. That item records that the Affected link rule at `docs/protocol/mokly-changes-controls.md:98-100`, which the two copies here apply, names no Removed view, and its option C states that rule again. Neither item waits for the other.
+- **Recommendation:** A. It keeps the check in the module whose comment already names it, beside the two helpers that it calls.
+- **Action:** fix after merge, apply A, because both copies are in viewer files that pull request #816 does not change.

@@ -5,7 +5,7 @@
 - **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-544-f-terminal-message-npqp`, review round 1, a problem outside the scope of the review.
 - **Location:**
   - The trait `BuildFailure` at `crates/mokly-cli/src/publication/failure.rs:33-42`, with the doc comment of `detail` at `:40`, and its implementation for `BuildError` at `:43-90`, with `native` at `:44-46` and `detail` at `:87-89`.
-  - The `Error::Build` arm of `command` in `crates/mokly-cli/src/publish_errors.rs:88-105`: the native branch at `:89-93` and the fallback branch at `:95-104`, which calls `failure.detail()` at `:104`.
+  - The `Error::Build` arm of `command` in `crates/mokly-cli/src/publish_errors.rs:99-116`: the native branch at `:100-105` and the fallback branch at `:106-115`, which calls `failure.detail()` at `:115`.
   - The field `failure: Box<dyn BuildFailure>` of `Error::Build` at `crates/mokly-cli/src/publication/error.rs:43-48`, and its only product construction in `build_result` at `crates/mokly-cli/src/publication/mapping.rs:20-28`, which boxes a `BuildError` at `:24-26`.
   - The test double `RecoveryFailure` at `crates/mokly-cli/src/_tests_/publish_errors_tests.rs:97-108` and its test `build_recovery_errors_keep_their_category_and_redacted_recovery_path` at `:110-126`.
   - The live caller of `category`: `crates/mokly-cli/src/build_output.rs:139`, with the import at `:15`.
@@ -18,7 +18,7 @@
 - **Background:**
   - The doc comment of `BuildFailure::detail` says: "Safe error details, redacted again by the command reporter."
   - `BuildError` implements `detail` as `self.to_string()`, the raw `Display` text of the error. That text can hold paths, entry names and the text of other crates.
-  - The fallback branch at `publish_errors.rs:95-104` maps `failure.category()` to a code and adds the text of `failure.detail()` as one input part, `Message::new().input(failure.detail())`. `Style::error` redacts the message once.
+  - The fallback branch at `publish_errors.rs:106-115` maps `failure.category()` to a code and adds the text of `failure.detail()` as one input part, `Message::new().input(failure.detail())`. `Style::error` redacts the message once.
   - The fallback branch never runs for a `BuildError`. `BuildError::native` returns `Some(self)`, so `command` returns at `:89-93` first. The only product construction of `Error::Build` is `build_result` in `mapping.rs`, which boxes a `BuildError`. A search for `impl BuildFailure for` and for `Error::Build {` under `crates/` finds no other product type. So only the test double reaches the fallback branch, and `BuildError::detail` has no product caller. The same holds on `origin/main`.
   - `category` is live: `build_output.rs:139` calls `primary.category()` for the primary error of `BuildError::Shutdown`, and `failure.rs:57` calls it again for that case.
   - The four conditions of dead code hold for `BuildFailure::detail`, its implementation, the fallback branch and the test double, by these searches on 2026-12-08:
@@ -33,7 +33,7 @@
   - **A.** Change the doc comment to a current fact, for example: "The text of the error, which can hold input. The reporter adds it as one input part." Cost: the dead fallback branch, the method with no product caller, and the test double stay, so the comment describes a path that the product never runs. Effort: Small.
   - **B.** Delete the dead code, with the steps under "When you delete dead code" in the `git-commit` skill.
     - Replace the field `failure: Box<dyn BuildFailure>` of `Error::Build` with `failure: Box<BuildError>`. Delete the trait `BuildFailure`, with `native` and `detail`. Keep `category` as an inherent method of `BuildError`, because `build_output.rs:139` calls it.
-    - In `command`, delete the fallback branch at `publish_errors.rs:95-104`, and keep the native branch for every `Error::Build`.
+    - In `command`, delete the fallback branch at `publish_errors.rs:106-115`, and keep the native branch for every `Error::Build`.
     - Update the readers of `native()`: `mapping_tests.rs:16` and `:20`, and `pre_installation_tests.rs:129`. Update the import at `build_output.rs:15`, and check that `command_diagnostics.rs:85` still gives the boxed error as its next cause.
     - Delete the test double `RecoveryFailure`. Its test reaches the live behaviour of `command`, an `export-invalid` line with a redacted recovery path, only through the dead branch. So move the test to the live path, and keep every assertion: give `command` a `BuildError` recovery failure of the static output whose path holds the secret `secret/a==`, and expect the line of the native branch, with the code `export-invalid` and `[redacted]` in place of the secret.
     - Save the searches above and their output under `.context/`, and record each deletion with its search in the commit or the pull request description.
@@ -43,6 +43,8 @@
   - Delete only `detail` and the fallback branch, and keep the trait object. The branch for a failure with no native error must then still print some text, so it keeps a path for a type that does not exist. B is better on every point.
 - **Wider fix:** None. B removes this path, and the `documentation` skill already says that a code comment states a current fact about the code.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/library-diagnostics-reach-terminal-as-flat-text.md`: the same reader. It lists `publish_errors.rs:104` as an input part that holds the text of another crate. B deletes that site, so that item then drops it from its Location.
+- **Related:**
+  - `plans/follow-ups/library-diagnostics-reach-terminal-as-flat-text.md`: the same reader. It lists the call at `publish_errors.rs:115` as an input part that holds the text of another crate. B deletes that site, so that item then drops it from its Location.
+  - `plans/follow-ups/static-error-codes-default-by-catch-all.md`: the same code. Its options B and C rewrite the static arms of `BuildError::category` at `crates/mokly-cli/src/publication/failure.rs:59-75`, which B here keeps as a method of `BuildError`. B here also deletes the publish caller of `category` that its **Background** names. The change that lands second adapts. Neither item waits for the other.
 - **Recommendation:** B. The four conditions of dead code hold by search, so B deletes the false comment together with the only path that reads the text, and needs no approval.
 - **Action:** fix after merge, apply B, because the code is dead under the rule of the `git-commit` skill, the deletion needs no approval, and the fix costs the same after the merge.

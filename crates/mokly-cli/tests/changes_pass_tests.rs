@@ -27,6 +27,11 @@ const BAD_A: &str = "---\ntitle: Page\n---\n<!doctype html><html><head></head><b
 const BAD_Z: &str = "---\ntitle: Page\n---\n<!doctype html><html><head></head><body><img src=\"../../missing-z.svg\"></body></html>";
 const IMAGE: &str = "---\nelement: ui-image\ntitle: Image\npropSchema:\n  type: object\n  additionalProperties: false\n  required: [image]\n  properties:\n    image: { type: string }\nprops: { image: 'https://example.test/example.svg' }\n---\n<img src=\"{{image}}\">";
 const DYNAMIC_IMAGE_PAGE: &str = "---\ntitle: Page\n---\n<!doctype html><html><head></head><body><ui-image image=\"../../missing-z.svg\"></ui-image></body></html>";
+/// The base markup of a screen that changes, so that a row compares and the
+/// comparison generation keeps its files.
+const COMPARED_BEFORE: &str = "---\ntitle: Compared\n---\n<p>Old screen</p>";
+/// The current markup of the compared screen.
+const COMPARED_AFTER: &str = "---\ntitle: Compared\n---\n<p>New screen</p>";
 
 fn build(root: &Path, extra: &[&str], environment: &[(&str, &str)]) -> Output {
     let mut args = vec![
@@ -211,13 +216,17 @@ fn head_failures_after_base_preparation_keep_all_head_diagnostics_in_route_order
 
 #[test]
 fn a_base_view_of_a_replaced_kind_is_written_without_a_removed_detail() {
-    let root = base(&[("specs/a.page.html", PAGE)]);
+    let root = base(&[
+        ("specs/a.page.html", PAGE),
+        ("specs/compared.screen.html", COMPARED_BEFORE),
+    ]);
     fs::remove_file(root.path().join("specs/a.page.html")).unwrap();
     write(
         root.path(),
         "specs/a.screen.html",
         "---\ntitle: Screen\n---\n<p>Current</p>",
     );
+    write(root.path(), "specs/compared.screen.html", COMPARED_AFTER);
     let result = build(root.path(), &[], &[]);
     assert!(
         result.status.success(),

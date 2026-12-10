@@ -1,15 +1,17 @@
 # Build Warnings
 
+Status: `build` and `publish` give no `detail-size` warning for a family file above the 64 MiB ceiling. The [oversized family item](../../plans/follow-ups/oversized-family-loses-size-warning.md) adds that warning. Serve gives no `detail-size` warning for a family file that an attempt reuses with no new encode. The [reused family item](../../plans/follow-ups/serve-size-warning-for-reused-families.md) adds that warning. One sorted list that reports and counts every warning of a `build` or `publish` attempt, whatever outcome ends it, waits for the [attempt warnings item](../../plans/follow-ups/input-failures-discard-warnings.md). `props-not-data` and `storybook-parameter-ignored` name a component entry with the `entry` subject, not the `component` subject that the record gives. The [warning subject item](../../plans/follow-ups/warning-subject-type-picked-by-hand.md) changes them.
+
 ## Scope
 
 A build warning is a non-fatal diagnostic raised while a catalogue is
-validated or rendered. It reports an ignored input, a story that could not
-render, or a structure that builds and works but degrades accessibility or
-conformance, so the author can decide whether to change it. A warning never
-alters document bytes, the catalogue index, an entry detail, an HTTP
-response, or a timing record. This contract defines the record, who produces
-it, which command reports it, and the `--strict` option, including the exact
-warning lines. The broader terminal rules are in the
+validated, rendered, or encoded. It reports an ignored input, a story that
+could not render, a structure that degrades accessibility or conformance, or
+a file near its size limit. The author can decide whether to change it. A
+warning never alters document bytes, the catalogue index, an entry detail, an
+HTTP response, or a timing record. This contract defines the record, who
+produces it, which command reports it, and the `--strict` option, including
+the exact warning lines. The broader terminal rules are in the
 [terminal output contract](./mokly-terminal-output.md).
 
 ## Record
@@ -29,6 +31,9 @@ A warning has a `code`, a `message`, and exactly one of a `route` or a
   configuration file path relative to the repository root, or its basename
   when that root does not contain the file. Paths use POSIX separators. A
   subject never contains an absolute or traversing path.
+- A warning about an entry names a component entry with the `component`
+  subject, and every other entry type with the `entry` subject. A variant has
+  the entry type of its parent.
 - `message` is one line of plain text without the route or subject prefix.
   It does not repeat the subject.
 - The printed subject is `<kind> <JSON-quoted-path>`, for example
@@ -50,6 +55,7 @@ order, the operating system, or the absolute checkout path.
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `base-conversion`                | A base resource that could not complete checkout conversion ([comparison](./mokly-comparison.md#resources))                                                                                                                                         |
 | `base-dependencies`              | A base-side install that fell back to the working tree ([comparison](./mokly-comparison.md#sides)), or changed governing inputs for dependency directories used by the HTML head ([HTML package styles](./mokly-comparison.md#html-package-styles)) |
+| `detail-size`                    | A family file above half of the 64 MiB file ceiling, in `build`, `publish` and Serve ([family file size](./mokly-catalogue-serialization.md#family-file-size))                                                                                      |
 | `duplicate-component-stylesheet` | A component that declares one real file twice ([component stylesheets](./mokly-component-stylesheets.md))                                                                                                                                           |
 | `html-foster-parented`           | HTML5 parsing moved a component element or its composed content ([HTML screens](./mokly-html-screens.md#diagnostics))                                                                                                                               |
 | `html-unused-props`              | A declared prop that no body reference reads ([HTML screens](./mokly-html-screens.md#diagnostics))                                                                                                                                                  |
@@ -75,11 +81,13 @@ here and defines its message in its own contract.
 
 ## Producers And Transport
 
-Warnings arise at four points: catalogue validation, which parses front
+Warnings arise at five points: catalogue validation, which parses front
 matter, infers schemas, and registers definitions; composition, which
 adapts link controls, resolves component elements, and grafts sidecar
-fragments; the base side's preparation for Changes; and the check of the
-files that the head loads, which also runs only for Changes. Warnings that
+fragments; the base side's preparation for Changes; the check of the
+files that the head loads, which also runs only for Changes; and the detail
+encoder, which encodes each family file in `build`, `publish` and Serve.
+Warnings that
 the sidecar raises during a bundle or a render use this record too. A
 document's warnings belong to the generation that rendered it. A document
 reused from an earlier render keeps the warnings of that render. A referenced

@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-544-f-terminal-message-npqp`, review round 1, a problem outside the scope of the review.
-- **Location:** `ServeLines::watcher_rescan` in `crates/mokly-cli/src/serve_reporter.rs:84`, called from `crates/mokly-cli/src/serve_watch.rs:207`. The tests of `ServeLines` in `crates/mokly-cli/src/_tests_/serve_reporter_tests.rs`. The rule at `docs/protocol/mokly-terminal-output.md:154-155`.
+- **Location:** `ServeLines::watcher_rescan` in `crates/mokly-cli/src/serve_reporter.rs:85`, called from `crates/mokly-cli/src/serve_watch.rs:207`. The tests of `ServeLines` in `crates/mokly-cli/src/_tests_/serve_reporter_tests.rs`. The rule at `docs/protocol/mokly-terminal-output.md:154-155`.
 - **Reason:** The branch changed only the types of this line, not its words or its form, so the review put the missing test outside its scope.
 
 - **Terms:**
@@ -23,6 +23,6 @@
 - **Left out:** A test of every warning writer of the CLI in one place. It is a test for the class, which only the user approves.
 - **Wider fix:** None. The warning prefix already has one home in `crates/mokly-cli/src/output.rs`, and the `testing` skill already asks for a test of each line at the lowest level.
 - **Previous examples:** The render store warnings of `crates/mokly-cli/src/render_store_runtime.rs` had no test until the review of the branch `calummoore/mokly-connect-544-f-terminal-message-npqp` added one, together with the shared warning prefix.
-- **Related:** `plans/follow-ups/serve-diagnostic-location-lines.md`: a weak link. Its fix changes another printer of `ServeLines` in the same file, `crates/mokly-cli/src/serve_reporter.rs`, and the same test file can hold both tests.
+- **Related:** `plans/follow-ups/serve-diagnostic-location-lines.md`: a weak link. Its fix changes another printer of `ServeLines` in the same file, `crates/mokly-cli/src/serve_reporter.rs`, and the same test file can hold both tests. `plans/follow-ups/serve-warning-form-written-by-hand.md`: the same function. Its option A rewrites `watcher_rescan` with a shared helper and keeps each output byte, so the test of A here guards that change. Neither item waits for the other.
 - **Recommendation:** A. It checks both lines at the lowest level in a few lines, and B costs more for the same check.
 - **Action:** fix after merge, apply A, because the line is outside the lines that the branch changed, and the fix costs the same after the merge.

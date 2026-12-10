@@ -2,7 +2,7 @@
 
 use crate::axes::ColorScheme;
 use crate::catalogue::{CatalogueModel, EntryContent, EntryMetadata, ModelEntry, SourceLocation};
-use crate::projection::{Publication, index, related_docs};
+use crate::projection::{Publication, index, pending_details, related_docs};
 use crate::public_metadata::ChangesStatus;
 
 #[test]
@@ -45,7 +45,13 @@ fn current_metadata_links_discovered_documents_and_keeps_other_labels_in_order()
     let projected = index(&model, &[], &state);
 
     assert_eq!(
-        projected.pages[0].entry.details.related_docs,
+        serde_json::to_value(&projected.pages[0]).unwrap()["details"],
+        serde_json::json!({ "sourcePath": "specs/page.page.html" })
+    );
+    assert_eq!(
+        pending_details(&model, &projected, &[])["page"]
+            .details
+            .related_docs,
         [
             "docs/notes.md",
             "mock:guide",

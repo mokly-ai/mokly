@@ -4,7 +4,6 @@ import type { CatalogueChanges } from "./CatalogueChanges.js";
 import type { CatalogueDetails } from "./CatalogueDetails.js";
 import type { CatalogueDocumentKind } from "./CatalogueDocumentKind.js";
 import type { ColorScheme } from "./ColorScheme.js";
-import type { DocumentKey } from "./DocumentKey.js";
 
 // prettier-ignore
 export type CatalogueDocument = {
@@ -13,21 +12,17 @@ export type CatalogueDocument = {
  */
 kind: CatalogueDocumentKind,
 /**
+ * Content id of the entry detail file.
+ */
+detailId: string,
+/**
  * Effective document schemes.
  */
 colorSchemes: Array<ColorScheme>,
 /**
- * One input hash per scheme.
- */
-documentKeys: Array<DocumentKey>,
-/**
  * Complete entry path.
  */
 path: string,
-/**
- * Content id of this entry's detail.
- */
-detailId: string,
 /**
  * Paired previous path, when Changes proves a move.
  */
@@ -41,7 +36,7 @@ title: string,
  */
 tags: Array<string>,
 /**
- * Authored display details.
+ * Repository metadata.
  */
 details: CatalogueDetails,
 /**

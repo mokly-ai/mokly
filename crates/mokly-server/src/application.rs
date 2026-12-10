@@ -218,23 +218,7 @@ fn shell(path: &str, snapshot: &Snapshot) -> Option<StatusCode> {
                 .index
                 .removed_entries
                 .iter()
-                .any(|removed| match &removed.entry {
-                    mokly_model::public_records::CatalogueRecord::Screen(entry) => {
-                        entry.entry.path == path
-                    }
-                    mokly_model::public_records::CatalogueRecord::Component(entry) => {
-                        entry.entry.path == path
-                    }
-                    mokly_model::public_records::CatalogueRecord::Page(entry) => {
-                        entry.entry.path == path
-                    }
-                    mokly_model::public_records::CatalogueRecord::Document(entry) => {
-                        entry.entry.path == path
-                    }
-                    mokly_model::public_records::CatalogueRecord::UseCase(entry) => {
-                        entry.entry.path == path
-                    }
-                })
+                .any(|removed| removed.entry.path() == path)
         {
             StatusCode::OK
         } else {

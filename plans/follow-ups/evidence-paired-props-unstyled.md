@@ -144,6 +144,7 @@
     C adds a prop to the component and to each host, beside the paired props
     at `workspace_evidence.tsx:82`. Update the line pointers of **Location**
     after that change. They do not conflict.
+  - [props-order-lives-in-two-fields.md](./props-order-lives-in-two-fields.md): a weak link, the same file at other lines. This item cites `propText` at `packages/viewer/src/shell/workspace_props.tsx:36`, and option B of that item changes the reads of `controls` at lines 64 and 82. Neither item waits for the other.
 - **Recommendation:** A. The sheet that every placement loads then draws the
   pairs as the approved design does, and the mockups keep their look.
 - **Action:** fix after merge, apply A, because the markup and the mockup

@@ -8,8 +8,10 @@ use crate::build_state::BuildStateV1;
 use crate::catalogue::CatalogueModel;
 use crate::deployment::DeploymentFileV1;
 use crate::element_map::ElementMapV1;
-use crate::public_detail::{EntryDetailV4, LiveDescriptorV3};
+use crate::public_detail::{EntryDetail, LiveDescriptorV3};
+use crate::public_detail_file::EntryDetailV5;
 use crate::public_index::CatalogueReadModel;
+use crate::public_records::CatalogueRecord;
 use crate::snapshot::{CatalogueChangeSnapshotV4, RemovedPagePreview};
 use crate::type_modules::TypeModules;
 
@@ -52,8 +54,10 @@ pub fn catalogue_modules() -> BTreeMap<String, String> {
     modules.add_readonly::<ElementMapV1>(element_map_tuple_labels);
     modules.add::<CatalogueModel>();
     modules.add::<CatalogueReadModel>();
+    modules.add::<CatalogueRecord>();
     modules.add::<DeploymentFileV1>();
-    modules.add::<EntryDetailV4>();
+    modules.add::<EntryDetail>();
+    modules.add::<EntryDetailV5>();
     modules.add::<LiveDescriptorV3>();
     modules.add::<BuildStateV1>();
     modules.add::<CatalogueChangeSnapshotV4>();

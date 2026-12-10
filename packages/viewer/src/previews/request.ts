@@ -1,7 +1,7 @@
 /** Resolve and fetch one removed entry's previous version. */
 
 import { encodeUrlPath } from "@mokly/model";
-import type { ColorScheme, EntryDetailV4, Viewport } from "@mokly/model";
+import type { ColorScheme, EntryDetail, Viewport } from "@mokly/model";
 
 import {
   readCatalogueResponse,
@@ -96,8 +96,8 @@ function unavailable(): never {
 
 /**
  * Whether a page descriptor's base commit derives the selected snapshot id, so
- * a late response or Retry cannot replace an open historical record after the
- * baseline changes.
+ * a late response or Try again cannot replace an open historical record after
+ * the baseline changes.
  */
 function baseMatches(data: RemovedPreviewData, baseCommit: string): boolean {
   if (data.snapshotId === undefined && data.catalogueIdentity === undefined)
@@ -119,7 +119,7 @@ export async function requestPreview(
   request: PreviewRequest,
   environment: PreviewRequestEnvironment,
   signal: AbortSignal,
-  detail?: EntryDetailV4,
+  detail?: EntryDetail,
 ): Promise<LoadedPreview> {
   if (
     environment.deploymentCheck &&

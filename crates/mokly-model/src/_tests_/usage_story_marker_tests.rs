@@ -32,7 +32,7 @@ fn story() -> CatalogueStory {
 
 #[test]
 fn story_uses_keep_the_path_segment_and_verify_props_without_the_story_schema() {
-    let (mut usage, mut components) = fixture();
+    let (mut usage, mut components, details) = fixture();
     let props = serde_json::from_value(json!({"outsideStory": true})).unwrap();
     let CatalogueUsage::Ready { instances, .. } = &mut usage else {
         unreachable!()
@@ -40,7 +40,12 @@ fn story_uses_keep_the_path_segment_and_verify_props_without_the_story_schema() 
     instances[0].props = wire_props::encode(&props);
     instances[0].props_key = material::props_key(&props);
     let ordinary = with_obsolete_story_flag(&components[0]);
-    let result = validate(&usage, EntryKind::Screen, slice::from_ref(&ordinary));
+    let result = validate(
+        &usage,
+        EntryKind::Screen,
+        slice::from_ref(&ordinary),
+        &details,
+    );
     assert!(
         matches!(
             result,
@@ -52,8 +57,9 @@ fn story_uses_keep_the_path_segment_and_verify_props_without_the_story_schema() 
         "expected UsageProps for a record without story, got {result:?}"
     );
 
-    components[0].story = Some(story());
-    components[0].entry.path = "components/Action_Button".into();
+    let component = components[0].fields_mut();
+    component.story = Some(story());
+    component.entry.path = "components/Action_Button".into();
     let CatalogueUsage::Ready {
         instances, ranges, ..
     } = &mut usage
@@ -61,19 +67,19 @@ fn story_uses_keep_the_path_segment_and_verify_props_without_the_story_schema() 
         unreachable!()
     };
     let instance = &mut instances[0];
-    instance.component_id = components[0].entry.path.clone();
+    instance.component_id = component.entry.path.clone();
     instance.id = "Action_Button-save-2".into();
     instance.key = material::instance_key(&instance.owner, None, &instance.id);
     ranges[0].target = ComponentRangeTarget::Instance {
         instance_key: instance.key.clone(),
     };
-    validate(&usage, EntryKind::Screen, &components).unwrap();
+    validate(&usage, EntryKind::Screen, &components, &details).unwrap();
     let CatalogueUsage::Ready { instances, .. } = &mut usage else {
         unreachable!()
     };
     instances[0].props.clear();
     assert!(matches!(
-        validate(&usage, EntryKind::Screen, &components),
+        validate(&usage, EntryKind::Screen, &components, &details),
         Err(ReadError::Contract {
             message: ContractViolation::UsageKey,
             ..
@@ -83,7 +89,7 @@ fn story_uses_keep_the_path_segment_and_verify_props_without_the_story_schema() 
 
 #[test]
 fn implicit_slots_require_a_story_component() {
-    let (mut usage, mut components) = fixture();
+    let (mut usage, mut components, details) = fixture();
     let CatalogueUsage::Ready {
         instances, slots, ..
     } = &mut usage
@@ -100,7 +106,12 @@ fn implicit_slots_require_a_story_component() {
         source_slot_key: None,
     });
     let ordinary = with_obsolete_story_flag(&components[0]);
-    let result = validate(&usage, EntryKind::Screen, slice::from_ref(&ordinary));
+    let result = validate(
+        &usage,
+        EntryKind::Screen,
+        slice::from_ref(&ordinary),
+        &details,
+    );
     assert!(
         matches!(
             result,
@@ -111,6 +122,6 @@ fn implicit_slots_require_a_story_component() {
         ),
         "expected UsageReference for a record without story, got {result:?}"
     );
-    components[0].story = Some(story());
-    validate(&usage, EntryKind::Screen, &components).unwrap();
+    components[0].fields_mut().story = Some(story());
+    validate(&usage, EntryKind::Screen, &components, &details).unwrap();
 }

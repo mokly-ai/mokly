@@ -162,3 +162,4 @@
   Its experiment D tested a bounded form of B before the publication, and the
   user rejected D on 2026-11-21. The task of this item stays separate and
   untested.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items out of a file that this item names, so the branch that lands second updates its line numbers. Neither item waits for the other.

@@ -277,6 +277,15 @@
     the kept compilations of `ClosureCompilations`. B here records in the
     graph item that option D there could reuse that type, which `commit`
     empties for each key that it commits. Neither item waits for the other.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same class.
+    Its options add upkeep rules to the shared `plans` skill, so that fewer
+    items need such a fix by hand. Neither item waits for the other.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): a
+    weaker link of the same class. Its option B adds a rule that keeps the
+    fields of an item true when a change adds facts to it. Neither item waits
+    for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    the same class, for other items, and neither item waits for the other.
   - [follow-up-line-references-drift.md](./follow-up-line-references-drift.md):
     the same item. Both items hold pointers in
     `graph-preparation-compiles-roots-twice.md`, at other lines. One branch
@@ -285,6 +294,11 @@
     a rule for code pointers, which the **Wider fix** here says that no item
     proposes. `follow-up-text-errors-2026-12-03.md` corrects that sentence.
     Neither item waits for the other.
+  - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md):
+    the same class. Its option B asks an item that covers every place of a
+    code pattern to give the pattern and the command that lists the places.
+    The graph item here misses a reader that #664 added. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same class, stale facts in other items. Neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.

@@ -11,6 +11,7 @@ use unimock::Unimock;
 
 use crate::assets::File;
 use crate::changes::{self, Accepted, ChangeToken};
+use crate::changes_install::MetadataInstallation;
 use crate::comparison_capture::{Capturer, SnapshotCapture};
 use crate::detail_encoding::EncodedDetails;
 use crate::snapshot::{Projector, SnapshotFactory, SnapshotInput, encode};
@@ -55,23 +56,27 @@ pub(super) fn publish(result: ComparisonResult) -> Published {
         id: "f".repeat(64),
         result,
     });
-    let current = changes::project(
-        &origin,
-        ChangesStatus::Ready,
-        Some(accepted.clone()),
-        &EncodedDetails,
-    )
-    .unwrap();
+    let metadata = crate::comparison_metadata::prepare(&accepted, &origin).unwrap();
+    let ready = MetadataInstallation {
+        store: &Unimock::new(()),
+        accepted: &accepted,
+        metadata: &metadata,
+    };
+    let current =
+        changes::project(&origin, ChangesStatus::Ready, Some(&ready), &EncodedDetails).unwrap();
     let mut files = BTreeMap::new();
     insert(&mut files, "index.json".into(), encode(&current.index));
-    for path in current.details.keys() {
+    for path in mokly_model::projection::families(&current.index).keys() {
+        let route = crate::detail_family::route(path);
         insert(
             &mut files,
             format!("entries/{path}.json"),
-            encode(&current.detail(path).unwrap()),
+            crate::detail_encoding::json_file(
+                current.files[&route].bytes_at(current.index.revision),
+            ),
         );
     }
-    for (path, file) in changes::metadata(&accepted, &origin).unwrap() {
+    for (path, file) in metadata.files {
         insert(&mut files, format!("comparison/{path}"), file);
     }
     insert(

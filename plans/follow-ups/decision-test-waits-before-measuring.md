@@ -49,5 +49,6 @@
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same class, item claims that their source does not back. There, item checks missed claims with a wrong unit, scope, or source event.
   - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same page. Its option B also changes the `ask the user` reason under "The Action line" of `outcomes.md`.
   - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): an example of **Background**. Its **Recommendation** still times a list before it applies D. Since 2026-12-02 it no longer asks the user about the cap.
+  - [merge-trusts-stored-item-outcomes.md](./merge-trusts-stored-item-outcomes.md): a weak link, the same page. Its option B changes "Now or after merge" of `skills/decisions-and-findings/references/outcomes.md`, and B here changes "The decision test" and "The Action line" of the same page. One pull request to the skills repository can carry both. Neither item waits for the other.
 - **Recommendation:** B. One rule puts each measurement that an agent can make before the question to the user.
-- **Action:** ask the user, because B changes the shared decision rules of every repository that uses them.
+- **Action:** decide after merge, because B changes the shared decision rules of `Firna-AI/skills`, which the user merged, and no answer of the user covers that change.

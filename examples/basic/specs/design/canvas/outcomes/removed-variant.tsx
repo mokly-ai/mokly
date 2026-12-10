@@ -4,6 +4,7 @@ import {
   artboardStates,
   type ArtboardViewport,
 } from "../../parts/artboards.js";
+import { screenFrames } from "../parts/frames.js";
 import type { PanelTab } from "../parts/panel.js";
 import { FITS } from "../parts/sketches.js";
 
@@ -13,6 +14,7 @@ import { PreviousArtboard } from "./parts/removed_artboard.js";
 import { ONLY_STEP, VARIANT_CHANGES } from "./parts/removed_branches.js";
 import { REMOVED_VARIANT_RECORD } from "./parts/removed_entries.js";
 import { RemovedChanges, RemovedScreenBrowse } from "./parts/removed_panel.js";
+import { pendingInspectStates } from "./parts/removed_pending.js";
 import { saveFailedFrames } from "./parts/removed_sketches.js";
 
 /**
@@ -28,6 +30,17 @@ const VARIANTS = [
     current: true,
     to: O.removedVariantInspect,
   },
+] as const;
+
+/**
+ * Welcome's variants while Save failed's previous version loads or failed:
+ * the same list, whose checked row is a picture too, as the rows of a
+ * current entry whose detail has not arrived are.
+ */
+const PENDING_VARIANTS = [
+  { label: "Welcome" },
+  { label: "Empty workspace" },
+  { label: "Save failed · Removed", current: true },
 ] as const;
 
 /**
@@ -91,6 +104,31 @@ export const canvasRemovedVariantScreen = defineScreen({
         "Browse",
         "Save failed's Browse: Welcome's variants list it after the current ones, its Frames filter shows both schemes, and Highlight components is unavailable. Its panel has no Inspect tab. On a phone, the panel sheet is open.",
         (viewport) => <SaveFailed tab="browse" viewport={viewport} />,
+      ),
+      ...pendingInspectStates(
+        {
+          record: REMOVED_VARIANT_RECORD,
+          catalogue: VARIANT_CHANGES,
+          frames: () => screenFrames(() => null),
+          pages: {
+            loading: O.removedVariantInspectLoading,
+            unavailable: O.removedVariantInspectUnavailable,
+          },
+          inspect: (details) => (
+            <RemovedScreenBrowse
+              details={details}
+              frames={{ count: 4, lightOnly: false }}
+              record={REMOVED_VARIANT_RECORD}
+              variants={PENDING_VARIANTS}
+            />
+          ),
+        },
+        {
+          loading:
+            "Save failed on Browse while its previous version loads: the canvas holds the status line in place of the section. Browse shows the record of the branch point that the catalogue index gives at once, its title, status, path, source, schemes, folders and tags, and Loading description… where the description stands. On a phone, the panel sheet is open.",
+          unavailable:
+            "Save failed on Browse after its previous version could not be loaded: the canvas says so, and the head reads Description couldn’t be loaded. Each Try again loads the previous version again, which shows it loading.",
+        },
       ),
     ],
   ),

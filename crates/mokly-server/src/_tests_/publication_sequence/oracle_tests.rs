@@ -17,7 +17,9 @@ use crate::publication::{Publications, SharedPublication};
 use crate::publication_support::ready;
 use crate::snapshot::{Snapshot, SnapshotFactory};
 
-use super::support::{accepted, generation, input, projector};
+use super::support::{
+    accepted, generation_with_changed_documents, input, projector, ready_changes,
+};
 
 async fn record(output: &mut String, label: &str, snapshot: &Snapshot) {
     writeln!(
@@ -51,37 +53,35 @@ async fn record(output: &mut String, label: &str, snapshot: &Snapshot) {
 
 fn status(current: Arc<Snapshot>, status: ChangesStatus, edit: usize) -> Arc<Snapshot> {
     let shared = SharedPublication::new(current.clone());
-    assert!(
-        shared
-            .changes(
-                &current,
-                status,
-                (status == ChangesStatus::Ready).then(|| accepted(
-                    current.details.len(),
-                    edit,
-                    current
-                        .details
-                        .values()
-                        .all(|detail| detail.workspace.is_some())
-                )),
-                &ChangeToken::default(),
-                None,
-            )
-            .unwrap()
-    );
+    let published = if status == ChangesStatus::Ready {
+        let settled = current
+            .details
+            .values()
+            .all(|detail| detail.workspace.is_some());
+        ready_changes(
+            &shared,
+            &current,
+            &accepted(current.details.len(), edit, settled),
+        )
+    } else {
+        shared.changes(&current, status, None, &ChangeToken::default())
+    };
+    assert!(published.unwrap());
     shared.current()
 }
 
 #[tokio::test]
 async fn several_edits_keep_every_byte_and_id_and_shared_details_keep_their_built_revision() {
     let projector = projector();
-    let mut current = projector.create(generation(2, 0), input(1)).unwrap();
+    let mut current = projector
+        .create(generation_with_changed_documents(2, 0), input(1))
+        .unwrap();
     let mut output = String::new();
     for edit in 0..3 {
         if edit > 0 {
             current = projector
                 .replace(
-                    generation(2, edit),
+                    generation_with_changed_documents(2, edit),
                     input(current.index.revision + 1),
                     &current,
                 )
@@ -140,10 +140,8 @@ async fn several_edits_keep_every_byte_and_id_and_shared_details_keep_their_buil
         }
     }
     insta::with_settings!({
-        description => "The served bytes and the detail ids equal those of the publication \
-            algorithm at main 794b30a91, encoded as compact JSON. Each typed revision follows the sharing rule of the \
-            mokly-server README: a shared detail keeps the typed revision of the publication that \
-            built it.",
+        description => "The snapshot records the canonical index and detail bytes and the detail IDs \
+            of each publication. A shared typed detail keeps the revision of the publication that built it.",
     }, {
         insta::assert_snapshot!(output);
     });

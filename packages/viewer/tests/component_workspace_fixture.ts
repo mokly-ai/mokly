@@ -1,15 +1,28 @@
-import { detailKey } from "../src/catalogue/detail_fences.js";
+import type {
+  ShellCatalogueReadModel,
+  ShellCatalogueComponent,
+  ShellCatalogueVariant,
+} from "../src/catalogue/scoped_types.js";
 import { isComponentVariant } from "../src/catalogue/variants.js";
-import { createCatalogue } from "../src/shell/catalogue.js";
+import { createCatalogue, type Catalogue } from "../src/shell/catalogue.js";
 
 import {
-  detailPairs,
-  type DetailFixtures,
-  rawDetailFixtures,
+  decodedDetailFixtures,
+  heldFiles,
+  indexFixture,
   shellModelFixture,
-} from "./catalogue_v10_fixture.js";
+} from "./catalogue_reader_fixture.js";
+import {
+  fixtureDetailFiles,
+  type DecodedDetailFixtures,
+} from "./detail_file_fixture.js";
 
-export function componentWorkspaceFixture() {
+export function componentWorkspaceFixture(): {
+  model: ShellCatalogueReadModel;
+  catalogue: Catalogue;
+  source: ShellCatalogueComponent;
+  sourceVariant: ShellCatalogueVariant;
+} {
   const model = shellModelFixture();
 
   const catalogue = createCatalogue(model);
@@ -30,18 +43,13 @@ export function componentWorkspaceFixture() {
 
 /** The component workspace index and catalogue after one change to its details. */
 export function editedComponentWorkspace(
-  edit: (fixtures: DetailFixtures) => void,
+  edit: (fixtures: DecodedDetailFixtures) => void,
 ) {
-  const fixtures = rawDetailFixtures();
+  const fixtures = decodedDetailFixtures();
   edit(fixtures);
   const model = shellModelFixture(
     undefined,
-    new Map(
-      detailPairs(undefined, fixtures).map(([request, detail]) => [
-        detailKey(request),
-        detail,
-      ]),
-    ),
+    heldFiles(fixtureDetailFiles(indexFixture(), fixtures)),
   );
   return { catalogue: createCatalogue(model), model };
 }

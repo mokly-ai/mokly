@@ -8,77 +8,18 @@ import {
   catalogueReads,
   detailSource,
   readIndex,
+  type CatalogueTransport,
 } from "../../viewer/catalogue-source.web";
-import type { CatalogueTransport } from "../../viewer/catalogue-source.web";
 import { repositoryRoot } from "../root";
 
+import {
+  host,
+  indexFile,
+  response,
+  root,
+  withFields,
+} from "./catalogue-source-fixture";
 import { removed } from "./fixtures";
-
-const fixtures = repositoryRoot + "/docs/protocol/fixtures/";
-const indexFile: unknown = JSON.parse(
-  readFileSync(fixtures + "catalogue-v10.json", "utf8"),
-);
-const detailFiles: unknown = JSON.parse(
-  readFileSync(fixtures + "entry-details-v4.json", "utf8"),
-);
-const root = new URL("https://p-publication.example/");
-const generation =
-  "mokly-viewer/diffs/generations/" + "c".repeat(64) + "/entries/";
-
-/** One member of a fixture object, read without asserting its type. */
-function member(value: unknown, key: string): unknown {
-  assert.ok(typeof value === "object" && value !== null, key);
-  const found: unknown = Reflect.get(value, key);
-  return found;
-}
-
-/** A copy of one fixture object with some fields replaced. */
-function withFields(value: unknown, fields: Record<string, unknown>): object {
-  assert.ok(typeof value === "object" && value !== null);
-  return { ...value, ...fields };
-}
-
-const current = (path: string) => member(member(detailFiles, "current"), path);
-const removedDetail = member(
-  member(detailFiles, "removed"),
-  removed.snapshotId,
-);
-
-function response(url: string, status: number, body: unknown) {
-  const value = new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
-  Object.defineProperty(value, "url", { value: url });
-  return value;
-}
-
-/**
- * The publication host: one body per path, and the statuses a path answers
- * before it answers its body, in order.
- */
-function host(
-  files: Record<string, unknown>,
-  refusals: Record<string, number[]> = {},
-) {
-  const calls: Array<{ path: string; credentials?: RequestCredentials }> = [];
-  const transport: CatalogueTransport = async (url, init) => {
-    calls.push({ path: url.pathname, credentials: init.credentials });
-    const refused = refusals[url.pathname]?.shift();
-    if (refused !== undefined) return response(url.href, refused, {});
-    return response(url.href, 200, files[url.pathname]);
-  };
-  return { calls, transport };
-}
-
-/** The packaged index, read the way the host reads every index. */
-function packagedIndex() {
-  return readIndex(
-    root,
-    false,
-    host({ "/mokly-viewer/index.json": indexFile }).transport,
-  );
-}
 
 test("a private index is read with the confirmed cookie from its own origin", async () => {
   const { calls, transport } = host({ "/mokly-viewer/index.json": indexFile });
@@ -86,7 +27,6 @@ test("a private index is read with the confirmed cookie from its own origin", as
   assert.deepEqual(calls, [
     { path: "/mokly-viewer/index.json", credentials: "include" },
   ]);
-  assert.equal(read.schemaVersion, 10);
   // The removed record the address-state tests select is one this release
   // really publishes, so those tests name an identity rather than a shape.
   assert.ok(
@@ -110,13 +50,13 @@ const request = {
   publicationId: "publication",
 };
 
-for (const version of [9, 11]) {
+for (const version of [10, 12]) {
   test(`index v${version} is a version failure with the readers' diagnostic`, async () => {
     const changed = withFields(indexFile, { schemaVersion: version });
     const { transport } = host({ "/mokly-viewer/index.json": changed });
     assert.deepEqual(await catalogueReads(transport).index(request), {
       failure: {
-        details: `Unsupported Mokly catalogue version ${version}; this viewer supports version 10.`,
+        details: `Unsupported Mokly catalogue version ${version}; this viewer supports version 11.`,
       },
     });
   });
@@ -150,11 +90,56 @@ test("an answer from another origin is refused", async () => {
   await assert.rejects(readIndex(root, true, redirected), CatalogueReadError);
 });
 
-test("current and removed details are read from their own paths", async () => {
-  const currentPath = "/mokly-viewer/entries/product/browse/details.json";
+test("only a plain HTTP catalogue origin is accepted", () => {
+  assert.equal(
+    catalogueArtifactOrigin("https://p-publication.example").href,
+    "https://p-publication.example/",
+  );
+  for (const value of [
+    "file:///tmp/catalogue",
+    "https://user:p@example.test/",
+    "https://p.example.test/path",
+    "https://p.example.test/?token=secret",
+    "https://p.example.test/#fragment",
+  ]) {
+    assert.throws(() => catalogueArtifactOrigin(value));
+  }
+});
+
+const fixtures = repositoryRoot + "/docs/protocol/fixtures/";
+const detailFiles: unknown = JSON.parse(
+  readFileSync(fixtures + "entry-details.json", "utf8"),
+);
+const generation =
+  "mokly-viewer/diffs/generations/" + "c".repeat(64) + "/entries/";
+
+/** One member of a fixture object, read without asserting its type. */
+function member(value: unknown, key: string): unknown {
+  assert.ok(typeof value === "object" && value !== null, key);
+  const found: unknown = Reflect.get(value, key);
+  return found;
+}
+
+const current = (path: string) => member(member(detailFiles, "current"), path);
+const removedDetail = member(
+  member(detailFiles, "removed"),
+  removed.snapshotId,
+);
+
+/** The packaged index, read the way the host reads every index. */
+function packagedIndex() {
+  return readIndex(
+    root,
+    false,
+    host({ "/mokly-viewer/index.json": indexFile }).transport,
+  );
+}
+
+test("a current family and a historical file are read from their own paths", async () => {
+  const currentPath = "/mokly-viewer/entries/product/browse/home.json";
   const removedPath = "/" + generation + removed.screen + ".json";
   const { calls, transport } = host({
-    [currentPath]: current("product/browse/details"),
+    [currentPath]: current("product/browse/home"),
     [removedPath]: removedDetail,
   });
   const detail = detailSource({
@@ -164,10 +149,17 @@ test("current and removed details are read from their own paths", async () => {
     renew: async () => assert.fail("a public catalogue never renews"),
     transport,
   });
-  const read = await detail("product/browse/details");
-  assert.equal(read.entry.path, "product/browse/details");
+  const read = await detail("product/browse/home");
+  assert.equal(read.path, "product/browse/home");
   const previous = await detail(removed.screen, removed.snapshotId);
-  assert.equal(previous.entry.snapshotId, removed.snapshotId);
+  assert.deepEqual(
+    read.entries.map(({ path }) => path),
+    ["product/browse/home", "product/browse/home/empty"],
+  );
+  assert.equal(
+    "snapshotId" in previous && previous.snapshotId,
+    removed.snapshotId,
+  );
   assert.deepEqual(calls, [
     { path: currentPath, credentials: "omit" },
     { path: removedPath, credentials: "omit" },
@@ -190,7 +182,6 @@ test("a detail of another version keeps the readers' typed version error", async
   await assert.rejects(detail("guide"), (error) => {
     assert.ok(error instanceof MoklyVersionError);
     assert.equal(error.boundary, "detail");
-    assert.equal(error.supported, 4);
     return true;
   });
 });
@@ -218,7 +209,7 @@ async function privateDetail(
 
 test("a private detail read that answers 401 renews once and reads once more", async () => {
   const { detail, calls, renewals } = await privateDetail([401]);
-  assert.equal((await detail("guide")).entry.path, "guide");
+  assert.equal((await detail("guide")).path, "guide");
   assert.equal(renewals(), 1);
   assert.deepEqual(
     calls.map((call) => call.credentials),
@@ -260,21 +251,5 @@ test("only a private read renews, and only after a 401", async () => {
     });
     await assert.rejects(detail("guide"), { status });
     assert.equal(renewals, 0, `${credentialed} ${status}`);
-  }
-});
-
-test("only a plain HTTP catalogue origin is accepted", () => {
-  assert.equal(
-    catalogueArtifactOrigin("https://p-publication.example").href,
-    "https://p-publication.example/",
-  );
-  for (const value of [
-    "file:///tmp/catalogue",
-    "https://user:p@example.test/",
-    "https://p.example.test/path",
-    "https://p.example.test/?token=secret",
-    "https://p.example.test/#fragment",
-  ]) {
-    assert.throws(() => catalogueArtifactOrigin(value));
   }
 });

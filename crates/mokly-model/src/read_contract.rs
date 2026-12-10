@@ -47,10 +47,10 @@ pub enum ContractViolation {
     /// Invalid view order or document key.
     #[error("invalid view order or document key")]
     Views,
-    /// Component own comparison eligibility differs from its ready kind.
+    /// A ready component flag disagrees with its views or allows an ineligible kind.
     #[error("invalid component comparison eligibility")]
     ComponentComparisonEligibility,
-    /// View comparison eligibility differs from its ready kind and entry type.
+    /// A ready view flag disagrees with its kind, entry type, or viewport.
     #[error("invalid comparison eligibility")]
     ComparisonEligibility,
     /// Invalid public prop schema.
@@ -83,9 +83,6 @@ pub enum ContractViolation {
     /// Empty entry children.
     #[error("empty entry children")]
     EmptyChildren,
-    /// Invalid tree order.
-    #[error("invalid tree order")]
-    TreeOrder,
     /// Current and removed fences are exclusive.
     #[error("current and removed fences are exclusive")]
     DetailFence,
@@ -146,6 +143,9 @@ pub enum ContractViolation {
     /// Workspace lists must be present only on their detail owner.
     #[error("workspace lists are misplaced or incomplete")]
     Workspace,
+    /// A usage row has an invalid instance key or a zero count.
+    #[error("invalid usage row")]
+    UsageRow,
     /// Detail control order must list every editable property exactly once.
     #[error("detail control order must list every editable property exactly once")]
     ControlOrder,

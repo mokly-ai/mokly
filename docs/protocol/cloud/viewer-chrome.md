@@ -105,13 +105,13 @@ Every panel is total over the states the route can be in: a panel that needs a
 publication the address does not have says so in its own body — share offers
 Set up publishing, history offers the switcher — rather than opening over an
 empty one, and `panel=share` on a reference with nothing published is an
-invalid optional value the route corrects away. A panel whose read fails
-replaces the body of that read with the failed operation and one Try again,
-which is what a settings pane already does; the panel and the chrome stay where
-they are. A panel that makes more than one read answers for each separately and
-keeps the sections that succeeded: share reads the link and, for a publication
-with a comparison, its screens, so a failed link leaves the screen choice
-standing and a failed screen list leaves the link.
+invalid optional value the route corrects away. A panel whose read fails, except
+in the Share case below, replaces the body of that read with the failed
+operation and one Try again, which is what a settings pane already does; the
+panel and the chrome stay where they are. A panel that makes more than one read
+answers for each separately and keeps the sections that succeeded: share reads
+the link and, for a publication with a comparison, its screens, so a failed link
+leaves the screen choice standing and a failed screen list leaves the link.
 
 Share waits while the route resolves the address. When the address names a
 screen of a publication with a comparison, Share also waits for the screen
@@ -121,7 +121,13 @@ requests no link, shows **Preparing the publication link** and offers no link
 to copy. When the screen list fails, Share offers the publication-level link.
 Decision: Share waits rather than showing the publication-level link first,
 because a reader who copies at once would share the publication instead of the
-screen.
+screen. When [`listScreens`](./viewer-read-model.md#screens--listscreens)
+answers `operation-unavailable`, Share hides its Screen group, as for a
+publication without a comparison, and offers no Try again for it. Every other
+failure of the list keeps its failed state and Try again. Decision: Share hides
+the group rather than offering Try again, because this answer says that the
+publication has no screen list to offer, as a publication without a comparison
+has none.
 
 ### Workspace Role
 
@@ -182,28 +188,8 @@ changing the publication. The live app makes the screen behind an overlay inert,
 traps focus and returns it to the trigger. The exact geometry is the viewer top
 bar and panel compositions in [Viewer compositions](./folio-viewer.md).
 
-The switcher's search is a combobox whose popup is a listbox of the rows, named
-“Branches and pull requests”. Each group of rows in it is a group named by its
-label. Each row is an option, and a row that leads somewhere is its link. While
-the search has the focus, it names the active option as its active descendant,
-and that option alone is selected, so assistive technology announces each move.
-Decision: the rows are options, not links that a live region announces, because
-a listbox is the standard popup of a combobox. On desktop the search takes the
-focus once it can be searched. It keeps the focus while its keys work. A plain
-ArrowDown or ArrowUp moves the active row, which wraps at either end. The active
-row starts on the Current row. Each edit of the search makes the first match
-active. A plain Enter opens the active row, or closes the panel on the Current
-row. In a browser, Command or Control with Enter opens the active row in a new
-tab and keeps the panel open. In the desktop app it acts as a Command-click on
-the row's link, under the [desktop navigation
-rule](./desktop-app.md#navigation). On the Current row it does nothing. Shift or
-Option with Enter does nothing, also with Command or Control, because those
-combinations are reserved. Escape closes the panel. The search draws no focus
-ring. While it has the focus, the active row draws the [row focus
-outline](./design-tokens.md#radius-elevation-and-focus) in its place. While no
-row is listed, the text caret is its focus mark. The key strip names `↑` `↓`
-Move and `↵` Open only while the search has the focus and a row is listed, and
-`esc` Close always.
+The search, the rows and the keys of the switcher are in [Viewer chrome:
+switcher](./viewer-chrome-switcher.md).
 
 ## Mockup Representation
 

@@ -167,6 +167,11 @@
     stop with `ERESOLVE`. Step 3 records such a conflict.
   - `plans/follow-ups/bookfolio-catalogue-smoke.md` is the same kind of
     post-merge run. Both can run on one release.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    a weak link, the same page, `docs/guides/authoring/storybook.md`. The
+    **Background** here lists it among the user guides. That item splits the
+    guide into pages by concept. A split adds the new pages to that list.
+    Neither item waits for the other.
 
 The source task is in the
 [post-merge section of the Storybook support plan](https://github.com/mokly-ai/mokly/blob/5d195856cf1d1b30f7212b677b7c65c307c10c65/plans/storybook-support.md?plain=1#L6208).

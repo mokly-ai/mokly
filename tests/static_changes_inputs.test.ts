@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import test from "node:test";
 
-import type { EntryDetailV4 } from "../packages/model/dist/index.js";
-
-import { build, git, json, screen, write } from "./helpers/static_changes.js";
+import { detailJson } from "./helpers/detail_files.js";
+import { build, git, screen, write } from "./helpers/static_changes.js";
 import { publicationFixture } from "./helpers/static_publication.js";
 
 test(
@@ -45,12 +44,12 @@ test(
         parent("child", "After"),
       );
       let built = await build(root);
-      const home = await json<EntryDetailV4>(
+      const home = await detailJson(
         built.output,
         "mokly-viewer/entries/home.json",
       );
       assert.deepEqual(home.workspace!.inputChanges, []);
-      const changedParent = await json<EntryDetailV4>(
+      const changedParent = await detailJson(
         built.output,
         "mokly-viewer/entries/parent.json",
       );
@@ -65,7 +64,7 @@ test(
         parent("alternate", "Replacement"),
       );
       built = await build(root);
-      const replaced = await json<EntryDetailV4>(
+      const replaced = await detailJson(
         built.output,
         "mokly-viewer/entries/parent.json",
       );

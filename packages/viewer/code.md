@@ -28,10 +28,12 @@ The [package README](./README.md) describes the public entry points and usage.
   right panel of a screen or a component, and the bodies of its Browse tab and
   its Inspect tab in the order of their sections; `target_panel.tsx` holds the
   right panel of a page, a document, a use case, or a removed page
-- [`src/shell/inspect_head.tsx`](./src/shell/inspect_head.tsx) — the entry's
-  head and its Details rows, whose catalogue lookups live in
-  `details_rows.tsx`; `story_rows.tsx` draws the Story and Storybook rows of
-  a stories entry, and `inspect_variants.ts` builds the rows of Variants
+- [`src/shell/inspect_head.tsx`](./src/shell/inspect_head.tsx) and
+  [`src/shell/inspect_head_rows.tsx`](./src/shell/inspect_head_rows.tsx) — the
+  entry's head and its Details rows, from Path to
+  Used by, whose catalogue lookups live in `details_rows.tsx`;
+  `story_rows.tsx` draws the Story and Storybook rows of a stories entry, and
+  `inspect_variants.ts` builds the rows of Variants
 - [`src/shell/inspect_frames.tsx`](./src/shell/inspect_frames.tsx) and
   [`src/shell/frames_filter.ts`](./src/shell/frames_filter.ts) — the Frames
   section, and the one Frames choice of the screens, which decides the shown
@@ -52,8 +54,8 @@ The [package README](./README.md) describes the public entry points and usage.
   [`src/shell/workspace_layers.tsx`](./src/shell/workspace_layers.tsx),
   and [`src/shell/workspace_evidence.tsx`](./src/shell/workspace_evidence.tsx)
   — the containers of Inspect's Props, Usage, and Layers tree and of the
-  comparison details, which turn the controls state, the usage links, the
-  Layers model, and the comparison evidence into the records and the
+  comparison details, which turn the controls state, the published usage rows,
+  the Layers model, and the comparison evidence into the records and the
   wording of the package components
 - [`src/shell/control_values.ts`](./src/shell/control_values.ts) — the control
   targets, drafts, and validation shared by the controls and their fields
@@ -80,7 +82,9 @@ The [package README](./README.md) describes the public entry points and usage.
   the standalone root: a document of the supported version that the shell
   cannot render, an entry detail included, becomes the root's failure state
   with Try again, and a value that host code throws passes on to the host;
-  `hostErrors` records those values for one viewer
+  `hostErrors` records those values for one viewer. A detail file that
+  `decodeEntryDetail` refuses with `DetailPositionError` fails only its route
+  and does not reach the boundary
 - [`src/shell/comparison_canvas.tsx`](./src/shell/comparison_canvas.tsx) and
   [`src/shell/comparison_viewport.tsx`](./src/shell/comparison_viewport.tsx) —
   the containers of the compare on the canvas's frames, which own each
@@ -93,9 +97,11 @@ The [package README](./README.md) describes the public entry points and usage.
   embedded font families
 - [`src/catalogue`](./src/catalogue) — the version gates for the catalogue
   index, entry detail, and live descriptor. The public readers return typed
-  copies. The index and detail transports adopt the JSON they fetch directly.
-  This directory also holds the optional deployment reader, detail fences,
-  and public catalogue types.
+  copies. `decodeEntryDetail` returns the decoded entries of a detail file,
+  whose views share each decoded record. The index and detail transports adopt the JSON they fetch
+  directly. This directory also holds the optional deployment reader, detail
+  fences, `held_details.ts`, which holds each accepted detail file with its
+  decoded entries, and public catalogue types.
 - [`src/catalogue/sources.ts`](./src/catalogue/sources.ts) — the shared object
   and URL source validation and the index, detail, and deployment transports
 - [`src/data.ts`](./src/data.ts) — the `./data` entry: path functions,
@@ -143,8 +149,9 @@ The [package README](./README.md) describes the public entry points and usage.
   query equality, and the catalogue context; root options alone set `embedded`
 - [`src/shell/workspace_data.ts`](./src/shell/workspace_data.ts) and
   [`src/shell/public_workspace.ts`](./src/shell/public_workspace.ts) — the
-  routed workspace data and its projection from the index, entry detail, and
-  parent detail for current component variant lists
+  routed workspace data and its projection from the index, the entry detail,
+  and, for the lists of a current component variant, its parent's entry in
+  the same family file
 - [`src/shell/comparison_request.ts`](./src/shell/comparison_request.ts) — the
   generation root of a comparison: the pinned root a static catalogue names,
   or the root that Serve's selection redirects to and its renewal
@@ -152,9 +159,27 @@ The [package README](./README.md) describes the public entry points and usage.
   routed entry's comparison facts that the panes and the comparison details
   read from the detail's view states, ignore ids, and base side
 - [`src/catalogue/detail_reader.ts`](./src/catalogue/detail_reader.ts) — the
-  entry detail reader; its typed copy keeps the detail's `reasons` in the
-  review v8 order of the core's
-  [`review_order.rs`](../../crates/mokly-model/src/review_order.rs)
+  entry detail reader `readEntryDetail`, whose typed copy keeps the `reasons`
+  of each entry in the review v8 order of the core's
+  [`review_order.rs`](../../crates/mokly-model/src/review_order.rs), and
+  `decodeEntryDetail`, which builds each decoded record once for the views
+  that share it and throws `DetailPositionError` for a
+  [position that names no record](../../docs/protocol/mokly-component-usage-records.md#encoded-records),
+  in a view or in a record, or for a cycle of positions
+- [`src/catalogue/detail_positions.ts`](./src/catalogue/detail_positions.ts) —
+  `instanceAt`, `slotAt`, and `rangeAt`, the lookups of the three record
+  tables, each of which takes only the position type of its table, their one
+  shared check of the position rule, and `DetailPositionError`
+- [`src/catalogue/detail_keys.ts`](./src/catalogue/detail_keys.ts) — computes
+  the instance and slot keys of a record table with its own stack, and finds a
+  cycle of the positions in its instance and slot records
+- [`src/catalogue/detail_members.ts`](./src/catalogue/detail_members.ts) —
+  gives each member of a detail file its decoded entry, with the head fields
+  that it owns, or a component variant's own controls
+- [`src/catalogue/member_controls.ts`](./src/catalogue/member_controls.ts) —
+  gives a family member the prop schema, the controls and the control order
+  that it uses: the head's, with a component variant's own controls in place
+  of the head's controls
 - [`src/shell/public_reasons.ts`](./src/shell/public_reasons.ts) — the
   detail reasons that the comparison details show, for a record that
   Changes lists

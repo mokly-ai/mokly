@@ -13,9 +13,9 @@ use mokly_model::projection::{self, Publication};
 use mokly_model::public_metadata::ChangesStatus;
 use mokly_model::routes;
 
-use crate::assets::File;
 use crate::changes_background::PendingChanges;
 use crate::changes_detail;
+use crate::changes_install::ChangeInstallation;
 use crate::changes_signal::{ChangeSignal, Signals};
 use crate::comparison_metadata;
 use crate::detail_encoding::DetailEncoder;
@@ -154,22 +154,53 @@ pub struct Accepted {
     pub result: ComparisonResult,
 }
 
-/// Project ready or non-ready Changes as one complete publication.
+/// Project ready or non-ready Changes as one complete publication. A ready publication takes
+/// the classification of `ready` and the content ids of its prepared historical files.
 pub(crate) fn project(
     current: &Snapshot,
     status: ChangesStatus,
-    accepted: Option<Arc<Accepted>>,
+    ready: Option<&dyn ChangeInstallation>,
     encoder: &dyn DetailEncoder,
 ) -> Result<Arc<Snapshot>> {
-    project_usage(current, current, status, accepted, encoder)
+    let ready = ready.map(|ready| (ready.accepted(), ready.detail_ids()));
+    project_with(current, current, status, ready, encoder)
 }
 
 /// Project Changes with new usage, using the actual published details for byte reuse.
+/// `accepted` is the classification that `current` publishes, whose historical files are
+/// installed already, so each removed record keeps the content id that `current` gives it.
 pub(crate) fn project_usage(
     current: &Snapshot,
     usage: &Snapshot,
     status: ChangesStatus,
     accepted: Option<Arc<Accepted>>,
+    encoder: &dyn DetailEncoder,
+) -> Result<Arc<Snapshot>> {
+    let ids: BTreeMap<String, String> = match accepted {
+        Some(_) => current
+            .index
+            .removed_entries
+            .iter()
+            .map(|record| {
+                (
+                    record.entry.path().to_owned(),
+                    record.entry.detail_id().to_owned(),
+                )
+            })
+            .collect(),
+        None => BTreeMap::new(),
+    };
+    let ready = accepted.as_ref().map(|accepted| (accepted, &ids));
+    project_with(current, usage, status, ready, encoder)
+}
+
+/// Project `current` with the usage of `usage` and, when ready, a classification and the
+/// content ids of its historical files.
+fn project_with(
+    current: &Snapshot,
+    usage: &Snapshot,
+    status: ChangesStatus,
+    ready: Option<(&Arc<Accepted>, &BTreeMap<String, String>)>,
     encoder: &dyn DetailEncoder,
 ) -> Result<Arc<Snapshot>> {
     let mut index = projection::index(
@@ -189,11 +220,10 @@ pub(crate) fn project_usage(
         },
     );
     index.identity = current.index.identity.clone();
-    if let Some(accepted) = &accepted {
+    if let Some((accepted, ids)) = ready {
         projection_index::apply(&mut index, &accepted.result);
         let historical = comparison_metadata::base(accepted, current);
         index.removed_entries = projection_removed::records(&accepted.result, historical);
-        let ids = comparison_metadata::detail_ids(accepted, current)?;
         for record in &mut index.removed_entries {
             if let Some(id) = ids.get(record.entry.path()) {
                 record.entry.set_detail_id(id);
@@ -202,7 +232,7 @@ pub(crate) fn project_usage(
         index.comparison_url = Nullable(Some(routes::comparison_generation(&accepted.id)));
     }
     let mut next = Snapshot {
-        changes: accepted,
+        changes: ready.map(|(accepted, _)| accepted.clone()),
         document_keys: current.document_keys.clone(),
         generation: current.generation.clone(),
         details: usage.details.clone(),
@@ -220,13 +250,9 @@ pub(crate) fn project_usage(
     Ok(Arc::new(next))
 }
 
+/// Whether a failed Changes projection is reported: not after cancellation or replacement.
 pub(crate) fn reportable_failure(cancel: &dyn ChangeCancellation, error: &ServerError) -> bool {
     !cancel.cancelled() && !matches!(error, ServerError::ChangesReplaced)
-}
-
-/// Classification metadata contains no snapshots until a historical view is opened.
-pub(crate) fn metadata(accepted: &Accepted, current: &Snapshot) -> Result<BTreeMap<String, File>> {
-    comparison_metadata::files(accepted, current)
 }
 
 impl std::fmt::Debug for dyn ChangeCancellation + '_ {

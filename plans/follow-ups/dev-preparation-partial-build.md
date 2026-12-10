@@ -100,6 +100,10 @@
   but changes the recorded build trigger.
 - **Previous examples:** None found.
 - **Related:**
+  - `plans/follow-ups/fixture-outputs-written-one-by-one.md`: the same remedy
+    for another builder. Its option C stages the contract fixtures and
+    renames them into place, as F here stages the viewer build. One helper
+    can serve both. Neither item waits for the other.
   - `plans/follow-ups/installed-docs-link-unshipped-pages.md` adds a link
     rewrite next to the docs-copy filter at `packages/mokly/scripts/build.mjs:44`.
   - [mixed-case-public-html.md](./mixed-case-public-html.md): another part of

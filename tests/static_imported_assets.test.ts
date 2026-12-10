@@ -3,14 +3,12 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import type { EntryDetailV4 } from "../packages/model/dist/index.js";
-
+import { currentDetail } from "./helpers/detail_files.js";
 import { consumer, serve } from "./helpers/mokly_serve.js";
 import {
   build,
   git,
   staticComparisonRoots,
-  json,
   write,
 } from "./helpers/static_changes.js";
 import { files } from "./helpers/static_faults.js";
@@ -177,10 +175,7 @@ test(
       built.index.components.find(({ path }) => path === "gallery")?.changes,
       { status: "ready", kind: "changed", included: true },
     );
-    const detail = await json<EntryDetailV4>(
-      built.output,
-      "mokly-viewer/entries/gallery.json",
-    );
+    const detail = await currentDetail(built.output, "gallery");
     assert.equal(
       detail.views.find(({ viewport }) => viewport === "mobile")?.state,
       "changed",

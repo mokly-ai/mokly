@@ -1,9 +1,10 @@
 //! Semantic validation of public identity and entry relationships after the version gate.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde_json::Value;
 
 use crate::axes::{ColorScheme, Viewport};
-use crate::diagnostic::{AuthoringKind, Context};
 use crate::paths::{is_entry_path, is_repository_path};
 use crate::public_comparison;
 use crate::public_index::CatalogueReadModel;
@@ -14,8 +15,6 @@ use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
 use crate::removed_validation;
 use crate::tree_validation;
-use crate::validation::PropValidator;
-use crate::wire_decode;
 
 pub(crate) fn invalid(message: ContractViolation) -> ReadError {
     ReadError::Contract {
@@ -31,6 +30,37 @@ pub(crate) fn hash(value: &str) -> bool {
             .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
 }
 
+/// Report the existing placement error before decoding the required fields.
+pub(crate) fn check_id_placement(value: &Value) -> Result<(), ReadError> {
+    let records = |key| {
+        value
+            .get(key)
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+    };
+    let visual_mismatch =
+        records("screens")
+            .chain(records("components"))
+            .any(|record| match record.get("variantOf") {
+                Some(Value::String(_)) => record.get("detailId").is_some_and(Value::is_string),
+                None => record.is_object() && record.get("detailId").is_none(),
+                _ => false,
+            });
+    let missing_id = records("pages")
+        .chain(records("documents"))
+        .chain(records("useCases"))
+        .chain(records("removedEntries").filter_map(|record| record.get("entry")))
+        .any(|record| record.is_object() && record.get("detailId").is_none());
+    if visual_mismatch || missing_id {
+        return Err(invalid(ContractViolation::DetailIdentity));
+    }
+    Ok(())
+}
+
+/// Check the identity, each current record and each relation between records. Each relation
+/// check makes one lookup in a set or a map that is built once, so no check scans a whole record
+/// list for each record.
 pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
     if !hash(&index.identity.id)
         || index.identity.title != "Mokly"
@@ -47,8 +77,11 @@ pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
         return Err(invalid(ContractViolation::LiveGeneration));
     }
     let mut seen = BTreeSet::new();
-    for entry in entries(index) {
+    for (entry, _, id) in current_records(index) {
         metadata(entry)?;
+        if let Some(id) = id {
+            detail_id(id)?;
+        }
         if matches!(
             entry.changes,
             CatalogueChanges::Ready {
@@ -62,80 +95,72 @@ pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
             return Err(invalid(ContractViolation::DuplicateCurrentPath));
         }
     }
-    let screen_paths: BTreeSet<_> = index
+    let screen_parents: BTreeSet<_> = index
         .screens
         .iter()
-        .map(|entry| entry.entry.path.as_str())
+        .filter(|screen| screen.variant_of().is_none())
+        .map(|screen| screen.fields().entry.path.as_str())
         .collect();
+    let component_parents: BTreeSet<_> = index
+        .components
+        .iter()
+        .filter(|component| component.variant_of().is_none())
+        .map(|component| component.fields().entry.path.as_str())
+        .collect();
+    let mut flow_steps: BTreeMap<_, BTreeSet<_>> = BTreeMap::new();
+    for flow in &index.use_cases {
+        flow_steps
+            .entry(flow.entry.path.as_str())
+            .or_default()
+            .extend(flow.steps.iter().map(|step| step.screen_path.as_str()));
+    }
+    let mut screen_flows: BTreeMap<_, BTreeSet<_>> = BTreeMap::new();
     for screen in &index.screens {
-        visual(&screen.visual)?;
-        if let Some(parent) = &screen.variant_of
-            && (!index
-                .screens
-                .iter()
-                .any(|candidate| candidate.entry.path == *parent && candidate.variant_of.is_none())
-                || !variant_path(&screen.entry.path, parent))
+        let fields = screen.fields();
+        screen_flows
+            .entry(fields.entry.path.as_str())
+            .or_default()
+            .extend(fields.use_case_paths.iter().map(String::as_str));
+    }
+    for screen in &index.screens {
+        let fields = screen.fields();
+        visual(&fields.visual)?;
+        if let Some(parent) = screen.variant_of()
+            && (!screen_parents.contains(parent) || !variant_path(&fields.entry.path, parent))
         {
             return Err(invalid(ContractViolation::ScreenVariant));
         }
-        for path in &screen.use_case_paths {
-            if !index.use_cases.iter().any(|flow| {
-                flow.entry.path == *path
-                    && flow
-                        .steps
-                        .iter()
-                        .any(|step| step.screen_path == screen.entry.path)
-            }) {
+        for path in &fields.use_case_paths {
+            if !flow_steps
+                .get(path.as_str())
+                .is_some_and(|steps| steps.contains(fields.entry.path.as_str()))
+            {
                 return Err(invalid(ContractViolation::FlowMembership));
             }
         }
     }
     for component in &index.components {
-        visual(&component.visual)?;
-        if let Some(parent) = &component.variant_of {
-            if !index
-                .components
-                .iter()
-                .any(|candidate| candidate.entry.path == *parent && candidate.variant_of.is_none())
-                || !variant_path(&component.entry.path, parent)
-            {
+        let fields = component.fields();
+        visual(&fields.visual)?;
+        if let Some(parent) = component.variant_of() {
+            if !component_parents.contains(parent) || !variant_path(&fields.entry.path, parent) {
                 return Err(invalid(ContractViolation::ComponentVariant));
             }
-        } else if !component.supplied_slots.is_empty() {
+        } else if !fields.supplied_slots.is_empty() {
             return Err(invalid(ContractViolation::ParentSlots));
         }
     }
     for flow in &index.use_cases {
         if flow.steps.iter().any(|step| {
-            !screen_paths.contains(step.screen_path.as_str())
-                || !index.screens.iter().any(|screen| {
-                    screen.entry.path == step.screen_path
-                        && screen.use_case_paths.contains(&flow.entry.path)
-                })
+            !screen_flows
+                .get(step.screen_path.as_str())
+                .is_some_and(|flows| flows.contains(flow.entry.path.as_str()))
         }) {
             return Err(invalid(ContractViolation::FlowStep));
         }
     }
-    for page in &index.pages {
-        if !hash(&page.document_key) {
-            return Err(invalid(ContractViolation::PageDocumentKey));
-        }
-    }
     for document in &index.documents {
         schemes(&document.color_schemes)?;
-        if document
-            .document_keys
-            .iter()
-            .map(|key| key.color_scheme)
-            .collect::<Vec<_>>()
-            != document.color_schemes
-            || document
-                .document_keys
-                .iter()
-                .any(|key| !hash(&key.document_key))
-        {
-            return Err(invalid(ContractViolation::DocumentKeys));
-        }
     }
     public_comparison::validate(index)?;
     removed_validation::validate(index)?;
@@ -143,21 +168,52 @@ pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
     Ok(())
 }
 
-pub(crate) fn entries(index: &CatalogueReadModel) -> Vec<&CatalogueEntry> {
+pub(crate) fn entries(index: &CatalogueReadModel) -> impl Iterator<Item = &CatalogueEntry> {
+    current_records(index).map(|(entry, _, _)| entry)
+}
+
+pub(crate) fn current_records(
+    index: &CatalogueReadModel,
+) -> impl Iterator<Item = (&CatalogueEntry, Option<&str>, Option<&str>)> {
     index
         .screens
         .iter()
-        .map(|entry| &entry.entry)
-        .chain(index.components.iter().map(|entry| &entry.entry))
-        .chain(index.pages.iter().map(|entry| &entry.entry))
-        .chain(index.documents.iter().map(|entry| &entry.entry))
-        .chain(index.use_cases.iter().map(|entry| &entry.entry))
-        .collect()
+        .map(|entry| (&entry.fields().entry, entry.variant_of(), entry.detail_id()))
+        .chain(
+            index
+                .components
+                .iter()
+                .map(|entry| (&entry.fields().entry, entry.variant_of(), entry.detail_id())),
+        )
+        .chain(
+            index
+                .pages
+                .iter()
+                .map(|entry| (&entry.entry, None, Some(entry.detail_id.as_str()))),
+        )
+        .chain(
+            index
+                .documents
+                .iter()
+                .map(|entry| (&entry.entry, None, Some(entry.detail_id.as_str()))),
+        )
+        .chain(
+            index
+                .use_cases
+                .iter()
+                .map(|entry| (&entry.entry, None, Some(entry.detail_id.as_str()))),
+        )
+}
+
+pub(crate) fn detail_id(id: &str) -> Result<(), ReadError> {
+    if !hash(id) {
+        return Err(invalid(ContractViolation::DetailIdentity));
+    }
+    Ok(())
 }
 
 pub(crate) fn metadata(entry: &CatalogueEntry) -> Result<(), ReadError> {
     if !is_entry_path(&entry.path)
-        || !hash(&entry.detail_id)
         || entry
             .previous_path
             .as_deref()
@@ -202,29 +258,8 @@ pub(crate) fn visual(visual: &CatalogueVisual) -> Result<(), ReadError> {
         .map(|view| (view.viewport, view.color_scheme))
         .collect::<Vec<_>>()
         != expected
-        || visual.views.iter().any(|view| !hash(&view.document_key))
     {
         return Err(invalid(ContractViolation::Views));
-    }
-    let context = Context {
-        entry: "public entry".into(),
-        variant: None,
-        kind: AuthoringKind::JavaScript,
-    };
-    let schema = serde_json::to_value(&visual.prop_schema)
-        .expect("PropSchema contains only JSON data and string property keys");
-    let validator = match PropValidator::compile(&schema, &context) {
-        Ok(validator) => validator,
-        Err(_) => return Err(invalid(ContractViolation::Schema)),
-    };
-    let props = match wire_decode::decode(&visual.props) {
-        Ok(props) => props,
-        Err(_) => return Err(invalid(ContractViolation::WireProps)),
-    };
-    let props =
-        serde_json::to_value(props).expect("Props contains only JSON data and string object keys");
-    if validator.validate(&props, &context).is_err() {
-        return Err(invalid(ContractViolation::PropsSchema));
     }
     Ok(())
 }
@@ -236,8 +271,12 @@ fn schemes(schemes: &[ColorScheme]) -> Result<(), ReadError> {
     Ok(())
 }
 
-fn variant_path(path: &str, parent: &str) -> bool {
+pub(crate) fn variant_path(path: &str, parent: &str) -> bool {
     path.strip_prefix(parent)
         .and_then(|suffix| suffix.strip_prefix('/'))
         .is_some_and(|slug| !slug.contains('/') && !slug.is_empty())
 }
+
+#[cfg(test)]
+#[path = "_tests_/public_validation_tests.rs"]
+mod public_validation_tests;

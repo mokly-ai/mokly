@@ -3,10 +3,10 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import type { EntryDetailV4 } from "../packages/model/dist/index.js";
 import { snapshotSidePath } from "../packages/viewer/src/navigation/routes.js";
 
-import { build, git, json, screen, write } from "./helpers/static_changes.js";
+import { detailJson } from "./helpers/detail_files.js";
+import { build, git, screen, write } from "./helpers/static_changes.js";
 import { files } from "./helpers/static_faults.js";
 import { publicationFixture, workspace } from "./helpers/static_publication.js";
 
@@ -80,7 +80,7 @@ test(
         ["stable", "unchanged", true],
         ["styled", "changed", true],
       ] as const) {
-        const detail = await json<EntryDetailV4>(
+        const detail = await detailJson(
           built.output,
           "mokly-viewer/entries/" + entry + ".json",
         );

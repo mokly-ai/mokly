@@ -87,9 +87,11 @@ native controls that the Canvas stylesheets read in place.
 
 The right panel's tabs split today's inspector. Browse draws the entry: the
 head with its Details rows, the comparison evidence of an entry without
-Changes, Variants, and the Frames filter with Highlight components. Inspect
-draws the selection: the Layers tree at its top, and under the separator the
-details in a scroll region of their own, the Selection
+Changes, Variants, and the Frames filter with Highlight components. While the
+route's details load, Browse's head shows `Loading description…` in place of
+the description. After a failed load, it shows `Description couldn’t be loaded.`
+with Try again. Inspect draws the selection: the Layers tree at its top, and
+under the separator the details in a scroll region of their own, the Selection
 section, which draws the selected instance's props in metadata rows, its box
 model, and its source, with the line under its head that says the frame's
 element details load, or that the frame gives none, a selected element's

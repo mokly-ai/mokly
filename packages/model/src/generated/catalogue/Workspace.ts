@@ -2,7 +2,7 @@
 
 import type { InputChange } from "./InputChange.js";
 import type { RelatedComponent } from "./RelatedComponent.js";
-import type { UsageLink } from "./UsageLink.js";
+import type { UsageRow } from "./UsageRow.js";
 
 // prettier-ignore
 export type Workspace = {
@@ -11,13 +11,13 @@ export type Workspace = {
  */
 comparisonEligible: boolean,
 /**
- * Current consuming uses.
+ * Current consumer rows.
  */
-usedBy?: Array<UsageLink>,
+usedBy?: Array<UsageRow>,
 /**
- * Affected consumers.
+ * Affected consumer rows.
  */
-affected?: Array<UsageLink>,
+affected?: Array<UsageRow>,
 /**
  * Changed components affecting this entry.
  */

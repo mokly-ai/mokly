@@ -43,7 +43,7 @@
     place without navigation.
   - The Canvas screens draw such native controls: the frame `select` at
     `examples/basic/specs/design/canvas/parts/stage.tsx:90`, the `summary` of
-    a fold at `examples/basic/specs/design/canvas/parts/inspect.tsx:108`, and
+    a fold at `examples/basic/specs/design/canvas/parts/inspect.tsx:111`, and
     the Props inputs of
     `examples/basic/specs/design/canvas/parts/component_props.tsx:86`.
   - `docs/protocol/mokly-component-design-inventory.md#storybook-stories` and

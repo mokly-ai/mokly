@@ -9,6 +9,10 @@ import {
   type FramesFilterProps,
 } from "../../library/inspector/frames-filter.js";
 import { MetaRow } from "../../parts/metadata_row.js";
+import {
+  PendingDescription,
+  type PendingDetails,
+} from "../loading/parts/details.js";
 
 import { ElementDetailsNote } from "./element_details.js";
 import type { CanvasEntry } from "./entries.js";
@@ -127,14 +131,23 @@ export function InspectFold({
 /**
  * The head of Browse: the entry's title with its kind and its change status,
  * its description, its path and source, and the rest of its Details rows.
+ * The catalogue index gives the title, the status, and the rows, so they
+ * show at once; until the route's details arrive, the description's place
+ * holds their state.
  */
 export function InspectHead({
   description,
+  details,
   entry,
   rows,
   source,
 }: {
   description: string;
+  /**
+   * The route's details while they load or failed, which carry the
+   * description; they arrived by default.
+   */
+  details?: PendingDetails | undefined;
   entry: CanvasEntry;
   /** The entry's other Details rows, such as Schemes and Tags. */
   rows?: ReactNode;
@@ -158,7 +171,11 @@ export function InspectHead({
           />
         )}
       </div>
-      <p className="cv-ins-desc">{description}</p>
+      {details === undefined ? (
+        <p className="cv-ins-desc">{description}</p>
+      ) : (
+        <PendingDescription details={details} />
+      )}
       <div className="cv-ins-rows">
         <MetaRow name="path" label="Path">
           <MetadataCode>

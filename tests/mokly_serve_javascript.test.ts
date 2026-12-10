@@ -38,15 +38,17 @@ test(
     const url = await running.ready();
     const { index, detail } = await completed(url, running.signal, "card");
     assert.equal(index.changesStatus, "unavailable");
-    assert.ok(
-      detail.workspace.usedBy.some(
-        (use: { entryPath: string }) => use.entryPath === "home",
-      ),
-    );
-    assert.ok(
-      detail.workspace.usedBy.some(
-        (use: { entryPath: string }) => use.entryPath === "html",
-      ),
+    const rows = detail.workspace?.usedBy;
+    assert.deepEqual(
+      rows?.map(({ entryPath, instances, views }) => [
+        entryPath,
+        instances,
+        views,
+      ]),
+      [
+        ["home", 1, 2],
+        ["html", 1, 2],
+      ],
     );
     for (const route of ["home", "html"]) {
       const bytes = await (

@@ -1,4 +1,4 @@
-import type { ComponentInputOwner } from "@mokly/model";
+import type { ComponentInputOwner, ComponentWireValue } from "@mokly/model";
 
 import { sha256 } from "../data/sha256.js";
 
@@ -20,6 +20,20 @@ export function instanceKey(
 }
 export function slotKey(instance: string, name: string): string {
   return digest([SLOT_KEY_DOMAIN, instance, name]);
+}
+/**
+ * The props digest under the material encoding: one object whose fields are
+ * the wire props, with the names in UTF-16 order and each value as given.
+ */
+export function propsKey(
+  props: Readonly<Record<string, ComponentWireValue>>,
+): string {
+  return digest([
+    "object",
+    Object.keys(props)
+      .sort()
+      .map((name) => [name, props[name]]),
+  ]);
 }
 function digest(value: readonly unknown[]): string {
   return sha256(JSON.stringify(value));

@@ -39,7 +39,8 @@ shared version and re-exports the rules that its `./data` entry lists.
   [element map checksum page](../../docs/protocol/mokly-element-map-checksum.md);
   and `isRegionKey`, the key form of an `instance` or a `slot` region.
 - The generated TypeScript types of the Rust model crate, such as
-  `CatalogueReadModel` and `EntryDetailV4`.
+  `CatalogueReadModel`, `EntryDetailV5`, one detail file, and `EntryDetail`,
+  one decoded entry of that file.
 - Nothing else. The routes, the other delivery paths, and the prop schema
   validators stay in `@mokly/viewer`. The package has no dependency and no
   peer, and it never imports the viewer, the CLI, or consumer code.

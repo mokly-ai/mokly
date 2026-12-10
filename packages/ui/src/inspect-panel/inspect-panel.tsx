@@ -11,11 +11,8 @@ import { useState, type ReactNode, type Ref } from "react";
 
 import { CanvasIcon } from "../icons/canvas-icons.js";
 
-export {
-  InspectHead,
-  InspectVariants,
-  type InspectVariant,
-} from "./inspect-head.js";
+export { InspectHead } from "./inspect-head.js";
+export { InspectVariants, type InspectVariant } from "./inspect-variants.js";
 
 /** The body of a panel tab, which sets its sections in the panel's type. */
 export function InspectPanel({ children }: { children?: ReactNode }) {

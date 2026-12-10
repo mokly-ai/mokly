@@ -84,6 +84,14 @@
   - [saved-slot-duplicate-navigation.md](./saved-slot-duplicate-navigation.md)
     decides the same question for the duplicate navigation check. Its
     option B shares the same wider fix.
+  - [warning-subject-type-picked-by-hand.md](./warning-subject-type-picked-by-hand.md):
+    a weak link, the same file. Its option D changes
+    `TemplateRole::warning_subject` and the fields of `TemplateRole` in
+    `crates/mokly-catalogue/src/template_role.rs`, beside
+    `TemplateRole::check_elements` that option A here changes. It takes the
+    subject of a saved slot warning, such as `html-ignore-attribute` or
+    `html-foster-parented` under B here, from the component type. Neither
+    item waits for the other.
 - **Recommendation:** A. It gives saved slots the checks of every other
   authored HTML.
 - **Action:** ask the user, because each option adds a check rule that the

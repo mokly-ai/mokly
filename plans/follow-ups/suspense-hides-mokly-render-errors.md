@@ -104,6 +104,17 @@
   shared wider fix: its option D records the first fatal error on the render
   session, as option A here does. One record can serve both items. Neither
   fix waits for the other.
+  [renderer-story-uses-on-component-pages.md](./renderer-story-uses-on-component-pages.md):
+  the same function, `renderMarkup`. B here changes when a Suspense fallback
+  reaches the output, and option E there tests a registered fallback on a
+  component page. The branch that lands second runs that test again. Neither
+  item waits for the other.
+  [react-lazy-first-render-fallback.md](./react-lazy-first-render-fallback.md):
+  the same function, `renderMarkup` at
+  `packages/mokly/src/sidecar/render-markup.ts:24`, and the same option B, a
+  render with React's static prerender API. It records the lazy component
+  that this item names under Left out. One branch can make the render change
+  for both. Neither item waits for the other.
 - **Recommendation:** A. It enforces the rules of Mokly's own checks in every
   render and keeps React's behaviour for the author's own errors.
 - **Action:** fix after merge, apply A, because the problem is on

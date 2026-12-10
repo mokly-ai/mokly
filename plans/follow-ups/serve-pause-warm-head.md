@@ -195,17 +195,24 @@
     unreverted edits compiles the head with capture. Its option C moves the
     physical finish check and the recipe save off the critical path of the
     bundle result, which shortens both.
+  - [serve-edit-salted-identities.md](./serve-edit-salted-identities.md), the
+    same restart. That item counts the work that the random identity of a
+    Serve edit compile repeats, also across a restart. Its option D gives
+    each Serve edit compile complete and stable evidence, by capture or by
+    promotion, the mechanisms that this item owns. So D there waits for this
+    decision, because both change the decision of 2026-11-18.
   - `plans/follow-ups/sidecar-shutdown-keeps-esbuild.md`, a weak link: the
     same request loop at `packages/mokly/src/sidecar.ts:58-69`. Its option B
     ends the sidecar process when the loop ends. The cancellation of B here
     kills a worker through `cancel_busy`, not with `shutdown`, so the two
     fixes do not conflict.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items of `crates/mokly-cli/src/serve_return.rs` out of the product code. Neither item waits for the other.
 - **Recommendation:** B, in its own change after the plan reuse work. It
   makes restarts after a pause warm and keeps each edit on the C1 path. C
   and D stay alternatives for that change. C is smaller, but the restart
   stays cold. D shares the request-to-target record of plan reuse, but it
   needs a new stability proof.
-- **Action:** ask the user, because B and D change the rules of a bundle
-  entry, C changes a seeding decision of the compiled recipe rules, and no
-  measurement yet decides the quiet period, the cost of an edit that arrives
-  during a pause compile, or the gain of C.
+- **Action:** decide after merge, because B and D change the rules of a bundle
+  entry, C changes a seeding decision of
+  `docs/protocol/mokly-sidecar-recipes.md`, and no measurement decides between
+  them yet.

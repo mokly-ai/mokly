@@ -13,8 +13,8 @@
     `InspectBody`, the only part that writes `cv-ins-details`.
   - The four components that draw the Selection section:
     `InspectSelection` at
-    `examples/basic/specs/design/canvas/parts/inspect.tsx:232-244`, which
-    draws it through `InspectSection` at `:53-79`, `InspectSelected` at
+    `examples/basic/specs/design/canvas/parts/inspect.tsx:249-261`, which
+    draws it through `InspectSection` at `:57-83`, `InspectSelected` at
     `examples/basic/specs/design/canvas/parts/inspect_selection.tsx:50` and
     `InspectFrameSelected` at `:111`, and `InspectElementSelected` at
     `examples/basic/specs/design/canvas/parts/inspect_element.tsx:74`.
@@ -23,7 +23,7 @@
     which picks one of three of these components for a screen's Inspect, and
     its call at `:206`.
   - The two `sectionClass` functions:
-    `examples/basic/specs/design/canvas/parts/inspect.tsx:45-47` and
+    `examples/basic/specs/design/canvas/parts/inspect.tsx:49-51` and
     `examples/basic/specs/design/canvas/parts/inspect_selection.tsx:38-40`.
   - The eight calls of `InspectBody`:
     `examples/basic/specs/design/canvas/props/parts/inspect.tsx:60`,

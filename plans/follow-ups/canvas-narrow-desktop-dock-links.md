@@ -26,8 +26,8 @@
     `docs/protocol/mokly-design-links-navigation.md:30` and `:37`, the rows
     of the dock and the selection pill.
   - `docs/protocol/mokly-design-links-navigation.md:98-103` and
-    `docs/protocol/mokly-shell-canvas-inventory.md:174-175`, `:187-190`, and
-    `:204-206`, which name the dock destinations of three Inspect states.
+    `docs/protocol/mokly-shell-canvas-inventory.md:189-190`, `:202-205`, and
+    `:219-221`, which name the dock destinations of three Inspect states.
 - **Reason:** The links lie in the shared Canvas shell and in sixteen states
   outside the Storybook mockups that the branch draws.
 
@@ -62,7 +62,7 @@
     and `:189-208` (`CanvasWork`) show. A desktop render draws both panels
     as floating panels.
   - The Canvas inventory says that a desktop render turns compact below the
-    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:141-142`.
+    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:152-153`.
     There, `design-canvas-compact.css:7-10` hides each floating panel that is
     not a sheet, and `:26-37` shows the dock while no sheet is open.
   - So a desktop document never shows a sheet. In its compact form it shows
@@ -177,13 +177,13 @@
       draws these controls as pictures. Say it also in the statements that
       name a dock destination:
       `docs/protocol/mokly-design-links-navigation.md:98-103` and
-      `docs/protocol/mokly-shell-canvas-inventory.md:174-175`, `:187-190`,
-      and `:204-206`. The link rules of `docs/protocol/mokly-design-links.md`
+      `docs/protocol/mokly-shell-canvas-inventory.md:189-190`, `:202-205`,
+      and `:219-221`. The link rules of `docs/protocol/mokly-design-links.md`
       already require it, so no requirement changes.
   - **E.** Let a desktop document keep the wide layout at every width, so
     that only a mobile render draws the compact form. The panels then cover
     most of a narrow stage. E changes the family rule at
-    `docs/protocol/mokly-shell-canvas-inventory.md:141-142`, so it needs the
+    `docs/protocol/mokly-shell-canvas-inventory.md:152-153`, so it needs the
     user's decision. Effort: Medium.
   - **F.** Add a design catalogue check. In a desktop view, a dock control or
     a selection pill has no address, or it opens an artboard whose desktop
@@ -212,6 +212,13 @@
     the keyboard-stop check find an anchor without `href` that a `tabindex`
     makes focusable. It then checks the pictures that D draws. They do not
     conflict.
+  - [removal-branch-action-row-target.md](./removal-branch-action-row-target.md)
+    and [canvas-aggregate-row-targets.md](./canvas-aggregate-row-targets.md):
+    the same artboards. Each links this item for the dock links of Farewell's
+    Changes artboard, `design/canvas/components/removed/consumer-changes`,
+    and of the two removed-variant artboards. Those links are among the
+    sixteen here. A and D remove them. The two items change the catalogue
+    row links of the same branches, not the dock. No item waits for another.
   - [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md):
     its options C and D move the dock links of
     `examples/basic/specs/design/canvas/parts/shell.tsx` and of the

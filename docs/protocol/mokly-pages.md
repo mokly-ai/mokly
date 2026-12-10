@@ -145,7 +145,7 @@ The catalogue model records a page with `kind: "page"`, its path, the common
 metadata, and `tags`. It has no views, viewports, props, or callbacks, and no
 record carries a file name; readers derive the document route from the path.
 The [read model](./mokly-catalogue.md) emits `CataloguePage`. A page's
-[entry detail](./mokly-shell-delivery.md#entry-detail) has empty `views` and
+[entry detail](./mokly-entry-details.md#entries-and-views) has empty `views` and
 carries the page's `resourceEvidence`. Page leaves use `entry:<path>`
 identity; folder identities follow the [folder contract](./mokly-folders.md).
 

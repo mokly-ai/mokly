@@ -1,6 +1,7 @@
 import type { FramesFilterProps } from "../../library/inspector/frames-filter.js";
 import { MetaRow } from "../../parts/metadata_row.js";
 import { TagChips } from "../../parts/tag_filter.js";
+import type { PendingDetails } from "../loading/parts/details.js";
 
 import {
   COMPONENT_IDENTITIES,
@@ -32,17 +33,23 @@ export const SET_FILTER = {
 /**
  * The head of a component's Browse, as its definition declares it: its
  * description, its source, its schemes, and its tags where it has any.
+ * Until the route's details arrive, the description's place holds their
+ * state.
  */
 export function ComponentHead({
   component,
+  details,
   entry,
 }: {
   component: ComponentIdentity;
+  /** The route's details while they load or failed; they arrived by default. */
+  details?: PendingDetails | undefined;
   entry: CanvasEntry;
 }) {
   return (
     <InspectHead
       description={component.description}
+      details={details}
       entry={entry}
       rows={
         <>
