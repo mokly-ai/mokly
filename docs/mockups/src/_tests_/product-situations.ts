@@ -5,6 +5,7 @@ import { agentLoginSituations } from "./situations/agent-logins";
 import {
   agentBarSituations,
   agentPanelSituations,
+  agentStageSituations,
 } from "./situations/agent-panel";
 import { billingSituations } from "./situations/billing";
 import { buildSituations } from "./situations/build";
@@ -33,6 +34,7 @@ export const productSituations = [
   ...viewerPanelSituations,
   ...agentPanelSituations,
   ...agentBarSituations,
+  ...agentStageSituations,
   ...agentLoginSituations,
 ] as const satisfies readonly ProductSituation[];
 

@@ -64,6 +64,12 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/new-branch/attach": dialog,
   "product/viewer/standalone/agent/new-branch/spent": dialog,
   "product/viewer/standalone/agent/new-branch/sign-in": dialog,
+  // The live screens' refusal is the card that `stage.tsx` writes, in the
+  // stage that the application already draws.
+  "product/viewer/standalone/agent/live-refused": {
+    region: "stage",
+    files: ["viewer/stage.tsx"],
+  },
   "product/viewer/standalone/agent/no-github": {
     region: "bar",
     files: [
