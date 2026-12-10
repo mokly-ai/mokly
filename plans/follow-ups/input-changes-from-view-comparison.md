@@ -356,6 +356,12 @@
     and `changes.classify` keeps the `counts` record of
     `review.compare-views`. The counters of B here then sit beside those
     records. Neither item waits for the other.
+  - `plans/follow-ups/probe-recovery-publishes-incomplete-comparison.md`: a
+    shared wider fix. When a hosted view recovers while Changes is ready,
+    Serve restores the workspaces through `WorkspaceProjection`, which reads
+    base usage, and a failed read publishes a workspace with no comparison
+    fields. B here removes that read, which is the wider fix of that item.
+    Neither item waits for the other.
 - **Recommendation:** B. It removes the base usage reads of Serve's
   projection for every changed and removed view. In builds, the usage store
   then keeps only the usage of removed views and of views past the cap. The

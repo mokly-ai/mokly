@@ -45,7 +45,8 @@
   - `docs/protocol/mokly-on-demand.md:15-32`, section "Startup And
     Completeness", `docs/protocol/mokly-serve-build-state.md:104-122`,
     section "Views", `docs/protocol/mokly-live-evidence.md:27-32`, section
-    "Revisions and publication", and
+    "Revisions and publication", `docs/protocol/mokly-live-evidence.md:92-93`,
+    section "Workspace evidence", and
     `docs/protocol/mokly-shell-delivery.md:143-145` and `:174-175`, section
     "Entry Detail".
 - **Reason:** Each option changes or fixes the usage that Serve publishes
@@ -101,6 +102,11 @@
       revision, unless a probe verdict of a host origin changes the usage.
       So the second case below is the documented rule. It still disagrees
       with the build state and with what Serve delivers.
+    - `docs/protocol/mokly-live-evidence.md:92-93` says: "One unavailable
+      view keeps every Used by list unavailable until the next render
+      generation." This states the first case below as a requirement on
+      `origin/main`. So options A and C, which give the lists back in the
+      same generation, change that requirement and update that page.
     - `docs/protocol/mokly-shell-delivery.md:174-175` says that a detail
       omits its consumer lists until every input of the lists is proven, and
       that pending or unavailable consumer usage cannot prove a list.
@@ -138,7 +144,8 @@
     origin, and withdraws or restores the consumer lists as the probe update
     does today. Rebuild reuse takes only views whose newest render gave
     `ready` usage. Update the usage rules on the on-demand, build state,
-    live evidence, and shell delivery pages. The shell delivery page is at
+    live evidence, and shell delivery pages, also the duration at
+    `docs/protocol/mokly-live-evidence.md:92-93`. The shell delivery page is at
     the cap of 250 lines, so its change must keep the length. Cost: a transient failure withdraws every consumer
     list for one publication, and a good render gives them back. Effort:
     Medium.
@@ -150,7 +157,9 @@
     replaces `unavailable` usage and restores the consumer lists, as a probe
     recovery does. A later graph failure keeps published `ready` usage,
     because such a failure is often transient. Rebuild reuse stays as
-    today. This fixes the first case, not the second. Effort: Medium.
+    today. This fixes the first case, not the second. It changes the
+    duration at `docs/protocol/mokly-live-evidence.md:92-93`. Effort:
+    Medium.
 - **Left out:** A rule that withdraws only the lists of the components that
   the failed view used. An `unavailable` view could use any component, so no
   list is proven while one view is `unavailable`, under
@@ -173,6 +182,30 @@
     says that `Renders::settle` is the only writer of the usage of a route
     and must stay under the gate of the route. Option A here changes that
     record, so the change that lands second keeps that rule.
+  - `plans/follow-ups/rebuild-restores-refused-usage.md`: the same cause.
+    A rebuild can install reused `ready` usage that the replaced catalogue
+    refused. Its option E makes rebuild reuse read the newest probe verdict,
+    which option A here widens to every result kind. The change that lands
+    second keeps both rules.
+  - `plans/follow-ups/disconnected-request-loses-probe-verdict.md`: the same
+    cause. The request handler, not the writer of the record, sends the
+    completion notice. Its option D sends the notice from
+    `Renders::settle`. Option A here lets every render change usage, so
+    that fix must not add a host-origin condition of its own.
+  - `plans/follow-ups/probe-recovery-publishes-incomplete-comparison.md`:
+    the same code. Options A and C here run the restore of the consumer
+    lists after any failed render, also without a host origin. That item
+    gives the restore its failure rule while Changes is ready, so the fix
+    here keeps that rule.
+  - `plans/follow-ups/probe-recovery-pages-disagree.md`: the same cause.
+    That item moves the duration at
+    `docs/protocol/mokly-live-evidence.md:92-93` into the usage rules of the
+    on-demand page. When it lands first, options A and C here edit only that
+    usage rule.
+  - `plans/follow-ups/server-readme-passes-300-lines.md`: the same text. Its
+    option C moves the settlement rules of `Renders::settled_usage` from the
+    server README into the doc comments of `backend_render.rs`. Option A or
+    C here then updates those doc comments, not the README.
   - `plans/follow-ups/serve-pass-rereads-unchanged-pages.md`: a weak link.
     The same skip of completed routes at `background.rs:115` and in
     `completed_many`. Neither item waits for the other.
