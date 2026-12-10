@@ -1,0 +1,36 @@
+# The store interface README passes 300 lines
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes, because each new store contract adds a paragraph and a Key Code line.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m60-and-m61-branch-list-and-groo` (Milestones 60 and 61 of the agents panel plan), whose branch list and credit facts grew the README from 413 to 420 lines.
+- **Location:** `crates/mkc-store-interface/README.md`: the section "What This Crate Does" (lines 16-320) and the section "Key Code" (lines 360-404), after that branch.
+- **Reason:** The README passed the split limit before that branch, and the split moves the text of many store contracts that the branch does not change.
+
+- **Terms:**
+  - **Split limit:** the shared always-on rule "Keep files short. Target about 200 lines and split a file that passes 300."
+  - **Key Code:** the README section that names the entry points of a crate, each with one sentence, as the `documentation` skill says.
+  - **Code page:** a Markdown page beside a README, such as `crates/mokly-graph/code.md`, that holds the Key Code entries that do not fit the README.
+- **Background:**
+  - `crates/mkc-store-interface` holds the transactional persistence contracts of Mokly Cloud, the traits that the services query through and that `crates/mkc-store-pg` implements.
+  - The README had 413 lines on the primary branch `calummoore/adding-agents-panel-plan-brrd` at `60c6adc2b`, and 420 lines after the branch of the Added line.
+  - "What This Crate Does" spans about 305 lines, one paragraph or more for each store contract. "Key Code" has 40 entries.
+  - `tests/markdown_links.test.ts` checks every Markdown file under `crates/mkc-`, so a code page there stays in the link check.
+  - `docs/development/cloud.md:283` links the README itself, and no page links an anchor of it. `plans/follow-ups/scoped-token-revoke-claim-ends-mid-pass.md` names its paragraph of `ScopedTokens`.
+- **Problem:** The README has 420 lines, past the split limit. No gate checks the length of a README, so the gate stays green.
+- **Impact if no action:** A reader scrolls past every store contract to find one entry point, and each new contract makes the split harder.
+- **Root question:** How does the store interface README get back under 300 lines, with every fact kept?
+- **Options:**
+  - **A.** Move the Key Code entries of the less central contracts into a new `crates/mkc-store-interface/code.md`, word for word, and end Key Code with a link to it, as `crates/mokly-graph/README.md` does with `crates/mokly-graph/code.md`. It removes about 40 lines and leaves "What This Crate Does" as it is, so the README stays above 300 lines. Effort: Small.
+  - **B.** Split "What This Crate Does" into topic pages by store area, such as publications, billing and agent sessions, each linked from a README sentence, and keep the boundary facts in the README. It moves the paragraph that `plans/follow-ups/scoped-token-revoke-claim-ends-mid-pass.md` names. Effort: Medium.
+  - **C.** Move the per-method detail of "What This Crate Does" into the doc comments of the traits, which already document each method, and keep one paragraph for each contract. Each moved fact needs a check that its doc comment holds it. Effort: Medium.
+- **Left out:**
+  - Leave the README as it is. It fails the goal, because the split rule applies to every file.
+  - Remove blank lines or join lines to fit. The always-on rules forbid compacting to stay under a limit.
+- **Wider fix:** None. `plans/follow-ups/changed-files-have-no-length-check.md` holds a length check for changed Markdown outside `docs/protocol/`, which is a new gate and waits for the owner.
+- **Previous examples:** `plans/follow-ups/store-pg-readme-passes-300-lines.md` and `plans/follow-ups/mkc-api-readme-passes-300-lines.md`, the same class for the two crates beside this one. `crates/mokly-graph/code.md` and `crates/mokly-server/code.md` hold the Key Code overflow of their crates.
+- **Related:**
+  - `plans/follow-ups/store-pg-readme-passes-300-lines.md`: the same class for the Postgres implementation of these contracts. A split by store area, its option C and option B here, can use the same areas in both crates.
+  - `plans/follow-ups/mkc-api-readme-passes-300-lines.md`: the same class for the API crate README.
+  - `plans/follow-ups/changed-files-have-no-length-check.md`: its check would report a README that grows past the rule, in the change that grows it.
+- **Recommendation:** B. Only a split of "What This Crate Does" brings the README under 300 lines, and areas shared with the store crate keep the two READMEs parallel.
+- **Action:** fix after merge, apply B, because the split moves the text of many store contracts, outside the branch list and credit facts of the branch that found it.

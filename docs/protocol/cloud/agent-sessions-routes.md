@@ -191,8 +191,8 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
   expired keeps its `activity` until Mokly ends it, within a minute.
 - Reason: the composer shows Stop and "Steer Claude while it works" from one
   read.
-- The session read and the session list give `credits`, the facts of the
-  credit line for the session's starter, as
+- Every session answer gives `credits`: the facts of the credit line for the
+  session's starter, or null, as
   [The Credit Facts](./agent-usage-notices.md#the-credit-facts) says.
 - The events read gives the kinds `message`, `stop` and `sandbox`, and the
   kinds of a turn that [The Log](./agent-sessions-turns.md#the-log) defines.

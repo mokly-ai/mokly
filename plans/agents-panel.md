@@ -5711,6 +5711,47 @@ implementors that set behaviour, under rule 185. Cal can reverse each one.
   exact name to a later page, which hid the bar's branch from Create and a
   typed name from the Start from list.
 
+My calls of 2026-12-10 from the build of Milestones 60 and 61, under rule 185,
+numbered for Cal from 2910. Cal can reverse each one.
+
+- 2910: the branch list pages with `cursor` and `limit`, newest first by
+  `createdAt` and then by `id`, as the session list does. Reason: the list
+  rules of REST transport.
+- 2911: one SQL statement gives the branch read and each row of the branch
+  list. Reason: a row cannot then differ from the branch read.
+- 2912: one migration adds the newest-first index of the branch list and
+  replaces the session index of `agent_turns` with a newest-first one.
+  Reason: the keyset page and the newest-turn read use them.
+- 2913: the credit facts ride on every session answer as `credits`, which
+  the session read and the session list fill, rather than on a route of their
+  own, the start answers, the events read or the billing read. Reason: the
+  panel follows the session list on each notice and poll, and only owners and
+  admins read billing.
+- 2914: `credits` is required and nullable, as every response field of the
+  API is, and the start answers and the busy rows of `agent-sandbox-limit`
+  give null. Reason: the contract test of the response fields and the project
+  read's `agentMinutesSpent`. It replaces my call of the same day that left
+  the field out when it held no facts (item 2907).
+- 2915: the newest turn is the turn that started last on a login, so a turn
+  that failed at its start does not hide the line, and the turn issuer starts
+  each new turn at least one microsecond after the newest start of its
+  session, so that the stored order of the starts is the order in which the
+  turns started (item 2902).
+- 2916: the API picks the case of `credits` from the exact amounts, by the
+  rules that charge and refuse requests: `pool` while any credit of the Team
+  pool is left, `overage` with overage room left, `spent` with none, and
+  `trial` on Free. Reason: rounded amounts cannot tell less than one cent
+  from none, or overage from spent. It replaces my call of the same day that
+  picked `overage` below one whole cent (item 2901).
+- 2917: a starter of any role reads these pool facts while the newest turn of
+  their own session runs on Mokly credits, though the billing read stays for
+  owners and admins. Reason: the credit line shows them to that starter.
+- 2918: the facts are those of the read, and a charge sends no notice.
+  Reason: the events of a running turn and the panel's poll bring new reads.
+- 2919: no form of the credit line shows `spent` yet. Milestone 62 gives the
+  panel one, beside the no-login notice of a Team workspace at its overage
+  limit.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their
@@ -6404,10 +6445,12 @@ Depends on: 9
 The branch selector lists every agent branch of the project with the state of
 its sandbox, and no route lists them (call 2710).
 
-- [ ] Add `GET /v1/projects/{projectId}/agent-branches`, which lists the agent
+- [x] Add `GET /v1/projects/{projectId}/agent-branches`, which lists the agent
       branches of the project, newest first, each as the branch read gives it,
       with the routes' member access. State it in `agent-sessions-routes.md`
-      and the OpenAPI document, with a test against Postgres.
+      and the OpenAPI document, with a test against Postgres. Branch:
+      `calummoore/agents-panel-m60-and-m61-branch-list-and-groo` (calls 2910
+      to 2912).
 
 ## Milestone 61: The credit facts of a turn for its starter
 
@@ -6417,11 +6460,18 @@ The credit line over the composer says what is left of the pool while a turn
 runs on Mokly credits. Only owners and admins read the pool, in the billing
 read, and no read says which login pays for a turn (call 2710).
 
-- [ ] Give the starter of a session, in a read of the session or of its
+- [x] Give the starter of a session, in a read of the session or of its
       turns, whether its newest turn runs on Mokly credits, the credits left
       of the pool and the day it renews, whether they are low, the overage
       spent and its limit, and the starter's trial credit, unless Milestone 11
-      already gives them. State the read in `agent-usage-notices.md`.
+      already gives them. State the read in `agent-usage-notices.md`. Branch:
+      `calummoore/agents-panel-m60-and-m61-branch-list-and-groo` (calls 2913
+      to 2919).
+
+The review of 2026-12-10 of Milestones 60 and 61 found items 2900 to 2906,
+and the cloud Rust gate found 2907. The finding checks removed 2903. The fix
+round fixed the other items, and the wider fix of 2900 is the follow-up item
+`plans/follow-ups/agent-handler-choice-kept-in-two-lists.md`.
 
 ## Milestone 62: Agent branches in the selector, and the credit line
 
@@ -6430,8 +6480,13 @@ Tags: ui
 Depends on: 13, 60, 61
 
 - [ ] List every agent branch of the project in the branch selector, with
-      the state of its sandbox from the branch read of Milestone 9.
+      the state of its sandbox from the branch read of Milestone 9, from the
+      branch list of Milestone 60.
 - [ ] Add the credit notices.
+- [ ] Give the panel a form for the `spent` case of a session's `credits`, a
+      Team pool whose Mokly credits and overage room are both used up, which
+      no form of the credit line in `agent-usage-notices.md` shows yet (call
+      2919).
 
 ## Milestone 63: Mockups of the agents panel's waits
 
