@@ -8,6 +8,7 @@ use reqwest::{Client, StatusCode, redirect, retry};
 use thiserror::Error;
 use url::Url;
 
+use crate::BoxFuture;
 use crate::cause::root_cause;
 
 use super::origin::ServeOrigin;
@@ -25,9 +26,9 @@ pub trait ServeReader: Send + Sync {
     /// error.
     async fn index(&self, origin: &ServeOrigin) -> Result<Vec<u8>, ServeError>;
 
-    /// Read the body of the build state. An answer other than 200 carries
-    /// its status in the error.
-    async fn build_state(&self, origin: &ServeOrigin) -> Result<Vec<u8>, ServeError>;
+    /// Read the body of the build state. The future owns what it needs.
+    /// An answer other than 200 carries its status in the error.
+    fn build_state(&self, origin: &ServeOrigin) -> BoxFuture<'static, Result<Vec<u8>, ServeError>>;
 
     /// Read one document of serve, and give the status of its answer.
     async fn document(&self, origin: &ServeOrigin, url: &Url) -> Result<u16, ServeError>;
@@ -136,11 +137,18 @@ impl ServeReader for HttpServe {
         .await
     }
 
-    async fn build_state(&self, origin: &ServeOrigin) -> Result<Vec<u8>, ServeError> {
-        self.json(origin, origin.build_state(), |status| {
-            ServeError::BuildStateStatus { status }
+    fn build_state(&self, origin: &ServeOrigin) -> BoxFuture<'static, Result<Vec<u8>, ServeError>> {
+        let reader = Self {
+            client: self.client.clone(),
+        };
+        let origin = origin.clone();
+        Box::pin(async move {
+            reader
+                .json(&origin, origin.build_state(), |status| {
+                    ServeError::BuildStateStatus { status }
+                })
+                .await
         })
-        .await
     }
 
     async fn document(&self, origin: &ServeOrigin, url: &Url) -> Result<u16, ServeError> {

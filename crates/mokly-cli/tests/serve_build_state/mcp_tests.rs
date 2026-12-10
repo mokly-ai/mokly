@@ -84,6 +84,21 @@ impl Mcp {
     }
 }
 
+/// A rebuild held in the watch delay can be seen by a real MCP call.
+pub(super) async fn assert_waiting_rebuild_line(origin: &str) {
+    let mut mcp = Mcp::start(origin).await;
+    let listed = mcp.call("list_entries").await;
+    assert_eq!(listed.as_array().unwrap().len(), 2, "{listed}");
+    assert_eq!(
+        listed[1],
+        json!({
+            "type": "text",
+            "text": "Serve's rebuild 1 has not finished, so this can show the catalogue before the newest edit. Call build_errors to wait for it."
+        })
+    );
+    mcp.stop().await;
+}
+
 #[tokio::test]
 async fn mcp_build_errors_follows_a_watched_failure_and_repair() {
     let mut serve = start("{}", &[]).await;

@@ -277,5 +277,6 @@ async fn a_rebuild_reports_that_it_waits_for_its_delay() {
     let waiting = until(&serve, |state| state["rebuild"] != Value::Null).await;
     assert_eq!(waiting["rebuild"], json!({"number": 1, "state": "waiting"}));
     assert!(waiting.get("failedRebuild").is_none());
+    mcp_tests::assert_waiting_rebuild_line(&serve.url).await;
     stop(serve).await;
 }

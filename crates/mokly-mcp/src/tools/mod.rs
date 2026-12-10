@@ -3,10 +3,12 @@
 mod answer_size;
 mod build_error_answer;
 mod build_errors;
+mod diagnostic_text;
 mod entries;
 mod entry_list;
 mod errors;
 mod output;
+mod rebuild_line;
 mod render;
 mod schema;
 mod set;
@@ -24,5 +26,5 @@ pub use set::ToolsMock;
 mod support;
 
 #[cfg(test)]
-#[path = "_tests_/failed_rebuild_tests.rs"]
-mod failed_rebuild_tests;
+#[path = "_tests_/rebuild_line_tests.rs"]
+mod rebuild_line_tests;

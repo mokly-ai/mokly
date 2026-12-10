@@ -2,50 +2,22 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use std::future::poll_fn;
 use std::sync::{Arc, Mutex};
-use std::task::Poll;
 use std::time::Duration;
 
-use serde_json::{Value, json};
-use tokio::time::{Instant, advance};
-use unimock::{MockFn, Unimock, matching};
+use serde_json::json;
+use tokio::time::Instant;
 
 use crate::BoxFuture;
-use crate::serve::{ServeError, ServeOrigin, ServeReaderMock};
-use crate::tools::support::{state, tools};
-use crate::tools::{Content, ToolName, ToolOutput, Tools};
+use crate::serve::ServeError;
+use crate::tools::ToolOutput;
+use crate::tools::support::{answer, build_call, build_reply, state, waiting};
 
 /// Answer each read from the part of the timeline that the clock now names.
 fn call(
     read: impl Fn(u128) -> Result<Vec<u8>, ServeError> + Send + Sync + 'static,
 ) -> BoxFuture<'static, ToolOutput> {
-    let start = Instant::now();
-    let serve = Unimock::new(
-        ServeReaderMock::build_state
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, _: &ServeOrigin| {
-                read(start.elapsed().as_millis())
-            })),
-    );
-    tools(serve, Unimock::new(())).call(ToolName::BuildErrors, json!({}))
-}
-
-/// Check that the call is pending before each advance of the fake clock.
-async fn waiting(call: &mut BoxFuture<'static, ToolOutput>, reads: usize) {
-    for _ in 0..reads {
-        let polled = poll_fn(|cx| Poll::Ready(call.as_mut().poll(cx))).await;
-        assert!(polled.is_pending(), "the call answered early: {polled:?}");
-        advance(Duration::from_millis(250)).await;
-    }
-}
-
-fn answer(output: ToolOutput) -> Value {
-    assert!(!output.is_error, "{output:?}");
-    let [Content::Text { text }] = output.content.as_slice() else {
-        panic!("expected one text: {output:?}");
-    };
-    serde_json::from_str(text).unwrap()
+    build_call(move |ms| build_reply(read(ms)))
 }
 
 fn not_ready() -> ServeError {

@@ -38,6 +38,9 @@ call, which then gets no answer. When standard input ends, the server aborts
 each running call, waits for each one to stop, and returns. It does the same
 when the stop future that its caller gives completes, such as at a signal.
 
+Tool arguments must be a JSON object. An omitted `arguments` gives an empty
+object. Unknown fields and other JSON types give a tool error.
+
 `McpTools` reads serve at each call through `ServeReader`. `HttpServe` uses
 one `reqwest` client that follows no redirect and uses no proxy. It has a
 30-second limit for the index and build state, and 180 seconds for a
@@ -63,15 +66,22 @@ at the frame of the given viewport, or at the reading frame of the viewer,
 a limit of 120 seconds. A call without a valid `MOKLY_SERVE_ORIGIN` gives the
 origin error, and the server still starts.
 
-`build_errors` reads the build state about four times each second. It waits
-for one second with the same rebuild number, no rebuild waiting or running,
-and no pending views. At 60 seconds it gives the last state with
-`settled: false`, or a tool error if serve only answered 503. Its JSON text
-holds at most 50,000 characters. It keeps whole rebuild diagnostics, failed
-views and pending views, in that order, while they fit. `list_entries` and
-`render_entry` read the build state once after their other work. When that
-read reports a failed rebuild, they append a text item with the rebuild
-number and the first line of its first diagnostic, when one is present.
+`build_errors` reads the build state about four times each second. A read
+confirms that serve is settled if it finds the same newest rebuild settled
+and starts at least one second after the first settled reply arrived. At
+60 seconds the call stops, also during a read. It gives the last state with
+`settled: false`, or the not-ready tool error if it read no state.
+
+The JSON text holds at most 50,000 characters. It keeps whole rebuild
+diagnostics, failed views and pending views, in that order, while they fit.
+A longer diagnostic text keeps its first 8,000 characters and gives the
+number of characters that it leaves out. The omission hint tells the agent
+whether to fix errors or wait for more views.
+
+`list_entries` and `render_entry` read the build state once after their other
+work. They append a rebuild line when the newest rebuild failed, waits, or
+runs. For a failed rebuild, the line includes the first line of its first
+diagnostic, if present, with the same character bound.
 
 `ChromiumCapture` finds the browser at each picture through `BrowserLookup`:
 `MOKLY_BROWSER`, then each Chromium name in the absolute entries of `PATH`,
@@ -187,9 +197,9 @@ answer from a scripted browser on an in-memory pipe. The tool tests read the
 small index under `src/tools/_tests_/fixtures/`. Before a test serves it, the
 strict index reader of `mokly-model` must accept it, so the tests read only
 an index that serve can give. The bound of the entry list runs on an index of
-1,000 pages that a test builds in memory. Tests drive the quiet second and
-the 60-second build state limit on Tokio's paused clock. They also check the
-build state errors, the JSON bound, and the optional failed rebuild line.
+1,000 pages that a test builds in memory. Tests hold build state replies on
+Tokio's paused clock to check the quiet second and the 60-second limit. They
+also check argument errors, diagnostic and JSON bounds, and the rebuild line.
 The picture limit of 120 seconds also runs on the paused clock.
 
 The integration tests under `tests/` run the real boundaries. `HttpServe`
@@ -238,6 +248,9 @@ tests of another crate.
   [`build_error_answer.rs`](./src/tools/build_error_answer.rs) writes its
   bounded JSON text. The entry list and build errors use
   [`answer_size.rs`](./src/tools/answer_size.rs) for the character bound.
+  [`rebuild_line.rs`](./src/tools/rebuild_line.rs) formats the rebuild line.
+  Both answers use [`diagnostic_text.rs`](./src/tools/diagnostic_text.rs) to
+  bound each diagnostic text.
   [`schema.rs`](./src/tools/schema.rs) describes the tools for `tools/list`,
   and [`errors.rs`](./src/tools/errors.rs) gives the text of each tool error.
 - [`src/serve/`](./src/serve/) holds `ServeOrigin`, the rules of

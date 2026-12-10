@@ -65,7 +65,7 @@ pub(super) async fn list(context: &Context, arguments: Value) -> Result<ToolOutp
         Err(source) => return Err(ToolError::Encode { source }),
     };
     let mut output = ToolOutput::text(text);
-    context.append_failed_rebuild(origin, &mut output).await;
+    context.append_rebuild_line(origin, &mut output).await;
     Ok(output)
 }
 

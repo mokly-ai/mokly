@@ -104,7 +104,8 @@ end. `notifications/cancelled` stops its call, and that call gets no answer.
 
 A tool error is a tool result with `isError`. Invalid arguments also give a
 tool error, so the agent can correct its call. Each tool refuses an argument
-name that it does not know.
+name that it does not know, and arguments that are not a JSON object, such as
+an array.
 
 When standard input ends, the server stops each running call and its browser.
 The server then exits with status 0. On SIGTERM, SIGINT or SIGHUP, the server
@@ -150,8 +151,8 @@ query to narrow the list, such as a folder of the paths." An answer that fits
 has neither field. Decision: a bound, because a client refuses or saves aside
 a large tool result, as Claude Code does past its limit.
 
-When the newest rebuild of serve failed, the answer ends with one more text,
-the [failed rebuild line](#failed-rebuild-line).
+When the newest rebuild of serve failed or has not finished, the answer ends
+with one more text, the [rebuild line](#rebuild-line).
 
 ## Pictures
 
@@ -164,24 +165,35 @@ The `build_errors` tool takes no arguments. It reads the
 [build state](./mokly-serve-build-state.md) of serve with the read rules of
 the index, about four times each second, until serve settles: no rebuild
 waits or runs, and no view waits for its first render. It answers when serve
-stays settled for one second, or after 60 seconds. While serve answers 503, it
-is not ready, and the tool reads on.
+stays settled for one second: a read that starts at least one second after
+the first settled answer, with the same newest rebuild, finds serve still
+settled. It answers after 60 seconds at the latest, also while a read still
+runs. While serve answers 503, it is not ready, and the tool reads on.
 
 The answer is one JSON text. `settled` tells whether serve settled before the
 limit. `revision`, `rebuild`, `failedRebuild`, `failedViews` and
 `pendingViews` are those of the build state that the tool read last. A serve
 with no failure answers with no `failedRebuild` and an empty `failedViews`.
 
+Each diagnostic text in the answer holds at most 8,000 characters. A longer
+text keeps its first 8,000 characters and ends with " … {n} more characters",
+where `{n}` counts the characters that it leaves out.
+
 The JSON text of one answer holds at most 50,000 characters. When the state
 does not fit, the answer keeps the diagnostics of the failed rebuild, then the
 failed views, then the pending views, each in its order, while they fit. It
 then adds `omitted`, the number of the other diagnostics and views, and
-`hint`, the text "Fix the errors of this answer, then call build_errors
-again."
+`hint`. The hint is "Fix the errors of this answer, then call build_errors
+again." when the answer leaves out a diagnostic or a failed view, and "More
+views wait for their first render. Call build_errors again to wait for them."
+when it leaves out only pending views.
 
 Decision: one quiet second, because serve counts a change only after its
 watcher reports the change, so a read right after an edit can show the state
-before the edit. Decision: 60 seconds, so that a turn does not wait without
+before the edit. The second counts to the start of a read, because serve takes
+its state when it handles the read, and a slow answer can carry an older
+state. Decision: a bound for each diagnostic, so that one long error leaves
+room for the others. Decision: 60 seconds, so that a turn does not wait without
 end for a large catalogue. Decision 2200 F chose a tool that waits until
 serve settles. A tool that reads once was rejected, because it can report a
 success for an edit that serve has not taken.
@@ -200,16 +212,25 @@ success for an edit that serve has not taken.
 an error that names the shipped check, never an answer with no errors,
 because the serve of a checkout can be a Mokly release without the route.
 
-### Failed Rebuild Line
+### Rebuild Line
 
 `list_entries` and `render_entry` read the build state once, with no wait,
-after their own reads. When it has `failedRebuild`, their answer ends with one
-more text: "Serve's newest rebuild {n} failed, so this shows the last good
-catalogue. Call build_errors for each error. The first error: {error}"
-`{error}` is the first line of the first diagnostic of the failed rebuild,
-and the text ends there, so that no mark follows the words of serve. Without a
-diagnostic, the text ends with "for each error." A read that fails, and a
-serve without the route, add no text.
+after their own reads. Their answer ends with one more text when the newest
+rebuild has one of these states:
+
+- `failed`: "Serve's newest rebuild {n} failed, so this shows the last good
+  catalogue. Call build_errors for each error. The first error: {error}"
+  `{error}` is the first line of the first diagnostic of the failed rebuild,
+  cut as a diagnostic of [Build Errors](#build-errors) is cut. The text ends
+  with it, so that the server adds no mark after the words of serve.
+  Without a diagnostic, the text ends with "for each error."
+- `waiting` or `running`: "Serve's rebuild {n} has not finished, so this can
+  show the catalogue before the newest edit. Call build_errors to wait for
+  it."
+
+A read that fails, and a serve without the route, add no text.
 
 Decision: one line in both tools, because a picture of the last good
-catalogue otherwise looks like the result of the edit.
+catalogue otherwise looks like the result of the edit. Decision: the line of
+the newest rebuild, because an older failure that a waiting rebuild can
+repair would otherwise read as the result of the repair.

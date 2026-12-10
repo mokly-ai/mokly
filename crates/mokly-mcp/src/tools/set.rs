@@ -1,10 +1,14 @@
 //! The tool set that the server calls, and what the tools share.
 
+use std::fmt;
+use std::marker::PhantomData;
 use std::sync::Arc;
 
 use mokly_model::build_state::BuildStateV1;
 use mokly_model::public_index::CatalogueReadModel;
-use serde::de::DeserializeOwned;
+use serde::Deserializer;
+use serde::de::value::MapAccessDeserializer;
+use serde::de::{DeserializeOwned, MapAccess, Visitor};
 use serde_json::Value;
 use tokio::sync::Semaphore;
 
@@ -16,6 +20,7 @@ use super::build_errors;
 use super::entries;
 use super::errors::ToolError;
 use super::output::{Content, ToolOutput};
+use super::rebuild_line;
 use super::render;
 use super::schema::ToolName;
 
@@ -118,38 +123,22 @@ impl Context {
         }
     }
 
-    /// Add the failed rebuild line after a successful list or picture.
-    pub(super) async fn append_failed_rebuild(
-        &self,
-        origin: &ServeOrigin,
-        output: &mut ToolOutput,
-    ) {
-        let Some(failure) = self
-            .build_state(origin)
-            .await
-            .ok()
-            .and_then(|state| state.failed_rebuild)
-        else {
-            return;
-        };
-        let number = failure.number;
-        let mut text = format!(
-            "Serve's newest rebuild {number} failed, so this shows the last good catalogue. Call build_errors for each error."
-        );
-        if let Some(diagnostic) = failure.diagnostics.first() {
-            text.push_str(" The first error: ");
-            text.push_str(diagnostic.text.lines().next().unwrap_or_default());
+    /// Add the newest rebuild line after a successful list or picture.
+    pub(super) async fn append_rebuild_line(&self, origin: &ServeOrigin, output: &mut ToolOutput) {
+        if let Ok(state) = self.build_state(origin).await
+            && let Some(text) = rebuild_line::text(&state)
+        {
+            output.content.push(Content::Text { text });
         }
-        output.content.push(Content::Text { text });
     }
 }
 
-/// Decode the arguments of a tool. An unknown argument name is refused.
+/// Decode the argument object of a tool and refuse unknown names.
 pub(super) fn arguments<T: DeserializeOwned>(
     tool: ToolName,
     arguments: Value,
 ) -> Result<T, ToolError> {
-    match serde_json::from_value(arguments) {
+    match arguments.deserialize_map(ArgumentObject(PhantomData)) {
         Ok(value) => Ok(value),
         Err(source) => Err(ToolError::Arguments {
             tool: tool.as_str(),
@@ -157,3 +146,22 @@ pub(super) fn arguments<T: DeserializeOwned>(
         }),
     }
 }
+
+/// Require the object form before the tool's input type decodes the fields.
+struct ArgumentObject<T>(PhantomData<T>);
+
+impl<'de, T: DeserializeOwned> Visitor<'de> for ArgumentObject<T> {
+    type Value = T;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("an object")
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<T, A::Error> {
+        T::deserialize(MapAccessDeserializer::new(map))
+    }
+}
+
+#[cfg(test)]
+#[path = "_tests_/argument_tests.rs"]
+mod argument_tests;

@@ -2744,6 +2744,27 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
     state adds no line to `list_entries` or `render_entry`, because their own
     answer stays true.
   - The `initialize` instructions name `build_errors`.
+- My calls of 2026-12-10, from the review of the tool part. They replace parts
+  of the calls above, which stay as the record:
+  - A read confirms the quiet second only when it starts at least one second
+    after the first settled answer, because serve takes its state when it
+    handles a read, and a slow answer can carry an older state (finding
+    2320).
+  - One deadline bounds the whole wait, so the tool answers at 60 seconds also
+    while a read still runs (finding 2323).
+  - Each diagnostic text that a tool answer shows holds at most 8,000
+    characters, and a longer text ends with " … {n} more characters", so that
+    one long error leaves room for the others. The failure line uses the same
+    bound, so a cut line ends with that mark. The hint of a cut answer says to
+    wait when the cut leaves out only pending views (finding 2321).
+  - The rebuild line follows the newest rebuild: the failure line only when
+    it failed, and a line that says that it has not finished while it waits
+    or runs, because an older failure that a waiting rebuild can repair would
+    otherwise read as the result of the repair (finding 2322). The failure
+    line keeps the words of decision 2200 F.
+  - Each tool refuses arguments that are not a JSON object, such as an array,
+    while the tools are not on `origin/main`, because a refusal after the
+    merge would change shipped behaviour (finding 2324).
 
 **Logins (decisions 4, 14 and 15 D)**
 
@@ -5907,7 +5928,7 @@ depend on Mokly and Mokly never depends on the cloud.
         2279 says. Branch: `calummoore/agents-panel-m33-mcp-fallback-serve-only`.
   - [x] Read serve's build errors as decision 2200 answers: the route
         `/mokly-viewer/build.json` on `origin/main` (#813), and the
-        `build_errors` tool with the failed rebuild line.
+        `build_errors` tool with the rebuild line.
         Branch: `calummoore/agents-panel-m33-mcp-build-errors`.
 - [x] State it in a protocol doc under `docs/protocol/` and in the CLI
       README. Branch: `calummoore/agents-panel-m33-mokly-mcp-server-kiaa`.

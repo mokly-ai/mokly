@@ -27,8 +27,8 @@ line follows the picture:
   ran without the sandbox of Chromium, as [Browser](#browser) says. This part
   comes after the cut part.
 
-When the newest rebuild of serve failed, one more text follows the line: the
-[failed rebuild line](./mokly-mcp.md#failed-rebuild-line).
+When the newest rebuild of serve failed or has not finished, one more text
+follows the line: the [rebuild line](./mokly-mcp.md#rebuild-line).
 
 ## View Choice
 
@@ -82,7 +82,7 @@ pictures, to bound the memory of the browsers in a sandbox.
 
 A picture shows the newest publication of serve. After an edit, serve
 publishes again only when its rebuild ends, so a picture right after an edit
-can show the catalogue before it.
+can show the catalogue before it. The rebuild line then says so.
 
 ## Picture Errors
 

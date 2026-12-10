@@ -5,7 +5,7 @@ use std::time::Duration;
 use mokly_model::build_state::{BuildStateV1, RebuildState};
 use serde::Deserialize;
 use serde_json::Value;
-use tokio::time::{Instant, sleep_until, timeout_at};
+use tokio::time::{Instant, sleep_until};
 
 use crate::serve::{ServeError, ServeOrigin};
 
@@ -30,7 +30,7 @@ pub(super) async fn run(context: &Context, arguments: Value) -> Result<ToolOutpu
     let _: BuildErrorsInput = set::arguments(ToolName::BuildErrors, arguments)?;
     let origin = context.origin()?;
     let (state, settled) = wait(context, origin, deadline).await?;
-    match build_error_answer::text(&state, settled) {
+    match build_error_answer::text(state, settled) {
         Ok(text) => Ok(ToolOutput::text(text)),
         Err(source) => Err(ToolError::BuildErrorsEncode { source }),
     }
@@ -41,21 +41,36 @@ async fn wait(
     origin: &ServeOrigin,
     deadline: Instant,
 ) -> Result<(BuildStateV1, bool), ToolError> {
-    let mut quiet = None;
     let mut last = None;
-    while Instant::now() < deadline {
-        let Ok(read) = timeout_at(deadline, context.build_state(origin)).await else {
-            break;
-        };
-        let observed = Instant::now();
+    let settled = tokio::select! {
+        biased;
+        () = sleep_until(deadline) => None,
+        result = read_until_settled(context, origin, &mut last) => Some(result?),
+    };
+    match (settled, last) {
+        (Some(state), _) => Ok((state, true)),
+        (None, Some(state)) => Ok((state, false)),
+        (None, None) => Err(ToolError::BuildStateNotReady),
+    }
+}
+
+async fn read_until_settled(
+    context: &Context,
+    origin: &ServeOrigin,
+    last: &mut Option<BuildStateV1>,
+) -> Result<BuildStateV1, ToolError> {
+    let mut quiet = None;
+    loop {
+        let started = Instant::now();
+        let read = context.build_state(origin).await;
+        let received = Instant::now();
         match read {
             Ok(state) => {
-                quiet = quiet_since(&state, observed, quiet);
-                if observed < deadline && quiet.is_some_and(|(_, since)| observed - since >= QUIET)
-                {
-                    return Ok((state, true));
+                quiet = quiet_since(&state, received, quiet);
+                if quiet.is_some_and(|(_, since)| started >= since + QUIET) {
+                    return Ok(state);
                 }
-                last = Some(state);
+                *last = Some(state);
             }
             Err(ToolError::Serve {
                 source: ServeError::BuildStateStatus { status: 503 },
@@ -64,18 +79,14 @@ async fn wait(
             }
             Err(error) => return Err(error),
         }
-        sleep_until((observed + READ_INTERVAL).min(deadline)).await;
-    }
-    match last {
-        Some(state) => Ok((state, false)),
-        None => Err(ToolError::BuildStateNotReady),
+        sleep_until(received + READ_INTERVAL).await;
     }
 }
 
-/// The newest rebuild number and the first read of its current quiet period.
+/// The newest rebuild number and the arrival of its first settled reply.
 fn quiet_since(
     state: &BuildStateV1,
-    observed: Instant,
+    received: Instant,
     previous: Option<(Option<u64>, Instant)>,
 ) -> Option<(Option<u64>, Instant)> {
     if !state.pending_views.is_empty()
@@ -88,7 +99,7 @@ fn quiet_since(
     let number = state.rebuild.map(|rebuild| rebuild.number);
     match previous {
         Some((previous_number, since)) if previous_number == number => Some((number, since)),
-        _ => Some((number, observed)),
+        _ => Some((number, received)),
     }
 }
 
@@ -97,5 +108,13 @@ fn quiet_since(
 mod build_errors_tests;
 
 #[cfg(test)]
+#[path = "_tests_/build_read_timing_tests.rs"]
+mod build_read_timing_tests;
+
+#[cfg(test)]
 #[path = "_tests_/build_error_answers_tests.rs"]
 mod build_error_answers_tests;
+
+#[cfg(test)]
+#[path = "_tests_/build_answer_size_tests.rs"]
+mod build_answer_size_tests;

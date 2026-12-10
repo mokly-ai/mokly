@@ -8,14 +8,16 @@ use serde_json::{Value, json};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::serve::{OriginError, ServeError, ServeOrigin, ServeReaderMock};
-use crate::tools::support::{refused, state, text, tools};
+use crate::tools::support::{build_once, build_reply, refused, state, text, tools};
 use crate::tools::{McpTools, ToolName};
 
 fn serving(body: Vec<u8>) -> McpTools {
     let serve = Unimock::new(
         ServeReaderMock::build_state
             .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, _: &ServeOrigin| Ok(body.clone()))),
+            .answers_arc(Arc::new(move |_, _: &ServeOrigin| {
+                build_reply(Ok(body.clone()))
+            })),
     );
     tools(serve, Unimock::new(()))
 }
@@ -24,7 +26,8 @@ async fn build_text(tools: &McpTools) -> (String, bool) {
     text(tools, ToolName::BuildErrors, json!({})).await
 }
 
-async fn json_text(fields: Value) -> (String, Value) {
+/// Read the build errors tool's JSON text and its parsed fields.
+pub(super) async fn json_text(fields: Value) -> (String, Value) {
     let (text, error) = build_text(&serving(state(fields))).await;
     assert!(!error, "{text}");
     let json = serde_json::from_str(&text).unwrap();
@@ -76,73 +79,6 @@ async fn failed_views_settle_with_their_diagnostics() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_large_answer_keeps_whole_diagnostics_then_failed_and_pending_views() {
-    let large = "é".repeat(28_000);
-    let diagnostic = |text: &str| json!({"code": "build-invalid", "text": text});
-    let failed = |path: &str| json!({"path": path, "colorScheme": "light", "diagnostics": []});
-    let pending = |path: &str| json!({"path": path, "colorScheme": "light"});
-    let short = "short";
-    for (group, diagnostics, failed_views, pending_views, omitted) in [
-        (
-            "diagnostics",
-            vec![diagnostic(&large), diagnostic(&large)],
-            vec![failed(short)],
-            vec![pending(short)],
-            3,
-        ),
-        (
-            "failed views",
-            vec![diagnostic(short)],
-            vec![failed(&large), failed(&large)],
-            vec![pending(short)],
-            2,
-        ),
-        (
-            "pending views",
-            vec![diagnostic(short)],
-            vec![failed(short)],
-            vec![pending(&large), pending(&large)],
-            1,
-        ),
-    ] {
-        let (text, answer) = json_text(json!({
-            "failedRebuild": {"number": 3, "diagnostics": diagnostics},
-            "failedViews": failed_views,
-            "pendingViews": pending_views
-        }))
-        .await;
-        assert!(
-            text.chars().count() <= 50_000,
-            "{group}: {} characters",
-            text.chars().count()
-        );
-        assert_eq!(answer["omitted"], omitted, "{group}");
-        assert_eq!(
-            answer["hint"], "Fix the errors of this answer, then call build_errors again.",
-            "{group}"
-        );
-        assert_eq!(answer["failedRebuild"]["number"], 3, "{group}");
-        assert_eq!(
-            answer["failedRebuild"]["diagnostics"],
-            json!([diagnostics[0]]),
-            "{group}"
-        );
-        let kept_failed = if group == "diagnostics" {
-            vec![]
-        } else {
-            vec![&failed_views[0]]
-        };
-        let kept_pending = if group == "pending views" {
-            vec![&pending_views[0]]
-        } else {
-            vec![]
-        };
-        assert_eq!(answer["failedViews"], json!(kept_failed), "{group}");
-        assert_eq!(answer["pendingViews"], json!(kept_pending), "{group}");
-    }
-}
-
-#[tokio::test(start_paused = true)]
 async fn each_failed_build_state_request_gives_its_tool_error() {
     for (failure, message) in [
         (
@@ -161,7 +97,7 @@ async fn each_failed_build_state_request_gives_its_tool_error() {
         let serve = Unimock::new(
             ServeReaderMock::build_state
                 .some_call(matching!(_))
-                .returns(Err(failure)),
+                .answers_arc(build_once(Err(failure))),
         );
         assert_eq!(
             build_text(&tools(serve, Unimock::new(()))).await,
