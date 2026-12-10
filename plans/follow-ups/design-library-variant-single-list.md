@@ -9,7 +9,7 @@
 - **Source:** Review.
 - **Category:** Test.
 - **Terms:**
-  - **Library variant:** a saved sample of a shared design component, such as `design/library/canvas/canvas-frame/mobile-dark`, defined in `examples/basic/specs/design/library`.
+  - **Library variant:** a saved sample of a shared design component, such as `design/library/canvas/canvas-frame/mobile-dark`, defined in `docs/design/specs/library`.
   - **Design catalogue checks:** the Node and browser tests that compare the served design catalogue with fixed inventories, in `tests/design_catalogue.test.ts` and `tests/browser/design_catalogue.ts`.
 - **Background:**
   - Two places list the library variants:

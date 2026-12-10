@@ -28,8 +28,8 @@
     the floating layout hides it with `width: auto` at
     `shell-layout.css:145-147`.
   - The mockups' own copies: `SWIPE_SPLIT = 50` at
-    `examples/basic/specs/design/library/canvas/frame_compare.tsx:14`, and
-    `var(--cv-layers-share, 40%)` at `examples/basic/design-canvas-sections.css:42`.
+    `docs/design/specs/library/canvas/frame_compare.tsx:14`, and
+    `var(--cv-layers-share, 40%)` at `docs/design/design-canvas-sections.css:42`.
   - `packages/ui/README.md`, section "Development", the rules for authors.
 - **Reason:** These copies are older than the branch that found the class,
   which fixed only the Layers tree's copy.

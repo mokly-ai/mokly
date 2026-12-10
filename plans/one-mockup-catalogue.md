@@ -225,28 +225,28 @@ repository, so each TODO below names its files.
 
 Depends on: 1, 2
 
-- [ ] Move `examples/basic/specs/design`, the `design*.css` files,
+- [x] Move `examples/basic/specs/design`, the `design*.css` files,
       `design-library/`, and `design-fonts/` to `docs/design/`, with
       `git mv`. Keep each relative import that reaches `packages/` working.
-- [ ] Split `examples/basic/renderer.tsx` into a design renderer under
+- [x] Split `examples/basic/renderer.tsx` into a design renderer under
       `docs/design/` and the example renderer.
-- [ ] Add the design part to the root config, and remove the design rules
+- [x] Add the design part to the root config, and remove the design rules
       from the example config.
-- [ ] Delete `tests/fixtures/example-catalogue.json` and its demo renderer
+- [x] Delete `tests/fixtures/example-catalogue.json` and its demo renderer
       copy, and point their readers at `examples/basic/mokly.config.json`,
       which then holds only the demo screens. Milestone 2 adds that config
       only so that the tests can build the demo screens alone while the
       design mockups are still in the example config.
 - [ ] Make `.github/workflows/preview.yml` build the root config.
-- [ ] Move the section "Design Catalogue Notes" of `examples/basic/notes.md`
+- [x] Move the section "Design Catalogue Notes" of `examples/basic/notes.md`
       to `docs/design/`.
-- [ ] Add `docs/design` to the `include` of `tsconfig.json` and to the files
+- [x] Add `docs/design` to the `include` of `tsconfig.json` and to the files
       of the `mokly/no-artifact-path-literals` rule in `eslint.config.js`.
       Both cover only `examples/**` now.
-- [ ] Point the links of `docs/design/README.md` and of the moved READMEs at
+- [x] Point the links of `docs/design/README.md` and of the moved READMEs at
       the moved files. Update the paths of the moved files in
       `plans/follow-ups/`.
-- [ ] Run a strict build of the root config and of the example config.
+- [x] Run a strict build of the root config and of the example config.
       Compare the design documents with a build from `main`.
 
 ## Milestone 4: Verification, commit, review, and pull request

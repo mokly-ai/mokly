@@ -7,27 +7,27 @@
   second round, with the documents outside the scope that the check of that
   finding found.
 - **Location:**
-  - `examples/basic/design-canvas-sections.css:16-18`, the rule
+  - `docs/design/design-canvas-sections.css:16-18`, the rule
     `.cv-initial { scroll-initial-target: nearest; }`, which opens a panel or
     Inspect's details at the marked section.
   - `packages/ui/src/layers-tree/layers-tree.css:151-156`, the selected row
     of the Layers tree, with `scroll-initial-target: nearest` at line 153.
     The design part `inspector/layers-tree` renders the package tree, and
-    its sheet `examples/basic/design-library/inspector/layers-tree.css`
+    its sheet `docs/design/design-library/inspector/layers-tree.css`
     imports this package stylesheet. In the product, a script of the package
     tree scrolls the selected row into view, so only a static depiction needs
     the property.
   - The parts that mark a section with `cv-initial`, under
-    `examples/basic/specs/design/canvas`: `parts/inspect.tsx:45-46`,
+    `docs/design/specs/canvas`: `parts/inspect.tsx:45-46`,
     `parts/inspect_selection.tsx:39`, `parts/changes.tsx:120`, and
     `components/parts/changes.tsx:76`.
-  - `examples/basic/specs/design/canvas/inspect/sections.tsx:37`, where the
+  - `docs/design/specs/canvas/inspect/sections.tsx:37`, where the
     phone details of `design/canvas/inspect/sections` open at Usage.
   - `playwright.config.ts:11`, the one Chromium project of the browser specs.
   - `docs/protocol/mokly-design-links.md:55-56`, "Design documents carry no
     consumer scripts", and `tests/helpers/design_rules.ts:133`,
     `scriptViolations`, which checks every served view for a script.
-  - `examples/basic/design-library/README.md:56-61`, which records the limit
+  - `docs/design/design-library/README.md:56-61`, which records the limit
     since 2026-12-05.
 - **Reason:** The work waits until after the merge, because the limit comes
   from rules that predate Milestone 30 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-30-mockups-of-answer-144), and
@@ -35,13 +35,13 @@
   defect of the milestone's own changes goes to an item for after the merge.
   Milestone 30 added one state to the class through the same rule: on a
   phone, `design/canvas/inspect/sections` opens its details at Usage
-  (`examples/basic/specs/design/canvas/inspect/sections.tsx:37`).
+  (`docs/design/specs/canvas/inspect/sections.tsx:37`).
 
 - **Source:** Review.
 - **Category:** Mockup.
 - **Terms:**
   - **Design document:** a static page of the design mockups under
-    `examples/basic/specs/design`, which the example catalogue publishes
+    `docs/design/specs`, which the root catalogue publishes
     under `design/`, in a light and a dark render.
   - **Initial section:** the section that a drawn panel opens in view, as
     after a selection. The class `cv-initial` marks it.
@@ -55,7 +55,7 @@
   - The design mockups draw some panels opened at a section, such as Usage,
     or with the selected row of the Layers tree in view. Only the CSS
     property `scroll-initial-target: nearest` does it: on each initial
-    section, at `examples/basic/design-canvas-sections.css:16-18`, and on the
+    section, at `docs/design/design-canvas-sections.css:16-18`, and on the
     selected row, at `packages/ui/src/layers-tree/layers-tree.css:154`.
   - MDN browser compatibility data, release 8.1.12, read on 2026-12-04, marks
     the property as experimental. Chrome supports it from version 133, and
@@ -78,7 +78,7 @@
     so no test opens a design document without the property.
   - On 2026-12-04, Milestone 30 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-30-mockups-of-answer-144) redrew the
     phone `design/canvas/inspect/sections` at the compact height, with its
-    details open at Usage (`examples/basic/specs/design/canvas/inspect/sections.tsx:37`).
+    details open at Usage (`docs/design/specs/canvas/inspect/sections.tsx:37`).
     Before that, its expanded sheet showed Usage and the selected Layers row
     with no scroll.
   - A browser check of commit `fd7af21a5` on 2026-12-04 turned the property
@@ -130,8 +130,8 @@
   - **B.** A shared end position for a panel that opens at its last section,
     where that section fits its region, such as a reversed column in the
     scroll region, which opens at its end in every browser. The regions are
-    the panel's body (`examples/basic/design-library/panels/floating-panel.css:43`)
-    and Inspect's details (`examples/basic/design-canvas-sections.css:60`).
+    the panel's body (`docs/design/design-library/panels/floating-panel.css:43`)
+    and Inspect's details (`docs/design/design-canvas-sections.css:60`).
     The branch that applies B first measures which of the 29 documents open
     at a last section that fits its region. It shows Usage of
     `inspect/sections` but no selected Layers row, and it fails where the last
@@ -225,7 +225,7 @@
     region under B here shows the first section last. The branch that comes
     second keeps the order that the other one sets. Neither answer depends
     on the other.
-- **Recommendation:** B. `examples/basic/design-library/README.md:56-61`
+- **Recommendation:** B. `docs/design/design-library/README.md:56-61`
   already records the limit as a fact of the mockups. No protocol page states
   the browsers that design documents support, and this item adds no such
   requirement. B shows a last section that fits its region in every browser.

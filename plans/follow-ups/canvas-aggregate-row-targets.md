@@ -6,22 +6,22 @@
   `calummoore/storybook-milestone-1a-canvas-mockups-omnr`, review round 1,
   finding 3. The branch split off the wider catalogue fix from its direct fix.
 - **Location:**
-  - `examples/basic/specs/design/canvas/parts/catalogue.tsx:62-85`, where
+  - `docs/design/specs/canvas/parts/catalogue.tsx:62-85`, where
     `CanvasCatalogue` gets each row's destination.
-  - `examples/basic/specs/design/canvas/stories/parts/branch.ts:167-205` and
+  - `docs/design/specs/canvas/stories/parts/branch.ts:167-205` and
     `:228-243`, where the stories branch sets the Menu's rows and targets.
-  - `examples/basic/specs/design/canvas/components/parts/branch.ts:86-102`
+  - `docs/design/specs/canvas/components/parts/branch.ts:86-102`
     (`ACTION_ROWS`), `:144-161` (`REMOVAL_BRANCH_ROWS`), and `:208-248`
     (`REMOVAL_TARGETS` and `removalChanges`), the shared Action rows and
     removal targets.
-  - `examples/basic/specs/design/parts/variant_nav_data.ts:26-68` and
-    `examples/basic/specs/design/canvas/outcomes/parts/removed_branches.ts:142-152`,
+  - `docs/design/specs/parts/variant_nav_data.ts:26-68` and
+    `docs/design/specs/canvas/outcomes/parts/removed_branches.ts:142-152`,
     the rows and targets of Welcome's variant group.
-  - `examples/basic/specs/design/library/chrome/catalogue-navigation.tsx:22-46`,
+  - `docs/design/specs/library/chrome/catalogue-navigation.tsx:22-46`,
     the row schema.
-  - `examples/basic/specs/design/library/chrome/catalogue-navigation-sections.ts:96-119`
+  - `docs/design/specs/library/chrome/catalogue-navigation-sections.ts:96-119`
     and
-    `examples/basic/specs/design/library/chrome/catalogue-navigation.view.tsx:60-67`,
+    `docs/design/specs/library/chrome/catalogue-navigation.view.tsx:60-67`,
     which derive the variant mark and current row.
   - The Action and Menu link expectations: the `links` entries of
     `tests/fixtures/design/expectations.json` within `mbk-nav` whose
@@ -174,7 +174,7 @@
   shares the stories branch file and covers its link to published Storybook.
   [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md) puts
   every catalogue row target in one record in its option D. `rowTarget` in
-  `examples/basic/specs/design/canvas/parts/row_targets.ts` already gives a
+  `docs/design/specs/canvas/parts/row_targets.ts` already gives a
   row the link of its destination's tab strip for the current tab. C here
   and that option must agree on where a row's target comes from.
 - **Recommendation:** C. It gives every aggregate row the same destination

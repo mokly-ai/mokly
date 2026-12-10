@@ -20,7 +20,7 @@ Global setup starts the worker Serve hosts and two copied builds together.
 A strict shard sets `MOKLY_PLAYWRIGHT_COPIED_HOST=skip` when none of its specs
 imports `static_test.ts`, directly or through helpers. Setup then skips the
 copied example build. Read the copied example only through `static_test.ts`.
-The shared Serve example uses the [demo fixture config](../fixtures/example-catalogue.json)
+The shared Serve example uses the [example config](../../examples/basic/mokly.config.json)
 and the unresolved base `refs/mokly/browser-suite-no-base`.
 It waits for settled usage and unavailable Changes, with one Git diagnostic.
 Real Changes specs use their own Git fixtures.
@@ -83,7 +83,7 @@ specs check component layout on this page.
 
 `static_test.ts` supplies `test`, `copiedStaticUrl()`, and
 `copiedStaticDirectory()`. The URL becomes `baseURL` after global setup.
-The directory holds an isolated build of the demo fixture with Changes
+The directory holds an isolated build of the example catalogue with Changes
 disabled. `MOKLY_PLAYWRIGHT_STATIC_DIR` or `MOKLY_PLAYWRIGHT_FILE_DIR` can
 supply that current-only input. Setup rejects an index whose
 `changesStatus` is not `disabled`. Most `static_*.spec.ts` specs,
@@ -93,7 +93,7 @@ delivery check. The comparison specs
 use the two-commit copies of the
 [comparison fixture reference](comparison/README.md).
 
-`npm run test:delivery:prepared` builds the demo fixture with `--no-changes`.
+`npm run test:delivery:prepared` builds the example catalogue with `--no-changes`.
 It runs `playwright.delivery.config.ts` through static HTTP and `file://`.
 `-- --mode static-http` or `-- --mode file` selects one mode, and CI runs
 each mode in its own job.

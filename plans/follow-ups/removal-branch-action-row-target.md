@@ -6,17 +6,17 @@
   `calummoore/storybook-milestone-1a-canvas-mockups-omnr`. The check of
   finding 3 found the removal branch outside the review scope.
 - **Location:**
-  - `examples/basic/specs/design/canvas/components/parts/branch.ts:86-102`
+  - `docs/design/specs/canvas/components/parts/branch.ts:86-102`
     (`ACTION_ROWS`), `:144-161` (`REMOVAL_BRANCH_ROWS`), and `:208-248`
     (`REMOVAL_TARGETS` and `removalChanges`), the Action record, removal
     rows, and target maps for the three panel tabs.
-  - `examples/basic/specs/design/canvas/components/parts/consumer.tsx:27-64`
+  - `docs/design/specs/canvas/components/parts/consumer.tsx:27-64`
     (`ConsumerArtboard`), where the two Farewell artboards use those targets.
-  - `examples/basic/specs/design/canvas/components/removed.tsx:32-104`
+  - `docs/design/specs/canvas/components/removed.tsx:32-104`
     (`RemovedSet` and `RemovedComparison`), where the three Compact artboards
     select Compact.
-  - `examples/basic/specs/design/canvas/parts/catalogue.tsx:62-85` and
-    `examples/basic/specs/design/library/chrome/catalogue-navigation-sections.ts:96-109`,
+  - `docs/design/specs/canvas/parts/catalogue.tsx:62-85` and
+    `docs/design/specs/library/chrome/catalogue-navigation-sections.ts:96-109`,
     which assign the row's link and derive its current state.
   - The `links` entries of `tests/fixtures/design/expectations.json` whose
     `source` is a removal artboard under `design/canvas/components/removed`:
@@ -99,7 +99,7 @@
     Update the link expectations and the Component Explorer table in
     `docs/protocol/mokly-component-design-inventory.md:40-44`. Recount the
     family in `docs/protocol/mokly-shell-canvas-inventory.md:120-121` and
-    `examples/basic/README.md:173-174`. Effort: Medium.
+    `docs/design/README.md:105-107`. Effort: Medium.
 - **Left out:**
   - Keeping the catalogue link to Compact breaks the Changes Rows rule.
   - Linking the Action row to an existing parent artboard from another

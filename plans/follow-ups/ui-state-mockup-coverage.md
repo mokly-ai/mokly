@@ -3,14 +3,14 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-17, from branch `calummoore/preview-cannot-be-loaded-fov6`, the blocked wider fix of review finding 2.
-- **Location:** `packages/ui/src/preview-state/preview-state.tsx`, `examples/basic/specs/design`, and `tests/design_catalogue.test.ts`.
+- **Location:** `packages/ui/src/preview-state/preview-state.tsx`, `docs/design/specs`, and `tests/design_catalogue.test.ts`.
 - **Reason:** The fix is a test for a class of defect, and such a test needs the user's approval.
 
 - **Source:** Review.
 - **Category:** Mockup.
 - **Terms:**
   - **Stage failure:** the shipped state "This screen could not be shown", drawn by `StageFailure` in `packages/ui/src/preview-state/preview-state.tsx` when an entry's details fail to load.
-  - **Design catalogue:** the mockups of Mokly's own screens under `examples/basic/specs/design`.
+  - **Design catalogue:** the mockups of Mokly's own screens under `docs/design/specs`.
 - **Background:**
   - The design catalogue shows each shipped screen state. `design/browse/appearance/status/error` is the only screen that shows the stage failure.
   - A branch replaced that screen with another failure state by mistake. The review found it, and the branch restored the screen.

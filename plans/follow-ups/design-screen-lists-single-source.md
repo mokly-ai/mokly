@@ -47,8 +47,8 @@
 - **Source:** Review.
 - **Category:** Test.
 - **Terms:**
-  - **Design entry:** a screen or a component of the example catalogue whose
-    path starts with `design/`, written under `examples/basic/specs/design`.
+  - **Design entry:** a screen or a component of the root catalogue whose
+    path starts with `design/`, written under `docs/design/specs`.
   - **Variant parent:** the screen or component that a variant entry belongs
     to, in the catalogue field `variantOf`.
   - **Color schemes:** the schemes that an entry renders, light only or light
@@ -56,8 +56,8 @@
   - **Frozen list:** a committed list of expected design entries that a test
     compares with the built catalogue, so that an unplanned change fails.
 - **Background:**
-  - Mokly's example catalogue under `examples/basic` holds design mockups of
-    Mokly's own screens. Its design library holds the shared mockup
+  - The design part under `docs/design` holds mockups of Mokly's own screens.
+    Its design library holds the shared mockup
     components, under `design/library/`.
   - The 90 saved variants are the library components that have a variant
     parent. The top bar is the library component
@@ -258,8 +258,8 @@
     Effort: Medium.
   - **H.** Run `.github/workflows/design-attribution.yml` on each pull request
     that changes the design sources, the design fixtures, the matrix test, or
-    the workflow. The design sources are `examples/basic/specs/design/`,
-    `examples/basic/design*.css`, `examples/basic/design-library/`, and
+    the workflow. The design sources are `docs/design/specs/`,
+    `docs/design/design*.css`, `docs/design/design-library/`, and
     `packages/ui/src/`. The design fixtures are `tests/fixtures/design/` and
     `tests/fixtures/design-library/`. The matrix test lives in
     `crates/mokly-cli/tests/design_attribution_tests.rs` and

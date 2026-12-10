@@ -30,7 +30,7 @@ try {
     "packages/mokly/bin/mokly.mjs",
     "build",
     "--config",
-    "tests/fixtures/example-catalogue.json",
+    "examples/basic/mokly.config.json",
     "--strict",
     "--no-changes",
     "--out",

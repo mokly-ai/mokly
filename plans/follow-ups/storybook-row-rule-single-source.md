@@ -12,17 +12,17 @@
 - **Location:**
   - `packages/viewer/src/shell/story_rows.tsx`, `StoryRows`, which draws the
     rows in the shell.
-  - `examples/basic/specs/design/canvas/stories/parts/browse.tsx`,
+  - `docs/design/specs/canvas/stories/parts/browse.tsx`,
     `StorybookLink` and `StoryHead`, which draw the rows in the mockups.
   - `packages/model/src/catalogue/storybook_link.ts:13`,
     `showsStorybookLink`, which `StoryRows` and `linksStorybook` of
-    `examples/basic/specs/design/canvas/stories/parts/branch.ts` call. Its
+    `docs/design/specs/canvas/stories/parts/branch.ts` call. Its
     test is `packages/model/tests/storybook_link.test.ts`.
   - `packages/ui/src/metadata-row/metadata-row.tsx:24`, `MetadataRow`, and
     `packages/ui/src/external-link/external-link.tsx`, `ExternalLink` and
     `webAddress`.
-  - `examples/basic/specs/design/parts/metadata_row.tsx`, `MetaRow`, and
-    `examples/basic/specs/design/library/controls/external-link.tsx`, the
+  - `docs/design/specs/parts/metadata_row.tsx`, `MetaRow`, and
+    `docs/design/specs/library/controls/external-link.tsx`, the
     registered link.
   - `tests/fixtures/design/expectations.json`, the `viewFacts` rows of the
     story artboards.

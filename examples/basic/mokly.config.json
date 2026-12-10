@@ -3,7 +3,8 @@
   "colorSchemes": ["light", "dark"],
   "roots": [
     {
-      "dir": "specs"
+      "dir": "specs/example",
+      "path": "example"
     },
     {
       "dir": "src/components",
@@ -34,42 +35,6 @@
   "renderer": "renderer.tsx",
   "repoRoot": "../..",
   "stylesheets": [
-    {
-      "match": "design/library/**/index*.html",
-      "stylesheets": [
-        "design.css",
-        "design-preview.css",
-        "design-shots.css",
-        "design-canvas.css",
-        "$componentStylesheets",
-        "design-components.css",
-        "design-component-details.css",
-        "design-library.css"
-      ]
-    },
-    {
-      "match": "design/canvas/**/index*.html",
-      "stylesheets": [
-        "design.css",
-        "design-preview.css",
-        "design-shots.css",
-        "design-canvas.css",
-        "design-canvas-inspect.css",
-        "design-canvas-sections.css",
-        "design-canvas-changes.css",
-        "design-canvas-outcomes.css",
-        "design-canvas-flows.css",
-        "design-canvas-loading.css",
-        "design-canvas-search.css",
-        "design-canvas-components.css",
-        "design-canvas-props.css",
-        "design-documents.css",
-        "$componentStylesheets",
-        "design-canvas-shell.css",
-        "design-canvas-compact.css",
-        "design-canvas-pan.css"
-      ]
-    },
     {
       "match": "example/{team,components/workspace-*}/**",
       "stylesheets": ["workspace.css", "workspace-components.css"],

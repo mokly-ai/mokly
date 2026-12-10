@@ -6,7 +6,7 @@
   `calummoore/expandable-file-cards-in-comparison-ngb7`, review round 1,
   outside the scope of finding 4.
 - **Location:**
-  - `examples/basic/design-canvas-components.css:111-140`, the rules with which
+  - `docs/design/design-canvas-components.css:111-140`, the rules with which
     the component mockups draw the paired props of the evidence.
   - `packages/ui/src/comparison-evidence/comparison-evidence.tsx:172-183`, the
     markup of the paired prop values, and `:196-204`, the same markup for the
@@ -45,12 +45,12 @@
     mono on the code fill. Its `pre` blocks set `white-space: pre-wrap` and
     `overflow-wrap: anywhere`, so they wrap in the narrow panel.
   - The rules of the mockup fill each block with `--cv-hover`, which only
-    `examples/basic/design-canvas.css:16` declares, as 5% of `--cv-text` in
+    `docs/design/design-canvas.css:16` declares, as 5% of `--cv-text` in
     `--cv-surface`. That mix gives `#f3f3f3` in light and `#262629` in dark.
     The package token `--chrome-hover` has the same two values in
     `packages/ui/src/theme/theme.css`.
   - The component mockups load `comparison-evidence.css` through the import
-    at the top of `examples/basic/design-canvas-changes.css`. A package rule
+    at the top of `docs/design/design-canvas-changes.css`. A package rule
     then reaches them too.
   - No rule under `packages/ui/src` styles a `pre` of the evidence. Mokly
     Cloud styles every `pre` of its pages in `docs/mockups/styles/base.css:128`,
@@ -76,7 +76,7 @@
       the fill of the mockups does not change.
     - Keep each moved rule at least as heavy as the host rules that it meets.
       The heading rules of `changes-panel.css` and of
-      `examples/basic/design-canvas-changes.css` weigh two classes and one
+      `docs/design/design-canvas-changes.css` weigh two classes and one
       element, and they set the weight of every `h3` of the evidence. Or do A
       in one change with C of
       `plans/follow-ups/evidence-type-in-package-sheet.md`, which moves those
@@ -95,8 +95,8 @@
         `tests/browser/component_evidence.spec.ts` runs it.
     - The mockup sheet changes, so run the mockup check of `AGENTS.md`:
       `npm run build`, then
-      `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
-      Then smoke-test the changed pages through `npm run dev`.
+      `npm run mockups:check`.
+      Then smoke-test the changed pages through `npm run mockups:serve`.
   - **B.** Copy the rules into the Changes tab's sheet,
     `packages/ui/src/changes-panel/changes-panel.css`. Cost: the mockups keep
     a second copy, and each other placement of the evidence, such as the Browse tab,

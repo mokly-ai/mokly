@@ -26,7 +26,7 @@
 - **Category:** Test.
 - **Terms:**
   - **Registered component:** A shared design component of
-    `examples/basic/specs/design/library` that `defineComponent` declares.
+    `docs/design/specs/library` that `defineComponent` declares.
     Mokly records each use of it and links its stylesheet.
   - **Instance range:** The region between a `mokly-instance:start` comment,
     such as `<!--mokly-instance:start id="r-3" path="…"-->`, and its
@@ -42,12 +42,12 @@
     A shared component that `@mokly/ui` provides renders the package
     component.
   - A view that renders a registered component records its use. The
-    `$componentStylesheets` rule of `examples/basic/mokly.config.json` then
+    `$componentStylesheets` rule of the design part in `mokly.config.json` then
     links the stylesheet of that component.
   - `ExternalLink` of `@mokly/ui` draws the Storybook link as an `a` element
     with the class `mbk-external-link`. The design library registers it as
     `controls/external-link`, with one saved variant, `storybook`. Its sheet,
-    `examples/basic/design-library/controls/external-link.css`, imports
+    `docs/design/design-library/controls/external-link.css`, imports
     `packages/ui/src/external-link/external-link.css`.
   - That package sheet hides the label `(opens in a new tab)` from sight.
     Without the registered use, a view loses the sheet, and the label shows
@@ -91,7 +91,7 @@
       element that it draws.
     - It can find views that draw a package component directly today. Many
       screen mockups import package components, for example
-      `examples/basic/specs/design/canvas/parts/component_props.tsx:8`. Each
+      `docs/design/specs/canvas/parts/component_props.tsx:8`. Each
       such view then needs a fix or a listed exception.
 - **Left out:**
   - B, which makes the Storybook view facts of

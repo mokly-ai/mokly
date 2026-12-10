@@ -3,20 +3,20 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Post-merge task.
 - **Added:** 2026-10-31, from the branch `calummoore/mokly-ui-layout-theme`, an unchecked post-merge task of the shell views plan, which its last pull request deletes.
-- **Location:** `examples/basic/design.css`, the `:root`,
+- **Location:** `docs/design/design.css`, the `:root`,
   `[data-mbk-light-only]`, and `[data-mbk-appearance]` palette blocks, about 105
   token declarations; `packages/ui/src/theme/theme.css`, the shipped palette.
 - **Reason:** The shell views change kept the shipped palette and left removal of the design-only duplicate declarations for work after the merge.
 
 - **Terms:**
   - **Design catalogue:** the static mockups of the Browse shell under
-    `examples/basic/specs/design`, with their stylesheets
-    `examples/basic/design*.css`.
+    `docs/design/specs`, with their stylesheets
+    `docs/design/design*.css`.
   - **Package theme:** `packages/ui/src/theme/theme.css`, which declares the
     shell's tokens and its Light and Dark palette on the shell root class
     `mbk` and the stub document class `mbk-document`.
 - **Background:**
-  - Since 2026-10-31, `examples/basic/design.css` imports the package theme
+  - Since 2026-10-31, `docs/design/design.css` imports the package theme
     and the reset stylesheet first, and each artboard root carries the `mbk`
     class and `data-mokly-theme`, so the package components on an artboard
     draw in the shipped palette.
@@ -34,6 +34,6 @@
 - **Impact if no action:** A palette change in the package must also change
   `design.css`, or the artboards' own parts drift from the shipped colours.
 - **Needs:** Nothing.
-- **Done when:** `examples/basic/design.css` declares no token that the
+- **Done when:** `docs/design/design.css` declares no token that the
   package theme declares, and the design tests read the palette from the
   package theme alone.

@@ -112,7 +112,7 @@
   1. Make a catalogue with large images. On a temporary branch of this
      repository, add 20 PNG images of about 1 MB each under
      `examples/basic/specs/example/`. Reference each image from an `<img>`
-     of a screen and from a `url()` in `examples/basic/design.css`. Commit
+     of a screen and from a `url()` in `docs/design/design.css`. Commit
      the change.
   2. Build it with Changes, after `npm run build`. The `--out` path
      resolves against the directory of the configuration:

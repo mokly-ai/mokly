@@ -8,30 +8,30 @@
   fixes of findings 11, 13, and 14. On 2026-12-04 the review of pull request
   #727, branch `calummoore/element-inspection-phone-sheet-mockups-ui49`,
   added the wider fix of its finding 1.
-- **Location:** `examples/basic/specs/design/canvas/parts/tab_pairs.ts`, the
-  pair record; `examples/basic/specs/design/canvas/parts/navigation_states.ts:68-72`,
+- **Location:** `docs/design/specs/canvas/parts/tab_pairs.ts`, the
+  pair record; `docs/design/specs/canvas/parts/navigation_states.ts:68-72`,
   `:82-84`, and `:180-198`, the tab targets of Welcome's states, and
   `:115-117` and `:204-233`, those of Details' states;
-  `examples/basic/specs/design/canvas/elements/parts/navigation.ts:12-17`;
-  `examples/basic/specs/design/canvas/layers/parts/navigation.ts:8`, and
+  `docs/design/specs/canvas/elements/parts/navigation.ts:12-17`;
+  `docs/design/specs/canvas/layers/parts/navigation.ts:8`, and
   `:41`, the dock of `design/canvas/layers/default/closed`; the target of the
-  selection pill at `examples/basic/specs/design/canvas/parts/selection.tsx:173`
-  and of the dock at `examples/basic/specs/design/canvas/parts/shell.tsx:215`,
+  selection pill at `docs/design/specs/canvas/parts/selection.tsx:173`
+  and of the dock at `docs/design/specs/canvas/parts/shell.tsx:215`,
   which both read the one `panelSheet` field at
-  `examples/basic/specs/design/canvas/parts/navigation_states.ts:52-56`;
-  `examples/basic/specs/design/canvas/layers/default.tsx:44`, the expanded
+  `docs/design/specs/canvas/parts/navigation_states.ts:52-56`;
+  `docs/design/specs/canvas/layers/default.tsx:44`, the expanded
   sheet of `design/canvas/layers/default`;
-  `examples/basic/specs/design/canvas/browse/parts/navigation.ts:13-17`; the
+  `docs/design/specs/canvas/browse/parts/navigation.ts:13-17`; the
   other navigation files under
-  `examples/basic/specs/design/canvas/{components,evidence,flows,outcomes,props,search,stories}/parts/navigation.ts`;
-  the catalogue rows in `examples/basic/specs/design/canvas/parts/nav_rows.ts`,
+  `docs/design/specs/canvas/{components,evidence,flows,outcomes,props,search,stories}/parts/navigation.ts`;
+  the catalogue rows in `docs/design/specs/canvas/parts/nav_rows.ts`,
   in `CanvasCatalogue` of `canvas/parts/catalogue.tsx`, and in `rowTarget` of
   `canvas/parts/row_targets.ts`; the dock in `canvas/parts/shell.tsx`; the
   Selection head chip in `canvas/parts/inspect_selection.tsx`; the
   highlight's label targets in `canvas/parts/frame_labels.tsx`, its regions
   in `canvas/parts/sketches.tsx`, `canvas/parts/set_sketches.tsx`, and
   `canvas/layers/parts/highlight.tsx`, and its drawing in
-  `examples/basic/specs/design/components/parts/highlight.tsx`; the state
+  `docs/design/specs/components/parts/highlight.tsx`; the state
   record of Details in `canvas/outcomes/added.tsx:29-49`;
   `docs/protocol/mokly-design-links.md:17-26`;
   `docs/protocol/mokly-design-links-navigation.md:31-33`; and the `links`
@@ -45,7 +45,7 @@
 - **Category:** Mockup.
 - **Terms:**
   - **Canvas family:** the design artboards under
-    `examples/basic/specs/design/canvas`, published as `design/canvas/**`,
+    `docs/design/specs/canvas`, published as `design/canvas/**`,
     which draw the Mokly viewer.
   - **Browse and Inspect:** the first two tabs of the viewer's right panel:
     Browse shows the entry, and Inspect shows the Layers tree and the
@@ -282,7 +282,7 @@
     answer in the product on 2026-12-09 and deleted the item. The Close panel, pill, and dock links of
     `design/canvas/layers/default/highlight-nested` and of its closed state
     are written by hand at
-    `examples/basic/specs/design/canvas/layers/parts/navigation.ts:49-64`,
+    `docs/design/specs/canvas/layers/parts/navigation.ts:49-64`,
     and C here moves them into the record. Cal chose option C there on
     2026-12-04, and those links stay, so neither answer depends on the other.
     Finding 1 of the review of pull request #727 came from the redraw under
@@ -293,8 +293,8 @@
     built its answer in the product on 2026-12-09 and deleted the item. The
     mockups' `Action · details` row keeps the loading state
     through a link that the code pairs by hand: `loadingPage` at
-    `examples/basic/specs/design/canvas/parts/instance_records.ts:56`, copied
-    to `loadingTo` at `examples/basic/specs/design/canvas/parts/layers.ts:45-65`
+    `docs/design/specs/canvas/parts/instance_records.ts:56`, copied
+    to `loadingTo` at `docs/design/specs/canvas/parts/layers.ts:45-65`
     and used at lines 174-179. Options D and E here would move that link into
     the record. Neither answer depends on the other.
   - [`design-catalogue-rule-checks.md` at commit `b28ac2068`](https://github.com/mokly-ai/mokly/blob/b28ac206832343ee7653a95305dadc935c80862b/plans/follow-ups/design-catalogue-rule-checks.md),

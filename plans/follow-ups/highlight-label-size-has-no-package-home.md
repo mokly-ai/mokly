@@ -6,7 +6,7 @@
 - **Location:**
   - `packages/ui/src/highlight-label/highlight-label.css:6` and `:14-15`, which draw the label with `max-width: 230px`, `padding: 3px 7px`, and `font: 11px/13px`.
   - `packages/ui/src/highlight-label/`, the `HighlightLabel` component, and `packages/ui/tests/highlight-label.test.tsx`, whose exact-HTML assertions are on `main`.
-  - `examples/basic/specs/design/components/parts/label_places.ts:7-24`, the mockups' copy of the label's offset 22, height 19, gap, padding 14, widest width 230, and character width 5.5, half an em of the label's 11px font.
+  - `docs/design/specs/components/parts/label_places.ts:7-24`, the mockups' copy of the label's offset 22, height 19, gap, padding 14, widest width 230, and character width 5.5, half an em of the label's 11px font.
   - `packages/viewer/src/shell/highlight_label_places.ts:31-39`, `LABEL_GUESS`, the viewer's guess of the label's height and narrowest width before the first draw.
 - **Reason:** The viewer side was fixed on 2026-12-09, and the package home adds exports to the published `@mokly/ui` and changes a package stylesheet and its tests that are on `main`.
 
@@ -19,7 +19,7 @@
   - The label rule tests the label's area against the boxes of the other highlighted instances. It needs the label's width and height.
   - The package stylesheet sets the label's size: a 13px line with 3px above and below makes 19px, and 7px of padding on each side makes the narrowest width 14px.
   - Review round 5 of the element inspection branch found that the viewer kept a fixed copy of the 19px height. Its fix of 2026-12-09 made the viewer follow the drawn label: `useLabelMeasures` keeps the drawn height beside the width, and the label rule takes the drawn size. The viewer keeps 19px and 14px only as its guess before the first draw.
-  - The static design mockups cannot measure a drawn label, because a mockup renders once to static HTML. `examples/basic/specs/design/components/parts/label_places.ts:7-24` copies the offset, the height, the gap, the padding, and the widest width, and it guesses each label's width from a character width of 5.5px. It already imports the types of the mask by repository path at lines 1-4.
+  - The static design mockups cannot measure a drawn label, because a mockup renders once to static HTML. `docs/design/specs/components/parts/label_places.ts:7-24` copies the offset, the height, the gap, the padding, and the widest width, and it guesses each label's width from a character width of 5.5px. It already imports the types of the mask by repository path at lines 1-4.
   - The Layers tree avoids such a copy. `LayersTree` writes its share as `--mbk-layers-share` at each render, so its stylesheet holds no copy of the starting share (`packages/ui/src/layers-tree/layers-tree.tsx:84-88`).
   - A change of the line height fails `tests/browser/highlight_label_static.spec.ts:43`, which asserts 13px. A label that grows past its 22px place fails `tests/browser/component_evidence_cases.ts:199-202`, in the design mockups only. A change of the padding or a border that keeps the label inside its 22px place fails no test.
 - **Problem:** The label's size lives in the package stylesheet and in two copies: the mockups' measures and the viewer's guess. The mockups also copy the widest width and the font size through their character width. No code ties the copies to the stylesheet.

@@ -11,10 +11,10 @@
     follows Try again from Render failed.
   - `tests/fixtures/design/expectations.json:1768`, the `viewFacts` table,
     and `tests/helpers/design_view_facts.ts:93-132`, which checks it.
-  - `examples/basic/specs/design/canvas/props/states.tsx:13-20`, `PENDING`,
+  - `docs/design/specs/canvas/props/states.tsx:13-20`, `PENDING`,
     the view of `design/canvas/props/states`, and `:38-44` and `:69-75`,
     `FAILED` and `EXPIRED`.
-  - `examples/basic/specs/design/canvas/props/parts/forms.tsx:45`, where Try
+  - `docs/design/specs/canvas/props/parts/forms.tsx:45`, where Try
     again of Render failed and Update preview of Preview expired get the
     address of that view.
 - **Reason:** The gap lies in the first edit attempt, which the branch does

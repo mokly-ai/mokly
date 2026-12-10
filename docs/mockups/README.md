@@ -1,7 +1,5 @@
 # Mockup Catalogue
 
-Status: The root configuration has only the cloud part. [Milestone 3 of the one mockup catalogue plan](../../plans/one-mockup-catalogue.md#milestone-3-move-the-design-mockups) adds the design part.
-
 This is Mokly Cloud's design specification, authored with the workspace
 `@mokly/mokly` package. Review these screens before implementing product UI.
 

@@ -115,9 +115,9 @@
       `packages/viewer/src/shell/target_evidence.tsx:44`, and
       `packages/viewer/src/shell/workspace_evidence.tsx:58` and `:73`.
     - The Canvas mockup parts
-      `examples/basic/specs/design/canvas/parts/changes.tsx:123`,
-      `examples/basic/specs/design/canvas/components/parts/changes.tsx:78`,
-      and `examples/basic/specs/design/canvas/evidence/parts/inspect.tsx:29`.
+      `docs/design/specs/canvas/parts/changes.tsx:123`,
+      `docs/design/specs/canvas/components/parts/changes.tsx:78`,
+      and `docs/design/specs/canvas/evidence/parts/inspect.tsx:29`.
     - The entry of the wrap browser test,
       `tests/browser/comparison_evidence_wrap_entry.tsx:10`.
   - The package tests render `ComparisonEvidence` 12 times: twice in
@@ -125,8 +125,8 @@
     `packages/ui/tests/comparison-evidence.test.tsx`.
   - A change of the Canvas mockup parts needs the mockup check of
     `AGENTS.md`: `npm run build`, then
-    `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
-    Then smoke-test the changed pages through `npm run dev`.
+    `npm run mockups:check`.
+    Then smoke-test the changed pages through `npm run mockups:serve`.
   - The pages of one variant set share one mounted workspace: a component's
     own page and the pages of its variants. So their cards can share a toggle
     too, on a move between the component's own page and a variant's page, or

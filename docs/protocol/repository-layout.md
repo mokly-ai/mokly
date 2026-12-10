@@ -1,7 +1,5 @@
 # Repository Layout
 
-Status: The design mockups still live in the example catalogue, and the root `mokly.config.json` has only the cloud part. [Milestone 3 of the one mockup catalogue plan](../../plans/one-mockup-catalogue.md#milestone-3-move-the-design-mockups) moves them to `docs/design/` and adds the design part.
-
 This repository holds one product in two parts. Mokly is the open-source
 toolkit: the Rust core, the `mokly` command, and the npm packages that build,
 serve, and view mockup catalogues. Mokly Cloud is its hosted companion. It

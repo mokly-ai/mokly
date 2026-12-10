@@ -90,11 +90,13 @@ async function installedVersion(name) {
  */
 async function install(consumer, packages) {
   for (const source of [
+    CONFIG,
     "examples/basic/.browserslistrc",
     "examples/basic/README.md",
     "examples/basic/example-components.css",
     "examples/basic/notes.md",
     "examples/basic/postcss.config.mjs",
+    "examples/basic/renderer.tsx",
     "examples/basic/specs/catalogue.tsx",
     "examples/basic/specs/document.tsx",
     "examples/basic/specs/example",
@@ -112,20 +114,6 @@ async function install(consumer, packages) {
       path.join(consumer, source),
       { recursive: true },
     );
-  const {
-    parts: [demo],
-    ...options
-  } = JSON.parse(
-    await fs.readFile(
-      path.join(repositoryRoot, "tests/fixtures/example-catalogue.json"),
-      "utf8",
-    ),
-  );
-  // The consumer discovers this flat config from a nested working directory.
-  await fs.writeFile(
-    path.join(consumer, CONFIG),
-    JSON.stringify({ ...options, ...demo, dir: undefined }),
-  );
   await fs.writeFile(
     path.join(consumer, "package.json"),
     JSON.stringify(

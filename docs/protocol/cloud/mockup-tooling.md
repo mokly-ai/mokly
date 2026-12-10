@@ -1,7 +1,5 @@
 # Mockup Tooling
 
-Status: The root configuration has only the cloud part. [Milestone 3 of the one mockup catalogue plan](../../../plans/one-mockup-catalogue.md#milestone-3-move-the-design-mockups) adds the design part.
-
 This is the configuration and command sub-contract of [Mockups](./mockups.md).
 
 ## Configuration And Scripts

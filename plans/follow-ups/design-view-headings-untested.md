@@ -5,7 +5,7 @@
 - **Added:** 2026-11-23, from the branch
   `calummoore/canvas-redesign-m12-right-panel-and-fo8u`.
 - **Location:**
-  - `examples/basic/specs/design/canvas/parts/frame_outcomes.ts`: builds the
+  - `docs/design/specs/canvas/parts/frame_outcomes.ts`: builds the
     view heading lines of the Changes mockups from the frames on the stage.
   - `tests/helpers/design_reasons.ts`: the design check that reads the
     comparison details of the Canvas mockups by route and viewport. The

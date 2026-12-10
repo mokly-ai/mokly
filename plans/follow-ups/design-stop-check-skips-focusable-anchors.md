@@ -25,8 +25,8 @@
 - **Source:** Review.
 - **Category:** Test.
 - **Terms:**
-  - **Design screen:** A screen entry under `design/` of the example catalogue
-    in `examples/basic`. It depicts a state of the product.
+  - **Design screen:** A screen entry under `design/` in the root catalogue.
+    Its source is in `docs/design/specs`. It depicts a state of the product.
   - **Picture:** A drawn control without a destination, such as an `a`
     element without `href`. The static form of `ExternalLink` is one.
   - **Keyboard stop:** An element that the Tab key reaches. An `a` element is
@@ -42,10 +42,10 @@
     control, such as the frame picker or a Frames filter toggle, operates in
     place without navigation.
   - The Canvas screens draw such native controls: the frame `select` at
-    `examples/basic/specs/design/canvas/parts/stage.tsx:90`, the `summary` of
-    a fold at `examples/basic/specs/design/canvas/parts/inspect.tsx:108`, and
+    `docs/design/specs/canvas/parts/stage.tsx:90`, the `summary` of
+    a fold at `docs/design/specs/canvas/parts/inspect.tsx:108`, and
     the Props inputs of
-    `examples/basic/specs/design/canvas/parts/component_props.tsx:86`.
+    `docs/design/specs/canvas/parts/component_props.tsx:86`.
   - `docs/protocol/mokly-component-design-inventory.md#storybook-stories` and
     `docs/protocol/mokly-design-component-library.md:129-131` say that the static
     `Open in Storybook` link opens nothing and adds no keyboard stop.
@@ -61,7 +61,7 @@
   - `linkViolations` allows an unmarked `a` element without `href` in a design
     view, at `tests/helpers/design_rules.ts:33` and `:64`.
   - No design screen has such an anchor today. In
-    `examples/basic/specs/design`, `examples/basic/design-library`, and
+    `docs/design/specs`, `docs/design/design-library`, and
     `packages/ui/src`, only three elements set `tabIndex={0}`, and none is an
     anchor. They are the slider at
     `packages/ui/src/swipe-divider/swipe-divider.tsx:156`, the separator at

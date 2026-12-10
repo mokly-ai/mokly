@@ -1,7 +1,5 @@
 # Basic Mokly Consumer
 
-Status: The design mockups of Mokly's Browse shell, their styles, and the design half of `renderer.tsx` still live in this example. [Milestone 3 of the one mockup catalogue plan](../../plans/one-mockup-catalogue.md#milestone-3-move-the-design-mockups) moves them out.
-
 `examples/basic` is the repository's reference consumer. It is a synthetic
 catalogue for a small workspace product, and Mokly's product tests use its
 demo screens. Mokly reads it through [`mokly.config.json`](./mokly.config.json).
@@ -154,9 +152,9 @@ consumer that renders plain React DOM needs none of these settings.
 [configuration contract](../../docs/protocol/mokly-configuration.md). Its
 paths resolve from the file:
 
-- `roots` reads `specs`, and reads `src/components` under the
-  `example/components` prefix, so component mockups stay beside the
-  component code.
+- `roots` reads `specs/example` under the `example` prefix and reads
+  `src/components` under the `example/components` prefix. Component mockups
+  stay beside the component code.
 - `colorSchemes` renders every screen and component in light and dark, unless
   an entry declares fewer schemes.
 - `renderer`, `postcss`, and `moduleResolution` configure the React render and

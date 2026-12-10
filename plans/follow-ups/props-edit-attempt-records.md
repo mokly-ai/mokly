@@ -7,16 +7,16 @@
   finding 4. It is the wider fix B, which the branch split off its direct
   fix.
 - **Location:**
-  - `examples/basic/specs/design/canvas/props/parts/forms.tsx:18-30`, the
+  - `docs/design/specs/canvas/props/parts/forms.tsx:18-30`, the
     `EditState` cases, and `:43-99`, `editOf`, which sets the alert and the
     Try again address of each case.
-  - `examples/basic/specs/design/canvas/props/states.tsx:13-75`, the
+  - `docs/design/specs/canvas/props/states.tsx:13-75`, the
     `DefaultState` of each edit state.
-  - `examples/basic/specs/design/canvas/props/parts/default_state.tsx:16-30`,
+  - `docs/design/specs/canvas/props/parts/default_state.tsx:16-30`,
     the `DefaultState` shape.
-  - `examples/basic/specs/design/canvas/props/parts/values.ts:13-42`, the
+  - `docs/design/specs/canvas/props/parts/values.ts:13-42`, the
     drafts.
-  - `examples/basic/specs/design/components/controls/parts/copy.ts`,
+  - `docs/design/specs/components/controls/parts/copy.ts`,
     `CONTROLS_COPY.failedSavedBody` and `CONTROLS_COPY.invalidSaved`.
   - `docs/protocol/mokly-component-controls-design.md:55-67`, the rules of
     the edit states.

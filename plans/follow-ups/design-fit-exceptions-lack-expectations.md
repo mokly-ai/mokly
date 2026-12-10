@@ -3,13 +3,13 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-04, from `calummoore/json-data-views-mm0d`: a problem outside the scope that the orchestrator of Milestone 17 of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-17-documentation-of-browse-inspect-and-layers) listed after the review of pull request #697.
-- **Location:** `tests/fixtures/design/expectations.json`, the `links` rows. `tests/helpers/design_link_checks.ts:47-74` (`expectationViolations`) and `tests/design_catalogue.test.ts:267-273`, the test "each control family opens its specified destinations". The Fit rules: `docs/protocol/mokly-design-links-navigation.md:33-35`. The links: `examples/basic/specs/design/canvas/browse/parts/navigation.ts:13-17` and lines 31-35, `examples/basic/specs/design/canvas/layers/parts/navigation.ts:40-60`, and `examples/basic/specs/design/canvas/parts/navigation_states.ts:180-190`.
+- **Location:** `tests/fixtures/design/expectations.json`, the `links` rows. `tests/helpers/design_link_checks.ts:47-74` (`expectationViolations`) and `tests/design_catalogue.test.ts:267-273`, the test "each control family opens its specified destinations". The Fit rules: `docs/protocol/mokly-design-links-navigation.md:33-35`. The links: `docs/design/specs/canvas/browse/parts/navigation.ts:13-17` and lines 31-35, `docs/design/specs/canvas/layers/parts/navigation.ts:40-60`, and `docs/design/specs/canvas/parts/navigation_states.ts:180-190`.
 - **Reason:** No milestone of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md) changes the design link expectations, so the rows wait for a change of their own.
 
 - **Source:** Review.
 - **Category:** Test.
 - **Terms:**
-  - **Artboard:** one drawn state of a screen in the design mockups under `examples/basic/specs/design`, with its own catalogue path, such as `design/canvas/browse/highlight`.
+  - **Artboard:** one drawn state of a screen in the design mockups under `docs/design/specs`, with its own catalogue path, such as `design/canvas/browse/highlight`.
   - **Fit:** the control of the zoom pill, and of the phone's dock, that refits the canvas around the shown frames. In the mockups, it opens the artboard of the fitted state, or it is a picture.
 - **Background:**
   - The design catalogue test "each control family opens its specified destinations" checks each row of `links` in `tests/fixtures/design/expectations.json`. A row names a source artboard, a link name, and a target, or a null target for a picture.
@@ -25,7 +25,7 @@
 - **Impact if no action:** A later mockup change can give these Fit controls another target, and the design catalogue test does not notice.
 - **Root question:** How does the design catalogue test check the Fit exceptions of the Canvas artboards?
 - **Options:**
-  - **A.** Add one `links` row for the Fit of each of the 29 artboards, without `viewports` and `within`, so that the row checks the zoom pill and the dock. A picture gets a null target, and a link gets its target under lines 33 and 34. To list the artboards again, run `npm run build`, then `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`. Then find each built page under `.context/example/static/mokly-generated/design/canvas/` whose element with the class `cv-zoom-fit` has no `data-mokly-link`. Effort: Small.
+  - **A.** Add one `links` row for the Fit of each of the 29 artboards, without `viewports` and `within`, so that the row checks the zoom pill and the dock. A picture gets a null target, and a link gets its target under lines 33 and 34. To list the artboards again, run `npm run build`, then `npm run mockups:check`. Then find each built page under `.context/mockups-check/static/mokly-generated/design/canvas/` whose element with the class `cv-zoom-fit` has no `data-mokly-link`. Effort: Small.
   - **B.** Add a check that every Canvas artboard with a Fit control has a Fit row in `links`. It catches each new exception, and it is a stricter check, so the user must approve it. Effort: Medium.
 - **Left out:**
   - Change nothing, because the rules of lines 33 to 35 then hold untested for 29 artboards.

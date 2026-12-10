@@ -1,7 +1,5 @@
 # Design Mockups
 
-Status: The design mockups still live in the example catalogue under `examples/basic/`. [Milestone 3 of the one mockup catalogue plan](../../plans/one-mockup-catalogue.md#milestone-3-move-the-design-mockups) moves them into this folder and adds the design part to the root `mokly.config.json`.
-
 This folder holds the design mockups of Mokly's Browse shell: the approved
 designs of the Canvas viewer and its Changes views, and the shared design
 components that the designs render. The product screens live in
@@ -21,6 +19,7 @@ mockups import no AGPL path, such as `docs/mockups` or `packages/tokens`.
 | `specs/library/`                       | The shared design components                   | `design/library/**` |
 | `specs/parts/` and `specs/components/` | The parts that the designs share               | None                |
 | `renderer.tsx`                         | The renderer of the design part                | None                |
+| `postcss.config.mjs`                   | CSS fallbacks and Safari 14 prefixes           | None                |
 | `design*.css`                          | The shared, layout, and global design styles   | None                |
 | `design-library/`                      | The own styles of each shared design component | None                |
 | `design-fonts/`                        | The self-hosted Geist faces                    | None                |
@@ -79,9 +78,9 @@ The cloud mockups keep their tests, and these tests read only the cloud part.
 
 ## The designs
 
-The design screens use the shared design components in `specs/library/`, which
-the [library README](../../examples/basic/specs/design/library/README.md)
-describes. Each shared component's own styles live in `design-library/`, and
+The design screens use the [shared design components](./specs/library/README.md).
+The [design catalogue notes](./notes.md) describe their navigation and states.
+Each shared component's own styles live in `design-library/`, and
 the shared, layout, and global design styles stay in the `design*.css` files.
 The stylesheet rules of the design part link those styles by route.
 `$componentStylesheets` marks where each document links the styles that its
@@ -125,12 +124,12 @@ markup, because `@mokly/ui` does not provide them yet. These parts are the
 filter and box model. The `canvas` group's pointer pictures the reader's
 input, which the viewer never draws. The inspector's Layers tree renders the
 package tree. The
-[Canvas viewer parts](../../examples/basic/specs/design/library/canvas-parts.md)
+[Canvas viewer parts](./specs/library/canvas-parts.md)
 page describes these parts. `specs/parts/canvas_palette.ts` maps the Canvas
 palette of `@mokly/ui`, imported by repository path, to the custom properties
 of a Canvas root. The `design/canvas/**` rule links the Canvas sheets, and
 `design.css` imports Geist from `design-fonts/` on every design route. The
-[design library stylesheets README](../../examples/basic/design-library/README.md)
+[design library stylesheets README](./design-library/README.md)
 gives their order.
 
 ## Related docs

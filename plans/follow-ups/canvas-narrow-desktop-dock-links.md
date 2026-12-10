@@ -6,17 +6,17 @@
   `calummoore/storybook-milestone-1a-canvas-mockups-omnr`, review round 2.
   The finding check of finding 8 found it outside the review scope.
 - **Location:**
-  - `examples/basic/specs/design/canvas/parts/shell.tsx:159` and `:189-208`
+  - `docs/design/specs/canvas/parts/shell.tsx:159` and `:189-208`
     (`CanvasWork`), where only a mobile render draws a sheet, and
     `:210-222`, the dock. Its Catalogue links to
     `design/canvas/stage/catalogue` at `:213`, and its current tab links to
     the state's `panelSheet` at `:215`.
-  - `examples/basic/specs/design/canvas/parts/selection.tsx:161-204`
+  - `docs/design/specs/canvas/parts/selection.tsx:161-204`
     (`Pill`), the shared pill of `SelectionPill` and `ElementPill`, which
     links to `panelSheet` too, at lines 173 and 200.
-  - `examples/basic/design-canvas-compact.css:7-37`, the compact form below
+  - `docs/design/design-canvas-compact.css:7-37`, the compact form below
     900 px.
-  - Each `panelSheet:` record under `examples/basic/specs/design/canvas`,
+  - Each `panelSheet:` record under `docs/design/specs/canvas`,
     which the search in the Background lists: the links of the dock's
     current tab and of the pill.
   - The `links` entry of `tests/fixtures/design/expectations.json` with the
@@ -71,12 +71,12 @@
     Canvas document. The dock's current tab links to the `panelSheet`
     destination of the state. The selection pill links to the same
     destination where the state draws a pill.
-  - The search `grep -rn 'panelSheet:' examples/basic/specs/design/canvas`
+  - The search `grep -rn 'panelSheet:' docs/design/specs/canvas`
     found 13 records at commit `e5bcec1f5`. It finds 14 since the merge of
     Milestone 26 on 2026-12-04, which added the record of
     `design/canvas/layers/default/highlight-nested-closed`. One record, the
     `fitted` helper of
-    `examples/basic/specs/design/canvas/evidence/parts/navigation.ts`,
+    `docs/design/specs/canvas/evidence/parts/navigation.ts`,
     covers nine states. So 22 states give the dock's current tab a
     destination: sixteen link to their own artboard, and six link to
     another artboard.
@@ -110,7 +110,7 @@
     - `design/canvas/layers/default/highlight-nested-closed` opens
       `design/canvas/layers/default/highlight-nested`. Its `SelectionPill`
       opens the same artboard
-      (`examples/basic/specs/design/canvas/layers/parts/navigation.ts:57-64`).
+      (`docs/design/specs/canvas/layers/parts/navigation.ts:57-64`).
       Milestone 26 added this state on 2026-12-04.
   - The dock's current tab is Browse on `design/canvas/flows/tour` and on
     Profile's `design/canvas/inspect/unchanged`. It is Inspect on the other
@@ -214,7 +214,7 @@
     conflict.
   - [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md):
     its options C and D move the dock links of
-    `examples/basic/specs/design/canvas/parts/shell.tsx` and of the
+    `docs/design/specs/canvas/parts/shell.tsx` and of the
     navigation files into one record. D here then becomes a default of that
     record.
   - [the item `phone-selection-under-open-sheet.md` at commit `d98d6dd3c`](https://github.com/mokly-ai/mokly/blob/d98d6dd3cd6e757333daf76cd80b3eb6f0397afe/plans/follow-ups/phone-selection-under-open-sheet.md):
@@ -223,7 +223,7 @@
     of that item added
     `design/canvas/layers/default/highlight-nested-closed`, whose pill and
     dock open `design/canvas/layers/default/highlight-nested`
-    (`examples/basic/specs/design/canvas/layers/parts/navigation.ts:57-64`).
+    (`docs/design/specs/canvas/layers/parts/navigation.ts:57-64`).
     Under D here, the desktop render of that state draws its pill and its
     dock as pictures. Cal chose option C there on 2026-12-04, and under C
     the closed state stays as the destination of Close panel, so neither

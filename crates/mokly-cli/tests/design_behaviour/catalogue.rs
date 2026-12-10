@@ -61,7 +61,7 @@ fn prepare() -> Catalogue {
     let root = directory.path();
     let tree = Arc::new(WorkingTree);
     let config = Loader { tree: tree.clone() }
-        .load(root, Some("tests/fixtures/example-catalogue.json"))
+        .load(root, Some("examples/basic/mokly.config.json"))
         .unwrap();
     let clock = Arc::new(SystemClock::new());
     let pool: Arc<dyn SidecarPool> = Arc::new(Pool::new(

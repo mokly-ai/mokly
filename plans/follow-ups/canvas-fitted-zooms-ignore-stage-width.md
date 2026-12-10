@@ -7,24 +7,24 @@
   finding 7. Its finding check moved the finding outside the review scope,
   because every fitted Canvas artboard has the problem.
 - **Location:**
-  - `examples/basic/specs/design/canvas/parts/sketches.tsx:16-25`, `FITS`,
+  - `docs/design/specs/canvas/parts/sketches.tsx:16-25`, `FITS`,
     `:34-38`, `SetFit`, whose comment names the stage of a 1440 × 900
     window, and `:45-48`, `SET_FITS`.
-  - `examples/basic/specs/design/canvas/components/parts/sketches.tsx:22-32`,
+  - `docs/design/specs/canvas/components/parts/sketches.tsx:22-32`,
     `PAIR_FITS`.
-  - `examples/basic/specs/design/canvas/stories/parts/sketches.tsx:31-38`,
+  - `docs/design/specs/canvas/stories/parts/sketches.tsx:31-38`,
     `MENU_FITS`, and
-    `examples/basic/specs/design/canvas/outcomes/parts/invoice.tsx:24`,
+    `docs/design/specs/canvas/outcomes/parts/invoice.tsx:24`,
     `INVOICE_FIT`.
-  - `examples/basic/specs/design/canvas/parts/stage.tsx:252` and
-    `examples/basic/specs/design/canvas/parts/stage_frame.tsx:76`, where
+  - `docs/design/specs/canvas/parts/stage.tsx:252` and
+    `docs/design/specs/canvas/parts/stage_frame.tsx:76`, where
     `CanvasStage` sets the tags rule and each frame takes its scale from the
     stage's `zoom`.
-  - `examples/basic/specs/design/canvas/parts/frames.tsx:51-66`, `TAG_ZOOM`
+  - `docs/design/specs/canvas/parts/frames.tsx:51-66`, `TAG_ZOOM`
     and `stageTags`, which hide the tags of the frames below 60%.
-  - `examples/basic/specs/design/canvas/parts/shell.tsx:177-188`, where
+  - `docs/design/specs/canvas/parts/shell.tsx:177-188`, where
     `CanvasShell` prints its own `zoom` in the zoom pill.
-  - `examples/basic/design-canvas-shell.css:42-51` and `:149-167`, the stage
+  - `docs/design/design-canvas-shell.css:42-51` and `:149-167`, the stage
     between the panels.
   - `docs/protocol/mokly-shell-canvas-stage.md:121-169`, the section "Pan,
     Zoom And Fit".
@@ -35,7 +35,7 @@
 - **Category:** Mockup.
 - **Terms:**
   - **Canvas family:** the design mockups of the Canvas viewer, authored
-    under `examples/basic/specs/design/canvas/`, whose entry paths start with
+    under `docs/design/specs/canvas/`, whose entry paths start with
     `design/canvas/`.
   - **Stage:** the part of the canvas between the floating catalogue and the
     right panel, above the zoom pill.
@@ -77,7 +77,7 @@
     The values follow from the frame sizes, the gaps of 40 px and 44 px, and
     the padding. At 1440 px no panel covers a frame.
   - The section's other sizes, which B needs, keep their size at every zoom.
-    They are in `examples/basic/design-canvas.css`: the top padding of a
+    They are in `docs/design/design-canvas.css`: the top padding of a
     section of 64 px, at line 131, the row gap of 48 px between the rows of a
     screen, at lines 190-195, and the row gap of 64 px between the rows of a
     variant set, at lines 256-259.
@@ -160,7 +160,7 @@
     the same stage. Both items come from the review of the branch
     `calummoore/storybook-milestone-1a-canvas-mockups-omnr`, and both
     rewrite `CanvasStage` in
-    `examples/basic/specs/design/canvas/parts/stage.tsx`. Both use the Side
+    `docs/design/specs/canvas/parts/stage.tsx`. Both use the Side
     by side pairs. B here must fit only the pair that the stage shows, which
     option B there marks.
 - **Recommendation:** B. The shared stage then fits each artboard at the

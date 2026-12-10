@@ -14,7 +14,7 @@
 - **Category:** Test.
 - **Terms:**
   - **Canvas artboard:** a static drawing of one state of the Mokly viewer,
-    under `design/canvas/` in the example catalogue.
+    under `design/canvas/` in the root catalogue.
   - **Live page link:** a link inside a frame of a Browse artboard that opens
     another artboard, as the page's own link does in the product.
   - **Overlay:** a part that the artboard draws over a frame, such as the
@@ -22,8 +22,8 @@
 - **Background:**
   - On Browse, a click on the page follows the page's links. The highlight
     and the pointer only draw over the frame. Their stylesheets set
-    `pointer-events: none`, in `examples/basic/design-preview.css:67` and
-    `examples/basic/design-library/canvas/pointer.css:8`.
+    `pointer-events: none`, in `docs/design/design-preview.css:67` and
+    `docs/design/design-library/canvas/pointer.css:8`.
   - A highlight label takes the clicks over its own area, also where it
     covers a page link (design call of 2026-12-03 in the section "Highlight
     components" of [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md)).

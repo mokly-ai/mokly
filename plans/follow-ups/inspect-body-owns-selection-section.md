@@ -9,31 +9,31 @@
   - `tests/helpers/design_layers_marks.ts:144-165`, `inspectCopies`, which
     finds the copies, and `:184-189`, where `layersMarkViolations` looks for
     the Selection section by its `aria-label` and skips a copy without one.
-  - `examples/basic/specs/design/canvas/parts/inspect_layers.tsx:105-118`,
+  - `docs/design/specs/canvas/parts/inspect_layers.tsx:105-118`,
     `InspectBody`, the only part that writes `cv-ins-details`.
   - The four components that draw the Selection section:
     `InspectSelection` at
-    `examples/basic/specs/design/canvas/parts/inspect.tsx:232-244`, which
+    `docs/design/specs/canvas/parts/inspect.tsx:232-244`, which
     draws it through `InspectSection` at `:53-79`, `InspectSelected` at
-    `examples/basic/specs/design/canvas/parts/inspect_selection.tsx:50` and
+    `docs/design/specs/canvas/parts/inspect_selection.tsx:50` and
     `InspectFrameSelected` at `:111`, and `InspectElementSelected` at
-    `examples/basic/specs/design/canvas/parts/inspect_element.tsx:74`.
+    `docs/design/specs/canvas/parts/inspect_element.tsx:74`.
   - `SelectionSection` at
-    `examples/basic/specs/design/canvas/parts/inspect_screen.tsx:81-108`,
+    `docs/design/specs/canvas/parts/inspect_screen.tsx:81-108`,
     which picks one of three of these components for a screen's Inspect, and
     its call at `:206`.
   - The two `sectionClass` functions:
-    `examples/basic/specs/design/canvas/parts/inspect.tsx:45-47` and
-    `examples/basic/specs/design/canvas/parts/inspect_selection.tsx:38-40`.
+    `docs/design/specs/canvas/parts/inspect.tsx:45-47` and
+    `docs/design/specs/canvas/parts/inspect_selection.tsx:38-40`.
   - The eight calls of `InspectBody`:
-    `examples/basic/specs/design/canvas/props/parts/inspect.tsx:60`,
-    `examples/basic/specs/design/canvas/parts/set_inspect.tsx:39` and `:100`,
-    `examples/basic/specs/design/canvas/parts/inspect_screen.tsx:189`,
-    `examples/basic/specs/design/canvas/outcomes/parts/invoice_inspect.tsx:111`,
-    `examples/basic/specs/design/canvas/stories/parts/inspect.tsx:88`,
-    `examples/basic/specs/design/canvas/components/parts/inspect_states.tsx:60`,
+    `docs/design/specs/canvas/props/parts/inspect.tsx:60`,
+    `docs/design/specs/canvas/parts/set_inspect.tsx:39` and `:100`,
+    `docs/design/specs/canvas/parts/inspect_screen.tsx:189`,
+    `docs/design/specs/canvas/outcomes/parts/invoice_inspect.tsx:111`,
+    `docs/design/specs/canvas/stories/parts/inspect.tsx:88`,
+    `docs/design/specs/canvas/components/parts/inspect_states.tsx:60`,
     and
-    `examples/basic/specs/design/canvas/components/parts/inspect_default.tsx:95`.
+    `docs/design/specs/canvas/components/parts/inspect_default.tsx:95`.
 - **Reason:** The fix changes the mockup source of the example, and the
   branch that found the gap changed only tests and plans.
 
@@ -120,7 +120,7 @@
     copy. Review round 2 of 2026-12-08 proved this: a removed mark with a
     renamed `cv-ins-details` class passed.
   - `InspectBody` already writes `cv-ins-details` in every copy that it
-    builds (`examples/basic/specs/design/canvas/parts/inspect_layers.tsx:115`),
+    builds (`docs/design/specs/canvas/parts/inspect_layers.tsx:115`),
     and no other code writes it. A rename there changes every copy, and the
     check of the four kinds already fails. So only a copy that `InspectBody`
     does not build can lose the class alone.
@@ -129,11 +129,9 @@
     wrapper around its `cv-layers` element, stands between the tree and the details, so
     `inspectCopies` drops the copy. No caller does so today.
   - To repeat the proof:
-    1. Build the example with the mockup check command of `AGENTS.md`:
-       `npm run build`, then
-       `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
-    2. Parse each `design/**/index.*.html` under
-       `.context/example/static/mokly-generated/` with parse5 into views
+    1. Run `npm run build`, then `npm run mockups:check`.
+    2. Parse each `design/{canvas,library}/**/index.*.html` under
+       `.context/mockups-check/static/mokly-generated/` with parse5 into views
        with `path`, `route`, and `document`, as `ServedView` of
        `tests/helpers/served_design.ts` holds them.
     3. Change the `selection` copy of
@@ -227,7 +225,7 @@
   - `plans/follow-ups/phone-frame-pick-keeps-old-panel.md`: the same part.
     Its option A rebuilds the cleared copy that `ScreenInspect` draws
     through `InspectBody` at
-    `examples/basic/specs/design/canvas/parts/inspect_screen.tsx:124-157`,
+    `docs/design/specs/canvas/parts/inspect_screen.tsx:124-157`,
     and it adds copies for each picked frame of a variant set. D here
     changes the props of `InspectBody`, so each rebuilt or added copy passes
     its Selection section through the new `selection` prop. Neither answer
@@ -235,7 +233,7 @@
   - `plans/follow-ups/design-panels-scroll-only-in-chromium.md`: the same
     details and the same Selection section. Its recommended B changes the
     scroll region of `.cv-ins-details`
-    (`examples/basic/design-canvas-sections.css:57-64`), for example to a
+    (`docs/design/design-canvas-sections.css:57-64`), for example to a
     reversed column that opens at its end. A reversed column shows the
     Selection section last, not first, where D here draws it. The branch
     that comes second keeps the order that the other one sets. Neither

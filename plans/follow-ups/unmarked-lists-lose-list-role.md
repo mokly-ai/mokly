@@ -114,12 +114,12 @@
       its name changes.
     - The Canvas mockups import `comparison-evidence.css`, `usage-list.css`,
       and `layers-tree.css`, through
-      `examples/basic/design-canvas-changes.css`,
-      `examples/basic/design-canvas-sections.css`, and
-      `examples/basic/design-library/inspector/layers-tree.css`. So run the mockup check of
+      `docs/design/design-canvas-changes.css`,
+      `docs/design/design-canvas-sections.css`, and
+      `docs/design/design-library/inspector/layers-tree.css`. So run the mockup check of
       `AGENTS.md`: `npm run build`, then
-      `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`.
-      Then smoke-test the changed pages through `npm run dev`.
+      `npm run mockups:check`.
+      Then smoke-test the changed pages through `npm run mockups:serve`.
     - Check once with VoiceOver in Safari that each list reads as a list. Save
       the result under `.context/`, because no test of the repository can run
       it.
