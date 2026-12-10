@@ -83,8 +83,8 @@ two fingers, to pan; on a touch screen, one finger pans. The wheel over a
 frame pans the canvas too, until you click in that frame or move into it with
 Tab. In the Browse tab, the click also reaches the page. The frame then
 scrolls its own document until you click the empty canvas, press Escape, or
-click in another frame. While it scrolls, every other frame dims, so you can
-see which frame takes the wheel. The dimming changes nothing about what a
+click in another frame. While it scrolls, the page of every other frame dims,
+so you can see which frame takes the wheel. The dimming changes nothing about what a
 click does. In Inspect, the frame that holds the selection scrolls
 its document. There, an Escape that steps the selection up one level keeps the
 frame scrolling, and an Escape that clears the selection stops it. In every

@@ -1,37 +1,37 @@
 /**
- * The dimmed frames of an Overlay comparison: a press in one version of a
- * compared frame makes that frame active, so its stack stays clear and the
- * stack of every other compared frame dims.
+ * The dimmed frames of an Overlay comparison on the real canvas stage: a
+ * press in one version of a compared frame makes that frame active, so its
+ * stack stays clear and the stack of every other compared frame dims. A
+ * live frame that Overlay hides stays active and dims no compared frame.
  */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import { act, render, waitFor } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 
-import { ActiveCanvas, dims } from "./canvas_active_frame_fixture.js";
+import { fakeAdapter } from "./canvas_frame_fixture.js";
 import {
   ComparedHome,
   homeFrames,
-  stubDocumentFonts,
+  registerComparisonDom,
+  renderComparedHome,
+  shownDims,
+  shownPanes,
 } from "./comparison_canvas_fixture.js";
-import { unregisterDom } from "./dom_teardown.js";
+import { flush } from "./data_fakes.js";
 
 test("a press in one Overlay stack dims the other stack only", async (t) => {
-  GlobalRegistrator.register();
-  t.after(unregisterDom);
-  stubDocumentFonts();
-  const view = render(
-    <ComparedHome
-      frames={homeFrames(["light", "dark"])}
-      wrap={(children) => <ActiveCanvas>{children}</ActiveCanvas>}
-    />,
+  registerComparisonDom(t);
+  const { adapter } = fakeAdapter();
+  const view = renderComparedHome(
+    adapter,
+    <ComparedHome frames={homeFrames(["light", "dark"])} />,
   );
   try {
-    const panes = () => [...view.container.querySelectorAll("iframe")];
+    const panes = () => shownPanes(view.container);
     await waitFor(() => assert.equal(panes().length, 4));
-    assert.deepEqual(dims(view.container), [false, false]);
+    assert.deepEqual(shownDims(view.container), [false, false]);
     // A press in the current version of Desktop · Dark, once its document
     // has loaded.
     const current = panes()[3];
@@ -48,7 +48,32 @@ test("a press in one Overlay stack dims the other stack only", async (t) => {
         }),
       );
     });
-    assert.deepEqual(dims(view.container), [true, false]);
+    assert.deepEqual(shownDims(view.container), [true, false]);
+  } finally {
+    view.unmount();
+  }
+});
+
+test("an active live frame that Overlay hides dims no compared frame, and the other live frame dims again in Current", async (t) => {
+  registerComparisonDom(t);
+  const { adapter, mounts } = fakeAdapter();
+  const frames = homeFrames(["light", "dark"]);
+  const view = renderComparedHome(
+    adapter,
+    <ComparedHome frames={frames} mode="current" />,
+  );
+  try {
+    await act(flush);
+    // A press in the live Desktop · Light frame makes it active.
+    act(() => mounts[0]!.onEvent!({ type: "canvas-press" }));
+    assert.deepEqual(shownDims(view.container), [false, true]);
+    view.rerender(<ComparedHome frames={frames} mode="overlay" />);
+    await waitFor(() => assert.equal(shownPanes(view.container).length, 4));
+    await act(flush);
+    assert.deepEqual(shownDims(view.container), [false, false]);
+    view.rerender(<ComparedHome frames={frames} mode="current" />);
+    await act(flush);
+    assert.deepEqual(shownDims(view.container), [false, true]);
   } finally {
     view.unmount();
   }

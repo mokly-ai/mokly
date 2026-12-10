@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { appearance } from "./appearance_assertions.js";
 import { test } from "./browser_test.js";
 
 const GUIDE = "/view/example/workspace-guide/";
@@ -118,6 +119,75 @@ function veilIndex(frame: Locator): Promise<number> {
   );
 }
 
+/** A computed colour as its 0 to 255 channels and its alpha. */
+interface Colour {
+  red: number;
+  green: number;
+  blue: number;
+  alpha: number;
+}
+
+/**
+ * Parse a computed colour, which Chrome gives as `rgb()`, `rgba()` or, for a
+ * mix, `color(srgb …)` with channels from 0 to 1. The channels round to whole
+ * steps and the alpha to hundredths, so each form of one colour compares
+ * equal.
+ */
+function colour(value: string): Colour {
+  const number = "(-?[\\d.]+(?:e-?\\d+)?)";
+  const srgb = new RegExp(
+    `^color\\(srgb ${number} ${number} ${number}(?: / ${number})?\\)$`,
+    "u",
+  ).exec(value);
+  const rgb = new RegExp(
+    `^rgba?\\(${number}, ${number}, ${number}(?:, ${number})?\\)$`,
+    "u",
+  ).exec(value);
+  const match = srgb ?? rgb;
+  if (!match) throw new Error(`Unexpected computed colour: ${value}`);
+  const scale = srgb ? 255 : 1;
+  const [red, green, blue] = match
+    .slice(1, 4)
+    .map((channel) => Math.round(Number(channel) * scale));
+  const alpha = Math.round(Number(match[4] ?? 1) * 100) / 100;
+  return { red: red!, green: green!, blue: blue!, alpha };
+}
+
+/** The computed background colour of a frame's veil. */
+async function veilColour(frame: Locator): Promise<Colour> {
+  return colour(
+    await frame.evaluate(
+      (element) =>
+        getComputedStyle(
+          element.closest("figure")!.querySelector(".mbk-canvas-frame-veil")!,
+        ).backgroundColor,
+    ),
+  );
+}
+
+/** The computed background colour of the canvas. */
+async function canvasColour(page: Page): Promise<Colour> {
+  return colour(
+    await page
+      .locator("[data-mokly-stage]")
+      .evaluate((element) => getComputedStyle(element).backgroundColor),
+  );
+}
+
+/**
+ * A small area inside a frame's document, away from its label, its ring and
+ * the press points near the lower edge.
+ */
+async function documentArea(frame: Locator) {
+  const bounds = await box(frame);
+  return {
+    x: Math.round(bounds.x + bounds.width / 4),
+    y: Math.round(bounds.y + bounds.height / 3),
+    width: 16,
+    height: 16,
+  };
+}
+
 /** A point near the middle of the lower edge of a frame's document. */
 async function pressPoint(frame: Locator) {
   const bounds = await box(frame);
@@ -141,13 +211,29 @@ test("a press in a frame dims every other frame, a press on a dimmed frame moves
   const dimmedBut = (clear: number) =>
     Array.from({ length: count }, (_, at) => (at === clear ? "0" : "1"));
   const none = Array.from({ length: count }, () => "0");
-  // No frame is active on arrival, so no frame dims.
+  // No frame is active on arrival, so no frame dims. Each frame's document
+  // paints clear.
   await expect.poll(() => veilOpacities(page)).toEqual(none);
+  const areas = {
+    light: await documentArea(light),
+    dark: await documentArea(dark),
+  };
+  const paint = (scheme: keyof typeof areas) =>
+    page.screenshot({ clip: areas[scheme] });
+  const clear = { light: await paint("light"), dark: await paint("dark") };
   const first = await pressPoint(light);
   await page.mouse.click(first.x, first.y);
   await expect
     .poll(() => veilOpacities(page))
     .toEqual(dimmedBut(await veilIndex(light)));
+  expect(await paint("dark")).not.toEqual(clear.dark);
+  // The veil is the canvas colour, stronger over a frame whose scheme matches
+  // the Light appearance than over a Dark frame.
+  expect((await appearance(page)).scheme).toBe("light");
+  const canvas = await canvasColour(page);
+  expect(canvas.alpha).toBe(1);
+  expect(await veilColour(light)).toEqual({ ...canvas, alpha: 0.4 });
+  expect(await veilColour(dark)).toEqual({ ...canvas, alpha: 0.25 });
   // The veil of a dimmed frame takes no input: the point over it hits the
   // frame's document, so a press there reaches the page and activates it.
   const second = await pressPoint(dark);
@@ -161,9 +247,13 @@ test("a press in a frame dims every other frame, a press on a dimmed frame moves
   await expect
     .poll(() => veilOpacities(page))
     .toEqual(dimmedBut(await veilIndex(dark)));
-  // Escape ends the active frame, so no frame dims.
+  expect(await paint("light")).not.toEqual(clear.light);
+  // Escape ends the active frame, so no frame dims, and each document paints
+  // clear again.
   await page.keyboard.press("Escape");
   await expect.poll(() => veilOpacities(page)).toEqual(none);
+  await expect.poll(() => paint("light")).toEqual(clear.light);
+  await expect.poll(() => paint("dark")).toEqual(clear.dark);
   // The Frames filter hides the active frame, which stays active: no frame
   // dims while it is hidden, and the others dim again when it shows.
   await page.mouse.click(second.x, second.y);

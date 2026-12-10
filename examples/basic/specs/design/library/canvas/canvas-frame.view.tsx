@@ -68,9 +68,9 @@ function ScreenLink({
  * step's screen, and the step's description reads muted below the label. A
  * frame that keeps its light view under Dark, because its entry has no dark
  * view, adds `Light only` after its name, in a lighter weight. While
- * another frame of the canvas is active, the frame dims: a veil of the
- * canvas colour lies over its document and takes no input, its label
- * fades, and its overlay stays above the veil.
+ * another frame of the canvas is active, the frame dims, as
+ * [Dimmed Frames](../../../../../../docs/protocol/mokly-shell-canvas-active-frame.md#dimmed-frames)
+ * says.
  */
 export function CanvasFrameView({
   before,

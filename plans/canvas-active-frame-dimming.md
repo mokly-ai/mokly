@@ -58,12 +58,19 @@ Design calls (agent, 2026-12-10):
   a light frame's text further and adds little on the dark canvas.
 - The veil and the label fade in and out in 150 ms, and switch at once under
   reduced motion.
+- Design call of 2026-12-10, from review round 2: the label part of the
+  call above no longer holds. The call below that keeps labels clear
+  replaces it, so only the veil fades in and out.
 - Design call of 2026-12-10, from the review, which replaces "A dimmed
   frame's label dims with it" and the label's 50% opacity above: labels stay
   clear, because a 50% fade gives 2.0:1 text and a 1.7:1 focus ring in Light,
   below the 4.5:1 and 3:1 floors of `docs/protocol/mokly-viewer-appearance.md`,
   and the Light palette leaves no room for a visible fade. Only the veil dims
   a frame, and a use case step's description stays clear with the label.
+- Design call of 2026-12-10, from review round 2, which names what the call
+  above replaces: it also replaces "The veil and the label fade in and out"
+  above and the Milestone 3 call below that a use case step's description
+  fades with the label.
 - A selection that the Browse tab or Changes keeps without drawing it keeps
   its frame active, and so clear, because a change of tab does not end the
   active frame.
@@ -84,6 +91,9 @@ Design calls (agent, 2026-12-10):
 - Design call of 2026-12-10, from Milestone 3: a use case step's
   description fades with the label. The mockups hold it inside the label;
   the package draws it on its own line, so it fades with the same rule.
+- Design call of 2026-12-10, from review round 2: the call above no longer
+  holds. The call above that keeps labels clear replaces it, so a use case
+  step's description stays clear.
 - Design call of 2026-12-10, from Milestone 3: the veil lies under the
   line of a missing or failed document, as under the overlay, so the line
   and its Try again stay readable.

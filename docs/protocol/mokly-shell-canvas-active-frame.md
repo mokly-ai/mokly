@@ -1,6 +1,6 @@
 # Shell Canvas Active Frame
 
-Status: A press on a held frame that ends on the empty canvas still clears the selection and ends the active frame, until [the held frame press item](../../plans/follow-ups/held-frame-press-escapes-canvas-rules.md) keeps both.
+Status: A press on a held frame that ends on the empty canvas still clears the selection and ends the active frame, until [the held frame press item](../../plans/follow-ups/held-frame-press-escapes-canvas-rules.md) keeps both. A frame that holds a note in place of its page, such as a compared frame whose comparison failed, does not dim yet, until [the note frames item](../../plans/follow-ups/canvas-note-frames-skip-dimming.md) dims it. Escape does nothing while a Frames filter toggle or another checkbox or switch has focus, until [the checkbox Escape item](../../plans/follow-ups/canvas-escape-skips-checkbox-inputs.md) lets it end the active frame.
 
 This continues the [canvas stage contract](./mokly-shell-canvas-stage.md#pan-zoom-and-fit)
 for the one frame of the canvas that scrolls its document with the wheel.

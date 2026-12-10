@@ -16,10 +16,7 @@
  * the tag of its version, and what lies over the document, such as Swipe's
  * divider, keeps its size at every zoom. The frame's marks, such as the
  * canvas selection, stand over its document and outside its clip, so they can
- * reach beyond the frame's edges. A dimmed frame, such as a frame that is not
- * the canvas's active frame, lays a veil of the canvas colour over its
- * document, under its overlay and its marks, and fades its label and its
- * description.
+ * reach beyond the frame's edges.
  */
 
 import { useId, type CSSProperties, type ReactNode, type Ref } from "react";
@@ -107,8 +104,8 @@ export function CanvasFrame({
   /**
    * Whether the frame dims, such as while another frame of the canvas is
    * active: a veil of the canvas colour lies over its document. Its label,
-   * its description, its overlay, and its marks stay clear, and the frame
-   * still takes every input.
+   * its description, its overlay, and its marks stay clear. The dimming
+   * changes no input.
    */
   dimmed?: boolean;
   /** Whether the frame's document failed to load. */

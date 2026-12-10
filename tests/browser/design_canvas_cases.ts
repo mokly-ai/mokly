@@ -21,10 +21,11 @@ const framesToggle = (page: Page, frames: string) =>
  * screen's Mobile frames first; a Dark phone picks a screen's Mobile · Dark
  * and a chosen variant's Dark frame; a frame below 60% draws no highlight
  * labels; the head of a phone's Layers tree names the picked frame, and a
- * pick of another frame clears a selection, which Serve alone checks; no
- * frame dims while the Frames filter hides the active frame; and a
- * selection's box model and padding redline follow the selected element's
- * own box.
+ * pick of another frame clears a selection, which Serve alone checks; the
+ * frames other than the active one dim in the canvas colour, and none dims
+ * while the Frames filter hides the active frame, which Serve alone checks
+ * too; and a selection's box model and padding redline follow the selected
+ * element's own box.
  */
 export function registerCanvasCases(
   test: typeof baseTest,
@@ -167,51 +168,95 @@ export function registerCanvasCases(
     expect(dark.x).toBeCloseTo(light.x, 0);
   });
 
-  test("desktop: no Canvas frame dims while the Frames filter hides the active frame", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    /** The opacity of the veil over each named frame's document. */
-    const veils = (ids: readonly string[]) =>
-      Promise.all(
-        ids.map(async (id) => [
-          id,
-          await stageFrame(page, id)
-            .locator(".cv-frame-clip")
-            .evaluate((clip) => getComputedStyle(clip, "::after").opacity),
-        ]),
-      ).then(Object.fromEntries);
-    for (const [entry, toggle, expected] of [
-      // Default · Light is the active frame.
-      [
-        "design/canvas/browse/variant",
-        "light",
-        { "toolbar-dark": "0", "default-dark": "0" },
-      ],
-      // Mobile · Light is the active frame.
-      [
-        "design/canvas/browse/selection",
-        "mobile",
-        { "desktop-light": "0", "desktop-dark": "0" },
-      ],
-      // The active frame stays shown, so the Toolbar's own Light frame
-      // keeps the 40% veil of a frame of the canvas's own scheme.
-      [
-        "design/canvas/browse/variant",
-        "dark",
-        { "toolbar-light": "0.4", "default-light": "0" },
-      ],
-    ] as const) {
-      await page.goto(design(entry, "desktop"));
-      await framesToggle(page, toggle).uncheck();
-      await expect
-        .poll(
-          () => veils(Object.keys(expected)),
-          `${entry} with ${toggle} turned off`,
-        )
-        .toEqual(expected);
-    }
-  });
+  // The veils follow the active frame and the Frames filter through CSS
+  // alone, which does not depend on the delivery, so Serve alone checks them.
+  if (!builtCatalogueDelivery())
+    test("desktop: the Canvas frames other than the active one dim, and none dims while the Frames filter hides the active frame", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      /** The opacity of the veil over each frame's document, by frame. */
+      const veils = () =>
+        page
+          .locator(".cv-frame[data-cv-frame]")
+          .evaluateAll((frames) =>
+            Object.fromEntries(
+              frames.map((frame) => [
+                frame.getAttribute("data-cv-frame"),
+                getComputedStyle(
+                  frame.querySelector(".cv-frame-clip")!,
+                  "::after",
+                ).opacity,
+              ]),
+            ),
+          );
+      /**
+       * The veils of the Variant chosen mockup while its active frame,
+       * Default · Light, shows: 40% over the Toolbar's Light frame, of the
+       * canvas's own scheme, and 25% over each Dark frame.
+       */
+      const variantDimmed = {
+        "toolbar-light": "0.4",
+        "toolbar-dark": "0.25",
+        "default-light": "0",
+        "default-dark": "0.25",
+      } as const;
+      // The veil has the canvas colour; its opacity gives its strength.
+      await page.goto(design("design/canvas/browse/variant", "desktop"));
+      const colours = await page
+        .locator(".cv-frame-clip")
+        .first()
+        .evaluate((clip) => ({
+          canvas: getComputedStyle(
+            clip.closest(".cv")!.querySelector(".cv-canvas")!,
+          ).backgroundColor,
+          veil: getComputedStyle(clip, "::after").backgroundColor,
+        }));
+      expect(colours.canvas).not.toBe("rgba(0, 0, 0, 0)");
+      expect(colours.veil).toBe(colours.canvas);
+      for (const [entry, toggle, before, after] of [
+        // Default · Light is the active frame, and the Light toggle hides it.
+        [
+          "design/canvas/browse/variant",
+          "light",
+          variantDimmed,
+          {
+            "toolbar-light": "0",
+            "toolbar-dark": "0",
+            "default-light": "0",
+            "default-dark": "0",
+          },
+        ],
+        // Mobile · Light is the active frame, and the Mobile toggle hides it.
+        [
+          "design/canvas/browse/selection",
+          "mobile",
+          {
+            "mobile-light": "0",
+            "mobile-dark": "0.25",
+            "desktop-light": "0.4",
+            "desktop-dark": "0.25",
+          },
+          {
+            "mobile-light": "0",
+            "mobile-dark": "0",
+            "desktop-light": "0",
+            "desktop-dark": "0",
+          },
+        ],
+        // The active frame stays shown, so every veil keeps its strength.
+        ["design/canvas/browse/variant", "dark", variantDimmed, variantDimmed],
+      ] as const) {
+        await page.goto(design(entry, "desktop"));
+        await expect
+          .poll(veils, `${entry} before ${toggle} turns off`)
+          .toEqual(before);
+        await framesToggle(page, toggle).uncheck();
+        await expect
+          .poll(veils, `${entry} with ${toggle} turned off`)
+          .toEqual(after);
+      }
+    });
 
   test("desktop: a Canvas selection's box model and redline follow the selected element's box", async ({
     page,

@@ -7,28 +7,27 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import { render, waitFor } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 
+import { fakeAdapter } from "./canvas_frame_fixture.js";
 import {
   ComparedHome,
   homeFrames,
-  stubDocumentFonts,
+  registerComparisonDom,
+  renderComparedHome,
+  shownPanes,
 } from "./comparison_canvas_fixture.js";
-import { unregisterDom } from "./dom_teardown.js";
 
 test("a Dark frame that shows its Light view names its own frame in its panes' titles", async (t) => {
-  GlobalRegistrator.register();
-  t.after(unregisterDom);
-  stubDocumentFonts();
+  registerComparisonDom(t);
   // Home has no Dark view of its desktop viewport, so its Dark frame
   // compares the Light view.
-  const view = render(<ComparedHome frames={homeFrames(["light"])} />);
+  const view = renderComparedHome(
+    fakeAdapter().adapter,
+    <ComparedHome frames={homeFrames(["light"])} />,
+  );
   try {
-    const titles = () =>
-      [...view.container.querySelectorAll("iframe")].map(
-        (frame) => frame.title,
-      );
+    const titles = () => shownPanes(view.container).map((frame) => frame.title);
     await waitFor(() => assert.equal(titles().length, 4));
     assert.deepEqual(titles(), [
       "Before — desktop — light",
