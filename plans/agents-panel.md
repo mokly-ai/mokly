@@ -4914,13 +4914,15 @@ SameSite=None; Partitioned; Max-Age=300`. The HMAC capability binds the
   blocked state. The stage passes the index URL, `serveLiveSource({ origin })`,
   the origin's frame adapter and the host transport. The viewer reads live
   details itself. It resolves removed details against the comparison generation
-  of the index that checks them.
+  of the index that checks them. Replaced on 2026-12-10 for the confirmation
+  method by 2679 A.
 - Review round 2, 2642 A, on 2026-12-10. Keep the existing publication
   props and transport types. Add `MoklyLiveViewerProps`, `ViewerLiveRead`
   and `ViewerLiveTransport` for a live source. The `MoklyViewer` overloads
   accept live props, either source, then publication props. This lets a host
   spread data from either source, and keeps the props inferred by
   `ComponentProps<typeof MoklyViewer>` compatible with publication hosts.
+  The app uses the live types for its live mount and the shared transport factory.
 - The live transport uses the private publication transport code. It includes
   the screen cookie and carries the request method, headers and body. A 401
   renews the cookie and repeats the request once. Concurrent reads share an
@@ -4947,12 +4949,25 @@ SameSite=None; Partitioned; Max-Age=300`. The HMAC capability binds the
   ready. Otherwise it shows the newest ready publication of the agent branch,
   else of its start branch, else the card of a branch with nothing published.
   Reason: decision 180 and `viewer-chrome-agent.md`, and Milestone 13 then adds
-  its container to the same reads.
+  its container to the same reads. Replaced on 2026-12-10 for branch
+  discovery and alias resolution by 2673 A with E and 2677 C.
+- Review round 2, 2673 A with E and 2677 C, on 2026-12-10. Start the session
+  lookup and the ordinary branch read together. A session list that fails or
+  names no agent branch uses ordinary alias resolution. Member access lets
+  the list identify an agent branch. Once the list names one, the alias
+  stays on the branch and keeps any error from its branch read.
 - While the visible stage is off live screens, read both publication
   candidates every 60 seconds. On a poll, notice, or resync, keep the shown
   publication and offer View latest at the branch address. Switch as soon as a
   card gains a ready publication or live screens start or stop. Reason: keep
-  the reader's place as `viewer-address-state.md` says.
+  the reader's place as `viewer-address-state.md` says. Replaced on
+  2026-12-10 for the poll condition by 2674 A.
+- Review round 2, 2674 A, on 2026-12-10. Read the branch every 60 seconds
+  while the tab is visible and either the notice socket is down or live
+  screens are absent. A successful read can release the reconnect guard.
+- Review round 2, 2676 A, on 2026-12-10. A mounted app screen test presses
+  View latest. It checks that the new publication opens at the branch
+  address and keeps the selection.
 - Keep the last good stage and the notice subscription after a failed
   background read. Retry on a capped backoff while the tab is visible. Use the
   error card for a failed first read. Reason: the next successful read can
@@ -4968,7 +4983,23 @@ SameSite=None; Partitioned; Max-Age=300`. The HMAC capability binds the
   minutes and when the page becomes visible again. These renewals share an
   exchange in flight with transport reads. A `catalogue` error keeps the
   package's unavailable state and Try again. The viewer reloads a replacement
-  Serve deployment with the same selection.
+  Serve deployment with the same selection. Replaced on 2026-12-10 for
+  renewal timing and refusal by 2672 D with 2675 E.
+- Review round 2, 2672 D with 2675 E, on 2026-12-10. Schedule a renewal for
+  four minutes after the last exchange. Skip it while the page is hidden.
+  The live transport waits for visibility after a 401 and uses the visit's
+  abort signal. When the reader returns, renew a due cookie or wait for the
+  remaining interval. Visibility gating keeps hidden tabs from extending
+  sign-in. Keep the viewer mounted when a renewal fails. Retry while visible
+  after one second and double the delay up to 60 seconds. A success resets
+  the delay. A retryable access failure before mounting shows “Live screens
+  couldn’t open” and “Try again”.
+- Review round 2, 2678 C, on 2026-12-10. Keep offline links with a null Serve
+  state in busy-branch details. Drop the reason's data if a link has a
+  missing or unknown Serve state.
+- Review round 2, 2679 A, on 2026-12-10. Confirm the screen cookie with a
+  credentialed HEAD of the index so the app uses only the status. Cancel the
+  response body when a grant exchange fails.
 - Milestone 12 builds the stage's source. Milestone 13 draws the dimmed start
   branch screens with their note, the Live tag and the pill's states. Reason:
   those are screens of the agents panel drawings, and Milestone 12 has no
