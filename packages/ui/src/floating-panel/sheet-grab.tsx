@@ -9,9 +9,7 @@
 import { useRef } from "react";
 import type { PointerEvent } from "react";
 
-/** The heights of a sheet, as parts of the height of the area it covers. */
-const COMPACT = 0.64;
-const EXPANDED = 0.88;
+import { SHEET_COMPACT, SHEET_EXPANDED } from "./sheet-heights.js";
 
 /** The distance that a press moves before it is a drag, in pixels. */
 const DRAG_THRESHOLD = 5;
@@ -84,7 +82,9 @@ export function SheetGrab({
     dragged.current = active.moved;
     if (!active.moved) return;
     const height = active.height + active.y - event.clientY;
-    onExpandedChange(height > ((COMPACT + EXPANDED) / 2) * active.area);
+    onExpandedChange(
+      height > ((SHEET_COMPACT + SHEET_EXPANDED) / 2) * active.area,
+    );
   };
   return (
     <button

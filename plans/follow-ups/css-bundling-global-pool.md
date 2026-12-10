@@ -34,7 +34,7 @@
     delivers, a `StylesheetRoot` in `crates/mokly-css/src/types.rs`.
 - **Background:**
   - The CLI sizes the render pool with `std::thread::available_parallelism()`,
-    at `crates/mokly-cli/src/render_runtime.rs:137`. The doc comment of
+    at `crates/mokly-cli/src/render_runtime.rs:134`. The doc comment of
     `ThreadWorkers` says that the pool is independent of global Rayon
     settings.
   - `bundle` in `crates/mokly-css/src/delivery.rs:41` creates a `lightningcss`

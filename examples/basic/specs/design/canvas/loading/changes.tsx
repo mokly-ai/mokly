@@ -13,7 +13,7 @@ import { CanvasShell } from "../parts/shell.js";
 import { FITS, WELCOME_VIEW, welcomeFrames } from "../parts/sketches.js";
 import { CanvasStage } from "../parts/stage.js";
 
-import { UnclassifiedWelcomeInspect } from "./parts/inspect.js";
+import { UnclassifiedWelcomeBrowse } from "./parts/inspect.js";
 import { changesStatusMetadata } from "./parts/metadata.js";
 import {
   UNREVISED_WELCOME_VIEW,
@@ -61,8 +61,8 @@ const STATES = {
 
 /**
  * Welcome on the canvas while the catalogue holds no comparison result: its
- * four frames at one zoom, and the right panel with the Inspect tab alone.
- * A branch without changes shows the Welcome of its branch point. On a
+ * four frames at one zoom, and the right panel on Browse, with no Changes
+ * tab. A branch without changes shows the Welcome of its branch point. On a
  * phone, the catalogue sheet is open over Welcome's frame.
  */
 function ChangesAvailability({
@@ -80,8 +80,9 @@ function ChangesAvailability({
       compactZoom={FITS.phone}
       design={design}
       entry={WELCOME_UNCLASSIFIED}
-      panel={<UnclassifiedWelcomeInspect />}
+      panel={<UnclassifiedWelcomeBrowse />}
       sheet="catalogue"
+      tab="browse"
       viewport={viewport}
       zoom={FITS.welcome}
     >
@@ -151,6 +152,6 @@ export const canvasChangesStatusScreen = defineScreen({
   ),
   slug: "changes",
   rationale:
-    "Entries carry no change status until the comparison is ready, so Welcome names no status and its right panel has the Inspect tab alone. The filter, the count slot, and the tree keep their places in every state, so nothing moves when the result arrives.",
+    "Entries carry no change status until the comparison is ready, so Welcome names no status and its right panel has no Changes tab. The filter, the count slot, and the tree keep their places in every state, so nothing moves when the result arrives.",
   title: "Changes availability",
 });

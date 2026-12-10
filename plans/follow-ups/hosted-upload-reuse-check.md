@@ -73,3 +73,17 @@
   - [cloud-gzip-measurement.md](./cloud-gzip-measurement.md) measures a
     first and a repeated publication too. One pair of publications can
     serve both tasks.
+  - [publish-proof-needs-compatible-release.md](./publish-proof-needs-compatible-release.md)
+    shares a window: a released CLI gets HTTP 426 from a deployed receiver
+    until an npm release writes the formats that the receiver reads.
+  - [cloud-compatibility-stale-version-claims.md](./cloud-compatibility-stale-version-claims.md):
+    the same stale gate. That item records lines 36-37 and 65-66 here,
+    which still say that the receiver reads and accepts index version 9
+    only. The receiver gates index 10 since commit `a52bb078a` of
+    2026-12-02. That item also records the CLI minimum of lines 54 and 65
+    here: releases before 0.25.0 write index 9 and get HTTP 426. Neither
+    item waits for the other.
+  - [cloud-version-gate-copies.md](./cloud-version-gate-copies.md): the same
+    cause. That item counts lines 36-37 and 65-66 here among the copies of
+    the receiver's version gates, and its options correct them. Neither
+    item waits for the other.

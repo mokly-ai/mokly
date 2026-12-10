@@ -148,10 +148,16 @@
   construction can drop the flag, also in a later wrapper.
 - **Previous examples:** A review of the scripts opt-in on 2026-10-21 found
   that no test checked when the hint appears.
-- **Related:** `plans/follow-ups/static-evidence-callback-boundary.md`
-  studies where the static evidence check of the admission policy runs. A
-  fix of either item touches `BaseRenderAdmission::admit` and the error path
-  of `NativeBase`.
+- **Related:**
+  - `plans/follow-ups/static-evidence-callback-boundary.md` studies where the
+    static evidence check of the admission policy runs. A fix of either item
+    touches `BaseRenderAdmission::admit` and the error path of `NativeBase`.
+  - `plans/follow-ups/cli-source-tree-mocks-repeat-each-call.md`: a weak
+    link, the same test file. D here changes the provider result that the
+    test `native_base_success_keeps_scripts_off_after_a_tier_two_install`
+    reads, in `crates/mokly-cli/src/_tests_/changes_base_success_tests.rs`.
+    Option B of that item replaces the `tree` fixture of the same file with
+    one shared helper. No option of either item depends on the other.
 - **Recommendation:** D. One record of the flag removes the copies that the
   tests of E now guard one by one.
 - **Action:** fix after merge, apply D, because no condition of the

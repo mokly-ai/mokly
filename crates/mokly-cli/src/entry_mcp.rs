@@ -3,13 +3,15 @@
 
 use std::env;
 use std::error::Error;
+use std::fmt;
 use std::io;
 use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
 
+use mokly_cli::fixed;
 use mokly_cli::output::{Mode, Style, warning_line};
-use mokly_cli::redaction::Redactor;
+use mokly_cli::redaction::{Fixed, Message, Redactor, SafeText};
 use mokly_cli::version::VERSION;
 use mokly_cli::warnings::{WarningLayer, Warnings};
 use mokly_mcp::BoxFuture;
@@ -42,8 +44,12 @@ struct PlainWarnings {
 
 impl Warnings for PlainWarnings {
     fn warning(&self, text: &str) {
-        self.terminal
-            .stderr(&warning_line(&self.style, &self.redactor.safe(text), false));
+        self.terminal.stderr(&warning_line(
+            &self.style,
+            &Message::new().input(text),
+            &self.redactor,
+            false,
+        ));
     }
 }
 
@@ -71,8 +77,10 @@ pub(super) fn run(terminal: Arc<dyn Terminal>, style: &Style, redactor: &Redacto
     {
         Ok(runtime) => runtime,
         Err(error) => {
-            terminal.stderr(&format!(
-                "[mokly/mcp] the runtime could not start: {error}\n"
+            terminal.stderr(&error_line(
+                redactor,
+                fixed!("[mokly/mcp] the runtime could not start: "),
+                &error,
             ));
             return ExitCode::FAILURE;
         }
@@ -84,8 +92,10 @@ pub(super) fn run(terminal: Arc<dyn Terminal>, style: &Style, redactor: &Redacto
     let stop = match stop {
         Ok(stop) => stop,
         Err(error) => {
-            terminal.stderr(&format!(
-                "[mokly/mcp] the signal handlers could not start: {error}\n"
+            terminal.stderr(&error_line(
+                redactor,
+                fixed!("[mokly/mcp] the signal handlers could not start: "),
+                &error,
             ));
             return ExitCode::FAILURE;
         }
@@ -95,10 +105,16 @@ pub(super) fn run(terminal: Arc<dyn Terminal>, style: &Style, redactor: &Redacto
     match served {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            terminal.stderr(&format!("{error}\n"));
+            terminal.stderr(&error_line(redactor, fixed!(""), &error));
             ExitCode::FAILURE
         }
     }
+}
+
+/// One error line of the command: its fixed words, then the error, which is
+/// input.
+fn error_line(redactor: &Redactor, words: Fixed, error: &dyn fmt::Display) -> SafeText {
+    redactor.redact(&Message::new().fixed(words).input(error).fixed(fixed!("\n")))
 }
 
 /// A future that completes at the first SIGTERM, SIGINT or SIGHUP. The

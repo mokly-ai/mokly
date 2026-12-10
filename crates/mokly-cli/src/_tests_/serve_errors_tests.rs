@@ -36,7 +36,7 @@ fn server_diagnostics_have_typed_recovery_copy() {
             if matches!(error, ServerError::InvalidAssets) {
                 assert!(!text.contains("port or process"));
             }
-            output.push(text);
+            output.push(text.to_string());
         }
     }
     insta::assert_snapshot!("serve_diagnostics", output.join("\n"));
@@ -60,7 +60,10 @@ fn oversized_comparison_metadata_does_not_offer_retry() {
         "[mokly/build-invalid] Comparison data exceeds the 64 MiB limit.\n"
     );
     assert_eq!(
-        changes_reason(&ServerError::ComparisonMetadataTooLarge, Mode::Plain),
+        Redactor::default().redact(&changes_reason(
+            &ServerError::ComparisonMetadataTooLarge,
+            Mode::Plain
+        )),
         "Comparison data exceeds the 64 MiB limit."
     );
 }

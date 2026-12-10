@@ -221,6 +221,17 @@ export function catalogueReads(
         transport,
       });
     },
+    viewerTransport(renew) {
+      return async ({ url, signal }) => {
+        const init: RequestInit = { credentials: "include", signal };
+        const response = await transport(url, init);
+        if (response.status !== 401) return response;
+        signal.throwIfAborted();
+        await renew();
+        signal.throwIfAborted();
+        return transport(url, init);
+      };
+    },
     renew(request) {
       return renewCatalogueAccess(request.projectId, request.publicationId);
     },

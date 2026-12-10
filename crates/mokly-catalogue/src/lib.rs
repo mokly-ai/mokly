@@ -25,6 +25,7 @@ pub mod definition_provider;
 pub mod diagnostic;
 pub mod discovery;
 mod discovery_folders;
+mod discovery_non_native;
 mod discovery_walk;
 mod documents;
 mod entry_fields;

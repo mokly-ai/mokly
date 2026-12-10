@@ -1,0 +1,40 @@
+# No spec checks foreign noscript numbering
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-03, from branch `calummoore/element-inspection-core-answers-m13-3bea`, a problem that the check of review finding 60 found outside the scope.
+- **Location:** `packages/frame/src/probe/elements.ts:26-35` (`indexElements`), `tests/browser/same_origin_elements.spec.ts:15-43` (the fixture body), `tests/browser/same_origin_element_map.ts` (`builtMap`), `crates/mokly-html/src/_tests_/element_map_tests.rs:22-29` (`body_numbers_preserve_foreign_names_and_skip_only_html_inert_content`), `packages/frame/tests/probe_runtime_fixture.ts:3` (the happy-dom window of the frame tests), `crates/mokly-graph/tests/element_map_tests.rs` (the inline screen of `core_maps_match_shared_reader_corpus`), `crates/mokly-graph/tests/fixtures/catalogue` (the fixture catalogue), `packages/viewer/tests/fixtures/element-maps/core/` (the core maps).
+- **Reason:** The missing test is outside the diff of the branch that found it, and the frame and the core number foreign content alike today.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Frame probe:** the script that runs inside each published frame. It numbers the elements of the live document and checks their count and tag checksum against the element map.
+  - **Foreign `noscript`:** an element named `noscript` in the SVG or MathML namespace. Its content counts in the element numbers, unlike the content of an HTML `noscript`.
+- **Background:**
+  - Section "Element Numbers" of `docs/protocol/mokly-element-map.md` says: "An HTML `noscript` element counts, but its content does not." The numbering skips HTML `template` elements and their content. The content of a foreign `noscript` or `template` counts.
+  - The core follows the rule. `crates/mokly-html/src/_tests_/element_map_tests.rs:22-29` numbers the child of an SVG `noscript` and of an SVG `template`.
+  - The frame probe follows it too. `indexElements` skips an HTML `template`, and it does not descend into an HTML `noscript` (`packages/frame/src/probe/elements.ts:26-35`).
+  - `tests/browser/same_origin_elements.spec.ts` checks the frame against a built map. Its fixture body has an HTML `template`, an HTML `noscript` with a child, an SVG element, and a MathML element. It has no foreign `noscript` or `template`. No unit test under `packages/frame/tests/` numbers a `noscript` or a body `template`.
+  - The spec has 220 lines. The gate caps a changed TypeScript file at 300 lines.
+  - The frame tests under `packages/frame/tests/` run in happy-dom, not in a browser (`packages/frame/tests/probe_runtime_fixture.ts:3`).
+  - The shared corpus holds three core maps in `packages/viewer/tests/fixtures/element-maps/core/`. The two `catalogue-*` maps come from the fixture catalogue under `crates/mokly-graph/tests/fixtures/catalogue`. `svg-noscript-template.json.txt` comes from the inline screen `specs/foreign.screen.html` of the test `core_maps_match_shared_reader_corpus` in `crates/mokly-graph/tests/element_map_tests.rs`.
+  - That screen holds SVG elements, an HTML `noscript`, and an HTML `template`. No core map holds a foreign `noscript` or `template`.
+- **Problem:** No test checks the frame's numbers for the child of a foreign `noscript` against a built map. A frame change that skips the content of every `noscript` passes every test. The same holds for a change that skips every `template`.
+- **Impact if no action:** Such a change shifts the numbers of a view with foreign content, so the runtime check of the frame fails. Element details then become unavailable for that view, while every test passes.
+- **Root question:** How does the test suite show that the frame numbers the content of an SVG or MathML `noscript` or `template`, as the core does?
+- **Options:**
+  - **A.** Add an SVG `noscript` with a child, a MathML `noscript` with a child, and an SVG `template` with a child to the fixture body of `tests/browser/same_origin_elements.spec.ts`. The spec already checks the frame's count and checksum against the built map, so a frame that skips their children fails it. Effort: Small.
+  - **B.** Add a unit test under `packages/frame/tests/` that numbers a document with such elements and compares the count and the checksum with values that the test computes. It needs no browser. But the frame tests use happy-dom, whose parser may treat foreign content in another way than a browser, and the test does not compare with a built map. Effort: Small.
+  - **C.** Run the frame's numbering in a browser over the page of each core map of the shared corpus, and compare the count and the checksum with the map. No core map holds a foreign `noscript` or `template`, so C also adds them to the inline screen of `core_maps_match_shared_reader_corpus`, which changes `svg-noscript-template.json.txt`. The browser spec then builds the pages of the fixture catalogue and of that screen. It covers every numbering rule that a core map uses, so it is a test for the whole class, which needs the user's consent. Effort: Medium.
+- **Left out:** Change nothing, because the core test alone cannot catch a change of the frame.
+- **Wider fix:** C. Each later numbering rule that a core map uses then has a check of the frame against the core.
+- **Previous examples:** The tests of the frame's instance-list budget also missed a change of the frame (`plans/follow-ups/instance-list-box-total-untested.md`).
+- **Related:**
+  - `plans/follow-ups/map-reader-skips-numbering-exclusions.md`: the same numbering rule. Its option A makes the map reader reject a row for the content of an HTML `noscript`, and A here tests the frame's side of the same rule.
+  - `plans/follow-ups/frame-clip-edges-follow-containing-blocks.md`: the same spec. Its options C and D add cover cases to `tests/browser/same_origin_elements.spec.ts`, and A here adds elements to its fixture body. The spec has 220 of the 300 lines that the gate allows, so the change that lands second checks its length. No option of either item depends on the other.
+  - `plans/follow-ups/frame-tag-checksum-misses-sibling-swaps.md`: the same numbering code and the same spec. Its options C and E change how the frame gives numbers. If its option E lands first, the frame reads each number from an attribute, so A here checks the attributes and not the walk of `indexElements`. Its options C and E also change the reorder case of `tests/browser/same_origin_elements.spec.ts`, at lines 106-121. Its option A changes the checksum that the spec compares. The change that lands second checks the length of the spec, which has 220 of its 300 allowed lines.
+  - `plans/follow-ups/frame-paint-rule-misses-css-cases.md`: the same spec. Its cases need browser tests, and the cover cases so far are at `tests/browser/same_origin_elements.spec.ts:203-220`, the spec whose fixture body A here grows. The spec has 220 of the 300 lines that the gate allows, so the change that lands second checks its length.
+  - `plans/follow-ups/rendered-maps-skip-place-rule.md`: the same fixtures. Its option A adds the view `home/index.mobile.html` of the graph fixture `html-sweep` to the core maps, and C here would then also check the frame's numbers of that view. No option of either item depends on the other.
+- **Recommendation:** A. The spec already compares the frame with a built map in a real browser, so three more elements in its fixture cover the gap.
+- **Action:** fix after merge, apply A, because the spec is outside the diff of the branch that found the gap.

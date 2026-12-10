@@ -143,8 +143,8 @@ function rowState(
  * snapshot loader of the row's immutable generation, and report each row
  * ready only when all of its documents are accepted. Each row keeps its own
  * presentations across mode, frame, viewport and scheme changes, and while
- * `generations` is absent, as Inspect makes it; a replaced generation and
- * another environment discard them.
+ * `generations` is absent, as each tab but Changes makes it; a replaced
+ * generation and another environment discard them.
  */
 export function useComparisonDocuments(
   generations: ComparisonGenerations | undefined,

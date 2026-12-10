@@ -13,8 +13,14 @@
   class from follow-up items to each item in the layout of the
   `decisions-and-findings` skill, a plan decision and a review finding
   included.
-- **Location:** `skills/plans/references/follow-up-items.md`, the section
-  "Keeping an item current",
+- **Answered:** On 2026-12-03, Cal chose A for the earlier
+  [item-field question](https://github.com/mokly-ai/mokly/blob/b99d4b84f9e007b97fca0934b2e998dafd6b102a/plans/follow-ups/item-fields-after-added-facts.md).
+  The decision keeps the existing item-field and link checks. The question
+  about the status lines that link an item stays open. The widening of 2026-12-09 asks for the
+  item-field rule again, for plan decisions and review findings too. That
+  part reopens the choice of 2026-12-03, so only Cal can take it up.
+- **Location:** `skills/plans/references/follow-up-items.md`, the sections
+  "Writing an item" and "Keeping an item current",
   `skills/documentation/SKILL.md`, the section "Status lines", and
   `skills/decisions-and-findings/SKILL.md`, the section "Options", in the
   `Firna-AI/skills` repository.
@@ -161,15 +167,14 @@
   again, and a later branch can start from a field that the item's own facts
   contradict. A reader of a protocol page can miss a gap that an item
   records, or think that a working case fails.
-- **Root question:** How does a change that adds facts or options to an item
-  in the layout of the `decisions-and-findings` skill, a follow-up item, a
-  plan decision or a review finding, keep every field, cause, and link of that
-  item true, and each status line that links the item?
+- **Root question:** How does a change to a follow-up item keep each status
+  line that links the item accurate?
 - **Options:**
   - **A.** Change nothing. Each review finds the gaps when it reads the item.
     Cost: each review of an item change finds the same gaps again, and a gap
     in a plan decision can reach the user before a review. Effort: Small.
-  - **B.** Add a rule to "Keeping an item current": a change that adds a fact
+  - **B.** Earlier item-field proposal, declined on 2026-12-03. Add a rule
+    to "Keeping an item current": a change that adds a fact
     to an item re-checks every field of the item against it, searches for the
     item that owns the same problem and gives both items a **Related** line,
     re-checks each item that names the changed item or waits for it, and
@@ -187,9 +192,10 @@
     item, name each case that the item still owns, and check the line again
     in each change that edits the cases of the item. Cost: it covers the
     status lines only, not the other fields of the item. Effort: Small.
-  - **D.** Do B and C in one pull request to the skills repository. Cost:
-    three shared skills change, `plans`, `documentation` and
-    `decisions-and-findings`, not two. Effort: Small.
+  - **D.** Do B and C in one pull request to the skills repository. This
+    would reopen the choice of 2026-12-03. Cost: three shared skills
+    change, `plans`, `documentation` and `decisions-and-findings`, not
+    two. Effort: Small.
   - **E.** Add a rule to the section "Status lines" of the shared
     `documentation` skill: a status line names each gap at the level of the
     page rule that it breaks, and it leaves the exact cases to the item.
@@ -205,10 +211,8 @@
   - A fresh options check of each plan decision after each added option: the
     second-pass prompt checks the options and the recommendation, not the
     **Location** or the facts of the **Background**, so it fails the goal.
-- **Wider fix:** D. B gives every writer who adds a fact or an option one
-  rule to keep the item current, in a follow-up item, a plan decision or a
-  review finding, so reviews need not find the same gaps again. C keeps each
-  status line that links the item true.
+- **Wider fix:** E. It keeps the status line accurate when the exact cases
+  in its follow-up item change.
 - **Previous examples:** On 2026-11-22,
   `plans/follow-ups/serve-edit-background-pass-split.md` missed the cuts of
   its own branch, and
@@ -264,10 +268,15 @@
   - [follow-up-code-pointers-go-stale.md](./follow-up-code-pointers-go-stale.md):
     a weak link, the same section "Keeping an item current", for item pointers
     into code that a change moves.
-- **Recommendation:** D. One change to the skills keeps both the fields of an
-  item and the status lines that link it true. B covers every case from the
-  reviews of the 2026-11-22 change. E keeps the lines short, but each reader
-  of the page then needs the item.
-- **Action:** decide after merge, because D changes the shared skills of
-  every repository that uses them, and no recorded user decision covers that
-  change.
+  - [moved-findings-leave-pages-without-status-lines.md](./moved-findings-leave-pages-without-status-lines.md):
+    the same class, a status line that does not show the state of the work,
+    and the same page, `skills/plans/references/follow-up-items.md`. That item
+    adds a rule for a moved finding to that page and to the
+    `implementation-review` skill, and options C and E here add a rule to the
+    section "Status lines" of the `documentation` skill. One pull request to
+    the skills repository can carry both.
+  - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): a weak link. It asks which step of the shared skills catches an item that breaks a rule of the item layout, and this item asks how an item keeps a rule of its fields. Neither answer depends on the other.
+- **Recommendation:** E for the open question. It gives readers the gap in
+  the rule and keeps exact cases in the follow-up item.
+- **Action:** ask the user, because the open question concerns a change to
+  the shared documentation skill.

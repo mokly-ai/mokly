@@ -60,7 +60,7 @@ function setChips(frames: readonly CanvasFrameSpec[]) {
 }
 
 /**
- * The comparison details: the shipped evidence in Inspect's type. The rail
+ * The comparison details: the shipped evidence in the panel's type. The rail
  * of Compared names the base, so the evidence leaves out its branch-point
  * sentence.
  */

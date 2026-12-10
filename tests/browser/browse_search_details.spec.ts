@@ -50,14 +50,14 @@ test("searching opens groups and clearing restores their disclosure", async ({
     .toBe(false);
 });
 
-test("the tag chips of Inspect's Details rows enter, keep, and clear their term", async ({
+test("the tag chips of the Details rows enter, keep, and clear their term", async ({
   page,
 }) => {
   await page.goto("/view/example/screens/welcome/");
   await expect(page.locator(tourRow)).toBeVisible();
   await markPage(page);
 
-  // Inspect's head shows the Details rows, the tags among them.
+  // The entry's head shows the Details rows, the tags among them.
   await page.click(formsChip);
   await expect(page.locator("[data-mokly-search]")).toHaveValue("tag:forms");
   await expect(page.locator(formsChip)).toHaveClass(/active/);

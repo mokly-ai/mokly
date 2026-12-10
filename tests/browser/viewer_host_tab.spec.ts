@@ -156,7 +156,7 @@ test("in the compact layout the dock names the host tab and opens the sheet on i
   await start(page, 390, "fill", 320);
   const root = page.locator("#one");
   const dock = root.getByRole("group", { name: "Canvas controls" });
-  await dock.getByRole("button", { name: "Inspect", exact: true }).click();
+  await dock.getByRole("button", { name: "Browse", exact: true }).click();
   await root.getByRole("tab", { name: "Agent", exact: true }).click();
   await root.getByRole("button", { name: "Close panel", exact: true }).click();
   const agent = dock.getByRole("button", { name: "Agent", exact: true });

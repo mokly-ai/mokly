@@ -51,7 +51,7 @@
   - `plans/follow-ups/changed-files-have-no-length-check.md` holds that wider fix. Its check would report this README in each change that grows it.
   - `plans/follow-ups/doc-splits-have-no-removal-audit.md`: every option here moves text between docs, so that audit applies.
   - `plans/follow-ups/cloud-build-pages-name-code.md`: its fix moves code names into this README, and it cites line 127. That text is at line 219 now, in the builds area that C moves.
-  - `plans/follow-ups/start-from-list-time-and-order.md`: it cites line 254. That text is at lines 260-261 now, in the agent area that B moves.
+  - [`plans/follow-ups/start-from-list-time-and-order.md`](https://github.com/mokly-ai/mokly/blob/65d9c243ed79aae1afa642a27a6eb5af7fea8245/plans/follow-ups/start-from-list-time-and-order.md), deleted when the change that orders the Start from list by each branch's newest commit fixed it: it cited line 254, in the agent area that B moves.
   - `plans/follow-ups/superseding-build-request-can-answer-500.md` (lines 301-305) and `plans/follow-ups/store-retry-reads-only-the-returned-error.md` (lines 327-331) cite the store-error rule. It is at lines 444-448 now, in the Development text that D moves.
   - `plans/follow-ups/serving-seat-worker-overage-untested.md`: its option A edits the `worker_intervals.rs` Key Code line, which it cites as line 434. That line is at 547 now, and the branch of the Added line changed it. E can move it to the code page.
   - `plans/follow-ups/github-lease-take-over-skips-a-live-holder.md`: it names the lease text of the README, at lines 94-101 now, in the agent area that B moves.

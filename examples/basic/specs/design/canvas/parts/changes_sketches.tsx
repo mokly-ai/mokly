@@ -22,8 +22,7 @@ export type CompareFrame = NonNullable<CompareModesProps["frame"]>;
 /**
  * Welcome's two versions, as today's Changes designs depict them: the
  * version before, and the current version with its new introduction and the
- * reworded heading. Its link stays inert, because Canvas links stay inside
- * the Canvas family.
+ * reworded heading. A comparison draws its links inert.
  */
 function welcomeVersion(viewport: ArtboardViewport, version: FrameVersion) {
   return (
@@ -60,12 +59,14 @@ export function welcomeChangesFrames(mode: CompareMode): CanvasFrameSpec[] {
 export const COMPARISON_VIEW: DepictedView = { highlight: "comparison" };
 
 /**
- * Details' four frames: the example's Details in each viewport and scheme,
- * whose link stays inert.
+ * Details' four frames: the example's Details in each viewport and scheme.
+ * On a Browse artboard of the canonical branch, its links open the
+ * artboards of the screens that they name; on Inspect, on the Changes tab,
+ * and on a branch of its own, which draws them inert, they stay inert.
  */
-export function detailsFrames() {
+export function detailsFrames({ inert = false }: { inert?: boolean } = {}) {
   return screenFrames((viewport) => (
-    <MiniDetails compact={viewport === "mobile"} inert />
+    <MiniDetails compact={viewport === "mobile"} inert={inert} />
   ));
 }
 

@@ -49,6 +49,14 @@
 - **Wider fix:** B. One helper stops both suites from deriving expectations
   from the output.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/test-helper-comments-cite-plan-calls.md`:
+  the same files and the same facts. Its option C rewords the comments at
+  `tests/browser/branch_point_destinations.ts:6-7` and
+  `packages/viewer/tests/affected_comparison.test.ts:2-4`, which cite
+  decisions 20, 82 B, and 103 C. The comment at `:6-7` says which viewport
+  column an Affected link shows, which the independent viewport values of B
+  here check. The branch that comes second rewords those comments for the
+  tests of the other.
 - **Recommendation:** B. Shared independent expectations protect every link
   axis.
 - **Action:** fix after merge, apply B, because the shared helper changes only

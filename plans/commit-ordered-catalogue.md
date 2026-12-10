@@ -44,7 +44,7 @@ Every item shares these assumptions. Each one is a contract in force.
 2. Each project, head and config path has one ready publication, and the first ready upload wins. Source: `docs/protocol/cloud/publication-upload.md:106-110`. This rule is a contract in force, not a user decision. Option F of item 2 proposes to replace it.
 3. A publication keeps the branch and the pull request context of its own upload. Source: `docs/protocol/cloud/viewer-read-model.md:129-134` and the immutability trigger in `crates/mkc-db/migrations/202609162000_publications/up.sql`.
 4. History lists publications in admission order. Source: `docs/protocol/cloud/viewer-read-model.md:36-39` and `:107-119`.
-5. Failed, unfinished and expired attempts never become a target. Source: `docs/protocol/cloud/catalogue-hosting.md:55-60`.
+5. Failed, unfinished and expired attempts never become a target. Source: `docs/protocol/cloud/catalogue-hosting.md:53-58`.
 6. Viewer reads never call GitHub. Source: `docs/protocol/cloud/viewer-read-model.md:3-6`.
 7. The viewer never moves a reader to a new target. View latest only offers it. Source: `docs/protocol/cloud/viewer-address-state.md:157-161`.
 8. A project without a repository link publishes through the CLI and has no builds. Source: `docs/protocol/cloud/platform-model.md:169-172` and `docs/protocol/cloud/cloud-builds.md:28-30`.
@@ -92,7 +92,7 @@ Replaced ways:
   - The default-branch choice at `crates/mkc-store-pg/src/viewer/branches.sql:5-11`, for projects with no known default branch. Moved in Milestone 5 when item 6 orders such projects.
   - The catalogue branch host registration at `crates/mkc-publications/src/reservation/finish.rs:148-154`. Moved in Milestone 5 when item 2 lets a branch show a catalogue that another upload made.
   - The index `publications_project_branch` at `crates/mkc-db/migrations/202609162000_publications/up.sql:35`. A forward migration in Milestone 5 drops it only when the chosen design leaves it unused. Each index that the admission-order reads of History need stays.
-  - The rule text at `docs/protocol/cloud/viewer-read-model.md:56-75`, `catalogue-hosting.md:55-60`, `viewer-address-state.md:13-18`, `product-navigation.md:39-41` and `docs/architecture/cloud-data-flows.md:20`. Moved in Milestone 2.
+  - The rule text at `docs/protocol/cloud/viewer-read-model.md:56-75`, `catalogue-hosting.md:53-58`, `viewer-address-state.md:13-18`, `product-navigation.md:39-41` and `docs/architecture/cloud-data-flows.md:20`. Moved in Milestone 2.
   - The README text at `crates/mkc-store-pg/README.md:72` and `:196-197`, `crates/mkc-catalogue-server/README.md:14-15` and `crates/mkc-publications/README.md:258`. Moved in Milestone 5.
   - The app readers at `packages/app/src/viewer/entry.ts:193-194`, `resolution.ts:100-113`, `latest.ts:21-29` and `panels/switcher.tsx:44` and `:52`. They follow `latestPublicationId`. Milestone 5 confirms that they need no change. Milestone 6 moves them only when an answer changes the viewer.
 - Admission-order newest attempt in reference rows → the order of item 1, only under option D of item 4. Consumers: the queries at `crates/mkc-store-pg/src/viewer/branches.sql:37-43` and `crates/mkc-store-pg/src/viewer/pull_requests.sql:14-20`, and the rule text at `docs/protocol/cloud/viewer-read-model.md:67-75`. Moved in Milestones 2 and 5.
@@ -526,7 +526,7 @@ Depends on: 1, or none when Milestone 1 is deleted
 
 Write the chosen requirements before any code changes.
 
-- [ ] Replace the admission-order rule with the answers to items 1, 2, 4, 5, 6 and 8. The rule is at `docs/protocol/cloud/viewer-read-model.md:56-75`, `catalogue-hosting.md:55-60`, `viewer-address-state.md:13-18`, and `product-navigation.md:39-41` and `:180-184`.
+- [ ] Replace the admission-order rule with the answers to items 1, 2, 4, 5, 6 and 8. The rule is at `docs/protocol/cloud/viewer-read-model.md:56-75`, `catalogue-hosting.md:53-58`, `viewer-address-state.md:13-18`, and `product-navigation.md:39-41` and `:180-184`.
 - [ ] Change the pull request target rule at `viewer-read-model.md:84-85` only under options B to F of item 2. Under option D, also state the base rule.
 - [ ] Under options B to F of item 2, name the writer of the new branch hosts. It can sit beside `DatabaseBuildHeadRecorder` in `mkc-publications`.
 - [ ] Under option B or E of item 2, state the replay link, its rank time and its retention rule. The retention rule goes in `retention.md`.

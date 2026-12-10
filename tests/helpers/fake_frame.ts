@@ -33,20 +33,24 @@ export const frameView: FrameMount = {
 export function fakeFrame(hostOrigin = "https://app.test") {
   const events = new EventTarget();
   const timers = new Map<number, () => void>();
+  const deadlines = new Map<number, number>();
   const posts: { data: string; origin: string }[] = [];
   const replacements: string[] = [];
   const attributes = new Map<string, string>();
   let timer = 0;
+  let now = 0;
   const win = Object.assign(events, {
     location: { origin: hostOrigin },
     crypto: webcrypto,
-    setTimeout(callback: () => void) {
+    setTimeout(callback: () => void, delay = 0) {
       const id = ++timer;
       timers.set(id, callback);
+      deadlines.set(id, now + delay);
       return id;
     },
     clearTimeout(id: number) {
       timers.delete(id);
+      deadlines.delete(id);
     },
   });
   const child = {
@@ -93,7 +97,19 @@ export function fakeFrame(hostOrigin = "https://app.test") {
     },
     expire() {
       for (const [id, callback] of [...timers]) {
-        if (timers.delete(id)) callback();
+        if (timers.delete(id)) {
+          deadlines.delete(id);
+          callback();
+        }
+      }
+    },
+    advance(milliseconds: number) {
+      now += milliseconds;
+      for (const [id, callback] of [...timers]) {
+        if (deadlines.get(id)! <= now && timers.delete(id)) {
+          deadlines.delete(id);
+          callback();
+        }
       }
     },
   };

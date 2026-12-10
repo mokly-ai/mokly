@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::{env, path::Path, time::Duration};
 
 use mokly_cli::codes::Code;
+use mokly_cli::fixed;
 use mokly_cli::grammar::Connect;
 use mokly_cli::output::Style;
 use mokly_cli::redaction::Redactor;
@@ -22,6 +23,7 @@ use {
     mokly_cli::connect::lifecycle::{CommandLifecycle, Lifecycle},
     mokly_cli::connect::lines::{Output, Reporter},
     mokly_cli::connect::origin::LoopbackOrigin,
+    mokly_cli::connect::own_warnings::ConnectWarning,
     mokly_cli::connect::platform::platform,
     mokly_cli::connect::run::{Prepared, Services},
     mokly_cli::connect::runner::mcp::SystemMcpFile,
@@ -33,7 +35,7 @@ use {
     mokly_cli::connect::signals::SystemSignals,
     mokly_cli::connect::state::{self, MachineIds, StateFolder},
     mokly_cli::connect::warnings::WarningSink,
-    mokly_cli::output::warning_line,
+    mokly_cli::redaction::SafeText,
     mokly_cli::version::VERSION,
     mokly_cli::warnings::WarningLayer,
     mokly_git::{control, system::SystemRunner},
@@ -103,7 +105,7 @@ pub(super) fn run(
     let Ok(exchange) = HttpExchange::new(Duration::from_secs(30)) else {
         output.stderr(&style.error(
             Code::ServerFailed,
-            "The Connect HTTP client could not start.",
+            fixed!("The Connect HTTP client could not start."),
             redactor,
         ));
         return ExitCode::FAILURE;
@@ -123,9 +125,7 @@ pub(super) fn run(
         exchange: &exchange,
         machine: &LinkMachine,
         origin: &LoopbackOrigin,
-        launcher: &SystemLauncher {
-            groups: groups.clone(),
-        },
+        launcher: &SystemLauncher::new(groups.clone()),
         probe: &SystemProbe { groups },
         runner: &ComposedRunner::default(),
         mcp: &SystemMcpFile,
@@ -190,9 +190,7 @@ fn prepare(
     let machine_id = match ids.load() {
         Ok(id) => id,
         Err(_) => {
-            let detail = redactor
-                .safe("Connect could not use the machine ID file. This run uses a temporary ID.");
-            output.stderr(&warning_line(style, &detail, false));
+            output.stderr(&ConnectWarning::MachineIdUnusable.line(style, redactor));
             state::random_id()
         }
     };
@@ -200,7 +198,7 @@ fn prepare(
     let (Ok(executable), Ok(version)) = (env::current_exe(), CliVersion::new(VERSION)) else {
         output.stderr(&style.error(
             Code::ServerFailed,
-            "Connect could not locate the bundled CLI and its version.",
+            fixed!("Connect could not locate the bundled CLI and its version."),
             redactor,
         ));
         return None;
@@ -217,10 +215,8 @@ fn prepare(
     let runner = match RunnerInputs::new(claude) {
         Ok(inputs) => Some(inputs),
         Err(error) => {
-            let detail = redactor.safe(&format!(
-                "Connect could not prepare the agent runner files: {error}."
-            ));
-            output.stderr(&warning_line(style, &detail, false));
+            let warning = ConnectWarning::RunnerFilesPrepareFailed(&error);
+            output.stderr(&warning.line(style, redactor));
             None
         }
     };
@@ -237,7 +233,7 @@ fn prepare(
 fn unsupported(style: &Style, redactor: &Redactor, terminal: &dyn Terminal) -> ExitCode {
     terminal.stderr(&style.error(
         Code::ConnectUnsupportedPlatform,
-        "mokly connect runs on Linux and macOS only.",
+        fixed!("mokly connect runs on Linux and macOS only."),
         redactor,
     ));
     ExitCode::FAILURE
@@ -248,11 +244,11 @@ struct TerminalOutput(Arc<dyn Terminal>);
 
 #[cfg(unix)]
 impl Output for TerminalOutput {
-    fn stdout(&self, text: &str) {
+    fn stdout(&self, text: &SafeText) {
         self.0.stdout(text);
     }
 
-    fn stderr(&self, text: &str) {
+    fn stderr(&self, text: &SafeText) {
         self.0.stderr(text);
     }
 }

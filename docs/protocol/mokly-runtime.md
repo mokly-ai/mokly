@@ -193,9 +193,9 @@ writes one complete comparison generation. There is no standalone comparison com
 
 ## Shutdown
 
-Serve installs its `SIGINT`, `SIGTERM`, and `SIGHUP` handling before it
-reports the listening URL. An interrupt at any later moment closes it cleanly.
-Shutdown runs in this order:
+Serve installs its `SIGINT`, `SIGTERM`, and `SIGHUP` handling and watches its
+[lifeline](./mokly-serve-host.md#lifeline) before it reports the listening URL.
+A later signal or lifeline end closes it cleanly. Shutdown runs in this order:
 
 1. Stop accepting connections, end every event stream, and close every
    remaining client connection, including incomplete requests.

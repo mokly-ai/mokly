@@ -1,16 +1,10 @@
-import type {
-  DepictedView,
-  HighlightRegion,
-  PreviewRegions,
-} from "../../parts/depicted_view.js";
+import type { DepictedView } from "../../parts/depicted_view.js";
 import { MiniProfile } from "../../parts/mini_account.js";
 import { MiniWelcome } from "../../parts/mini_screens.js";
 import { miniView } from "../../parts/mini_views.js";
 import { PaymentTerms } from "../../parts/spec_documents.js";
 
 import { readingFrame, screenFrames, type FrameScheme } from "./frames.js";
-import { WELCOME_INSTANCES } from "./instance_records.js";
-import { instanceLabel, type CanvasInstance } from "./instances.js";
 
 /**
  * The zoom in percent that fits each stage: a screen's four frames, Welcome's
@@ -55,12 +49,14 @@ export const SET_FITS = {
 
 /**
  * Welcome's four frames: its current version on the canonical branch, the
- * revised Welcome with its introduction, in each viewport and scheme. Its
- * link stays inert, because Canvas links stay inside the Canvas family.
+ * revised Welcome with its introduction, in each viewport and scheme. On a
+ * Browse artboard, its links open the artboards of the screens that they
+ * name, as the catalogue's rows do; on Inspect and on the Changes tab, they
+ * stay inert.
  */
 export function welcomeFrames() {
   return screenFrames((viewport) => (
-    <MiniWelcome compact={viewport === "mobile"} inert revised />
+    <MiniWelcome compact={viewport === "mobile"} revised />
   ));
 }
 
@@ -68,40 +64,14 @@ export function welcomeFrames() {
 export const WELCOME_VIEW = miniView("welcome-revised");
 
 /**
- * A view's regions, each label opening the artboard that shows its instance
- * selected, by the instance records of the depicted entry.
- */
-function linkedRegions(
-  regions: PreviewRegions,
-  records: Readonly<Record<string, CanvasInstance>>,
-): PreviewRegions {
-  const pages = new Map(
-    Object.values(records).map((instance) => [
-      instanceLabel(instance),
-      instance.page,
-    ]),
-  );
-  const link = (region: HighlightRegion): HighlightRegion => ({
-    ...region,
-    to: pages.get(region.label),
-  });
-  const [first, ...rest] = regions;
-  return [link(first), ...rest.map(link)];
-}
-
-/**
- * Welcome while the shell highlights it: the mask and the labels show, and a
- * label opens the artboard that shows its instance selected.
+ * Welcome while the shell highlights it: the mask and the labels show. A
+ * label opens the artboard that shows its instance selected, as the stage
+ * frame's records give it.
  */
 export function welcomeHighlighted(): DepictedView {
-  if (!("regions" in WELCOME_VIEW)) return WELCOME_VIEW;
-  return {
-    highlight: "on",
-    regions: {
-      desktop: linkedRegions(WELCOME_VIEW.regions.desktop, WELCOME_INSTANCES),
-      mobile: linkedRegions(WELCOME_VIEW.regions.mobile, WELCOME_INSTANCES),
-    },
-  };
+  return "regions" in WELCOME_VIEW
+    ? { ...WELCOME_VIEW, highlight: "on" }
+    : WELCOME_VIEW;
 }
 
 /** Profile renders in Light only, so it has the Light row of frames. */

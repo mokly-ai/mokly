@@ -1,5 +1,8 @@
 //! Stable terminal categories and fixed recovery copy.
 
+use crate::fixed;
+use crate::redaction::Fixed;
+
 /// Stable terminal categories, independent of process exit status.
 #[derive(Clone, Copy, Debug)]
 pub enum Code {
@@ -49,112 +52,114 @@ pub enum Code {
 
 impl Code {
     /// Protocol code, headline and recovery hint in that order.
-    pub fn presentation(self) -> (&'static str, &'static str, &'static str) {
+    pub fn presentation(self) -> (Fixed, Fixed, Fixed) {
         match self {
             Self::BuildInvalid => (
-                "build-invalid",
-                "The catalogue could not be built.",
-                "Fix the reported catalogue source and retry.",
+                fixed!("build-invalid"),
+                fixed!("The catalogue could not be built."),
+                fixed!("Fix the reported catalogue source and retry."),
             ),
             Self::CliInvalid => (
-                "cli-invalid",
-                "The command could not be understood.",
-                "Run `mokly --help` to see commands.",
+                fixed!("cli-invalid"),
+                fixed!("The command could not be understood."),
+                fixed!("Run `mokly --help` to see commands."),
             ),
             Self::ConfigInvalid => (
-                "config-invalid",
-                "The Mokly configuration is invalid.",
-                "Fix the reported configuration value and retry.",
+                fixed!("config-invalid"),
+                fixed!("The Mokly configuration is invalid."),
+                fixed!("Fix the reported configuration value and retry."),
             ),
             Self::ConnectRefused => (
-                "connect-refused",
-                "The host refused the connection.",
-                "Get a new connect code for this checkout and retry.",
+                fixed!("connect-refused"),
+                fixed!("The host refused the connection."),
+                fixed!("Get a new connect code for this checkout and retry."),
             ),
             Self::ConnectUnsupportedVersion => (
-                "connect-unsupported-version",
-                "The host does not support this Mokly version.",
-                "Run `npm install @mokly/mokly@latest`, then retry.",
+                fixed!("connect-unsupported-version"),
+                fixed!("The host does not support this Mokly version."),
+                fixed!("Run `npm install @mokly/mokly@latest`, then retry."),
             ),
             Self::ConnectUnsupportedPlatform => (
-                "connect-unsupported-platform",
-                "Mokly connect does not run on this platform.",
-                "Run mokly connect on Linux or macOS.",
+                fixed!("connect-unsupported-platform"),
+                fixed!("Mokly connect does not run on this platform."),
+                fixed!("Run mokly connect on Linux or macOS."),
             ),
             Self::ConfigMissing => (
-                "config-missing",
-                "No Mokly configuration was found.",
-                "Run inside a consumer repository or pass `--config`.",
+                fixed!("config-missing"),
+                fixed!("No Mokly configuration was found."),
+                fixed!("Run inside a consumer repository or pass `--config`."),
             ),
             Self::PublishDirectory => (
-                "export-invalid",
-                "The publish build directory could not be prepared.",
-                "Set TMPDIR, or TMP on Windows, to a writable directory outside the checkout.",
+                fixed!("export-invalid"),
+                fixed!("The publish build directory could not be prepared."),
+                fixed!(
+                    "Set TMPDIR, or TMP on Windows, to a writable directory outside the checkout."
+                ),
             ),
             Self::ExportInvalid => (
-                "export-invalid",
-                "The static output could not be written.",
-                "Fix the reported output directory or input and retry.",
+                fixed!("export-invalid"),
+                fixed!("The static output could not be written."),
+                fixed!("Fix the reported output directory or input and retry."),
             ),
             Self::GitFailed => (
-                "git-failed",
-                "Git information could not be read.",
-                "Check the repository and configured base.",
+                fixed!("git-failed"),
+                fixed!("Git information could not be read."),
+                fixed!("Check the repository and configured base."),
             ),
             Self::GitUncommitted => (
-                "git-uncommitted",
-                "The checkout has uncommitted changes.",
-                "Commit, stash or ignore these files, then publish again.",
+                fixed!("git-uncommitted"),
+                fixed!("The checkout has uncommitted changes."),
+                fixed!("Commit, stash or ignore these files, then publish again."),
             ),
             Self::ReviewInvalid => (
-                "review-invalid",
-                "The comparison could not be created.",
-                "Fix the reported comparison input and retry.",
+                fixed!("review-invalid"),
+                fixed!("The comparison could not be created."),
+                fixed!("Fix the reported comparison input and retry."),
             ),
             Self::ServerFailed => (
-                "server-failed",
-                "The catalogue server could not start.",
-                "Check the reported port or process and retry.",
+                fixed!("server-failed"),
+                fixed!("The catalogue server could not start."),
+                fixed!("Check the reported port or process and retry."),
             ),
             Self::ViewerUnavailable => (
-                "server-failed",
-                "The catalogue server could not start.",
-                "Build or reinstall the matching @mokly/viewer package and retry.",
+                fixed!("server-failed"),
+                fixed!("The catalogue server could not start."),
+                fixed!("Build or reinstall the matching @mokly/viewer package and retry."),
             ),
             Self::UploadFailed => (
-                "upload-failed",
-                "The catalogue could not be published.",
-                "Check the endpoint and connection, then retry.",
+                fixed!("upload-failed"),
+                fixed!("The catalogue could not be published."),
+                fixed!("Check the endpoint and connection, then retry."),
             ),
             Self::UploadCancelled => (
-                "upload-failed",
-                "Publication was cancelled.",
-                "Run mokly publish again when you are ready.",
+                fixed!("upload-failed"),
+                fixed!("Publication was cancelled."),
+                fixed!("Run mokly publish again when you are ready."),
             ),
             Self::UploadTransport => (
-                "upload-failed",
-                "The catalogue upload did not complete.",
-                "Check the endpoint and connection, then retry.",
+                fixed!("upload-failed"),
+                fixed!("The catalogue upload did not complete."),
+                fixed!("Check the endpoint and connection, then retry."),
             ),
             Self::UploadInvalidBundle => (
-                "upload-invalid-bundle",
-                "The catalogue upload is invalid.",
-                "Rebuild the catalogue and retry.",
+                fixed!("upload-invalid-bundle"),
+                fixed!("The catalogue upload is invalid."),
+                fixed!("Rebuild the catalogue and retry."),
             ),
             Self::UploadTooLarge => (
-                "upload-too-large",
-                "The catalogue is too large to publish.",
-                "Reduce the output size or raise the receiver limit.",
+                fixed!("upload-too-large"),
+                fixed!("The catalogue is too large to publish."),
+                fixed!("Reduce the output size or raise the receiver limit."),
             ),
             Self::UploadUnauthorized => (
-                "upload-unauthorized",
-                "The catalogue upload was not authorized.",
-                "Check the token and repository access.",
+                fixed!("upload-unauthorized"),
+                fixed!("The catalogue upload was not authorized."),
+                fixed!("Check the token and repository access."),
             ),
             Self::UploadUnsupportedVersion => (
-                "upload-unsupported-version",
-                "The receiver does not support this catalogue.",
-                "Upgrade the receiver or use a supported Mokly version.",
+                fixed!("upload-unsupported-version"),
+                fixed!("The receiver does not support this catalogue."),
+                fixed!("Upgrade the receiver or use a supported Mokly version."),
             ),
         }
     }

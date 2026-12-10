@@ -8,7 +8,7 @@
   was its option D and is option B here, and the problem outside the scope
   that the check of that finding found.
 - **Location:**
-  - `crates/mokly-cli/src/entry.rs:86-94` and `:106-118`: the command
+  - `crates/mokly-cli/src/entry.rs:97-105` and `:117-141`: the command
     dispatch of `main`, first for `connect` and then for the other commands,
     where option B installs the default.
   - `crates/mokly-git/src/checkout.rs:145`: `Checkout::new` makes the
@@ -60,8 +60,8 @@
       generated asset answer and each gzip answer sends such a copy.
   - `mokly connect` also uses the `tempfile` default for its private run
     folder `mokly-connect-{random}`, in `RunnerInputs::new` at
-    `crates/mokly-cli/src/connect/runner/settings.rs:52-56`, which
-    `crates/mokly-cli/src/entry_connect.rs:216` calls. The folder holds the
+    `crates/mokly-cli/src/connect/runner/settings.rs:48-52`, which
+    `crates/mokly-cli/src/entry_connect.rs:214` calls. The folder holds the
     state of the agent runner and, while a turn runs, the credential file of
     that turn. Nobody ran `connect` with an empty `TMPDIR`.
   - `prepare_connect_environment` in `crates/mokly-cli/src/entry.rs` changes
@@ -73,7 +73,7 @@
     For the empty path that open fails with `ENOENT`. Then `tempfile` creates
     a named `.tmp` file in the working directory and unlinks it at once.
   - The section Child Environment of `docs/protocol/mokly-git.md`, around
-    line 23, says: "Converted output stays in memory or in owned temporary
+    line 25, says: "Converted output stays in memory or in owned temporary
     storage outside the repository."
   - The section No Writes of `docs/protocol/mokly-runtime.md`, around line
     240, says: "No command writes into the repository except `build` into its
@@ -190,16 +190,22 @@
   - `plans/follow-ups/yarn-wrapper-inside-checkout.md`: the same class,
     temporary files in the checkout, for the `yarn--*` directory of a base
     install, and the same section No Writes.
-  - `plans/follow-ups/connect-start-loads-work-tree-code.md`: a weak link, the same file
-    `crates/mokly-cli/src/entry.rs` and a similar cause, an empty value that
-    resolves in the working folder.
+  - The plan orchestrator's call of 2026-12-08 on the deleted item `connect-start-loads-work-tree-code.md`, option G, a design call that Cal can reverse, under his rule of 2026-12-08 that a question about work not yet on `origin/main` is a fix or a design call, not a question for him: the program that starts `connect` starts it from a folder outside the work tree with an absolute `--config`, passes only absolute `PATH`, `LD_` and `DYLD_` entries, none inside the work tree, and a branch sandbox starts it right after the clone, before the install; the section "Secrets" of `docs/protocol/mokly-connect.md` states these start rules.
+    A weak link, a similar cause, an empty value that resolves in the working
+    folder. The call changes no code, but it changes one fact here: `connect`
+    now starts outside the work tree, so with an empty `TMPDIR` its own run
+    folder from `RunnerInputs::new` lands in that start folder, outside the
+    checkout. Serve still starts in the folder of the configuration, at
+    `crates/mokly-cli/src/connect/serve/launch.rs:97-105`, so its scratch
+    files still land in the checkout.
   - `plans/follow-ups/connect-secrets-readable-in-proc.md`: a weak link, the
     same file `crates/mokly-cli/src/entry.rs`. Option B here adds a step
     before the command dispatch of `main`, near the start step of
     `connect` that option A there adds.
-  - `plans/follow-ups/program-lookups-search-relative-entries.md`: a weak
-    link, a similar cause. An empty `PATH` entry resolves in the working
-    folder, as an empty `TMPDIR` does.
+  - Cal's answer of 2026-12-08 to the deleted item `program-lookups-search-relative-entries.md`, option G: every start of a program by name in Mokly finds the program through `mokly_platform::programs`, only on the absolute entries of `PATH`, and the render runtime has no fallback to the bare name `node`. A weak link, a similar cause: an empty `PATH` entry
+    resolves in the working folder, as an empty `TMPDIR` does. The program
+    lookups now skip such an entry, and no writer here skips an empty
+    `TMPDIR` yet.
 - **Recommendation:** B. It fixes every writer of every command in one
   place, with the rule that the branch already uses for `publish`.
 - **Action:** fix after merge, apply B, because B changes `build`, `serve`

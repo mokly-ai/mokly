@@ -4,12 +4,18 @@ use std::mem;
 use std::vec::IntoIter;
 
 use crate::normalization::{ATTRIBUTE, Metadata, PREFIX, Placement, Repair};
+use crate::noscript_tags::{Closers, End, Tag, writes_annotated_bytes};
 use crate::text_mode::{TextMode, Token};
 use crate::tree::Node;
 
 enum Finish {
     Root,
-    Element(Box<Node>, Token),
+    Element {
+        node: Box<Node>,
+        token: Option<Token>,
+        written: bool,
+        wrapper: Option<Token>,
+    },
     Region(String),
 }
 
@@ -20,6 +26,7 @@ struct Frame {
     remaining: IntoIter<Node>,
     output: Vec<Node>,
     finish: Finish,
+    closers: Closers,
 }
 
 pub(crate) fn annotate(nodes: Vec<Node>, repair: &mut Repair) -> Vec<Node> {
@@ -39,6 +46,7 @@ pub(crate) fn annotate_with_plaintext(
         remaining: nodes.into_iter(),
         output: Vec::new(),
         finish: Finish::Root,
+        closers: Closers::default(),
     }];
     let mut mode = if allow_plaintext {
         TextMode::default()
@@ -69,6 +77,7 @@ pub(crate) fn annotate_with_plaintext(
                         remaining: mem::take(children).into_iter(),
                         output: Vec::new(),
                         finish: Finish::Region(id),
+                        closers: Closers::default(),
                     };
                     frames.push(nested);
                 }
@@ -94,14 +103,45 @@ pub(crate) fn annotate_with_plaintext(
                         element.set(ATTRIBUTE, &id);
                         id
                     };
-                    let token = mode.enter(element);
+                    let inside_noscript = mode.inside_noscript() && !mode.plaintext();
+                    let mut closers = if inside_noscript
+                        && !frame
+                            .remaining
+                            .as_slice()
+                            .iter()
+                            .any(writes_annotated_bytes)
+                    {
+                        frame.closers
+                    } else {
+                        Closers::default()
+                    };
+                    let tag = Tag::for_element(element, &mode, closers, true);
+                    let wrapper = tag.open_wrapper(element, &mut mode, &mut closers);
+                    let token = mode.enter(element, None);
+                    let token = if tag.closes_at_start(element) {
+                        mode.leave(token, tag.name, false, |_| {});
+                        None
+                    } else {
+                        if inside_noscript {
+                            closers =
+                                closers.before(&tag, token.namespace, mode.in_html_template());
+                        }
+                        Some(token)
+                    };
+                    let written = tag.end == End::Written;
                     let nested = Frame {
                         parent: id,
                         parent_name: element.name.clone(),
                         owner: frame.owner.clone(),
                         remaining: mem::take(&mut element.children).into_iter(),
                         output: Vec::new(),
-                        finish: Finish::Element(Box::new(node), token),
+                        finish: Finish::Element {
+                            node: Box::new(node),
+                            token,
+                            written,
+                            wrapper: wrapper.map(|wrapper| wrapper.token),
+                        },
+                        closers,
                     };
                     frames.push(nested);
                 }
@@ -112,9 +152,19 @@ pub(crate) fn annotate_with_plaintext(
         if let Some(frame) = frames.pop() {
             let result = match frame.finish {
                 Finish::Root => return frame.output,
-                Finish::Element(mut node, token) => {
-                    if let Node::Element(element) = node.as_ref() {
-                        mode.leave(token, &element.name);
+                Finish::Element {
+                    mut node,
+                    token,
+                    written,
+                    wrapper,
+                } => {
+                    if let Some(token) = token
+                        && let Node::Element(element) = node.as_ref()
+                    {
+                        mode.leave(token, &element.name, written, |_| {});
+                    }
+                    if let Some(wrapper) = wrapper {
+                        mode.close_wrapper(wrapper);
                     }
                     if let Some(children) = node.children_mut() {
                         *children = frame.output;

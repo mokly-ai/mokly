@@ -26,7 +26,6 @@ import {
 } from "./published-navigation";
 import type { CatalogueView } from "./published-navigation";
 import {
-  ComparisonOverlay,
   PublishedSlotCenter,
   PublishedSlotEnd,
   PublishedSlotStart,
@@ -97,22 +96,18 @@ const ids = {
  * no theme toggle, and its search field ends with the package's `⌘K` hint.
  * A phone's bar draws the search's toggle in place of the field.
  *
- * A pull request's drawing opens the right panel on Changes, whose tab holds
- * the cloud's Mokly check in the `changesStart` slot, as the app fills it,
- * and its dock names Changes. A phone keeps the catalogue's and the panel's
- * sheets closed, as every drawing does.
- *
- * A private comparison's message goes in the `stageOverlay` slot, as the app
- * places it. The package reveals that slot by a browser measurement, which a
- * static document never runs, so the workspace also draws the message over
- * the preview pane that the slot would cover. Each placement draws its own
- * message, so that its action keeps its own instance key.
+ * A branch's drawing opens the right panel on Browse, as a full page load
+ * does, and its dock names Browse. A pull request's drawing opens the right
+ * panel on Changes, whose tab holds the cloud's Mokly check in the
+ * `changesStart` slot, as the app fills it, and its dock names Changes. A
+ * phone keeps the catalogue's and the panel's sheets closed, as every drawing
+ * does.
  *
  * `access` says what the reader has of the agents panel: New branch's +
- * joined to the pill, and the cloud's Agent tab after Inspect and Changes in
- * the right panel. `agent` opens the panel on that tab: the right panel over
- * the canvas's edge on desktop, 440px wide, or 412px below the package's
- * 73.75rem panel step, so the canvas keeps its room,
+ * joined to the pill, and the cloud's Agent tab after Browse, Inspect and
+ * Changes in the right panel. `agent` opens the panel on that tab: the right
+ * panel over the canvas's edge on desktop, 440px wide, or 412px below the
+ * package's 73.75rem panel step, so the canvas keeps its room,
  * and its sheet on a phone, whose dock then names the Agent tab. The stage
  * then shows what the tab's branch gives it.
  */
@@ -122,7 +117,6 @@ export function PublishedViewer({
   account = defaultReader,
   workspace = sample.workspace,
   project = sample.project,
-  comparisonBlocked = false,
   view = "all",
   layered = false,
   access = "start",
@@ -133,7 +127,6 @@ export function PublishedViewer({
   account?: AccountLabel;
   workspace?: string;
   project?: string;
-  comparisonBlocked?: boolean;
   view?: CatalogueView;
   /** Whether a panel or a sheet is open over the viewer. */
   layered?: boolean;
@@ -142,7 +135,7 @@ export function PublishedViewer({
   agent?: AgentTab;
 }) {
   const { colorScheme } = useMockupRenderContext();
-  const tab = subject.check ? "changes" : "inspect";
+  const tab = subject.check ? "changes" : "browse";
   return (
     <div className="fo-published-viewer">
       <EmbeddedLayout
@@ -170,13 +163,7 @@ export function PublishedViewer({
             <PublishedWorkspace
               viewport={viewport}
               colorScheme={colorScheme}
-              overlay={
-                comparisonBlocked ? (
-                  <ComparisonOverlay instance="viewer-comparison-open-catalogue-preview" />
-                ) : (
-                  agent?.cover
-                )
-              }
+              overlay={agent?.cover}
               tab={tab}
               {...(subject.check
                 ? { changesStart: <ChangesCheck pull={subject.check} /> }
@@ -230,16 +217,6 @@ export function PublishedViewer({
               layered={layered || agent !== undefined}
             />
           ),
-          ...(comparisonBlocked
-            ? {
-                stageOverlay: {
-                  content: (
-                    <ComparisonOverlay instance="viewer-comparison-open-catalogue" />
-                  ),
-                  pointerEvents: "auto",
-                },
-              }
-            : {}),
         }}
         statusId={ids.status}
         theme={colorScheme}

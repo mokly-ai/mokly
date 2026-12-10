@@ -1,24 +1,26 @@
 /**
  * The frames that the canvas selection follows: the mounted session of each
- * frame of a workspace's canvas, the state that the selection reads of each
- * frame, the selection that a route names, and the frame that a variant
- * set's selected frame moves to in the compact layout.
+ * frame of a workspace's canvas, or of a use case's step frames, the state that
+ * the selection reads of each frame, the selection that a route names, and the
+ * frame that a variant set's selected frame moves to in the compact layout.
  */
 
 import type { CanvasFramePlan } from "./canvas_frames.js";
 import type { CanvasFrameState } from "./canvas_selection.js";
-import { validFrameUsage } from "./frame_instances.js";
+import type { FrameElementState } from "./frame_element_session.js";
+import { readyFrameUsage } from "./frame_instances.js";
 import type { ShellFrameSession } from "./frame_registry.js";
+import { instanceCopies } from "./instance_copies.js";
 import type { ShellRoute } from "./routes.js";
 
-/** Whether a session shows a frame of the canvas. */
+/** Whether a session shows a frame of the canvas, such as a step frame. */
 function showsFrame(
   session: ShellFrameSession,
   plan: CanvasFramePlan,
 ): boolean {
   const identity = session.identity;
   return (
-    identity.stepIndex === undefined &&
+    identity.stepIndex === plan.step?.index &&
     identity.entryPath === (plan.variantPath ?? plan.entry.path) &&
     identity.variantPath === plan.variantPath &&
     identity.viewport === plan.viewport &&
@@ -51,34 +53,38 @@ export function sessionFrame(
   return undefined;
 }
 
-/** The ready usage of a session, as the keys of its instances. */
-function readyKeys(
+/** The ready usage of a session, as the copies of each of its instances. */
+function readyCopies(
   session: ShellFrameSession | undefined,
-): ReadonlySet<string> | undefined {
-  if (
-    !session ||
-    session.status !== "ready" ||
-    !validFrameUsage(session) ||
-    session.usage.status !== "ready"
-  )
-    return undefined;
-  return new Set(session.usage.instances.map((instance) => instance.key));
+): ReadonlyMap<string, readonly string[]> | undefined {
+  const usage = readyFrameUsage(session);
+  return usage && instanceCopies(usage);
 }
 
 /** The state that the selection reads of each frame of the canvas. */
 export function canvasFrameStates(
   plans: readonly CanvasFramePlan[],
   sessions: ReadonlyMap<string, ShellFrameSession>,
+  elementSelection:
+    { frame: string; state: FrameElementState | undefined } | undefined,
 ): ReadonlyMap<string, CanvasFrameState> {
   return new Map(
     plans.map((plan) => {
       const session = sessions.get(plan.key);
+      const elements =
+        elementSelection?.frame === plan.key
+          ? elementSelection.state
+          : undefined;
       return [
         plan.key,
         {
           generation: session?.generation,
           shown: plan.hidden !== true,
-          usage: readyKeys(session),
+          usage: readyCopies(session),
+          elements:
+            elements?.kind === "ready"
+              ? { kind: "ready", count: elements.map.count }
+              : elements,
         },
       ];
     }),
@@ -93,7 +99,15 @@ export function frameStatesSignature(
     .map(
       ([key, state]) =>
         `${key}:${state.generation ?? "-"}:${state.shown}:${
-          state.usage ? [...state.usage].join(",") : "-"
+          state.usage
+            ? [...state.usage]
+                .map(([instance, copies]) => `${instance}=${copies.join("+")}`)
+                .join(",")
+            : "-"
+        }:${
+          state.elements?.kind === "ready"
+            ? `ready:${state.elements.count}`
+            : (state.elements?.kind ?? "-")
         }`,
     )
     .join("|");

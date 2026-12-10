@@ -28,5 +28,6 @@
 - **Related:**
   - `plans/follow-ups/log-text-states-unsettled-outcome.md` also adds a rule to `skills/rust/references/architecture.md` in `Firna-AI/skills`, so one skills branch can carry both rules.
   - `plans/follow-ups/option-fields-in-place-of-an-enum.md`: the same file. It adds a typing rule to `skills/rust/references/architecture.md`, so one skills branch can carry both rules.
+  - `plans/follow-ups/cli-source-tree-mocks-repeat-each-call.md`: a weak link, the same tool. Its options B and D rely on the two `unimock` facts that B here writes down: how a default body runs, and when a mocked method fails the test. It shares no code. No option of either item depends on the other.
 - **Recommendation:** B. A few lines in the shared rules prevent both mistakes in every repository.
 - **Action:** fix after merge, apply B, because the rules live in the shared skills repository, outside this repository.

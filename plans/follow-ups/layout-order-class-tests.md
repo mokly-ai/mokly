@@ -37,6 +37,8 @@
   - One copy of the rule for both languages, such as a WebAssembly build of the Rust copy for the sidecar. It removes the drift between the copies, but not the missing cases, and it changes the architecture.
 - **Wider fix:** D. It checks every combination of the order. C also checks the folder matching, at the cost of two new dependencies.
 - **Previous examples:** Commit `89760791f` of #501, on 2026-11-24, added the shared case table, so that the two copies cannot drift.
-- **Related:** `plans/follow-ups/break-checks-miss-constant-pass-through.md`: a fix that removes a cost. Option C here adds `fast-check` to the npm workspace, which removes the library cost of that item's option B.
+- **Related:**
+  - `plans/follow-ups/fallback-tests-hand-write-each-wrapper-tree.md`: a shared prerequisite. Its option G needs a property-test library, as option C here adds `proptest`. One approval can cover both. Neither item waits for the other.
+  - `plans/follow-ups/break-checks-miss-constant-pass-through.md`: a fix that removes a cost. Option C here adds `fast-check` to the npm workspace, which removes the library cost of that item's option B.
 - **Recommendation:** D. It checks every combination of the order with the existing harnesses and no new dependency. C best protects the folder matching rules beyond the order.
 - **Action:** ask the user, because D and C each add a test for a whole class of defect, and C also adds two development dependencies.

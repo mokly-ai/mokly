@@ -55,6 +55,7 @@ function usePublishedCatalogue(
             source,
             index: read.index,
             detail: read.detail,
+            transport: read.transport,
           }
         : undefined,
   };

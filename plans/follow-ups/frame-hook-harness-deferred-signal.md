@@ -16,5 +16,7 @@
 - **Left out:** A fixed delay or a longer timeout. The deterministic test rules forbid both.
 - **Wider fix:** B.
 - **Previous examples:** `2e48d7dbe` replaced timing-dependent frame checks with explicit waits.
+- **Related:**
+  - [evidence-harness-equal-update-check.md](./evidence-harness-equal-update-check.md): the same class and the same harness. Its option B makes `renderUsage` and `renderUsageWhileMountFinishes` of `packages/viewer/tests/frame_hook_harness.tsx` throw at an update that changes nothing, as option A here makes a helper throw when its queue is empty. Neither answer depends on the other.
 - **Recommendation:** B. It removes the race for every spec, not only for the ones that remember the wait.
 - **Action:** fix after merge, apply B, because it changes the controls that every lifecycle spec uses.

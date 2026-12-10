@@ -23,6 +23,15 @@ mod http;
 mod lifecycle_fixture;
 #[path = "connect/lifecycle_tests.rs"]
 mod lifecycle_tests;
+#[cfg(target_os = "linux")]
+#[path = "connect/lifeline_fixture.rs"]
+mod lifeline_fixture;
+#[cfg(target_os = "linux")]
+#[path = "connect/lifeline_tests.rs"]
+mod lifeline_tests;
+#[cfg(target_os = "linux")]
+#[path = "connect/linux_processes.rs"]
+mod linux_processes;
 #[path = "connect/native_dependency_tests.rs"]
 mod native_dependency_tests;
 #[path = "connect/origin_tests.rs"]

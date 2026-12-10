@@ -14,7 +14,7 @@ use crate::cache_types::{
     BuilderMock, Cache, Kind, Receipt, Record, Reporter, ReporterMock, StorageMock,
 };
 use crate::error::Error;
-use crate::locations::{OnceReporter, plain_line, repository_key};
+use crate::locations::{OnceReporter, repository_key};
 
 pub(super) fn key() -> String {
     "a".repeat(40)
@@ -199,7 +199,7 @@ fn contended_entry_can_be_cancelled_before_any_namespace_lock() {
 }
 
 #[test]
-fn announcement_is_once_for_both_namespaces_and_plain_bytes_are_exact() {
+fn announcement_is_once_for_both_namespaces_and_repository_keys_are_distinct() {
     let reporter: &dyn Reporter = &OnceReporter {
         announced: AtomicBool::new(false),
         reporter: Arc::new(Unimock::new(
@@ -208,7 +208,6 @@ fn announcement_is_once_for_both_namespaces_and_plain_bytes_are_exact() {
     };
     reporter.opened(Path::new("/cache"));
     reporter.opened(Path::new("/cache"));
-    assert_eq!(plain_line(Path::new("/cache")), "Mokly cache: /cache\n");
     assert_eq!(repository_key(Path::new("/repo")).len(), 64);
     assert_ne!(
         repository_key(Path::new("/repo")),

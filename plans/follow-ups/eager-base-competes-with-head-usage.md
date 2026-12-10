@@ -198,7 +198,7 @@
      - At a count of 2, Serve starts no eager base preparation, at
        `crates/mokly-cli/src/serve_eager.rs:75` (`EagerAttempts::configure`).
        An exact count also starts the pool without memory admission, at
-       `crates/mokly-cli/src/render_runtime.rs:134` (`Services::with_profile`).
+       `crates/mokly-cli/src/render_runtime.rs:131` (`Services::with_profile`).
      - With the new value, the harness passes neither `--sidecars` nor
        `MOKLY_SIDECARS` to Serve.
      - Keep 2 as the harness default, so that each existing command keeps
@@ -359,10 +359,11 @@
   two or three, it also holds the call until the last view starts
   (`docs/protocol/mokly-eager-base-preparation.md:173-184`). A base call of
   the classification waits while a foreground lease is held
-  (`crates/mokly-cli/src/serve_gate.rs:141`).
+  (`crates/mokly-cli/src/serve_gate.rs:143`).
   `plans/follow-ups/background-base-render-pool.md` records base jobs that
   held the shared render workers while foreground renders waited.
 - **Related:**
+  - [large-benchmark-release-build-limit.md](./large-benchmark-release-build-limit.md): each arm of the rounds here runs a cold acceptance build, which the harness stops after 600 s. A cold build took 541 s on 4 CPUs.
   - [eager-base-postcss-edit-peak-variance.md](./eager-base-postcss-edit-peak-variance.md): occasional higher edit peaks after head usage. That task covers memory spread, while this item covers CPU contention during usage.
   - [eager-base-warm-readiness-cost.md](./eager-base-warm-readiness-cost.md):
     the accepted warm readiness cost before usage. Its options can move more
@@ -419,6 +420,7 @@
     core span table of `docs/protocol/mokly-timings.md`, which moves the line
     `:185` that step 1 of **Measurement** changes. Update the line number in
     the same change. Neither item waits for the other.
+  - [decisions-with-several-rejected-alternatives.md](./decisions-with-several-rejected-alternatives.md): a weak link, the same lines. A rewrite of the decision at `docs/protocol/mokly-eager-base-preparation.md:190` under option A there moves the lines that this item cites. Neither item waits for the other.
 - **Recommendation:** B. The calm rounds come first in every option, and no
   calm round yet shows a regression that A or C would remove. C best protects
   the codebase, because it covers all eager base work.

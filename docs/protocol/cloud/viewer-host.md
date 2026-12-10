@@ -1,10 +1,13 @@
 # Viewer Host
 
+Status: A 401 that arrives after the first access exchange ends still starts a second exchange, until [the late 401 item](../../../plans/follow-ups/private-reads-renew-twice-after-a-late-401.md) shares one.
+
 This is the package-host sub-contract of [Viewer](./viewer.md). It defines
 what the cloud guarantees to the workspace `@mokly/viewer`
 and what the reader sees when the package reports a version
-failure. The publication reads that the package sends without credentials
-are in the [private artifact limit](./viewer.md#private-artifact-limit), and the origin,
+failure. The reads that the package cannot authenticate, the web fonts of
+its comparison and previous-version documents, are in the
+[private artifact limit](./viewer.md#private-artifact-limit), and the origin,
 frame and access rules are in
 [Catalogue isolation](./viewer.md#catalogue-isolation).
 
@@ -63,13 +66,25 @@ because a URL source would leave the detail reads without the host's access
 exchange and its repeat after a 401. It does so for
 a public catalogue too, so one credential policy covers both visibilities.
 
+For a private catalogue, the host also passes the package's
+[host transport](../mokly-shell-fences.md#host-transport). The transport
+reads each file that the package reads itself, with the catalogue cookie: the
+element maps, the comparison documents and the previous versions. A read that
+answers 401 runs the access exchange once more and repeats the read once, as
+a private detail read does. Reads at the same time share one exchange. A public
+catalogue gets no transport, so the package reads its files without
+credentials. Decision: a transport that the host renews, not a credentials
+setting of the package, because the catalogue cookie lives 300 seconds and
+only the host can renew it.
+
 While the index read runs, the stage shows the same pending card as the
 access exchange. A failed index read shows a cloud error card
 with **Try again**, which repeats the access exchange of a private catalogue
 and then the index read.
 
-The host keeps one source, the index it read and its `detail` function, for
-one publication origin and access policy, in memory only. The
+The host keeps one source, the index it read, its `detail` function and, for
+a private catalogue, its transport, for one publication origin and access
+policy, in memory only. The
 source changes only when the publication origin or the access policy changes,
 and the `postMessageAdapter({ frameOrigin: catalogueOrigin })` frame boundary
 changes only with that origin; the package runtime remounts only when one of

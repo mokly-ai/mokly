@@ -59,7 +59,7 @@ test.describe("with a clean console", () => {
     await page.goto(route(WELCOME));
     await expect(heading(page)).toHaveText(names.get(WELCOME)!);
     const loads = loadsOf(page);
-    // Inspect's Path row names each route's folders.
+    // The Path row names each route's folders.
     const crumbs = page.locator("[data-inspect-path] code");
     const welcomeCrumbs = await crumbs.textContent();
     await openFolder(page, "example/team");

@@ -26,10 +26,10 @@ Every invocation selects one reporter before command work starts:
 
 Unknown `MOKLY_OUTPUT` values have no effect. For the other commands, for help
 and version, and for a command line that fails to parse, `json` has no effect,
-like an unknown value. Mode selection does not control
-colour. Help and version use the [fixed bytes](./mokly-terminal-help.md) in either
-mode and render no progress. Plain mode is the automation contract. Rich mode is the interactive
-developer experience. Stdin is never claimed in plain mode.
+like an unknown value. Mode selection does not control colour. Help and version use
+the [fixed bytes](./mokly-terminal-help.md) in either mode and render no progress.
+Plain mode is the automation contract. Rich mode is the interactive developer experience.
+Stdin is never claimed in plain mode, unless a host asks for a [lifeline](./mokly-serve-host.md#lifeline).
 
 ## Colour, Glyphs, And Width
 
@@ -245,6 +245,6 @@ piped or spawned process cannot be kept alive by shortcuts.
 
 `serve --open` invokes the same browser opener once, after the URL is ready.
 It works with `--no-watch`; the flag is rejected for other commands. macOS
-uses `open`, Linux uses `xdg-open`, and Windows uses
-`cmd.exe /d /s /c start "" <url>`, detached with ignored stdio. A launch
-failure is a warning and does not stop Serve.
+uses `open`, Linux uses `xdg-open`, and Windows uses `cmd.exe /d /s /c start "" <url>`,
+detached with ignored stdio. The [program lookup rule](./mokly-program-lookup.md) finds
+each opener program. A launch failure is a warning and does not stop Serve.

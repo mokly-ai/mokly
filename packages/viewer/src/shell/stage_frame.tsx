@@ -17,6 +17,7 @@ import type {
 import type { GeneratedComponentView } from "../components/views.js";
 
 import type { CanvasInputListener } from "./canvas_input.js";
+import type { FrameElementMapIdentity } from "./frame_element_cache.js";
 import {
   useMountedShellFrame,
   type FrameReadyListener,
@@ -33,6 +34,7 @@ import {
   generatedUsage,
   shellFrameUsage,
   stageDocumentKey,
+  stageRenderId,
   temporaryView,
 } from "./stage_sources.js";
 import { useShellStore } from "./store_context.js";
@@ -96,13 +98,19 @@ export function useViewFrame(input: ViewFrameInput) {
     }),
     [entry.path, preview, view, stepIndex, variantPath, viewport],
   );
-  const generation = useFrameGeneration(
-    source,
-    stageDocumentKey(view, preview),
-  );
+  const documentKey = stageDocumentKey(view, preview);
+  const renderId = stageRenderId(preview?.path);
+  const elementMapIdentity = useMemo<
+    FrameElementMapIdentity | undefined
+  >(() => {
+    if (renderId) return { kind: "render", renderId };
+    if (documentKey) return { kind: "document", documentKey };
+  }, [renderId, documentKey]);
+  const generation = useFrameGeneration(source, documentKey);
   const mounted = useMountedShellFrame({
     ...(temporary ? { adapter: previewAdapter } : {}),
     enabled: store.interactive,
+    elementMapIdentity,
     generation,
     identity,
     forwardScroll: input.forwardScroll,
@@ -120,7 +128,9 @@ export function useViewFrame(input: ViewFrameInput) {
     temporary || Boolean(store.interactive && registry),
     generation,
   );
-  useRetryContent(mounted.frameRef);
+  // A frame whose page Inspect holds takes no focus yet, so it claims the
+  // stage's recovery and takes focus once its page takes input.
+  useRetryContent(mounted.frameRef, mounted.held);
   return { ...mounted, generation, initialSource, source };
 }
 

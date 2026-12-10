@@ -2,14 +2,19 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { validMessage } from "../dist/probe/frame_messages.js";
+import type { WireVersion } from "../dist/probe/schema.js";
 
-const valid = (fields: object) =>
-  validMessage({
-    channel: "mokly-frame-probe",
-    version: 5,
-    nonce: "1".repeat(32),
-    ...fields,
-  });
+const valid = (fields: object, version: WireVersion = 6) =>
+  validMessage(
+    {
+      channel: "mokly-frame-probe",
+      version,
+      nonce: "1".repeat(32),
+      ...fields,
+    },
+    undefined,
+    version,
+  );
 
 test("canvas pointer messages enforce signed coordinate and wheel delta bounds", () => {
   const wheel = {
@@ -81,37 +86,28 @@ test("canvas key and focus wire values reject names and booleans of the wrong ty
     assert.equal(valid({ type: "canvas-focus", visible }), false);
 });
 
-test("canvas scroll and press messages take their exact fields in version 5 only", () => {
+test("canvas scroll and press messages take their exact fields in versions 5 and 6", () => {
   const scroll = {
     type: "canvas-scroll",
     deltaX: -1_000_000,
     deltaY: 1_000_000,
     deltaMode: 2,
   };
-  assert.equal(valid(scroll), true);
-  assert.equal(valid({ type: "canvas-press" }), true);
-  for (const field of ["deltaX", "deltaY"])
-    for (const value of [1_000_001, NaN, "1", null])
-      assert.equal(
-        valid({ ...scroll, [field]: value }),
-        false,
-        `${field} ${value}`,
-      );
-  assert.equal(valid({ ...scroll, deltaMode: 3 }), false);
-  assert.equal(valid({ ...scroll, x: 0 }), false);
-  assert.equal(valid({ type: "canvas-press", button: 0 }), false);
-  const version4 = (fields: object) =>
-    validMessage(
-      {
-        channel: "mokly-frame-probe",
-        version: 4,
-        nonce: "1".repeat(32),
-        ...fields,
-      },
-      undefined,
-      4,
-    );
-  assert.equal(version4({ type: "canvas-blur" }), true);
-  assert.equal(version4(scroll), false);
-  assert.equal(version4({ type: "canvas-press" }), false);
+  for (const version of [5, 6] as const) {
+    assert.equal(valid(scroll, version), true);
+    assert.equal(valid({ type: "canvas-press" }, version), true);
+    for (const field of ["deltaX", "deltaY"])
+      for (const value of [1_000_001, NaN, "1", null])
+        assert.equal(
+          valid({ ...scroll, [field]: value }, version),
+          false,
+          `${field} ${value}`,
+        );
+    assert.equal(valid({ ...scroll, deltaMode: 3 }, version), false);
+    assert.equal(valid({ ...scroll, x: 0 }, version), false);
+    assert.equal(valid({ type: "canvas-press", button: 0 }, version), false);
+  }
+  assert.equal(valid({ type: "canvas-blur" }, 4), true);
+  assert.equal(valid(scroll, 4), false);
+  assert.equal(valid({ type: "canvas-press" }, 4), false);
 });

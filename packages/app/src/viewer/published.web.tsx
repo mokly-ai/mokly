@@ -1,11 +1,11 @@
-import { useCallback, useContext, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useMemo, useRef } from "react";
 
 import {
   MoklyViewer,
   postMessageAdapter,
   serveLiveSource,
 } from "@mokly/viewer";
-import type { ViewerError, ViewerSlots as PackageSlots } from "@mokly/viewer";
+import type { ViewerError } from "@mokly/viewer";
 
 import { viewerHostProps } from "../layout/drag-covers";
 
@@ -19,44 +19,13 @@ import type { ViewerHostProps } from "./host";
 import { fromPackageSelection, toPackageSelection } from "./package-selection";
 import { PlaceholderViewer } from "./placeholder";
 import { CatalogueSourceContext } from "./source-context";
-import { AccessBlocked } from "./stage";
-
-function comparisonOverlay(
-  catalogueOrigin: string,
-): PackageSlots["stageOverlay"] {
-  return {
-    content: (
-      <div className="fo-viewer-overlay fo-stage-canvas">
-        <AccessBlocked catalogueUrl={catalogueOrigin} />
-      </div>
-    ),
-    pointerEvents: "auto",
-  };
-}
-
-function comparisonKey(
-  catalogueOrigin: string | undefined,
-  selection: ViewerHostProps["selection"],
-): string {
-  return JSON.stringify([
-    catalogueOrigin,
-    selection.screen ?? null,
-    selection.snapshotId ?? null,
-    selection.view,
-    selection.viewport,
-    selection.scheme,
-    selection.search,
-    selection.tags,
-  ]);
-}
 
 /**
  * Mount the viewer with the source the stage has opened.
  *
- * A publication uses the host's index and detail reader. Live screens use
- * the session host's URLs and Serve source. The adapter follows the origin.
- * The stage receives version errors from both sources. A private publication
- * comparison error still offers the catalogue in its own tab.
+ * A publication uses the host's index, detail reader and transport. Live
+ * screens use the session host's URLs and Serve source. The adapter follows
+ * the origin. The stage receives version errors from both sources.
  */
 export function ViewerHost(props: ViewerHostProps) {
   const {
@@ -77,11 +46,6 @@ export function ViewerHost(props: ViewerHostProps) {
     catalogue?.kind === "publication" ? catalogue.source : undefined;
   const live = catalogue?.kind === "live" ? catalogue : undefined;
   const origin = live?.origin ?? source?.origin;
-  const selectedComparison = useMemo(
-    () => comparisonKey(source?.origin, selection),
-    [source, selection],
-  );
-  const [blockedComparison, setBlockedComparison] = useState<string>();
   const root = useMemo(
     () => (origin === undefined ? undefined : catalogueArtifactOrigin(origin)),
     [origin],
@@ -110,7 +74,6 @@ export function ViewerHost(props: ViewerHostProps) {
   const packaged = useMemo(() => toPackageSelection(selection), [selection]);
   const change = useCallback(
     (next: Parameters<typeof fromPackageSelection>[0]) => {
-      setBlockedComparison(undefined);
       onSelectionChange?.(fromPackageSelection(next));
     },
     [onSelectionChange],
@@ -121,16 +84,18 @@ export function ViewerHost(props: ViewerHostProps) {
       onLiveError?.(reported);
       if (source === undefined) return;
       sources?.report(source, reported);
-      if (source.credentialed && reported.code === "comparison") {
-        setBlockedComparison(selectedComparison);
-      }
     },
-    [onLiveError, source, sources, selectedComparison],
+    [onLiveError, source, sources],
   );
 
   const sourceProps =
     root && catalogue?.kind === "publication"
-      ? { index: catalogue.index, baseUrl: root, detail: catalogue.detail }
+      ? {
+          index: catalogue.index,
+          baseUrl: root,
+          detail: catalogue.detail,
+          transport: catalogue.transport,
+        }
       : liveSources;
   if (status !== "ready" || !sourceProps || !frameAdapter) {
     return <PlaceholderViewer {...props} />;
@@ -145,14 +110,6 @@ export function ViewerHost(props: ViewerHostProps) {
     );
   }
 
-  const composed = packageSlots(slots);
-  const comparisonBlocked = source && blockedComparison === selectedComparison;
-  const packageChrome: PackageSlots = comparisonBlocked
-    ? {
-        ...composed,
-        stageOverlay: comparisonOverlay(source.origin),
-      }
-    : { ...composed };
   // The wrapper's mark lets the Mac window's drag check find what the package
   // draws, with no package selector.
   return (
@@ -165,7 +122,7 @@ export function ViewerHost(props: ViewerHostProps) {
         selection={packaged}
         onSelectionChange={change}
         onError={error}
-        slots={packageChrome}
+        slots={packageSlots(slots)}
       />
     </div>
   );

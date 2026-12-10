@@ -114,6 +114,7 @@ fn sharing_code_keeps_different_unmapped_directory_records() {
                 repository_roots: vec![],
             },
             capture: None,
+            end_service: false,
         }))
         .unwrap();
     }

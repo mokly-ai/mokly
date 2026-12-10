@@ -191,6 +191,7 @@ function MountedViewer(
         },
         scrollTogether: props.scrollTogether,
         deploymentChanged: () => report(replacedDeployment, "catalogue"),
+        getTransport: () => callbacks.current.transport,
       }),
     [
       props.credentials,

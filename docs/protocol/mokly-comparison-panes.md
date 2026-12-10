@@ -1,5 +1,7 @@
 # Comparison Pane Presentation
 
+Status: A comparison document read whose body cancel never settles still keeps the loading state, until [the body cancel item](../../plans/follow-ups/catalogue-read-waits-for-body-cancel.md) shows the failure state.
+
 ## Behavior
 
 Compare works on the frames of the
@@ -37,7 +39,9 @@ The GET carries the comparison's abort signal and uses the comparison
 credential rule. An embedded viewer sends the mode of its
 [`credentials` option](./mokly-viewer-live.md#credentials) in both deliveries.
 The standalone shell sends `credentials: "same-origin"` in both, under the
-[shell fetch rules](./mokly-shell-fences.md#fetch-and-fences).
+[shell fetch rules](./mokly-shell-fences.md#fetch-and-fences). An embedded
+viewer whose host gives a [host transport](./mokly-shell-fences.md#host-transport)
+passes the read to the transport instead, and keeps every check below.
 
 The entry detail addresses panes by entry identity, view axes, view state, and
 the view's `sameDocument` marker. The viewer derives each snapshot address
@@ -222,12 +226,12 @@ advertised generation's `snapshots/before/` directory and the current
 documents beneath `static/mokly-generated/` once a comparison is selected,
 under the CORS, `nosniff`, and `text/html` rules of the
 [static delivery contract](./mokly-export-delivery.md), with the mode of its
-`credentials` option. The host CORS
-requirement of that contract covers `mokly-viewer/diffs/generations/**` and
-`static/mokly-generated/<route>`, which hold the pane documents. A `srcdoc`
-document inherits the embedding
-document's Content Security Policy; an embedded host must allow the artifact
-origin and generated inline styles for the resources a pane document needs.
+`credentials` option. An embedded viewer can
+also use its host transport for these reads. The CORS rule covers
+`mokly-viewer/diffs/generations/**` and `static/mokly-generated/<route>`.
+A `srcdoc` document inherits the embedding document's Content Security Policy.
+The host must allow the artifact origin and generated inline styles for the
+resources a pane document needs.
 No comparison document is fetched until a reader selects a diff mode.
 
 ## Design References

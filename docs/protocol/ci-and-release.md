@@ -1,0 +1,36 @@
+# CI, Verification, And Release
+
+This index continues the [protocol docs](./README.md). It lists the pages of
+the repository gate, remote verification, dependency audits, test rules, and
+the npm release contracts.
+
+- [CI Duration Budgets](./ci-duration-budgets.md)
+- [CI Suite Evidence](./ci-suite-evidence.md)
+- [CI Test Timing](./ci-test-timing.md)
+- [CI Verification](./ci-verification.md)
+- [CI Verification: Dependency Cache And Security](./ci-verification-security.md)
+- [CI Workflow Graph](./ci-workflow.md)
+- [CI Workflow: Cloud Jobs](./ci-workflow-cloud.md)
+- [Dependency Audit Baseline](./dependency-audit-baseline.md)
+- [Dependency Security](./dependency-security.md)
+- [Dependency Update Pull Request](./dependency-audit-update-pr.md)
+- [Deterministic Test Repository Inputs](./ci-test-repository-inputs.md)
+- [Developer Test Commands](./developer-test-commands.md)
+- [Developer Browser Commands](./developer-browser-commands.md)
+- [Developer Type Checks](./developer-type-checks.md)
+- [Packed Consumer Smoke](./packed-consumer-smoke.md)
+- [GitHub Publishing Protections](./npm-github-protections.md)
+- [Mokly CI And Npm Release Contract](./npm-release.md)
+- [npm Release Management](./npm-release-management.md)
+- [Npm Release Operations](./npm-release-operations.md)
+- [Npm Release Verification Evidence](./npm-release-evidence.md)
+- [One-Time Mokly Registry Bootstrap](./npm-bootstrap.md)
+- [Remote Verification](./remote-verification.md)
+- [Remote Verification: Base Commit Sync](./remote-verification-base.md)
+- [Remote Verification: Cleanup And Interrupts](./remote-verification-cleanup.md)
+- [Remote Verification: Testbox Execution](./remote-verification-testbox.md)
+- [Repository Gate And Length Audits](./ci-verification-repository.md)
+- [Repository Layout](./repository-layout.md)
+- [Repository Preview Deployments](./npm-preview-deployments.md)
+- [Repository Verification Ratchets](./verification-ratchets.md)
+- [Selected Developer Test Results](./developer-test-results.md)

@@ -1,10 +1,11 @@
 # Catalogue Hosting
 
 The catalogue server serves user-authored catalogues from a wildcard
-catalogue domain, never from the API or app origin. It serves the exact
-indexed bytes of an authorized ready publication and neither evaluates nor
-rewrites HTML. The one exception is the [frame probe](#frame-probe). The [session host](./catalogue-session-host.md) of an agent branch serves the answers of a sandbox's serve instead. The [architecture doc](../../architecture/cloud.md) places it among the
-other components.
+catalogue domain, never from the API or app origin. It serves the exact indexed
+bytes of an authorized ready publication, except for the [frame probe](#frame-probe).
+It neither evaluates nor rewrites HTML. The [session host](./catalogue-session-host.md)
+of an agent branch serves the answers of a sandbox's serve instead. See the
+[architecture doc](../../architecture/cloud.md).
 
 `GET /_health` is reserved for ingress/readiness probes on every host. It returns
 200 `ok`, `Cache-Control: no-store` and the normal isolation headers without
@@ -79,6 +80,7 @@ Every stored file keeps its export-relative path from the
 | `/static/mokly-generated/**`                                                   | Current generated documents, styles and resources                       |
 | `/static/**`                                                                   | Exact indexed authored asset closure                                    |
 | `/mokly-viewer/index.json`, `/mokly-viewer/entries/**`                         | Exact indexed catalogue index and current entry details                 |
+| `/mokly-viewer/elements/**`                                                    | Exact indexed element maps                                              |
 | `/mokly-viewer/deployment.json`                                                | Exact indexed deployment file                                           |
 | `/mokly-viewer/client/frame-probe.js`                                          | The cloud's [frame probe](#frame-probe) when indexed                    |
 | `/mokly-viewer/client/**`, `/mokly-viewer/shell.css`, `/mokly-viewer/fonts/**` | Exact indexed shell bundle, styles and fonts                            |
@@ -125,21 +127,20 @@ Comparison resources under `mokly-viewer/diffs/**` use `no-store` on every URL.
 
 ## Frame Probe
 
-Each published page loads its frame probe from
-`/mokly-viewer/client/frame-probe.js`. When a publication indexes that path,
-the server answers it with the frame probe of its own deploy, not the uploaded
-copy. The response keeps the access, MIME, cache and range rules of the indexed
-file. Its ETag and length come from the served bytes, so a deploy reaches open
-pages at their next revalidation. A publication without the path keeps the
-404 response. The `/__blobs/<hash>/` URL of the path serves the uploaded bytes.
-Outside development, the server stops at startup when it has no readable, non-empty
-probe file. In development it logs a warning and serves the uploaded copy.
+Published pages load `/mokly-viewer/client/frame-probe.js`. When a publication
+indexes it, the server serves the probe of its own deploy at that path.
+The response keeps the indexed file's access, MIME, cache and range rules.
+Its ETag and length come from the served bytes, so open pages get the new probe
+at their next revalidation. A publication without the path keeps the 404
+response. The `/__blobs/<hash>/` URL serves the uploaded bytes.
+Outside development, startup requires a readable, non-empty probe file.
+In development it warns and serves the uploaded copy as a fallback.
 Decision (2026-12-03, user): a deploy without its probe fails, because the
 uploaded copies of older publications do not answer every host.
 
 Decision (2026-12-02, user): the cloud serves its own probe, because the rest
-of each page is data that the probe reads. So every stored publication speaks
-the wire version of the current viewer, with no republish.
+of each page is data that the probe reads. Every stored publication gets the
+wire version of the deploy without a republish.
 
 ## Viewer Resource Reads
 
@@ -160,8 +161,10 @@ a move uses the detail's `before` path, which names the previous path.
 Removed pages and documents fetch `previews/<path>/index.json` there, with
 `schemaVersion: 3`, `baseRef`, `baseCommit` and `path`, then their historical
 `snapshots/before/mokly-generated/<path>/index[.dark].html` and referenced
-resources. The standalone shell reads the index, the details and
-`mokly-viewer/deployment.json` from the same origin. These are
+resources. The package reads `mokly-viewer/elements/<document key>.json`, the
+element map of a current screen or component view, when the
+[element map reads](../mokly-element-map.md#reads) say. The standalone shell reads
+the index, the details and `mokly-viewer/deployment.json` from the same origin. These are
 exact indexed files from the catalogue origin. No live Serve endpoint becomes
 a publication resource.
 
@@ -198,16 +201,14 @@ grant exchange. Cookie failure shows a
 final message. There is no new-tab recovery and no query-token
 fallback.
 
-Only the app's `POST /_access` sets the catalogue cookie. The app sends it on
-its own index and detail reads, and the browser sends it on current screen
-frames. The app sets no `credentials` option of the viewer for a publication, so the comparison and removed-preview reads
-send no credentials, and they return 401 for a private catalogue.
-The standalone shell sends same-origin cookies and needs an existing
-catalogue cookie in its own browser store. A private-comparison error shows an
-overlay without an action, and the app offers no new-tab link.
-This makes no file public. The
-[private artifact limit](./mokly-artifact-compatibility.md#private-artifact-limit)
-gives the reads and the decision.
+Only the app's `POST /_access` sets the catalogue cookie. The app sends it on index
+and detail reads. The browser sends it on current frames. The app's host transport
+sends it on element map, comparison document, and previous version reads. The
+app sets no `credentials` option of the viewer for a publication.
+Comparison web fonts load without it and return 401 on private catalogues.
+The standalone shell sends same-origin cookies and needs the cookie in its browser
+store. The app offers no new-tab link. Files stay private under the
+[private artifact limit](./mokly-artifact-compatibility.md#private-artifact-limit).
 
 ## Storage Boundary
 

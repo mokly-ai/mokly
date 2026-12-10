@@ -118,6 +118,7 @@ impl DocumentWorker for Unused {
 #[test]
 fn every_other_job_reaches_the_inner_workers() {
     let artifact = Arc::new(Artifact {
+        elements: None,
         bytes: Vec::new(),
         document: None,
         fragment: None,
@@ -196,6 +197,7 @@ fn background_lookup_uses_the_existing_worker_through_both_wrappers() {
                         route.to_owned(),
                     ));
                     Ok(BackgroundRead::Complete(Arc::new(Artifact {
+                        elements: None,
                         bytes: route.as_bytes().to_vec(),
                         document: None,
                         fragment: None,

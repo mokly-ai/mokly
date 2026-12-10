@@ -6,7 +6,9 @@
  * two-finger touch pinch zoom it about the pointer or the pinch. One finger
  * on a touch screen pans. A frame's document is its own page, so its wheel
  * and swipes never reach these listeners: a host forwards a frame's zoom
- * input through the handle instead.
+ * input through the handle instead. Over a frame whose page takes no input,
+ * the input reaches the canvas: there the wheel pans and a pinch zooms, and a
+ * press, a drag, or a swipe that starts there moves nothing.
  */
 
 import { bindGesturePinch } from "./canvas-gesture-pinch.js";
@@ -14,6 +16,11 @@ import type { CanvasPoint } from "./canvas-view.js";
 
 /** What the canvas does for each gesture. */
 export interface CanvasGestureHandlers {
+  /**
+   * Whether a press on a target moves nothing alone, such as over a frame
+   * whose page takes no input. A second pointer still makes a pinch.
+   */
+  holds(target: EventTarget | null): boolean;
   /** Whether a press on a target starts no pan, such as on a control. */
   ignores(target: EventTarget | null): boolean;
   /** Move the section by a distance in CSS pixels. */
@@ -47,6 +54,8 @@ export function wheelPixels(
 }
 
 interface Drag {
+  /** Whether the press started where it moves nothing alone. */
+  held: boolean;
   id: number;
   moved: boolean;
   start: { x: number; y: number };
@@ -89,6 +98,7 @@ export function bindCanvasGestures(
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.size === 1)
       drag = {
+        held: handlers().holds(event.target),
         id: event.pointerId,
         moved: false,
         start: { x: event.clientX, y: event.clientY },
@@ -111,7 +121,7 @@ export function bindCanvasGestures(
         handlers().zoomBy(distance(current, other) / span, local(after));
       return;
     }
-    if (!drag || drag.id !== event.pointerId) return;
+    if (!drag || drag.id !== event.pointerId || drag.held) return;
     if (!drag.moved) {
       // The press keeps its place until it travels far enough to drag, so
       // the drag then moves the section by the whole distance.

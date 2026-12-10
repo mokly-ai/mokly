@@ -1,0 +1,40 @@
+# The checkout CLI probe copies the executable check
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from round 1 of the review of the branch `calummoore/mokly-connect-472-475-c-and-476-g-opja`, its list "Outside the scope".
+- **Location:**
+  - `SystemProbe::candidate` at `crates/mokly-cli/src/connect/serve/select.rs:56-62`, with its own check at line 61 and the `rustix` import at line 12.
+  - `is_program` at `crates/mokly-platform/src/programs.rs:147-157`, private today, which `find` at line 39 and `resolve` at line 61 use.
+  - The Key Code entry of `src/programs.rs` in `crates/mokly-platform/README.md`.
+- **Reason:** The copy is outside the scope of the branch that found it. `select.rs` is not on `origin/main`: pull request #750, on `calummoore/agents-panel-mokly-connect-plan-o4ll`, adds all of `crates/mokly-cli/src/connect/`, and pull request #783, the Serve lifeline on `calummoore/mokly-connect-526-c-serve-lifeline-pipe-3fz8`, edits `crates/mokly-cli/src/connect/serve/`, `select.rs` included.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Checkout CLI:** the `mokly` of the checkout at `node_modules/.bin/mokly`, which `mokly connect` starts as Serve when it is compatible, in place of its own binary.
+  - **Executable check:** the test that a path is a regular file, after symbolic links, that the process may execute.
+  - **Program lookup:** the search of `mokly_platform::programs` for a program by its name on the absolute entries of `PATH`, under `docs/protocol/mokly-program-lookup.md`.
+- **Background:**
+  - `mokly connect` chooses the CLI that it starts as Serve. `SystemProbe::candidate` walks from the configuration folder up to the work tree root, and keeps the first `node_modules/.bin/mokly` that passes its check: `path.is_file() && access(path, Access::EXEC_OK).is_ok()`, through `rustix`. Then `SystemProbe::compatible` runs `--version` and `serve --help` of that file. `connect` builds only on Unix.
+  - On 2026-12-08 Cal chose option G of the follow-up item on relative `PATH` entries: every start of a program by name in Mokly finds the program through `mokly_platform::programs`, only on the absolute entries of `PATH`. Commit `f2078612a` built it. Since then `is_program` in `crates/mokly-platform/src/programs.rs` holds the executable check of every program lookup. On Unix it is `is_file(candidate) && access(candidate, Access::EXEC_OK).is_ok()`, where `is_file` reads `fs::metadata`, which follows symbolic links, as `Path::is_file` does.
+  - The checkout CLI is a path, not a name, so the program lookup rule does not cover it. Only the executable check is the same.
+  - A search of `crates/` outside tests finds one more check of the same kind, in Mokly Cloud. `Publisher::prepare` at `crates/mkc-build-sandbox/src/publish.rs:40-64` walks up from the configuration folder through `directories` at `crates/mkc-build-sandbox/src/command.rs:94-102`, and checks each `node_modules/.bin/mokly` with `test -x` at `publish.rs:47`. That check runs as a command in the cloud build sandbox, not in the process of `mkc-build-sandbox`.
+  - Pull request #783 changes `SystemProbe::output` and the `std::process` import of `select.rs`, not `SystemProbe::candidate` or the `rustix` import.
+- **Problem:** Two copies of one executable check exist: line 61 of `select.rs` and `is_program` in `programs.rs`. They give the same result today, so the behaviour does not differ.
+- **Impact if no action:** A later change of one copy, for example a new rule for a symbolic link or for a file of another user, leaves the other copy behind. Then `connect` accepts a checkout CLI that a program lookup would refuse, or the reverse.
+- **Root question:** How does every executable check of Mokly keep one rule?
+- **Options:**
+  - **A.** Make the check public in `mokly_platform::programs`, for example `pub fn is_program(path: &Path) -> bool`, with its doc comment. Use it in `SystemProbe::candidate`, and remove the `rustix` import of `select.rs`. Add the function to the Key Code entry of `crates/mokly-platform/README.md`. The test `connect_probes_the_first_executable_in_the_work_tree` in `crates/mokly-cli/tests/connect/select_tests.rs` already checks the candidate with a file of mode `0o600` and of mode `0o700`, and `crates/mokly-platform/tests/programs_tests.rs` checks the lookups. Cost: one more public function of `mokly-platform`, and an edit in the Serve code of `connect`. Effort: Small.
+  - **B.** Change nothing. The two copies stay equal until a change edits one of them. Effort: Small.
+- **Left out:**
+  - A new helper in `mokly_platform::programs` that finds the first program at a relative path in a list of folders, for the upward walk of the candidate. Only one local caller walks folders, so the helper adds an API for one use, and A already shares the rule.
+  - The `test -x` check of `Publisher::prepare` in `crates/mkc-build-sandbox/src/publish.rs:47`. It runs in the cloud build sandbox, where no function of the local process can run, so a shared Rust check cannot replace it.
+  - The check of `SystemProgramFiles::executable` in `xtask/src/remote/runtime.rs:53-68`. It checks the programs of remote verification and accepts any execute bit, also one that the process may not use, so it is another rule on purpose.
+- **Wider fix:** A. One public check in `mokly_platform::programs` removes the only local copy in the product crates, and a new caller then has a check to call.
+- **Previous examples:** Commit `f2078612a` moved three executable checks into `mokly_platform::programs`. `PathClaude::find` of `crates/mokly-cli/src/connect/runner/settings.rs` used `access` with `EXEC_OK`, the same check as here. `SystemNodeExecutable::resolve` of `crates/mokly-compare/src/node_executable.rs` and `command` of `crates/mokly-compare/src/programs.rs` tested `permissions().mode() & 0o111`, any execute bit.
+- **Related:**
+  - The Serve lifeline change of `main`, pull request #783 of 2026-12-09, built option C of the deleted item `serve-outlives-a-killed-connect.md`, Cal's answer of 2026-12-08, and deleted that item. In `select.rs` it gave the compatibility probe a null standard input, and it left `SystemProbe::candidate` at `:56-62` as it was. So nothing of that link remains for this item.
+  - `plans/follow-ups/connect-codex-agent.md`: a weak link, the same module. Its `codex` lookup uses `programs::find`, so it shares the check of A without a change.
+- **Recommendation:** A. It costs a few lines and keeps one executable check for every caller.
+- **Action:** fix after merge, apply A, because the copy is outside the scope of the branch that found it. The reason to wait is that scope only: #783 edits other lines of `select.rs`, so the fix can follow #750 or #783 with at most a small merge in the imports.

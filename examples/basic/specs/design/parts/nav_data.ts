@@ -87,7 +87,7 @@ const WELCOME_VARIANTS: NavigationRows = [
  * Overview because its title is the folder's title. Top-level folders follow
  * the catalogue's order record, which names Example first. A row opens the
  * Canvas artboard of its entry, and a row whose entry no artboard shows, such
- * as the README and the Getting started page, is a picture of itself.
+ * as the README, is a picture of itself.
  */
 function catalogueTree(profile: ProfileList = "closed"): NavigationRows {
   return [
@@ -161,6 +161,7 @@ function catalogueTree(profile: ProfileList = "closed"): NavigationRows {
       depth: 1,
       kind: "page",
       label: "Getting started",
+      to: CANVAS_PAGES.browsePage,
     },
     ...accountBranch(profile),
     {

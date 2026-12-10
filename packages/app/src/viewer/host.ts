@@ -4,6 +4,7 @@ import type {
   CatalogueReadModel,
   DetailSource,
   ViewerError,
+  ViewerTransport,
 } from "@mokly/viewer";
 
 import type { CatalogueSource } from "./source-store";
@@ -77,6 +78,7 @@ interface HostedPublication {
   index: CatalogueReadModel;
   /** The host's own entry detail reads, one identity per source. */
   detail: DetailSource;
+  transport?: ViewerTransport;
 }
 
 interface HostedLiveScreens {

@@ -7,8 +7,9 @@ use mokly_compare::error::Error;
 
 use crate::changes_diagnostics;
 use crate::changes_output::ready;
+use crate::fixed;
 use crate::output::{Mode, Style};
-use crate::redaction::Redactor;
+use crate::redaction::{Message, Redactor};
 use crate::{build::BuildChanges, changes_output, serve_output};
 
 #[test]
@@ -48,22 +49,15 @@ fn rich_changes_glyphs_are_colored_and_plain_output_has_no_ansi() {
     let unavailable = crate::build::BuildChanges::Unavailable {
         base_ref: "fixture-base".into(),
         base_commit: "base".into(),
-        reason: "base validation failed".into(),
+        reason: fixed!("base validation failed"),
         diagnostics: vec![],
     };
-    let text = crate::changes_output::summary(
-        &style,
-        &unavailable,
-        &crate::redaction::Redactor::default(),
-    );
+    let text =
+        changes_output::summary_with_duration(&style, &unavailable, &Redactor::default(), None);
     assert!(text.contains("\x1b[33m!\x1b[0m Changes unavailable"));
     style.mode = Mode::Plain;
     assert_eq!(
-        crate::changes_output::summary(
-            &style,
-            &unavailable,
-            &crate::redaction::Redactor::default()
-        ),
+        changes_output::summary_with_duration(&style, &unavailable, &Redactor::default(), None),
         ""
     );
 }
@@ -83,19 +77,24 @@ fn warning_formatting_preserves_existing_bytes_at_every_width() {
                 let changes = BuildChanges::Unavailable {
                     base_ref: "base".into(),
                     base_commit: "base".into(),
-                    reason: "base validation failed".into(),
+                    reason: fixed!("base validation failed"),
                     diagnostics: vec![],
                 };
                 rows.push(format!(
                     "{mode:?}/{color}/{columns}: {:?} {:?} {:?} {:?}",
-                    changes_output::summary(&style, &changes, &Redactor::default()),
+                    changes_output::summary_with_duration(
+                        &style,
+                        &changes,
+                        &Redactor::default(),
+                        None
+                    ),
                     serve_output::changes_unavailable(
                         &style,
-                        "base validation failed",
+                        &Message::new().input("base validation failed"),
                         &Redactor::default()
                     ),
                     serve_output::accept_failure(&style, "no descriptors", &Redactor::default()),
-                    serve_output::accept_recovery(&style)
+                    serve_output::accept_recovery(&style, &Redactor::default())
                 ));
             }
         }

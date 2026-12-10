@@ -29,7 +29,7 @@
   - Pointers that hold at a fixed commit, such as a permanent link: the reader then opens old code and must still find the code now, so it fails the goal.
 - **Wider fix:** C. Each change re-finds its pointers, and the symbol leads a reader to a target that moved between two changes.
 - **Previous examples:**
-  - Commit `2e0dec995` (#410) of 2026-11-20 deleted `plans/follow-ups/follow-up-line-pointer-drift.md`, which asked the same question. Its option C widened the search to shifted pointers, as B here does. Its option D anchored each pointer by file and symbol, close to C here. The commit only re-anchored two pointers, and no rule followed.
+  - Commit `2e0dec995` (#410) of 2026-11-20 deleted [`plans/follow-ups/follow-up-line-pointer-drift.md`](https://github.com/mokly-ai/mokly/blob/be42d49389035be592175cef37933a48ecab0291/plans/follow-ups/follow-up-line-pointer-drift.md), which asked the same question. Its option C widened the search to shifted pointers, as B here does. Its option D anchored each pointer by file and symbol, close to C here. The commit only re-anchored two pointers, and no rule followed.
   - Commit `6e02b32dd` re-anchored moved pointers.
   - The case of 2026-12-09 in the **Problem**.
 - **Related:**

@@ -201,4 +201,15 @@ silently affect previews. Restrict preview log access because callback links
 grant access. Production config requires Postmark, which the adapter reaches
 through the [published Postmark Templates API](https://postmarkapp.com/developer/api/templates-api).
 
+The configured app, API and site origins, and the GitHub API and web origins,
+must also pass the [host origin rule](../mokly-serve-host.md#the-option) of
+Serve. The rule applies to the serialized origin, not to the raw value. A host
+that is `*` or holds `*`, `;` or `,` therefore stops startup with a typed
+configuration error that names the setting, also when the value
+percent-encodes the character. Decision: the cloud, Serve and the
+`mokly connect` link check share one host origin rule, so that their checks
+cannot drift apart, and so that the framing policy of the catalogue server
+names only the app origin and the desktop origin. A copy of the refused hosts
+in the cloud check was rejected, because the two rules could drift apart.
+
 Related: [Platform](./platform-model.md), [REST](./rest-api.md).

@@ -3,6 +3,7 @@
 import { expect, type Page, type Request } from "@playwright/test";
 
 import { isRender } from "./live_shell_fixture.js";
+import { openPanelTab, revealInPanel } from "./panel_actions.js";
 import { openInspectFold } from "./workspace_actions.js";
 
 /** The text that every stage frame shows, read through the parent page. */
@@ -58,17 +59,19 @@ export async function showProps(page: Page) {
 }
 
 /**
- * Choose a row of a variant set in Inspect's Variants, which selects the
- * row's Light frame, so Props edits that row. `route` names the row by its
- * entry path or by its route, such as `/view/card/`.
+ * Choose a row of a variant set in the Browse tab's Variants, which selects
+ * the row's Light frame, then return to Inspect, whose Props edits that row.
+ * `route` names the row by its entry path or by its route, such as
+ * `/view/card/`.
  */
 export async function chooseRow(page: Page, route: string): Promise<void> {
   const path = route.replace(/^\/view\/|\/$/gu, "");
-  await page
-    .locator(
-      `[data-inspect-section="variants"] [data-inspect-variant="${path}"]`,
-    )
-    .click();
+  const row = page.locator(
+    `[data-inspect-section="variants"] [data-inspect-variant="${path}"]`,
+  );
+  await revealInPanel(page, row);
+  await row.click();
+  await openPanelTab(page, "Inspect");
 }
 
 /**

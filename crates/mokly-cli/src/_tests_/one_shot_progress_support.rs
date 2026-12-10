@@ -36,12 +36,12 @@ impl Report {
             TerminalMock::stdout
                 .each_call(matching!(_))
                 .answers_arc(Arc::new(move |_, text| {
-                    stdout.lock().unwrap().push(("stdout", text.into()));
+                    stdout.lock().unwrap().push(("stdout", text.to_string()));
                 })),
             TerminalMock::stderr
                 .each_call(matching!(_))
                 .answers_arc(Arc::new(move |_, text| {
-                    stderr.lock().unwrap().push(("stderr", text.into()));
+                    stderr.lock().unwrap().push(("stderr", text.to_string()));
                 })),
         ))
         .no_verify_in_drop();
@@ -83,6 +83,7 @@ impl Report {
             &self.lines.style,
             self.lines.terminal.as_ref(),
             self.lines.clock.as_ref(),
+            &self.lines.redactor,
         );
     }
 

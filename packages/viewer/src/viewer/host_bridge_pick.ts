@@ -4,6 +4,7 @@ import type { MutableRefObject, RefObject } from "react";
 import { flushSync } from "react-dom";
 
 import type { ShellInspectionController } from "../shell/frame_inspection_controller.js";
+import type { ShellInspectionClaim } from "../shell/frame_inspection_types.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -21,6 +22,11 @@ interface PublicPickActivationInput {
   publish(presentation: ViewerInspectionPresentation): void;
   registry: ShellFrameRegistry | undefined;
   root: RefObject<HTMLElement | null>;
+  /** Watch the pick's claim from the call that takes it. */
+  watchClaim(
+    inspection: ShellInspectionController,
+    claim: ShellInspectionClaim,
+  ): void;
 }
 
 /** Present pick masks and labels before resolving the public activation. */
@@ -33,6 +39,7 @@ export async function activateViewerPick({
   publish,
   registry,
   root,
+  watchClaim,
 }: PublicPickActivationInput): Promise<void> {
   if (!inspection) throw new Error("The viewer is not ready.");
   const sessions = inspection.visibleSessions();
@@ -40,7 +47,11 @@ export async function activateViewerPick({
   pendingSessions.current = pending;
   pickSessions.current = new Set(inspection.sessions());
   try {
-    await inspection.startPick(sessions);
+    const started = inspection.startPick(sessions);
+    // The controller takes the pick's claim before `startPick` returns.
+    const taken = inspection.getSnapshot().active;
+    if (taken?.kind === "pick") watchClaim(inspection, taken);
+    await started;
     if (!current()) return;
     geometry.begin(sessions);
     flushSync(() => publish({ kind: "pick" }));

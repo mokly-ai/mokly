@@ -1,5 +1,7 @@
 # Shell Navigation Design
 
+Status: On a phone, a route change while the catalogue's drawer is closed can leave the active row out of view when the drawer opens. [The follow-up item for the hidden drawer](../../plans/follow-ups/catalogue-row-scroll-in-hidden-drawer.md) fixes it.
+
 This continues the [shell design contract](./mokly-shell-design.md#layout). It
 fixes the design of the Browse catalogue: the panel that floats over the
 canvas, and its tree.
@@ -93,8 +95,10 @@ while the base side renders from the base commit's sources; the
   visible; the active row reads in ink on the soft accent, with its icon in
   the accent.
 - The tree lists no variants. A screen or component with variants is one
-  link row, which is the active row while one of its variants shows.
-  Inspect's Variants list opens the variants. The Changes filter shows only
+  link row, which is the active row while one of its variants shows. The
+  Variants list of the
+  [Browse tab](./mokly-component-inspector-design.md#browse) opens the
+  variants. The Changes filter shows only
   changed rows, and a parent's row stands for its changed and removed
   variants, never for a changed folder member. The mark is a
   6px accent dot at the row's trailing edge, on the active row too; no edge,

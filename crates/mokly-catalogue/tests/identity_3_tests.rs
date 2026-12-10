@@ -124,3 +124,13 @@ fn folder_invalid_title() {
 fn folder_invalid_unknown() {
     fixtures::check("folder-invalid-unknown");
 }
+
+#[test]
+fn non_native_names_match_in_git_spelling_and_report_each_invalid_path() {
+    fixtures::check("non-native-names");
+}
+
+#[test]
+fn non_native_names_matched_by_two_roots_report_the_owner_conflict() {
+    fixtures::check("non-native-owner-conflict");
+}

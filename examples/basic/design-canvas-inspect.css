@@ -1,8 +1,9 @@
-/* The Canvas viewer's Inspect body and the parts around the stage: Inspect's
-   sections, the shipped metadata rows in Canvas type, the variant list, the
-   folded sections, the compact frame picker, and the home card. */
+/* The Canvas viewer's right panel body and the parts around the stage: the
+   panel's sections in each tab, the shipped metadata rows in Canvas type,
+   Browse's variant list, Inspect's folded sections, the compact frame
+   picker, and the home card. */
 
-/* ---- Inspect -------------------------------------------------------- */
+/* ---- The panel's sections ------------------------------------------- */
 
 .cv-sec {
   border-bottom: 1px solid var(--cv-border);

@@ -4,72 +4,89 @@ use std::path::Path;
 
 use mokly_static::error::Error;
 
-use crate::build::BuildError;
+use crate::build::{BUILD_CANCELLED, BuildError, VIEWER_UNAVAILABLE};
+use crate::fixed;
 use crate::output::{Mode, Style, warning_line};
-use crate::redaction::Redactor;
+use crate::redaction::{LineFeeds, Message, Redactor, SafeText};
 use crate::static_errors::{detail, display_path, without_prefixes};
 
 /// Display a path relative to the invocation directory only when it is inside it.
-pub fn path(path: &Path, cwd: &Path, redactor: &Redactor) -> String {
+pub fn path(path: &Path, cwd: &Path, redactor: &Redactor) -> SafeText {
+    redactor.redact(&shown(path, cwd))
+}
+
+/// The path relative to the invocation directory, as input.
+fn shown(path: &Path, cwd: &Path) -> Message {
     let relative = path.strip_prefix(cwd).unwrap_or(path);
     let relative = if relative.as_os_str().is_empty() {
         Path::new(".")
     } else {
         relative
     };
-    redactor.safe(&display_path(relative))
+    Message::new().input(display_path(relative))
 }
 
 /// Keep a successful publication's retained snapshot path complete in either mode.
-pub fn retained_publication(style: &Style, path: &str) -> String {
+pub fn retained_publication(style: &Style, path: &SafeText, redactor: &Redactor) -> SafeText {
     if style.mode == Mode::Plain {
-        return format!(
-            "[mokly/warning] Publication completed. The local build remains at {path}. Remove it when you no longer need it.\n"
-        );
+        let mut line = SafeText::from(fixed!(
+            "[mokly/warning] Publication completed. The local build remains at "
+        ));
+        line.push(path);
+        line.push_fixed(fixed!(". Remove it when you no longer need it.\n"));
+        return line;
     }
-    let warning = warning_line(
+    let mut warning = warning_line(
         style,
-        "Publication completed. The local build remains. Remove it when you no longer need it.",
+        &Message::from(fixed!(
+            "Publication completed. The local build remains. Remove it when you no longer need it."
+        )),
+        redactor,
         false,
     );
-    format!("{warning}  Recovery path: {path}\n")
+    warning.push_fixed(fixed!("  Recovery path: "));
+    warning.push(path);
+    warning.push_fixed(fixed!("\n"));
+    warning
 }
 
 /// Format unique recovery paths from a build failure without width truncation.
-pub fn build(error: &BuildError, cwd: &Path, redactor: &Redactor) -> String {
+pub fn build(error: &BuildError, cwd: &Path, redactor: &Redactor) -> SafeText {
     let mut paths = Vec::new();
     collect_build(error, &mut paths);
     let mut seen = Vec::new();
-    let mut output = String::new();
+    let mut output = Message::new();
     for recovery in paths {
         if !seen.contains(&recovery) {
-            output.push_str(&format!(
-                "  Recovery path: {}\n",
-                path(recovery, cwd, redactor)
-            ));
+            output = output
+                .fixed(fixed!("  Recovery path: "))
+                .append(shown(recovery, cwd))
+                .fixed(fixed!("\n"));
             seen.push(recovery);
         }
     }
-    output
+    redactor.redact(&output)
 }
 
-pub(crate) fn cause(error: &BuildError) -> String {
+/// The cause of a build failure. Line feeds between causes and the words of
+/// a cause without fields are fixed. The text of another cause is input that
+/// keeps its line feeds, because a failed render attempt lists one failure on
+/// each line.
+pub(crate) fn cause(error: &BuildError) -> Message {
     match error {
-        BuildError::Static { source } => detail(source),
+        BuildError::Static { source } => detail(source, LineFeeds::Keep),
         BuildError::Interrupted { source } => cause(source),
         BuildError::Cleanup {
             primary, cleanup, ..
-        } => {
-            format!("{}\nRecovery failed: {}", cause(primary), detail(cleanup))
-        }
-        BuildError::Shutdown { primary, shutdown } => {
-            format!(
-                "{}\nRender shutdown failed: {}",
-                cause(primary),
-                cause(shutdown)
-            )
-        }
-        _ => without_prefixes(&error.to_string()),
+        } => cause(primary)
+            .fixed(fixed!("\nRecovery failed: "))
+            .append(detail(cleanup, LineFeeds::Keep)),
+        BuildError::Shutdown { primary, shutdown } => cause(primary)
+            .fixed(fixed!("\nRender shutdown failed: "))
+            .append(cause(shutdown)),
+        BuildError::Cancelled => Message::from(BUILD_CANCELLED),
+        BuildError::Viewer => Message::from(VIEWER_UNAVAILABLE),
+        _ => Message::new().input_lines(without_prefixes(&error.to_string())),
     }
 }
 

@@ -20,7 +20,7 @@ use mokly_cli::connect::settings;
 use mokly_cli::connect::stop::Stop;
 use mokly_cli::connect::warnings::WarningSink;
 use mokly_cli::output::{Mode, Style};
-use mokly_cli::redaction::Redactor;
+use mokly_cli::redaction::{Redactor, SafeText};
 use mokly_link::machine::LinkMachine;
 use mokly_link::wire::exchange::{ConnectCode, ExchangeEndpoint, Platform};
 use mokly_link::wire::status::ServeSource;
@@ -84,11 +84,14 @@ impl Recorded {
 }
 
 impl Output for Recorded {
-    fn stdout(&self, line: &str) {
-        self.messages.lock().unwrap().push((false, line.into()));
+    fn stdout(&self, line: &SafeText) {
+        self.messages
+            .lock()
+            .unwrap()
+            .push((false, line.to_string()));
     }
-    fn stderr(&self, line: &str) {
-        self.messages.lock().unwrap().push((true, line.into()));
+    fn stderr(&self, line: &SafeText) {
+        self.messages.lock().unwrap().push((true, line.to_string()));
     }
 }
 

@@ -29,21 +29,6 @@ export function generatedViews(
   return [];
 }
 
-/** Present logical instances by their first actual DOM occurrence, including slot replay. */
-export function orderedInstances(usage?: ComponentViewRecord) {
-  if (!usage) return [];
-  const positions = new Map<string, number>();
-  for (const range of usage.ranges)
-    if (
-      range.target.kind === "instance" &&
-      !positions.has(range.target.instanceKey)
-    )
-      positions.set(range.target.instanceKey, positions.size);
-  return [...usage.instances].sort(
-    (a, b) => positions.get(a.key)! - positions.get(b.key)!,
-  );
-}
-
 /** Add routes and detail usage to the index's ordered view list. */
 function fragmentViews(
   entry: ShellCatalogueScreen | ShellCatalogueComponent,

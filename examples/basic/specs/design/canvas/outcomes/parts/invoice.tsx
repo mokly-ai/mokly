@@ -13,6 +13,7 @@ export const INVOICE = {
   slug: "invoice",
   path: ENTRY_PATHS.invoice,
   kind: "screen",
+  inspectable: true,
   changed: true,
 } as const satisfies CanvasEntry;
 

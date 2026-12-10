@@ -1,6 +1,12 @@
 /** React-scoped ownership for mounted consumer frames. */
 
-import { createContext, useContext, useMemo, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -15,9 +21,19 @@ import {
 } from "@mokly/frame/internal";
 import type { CatalogueUsage } from "@mokly/model";
 
+import type { CatalogueReadEnvironment } from "../catalogue/catalogue_response.js";
+
+import type {
+  FrameElementMapIdentity,
+  FrameElementReads,
+} from "./frame_element_cache.js";
+import { ShellFrameElementController } from "./frame_element_controller.js";
+import { ShellFrameElementGeometry } from "./frame_element_geometry.js";
 import { ShellFrameGeometryController } from "./frame_geometry_controller.js";
+import { ShellFrameInspectState } from "./frame_inspect_state.js";
 import { ShellInspectionController } from "./frame_inspection_controller.js";
 import type { FrameLayout } from "./frame_layout_context.js";
+import { HostInstanceScrolls } from "./host_instance_scrolls.js";
 
 /** Complete identity of one frame rendered by the current shell route. */
 export interface ShellFrameIdentity {
@@ -33,6 +49,8 @@ export interface ShellFrameSession {
   readonly controller: AbortController;
   readonly element: HTMLIFrameElement;
   readonly generation: number;
+  readonly elementMapIdentity?: FrameElementMapIdentity;
+  appliedUsageRevision?: number;
   identity: ShellFrameIdentity;
   layout?: FrameLayout;
   sources?: readonly string[];
@@ -58,15 +76,29 @@ export class ShellFrameRegistry {
   private generation = 0;
   private revision = 0;
   readonly geometry: ShellFrameGeometryController;
+  readonly elementGeometry: ShellFrameElementGeometry;
   readonly inspection: ShellInspectionController;
+  readonly elements: ShellFrameElementController;
+  /** Each mount's Inspect state, which follows the shown tab, and the hold. */
+  readonly inspectState: ShellFrameInspectState;
+  readonly hostScrolls = new HostInstanceScrolls();
 
   constructor(
     readonly adapter: FrameAdapter,
     readonly baseUrl?: string | URL,
+    elementReads?: FrameElementReads,
     readonly previewAdapter?: FrameAdapter,
   ) {
     this.geometry = new ShellFrameGeometryController(this);
+    this.elementGeometry = new ShellFrameElementGeometry(this);
     this.inspection = new ShellInspectionController(this);
+    this.inspectState = new ShellFrameInspectState(
+      () => this.values(),
+      () => this.elements.inspectShown(),
+    );
+    this.elements = new ShellFrameElementController(elementReads, () =>
+      this.inspectState.changed(),
+    );
   }
 
   /** Snapshot the sessions currently owned by this shell. */
@@ -91,14 +123,22 @@ export class ShellFrameRegistry {
 
   emit(session: ShellFrameSession, event: FrameEvent): void {
     if (!this.sessions.has(session)) return;
-    if (event.type === "geometry")
-      void this.geometry.refresh([session]).catch(() => undefined);
+    if (event.type === "geometry") {
+      this.elements.geometry(session);
+      this.refreshGeometry([session]);
+    }
     for (const listener of this.eventListeners) listener(session, event);
+  }
+
+  refreshGeometry(sessions?: readonly ShellFrameSession[]): void {
+    void this.geometry.refresh(sessions).catch(() => undefined);
+    void this.elementGeometry.refresh(sessions).catch(() => undefined);
   }
 
   add(session: ShellFrameSession): void {
     this.sessions.add(session);
     registerFrameSession(session.element, session);
+    this.elements.add(session);
     this.changed();
   }
 
@@ -109,12 +149,18 @@ export class ShellFrameRegistry {
 
   remove(session: ShellFrameSession): void {
     releaseFrameSession(session.element, session);
-    if (this.sessions.delete(session)) this.changed();
+    if (this.sessions.delete(session)) {
+      this.elements.remove(session);
+      this.changed();
+    }
   }
 
   changed(): void {
     this.revision += 1;
+    this.elements.sync();
     this.geometry.sync();
+    this.elementGeometry.sync();
+    this.inspectState.changed();
     for (const listener of this.listeners) listener();
   }
 }
@@ -129,18 +175,34 @@ export function ShellFrameRegistryProvider({
   baseUrl,
   previewAdapter,
   children,
+  credentials = "same-origin",
+  hostListens = false,
+  readEnvironment,
 }: {
   adapter?: FrameAdapter;
   baseUrl?: string | URL;
   previewAdapter?: FrameAdapter;
   children: ReactNode;
+  credentials?: FrameElementReads["credentials"];
+  hostListens?: boolean;
+  readEnvironment?: CatalogueReadEnvironment;
 }) {
   const [localAdapter] = useState(sameOriginAdapter);
   const selected = adapter ?? localAdapter;
   const registry = useMemo(
-    () => new ShellFrameRegistry(selected, baseUrl, previewAdapter),
-    [baseUrl, previewAdapter, selected],
+    () =>
+      new ShellFrameRegistry(
+        selected,
+        baseUrl,
+        readEnvironment && { environment: readEnvironment, credentials },
+        previewAdapter,
+      ),
+    [baseUrl, credentials, previewAdapter, readEnvironment, selected],
   );
+  useLayoutEffect(() => () => registry.elements.reset(), [registry]);
+  useLayoutEffect(() => {
+    registry.elements.setDemand({ hostListens });
+  }, [registry, hostListens]);
   return (
     <FrameRegistryContext.Provider value={registry}>
       {children}

@@ -52,6 +52,7 @@ export function viewerComparisonEnvironment(
     reportError?(error: unknown): void;
     scrollTogether?: ScrollTogetherPreference;
     deploymentChanged(): void;
+    getTransport?: ComparisonEnvironment["getTransport"];
   },
 ): ComparisonEnvironment {
   const fetch = embeddedFetch(options.credentials);
@@ -62,6 +63,7 @@ export function viewerComparisonEnvironment(
         ? { kind: "live" }
         : { kind: "pinned", comparisonUrl: loaded.index.comparisonUrl },
     fetch,
+    ...(options.getTransport ? { getTransport: options.getTransport } : {}),
     ...(options.urlIndex && loaded.index.live === undefined
       ? {
           deploymentCheck: deploymentCheck(
