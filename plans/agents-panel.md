@@ -5993,6 +5993,20 @@ from the second review of the same day.
   panel one, beside the no-login notice of a Team workspace at its overage
   limit.
 
+My calls of 2026-12-10 from the build of Milestone 65, under rule 185,
+numbered for Cal from 2942. Cal can reverse each one.
+
+- 2942: the exact name of a search is the name that is the search text byte
+  for byte, case included. A name that equals the text only when case is
+  ignored keeps its place among the other matches. Reason: Git branch names
+  are case-sensitive and unique in a repository, so at most one branch is
+  exact and it is always one of the first two rows of a search, and the
+  app's lookup compares the exact name.
+- 2943: the cursor of the start branches keeps its key and its scope, and
+  the store derives the exact rank of a key from the search that the scope
+  binds. Reason: no cursor change, and the route already refuses a cursor of
+  another search.
+
 **Calls from the mockups of the agents panel's waits (Milestone 63)**
 
 My calls of 2026-12-10, under rule 185, numbered for Cal from 3000. Cal can
@@ -7148,12 +7162,20 @@ Depends on: 32
 A substring search of the start branches route can push the branch whose name
 equals the text past the first page (call 2729).
 
-- [ ] During a search, list the branch whose name equals the search text
+- [x] During a search, list the branch whose name equals the search text
       directly after the default branch, in the order and the keyset of
       `crates/mkc-store-pg/src/start_branch.rs`, with store tests against
       Postgres. Remove the status line of `agent-sessions-routes.md`. Then let
       the app's lookup of the bar's branch read one search page again, and
-      show a typed exact name in the Start from list.
+      show a typed exact name in the Start from list. Branch:
+      `calummoore/agents-panel-m60-and-m61-branch-list-and-groo` (calls 2942
+      and 2943).
+
+The review of 2026-12-10 of Milestone 65 found items 2950 to 2953, and the
+finding checks confirmed each one. The fix round fixed 2951 to 2953. Item 2950
+is the follow-up item `plans/follow-ups/start-search-trims-outer-name-spaces.md`,
+and a problem outside the scope is
+`plans/follow-ups/start-search-retries-a-refused-text.md`.
 
 ## Milestone 14: Publish to the branch
 

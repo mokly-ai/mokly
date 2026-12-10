@@ -89,6 +89,11 @@ repository first, with its `committed_at` when it has a head, then the
 repository's other branches with a head, newest `committed_at` first with null
 dates last, then bytewise name, in one statement. Its search compares the lowercased name with
 the lowercased text by position, so `%`, `_` and `\` match only themselves.
+During a search, the non-default branch whose name equals the text byte for
+byte, case included, comes directly after the default branch, whatever its
+`committed_at`. The cursor key holds no rank, so the query takes the rank of
+the `after` key from the search: default, exact when its name equals the
+search, else the other matches.
 
 Screen grant exchange calls the API-owned `consume_screen_grant` function.
 It deletes the matching digest for the branch and returns the reader only
@@ -388,7 +393,7 @@ and provider calls stay in the service.
 - [Agent credit hold queries](./src/agent_credit_holds.rs) insert, read and delete the holds of Mokly credits with the credits that each one takes, sum the live pool holds of a workspace and the live trial holds of a payer, and prune the holds of a workspace and of a payer that expired before a cutoff.
 - [Scoped token queries](./src/scoped_tokens/queries.rs) implement `ScopedTokens`: the running turn read of [running_turn.sql](./src/scoped_tokens/running_turn.sql) with the turn's login ID, the keep write under the turn's row lock in [keep.rs](./src/scoped_tokens/keep.rs), the revoke claim of [claim.sql](./src/scoped_tokens/claim.sql), and `delete_scoped_token`, the delete of a settled token's row; [rows.rs](./src/scoped_tokens/rows.rs) holds the row mapping. The [scoped token tests](./tests/scoped_tokens_tests.rs) check them against Postgres.
 - [GitHub grant queries](./src/github_token.rs) replace a member's sealed grant, read and lock it, take and release its rotation lease, write rotated tokens, mark a refusal, and list the grants to renew; [github_rows/token.rs](./src/github_rows/token.rs) holds the row mapping.
-- [start_branch.rs](./src/start_branch.rs) and [start_branch.sql](./src/start_branch.sql) — the `listStartBranches` rows: the default branch first, then the observed branches that GitHub did not delete, newest `committed_at` first with null dates last, then bytewise name, with the optional name search.
+- [start_branch.rs](./src/start_branch.rs) and [start_branch.sql](./src/start_branch.sql) — the `listStartBranches` rows: the default branch first, then the observed branches that GitHub did not delete, newest `committed_at` first with null dates last, then bytewise name, with the optional name search, which puts the branch whose name is exactly the search text directly after the default branch and takes the exact rank of the `after` key from the search.
 - [Agent turn tests](./tests/agent_turns_tests.rs) check permits, payers, revocations and ends against Postgres, and the [sealed read tests](./tests/agent_logins/sealed_read_tests.rs) check the sealed login read.
 - [Runner store](./src/runner/mod.rs) — `RunnerStores`, whose `bind` returns the `RunnerStore` of one sandbox record; [store.rs](./src/runner/store.rs) holds the bound store and its READ COMMITTED write loop, and [state.rs](./src/runner/state.rs) the checkpoint and receipt SQL that filters on the record. The [runner store tests](./tests/runner_store_tests.rs) check the binding, the pool, the end of a turn and the receipts against Postgres through `runner-receiver`.
 - [Store errors](./src/store_error.rs) — `log_and_convert`, which logs the safe chain of a store failure once and returns the opaque error of an agent-runner store adapter. The runner store, both model gateway stores, the gateway's usage sink and its request hooks use it.

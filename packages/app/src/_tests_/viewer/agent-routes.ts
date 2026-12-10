@@ -39,7 +39,7 @@ export interface AgentDouble {
 /** The New branch dialog's routes: the name, the start branches and the start. */
 export interface StartDouble {
   suggestion: string;
-  /** Every start branch in the route's order, which it answers in pages. */
+  /** Every start branch in the route's order without a search. */
   branches: StartBranch[];
   /** Each `search` that the start branches route took, in order. */
   searches: (string | null)[];
@@ -103,6 +103,16 @@ function agentAnswer(double: AgentDouble, route: Route, path: string[]) {
         search === null ||
         branch.name.toLowerCase().includes(search.toLowerCase()),
     );
+    // As the route does, a search lists the branch whose name is exactly the
+    // search text directly after the default branch.
+    const exact = items.findIndex(
+      (branch) => !branch.default && branch.name === search,
+    );
+    const firstNonDefault = items[0]?.default ? 1 : 0;
+    if (exact > firstNonDefault) {
+      const [branch] = items.splice(exact, 1);
+      items.splice(firstNonDefault, 0, branch);
+    }
     // A page holds the read's `limit` of branches, else the route's default,
     // and its cursor is the place of the next page in the list.
     const from = Number(url.searchParams.get("cursor") ?? "0");

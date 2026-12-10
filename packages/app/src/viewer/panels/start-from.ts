@@ -1,8 +1,6 @@
 import type { components } from "../../api/generated/schema";
 import type { Build, Publication, PullRequest } from "../../api/types";
-import type { StartBranchesQuery } from "../../data/agent-branches";
-import { findRow } from "../../data/publications";
-import type { Page, PublicationRef } from "../../data/publications";
+import type { PublicationRef } from "../../data/publications";
 
 import { newBranchCopy } from "./new-branch-copy";
 
@@ -68,12 +66,11 @@ function matches(name: string, query: string): boolean {
 /**
  * The rows of the Start from list, as `viewer-chrome-agent.md` orders them:
  * the shown branch with "This branch", the default branch with "Default",
- * then the other branches in the route's order, newest commit first, each
- * with the time since its newest commit, and those with no commit date last
- * with no time. When the shown branch is the default branch, one row stands
- * for both, with "Default". While the reader searches, the route gives the
- * branches that hold the search's text, and the shown branch leads only when
- * its name holds it too.
+ * then the other branches in the route's order. Dated branches show the
+ * time since their newest commit. A branch that is both shown and default
+ * has one row with "Default". During a search, the route ranks the exact
+ * name before the other non-default matches, regardless of commit date.
+ * The shown branch leads only when its name holds the search text.
  */
 export function startRows(input: {
   shown: string | undefined;
@@ -130,44 +127,23 @@ function lists(page: StartPage, name: string): boolean {
   return page.items.some((branch) => branch.name === name);
 }
 
-/** How many names one read of the search for the bar's branch asks for. */
-const nameSearchLimit = 100;
-
-/**
- * Whether the start branches route lists this exact branch name: a walk of
- * the route's search for the name, 100 names a page, under the page cap of
- * the reference reads. The search matches every name that holds the text,
- * so the exact name can stand on a later page. A walk that the cap stops
- * counts as not listed, so a start from that name begins at the default
- * branch.
- */
-export async function listsName(
-  read: (query: StartBranchesQuery) => Promise<Page<StartBranch>>,
-  name: string,
-): Promise<boolean> {
-  const row = await findRow(
-    (cursor) => read({ search: name, limit: nameSearchLimit, cursor }),
-    (branch) => branch.name === name,
-  );
-  return row !== undefined;
-}
-
 /**
  * Whether the bar's branch is a branch that a start can begin from: only
  * when the start branches route lists that exact name, on its first page or
- * in a search for the name. An agent branch that is not on GitHub, a branch
- * that GitHub deleted and a branch that only an upload named are not listed,
- * so a start from them begins at the default branch. `search` asks for the
- * search of the name; `listed` is its answer, from `listsName`.
+ * on the first page of a search for the name, which lists the exact name
+ * directly after the default branch. An agent branch that is not on GitHub,
+ * a branch that GitHub deleted and a branch that only an upload named are
+ * not listed, so a start from them begins at the default branch. `search`
+ * asks for the search of the name; `found` is its first page.
  */
 export function lookUpShown(
   named: string | undefined,
   first: StartPage,
-  listed: boolean | undefined,
+  found: StartPage | undefined,
 ): ShownLookup {
   if (named === undefined || lists(first, named))
     return { status: "known", shown: named };
   if (first.nextCursor === null) return { status: "known", shown: undefined };
-  if (listed === undefined) return { status: "search", name: named };
-  return { status: "known", shown: listed ? named : undefined };
+  if (found === undefined) return { status: "search", name: named };
+  return { status: "known", shown: lists(found, named) ? named : undefined };
 }

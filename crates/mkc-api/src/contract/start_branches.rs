@@ -23,10 +23,10 @@ pub(super) struct Doc;
     path = "/v1/projects/{projectId}/start-branches",
     operation_id = "listStartBranches",
     tag = "Workspace",
-    summary = "List the branches from which a member starts an agent branch: the default branch first, then newest commit first.",
+    summary = "List the branches from which a member starts an agent branch.",
     params(
         ("projectId" = String, Path, format = "uuid"),
-        ("search" = Option<String>, Query, nullable = false, min_length = 1, max_length = 2048, description = "Keep the names that contain this text, ignoring case. At most 2048 UTF-8 bytes after one URL decode, with no control characters."),
+        ("search" = Option<String>, Query, nullable = false, min_length = 1, max_length = 2048, description = "Keep the names that contain this text, ignoring case. The branch whose name is exactly this text, case included, comes directly after the default branch. At most 2048 UTF-8 bytes after one URL decode, with no control characters."),
         Cursor, Limit,
     ),
     responses(

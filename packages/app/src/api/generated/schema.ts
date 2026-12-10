@@ -1002,7 +1002,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the branches from which a member starts an agent branch: the default branch first, then newest commit first. */
+        /** List the branches from which a member starts an agent branch. */
         get: operations["listStartBranches"];
         put?: never;
         post?: never;
@@ -5766,7 +5766,7 @@ export interface operations {
     listStartBranches: {
         parameters: {
             query?: {
-                /** @description Keep the names that contain this text, ignoring case. At most 2048 UTF-8 bytes after one URL decode, with no control characters. */
+                /** @description Keep the names that contain this text, ignoring case. The branch whose name is exactly this text, case included, comes directly after the default branch. At most 2048 UTF-8 bytes after one URL decode, with no control characters. */
                 search?: string;
                 cursor?: string;
                 limit?: number;

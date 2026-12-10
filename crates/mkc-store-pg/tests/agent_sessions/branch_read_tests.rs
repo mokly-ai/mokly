@@ -2,7 +2,7 @@
 
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 
-use mkc_domain::ids::{InstallationId, ProjectId, RepositoryId};
+use mkc_domain::ids::{ProjectId, RepositoryId};
 use mkc_domain::values::SessionAgent;
 use mkc_store_interface::agent_branch_list::BranchPullRequest;
 use mkc_store_interface::agent_sandboxes::{
@@ -10,51 +10,28 @@ use mkc_store_interface::agent_sandboxes::{
 };
 use mkc_store_interface::agent_sessions::{AgentBranch, SessionActor, SessionStart};
 use mkc_store_interface::error::Result;
-use mkc_store_interface::github_installation::Installation;
 use mkc_store_interface::github_refs::{Branch, PullRequest};
 use mkc_store_interface::github_repository::Repository;
-use mkc_store_interface::github_state::AccountKind;
 use mkc_store_interface::store::Queries;
 use uuid::Uuid;
 
-use super::support::{run, time};
+use super::support::{INSTALLATION, LINKED, link_repository, run, time};
 
 const NAME: &str = "starter/lisbon-7k2q";
-const LINKED: RepositoryId = RepositoryId(Uuid::from_u128(202));
 const UNLINKED: RepositoryId = RepositoryId(Uuid::from_u128(203));
 
 /// Link `project` to `LINKED`, GitHub repository 43, beside `UNLINKED`, 44.
 fn link(queries: &mut dyn Queries, project: ProjectId) -> Result<()> {
-    let workspace = queries.project(project)?.unwrap().organization_id;
-    let installation = InstallationId(Uuid::from_u128(201));
-    queries.save_github_installation(&Installation {
-        id: installation,
-        github_id: 41,
-        app_id: 1,
-        organization_id: Some(workspace),
-        account_id: 42,
-        account_name: "mokly-ai".into(),
-        account_kind: AccountKind::Organization,
-        manage_url: "https://github.com/settings/installations/41".into(),
+    link_repository(queries, project, "main")?;
+    queries.save_github_repository(&Repository {
+        id: UNLINKED,
+        installation_id: INSTALLATION,
+        github_id: 44,
+        full_name: "mokly-ai/fork".into(),
+        default_branch: "main".into(),
+        private: false,
         active: true,
-        connected: true,
-        updated_at: time(0),
-    })?;
-    for (id, github_id, full_name) in [
-        (LINKED, 43, "mokly-ai/mokly"),
-        (UNLINKED, 44, "mokly-ai/fork"),
-    ] {
-        queries.save_github_repository(&Repository {
-            id,
-            installation_id: installation,
-            github_id,
-            full_name: full_name.into(),
-            default_branch: "main".into(),
-            private: false,
-            active: true,
-        })?;
-    }
-    queries.link_github_project(project, LINKED)
+    })
 }
 
 fn tip(repository: RepositoryId, head: Option<&str>, at: i64) -> Branch {

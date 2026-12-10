@@ -38,5 +38,6 @@
   - `plans/follow-ups/late-overage-reports-miss-the-invoice.md`: the same class. After a Portal cancellation in flexible billing mode, Mokly projects a renewed period and sends its reports, and no invoice bills them.
   - `plans/follow-ups/workspace-deletion-drops-unbilled-overage.md`, a weak link: its option D cancels the subscription at the period end, which may meet the same `cancel_at` field.
   - `plans/follow-ups/meter-error-reports-are-not-read.md`: the same class. A report stays sent although no invoice bills its cents, and Stripe sends no error for it.
+  - `plans/follow-ups/late-charge-clips-a-held-calendar-pool.md`, a weaker link: its option B changes `Period::live` in `period.rs`, the file of `Period::resolve` that **Location** here names. Neither item waits for the other.
 - **Recommendation:** B. One stored end time gives the pane the right date, and the pool readers the right time, whatever field Stripe sets.
 - **Action:** fix after merge, apply B, because the flag comes from the base branch, outside the purpose of the branch that found it.

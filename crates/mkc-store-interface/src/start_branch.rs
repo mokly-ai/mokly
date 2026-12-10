@@ -6,10 +6,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::Result;
 
-/// One start branch, which is also its complete ordering key.
+/// One start branch and its ordering key within the same search.
 ///
-/// The default branch comes first. The other branches follow, newest head
-/// commit first, then the branches with no commit date, then by name.
+/// The default branch comes first. A search puts the exact non-default
+/// name next. The other branches follow, newest head commit first, with
+/// missing commit dates last and ties ordered by bytewise name.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StartBranch {
@@ -28,8 +29,10 @@ pub struct StartBranch {
 pub trait StartBranches {
     /// Read at most `limit` start branches of the project after `after`.
     ///
-    /// A `search` keeps the names that contain it, ignoring case. A project
-    /// with no linked repository has no start branch.
+    /// A `search` keeps the names that contain its text, ignoring case.
+    /// It ranks the non-default name that equals the text byte for byte
+    /// directly after a matching default branch. A project with no linked
+    /// repository has no start branches.
     fn start_branches(
         &mut self,
         project: ProjectId,
