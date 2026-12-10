@@ -30,6 +30,11 @@ export type PanelRow = {
   sha?: string;
   /** Whether this is the row the reader is on. */
   current?: boolean;
+  /**
+   * Whether the row stands first, out of the list's order: the entry the
+   * stage shows when the list's page does not hold it.
+   */
+  pinned?: boolean;
   /** What the row's end says for the row the reader is on, such as Current. */
   mark?: string;
 } & RowPress;
@@ -100,6 +105,7 @@ export function frameClass(row: PanelRow, active: boolean): string {
   let name = "content-list-row";
   if (row.current) name += " fo-canvas-row-current";
   if (active) name += " fo-canvas-row-active";
+  if (row.pinned) name += " fo-canvas-row-pinned";
   return name;
 }
 
@@ -191,8 +197,8 @@ function WaitingRow({ row, size }: { row: WaitingPanelRow; size: RowSize }) {
 
 /**
  * A panel's list in Canvas, as the catalogue's `PanelList` draws it: the
- * package's list and rows at the surface's density, with no hairlines between
- * the rows. The shared content list draws a row's title only in the package's
+ * package's list and rows at the surface's density, whose lines the shared
+ * `viewer-canvas-panels.css` draws. The shared content list draws a row's title only in the package's
  * sans and has no row the reader is on, so the panels draw this one.
  */
 export function PanelList({

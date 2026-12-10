@@ -14,6 +14,8 @@ nonce, from the exact frame and origin, counts.
 - A version 6 `ready` starts a session with element inspection and the
   pointer.
 - A version 5 `ready` starts a version 5 session with canvas scroll and press.
+  Its subscription omits `external-link`, so the page's external links stay
+  frame-owned.
 - A version 4 `ready` starts a version 4 session. Its subscription omits
   `canvas-scroll` and `canvas-press`, so the plain wheel scrolls the document.
 - A version 3 `ready` rejects the pending mount with `version`. The version 3

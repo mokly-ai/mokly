@@ -39,6 +39,7 @@ function harness(
       onShellClick() {},
       onShellKeyDown() {},
       openFrame() {},
+      openExternal() {},
     },
     propose(selection, rawQuery) {
       proposals.push([selection, rawQuery]);

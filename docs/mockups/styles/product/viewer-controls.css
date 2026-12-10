@@ -86,7 +86,7 @@
 [data-color-scheme] .fo-canvas-pill .fo-top-reference {
   flex: 0 1 auto;
 }
-/* A ready pill's reference holds its name alone, so it takes no floor of its
+/* A named pill's reference holds its name alone, so it takes no floor of its
    own and a short name keeps its own width. The pill's floor in
    `viewer-bar.css` keeps the room of a short name where the bar squeezes it. */
 [data-color-scheme]
@@ -125,12 +125,13 @@
   color: var(--mk-color-text-muted);
 }
 [data-color-scheme] .fo-canvas-pill-glyph,
-[data-color-scheme] .fo-canvas-pill-chevron {
+[data-color-scheme] .fo-canvas-pill-chevron,
+[data-color-scheme] .fo-state-mark {
   display: flex;
   flex: none;
   align-items: center;
 }
-:where([data-color-scheme]) .fo-canvas-pill-dot,
+:where([data-color-scheme]) .fo-canvas-pill-mark,
 :where([data-color-scheme]) .fo-canvas-pill-extra {
   display: flex;
   flex: none;

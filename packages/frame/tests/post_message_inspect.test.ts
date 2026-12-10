@@ -16,7 +16,11 @@ test("Inspect sends the newest waiting state after its own reply without usage",
   const highlight = watch(fake.mounted.highlight([], "off"));
   assert.deepEqual(fake.bodies(), [
     { type: "inspect", requestId: 1, on: true },
-    { type: "subscribe", requestId: 2, events: ["navigation"] },
+    {
+      type: "subscribe",
+      requestId: 2,
+      events: ["navigation", "external-link"],
+    },
     { type: "highlight", requestId: 3, keys: [], mode: "off" },
   ]);
   await setImmediate();

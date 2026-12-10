@@ -4,30 +4,62 @@ import { List, ListItem } from "@firna/ui/list";
 import { SegmentedControl } from "@firna/ui/segmented";
 import { StatusDot } from "@firna/ui/status-dot";
 import { Table, TableCell } from "@firna/ui/table";
+import { useSharedUiTheme } from "@firna/ui/theme";
+import {
+  stateMarkColor,
+  statusTones,
+} from "@mokly-cloud/tokens/shared-ui-theme";
+import type { StatusTone } from "@mokly-cloud/tokens/shared-ui-theme";
 import type { ReactNode } from "react";
 
 import { useCompact } from "../layout/viewport";
 
 import { AppLink } from "./app-link";
+import { icons } from "./icons";
+import type { IconName } from "./icons";
 import { WaitingListRow } from "./placeholder-rows";
 import type { WaitingRow } from "./placeholder-rows";
 
-const statusTones = {
-  neutral: "neutral",
-  success: "primary",
-  warning: "warning",
-  danger: "danger",
-} as const;
+export type { StatusTone };
 
-/** The semantic states a row or dot may report. */
-export type StatusTone = keyof typeof statusTones;
+/** The size of a state mark, in px. */
+export const stateMarkSize = 12;
 
 /**
- * A decorative dot beside a phrase that already states the status in words,
- * for chrome too tight for a badge.
+ * A decorative dot for chrome too tight for a badge. The control that holds
+ * it states the status in words, in its visible text or in its name.
  */
 export function StateDot({ tone }: { tone: StatusTone }) {
   return <StatusDot tone={statusTones[tone]} size="sm" />;
+}
+
+/**
+ * A status glyph in its tone's colour, for chrome where one state must not be
+ * told from another by colour alone: each state takes its own shape, which
+ * stays when a reader cannot tell the colours apart or forced colours erase
+ * them. It is drawn with a heavier stroke than a chrome glyph so that its
+ * colour reads at its small size. The control that holds it states the status
+ * in words, in its visible text or in its name.
+ */
+export function StateMark({
+  tone,
+  icon,
+}: {
+  tone: StatusTone;
+  icon: IconName;
+}) {
+  const theme = useSharedUiTheme();
+  const Glyph = icons[icon];
+  return (
+    <span className="fo-state-mark" aria-hidden="true">
+      <Glyph
+        size={stateMarkSize}
+        strokeWidth={2}
+        color={stateMarkColor(theme, tone)}
+        aria-hidden
+      />
+    </span>
+  );
 }
 
 /** A soft status badge whose text states the status in words. */

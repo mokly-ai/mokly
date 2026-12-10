@@ -4,6 +4,7 @@
  */
 
 import type { ElementBoundary, InstanceBoundary } from "../frame_adapter.js";
+import { webUrl } from "../navigation/external.js";
 
 import {
   envelope,
@@ -202,6 +203,8 @@ export const validFrameMessage = (
         ((value.x === null && value.y === null) ||
           (coordinate(value.x, -1000000) && coordinate(value.y, -1000000)))
       );
+    case "external-link":
+      return version >= 6 && messageFields(value, 1) && webUrl(value.url);
     case "error":
       return (
         messageFields(value, 2) &&

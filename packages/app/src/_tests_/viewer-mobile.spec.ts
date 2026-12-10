@@ -117,7 +117,7 @@ test("a pull request publication does not scroll sideways", async ({
     await publishedViewerReady(page);
     await expect(publicationReference(page)).toHaveText("#42");
     await expect(page.getByTestId("viewer-publication")).toHaveAccessibleName(
-      /^#42 Name the pull request on every publication address, octocat · Ready · /,
+      /^#42 Name the pull request on every publication address, octocat · Ready, /,
     );
     expect(
       await sidewaysOverflow(page),

@@ -7,7 +7,6 @@ import type { ScreenState } from "../../../fixtures/product-states";
 import { pullRequest } from "../../../fixtures/publications";
 
 import type { AccountLabel } from "./account-trigger";
-import { readyDetail } from "./pill";
 import type { BarPresence } from "./presence-person";
 import { StageUnpublishedPullRequest } from "./pull-request-stage";
 import { ViewerScreen, isPublishedPath } from "./screen";
@@ -18,11 +17,11 @@ import { stageBody } from "./stage";
 const meta = {
   default: {
     state: "ready",
-    detail: readyDetail(pullRequest.published),
+    detail: "Ready",
     sha: pullRequest.sha,
   },
   empty: { state: "none", detail: "Not published" },
-  loading: { state: "none", detail: "Loading" },
+  loading: { detail: "Loading" },
   error: { state: "failed", detail: "Publication unavailable" },
 } as const satisfies Record<ScreenState, SlotMeta>;
 
@@ -54,6 +53,8 @@ export function PullRequestPage({
   presence?: BarPresence;
 }) {
   const title = pull.number + " " + pull.title;
+  // A pull request's publication is also somebody's, so its author leads.
+  const status = { ...current, author: pull.author };
   const body = stage ?? stageBody(state, <StageUnpublishedPullRequest />);
   const shared = {
     id: "product/viewer/pull-request",
@@ -72,8 +73,7 @@ export function PullRequestPage({
         {...(presence === undefined ? {} : { presence })}
         publishedSubject={{
           label: title,
-          detail: pull.author + " · " + current.detail,
-          sha: current.sha,
+          meta: status,
           kind: "pullRequest",
           changes: true,
           github: true,
@@ -85,7 +85,7 @@ export function PullRequestPage({
     <ViewerScreen
       {...shared}
       publication={
-        <PullRequestSlot viewport={viewport} pull={pull} meta={current} />
+        <PullRequestSlot viewport={viewport} pull={pull} meta={status} />
       }
     >
       {body}

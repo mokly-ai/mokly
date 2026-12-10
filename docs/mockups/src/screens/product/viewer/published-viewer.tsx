@@ -15,7 +15,6 @@ import { useMockupRenderContext } from "../../../render-context";
 import { defaultReader } from "./account-trigger";
 import type { AccountLabel } from "./account-trigger";
 import { ChangesCheck } from "./check-panel";
-import { readyDetail } from "./pill";
 import type { BarPresence } from "./presence-person";
 import {
   catalogueFilter,
@@ -45,8 +44,7 @@ const closedCatalogue: FloatingPanelSheet = {
 
 const defaultSubject: PublishedSubject = {
   label: publication.branch,
-  detail: readyDetail(publication.published),
-  sha: publication.sha,
+  meta: { state: "ready", detail: "Ready", sha: publication.sha },
   kind: "branch",
 };
 

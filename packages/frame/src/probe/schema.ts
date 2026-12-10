@@ -96,6 +96,10 @@ export type MessageBody =
       navigation: FrameNavigation;
     }
   | {
+      type: "external-link";
+      url: string;
+    }
+  | {
       type: "pick-end";
       reason: "escape";
     }

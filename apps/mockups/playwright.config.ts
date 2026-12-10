@@ -20,6 +20,7 @@ export default defineConfig({
     "**/product-row-menu.spec.ts",
     "**/product-settings.spec.ts",
     "**/viewer.spec.ts",
+    "**/viewer-narrowing.spec.ts",
     "**/viewer-ready-stage.spec.ts",
     "**/viewer-recovery.spec.ts",
     "**/viewer-builds.spec.ts",

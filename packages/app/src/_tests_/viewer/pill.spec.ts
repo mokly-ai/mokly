@@ -97,14 +97,15 @@ test("the pill darkens under a hovering pointer, draws its branch in mono, and a
     await expect(branch).toHaveText("main");
     await expect(branch).toHaveCSS("font-family", /^"Geist Mono"/);
     await expect(branch).toHaveCSS("font-weight", "400");
-    // The full pill at this width draws every part, its short SHA too.
+    // The full pill at this width draws every part, its short SHA too. A
+    // ready publication's mark stands for its state, so it draws no phrase.
     await expect(pill.locator(".mono-value")).toBeVisible();
+    await expect(pill.locator(".fo-top-state-detail")).toHaveCount(0);
     for (const [part, selector] of [
       ["glyph", ".fo-canvas-pill-glyph"],
       ["branch", ".fo-canvas-pill-branch"],
       ["divider", ".fo-canvas-pill-rule"],
-      ["state's dot", '.fo-top-state > [aria-hidden="true"]'],
-      ["state's phrase", ".fo-top-state-detail"],
+      ["state's mark", ".fo-top-state > .fo-state-mark"],
       ["short SHA", ".mono-value"],
       ["chevron", ".fo-canvas-pill-chevron"],
     ] as const)
@@ -119,13 +120,13 @@ test("the pill darkens under a hovering pointer, draws its branch in mono, and a
         await page.mouse.click(box.x + 0.5, box.y + box.height / 2);
     });
 
-    // The compact pill draws its dot and its chevron beside the reference.
+    // The compact pill draws its mark and its chevron beside the reference.
     await page
       .locator('[data-mkc-screen="viewer"]')
       .evaluate((element) => (element.style.width = "768px"));
     await expect(viewer.getByTestId("viewer-more")).toBeVisible();
     for (const [part, selector] of [
-      ["dot", ".fo-canvas-pill-dot"],
+      ["mark", ".fo-canvas-pill-mark"],
       ["chevron", ".fo-canvas-pill-chevron"],
     ] as const)
       await expectOpensSwitcher(page, "compact pill's " + part, () =>

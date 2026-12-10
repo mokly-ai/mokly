@@ -20,9 +20,13 @@ export const DEFAULT_EVENTS = [
   "hover",
   "click",
   "navigation",
+  "external-link",
   "pick-end",
   "geometry",
 ] as const;
+const EARLIER_DEFAULT_EVENTS = DEFAULT_EVENTS.filter(
+  (event) => event !== "external-link",
+);
 const VERSION_4_CANVAS_EVENTS = [
   "canvas-wheel",
   "canvas-pinch",
@@ -43,11 +47,14 @@ export const MOUNT_CANVAS_EVENTS = [
 ] as const;
 /** Every event name that a wire version 4 session can subscribe. */
 export const VERSION_4_EVENTS = [
-  ...DEFAULT_EVENTS,
+  ...EARLIER_DEFAULT_EVENTS,
   ...VERSION_4_CANVAS_EVENTS,
 ] as const;
 /** Every event name that a wire version 5 session can subscribe. */
-export const VERSION_5_EVENTS = [...DEFAULT_EVENTS, ...CANVAS_EVENTS] as const;
+export const VERSION_5_EVENTS = [
+  ...EARLIER_DEFAULT_EVENTS,
+  ...CANVAS_EVENTS,
+] as const;
 /** Every event name of the current wire version. */
 export const EVENTS = [...DEFAULT_EVENTS, ...MOUNT_CANVAS_EVENTS] as const;
 export type ProbeEventType = (typeof EVENTS)[number];

@@ -81,9 +81,9 @@ async function pillTitle(author: string | null): Promise<string> {
 }
 
 test("a pull request's author leads the publication's state", async () => {
-  assert.match(
+  assert.equal(
     await pillTitle("octocat"),
-    /^#8 Retain the author login, octocat · Ready · [^·,]+, 76d15b6$/,
+    "#8 Retain the author login, octocat · Ready, 76d15b6",
   );
 });
 
@@ -91,8 +91,8 @@ test("a pull request without an observed author names no author", async () => {
   // An author would lead the phrase, attached by a separator of its own. The
   // phrase leading with the state says nothing was put where the author is
   // not known.
-  assert.match(
+  assert.equal(
     await pillTitle(null),
-    /^#8 Retain the author login, Ready · [^·,]+, 76d15b6$/,
+    "#8 Retain the author login, Ready, 76d15b6",
   );
 });

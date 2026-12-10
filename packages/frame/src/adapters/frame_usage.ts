@@ -46,7 +46,8 @@ export function frameUsage(usage: CatalogueUsage): ProbeMetadata {
 export function knownKey(usage: ProbeMetadata, key: string): boolean {
   return !usage.error && metadataKeys(usage).includes(key);
 }
-const NAVIGATION_AND_CANVAS = ["navigation", ...MOUNT_CANVAS_EVENTS] as const;
+const NAVIGATION = ["navigation", "external-link"] as const;
+const NAVIGATION_AND_CANVAS = [...NAVIGATION, ...MOUNT_CANVAS_EVENTS] as const;
 
 /**
  * Navigation and canvas input are independent of inspection evidence. The
@@ -57,8 +58,7 @@ export function frameEvents(
   canvasInput?: boolean,
   canvasScroll?: boolean,
 ): readonly ProbeEventType[] {
-  if (canvasInput !== true)
-    return usage.error ? ["navigation"] : DEFAULT_EVENTS;
+  if (canvasInput !== true) return usage.error ? NAVIGATION : DEFAULT_EVENTS;
   const events = usage.error ? NAVIGATION_AND_CANVAS : EVENTS;
   return canvasScroll === true
     ? events

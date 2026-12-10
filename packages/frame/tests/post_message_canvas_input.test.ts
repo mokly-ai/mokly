@@ -7,7 +7,14 @@ import { encodeMessage, type MessageBody } from "../dist/probe/schema.js";
 
 import { mounted } from "./post_message_fixture.js";
 
-const defaultEvents = ["hover", "click", "navigation", "pick-end", "geometry"];
+const defaultEvents = [
+  "hover",
+  "click",
+  "navigation",
+  "external-link",
+  "pick-end",
+  "geometry",
+];
 const canvasEvents = [
   { type: "canvas-wheel", deltaY: -42, deltaMode: 2, x: 73, y: 38 },
   { type: "canvas-pinch", scale: 1.25, x: 12, y: 41 },
@@ -44,7 +51,7 @@ test("a postMessage canvas subscription survives a usage update and empties on u
     nonce: fake.sessionNonce,
     type: "subscribe",
     requestId: 1,
-    events: ["navigation", ...canvasNames],
+    events: ["navigation", "external-link", ...canvasNames],
   });
   fake.send({ type: "ack", requestId: 1 }, fake.sessionNonce);
   const updating = fake.mounted.updateUsage!(frameView.usage);

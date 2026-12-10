@@ -107,11 +107,10 @@ const presenceValues = [
 
 /**
  * Fixture values a label may carry, so the literal around them is compared.
- * The publication pill's control draws the publication's day and short SHA
- * beside the branch, and sign in's password section names the shared account
- * that the configuration answer gives. A pull request's pill draws its number
- * and title, its author before the state, and its SHA, so the pull request's
- * name and its author's attribution come before the values that they hold.
+ * The publication pill's control draws the short SHA beside the branch, and
+ * sign in's password section names the shared account that the configuration
+ * answer gives. A pull request's pill carries its number, title, author, and
+ * short SHA.
  */
 const interpolated = [
   pullRequest.number + " " + pullRequest.title,
@@ -128,7 +127,6 @@ const interpolated = [
   "GitHub Actions",
   denseViewerChrome.workspace,
   denseViewerChrome.email,
-  publication.time.split(",")[0] ?? publication.time,
   publication.sha,
   previewPassword.account,
   pullRequest.number,

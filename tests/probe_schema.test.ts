@@ -114,7 +114,7 @@ test("probe rejects malformed envelopes before parsing and counts UTF-8 bytes", 
 });
 
 test("probe subscribe accepts the full list of names for its version and rejects unknown and duplicate names", () => {
-  const events = [
+  const version4 = [
     "hover",
     "click",
     "navigation",
@@ -125,14 +125,13 @@ test("probe subscribe accepts the full list of names for its version and rejects
     "canvas-key",
     "canvas-focus",
     "canvas-blur",
-    "canvas-scroll",
-    "canvas-press",
-    "canvas-pointer",
   ];
-  for (const [version, limit] of [
-    [4, 10],
-    [5, 12],
-    [6, 13],
+  const version5 = [...version4, "canvas-scroll", "canvas-press"];
+  const version6 = [...version5, "canvas-pointer", "external-link"];
+  for (const [version, allowed] of [
+    [4, version4],
+    [5, version5],
+    [6, version6],
   ] as const) {
     const subscribe = (names: string[]) =>
       validMessage(
@@ -140,7 +139,6 @@ test("probe subscribe accepts the full list of names for its version and rejects
         nonce,
         version,
       );
-    const allowed = events.slice(0, limit);
     assert.equal(subscribe(allowed), true, `version ${version}`);
     assert.equal(subscribe([...allowed, "canvas-key"]), false);
     assert.equal(subscribe(["canvas-key", "canvas-key"]), false);

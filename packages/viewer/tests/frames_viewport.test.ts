@@ -39,6 +39,7 @@ function harness(embedded: boolean, route = "/view/product/browse/home") {
       onShellClick() {},
       onShellKeyDown() {},
       openFrame() {},
+      openExternal() {},
     },
     propose(selection) {
       proposals.push(selection);
