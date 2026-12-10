@@ -6847,8 +6847,9 @@ dialog that no drawing shows (calls 2726 and 2727).
       can start and hid every tab: the draft is the row's only tab and draws
       no × (review finding 2745).
       Branch: `calummoore/agents-panel-m63-mockups-of-the-panel-abjh`.
-- [ ] List the new drawings in `product-mockups-viewer-agent.md`, run the
+- [x] List the new drawings in `product-mockups-viewer-agent.md`, run the
       mockup checks of `docs/mockups/README.md`, and smoke-test the pages.
+      Branch: `calummoore/agents-panel-m63-mockups-of-the-panel-abjh`.
 
 The calls from the mockups of the agents panel's waits give the design. The
 screenshots, the check logs and the review are in
