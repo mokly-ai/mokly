@@ -22,7 +22,7 @@
 - **Options:**
   - **A.** Accept the broader type, as the same answers accept a boolean `hidden` that is always false, and keep the rule in "The Credit Facts". Effort: Small.
   - **B.** Give the start answers a session schema whose `credits` is `null` only, in a form that `Readable` keeps, for example the base `AgentSession` object with a conditional in an extension, as `GrantView` does, with its own schema name and payload variant. It needs a schema form that both the generated types and `Readable` keep, which nobody has tried for this field. Effort: Medium.
-  - **C.** Give `credits` in the start answers by the read's rule, so that the one `AgentSession` type is exact for each answer. It adds a pool read to each start whose first turn runs on Mokly credits, reverses the test above, replaces the design calls 2913 and 2914 of 2026-12-10 in `plans/agents-panel.md`, and changes "The Credit Facts", which must then say that the start answers give the facts. Effort: Medium.
+  - **C.** Give `credits` in the start answers by the read's rule, so that the one `AgentSession` type is exact for each answer. It adds a pool read to each start whose first turn runs on Mokly credits, reverses the test above, replaces the design calls 2933 and 2934 of 2026-12-10 in `plans/agents-panel.md`, and changes "The Credit Facts", which must then say that the start answers give the facts. Effort: Medium.
 - **Left out:**
   - A plain null-only schema, in the form of the busy-row type. `Readable` strips the key, so `createAgentBranch` and `createAgentBranchSession` would no longer return `AgentSession`.
   - A start answer with no `credits` key. It breaks the rule that every session answer gives `credits` (`agent-usage-notices.md:40-42`).
