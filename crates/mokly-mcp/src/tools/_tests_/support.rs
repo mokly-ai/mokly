@@ -3,13 +3,18 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use std::ffi::OsStr;
+use std::future::{poll_fn, ready};
 use std::io;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+use std::task::Poll;
+use std::time::Duration;
 
 use mokly_model::readers;
-use serde_json::Value;
-use unimock::{MockFn, Unimock, matching};
+use serde_json::{Value, json};
+use tokio::time::{Instant, advance};
+use unimock::{Clause, MockFn, Unimock, matching};
 
+use crate::BoxFuture;
 use crate::serve::{ServeError, ServeOrigin, ServeReaderMock};
 use crate::tools::{Content, McpTools, ToolName, ToolOutput, Tools};
 
@@ -30,13 +35,86 @@ pub(crate) fn origin() -> ServeOrigin {
     ServeOrigin::from_setting(Some(OsStr::new("http://127.0.0.1:4173"))).unwrap()
 }
 
-/// A serve whose index read answers `body`.
+/// Give `body` to one index read.
+pub(crate) fn index_read(body: &str) -> impl Clause {
+    ServeReaderMock::index
+        .some_call(matching!(_))
+        .returns(Ok(body.as_bytes().to_vec()))
+}
+
+/// A serve whose index read succeeds and whose build state route is absent.
 pub(crate) fn index(body: &str) -> Unimock {
-    Unimock::new(
-        ServeReaderMock::index
-            .some_call(matching!(_))
-            .returns(Ok(body.as_bytes().to_vec())),
-    )
+    Unimock::new((index_read(body), no_build_state()))
+}
+
+/// A serve without the build state route, when the call needs to read it.
+pub(crate) fn no_build_state() -> impl Clause {
+    ServeReaderMock::build_state
+        .each_call(matching!(_))
+        .answers(&|_, _| build_reply(Err(ServeError::BuildStateStatus { status: 404 })))
+}
+
+/// A reply of the mock build state reader, which can stay pending.
+pub(crate) type BuildReply = BoxFuture<'static, Result<Vec<u8>, ServeError>>;
+
+/// Give a build state reply on its first poll.
+pub(crate) fn build_reply(result: Result<Vec<u8>, ServeError>) -> BuildReply {
+    Box::pin(ready(result))
+}
+
+type BuildAnswer = dyn Fn(&Unimock, &ServeOrigin) -> BuildReply + Send + Sync;
+
+/// Create the future inside the mock when it gives its one reply.
+pub(crate) fn build_once(result: Result<Vec<u8>, ServeError>) -> Arc<BuildAnswer> {
+    let result = Mutex::new(Some(result));
+    Arc::new(move |_, _| build_reply(result.lock().unwrap().take().unwrap()))
+}
+
+/// Call `build_errors` with a reader that can use the time of each request.
+pub(crate) fn build_call(
+    read: impl Fn(u128) -> BuildReply + Send + Sync + 'static,
+) -> BoxFuture<'static, ToolOutput> {
+    let start = Instant::now();
+    let serve = Unimock::new(
+        ServeReaderMock::build_state
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, _: &ServeOrigin| {
+                read(start.elapsed().as_millis())
+            })),
+    );
+    tools(serve, Unimock::new(())).call(ToolName::BuildErrors, json!({}))
+}
+
+/// Poll a call once without waiting for its result.
+pub(crate) async fn poll_call(call: &mut BoxFuture<'static, ToolOutput>) -> Poll<ToolOutput> {
+    poll_fn(|cx| Poll::Ready(call.as_mut().poll(cx))).await
+}
+
+/// Check that the call is pending before each advance of the fake clock.
+pub(crate) async fn waiting(call: &mut BoxFuture<'static, ToolOutput>, reads: usize) {
+    for _ in 0..reads {
+        let polled = poll_call(call).await;
+        assert!(polled.is_pending(), "the call answered early: {polled:?}");
+        advance(Duration::from_millis(250)).await;
+    }
+}
+
+/// Read the single JSON text from a successful build state call.
+pub(crate) fn answer(output: ToolOutput) -> Value {
+    assert!(!output.is_error, "{output:?}");
+    let [Content::Text { text }] = output.content.as_slice() else {
+        panic!("expected one text: {output:?}");
+    };
+    serde_json::from_str(text).unwrap()
+}
+
+/// Build state version 1 for a test, with the given fields over the defaults.
+pub(crate) fn state(fields: Value) -> Vec<u8> {
+    let mut body =
+        json!({"schemaVersion": 1, "revision": 7, "failedViews": [], "pendingViews": []});
+    let body = body.as_object_mut().unwrap();
+    body.extend(fields.as_object().unwrap().clone());
+    serde_json::to_vec(body).unwrap()
 }
 
 /// A failed request to serve.

@@ -1,6 +1,6 @@
 # Architecture: Agent Sessions
 
-Status: The [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel, and the [Mokly MCP server milestone](../../plans/agents-panel.md#milestone-33-the-mokly-mcp-server) the build errors tool of the MCP server.
+Status: The [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel.
 
 This page is part of the [architecture doc](./cloud.md). It describes the
 components that let a member change a project's mockups with Claude from the

@@ -50,21 +50,39 @@ async function withServer(
   }
 }
 
-test("mokly mcp initializes and lists both read-only tools", async () => {
+test("mokly mcp initializes and lists its read-only tools", async () => {
   await withServer(async (server) => {
     expect(await server.initialize()).toMatchObject({
       protocolVersion: "2025-11-25",
       capabilities: { tools: {} },
       serverInfo: { name: "mokly" },
+      instructions: expect.stringContaining("call build_errors"),
     });
     expect(await server.request("tools/list", {})).toMatchObject({
       result: {
         tools: [
           { name: "list_entries", annotations: { readOnlyHint: true } },
           { name: "render_entry", annotations: { readOnlyHint: true } },
+          { name: "build_errors", annotations: { readOnlyHint: true } },
         ],
       },
     });
+  });
+});
+
+test("build_errors reports a settled example serve without failures", async () => {
+  await withServer(async (server) => {
+    await server.initialize();
+    const result = await server.call("build_errors", {});
+    const json = text(result);
+    expect(result.isError, json).toBe(false);
+    const state: unknown = JSON.parse(json);
+    expect(state).toMatchObject({
+      settled: true,
+      failedViews: [],
+      pendingViews: [],
+    });
+    expect(state).not.toHaveProperty("failedRebuild");
   });
 });
 

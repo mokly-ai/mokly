@@ -2,6 +2,8 @@
 //! that answer one fixed status or one body, and a fake browser that cannot
 //! start in the sandbox of Chromium.
 
+mod process;
+
 use std::fs;
 use std::io::{BufRead, BufReader, Lines, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -15,8 +17,7 @@ use std::time::Duration;
 use serde_json::Value;
 use tempfile::TempDir;
 
-/// The `initialize` request of a client.
-pub const INITIALIZE: &str = r#"{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"command_tests","version":"1"}}}"#;
+pub use process::{INITIALIZE, command};
 
 /// A `ping` request with the ID 9.
 pub const PING: &str = r#"{"jsonrpc":"2.0","id":9,"method":"ping"}"#;
@@ -81,17 +82,6 @@ fn answer(stream: &TcpStream, status: u16, body: &str) {
     let mut writer = stream;
     let _ = writer.write_all(head.as_bytes());
     let _ = writer.write_all(body.as_bytes());
-}
-
-/// The `mokly mcp` command of the crate's binary, with piped standard output
-/// and standard error.
-pub fn command() -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_mokly"));
-    command
-        .arg("mcp")
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    command
 }
 
 /// Start `mokly mcp` with a piped standard input and with `environment`

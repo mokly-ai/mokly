@@ -6,6 +6,8 @@ use mokly_model::versions::CATALOGUE_INDEX;
 use serde_json::Value;
 use thiserror::Error;
 
+use super::version;
+
 /// Why the server cannot read the index that serve gave.
 #[derive(Debug, Error)]
 pub enum IndexError {
@@ -54,8 +56,4 @@ pub(crate) fn decode_index(body: &[u8]) -> Result<CatalogueReadModel, IndexError
         Ok(index) => Ok(index),
         Err(source) => Err(IndexError::Invalid { source }),
     }
-}
-
-fn version(received: &Option<u64>) -> String {
-    received.map_or_else(|| "none".into(), |number| number.to_string())
 }
