@@ -117,6 +117,8 @@ fn the_first_message_is_the_text_of_event_one() {
             actor: starter(),
             message_id: Uuid::from_u128(id),
             body: body.into(),
+            model: Default::default(),
+            effort: Default::default(),
         };
         for (second, kind) in [
             (2, message(41, "Fix the login page\nwith details")),

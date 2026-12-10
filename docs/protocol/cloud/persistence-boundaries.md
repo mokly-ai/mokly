@@ -1,7 +1,5 @@
 # Persistence Boundaries
 
-Status: No turn writes its turn row yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) writes the row and the end of each turn.
-
 Each table has one query owner and one behavior owner. The query owner holds
 the SQL and the row mappings; the behavior owner decides what a row means.
 The [architecture doc](../../architecture/cloud.md) describes the store, service and
@@ -77,7 +75,7 @@ name no user reads.
 | agent_session_messages      | mkc-store-pg | agent session service in mkc-api                           |
 | agent_session_events        | mkc-store-pg | agent session service in mkc-api                           |
 | agent_hidden_tabs           | mkc-store-pg | agent session service in mkc-api                           |
-| agent_turns                 | mkc-store-pg | model gateway in mkc-api                                   |
+| agent_turns                 | mkc-store-pg | agent session service and model gateway in mkc-api         |
 | agent_turn_github_tokens    | mkc-store-pg | Git credential route and revoke loop in mkc-api            |
 | agent_logins                | mkc-store-pg | agent login service and model gateway in mkc-api           |
 | agent_runner_states         | mkc-store-pg | `runner-receiver` of agent-runner, through `PgRunnerStore` |
@@ -94,15 +92,23 @@ an agent branch of the same project. A branch keeps its start branch and its
 creator's ID and name. A session keeps its starter's ID and name, its nullable
 title and its event sequence. A session's title is written once, only while
 the session has none. The first message, session and any new agent
-branch commit together. Events are messages and stops. Branches and sessions
-have no end state.
+branch commit together. Events are messages, stops, sandbox ends and the
+events of a turn that [Agent sessions: turns](./agent-sessions-turns.md#the-log)
+defines. Branches and sessions have no end state.
+
+A stored message keeps the model and the effort of the composer, the turn that
+took it, and the time of its drop. A message waits while no turn took it and
+nothing dropped it. No write changes the text of a stored message.
 
 One `agent_hidden_tabs` row means that one reader hid the tab of one
 session. The row goes with its session and with the reader's account.
 
-Each turn of a session has one `agent_turns` row. The row holds the turn's
-login ID, its start and the expiry of its turn token. It keeps a SHA-256
-digest of the token, never the token. It also keeps the times of the token's
+Each turn that a runner runs has one `agent_turns` row. The row names the
+sandbox record that runs the turn. It holds the turn's model and effort, its
+login ID, its start and the expiry of its turn token. It also holds the stop
+cause of the turn, `member`, `time-limit`, `minutes` or `credits`, or none.
+The first stop that sets a cause keeps it. The row keeps a SHA-256 digest of
+the token, never the token. It also keeps the times of the token's
 revocation and of the turn's end. The start of a turn writes its row, the
 model gateway writes the revocation, and the end of the turn writes the end.
 The gateway reads the row at each request, as
@@ -120,13 +126,20 @@ when a deletion of the turn's project or workspace removes the turn.
 
 Each runner state row names the sandbox record of its runner. A runner reads
 and writes only the rows of its own record, and its receipts go with its
-state row. Each `agent_runner_commands` row holds one command of a turn for
-the runner of a sandbox, sealed with the keys of agent logins and bound to
+state row. Each receipt has a number that orders the receipts of its runner
+as they commit. Mokly keeps a receipt cursor for each runner. It names the
+newest receipt that Mokly read to write the session events. Mokly also keeps
+each child thread of a runner with the session of its parent thread.
+
+Each `agent_runner_commands` row holds one command of a turn for the runner of
+a sandbox, sealed with the keys of agent logins and bound to
 its sandbox and its command ID. A sandbox holds at most one row for each
-command ID. The transaction that stores the first end of the turn deletes
-the turn's rows, and the end of the sandbox record deletes the record's
-rows. A `turn` or `stop` row that the API refuses to send, because it stored
-the end of the turn, also goes.
+command ID. The transaction that stores the runner's first end of the turn
+deletes the turn's rows, and the end of the sandbox record deletes the
+record's rows. An end of the turn by the API keeps its rows, so that the
+runner still gets the turn's `stop`. A `turn` or `stop` row that the API
+refuses to send, because it stored the runner's end of the turn, also goes,
+and so does a `message` row that the runner answers as too late for its turn.
 
 Each running model request of a turn on Mokly credits has at most one
 `agent_credit_holds` row, keyed by the gateway's ID of the request. The row

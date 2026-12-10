@@ -9,6 +9,7 @@ use mkc_store_interface::error::Result;
 use mkc_store_interface::store::{Callback, Queries, Store};
 use uuid::Uuid;
 
+use super::activity_notice_cases::record_activity_cases;
 use super::notice_cases::{Case, agent_branch_notice, agent_event_notice, record_case, time};
 
 fn write(store: &dyn Store, mut work: impl FnMut(&mut dyn Queries) -> Result<bool>) {
@@ -86,6 +87,7 @@ pub(super) fn record_sandbox_cases(
         notice.clone(),
         cases,
     );
+    record_activity_cases(store, connection, project, (record, session), cases);
     write(store, |queries| {
         queries.pause_agent_branch_sandbox(record, time(10), Uuid::now_v7())
     });

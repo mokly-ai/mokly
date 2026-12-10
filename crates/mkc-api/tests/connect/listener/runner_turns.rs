@@ -3,7 +3,7 @@
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
 
-use runner_protocol::ids::{CommandId, MessageId, TurnId};
+use runner_protocol::ids::{CommandId, MessageId, ThreadId, TurnId};
 use runner_protocol::turn_events::{TurnCompleted, TurnContext, TurnEndState, TurnStarted};
 use runner_protocol::turns::{TurnCommand, TurnControl};
 use runner_protocol::wire::Count;
@@ -81,17 +81,35 @@ impl Turns {
         if record.state != State::Stopping {
             return None;
         }
-        record.state = State::Ended;
-        Some(TurnCompleted {
-            turn: record.context.clone(),
-            state: TurnEndState::Stopped,
-            duration_ms: Count::ZERO,
-            files: Vec::new(),
-            omitted_file_count: Count::ZERO,
-            user_message_ids: vec![record.user_message_id.clone()],
-            files_unavailable: None,
-            end_reason: None,
+        Some(finish(record, TurnEndState::Stopped))
+    }
+
+    /// Finish a running turn and retain its consumed message.
+    pub(super) fn finish_running(&mut self, turn: &TurnId) -> TurnCompleted {
+        let record = self.turns.get_mut(turn).unwrap();
+        assert!(record.state == State::Running);
+        finish(record, TurnEndState::Finished)
+    }
+
+    /// Whether a steering command can reach this turn.
+    pub(super) fn is_running(&self, thread: &ThreadId, turn: &TurnId) -> bool {
+        self.turns.get(turn).is_some_and(|record| {
+            &record.context.thread_id == thread && record.state == State::Running
         })
+    }
+}
+
+fn finish(record: &mut TurnRecord, state: TurnEndState) -> TurnCompleted {
+    record.state = State::Ended;
+    TurnCompleted {
+        turn: record.context.clone(),
+        state,
+        duration_ms: Count::ZERO,
+        files: Vec::new(),
+        omitted_file_count: Count::ZERO,
+        user_message_ids: vec![record.user_message_id.clone()],
+        files_unavailable: None,
+        end_reason: None,
     }
 }
 

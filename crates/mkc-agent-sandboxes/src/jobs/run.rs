@@ -6,7 +6,7 @@ use chrono::{DateTime, Utc};
 use mkc_branch_sandbox::error::Error;
 use mkc_branch_sandbox::request::SandboxRecord;
 use mkc_store_interface::agent_sandboxes::{
-    BranchSandbox, BranchSandboxSetup, SandboxEndCause, SandboxJob,
+    BranchSandbox, BranchSandboxSetup, BranchSandboxState, SandboxEndCause, SandboxJob,
 };
 use sandbox_interface::ProviderRef;
 
@@ -124,7 +124,14 @@ impl JobRun {
     /// Finish the job.
     pub(super) async fn finish(&self) -> Result<Outcome> {
         Ok(match self.clear().await? {
-            true => Outcome::Finished,
+            true => {
+                if self.record.state == BranchSandboxState::Starting
+                    && let Some(turns) = &self.parts.turns
+                {
+                    turns.sandbox_running(self.record.id);
+                }
+                Outcome::Finished
+            }
             false => Outcome::Superseded,
         })
     }
@@ -141,8 +148,17 @@ impl JobRun {
     pub(super) async fn end(&self, cause: SandboxEndCause) -> Result<Outcome> {
         let (key, job) = (self.key(), self.job.id);
         let (at, destroy) = (self.parts.runtime.now(), self.parts.runtime.id());
+        let turns = self.parts.turns.clone();
         let ended = write(&self.parts.store, "end a sandbox record", move |queries| {
-            records::end(queries, key, Guard::Job(job), cause, at, destroy)
+            records::end(
+                queries,
+                turns.as_deref(),
+                key,
+                Guard::Job(job),
+                cause,
+                at,
+                destroy,
+            )
         })
         .await?;
         Ok(match ended {

@@ -6,8 +6,9 @@ use std::sync::{Arc, Mutex};
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use chrono::DateTime;
+use chrono::{DateTime, Utc};
 use mkc_domain::ids::UserId;
+use mkc_domain::values::{AgentEffort, AgentModel};
 use mkc_store_interface::agent_logins::{AgentLogin, AgentLoginKind, TurnLogin};
 use mkc_store_interface::agent_turns::{AgentTurnsMock, NewAgentTurn};
 use mkc_store_interface::error::Error;
@@ -19,9 +20,10 @@ use sha2::{Digest, Sha256};
 use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
-use crate::model_gateway::issuer::{TurnCredentialIssuer, TurnIssuer};
+use crate::model_gateway::issuer::{IssueTurn, TurnCredentialIssuer, TurnIssuer};
 use crate::model_gateway::keys::derive_keys;
 
+const SANDBOX: Uuid = Uuid::from_u128(7);
 const SESSION: Uuid = Uuid::from_u128(4);
 const TURN: Uuid = Uuid::from_u128(2);
 const LOGIN: Uuid = Uuid::from_u128(3);
@@ -38,6 +40,19 @@ fn issuer(mokly_credits: bool) -> TurnIssuer {
         GIT_ROUTE.into(),
         mokly_credits,
     )
+}
+
+fn issue_turn(login: TurnLogin, started_at: DateTime<Utc>) -> IssueTurn {
+    IssueTurn {
+        id: TURN,
+        session_id: SESSION,
+        sandbox_id: SANDBOX,
+        starter: STARTER,
+        model: AgentModel::Sonnet,
+        effort: AgentEffort::Medium,
+        login,
+        started_at,
+    }
 }
 
 fn subscription() -> TurnLogin {
@@ -78,11 +93,8 @@ fn a_subscription_token_names_its_turn_and_login_and_expires_after_the_turn_cap(
     let credential = issuer(false)
         .issue(
             &mut queries,
-            SESSION,
-            TURN,
-            STARTER,
-            subscription(),
-            started_at,
+            &issue_turn(subscription(), started_at),
+            &mut |_, _| Ok(()),
         )
         .unwrap();
 
@@ -104,6 +116,10 @@ fn a_subscription_token_names_its_turn_and_login_and_expires_after_the_turn_cap(
         [NewAgentTurn {
             id: TURN,
             session_id: SESSION,
+            sandbox_id: SANDBOX,
+            model: AgentModel::Sonnet,
+            effort: AgentEffort::Medium,
+            stop_cause: None,
             login_id: "00000000-0000-0000-0000-000000000003".into(),
             token_digest: URL_SAFE_NO_PAD.encode(Sha256::digest(token.as_bytes())),
             started_at,
@@ -133,11 +149,8 @@ fn a_starter_with_a_usable_grant_gets_the_git_route_and_a_turn_row_that_names_th
     let credential = issuer(false)
         .issue(
             &mut queries,
-            SESSION,
-            TURN,
-            STARTER,
-            subscription(),
-            started_at,
+            &issue_turn(subscription(), started_at),
+            &mut |_, _| Ok(()),
         )
         .unwrap();
 
@@ -171,7 +184,9 @@ fn a_workspace_login_and_mokly_credits_sign_api_key_tokens_that_name_their_login
         let started_at = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
 
         let credential = issuer(true)
-            .issue(&mut queries, SESSION, TURN, STARTER, login, started_at)
+            .issue(&mut queries, &issue_turn(login, started_at), &mut |_, _| {
+                Ok(())
+            })
             .unwrap();
 
         assert_eq!(credential.login_kind, LoginKind::ApiKey, "{login:?}");
@@ -191,11 +206,8 @@ fn only_a_gateway_with_a_mokly_key_signs_a_turn_on_mokly_credits() {
 
     let issued = without_key.issue(
         &mut queries,
-        SESSION,
-        TURN,
-        STARTER,
-        TurnLogin::MoklyCredits,
-        started_at,
+        &issue_turn(TurnLogin::MoklyCredits, started_at),
+        &mut |_, _| Ok(()),
     );
 
     assert!(matches!(issued, Err(Error::Internal(_))));

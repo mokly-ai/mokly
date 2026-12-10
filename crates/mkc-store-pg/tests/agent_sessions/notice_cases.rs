@@ -5,6 +5,7 @@
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
 use diesel::sql_query;
+use mkc_db::schema::agent_sessions::agent_branches;
 use mkc_domain::ids::{OrganizationId, ProjectId};
 use mkc_domain::values::{Plan, SessionAgent, Visibility};
 use mkc_live_interface::messages::Notice;
@@ -41,6 +42,23 @@ pub(super) fn agent_branch_notice(id: Uuid) -> Notice {
         kind: "agent-branch".into(),
         id,
         sequence: 0,
+    }
+}
+
+pub(super) fn record_commit_count_cases(
+    connection: &mut PgConnection,
+    branch: &AgentBranch,
+    cases: &mut Vec<Case>,
+) {
+    for (label, expected) in [
+        ("commit count changed", vec![agent_branch_notice(branch.id)]),
+        ("same commit count", vec![]),
+    ] {
+        diesel::update(agent_branches::table.find(branch.id))
+            .set(agent_branches::commits.eq(2))
+            .execute(connection)
+            .unwrap();
+        record_case(connection, branch.project_id, label, expected, cases);
     }
 }
 

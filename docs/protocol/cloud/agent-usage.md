@@ -1,6 +1,6 @@
 # Agent Usage
 
-Status: No turn runs on Mokly credits yet. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) stops a turn at a spent pool and puts the minutes refusal before the no-login refusal.
+Status: The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) shows the log lines of the turns that Mokly stops.
 
 Mokly pays for the sandbox time of agent branches and for the model use of
 turns on Mokly credits. A monthly pool on each plan bounds that work. This
@@ -136,11 +136,12 @@ what readers see of the pools.
   [reason catalogue](./rest-api.md#reason-catalogue) lists it.
 - Its data gives the plan whose pool is spent, the time at which that pool
   resets, and the session minutes that the pool includes.
-- It comes after the permission check and, on a start, the `plan-required`
-  check of [Agent sessions: routes](./agent-sessions-routes.md). It comes
-  before every later refusal, such as the
-  [limit of two](./agent-sessions-sandbox.md#the-limit-of-two) and the
-  refusal of a message that no login can run. A stop never gets it.
+- It comes after the permission check and the `plan-required` check of
+  [Agent sessions: routes](./agent-sessions-routes.md). It comes
+  before every later refusal, such as `agent-login-required`, the refusal of a
+  message that no login can run, and the
+  [limit of two](./agent-sessions-sandbox.md#the-limit-of-two). A stop never
+  gets it.
 - While a workspace gets no new sandbox time, the read of one of its projects
   gives these three facts as its spent fact, `agentMinutesSpent`, to each
   reader who can start agent branches there. The spent fact is null for every

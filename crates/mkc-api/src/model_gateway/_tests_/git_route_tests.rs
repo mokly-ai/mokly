@@ -6,7 +6,7 @@
 use axum::http::StatusCode;
 use chrono::{TimeDelta, Utc};
 use diesel::prelude::*;
-use mkc_db::schema::agent_sessions::agent_turns;
+use mkc_db::schema::agent_turns::agent_turns;
 use mkc_db::schema::github_identity::github_user_tokens;
 use mkc_store_interface::agent_logins::TurnLogin;
 use mkc_store_interface::store::{Callback, Queries};
@@ -144,7 +144,7 @@ async fn an_ended_or_unknown_turn_gets_no_github_token() {
     keep_grant(&fixture, Reader::Owner, &fresh, Utc::now());
     let (ended, credential) = start_turn(&fixture, gateway.issuer.as_ref(), login);
     let url = credential.git_credential_url.clone().unwrap();
-    let mut end = |queries: &mut dyn Queries| queries.end_agent_turn(ended, Utc::now());
+    let mut end = |queries: &mut dyn Queries| queries.end_agent_turn(ended, Utc::now()).map(|_| ());
     fixture.store.transaction(&mut Callback(&mut end)).unwrap();
 
     let response = gateway

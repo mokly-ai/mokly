@@ -1,7 +1,7 @@
 //! Runner channels and durable commands for branch sandboxes.
 
 mod acceptance;
-mod commands;
+pub(crate) mod commands;
 pub mod composition;
 mod error;
 mod handler;
@@ -18,4 +18,4 @@ pub use wakes::RunnerWakes;
 
 #[cfg(test)]
 #[path = "_tests_/fixtures.rs"]
-mod fixtures;
+pub(crate) mod fixtures;

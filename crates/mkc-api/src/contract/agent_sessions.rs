@@ -45,6 +45,7 @@ pub(super) struct Doc;
         (status = "5XX", response = ErrorResponse),
     ),
     extensions(("x-reasons" = json!([
+        reasons::AGENT_LOGIN_REQUIRED,
         reasons::AGENT_MINUTES_SPENT,
         reasons::AGENT_SANDBOX_LIMIT,
         reasons::CSRF_REJECTED,
@@ -75,6 +76,7 @@ fn create_branch() {}
         (status = "5XX", response = ErrorResponse),
     ),
     extensions(("x-reasons" = json!([
+        reasons::AGENT_LOGIN_REQUIRED,
         reasons::AGENT_MINUTES_SPENT,
         reasons::AGENT_SANDBOX_LIMIT,
         reasons::CSRF_REJECTED,
@@ -215,6 +217,7 @@ fn events() {}
         (status = "5XX", response = ErrorResponse),
     ),
     extensions(("x-reasons" = json!([
+        reasons::AGENT_LOGIN_REQUIRED,
         reasons::AGENT_MINUTES_SPENT,
         reasons::AGENT_SANDBOX_LIMIT,
         reasons::CSRF_REJECTED,
@@ -223,6 +226,7 @@ fn events() {}
         reasons::OPERATION_UNAVAILABLE,
         reasons::PAYLOAD_TOO_LARGE,
         reasons::PERMISSION_DENIED,
+        reasons::PLAN_REQUIRED,
         reasons::SESSION_EXPIRED,
         reasons::UNAUTHENTICATED,
         reasons::VALIDATION_FAILED,

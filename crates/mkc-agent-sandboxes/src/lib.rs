@@ -14,6 +14,7 @@ pub mod error;
 pub mod jobs;
 pub mod passes;
 pub mod reconciler;
+pub mod turns;
 pub mod worker;
 
 mod records;

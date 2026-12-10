@@ -6,15 +6,16 @@
 //!
 //! # Lock order
 //!
-//! The sandbox transactions lock rows of five kinds: the workspace row, sandbox records, interval
-//! rows, waiting runner commands and session rows. A transaction that locks existing rows of more
-//! than one kind takes them in that order. It never comes back for a lock of an earlier kind, so
-//! two transactions cannot wait for each other. A write that changes one record in one statement, such as a reader report
-//! or a job's claim, setup step or finish, takes no workspace lock.
+//! The sandbox transactions lock the workspace row, sandbox records, interval rows, runner state
+//! rows, waiting runner commands, turn rows, session rows and message rows in that order. A
+//! transaction that locks existing rows of more than one kind takes them in that order. A write that changes one
+//! record in one statement, such as a reader report or a job's claim, setup step or finish, takes
+//! no workspace lock.
 //!
 //! The insert of a waiting runner command locks its sandbox record too, through the foreign key
 //! of the command row. So a transaction queues a command after its record locks and before it
-//! locks a session row.
+//! locks a turn or session row. A new sandbox's trigger session must exist for its foreign
+//! key. When this is a new session, its insert takes no lock on an existing session row.
 
 use chrono::{DateTime, Utc};
 use mkc_domain::ids::{OrganizationId, ProjectId};
@@ -201,12 +202,12 @@ pub struct UnpausedSandbox {
     pub agent_branch_id: Uuid,
     /// `Starting` or `Running`.
     pub state: BranchSandboxState,
-    /// True while the record starts, or while a turn of the branch runs.
+    /// True while the record starts, runs a turn, or has a message waiting for a turn.
     pub busy: bool,
     /// The latest of the start or resume, the newest reader report, the newest event of a session
     /// of the branch, and the newest turn end of the branch.
     pub idle_since: DateTime<Utc>,
-    /// The session of the newest running turn of the branch, else the trigger session.
+    /// The session of the newest running turn, oldest waiting message, or trigger, in that order.
     pub session_id: Uuid,
 }
 
@@ -244,6 +245,8 @@ pub trait AgentSandboxes {
     fn insert_agent_branch_sandbox(&mut self, sandbox: &NewBranchSandbox) -> Result<bool>;
     /// Lock and read the current record of a branch, the one that has not ended.
     fn lock_agent_branch_sandbox(&mut self, branch: Uuid) -> Result<Option<BranchSandbox>>;
+    /// Lock the named record, even when it has ended. Return false when it is absent.
+    fn lock_agent_sandbox_record(&mut self, sandbox: Uuid) -> Result<bool>;
     /// Lock the unpaused records of a workspace in ID order, with the facts of the limit at
     /// `now`.
     fn lock_unpaused_agent_sandboxes(

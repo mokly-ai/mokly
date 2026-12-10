@@ -1,7 +1,10 @@
 # Agent Sessions: Routes
 
+Status: The follow-up item [A partial changes report sets the commit count](../../../plans/follow-ups/partial-changes-report-sets-commit-count.md) takes `commits` only from a complete changes report.
+
 This is the routes sub-contract of [Agent sessions](./agent-sessions.md),
-which owns the agent branches, the sessions, the roles and the turns. This
+which owns the agent branches, the sessions and the roles, and of
+[Agent sessions: turns](./agent-sessions-turns.md), which owns the turns. This
 page owns the REST routes of agent branches, their sessions and their start
 branches.
 
@@ -19,6 +22,9 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
 - `POST /v1/projects/{projectId}/agent-branches/{branchId}/sessions` adds a
   session to an agent branch. It takes the first message, as `message`, and
   it answers 201 with the session.
+- Both starts also take an optional `model` and an optional `effort` for the
+  first message, as
+  [Model And Effort](./agent-sessions-turns.md#model-and-effort) defines them.
 - The first message of a new session, and each later message, resumes the
   branch's paused sandbox. For a branch with no sandbox, such as after a
   loss, it starts a new one. A sandbox that starts or runs stays as it is, as
@@ -26,21 +32,27 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
   [A Lost Sandbox](./agent-sessions-sandbox-ends.md#a-lost-sandbox) say.
 - Both starts check, in this order: a signed-in reader, CSRF, the body, member
   access, the role, the Free rule, the reader's GitHub account, the project's
-  repository, the [pool](./agent-usage.md#the-minutes-refusal), and the
+  repository, the [pool](./agent-usage.md#the-minutes-refusal), the
+  [login](./agent-logins.md#login-order) of the first message, and the
   [limit of two](./agent-sessions-sandbox.md#the-limit-of-two) when the start
   starts or resumes a sandbox. A start needs an effective project role of
   `admin` or `member`, so a reviewer gets `permission-denied`. A private
   project on Free gets `plan-required`, as builds do. A reader with no
   connected GitHub account gets `permission-denied`. A project that fails the
   [repository access rule](./github-app.md#repository-access) also gets
-  `permission-denied`. A start past the limit gets `agent-sandbox-limit`.
+  `permission-denied`. A start whose first message no login can run gets
+  `agent-login-required`. A start past the limit gets `agent-sandbox-limit`.
 - Decision: such a project gets `permission-denied`, rather than
   `builds-unavailable` or a reason of its own, because the panel never offers
   that start (decision 152 A).
-- Without the branch sandbox settings, both starts and the message route
-  answer `operation-unavailable` before they check the reader, CSRF or the
-  body, and `GET /v1/configuration` gives `branchSandboxes: false`, as
+- Both starts and the message route need the branch sandbox settings and the
+  key that seals [agent logins](./agent-logins.md#where-logins-live). Without
+  them, these routes answer `operation-unavailable` before they check the
+  reader, CSRF or the body. `GET /v1/configuration` then gives
+  `branchSandboxes: false`, as
   [Configuration Answer](./rest-api-surface.md#configuration-answer) says.
+- Reason: the key also signs the turn tokens and opens the channel to the
+  runner. Without it, a start would make a branch whose turns never run.
 - Decision: such a deployment refuses these routes at the operation gate,
   rather than with a reason of their own, as builds have
   `builds-unavailable`, because no sandbox can start there and the
@@ -88,6 +100,14 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
   its setup `step` and its `link`, as [States](./agent-sessions-sandbox.md#states)
   defines them. `step` is null outside the setup steps of a start. `link`
   holds `id` and `online`, or is null while the sandbox has no link.
+- The branch read gives `commits`, the number of commits of the agent branch
+  that its start branch lacks. The newest changes report of the branch's
+  current sandbox counts them, as
+  [Git And GitHub](./agent-sessions-sandbox-tools.md#git-and-github) says.
+- `commits` is 0 until the first changes report of the branch's current
+  sandbox, and while the branch has no sandbox that has not ended. Reason: a
+  new branch has no commit of its own, and the first report of a new sandbox
+  comes within seconds.
 - `POST /v1/projects/{projectId}/agent-branches/{branchId}/pull-request` opens
   the branch's pull request, as
   [GitHub App requests](./github-app-requests.md#open-pull-request) says. It
@@ -152,16 +172,60 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
 - `GET /v1/projects/{projectId}/agent-sessions/{sessionId}` reads one
   session, and `GET .../agent-sessions/{sessionId}/events` reads its events
   by sequence, from a given sequence number.
+- The session read gives `activity`: `idle`, `waiting`, `running` or
+  `stopping`. It is `running` while a turn of the session has no end and no
+  stop cause. It is `stopping` while a turn of the session has no end and has
+  a stop cause.
+- `activity` is `waiting` while no turn of the session runs and a message of
+  the session waits. Else it is `idle`.
+- `activity` changes only when a write commits, and each change comes with a
+  new event of the session or with the session's `agent-session` notice, as
+  [Notices](./agent-sessions.md#notices) says. A turn whose turn token
+  expired keeps its `activity` until Mokly ends it, within a minute.
+- Reason: the composer shows Stop and "Steer Claude while it works" from one
+  read.
+- The events read gives the kinds `message`, `stop` and `sandbox`, and the
+  kinds of a turn that [The Log](./agent-sessions-turns.md#the-log) defines.
 - The events read gives each `sandbox` event with no actor, and with the
   `cause` of the sandbox's end, one of the causes of
   [Log Lines](./agent-sessions-sandbox-ends.md#log-lines).
-- `POST .../agent-sessions/{sessionId}/messages` sends a message, and
-  `POST .../agent-sessions/{sessionId}/stop` stops the running turn. Both
-  need the signed-in starter and CSRF. Another reader gets
-  `permission-denied`. A message also checks the pool after the starter, and
-  then the [limit of two](./agent-sessions-sandbox.md#the-limit-of-two) when
-  it resumes or starts the branch's sandbox. Past the limit, it gets
-  `agent-sandbox-limit`.
+- `POST .../agent-sessions/{sessionId}/messages` sends a message. It takes
+  the text as `body`, and an optional `model` and an optional `effort`, as
+  [Model And Effort](./agent-sessions-turns.md#model-and-effort) defines them.
+- The message route needs the signed-in starter and CSRF. Another reader gets
+  `permission-denied`.
+- After the starter, the message route checks, in this order: the role that a
+  start needs, the Free rule, the
+  [pool](./agent-usage.md#the-minutes-refusal), the
+  [login](./agent-logins.md#login-order), and the
+  [limit of two](./agent-sessions-sandbox.md#the-limit-of-two).
+- A starter whose role fell to reviewer gets `permission-denied`. A private
+  project on Free gets `plan-required`.
+- Only a message that does not steer a running turn checks the login. When
+  no login can run it, the message gets `agent-login-required`.
+- The limit of two applies when the message resumes or starts the branch's
+  sandbox. Past the limit, the message gets `agent-sandbox-limit`.
+- Decision: a message checks the role, the Free rule and the pool as a start
+  does, rather than the starter alone. Reason: a message spends sandbox time
+  and model use as a start does. A turn that already runs goes on until it
+  ends.
+- `agent-login-required`, `failed-precondition` 400, refuses a message that no
+  login can run, as [Login Order](./agent-logins.md#login-order) says. Its
+  data holds `plan`, `creditsSpent` and `resetsAt`.
+- `creditsSpent` is true when the deployment serves Mokly credits and the
+  Mokly credits of the [payer](./agent-usage.md#terms) are spent.
+- `resetsAt` is the renewal of the Team period when the Team credits are
+  spent. Else it is null.
+- Decision: a reason of its own, as the minutes refusal has, whose data gives
+  the facts of the no-login notice. Not chosen: `permission-denied`, because
+  the member can act, and `plan-required`, because the app reads it as the
+  Team card.
+- Also not chosen: no refusal and a failed turn, because the turn would start
+  a sandbox that no login can use.
+- `POST .../agent-sessions/{sessionId}/stop` stops the running turn and drops
+  the waiting messages of the session, as
+  [Stop](./agent-sessions-turns.md#stop) says. It checks only the signed-in
+  starter and CSRF. Reason: a Stop spends nothing and only ends work.
 - The text of every message, the first message of a start included, must not
   be blank. Text that is empty or only white space gets `validation-failed`.
   The 16 KiB body limit of REST transport is the only size rule.

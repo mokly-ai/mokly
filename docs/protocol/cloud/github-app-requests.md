@@ -1,7 +1,5 @@
 # GitHub App Requests
 
-Status: No turn runs yet, so no turn gets a GitHub token or a commit author. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the turns.
-
 This is the provider request sub-contract of [GitHub App](./github-app.md): the
 requests to GitHub, the installation token cache, and the GitHub access of
 agent branches. [Agent sessions](./agent-sessions.md) owns the agent branches

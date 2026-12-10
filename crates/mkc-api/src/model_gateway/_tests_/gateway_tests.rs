@@ -30,7 +30,7 @@ async fn an_ended_turn_is_refused_before_the_upstream_call() {
     let response = fixture.router.clone().oneshot(request).await.unwrap();
     assert_eq!(response.status(), StatusCode::OK);
 
-    let mut end = |queries: &mut dyn Queries| queries.end_agent_turn(turn, Utc::now());
+    let mut end = |queries: &mut dyn Queries| queries.end_agent_turn(turn, Utc::now()).map(|_| ());
     fixture.store.transaction(&mut Callback(&mut end)).unwrap();
 
     let request = model_request(&credential);

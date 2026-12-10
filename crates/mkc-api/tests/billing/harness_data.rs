@@ -3,18 +3,22 @@
 use std::env;
 use std::net::SocketAddr;
 
+use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use chrono::{DateTime, Utc};
 use mkc_auth::session_policy;
 use mkc_config::billing::{BillingSettings, DEFAULT_FINALIZATION_GRACE_SECONDS};
 use mkc_config::branch_sandboxes::BranchSandboxSettings;
 use mkc_config::mokly_keys::MoklyKey;
 use mkc_config::publications::{FileStorage, PublicationSettings};
-use mkc_config::settings::{Mail, Settings};
+use mkc_config::secret_keys::read_secret_keys;
+use mkc_config::settings::{EnvironmentMock, Mail, Settings};
 use mkc_config::title_key::TitleKey;
 use mkc_domain::ids::UserId;
 use mkc_store_interface::error::Result;
 use mkc_store_interface::store::Queries;
 use mkc_store_interface::user::User;
+use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
 use super::harness::APP;
@@ -58,6 +62,15 @@ pub(super) fn seed_principal(
 }
 
 pub(super) fn settings(database_url: String, bind: SocketAddr, stripe: &str) -> Settings {
+    let secret_keys = read_secret_keys(&Unimock::new(
+        EnvironmentMock::get
+            .some_call(matching!("MKC_SECRET_KEYS"))
+            .returns(Some(format!(
+                "billing-test:{}",
+                URL_SAFE_NO_PAD.encode([18; 32])
+            ))),
+    ))
+    .unwrap();
     Settings {
         connect: Default::default(),
         trusted_proxies: Default::default(),
@@ -82,7 +95,7 @@ pub(super) fn settings(database_url: String, bind: SocketAddr, stripe: &str) -> 
             api_origin: stripe.into(),
             finalization_grace_seconds: DEFAULT_FINALIZATION_GRACE_SECONDS,
         }),
-        secret_keys: Vec::new(),
+        secret_keys,
         mokly_claude_key: MoklyKey::Off,
         http_loopback: false,
         title_key: TitleKey::Off,

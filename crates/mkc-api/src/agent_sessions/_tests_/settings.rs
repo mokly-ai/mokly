@@ -7,13 +7,13 @@ use mkc_branch_sandbox::provider::BranchSandboxProvider;
 use mkc_config::branch_sandboxes::BranchSandboxSettings;
 use mkc_config::connect::ConnectSettings;
 use mkc_config::github::GitHubSettings;
-use mkc_config::mokly_keys::MoklyKey;
+use mkc_config::mokly_keys::{MoklyKey, read_mokly_key};
 use mkc_config::publications::{FileStorage, PublicationSettings};
 use mkc_config::secret_keys::SecretKey;
-use mkc_config::settings::{Mail, Settings};
+use mkc_config::settings::{EnvironmentMock, Mail, Settings};
 use mkc_config::title_key::TitleKey;
 use mkc_title_model::anthropic::TitleModelFactory;
-use unimock::Unimock;
+use unimock::{MockFn, Unimock, matching};
 
 use crate::branch_providers::BranchProviderFactory;
 use crate::error::Result;
@@ -100,4 +100,13 @@ pub(super) fn settings(
             hot_cache_bytes: 0,
         },
     }
+}
+
+/// Default model admission for route fixtures that do not call the provider.
+pub(super) fn fixture_mokly_key() -> MoklyKey {
+    read_mokly_key(&Unimock::new(
+        EnvironmentMock::get
+            .some_call(matching!("MKC_ANTHROPIC_API_KEY"))
+            .returns(Some("fixture-mokly-key".to_owned())),
+    ))
 }

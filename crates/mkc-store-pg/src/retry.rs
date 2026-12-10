@@ -43,16 +43,28 @@ impl Retry for Backoff<'_> {
 }
 
 fn retryable(error: &Error) -> bool {
+    has_database_error(error, |kind| {
+        matches!(
+            kind,
+            DatabaseErrorKind::SerializationFailure | DatabaseErrorKind::UniqueViolation
+        )
+    })
+}
+
+pub(crate) fn serialization_failure(error: &Error) -> bool {
+    has_database_error(error, |kind| {
+        matches!(kind, DatabaseErrorKind::SerializationFailure)
+    })
+}
+
+fn has_database_error(error: &Error, matches_kind: impl Fn(&DatabaseErrorKind) -> bool) -> bool {
     let Error::Internal(error) = error else {
         return false;
     };
     error.source_chain().any(|source| {
         matches!(
             source.downcast_ref::<DieselError>(),
-            Some(DieselError::DatabaseError(
-                DatabaseErrorKind::SerializationFailure | DatabaseErrorKind::UniqueViolation,
-                _
-            ))
+            Some(DieselError::DatabaseError(kind, _)) if matches_kind(kind)
         )
     })
 }

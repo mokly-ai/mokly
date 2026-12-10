@@ -3,6 +3,7 @@
 use chrono::{DateTime, TimeDelta, Utc};
 use ed25519_dalek::SigningKey;
 use mkc_domain::ids::UserId;
+use mkc_domain::values::{AgentEffort, AgentModel};
 use mkc_store_interface::agent_logins::{AgentLoginKind, TurnLogin};
 use mkc_store_interface::agent_turns::NewAgentTurn;
 use mkc_store_interface::error::{Error, Result};
@@ -34,11 +35,32 @@ enum IssueError {
     NoMoklyKey,
 }
 
+/// The record, composer choice and login of a new turn.
+#[expect(
+    unreachable_pub,
+    reason = "Unimock exposes this type in its associated types."
+)]
+pub struct IssueTurn {
+    pub(crate) id: Uuid,
+    pub(crate) session_id: Uuid,
+    pub(crate) sandbox_id: Uuid,
+    pub(crate) starter: UserId,
+    pub(crate) model: AgentModel,
+    pub(crate) effort: AgentEffort,
+    pub(crate) login: TurnLogin,
+    pub(crate) started_at: DateTime<Utc>,
+}
+
+/// The commands to queue after signing and before inserting the turn row.
+pub(crate) type BeforeTurnInsert<'a> =
+    dyn FnMut(&mut dyn Queries, &TurnCredential) -> Result<()> + 'a;
+
 /// Issue the credential of each new turn inside the caller's transaction.
 #[cfg_attr(test, unimock::unimock(api = TurnCredentialIssuerMock))]
 pub(crate) trait TurnCredentialIssuer: Send + Sync {
     /// Sign the turn's token for `login`, and insert the turn's row with the
-    /// token's digest.
+    /// token's digest. The caller queues the commands before the turn
+    /// insert takes the turn and session locks.
     ///
     /// The token expires `TURN_TOKEN_LIFETIME` after `started_at` and names
     /// no GitHub login. When `starter` has a grant with no refusal mark, the
@@ -47,11 +69,8 @@ pub(crate) trait TurnCredentialIssuer: Send + Sync {
     fn issue(
         &self,
         queries: &mut dyn Queries,
-        session_id: Uuid,
-        turn_id: Uuid,
-        starter: UserId,
-        login: TurnLogin,
-        started_at: DateTime<Utc>,
+        turn: &IssueTurn,
+        before_insert: &mut BeforeTurnInsert<'_>,
     ) -> Result<TurnCredential>;
 
     /// Whether the gateway holds a Mokly key, so that a turn can run on
@@ -94,13 +113,10 @@ impl TurnCredentialIssuer for TurnIssuer {
     fn issue(
         &self,
         queries: &mut dyn Queries,
-        session_id: Uuid,
-        turn_id: Uuid,
-        starter: UserId,
-        login: TurnLogin,
-        started_at: DateTime<Utc>,
+        turn: &IssueTurn,
+        before_insert: &mut BeforeTurnInsert<'_>,
     ) -> Result<TurnCredential> {
-        let (login_id, login_kind) = match login {
+        let (login_id, login_kind) = match turn.login {
             TurnLogin::Personal(login) | TurnLogin::Workspace(login) => {
                 (login.id.to_string(), login_kind(login.kind))
             }
@@ -109,44 +125,50 @@ impl TurnCredentialIssuer for TurnIssuer {
             }
             TurnLogin::MoklyCredits => return Err(Error::internal(IssueError::NoMoklyKey)),
         };
-        let Ok(turn) = TurnId::new(turn_id.to_string()) else {
+        let Ok(turn_id) = TurnId::new(turn.id.to_string()) else {
             return Err(Error::internal(IssueError::TurnId));
         };
-        let Some(expires_at) = started_at.checked_add_signed(TURN_TOKEN_LIFETIME) else {
+        let Some(expires_at) = turn.started_at.checked_add_signed(TURN_TOKEN_LIFETIME) else {
             return Err(Error::internal(IssueError::Expiry));
         };
         let Ok(exp) = Timestamp::from_millis(expires_at.timestamp_millis()) else {
             return Err(Error::internal(IssueError::Expiry));
         };
-        let grant = queries.usable_github_token(starter)?;
+        let grant = queries.usable_github_token(turn.starter)?;
         let claims = Claims {
             kid: self.key_id.clone(),
             agent: Agent::Claude,
             login_id,
-            turn_id: turn,
+            turn_id,
             exp,
             github_login_id: None,
         };
         let Ok(token) = sign(&claims, login_kind, &self.key) else {
             return Err(Error::internal(IssueError::Signing));
         };
-        queries.insert_agent_turn(&NewAgentTurn {
-            id: turn_id,
-            session_id,
-            login_id: claims.login_id,
-            token_digest: token_digest(token.expose()),
-            started_at,
-            expires_at,
-            github_grant_id: grant,
-        })?;
-        Ok(TurnCredential {
+        let credential = TurnCredential {
             gateway_url: self.gateway_url.clone(),
             token,
             login_kind,
             account: None,
             prompt_cache_ttl: None,
             git_credential_url: grant.map(|_| self.git_credential_url.clone()),
-        })
+        };
+        before_insert(queries, &credential)?;
+        queries.insert_agent_turn(&NewAgentTurn {
+            id: turn.id,
+            session_id: turn.session_id,
+            sandbox_id: turn.sandbox_id,
+            model: turn.model,
+            effort: turn.effort,
+            stop_cause: None,
+            login_id: claims.login_id,
+            token_digest: token_digest(credential.token.expose()),
+            started_at: turn.started_at,
+            expires_at,
+            github_grant_id: grant,
+        })?;
+        Ok(credential)
     }
 
     fn mokly_credits(&self) -> bool {

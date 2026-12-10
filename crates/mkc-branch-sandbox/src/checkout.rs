@@ -50,12 +50,15 @@ impl Checkout<'_> {
 
     async fn clone_work_tree(&self) -> ControlFlow<CheckoutOutcome, CheckoutOutcome> {
         self.write_token().await?;
-        let Some(source) = self.source().await? else {
+        let pushed = self.request.prefer_pushed && self.exists(&self.request.agent_branch).await?;
+        let start_exists = self.exists(&self.request.start_branch).await?;
+        if !start_exists && !pushed {
             return ControlFlow::Break(CheckoutOutcome::StartBranchMissing);
-        };
-        let branch = match source {
-            CheckoutSource::StartBranch => &self.request.start_branch,
-            CheckoutSource::AgentBranch => &self.request.agent_branch,
+        }
+        let branch = if start_exists {
+            &self.request.start_branch
+        } else {
+            &self.request.agent_branch
         };
         let remove = command("rm", &["-rf", "--", REPO], HOME, STEP_LIMIT);
         self.require(CheckoutStep::Clone, remove).await?;
@@ -69,15 +72,46 @@ impl Checkout<'_> {
                 &self.remote(),
                 REPO,
             ],
+            HOME,
             CLONE_LIMIT,
         );
         self.require(CheckoutStep::Clone, clone).await?;
-        if source == CheckoutSource::StartBranch {
-            let create = ["switch", "--create", self.request.agent_branch.as_str()];
-            let create = command("git", &create, REPO, STEP_LIMIT);
-            self.require(CheckoutStep::AgentBranch, create).await?;
+        if start_exists {
+            self.switch_to_agent_branch(pushed).await?;
         }
+        let key = format!("branch.{}.gh-merge-base", self.request.agent_branch);
+        let config = command(
+            "git",
+            &["config", "--local", &key, branch],
+            REPO,
+            STEP_LIMIT,
+        );
+        self.require(CheckoutStep::MergeBase, config).await?;
+        let source = if pushed {
+            CheckoutSource::AgentBranch
+        } else {
+            CheckoutSource::StartBranch
+        };
         ControlFlow::Continue(CheckoutOutcome::CheckedOut { source })
+    }
+
+    async fn switch_to_agent_branch(&self, pushed: bool) -> ControlFlow<CheckoutOutcome> {
+        let mut create = vec!["switch", "--create", self.request.agent_branch.as_str()];
+        if pushed {
+            let reference = format!("refs/heads/{}", self.request.agent_branch);
+            let fetch = git_with_token(
+                &["fetch", "--no-tags", "origin", &reference],
+                REPO,
+                CLONE_LIMIT,
+            );
+            self.require(CheckoutStep::FetchAgentBranch, fetch).await?;
+            create.push("FETCH_HEAD");
+        }
+        self.require(
+            CheckoutStep::AgentBranch,
+            command("git", &create, REPO, STEP_LIMIT),
+        )
+        .await
     }
 
     /// Write the token in Git's credential-store form, as a new 0600 file of
@@ -95,15 +129,6 @@ impl Checkout<'_> {
         }
     }
 
-    /// The branch to clone, or none when GitHub does not have the start branch.
-    async fn source(&self) -> ControlFlow<CheckoutOutcome, Option<CheckoutSource>> {
-        if self.request.prefer_pushed && self.exists(&self.request.agent_branch).await? {
-            return ControlFlow::Continue(Some(CheckoutSource::AgentBranch));
-        }
-        let start = self.exists(&self.request.start_branch).await?;
-        ControlFlow::Continue(start.then_some(CheckoutSource::StartBranch))
-    }
-
     async fn exists(&self, branch: &str) -> ControlFlow<CheckoutOutcome, bool> {
         let find = git_with_token(
             &[
@@ -113,6 +138,7 @@ impl Checkout<'_> {
                 &self.remote(),
                 &format!("refs/heads/{branch}"),
             ],
+            HOME,
             STEP_LIMIT,
         );
         match run(self.processes, self.sandbox, find).await {
@@ -144,11 +170,11 @@ fn failed<T>(step: CheckoutStep, exit_code: Option<i32>) -> ControlFlow<Checkout
 /// A Git command that reads credentials only from the token file. The first
 /// `-c` empties the helper list, so no other helper answers, and top-level
 /// `-c` options never reach the clone's own configuration.
-fn git_with_token(args: &[&str], time_limit: Duration) -> Command {
+fn git_with_token(args: &[&str], cwd: &str, time_limit: Duration) -> Command {
     let helper = format!("credential.helper=store --file={CREDENTIAL_PATH}");
     let mut argv = vec!["-c", "credential.helper=", "-c", helper.as_str()];
     argv.extend_from_slice(args);
-    command("git", &argv, HOME, time_limit)
+    command("git", &argv, cwd, time_limit)
 }
 
 fn command(program: &str, args: &[&str], cwd: &str, time_limit: Duration) -> Command {

@@ -1447,6 +1447,11 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             /**
+             * Format: int64
+             * @description Commits of this branch that its start branch lacks.
+             */
+            commits: number;
+            /**
              * @description Whether the newest tip that GitHub reported for the branch's name, in
              *     the project's linked repository, names a commit.
              */
@@ -1500,6 +1505,11 @@ export interface components {
             /** @description Whether the link is online. */
             online: boolean;
         };
+        /**
+         * @description Model effort selected in the composer.
+         * @enum {string}
+         */
+        AgentEffort: "low" | "medium" | "high" | "xhigh" | "max";
         /** @description The agent, credential kind and readiness of a connected login. */
         AgentLogin: {
             agent: components["schemas"]["SessionAgent"];
@@ -1508,6 +1518,18 @@ export interface components {
         };
         /** @enum {string} */
         AgentLoginKind: "subscription" | "api-key" | "endpoint";
+        /** @description The login and billing facts of a message for which no login is available. */
+        AgentLoginRequired: {
+            /** @description The workspace's current plan. */
+            plan: components["schemas"]["Plan"];
+            /** @description True if Mokly serves credits and the payer has used the available credits. */
+            creditsSpent: boolean;
+            /**
+             * Format: date-time
+             * @description The Team renewal when its credits are spent.
+             */
+            resetsAt: string | null;
+        };
         /** @enum {string} */
         AgentLoginState: "ready" | "refused";
         /** @description The session allowance of a workspace that cannot start more sandbox time. */
@@ -1525,6 +1547,11 @@ export interface components {
              */
             minutes: number;
         };
+        /**
+         * @description Claude model alias selected in the composer.
+         * @enum {string}
+         */
+        AgentModel: "opus" | "sonnet" | "haiku";
         /** @description Included agent use and overage of the current pool period. */
         AgentPool: {
             plan: components["schemas"]["Plan"];
@@ -1589,7 +1616,11 @@ export interface components {
             lastSequence: number;
             /** @description True when the reader of this request hid the session's tab. */
             hidden: boolean;
+            /** @description The session's running turn or waiting messages. */
+            activity: components["schemas"]["AgentSessionActivity"];
         };
+        /** @enum {string} */
+        AgentSessionActivity: "idle" | "waiting" | "running" | "stopping";
         AgentSessionActor: {
             /**
              * Format: uuid
@@ -1625,7 +1656,114 @@ export interface components {
             cause: components["schemas"]["AgentSandboxCause"];
             /** @enum {string} */
             kind: "sandbox";
+        } | {
+            /** Format: int64 */
+            sequence: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            turnId: string;
+            model: components["schemas"]["AgentModel"];
+            effort: components["schemas"]["AgentEffort"];
+            messageIds: string[];
+            /** @enum {string} */
+            kind: "turn";
+        } | {
+            /** Format: int64 */
+            sequence: number;
+            /** Format: date-time */
+            createdAt: string;
+            turnId: string;
+            thread: string | null;
+            messageId: string;
+            text: string;
+            /** @enum {string} */
+            kind: "text";
+        } | {
+            /** Format: int64 */
+            sequence: number;
+            /** Format: date-time */
+            createdAt: string;
+            turnId: string;
+            thread: string | null;
+            messageId: string;
+            text: string;
+            answers: string[];
+            /** @enum {string} */
+            kind: "reply";
+        } | {
+            /** Format: int64 */
+            sequence: number;
+            /** Format: date-time */
+            createdAt: string;
+            turnId: string;
+            thread: string | null;
+            tool: components["schemas"]["AgentSessionTool"];
+            /** @enum {string} */
+            kind: "tool";
+        } | {
+            /** Format: int64 */
+            sequence: number;
+            /** Format: date-time */
+            createdAt: string;
+            turnId: string;
+            thread: string;
+            parentThread: string | null;
+            description: string | null;
+            /** @enum {string} */
+            kind: "subagent";
+        } | {
+            /** Format: int64 */
+            sequence: number;
+            /** Format: date-time */
+            createdAt: string;
+            turnId: string;
+            thread: string | null;
+            state: components["schemas"]["AgentSessionTurnState"];
+            cause: components["schemas"]["AgentSessionTurnCause"] | null;
+            /** Format: int64 */
+            durationMs: number;
+            files: components["schemas"]["AgentSessionTurnFile"][];
+            /** Format: int64 */
+            omittedFileCount: number;
+            filesUnavailable: boolean;
+            error: components["schemas"]["AgentSessionTurnError"] | null;
+            endReason: components["schemas"]["AgentSessionTurnEndReason"] | null;
+            /** @enum {string} */
+            kind: "turn-end";
         };
+        AgentSessionTool: {
+            id: string;
+            name: string;
+            kind: components["schemas"]["AgentSessionToolKind"];
+            target: string;
+            state: components["schemas"]["AgentSessionToolState"];
+        };
+        /** @enum {string} */
+        AgentSessionToolKind: "read" | "search" | "create" | "edit" | "run" | "computer" | "other";
+        /** @enum {string} */
+        AgentSessionToolState: "running" | "done" | "stopped" | "failed";
+        /** @enum {string} */
+        AgentSessionTurnCause: "member" | "time-limit" | "minutes" | "credits" | "sandbox";
+        /** @enum {string} */
+        AgentSessionTurnEndReason: "background-work-limit";
+        AgentSessionTurnError: {
+            code: string;
+            message: string;
+        };
+        AgentSessionTurnFile: {
+            path: string;
+            previousPath: string | null;
+            change: components["schemas"]["AgentSessionTurnFileChange"];
+            /** Format: int64 */
+            added: number;
+            /** Format: int64 */
+            removed: number;
+        };
+        /** @enum {string} */
+        AgentSessionTurnFileChange: "added" | "modified" | "deleted" | "renamed" | "untracked";
+        /** @enum {string} */
+        AgentSessionTurnState: "finished" | "stopped" | "failed";
         Anchor: {
             /** Format: uuid */
             publicationId: string;
@@ -1803,13 +1941,13 @@ export interface components {
             createdAt: string;
             headSha: string;
         };
-        /** @description A branch whose sandbox runs a turn or starts, with the session of that turn or start. */
+        /** @description A branch whose sandbox starts, runs a turn, or has a message that waits for a turn. */
         BusyAgentBranch: {
             /** @description The branch, as its read gives it. */
             branch: components["schemas"]["AgentBranch"];
             /**
-             * @description The session that runs the turn, or, while the sandbox starts, the session whose
-             *     message started it, as its read gives it to the caller.
+             * @description The session that runs the turn, has the oldest waiting message, or started the sandbox,
+             *     in that order.
              */
             session: components["schemas"]["AgentSession"];
         };
@@ -1937,6 +2075,10 @@ export interface components {
             startBranch: string;
             /** @description Non-empty after trimming whitespace. */
             message: string;
+            /** @description Model of the composer. Defaults to opus. */
+            model?: components["schemas"]["AgentModel"];
+            /** @description Effort of the composer. Defaults to high. */
+            effort?: components["schemas"]["AgentEffort"];
             /**
              * @description A proposed branch name, such as the answer of suggestAgentBranchName. The start keeps
              *     it when it has the form {login}/{city}-{suffix}, with the caller's GitHub login in
@@ -1949,6 +2091,10 @@ export interface components {
         CreateAgentBranchSession: {
             /** @description Non-empty after trimming whitespace. */
             message: string;
+            /** @description Model of the composer. Defaults to opus. */
+            model?: components["schemas"]["AgentModel"];
+            /** @description Effort of the composer. Defaults to high. */
+            effort?: components["schemas"]["AgentEffort"];
         };
         CreateGrant: {
             /**
@@ -2056,6 +2202,18 @@ export interface components {
                 /** @description Incoming x-request-id text, otherwise a generated UUID. */
                 request_id: string;
                 data: components["schemas"]["PlanRequired"];
+            } | {
+                /** @enum {string} */
+                code: "bad-request" | "invalid-argument" | "failed-precondition" | "out-of-range" | "unauthenticated" | "permission-denied" | "not-found" | "aborted" | "already-exists" | "resource-exhausted" | "cancelled" | "payload-too-large" | "unavailable" | "internal" | "deadline-exceeded";
+                /**
+                 * @description Stable reason from this schema's x-reasons inventory and rest-api.md.
+                 * @enum {string}
+                 */
+                reason: "agent-login-required";
+                message: string;
+                /** @description Incoming x-request-id text, otherwise a generated UUID. */
+                request_id: string;
+                data: components["schemas"]["AgentLoginRequired"];
             } | {
                 /** @enum {string} */
                 code: "bad-request" | "invalid-argument" | "failed-precondition" | "out-of-range" | "unauthenticated" | "permission-denied" | "not-found" | "aborted" | "already-exists" | "resource-exhausted" | "cancelled" | "payload-too-large" | "unavailable" | "internal" | "deadline-exceeded";
@@ -2683,6 +2841,10 @@ export interface components {
         SendAgentSessionMessage: {
             /** @description Non-empty after trimming whitespace. */
             body: string;
+            /** @description Model of the composer. Defaults to opus. */
+            model?: components["schemas"]["AgentModel"];
+            /** @description Effort of the composer. Defaults to high. */
+            effort?: components["schemas"]["AgentEffort"];
         };
         /** @description A message sent to a project socket in one text frame. */
         ServerMessage: components["schemas"]["ServerSignal"] | components["schemas"]["ClientEvent"];

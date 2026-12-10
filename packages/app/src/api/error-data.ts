@@ -63,6 +63,13 @@ const parsers: {
     isOneOf(plans, requiredPlan) && isText(feature)
       ? { requiredPlan, feature }
       : undefined,
+  "agent-login-required": ({ plan, creditsSpent, resetsAt }) =>
+    isOneOf(plans, plan) &&
+    typeof creditsSpent === "boolean" &&
+    (resetsAt === null ||
+      (isText(resetsAt) && Number.isFinite(Date.parse(resetsAt))))
+      ? { plan, creditsSpent, resetsAt }
+      : undefined,
   "agent-minutes-spent": ({ plan, resetsAt, minutes }) =>
     isOneOf(plans, plan) &&
     isText(resetsAt) &&

@@ -2,6 +2,9 @@
 
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 
+use std::cell::Cell;
+
+use diesel::connection::{Instrumentation, InstrumentationEvent, set_default_instrumentation};
 use mkc_domain::values::{Plan, SessionAgent};
 use mkc_store_interface::agent_sessions::{
     AgentBranch, SessionActor, SessionEventKind, SessionStart,
@@ -13,6 +16,9 @@ mod support;
 
 #[path = "agent_sessions/notices.rs"]
 mod notices;
+
+#[path = "agent_sessions/activity_notice_cases.rs"]
+mod activity_notice_cases;
 
 #[path = "agent_sessions/notice_cases.rs"]
 mod notice_cases;
@@ -36,6 +42,22 @@ mod titles;
 mod sandbox_notice_cases;
 
 use self::support::{run, time};
+
+thread_local! {
+    static LOCK_STATEMENTS: Cell<Option<usize>> = const { Cell::new(None) };
+}
+
+fn session_lock_instrumentation() -> Option<Box<dyn Instrumentation>> {
+    Some(Box::new(|event: InstrumentationEvent<'_>| {
+        if let InstrumentationEvent::StartQuery { .. } = event {
+            LOCK_STATEMENTS.with(|statements| {
+                if let Some(count) = statements.get() {
+                    statements.set(Some(count + 1));
+                }
+            });
+        }
+    }))
+}
 
 #[test]
 fn branches_are_project_scoped_and_sessions_page_by_branch_and_complete_key() {
@@ -119,17 +141,14 @@ fn branches_are_project_scoped_and_sessions_page_by_branch_and_complete_key() {
                 .agent_session(fixture.project, session.id)?
                 .is_none()
         );
-        assert!(
-            queries
-                .lock_agent_session(fixture.project, session.id)?
-                .is_none()
-        );
+        assert!(!queries.lock_agent_session(fixture.project, session.id)?);
         Ok(())
     });
 }
 
 #[test]
 fn locked_sessions_allocate_message_and_stop_sequences() {
+    set_default_instrumentation(session_lock_instrumentation).unwrap();
     run(&mut |queries, fixture| {
         let actor = SessionActor {
             id: Uuid::from_u128(1).into(),
@@ -153,29 +172,40 @@ fn locked_sessions_allocate_message_and_stop_sequences() {
             starter: actor.clone(),
             created_at: time(0),
         })?;
+        LOCK_STATEMENTS.set(Some(0));
+        let locked = queries.lock_agent_session(fixture.project, id)?;
+        assert_eq!(
+            LOCK_STATEMENTS.take(),
+            Some(1),
+            "the lock reads the row again"
+        );
+        assert!(locked);
         assert_eq!(
             queries
-                .lock_agent_session(fixture.project, id)?
+                .agent_session(fixture.project, id)?
                 .unwrap()
                 .last_sequence,
             0
         );
-        assert!(!queries.agent_session_can_stop(id)?);
+        assert_eq!(queries.waiting_agent_session_messages(id)?, []);
         let message = SessionEventKind::Message {
             actor: actor.clone(),
             message_id: Uuid::from_u128(4),
             body: " Change\0 ".into(),
+            model: Default::default(),
+            effort: Default::default(),
         };
         let event = queries.append_agent_session_event(id, time(1), &message)?;
         assert_eq!(event.sequence, 1);
         assert_eq!(event.created_at, time(1));
         assert_eq!(event.kind, message);
-        assert!(queries.agent_session_can_stop(id)?);
+        assert_eq!(queries.waiting_agent_session_messages(id)?.len(), 1);
+        assert_eq!(queries.drop_waiting_agent_session_messages(id, time(2))?, 1);
         let stop = SessionEventKind::Stop { actor };
         let stopped = queries.append_agent_session_event(id, time(2), &stop)?;
         assert_eq!(stopped.sequence, 2);
         assert_eq!(stopped.kind, stop);
-        assert!(!queries.agent_session_can_stop(id)?);
+        assert_eq!(queries.waiting_agent_session_messages(id)?, []);
         assert_eq!(
             queries.agent_session_events(id, 0, 10)?,
             vec![event, stopped]
