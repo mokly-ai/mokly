@@ -896,6 +896,12 @@
   },
   {
     "kind": "component",
+    "path": "design/library/canvas/canvas-frame/dimmed",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/canvas/canvas-frame"
+  },
+  {
+    "kind": "component",
     "path": "design/library/canvas/canvas-frame/document",
     "colorSchemes": ["light"],
     "variantOf": "design/library/canvas/canvas-frame"

@@ -166,6 +166,7 @@
     reads malformed usage as unavailable, and that item makes `frameUsage`
     give one result shape. Neither answer depends on the other.
   - [escape-under-host-highlight-untested.md](./escape-under-host-highlight-untested.md): the same harness, `renderInShell` of `packages/viewer/tests/canvas_frame_fixture.tsx`, which `packages/viewer/tests/canvas_shell_keys.test.tsx` imports. Its option A adds an Escape case under a host's highlight to `canvas_shell_keys.test.tsx`, and B here adds one Escape check in a new test built from the same fixture. The cases do not conflict. Neither item waits for the other.
+  - [canvas-escape-skips-checkbox-inputs.md](./canvas-escape-skips-checkbox-inputs.md): a weak link. It changes which shell targets `useCanvasEscape` skips, the listener that the Escape of B here reaches. Its test needs only `ActiveCanvas` of `packages/viewer/tests/canvas_active_frame_fixture.tsx`, so it does not wait for the harness of B. Neither item waits for the other.
   - [viewer-mutation-check.md](./viewer-mutation-check.md): the same class in the viewer canvas. Its mutation run would report a change of the mode rule that every test passes. Neither item waits for the other.
   - [link-record-outlives-its-click.md](./link-record-outlives-its-click.md): the same code, the listener of `useCanvasClicks` at `use_canvas_clicks.ts:58-80`, whose link record its option B changes. Neither item waits for the other.
 - **Recommendation:** B. It is the only option that checks the workspace's own

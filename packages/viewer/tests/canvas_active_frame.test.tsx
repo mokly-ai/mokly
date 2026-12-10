@@ -2,86 +2,24 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { act } from "@testing-library/react";
-import type { ReactNode } from "react";
 
 import type { FrameEvent } from "@mokly/frame";
 
 import {
-  CanvasActiveFrameContext,
-  useCanvasActiveFrame,
-  type CanvasActiveFrame,
-} from "../src/shell/canvas_active_frame.js";
-import { DESKTOP_FRAME_SIZE } from "../src/shell/canvas_frame_size.js";
-import type { CanvasFramePlan } from "../src/shell/canvas_frames.js";
-import { CanvasLiveFrame } from "../src/shell/canvas_live_frame.js";
+  ActiveCanvas,
+  activeCanvas,
+  dims,
+  frames,
+  twoPlans,
+} from "./canvas_active_frame_fixture.js";
 import {
-  useOptionalShellFrameRegistry,
-  type ShellFrameRegistry,
-} from "../src/shell/frame_registry.js";
-import { useShellRoot } from "../src/shell/root_context.js";
-
-import {
-  canvasPlans,
   fakeAdapter,
   registerDom,
   renderInShell,
 } from "./canvas_frame_fixture.js";
 import { flush } from "./data_fakes.js";
 
-/** Ends the active frame, as a click on the empty canvas does. */
-let endActive: () => void = () => {};
-
-/** The active frame's context of each render, the last one last. */
-const contexts: CanvasActiveFrame[] = [];
-
-/** The frame registry of the shell, which holds Highlight components. */
-let registry: ShellFrameRegistry | undefined;
-
-/** A canvas's active frame around its frames, outside the canvas stage. */
-function ActiveCanvas({
-  children,
-  compact = false,
-  path = "product/browse/home",
-}: {
-  children: ReactNode;
-  compact?: boolean;
-  path?: string;
-}) {
-  const active = useCanvasActiveFrame(compact, path);
-  const root = useShellRoot();
-  registry = useOptionalShellFrameRegistry();
-  endActive = active.end;
-  contexts.push(active.context);
-  // The shell's root hears the Escape that a frame forwards.
-  return (
-    <div ref={root?.ref}>
-      <CanvasActiveFrameContext value={active.context}>
-        {children}
-      </CanvasActiveFrameContext>
-    </div>
-  );
-}
-
-/** The live frames of a screen, each with its own key. */
-function frames(plans: readonly CanvasFramePlan[]) {
-  return plans.map((plan) => (
-    <CanvasLiveFrame
-      hasDarkFragments={false}
-      key={plan.key}
-      plan={plan}
-      size={DESKTOP_FRAME_SIZE}
-    />
-  ));
-}
-
-/** The first two frames of the fixture's screen. */
-function twoPlans(): [CanvasFramePlan, CanvasFramePlan] {
-  const [first, second] = canvasPlans("product/browse/home");
-  assert.ok(first && second);
-  return [first, second];
-}
-
-test("a frame forwards its plain wheel until a press in its document makes it the active frame", async (t) => {
+test("a frame forwards its plain wheel and the others dim once a press in its document makes it the active frame", async (t) => {
   registerDom(t);
   const plans = twoPlans();
   const { adapter, mounts, scrolls } = fakeAdapter();
@@ -95,16 +33,20 @@ test("a frame forwards its plain wheel until a press in its document makes it th
   try {
     await act(flush);
     assert.equal(mounts.length, 2);
-    // No frame is active on arrival, so both documents forward the wheel.
+    // No frame is active on arrival, so both documents forward the wheel,
+    // and no frame dims.
     assert.deepEqual(
       mounts.map((mount) => mount.canvasScroll),
       [true, true],
     );
+    assert.deepEqual(dims(view.container), [false, false]);
     emit(0, { type: "canvas-press" });
     assert.deepEqual(scrolls, [[false], []]);
+    assert.deepEqual(dims(view.container), [false, true]);
     // A press in another frame moves the active frame there.
     emit(1, { type: "canvas-press" });
     assert.deepEqual(scrolls, [[false, true], [false]]);
+    assert.deepEqual(dims(view.container), [true, false]);
     // Focus by the pointer leaves the active frame where it is, and a move
     // into a document by Tab, which shows focus, activates its frame.
     emit(0, { type: "canvas-focus", visible: false });
@@ -117,22 +59,33 @@ test("a frame forwards its plain wheel until a press in its document makes it th
     // A blur keeps the active frame, and the end of it, such as a click on
     // the empty canvas, makes every frame forward the wheel again.
     emit(0, { type: "canvas-blur" });
-    act(() => endActive());
+    act(() => activeCanvas.end());
     assert.deepEqual(scrolls, [
       [false, true, false, true],
       [false, true],
     ]);
+    assert.deepEqual(dims(view.container), [false, false]);
   } finally {
     view.unmount();
   }
 });
 
-test("a selected frame mounts as the active frame, and every frame of the compact layout is active", async (t) => {
+test("a selected frame mounts as the active frame, and every frame of the compact layout is active and clear", async (t) => {
   registerDom(t);
   const [first, second] = twoPlans();
-  for (const [plans, compact, expected] of [
-    [[{ ...first, selected: true }, second], false, [false, true]],
-    [[first, second], true, [false, false]],
+  for (const [plans, compact, expected, dimmed] of [
+    [
+      [{ ...first, selected: true }, second],
+      false,
+      [false, true],
+      [false, true],
+    ],
+    [
+      [{ ...first, selected: true }, second],
+      true,
+      [false, false],
+      [false, false],
+    ],
   ] as const) {
     const { adapter, mounts } = fakeAdapter();
     const view = renderInShell(
@@ -146,6 +99,7 @@ test("a selected frame mounts as the active frame, and every frame of the compac
         mounts.map((mount) => mount.canvasScroll),
         expected,
       );
+      assert.deepEqual(dims(view.container), dimmed);
     } finally {
       view.unmount();
     }
@@ -190,9 +144,11 @@ test("the active frame belongs to its entry, so a frame of the next entry with i
     await act(flush);
     act(() => mounts[0]!.onEvent!({ type: "canvas-press" }));
     assert.deepEqual(scrolls, [[false], []]);
+    assert.deepEqual(dims(view.container), [false, true]);
     view.rerender(node("two"));
     await act(flush);
     assert.deepEqual(scrolls, [[false, true], []]);
+    assert.deepEqual(dims(view.container), [false, false]);
   } finally {
     view.unmount();
   }
@@ -212,10 +168,10 @@ test("Escape and a change of layout end the active frame, and an Escape that end
     emit({ type: "canvas-press" });
     assert.deepEqual(scrolls, [[false], []]);
     // A second press in the active frame changes nothing on the canvas.
-    const before = contexts.at(-1);
+    const before = activeCanvas.contexts.at(-1);
     emit({ type: "canvas-press" });
-    assert.equal(contexts.at(-1), before);
-    const inspection = registry!.inspection;
+    assert.equal(activeCanvas.contexts.at(-1), before);
+    const inspection = activeCanvas.registry!.inspection;
     const claim = inspection.claim("workspace");
     emit({ type: "canvas-key", key: "escape" });
     inspection.release(claim);

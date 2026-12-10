@@ -46,7 +46,7 @@
   a recorded exception.
 - **Related:** [changed-files-have-no-length-check.md](changed-files-have-no-length-check.md):
   the shared wider fix, a length check for changed files that the length
-  audit does not read, such as Markdown outside `docs/protocol/`. This item is a current case of its class. [crate-topic-pages-skip-link-check.md](crate-topic-pages-skip-link-check.md): the same cause. The link check reads no page beside a README unless the page is named `README.md`. Its option C, which follows the links of each README, would read the pages of B here too. Its option B covers `crates/` and `packages/`.
+  audit does not read, such as Markdown outside `docs/protocol/`. This item is a current case of its class. [crate-topic-pages-skip-link-check.md](crate-topic-pages-skip-link-check.md): the same cause. The link check reads no page beside a README unless the page is named `README.md`. Its option C, which follows the links of each README, would read the pages of B here too. Its option B covers `crates/` and `packages/`. [canvas-note-frames-skip-dimming.md](canvas-note-frames-skip-dimming.md): a weak link. Its option D rewrites the paragraph of this README at lines 638-646, on `withFrameShown`, `show`, and `dimmed`, so whichever item lands second edits the other's text. Neither item waits for the other.
 - **Recommendation:** D. Module comments keep mechanics beside their owners and
   leave the README as an entry-point index, as the documentation rules require.
 - **Action:** fix after merge, apply D, because the documentation rules move
