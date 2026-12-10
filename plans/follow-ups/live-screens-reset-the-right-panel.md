@@ -42,5 +42,7 @@
   - `plans/follow-ups/late-comparison-intent-overrides-reader-tab.md`, same code: B here turns off the comparison intent's tab rule for the cloud, and that item changes that rule.
   - `plans/follow-ups/agent-start-moves-a-reader-who-left.md`, same code: both change what the viewer does after a start. They do not conflict.
   - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, weak link: its option D remounts the viewer at each renewal, which D here would avoid.
+  - `plans/follow-ups/create-opens-a-missing-screen.md`, same code: its option E keeps the app's request to open the Agent tab until the tab's content mounts, which also survives the remount here.
+  - `plans/follow-ups/live-access-refusal-outlives-offline-link.md`, same flow: the live screens' access check after an offline link. They do not conflict.
 - **Recommendation:** D. The state lives in the package, and one store keeps all of it across every change of source. A is the smallest step that needs no package change.
 - **Action:** decide after merge, because D changes the shipped `@mokly/viewer` package and a rule of `viewer-host.md` on `origin/main`, and A to C trade the viewer's own tab rules or add public API, so no option is clearly best.

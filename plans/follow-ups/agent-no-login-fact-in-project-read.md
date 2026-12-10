@@ -51,5 +51,6 @@
   - `plans/follow-ups/project-read-hides-role-from-grant-readers.md`, same read: its options add the reader's role or a member-access capability to the project read, beside which C adds the login fact. Both change `ProjectView` and the OpenAPI document, so one branch rebases on the other.
   - `plans/follow-ups/phone-drafts-lost-in-settings.md`, same flow: it keeps the drafts through the phone's settings route. They do not conflict.
   - `plans/follow-ups/visibility-callbacks-drop-the-event-type.md`, weak link, same code: its option D wraps the visibility and focus adapters of the spent recheck (`spent-recheck.ts:51-60`), whose schedule B here reuses. Neither item waits for the other.
+  - `plans/follow-ups/retry-rest-hidden-after-a-notice.md`, same code: C here replaces the Settings close rule, under which that item's option A stops working.
 - **Recommendation:** C. One server fact keeps the notice true in every case, as the project read does for the spent notice.
 - **Action:** decide after merge, because C adds a project-read fact that no requirement covers, and it replaces the settings-close decision of 2026-12-10.

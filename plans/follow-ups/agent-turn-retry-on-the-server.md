@@ -53,5 +53,6 @@
   - `plans/follow-ups/messages-skip-the-private-project-gate.md`, shared fix: B adds a route that starts agent work. That route needs the checks of the message route, and the plan gate that that item adds to it. Decide that item first, or give B the same gate.
   - `plans/follow-ups/stop-misses-turn-after-token-expiry.md`, same code: it changes the running-turn lookup of `send_target` (`service.rs:141-167`), whose start and steer rule B reuses. One branch rebases on the other.
   - `plans/follow-ups/phone-drafts-lost-in-settings.md`, weak link, same state: its option B moves the rest of a partial retry into a store outside the viewer screen. B here removes that rest.
+  - `plans/follow-ups/retry-rest-hidden-after-a-notice.md`, shared wider fix: B here is its wider fix, and C here hides the log's Try again while a rest waits, which needs that item's B.
 - **Recommendation:** D. It repeats the failed turn on its own model and effort and stops the repeat, at a fraction of the cost of B. B best protects the codebase, because the server replays its own stored messages in one transaction, but it adds a route.
 - **Action:** decide after merge, because D changes the rule that each message carries the composer's choice, and C keeps that rule at a real trade-off.

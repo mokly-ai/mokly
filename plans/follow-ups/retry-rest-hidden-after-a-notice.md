@@ -1,0 +1,41 @@
+# A notice hides the rest of a retry
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, review finding 2792 and its check.
+- **Location:**
+  - `packages/app/src/viewer/agent/use-agent-tab.ts:220-234` (`sendAgain`, which keeps the rest of a retry as `again`).
+  - `packages/app/src/viewer/agent/foot.tsx:82-101`: the composer's Try again shows the rest only while the send's error is the composer's own (`own`).
+  - `packages/app/src/viewer/agent/no-login-return.ts:26-31`: a Settings close clears the no-login refusal.
+  - `packages/app/src/viewer/agent/composer.tsx:104-107`: Send is disabled while the field is empty.
+  - `crates/mkc-api/src/agent_sessions/writes.rs:68-74`: a message that steers a running turn skips the login check.
+  - `docs/protocol/cloud/agent-sessions-turns.md:182-186` and `agent-logins.md:226-230`.
+  - Tests: `packages/app/src/_tests_/viewer/agent/turn-retry.test.ts`.
+- **Reason:** The bug needs a login or a pool to change between two sends milliseconds apart, so normal use rarely meets it.
+
+- **Terms:**
+  - **Try again of a failed turn:** the log's action, which sends every message that started the failed turn again, oldest first, one send after another.
+  - **Rest of a retry:** the messages that a retry had not sent when a refusal stopped it, which the composer's Try again then sends.
+  - **Notice:** the no-login notice or the spent notice, which takes the composer's place when no login can run the next message or no sandbox time is left.
+- **Background:**
+  - Since commit `5bd8b4e55` of 2026-12-10, a refusal partway through a retry stands at the composer, whose Try again sends the refused message and those after it, as `agent-sessions-turns.md:182-186` says.
+  - A Settings close clears the no-login refusal, and the next send asks the server again (`agent-logins.md:226-235`). The spent notice goes when the project read says that time is back.
+  - The composer's Try again reads the send's error. When a notice took the error, or the close cleared it, the composer shows Send.
+- **Problem:** After a notice that stopped a retry goes, the composer shows Send with an empty field and no way to send the rest. A press of the log's Try again then sends the whole turn again, so the messages that already went go twice.
+- **Impact if no action:** The rest of the failed turn stays unsent and hidden, or goes with a repeat of the accepted messages.
+- **Root question:** How does the reader send the unsent rest of a retry, once, after a notice that replaced the composer goes away?
+- **Options:**
+  - **A.** Restore the composer's Try again when a Settings close clears a login refusal with a rest left. It misses the spent notice's return. Effort: Small.
+  - **B.** Give the composer a retry state of the session that owns the rest, kept through every notice, so its Try again sends only the rest, and keeps any text that the reader typed. Keep the exclusion of an error that offers no retry. Test both notices in `turn-retry.test.ts`. Effort: Small.
+  - **C.** Retry the stored turn in one server operation, which removes partial retries. It adds a route, as `plans/follow-ups/agent-turn-retry-on-the-server.md` says. Effort: Large.
+  - **D.** The log's Try again continues a partial retry: while the tab holds a rest of that turn, it sends only the rest. It changes a documented rule, so it needs the user. Effort: Small.
+  - **E.** When Settings closes over a login refusal with a rest, the tab sends the rest at once. It changes the decision of `agent-logins.md:231-235`, needs the user, and misses the spent return. Effort: Small.
+- **Left out:** Copying the messages into the field, because it joins messages that go as one send each and can overwrite the reader's text. A rest worked out from the log's text, because a typed message with the same words gives a wrong match.
+- **Wider fix:** C. Only a server retry removes the partial retry, so no rest stays in the viewer screen.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/agent-turn-retry-on-the-server.md`, shared wider fix: its option B is C here, and its option C, which hides the log's Try again while a rest waits, needs B here.
+  - `plans/follow-ups/agent-no-login-fact-in-project-read.md`, same code: it replaces the Settings close rule, under which A stops working and B still works.
+  - `plans/follow-ups/phone-drafts-lost-in-settings.md`, same state: its option B moves the rest to a store outside the viewer screen.
+- **Recommendation:** B. It keeps the rest actionable after both notices, with no new rule.
+- **Action:** fix after merge, apply B, because a Medium product bug with the likelihood Rare can wait.

@@ -31,5 +31,6 @@
   - `plans/follow-ups/agent-tab-reads-while-hidden.md`, same file: its option A reads through `readNow` when the hidden tab shows again. They do not conflict.
   - `plans/follow-ups/agent-log-waits-for-every-page.md`, same code: it changes the follower's log reads. One branch rebases on the other.
   - `plans/follow-ups/app-reads-have-no-time-limit.md`, same slot: a read that never answers holds it. Its option A frees the slot after a limit, and B here frees it after a write. They do not conflict.
+  - `plans/follow-ups/agent-tab-and-stage-read-the-branch-twice.md`, same code: its option C needs the split of `agent-follow.ts` of B here.
 - **Recommendation:** B. It frees the slot for every cause of a stale read, with no abort and no new timer.
 - **Action:** fix after merge, apply B, because it needs a split of `agent-follow.ts`, and the reader's own actions already read at once.

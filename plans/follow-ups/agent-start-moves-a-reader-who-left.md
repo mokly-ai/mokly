@@ -49,5 +49,6 @@
   - `plans/follow-ups/live-screens-reset-the-right-panel.md`, same code: both change what the viewer does after a start. They do not conflict.
   - `plans/follow-ups/start-answers-publish-unsent-credit-types.md`: the same app code. Its options change the type of the start answers that the app handles. Neither item waits for the other.
   - `plans/follow-ups/phone-drafts-lost-in-settings.md`, same code: below the layout breakpoint, `settings` hands over to a full-screen route, which unmounts the viewer screen. The mount signal of B and C here would then read a phone reader in Settings as a reader who left. That item's option C keeps the screen mounted under phone settings. One branch rebases on the other.
+  - `plans/follow-ups/create-opens-a-missing-screen.md`, same code: both change `onStarted`. One branch rebases on the other.
 - **Recommendation:** B, then F once the user accepts the rule. B is a structural fix that is not blocked, so the outcome rules rank it above the direct fix C. E best protects the codebase, but its lint needs the user.
 - **Action:** fix after merge, apply B, because the move needs a slow answer and a reader who left, which normal use rarely meets.

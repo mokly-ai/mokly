@@ -2647,6 +2647,66 @@ round.
 - **Action:** ask the user, because the severity is High and A adds a field
   to the project read, an API on `origin/main`.
 
+### 2790. Create can open a missing screen: E, a design call
+
+Decided 2026-12-10 by the plan's orchestrator: **E**, as a design call under
+rule 185, which Cal can reverse. Reason: E changes only app code and the
+branch-only page `viewer-chrome-new-branch.md`, so no shipped output and no
+rule on `origin/main` changes, and the missing-screen case gets a stated
+requirement before the merge into `main`. Conditions: the app keeps its
+request to open the Agent tab until the tab's content mounts, then names the
+tab and calls `showPanel()`; a start from the catalogue's home follows the
+same rule, in place of call 2769; `viewer-chrome-new-branch.md` says "once
+the new branch shows an entry"; a test of a start branch whose catalogue
+lacks the carried screen and a test of a start from home each fail without
+the fix. Not chosen now: **C**, the right panel without an entry while the
+host tab is current, the wider fix, which rewrites a rule of
+`mokly-shell-design.md` on `origin/main` and needs drawings first, so it stays
+`decide after merge` in the follow-up item `create-opens-a-missing-screen.md`
+with **A** and **B**, which change the not-found rule on `origin/main`. **D**,
+because a start from another branch would lose the screen also when that
+branch has it. The item below stays as the record.
+
+Asked 2026-12-10 by Milestone 13, from finding 2790 of its review round 4.
+
+- **Severity:** Medium. **Effort:** Small.
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Location:** `packages/app/src/viewer/agent/use-viewer-agent.tsx` (after a
+  start, the app names the Agent tab and calls `showPanel()` once),
+  `packages/viewer/src/viewer/host_bridge_handle.ts` (`showPanel` opens the
+  sheet only while an entry shows) and
+  `docs/protocol/cloud/viewer-chrome-new-branch.md` (the screen after Create).
+- **Terms:**
+  - **Entry:** a screen or a component that the stage shows. The right panel,
+    and so the Agent tab, shows only beside an entry.
+- **Background:**
+  - Call 2767 carries the reader's screen to the new branch after Create.
+  - Start from can pick a branch whose catalogue lacks that screen.
+- **Problem:** When the new catalogue lacks the carried screen, the viewer
+  shows "Item not found", and the app's one request to open the Agent tab did
+  nothing, so the first session stayed hidden.
+- **Impact if no action:** The reader must pick another screen and open the
+  Agent tab to see the first session.
+- **Root question:** After Create, how does the reader see the first session,
+  and what does the stage show, when the new branch shows no entry?
+- **Options:**
+  - **A.** Show the home and keep the request until a pick, with a package
+    signal of the missing screen. Effort: Medium.
+  - **B.** Open the first screen in catalogue order. Effort: Medium.
+  - **C.** Show the right panel without an entry while the host tab is
+    current. Effort: Large.
+  - **D.** Carry the screen only when the start branch is the shown branch.
+    Effort: Small.
+  - **E.** Keep the app's request until the Agent tab's content mounts.
+    Effort: Small.
+- **Left out:** The session in the side panel or the empty state, because it
+  breaks decision 30 C.
+- **Wider fix:** C.
+- **Recommendation:** C, with E as the smallest step if C waits.
+- **Action:** ask the user, because the branch added the screen carryover and
+  no requirement covered a missing screen.
+
 ### Answers of 2026-12-06 recorded in other places
 
 - **552 B** (Milestone 19): one shared definition of a correct Stripe meter
@@ -5803,6 +5863,8 @@ reverse each one. None of this is on `origin/main`.
   open live socket and every three seconds without one. A hidden tab pauses
   the reads, and the app reads at once when the tab shows again. Reason: the
   build card's poll rule, which `live-channel.md` asks each kind to give.
+  Replaced on 2026-12-10 for the pill by call 2761: the pill takes the
+  stage's read, and this follow serves the Agent tab and the reader report.
 - 2705: the app reports the reader of the shown agent branch when the branch
   shows and once a minute while it shows, only in a visible tab. A hidden tab
   sends no report, and the app reports at once when the tab shows again.
@@ -5884,7 +5946,9 @@ implementors that set behaviour, under rule 185. Cal can reverse each one.
   branch where the deployment runs branch sandboxes, also a member without
   the Agent tab, so the pill says Starting, Live or Paused to every reader.
   Reason: the pill says what the stage shows, and the branch read needs only
-  member access.
+  member access. Replaced on 2026-12-10 for the pill by call 2761, which
+  gives the pill the stage's read. The follow stays for the reader report of
+  call 2705.
 - 2717: the Agent tab shows the newest session that the reader has not
   hidden. With every tab hidden, a reader who can start gets the draft.
 - 2718: a `stop` event draws no line of its own, because the end of the turn
@@ -6007,7 +6071,8 @@ Milestone 12, under rule 185. Cal can reverse each one.
 - 2768: the sheet after a start opens once the package gives its handle,
   because the cloud's stage turned ready before the viewer could open it.
 - 2769: a start from the catalogue's home opens no sheet, because the viewer
-  draws no right panel without an entry.
+  draws no right panel without an entry. Replaced on 2026-12-10 by decision
+  2790 E: the app keeps its request until the Agent tab's content mounts.
 - 2770: the stage's rules live in `agents-stage.css`, which `viewer.css`
   imports, so the app and the drawings share one sheet.
 - 2771: the stage shows a failed rebuild. The app reads Serve's build state

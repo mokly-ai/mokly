@@ -1,0 +1,44 @@
+# Create can open a missing screen
+
+- **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, review finding 2790 and its check.
+- **Location:**
+  - `packages/app/src/viewer/agent/use-viewer-agent.tsx:153-163` (`onStarted`, which carries the reader's screen with `startedQuery`) and `:256-263` (after a start, the app names the Agent tab and calls `showPanel()` once).
+  - `packages/viewer/src/viewer/host_bridge_handle.ts:169-174` (`showPanel` opens the panel's sheet only while an entry shows) and `packages/viewer/src/shell/store_host_routes.ts:38`.
+  - `packages/viewer/src/shell/right_panel.tsx:158-166`: the package mounts the host tab's content only in an entry's right panel.
+  - `docs/protocol/cloud/viewer-chrome-new-branch.md:79-83`: after Create, the viewer shows the new branch with the reader's screen, and on a phone the sheet opens on the Agent tab once the new branch shows that screen.
+  - `docs/protocol/mokly-shell-design.md:155`, on `origin/main`: the right panel shows beside an entry.
+  - `docs/protocol/cloud/viewer-address-state.md:143-148`, on `origin/main`: an unknown entry is the package's not-found view, which the host does not reset.
+- **Reason:** The branch built option E, and the wider fix C rewrites a rule of `mokly-shell-design.md` on `origin/main` and needs drawings first.
+
+- **Terms:**
+  - **Create:** the action of the New branch dialog, which starts an agent branch from the start branch and opens it.
+  - **Start from:** the dialog's control that picks the branch on which Claude starts, which can have another set of screens than the shown branch.
+  - **Agent tab:** the cloud's tab of the viewer's right panel, which shows the agent sessions of the shown branch.
+  - **Entry:** a screen or a component of the catalogue that the stage shows. The right panel shows only beside an entry.
+- **Background:**
+  - A design call of 2026-12-10 on the agents panel branch, call 2767, carries the reader's screen, view, viewport, scheme, search and tags to the new branch after Create, because the reader asks for a change to the screen on the stage.
+  - A second design call of that day, call 2769, opens no sheet after a start from the catalogue's home, because the viewer draws no right panel without an entry.
+  - The first stage after Create shows the start branch's screens, dimmed under the note "Screens of {start branch} until the live screens start".
+  - Cal's decision 30 C put the agent's sessions in the right panel's Agent tab, in place of the side panel.
+- **Problem:** When the start branch's catalogue lacks the carried screen, the viewer shows "Item not found", and the right panel with the Agent tab shows only once the reader picks a screen. Since option E of 2026-12-10, the app keeps its request to open the Agent tab until the tab's content mounts, so the session shows after that pick, but not before.
+- **Screenshot:** On a phone after Create from a branch that lacks the selected screen, the stage shows Item not found, and the Agent sheet does not open.
+- **Impact if no action:** After a start onto a missing screen, or from the catalogue's home, the reader must pick a screen before the first session shows.
+- **Root question:** After Create, how does the reader see the first session, and what does the stage show, when the new branch shows no entry, because its catalogue lacks the reader's screen or the start came from the catalogue's home?
+- **Options:**
+  - **A.** Show the catalogue home, and keep the request to open the Agent tab until the reader picks a screen. It needs a package signal that the screen is missing, and it changes the not-found rule of `viewer-address-state.md`. Effort: Medium.
+  - **B.** Open the first screen in catalogue order, and show the Agent tab there, or the home for an empty catalogue. It needs a package fallback, it changes the same rule, and it can show an unrelated screen. Effort: Medium.
+  - **C.** Show the right panel without an entry while the host tab is current, so the Agent tab and the first session show in every view without an entry. No other host has a host tab, so no shipped output changes, but the text of `mokly-shell-design.md:155` changes, and the drawings come first. Effort: Large.
+  - **D.** Carry the reader's screen only when the start branch is the shown branch. Otherwise open the new branch's home, as a start from home does. A start from another branch then loses the screen also when that branch has it, which is the usual case. Effort: Small.
+  - **E.** Keep the app's request to open the Agent tab until the tab's content mounts, then name the tab and call `showPanel()`. The package's not-found view stays until the reader picks a screen. Use the same rule for a start from home, in place of call 2769, and change `viewer-chrome-new-branch.md:83` to "once the new branch shows an entry". Effort: Small.
+- **Left out:** Drop the screen on every start, because it also drops it when the new catalogue has it. The session in the side panel or the empty state, because it breaks decision 30 C. The shown branch's publication on the new branch's stage, because it breaks decision 180, which keeps the stage on the branch that Claude works on. A `showPanel()` that waits in the package, because E gets the same result with no change to the package.
+- **Wider fix:** C. It shows the session in every view without an entry: a missing screen, a start from home and an empty catalogue.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/live-screens-reset-the-right-panel.md`, same code: the live remount resets the package store, so E's request must live in the app. Its option A is the same step after each remount.
+  - `plans/follow-ups/agent-tab-reads-while-hidden.md`, shared signal: its option A, the Agent tab's content is mounted, is the signal of E here.
+  - `plans/follow-ups/agent-start-moves-a-reader-who-left.md`, same code: both change `onStarted`. One branch rebases on the other.
+  - `plans/follow-ups/unpublished-card-hides-agent-tab-after-create.md`, same flow: the cloud's card stage after Create also hides the session, also under C.
+- **Recommendation:** C. It is the only option that shows the first session at once in every view without an entry. E is done: the plan's orchestrator chose it on 2026-12-10 as a design call, which Cal can reverse, and the agents panel branch built it.
+- **Action:** decide after merge, because C rewrites a rule of `mokly-shell-design.md` on `origin/main`, and A and B change the not-found rule of `viewer-address-state.md` on `origin/main`.
