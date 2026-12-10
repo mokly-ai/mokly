@@ -243,8 +243,3 @@ connection-closing proxy prevents renderer API access. Linux uses `xvfb-run`.
 Each platform uploads the packages and its launch evidence as separate
 artifacts. Screenshots and JSON evidence live under
 `.context/desktop-app-shell/`.
-
-No hand test holds the merge of a desktop release pull request. The
-automated checks above are its proof. Rejected alternative: a hand smoke test
-on macOS before each merge. Reason: it held each release on a Mac that the
-release flow does not have.
