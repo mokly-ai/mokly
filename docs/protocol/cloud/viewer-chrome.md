@@ -180,7 +180,9 @@ An observation with no retained author login draws no author. The publication's
 head SHA and publication time stay secondary to the branch or pull request that
 produced them. Switching a branch or pull request resolves its newest ready
 publication. A branch's publication state — ready, publishing, failed or none —
-shows in the switcher rows and in history; there is no list page. History lists
+shows in the switcher rows and in history; there is no list page. An agent
+branch's row says the state of its sandbox instead, as [Viewer chrome: agents
+panel](./viewer-chrome-agent.md#the-agent-tab) says. History lists
 newest first with Ready and Failed labels and immutable links, and a failed row
 offers its details rather than loading an absent catalogue. For readers with
 member access, switcher rows and history also carry

@@ -87,6 +87,16 @@ export const agentLimitSituations = [
     parent: "product/viewer/standalone/agent/credits",
     states: ["default"],
   },
+  // After a turn on Mokly credits, the line says that the workspace is at its
+  // overage limit, over the composer, before a message meets the refusal.
+  {
+    path: "product/viewer/standalone/agent/credits/at-limit",
+    family: "viewer",
+    screen: "standalone",
+    name: "at-limit",
+    parent: "product/viewer/standalone/agent/credits",
+    states: ["default"],
+  },
   // An owner gets Open billing at the limit, and a member who is not an
   // owner reads the notice beside: a screen with its reader variant.
   {

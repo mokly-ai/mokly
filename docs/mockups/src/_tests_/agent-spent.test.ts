@@ -6,8 +6,9 @@
  * limit, and every other starter reads the sentence that asks an owner. The
  * notice stands before any send in the draft tab and in the New branch
  * dialog, where no message field is drawn. A stopped turn's log says why
- * Mokly stopped it, and the composer's place holds the notice that the next
- * turn gets.
+ * Mokly stopped it. After spent minutes the composer's place holds the spent
+ * notice. After spent credits the composer stays under the credit line of the
+ * overage limit, as it does under a finished turn.
  */
 
 import assert from "node:assert/strict";
@@ -101,7 +102,7 @@ test("the spent notice stands in place of the message field in a draft tab and i
     );
 });
 
-test("a turn that Mokly stopped says why, and the composer's place holds the notice that the next turn gets", () => {
+test("a turn that Mokly stopped at spent minutes says why, and the spent notice takes the composer's place", () => {
   assert.ok(billingAtLimit !== undefined);
   assert.deepEqual(notice(agent + "/stopped/minutes"), {
     title: [spentTitle],
@@ -110,14 +111,40 @@ test("a turn that Mokly stopped says why, and the composer's place holds the not
     fields: 0,
     notes: ["This turn stopped when the session minutes ran out."],
   });
-  assert.deepEqual(notice(agent + "/stopped/credits"), {
-    title: ["Keep going with your own Claude login"],
-    detail: ["This workspace is at its overage limit until 15 Oct."],
-    actions: [
-      ["primary", "Connect Claude", "product/settings/agents"],
-      ["secondary", "Open billing", billingAtLimit],
-    ],
-    fields: 0,
+});
+
+/**
+ * The lines over a drawing's composer, each with its tone, and the drawing's
+ * notices, message fields and log notes.
+ */
+function underLog(path: string) {
+  const page = drawnPage(path);
+  return {
+    lines: byClass(page.main, "mbk-agent-line").map((line) => [
+      attribute(line, "data-tone") ?? "",
+      label(only(line, "mbk-agent-line-text")),
+    ]),
+    notices: byClass(page.main, "mbk-agent-notice").length,
+    fields: elements(page.main, (element) => element.tagName === "textarea")
+      .length,
+    notes: byClass(page.main, "mbk-agent-note").map(label),
+  };
+}
+
+test("at the overage limit after a turn on Mokly credits, the composer stays under the credit line in the warning ink", () => {
+  const line = [
+    ["warning", "This workspace is at its overage limit until 15 Oct."],
+  ];
+  assert.deepEqual(underLog(agent + "/credits/at-limit"), {
+    lines: line,
+    notices: 0,
+    fields: 1,
+    notes: [],
+  });
+  assert.deepEqual(underLog(agent + "/stopped/credits"), {
+    lines: line,
+    notices: 0,
+    fields: 1,
     notes: ["This turn stopped when the Mokly credits ran out."],
   });
 });

@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The app does not yet open a changed file's diff from its chip. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds it. The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the agent branches of the branch selector and the credit line over the composer. The app draws the tab's wait as the state part with the running glyph, and its failed read at the top of the body. The [drawn waits milestone](../../../plans/agents-panel.md#milestone-64-the-agents-panels-drawn-waits-in-the-app) gives the app the drawn forms.
+Status: The app does not yet open a changed file's diff from its chip. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds it. The app draws the tab's wait as the state part with the running glyph, and its failed read at the top of the body. The [drawn waits milestone](../../../plans/agents-panel.md#milestone-64-the-agents-panels-drawn-waits-in-the-app) gives the app the drawn forms.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the Agent tab of the
@@ -30,6 +30,18 @@ beside the branch selector and the New branch dialog.
 - The tab shows the sessions of the shown branch. The bar's branch selector
   lists every agent branch of the project, also one that is not on GitHub
   yet. Reason: other members read its sessions there.
+- Each agent branch is one row of the branch selector's Branches group, in
+  the group's order by name after the default branch. Its row takes the place
+  of the row that the branch list gives for its name.
+- An agent branch's row says what the pill says of the branch's sandbox at
+  the branch's address, Live, Starting or Paused, with the pill's dot. It
+  shows no short SHA, because the list gives no publication of the stage. A
+  press on it opens the branch's address, as a press on any branch's row does.
+- When the read of the agent branches fails, the branch selector lists the
+  branches and the pull requests as it does on a project without agent
+  branches. Decision: the other rows stay, rather than the failure of the
+  whole selector, because every reader uses the selector, and a reader without
+  member access cannot read the agent branches.
 - While the tab reads the shown branch, it shows only its state part in its
   placeholder form, centred in the body, titled "Reading the agent branch".
   The pill and the stage keep the branch's publication until the read answers.

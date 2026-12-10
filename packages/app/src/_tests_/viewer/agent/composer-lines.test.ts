@@ -10,6 +10,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 
 import type { AgentFollowState } from "../../../data/agent-follow-state";
+import type { AgentSession } from "../../../data/agent-sessions";
 import { defaultModelChoice } from "../../../viewer/agent/model";
 import type { SkippedLogin } from "../../../viewer/agent/skipped-login";
 import { agentView } from "../../../viewer/agent/state";
@@ -19,11 +20,15 @@ import { agentBranch, agentSession } from "../../data/agent-fixtures";
 import { project } from "../stage-view-fixtures";
 
 /*
- * The line of a skipped login over the reader's own composer, in a DOM:
- * the reader's own login with Replace, which opens the reader's Agents pane,
- * and the workspace's with no Replace. Expo Router resolves to the press
- * doubles, and `@mokly/ui`, which exports only its ES modules, to them.
+ * The lines over the reader's own composer, in a DOM: the line of a skipped
+ * login, the reader's own with Replace, which opens the reader's Agents
+ * pane, and the workspace's with no Replace, and the credit line of the
+ * reader's own session, nearest the composer. Expo Router resolves to the
+ * press doubles, and `@mokly/ui`, which exports only its ES modules, to them.
  */
+
+// A Team pool names its renewal day in the reader's time zone.
+process.env.TZ = "UTC";
 const pressDoubles = new URL("../../press-doubles.ts", import.meta.url).href;
 registerHooks({
   resolve(specifier, context, next) {
@@ -39,7 +44,6 @@ registerHooks({
 });
 
 const reader = { id: "reader", name: "Jo" };
-const own = agentSession({ id: "own", title: "Hero", starter: reader });
 
 function tabState(selected: string): AgentTabState {
   const nothing = () => undefined;
@@ -73,10 +77,22 @@ function tabState(selected: string): AgentTabState {
 
 /**
  * Draw the tab on the reader's own session or on the draft tab, with the
- * line of `skipped`, and say what stands over the composer.
+ * line of `skipped` and the session's `credits`, and say what stands over
+ * the composer: the line of a skipped login, Replace, and every line with
+ * its tone, from the top.
  */
-async function drawn(selected: "own" | "draft", skipped: SkippedLogin) {
+async function drawn(
+  selected: "own" | "draft",
+  skipped: SkippedLogin | undefined,
+  credits: AgentSession["credits"] = null,
+) {
   const { AgentPanel } = await import("../../../viewer/agent-panel");
+  const own = agentSession({
+    id: "own",
+    title: "Hero",
+    starter: reader,
+    credits,
+  });
   const follow: AgentFollowState = {
     branchId: "made-branch",
     branch: { status: "ready", value: agentBranch() },
@@ -129,6 +145,14 @@ async function drawn(selected: "own" | "draft", skipped: SkippedLogin) {
     .find((status) => status.textContent?.includes("stopped working"));
   const replace = screen.queryByRole("button", { name: "Replace" });
   if (replace) fireEvent.click(replace);
+  const lines = [...document.querySelectorAll(".mbk-agent-line")]
+    .filter(
+      (over) =>
+        (over.compareDocumentPosition(field) &
+          Node.DOCUMENT_POSITION_FOLLOWING) !==
+        0,
+    )
+    .map((over) => [over.getAttribute("data-tone"), over.textContent]);
   const drawnLine = {
     words: line?.textContent,
     overComposer:
@@ -138,6 +162,7 @@ async function drawn(selected: "own" | "draft", skipped: SkippedLogin) {
         0,
     replace: replace !== null,
     opened,
+    lines,
   };
   cleanup();
   return drawnLine;
@@ -149,6 +174,7 @@ test("the line of a skipped login stands over the reader's own composer, in a se
     overComposer: true,
     replace: true,
     opened: ["agents"],
+    lines: [["warning", "Your Claude login stopped workingReplace"]],
   };
   assert.deepEqual(await drawn("own", "personal"), personal);
   assert.deepEqual(await drawn("draft", "personal"), personal);
@@ -157,5 +183,29 @@ test("the line of a skipped login stands over the reader's own composer, in a se
     overComposer: true,
     replace: false,
     opened: [],
+    lines: [["warning", "This workspace’s Claude login stopped working"]],
   });
+});
+
+test("the credit line of the reader's own session stands nearest the composer, under the line of a skipped login, and a draft draws none", async () => {
+  const atLimit = {
+    kind: "spent",
+    resetsAt: "2026-10-15T09:00:00Z",
+    spentCents: 5000,
+    limitCents: 5000,
+  } as const;
+  assert.deepEqual((await drawn("own", "workspace", atLimit)).lines, [
+    ["warning", "This workspace’s Claude login stopped working"],
+    ["warning", "This workspace is at its overage limit until 15 Oct."],
+  ]);
+  const pool = {
+    kind: "pool",
+    leftCents: 940,
+    resetsAt: "2026-10-15T09:00:00Z",
+    low: false,
+  } as const;
+  assert.deepEqual((await drawn("own", undefined, pool)).lines, [
+    [null, "On Mokly credits · $9.40 left until 15 Oct"],
+  ]);
+  assert.deepEqual((await drawn("draft", undefined, pool)).lines, []);
 });

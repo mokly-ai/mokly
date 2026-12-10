@@ -41,6 +41,7 @@
     - A refusal writes its facts into the read, as `noteSpent` does for the spent fact. The spent rechecks and the project scope's invalidation then apply.
     - The notice then also shows before a send. C replaces the rule that the notice comes from the refusal (`agent-logins.md:226`) and the decision of 2026-12-10 at `:231-235`.
     - C also changes `agent-usage.md` and the OpenAPI document.
+    - C also replaces the decision of 2026-12-10 in `docs/protocol/cloud/agent-usage-notices.md` ("The Credit Line"): a Team pool whose Mokly credits and overage room are used up draws the line "This workspace is at its overage limit until {date}." over the composer, rather than the notice in its place, because the session read cannot tell whether a login can run the next turn. With C, the notice can stand in the composer's place before a send, and the drawings `product/viewer/standalone/agent/credits/at-limit` and `product/viewer/standalone/agent/stopped/credits`, which draw that line, change with it.
     - Cost: each project read for a reader who can start also runs the login-candidates query. On the Mokly credits path, it also reads the pool snapshot again and, on Free, the trial credit.
 - **Left out:**
   - A control in the notice, such as "Back to message", because the reader must still know that the cause ended. It also adds a control and words.

@@ -6,10 +6,10 @@ import { PaneResource } from "../../components/resource-state";
 import type { PublicationRef } from "../../data/publications";
 import { useResource } from "../../data/use-resource";
 import { PanelKeys, usePanelClose } from "../panel";
-import type { RefRow } from "../switcher-row";
 
 import { rowElementId, useActiveRow } from "./active-row";
 import type { RowTab } from "./active-row";
+import { branchRows } from "./agent-rows";
 import type { PanelRow } from "./panel-rows";
 import { RefGroup } from "./ref-group";
 import { matching, readRefs, refRowId, rowFor } from "./ref-rows";
@@ -87,9 +87,10 @@ export function NoBranches({ setUpPublishing }: { setUpPublishing?: string }) {
 
 /**
  * Every reference the reader can open: the repository's branches with the
- * default first, then its pull requests. Each row carries what its newest
- * attempt did, so choosing one is a decision the reader can make from the list
- * rather than by opening it.
+ * default first, and the project's agent branches among them, then its pull
+ * requests. Each row carries what its newest attempt did, or what an agent
+ * branch's sandbox gives the stage, so choosing one is a decision the reader
+ * can make from the list rather than by opening it.
  *
  * The search keeps the keyboard. Its active row is the reader's own reference
  * until the reader moves or edits, also when that reference arrives after the
@@ -131,20 +132,25 @@ export function SwitcherPanel({
     "viewer-refs:" + projectId,
   );
   const loaded = refs.state.status === "ready" ? refs.state.value : undefined;
-  const listed = (rows: readonly RefRow[] = []): PanelRow[] =>
+  const listed = (rows: readonly PanelRow[]): PanelRow[] =>
     matching(
-      rows.map((row) => {
-        const shown = rowFor(row, workspaceSlug, projectSlug, current);
+      rows.map((shown) => {
         const href = shown.href;
         return href ? { ...shown, onFollow: () => onFollow(href) } : shown;
       }),
       search,
     );
+  const branches = loaded
+    ? branchRows(loaded, workspaceSlug, projectSlug, current)
+    : [];
+  const pullRequests = (loaded?.pullRequests ?? []).map((row) =>
+    rowFor(row, workspaceSlug, projectSlug, current),
+  );
   // The shown groups, in their order, are also the order that the keys move
   // through, so a group cannot show without its keys or keys without a group.
   const groups = [
-    { label: "Branches", rows: listed(loaded?.branches) },
-    { label: "Pull requests", rows: listed(loaded?.pullRequests) },
+    { label: "Branches", rows: listed(branches) },
+    { label: "Pull requests", rows: listed(pullRequests) },
   ];
   const rows = groups.flatMap((group) => group.rows);
   const { active, step } = useActiveRow(
@@ -200,7 +206,8 @@ export function SwitcherPanel({
         onRetry={refs.reload}
       >
         {(value) => {
-          const shown = value.branches.length + value.pullRequests.length;
+          // Each agent branch that the branch list lacks adds a row.
+          const shown = branches.length + pullRequests.length;
           if (rows.length === 0) {
             // A search that matches nothing and a project that has nothing are
             // different states, and only one of them has a search to clear.

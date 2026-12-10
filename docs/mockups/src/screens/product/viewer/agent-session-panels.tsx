@@ -95,25 +95,25 @@ export function FailedPanel({
 /**
  * The first turn stopped, by Cal, at the 2-hour limit, or when the
  * workspace's session minutes or its Mokly credits ran out, with the note
- * that says which. The composer is ready again, unless `notice` is the
- * notice that the next turn gets in its place.
+ * that says which. The composer is ready again, unless `under` puts the
+ * notice that the next turn gets in its place, or a line over it.
  */
 export function StoppedPanel({
   viewport,
   screen,
   by,
-  notice,
+  under,
 }: {
   viewport: Viewport;
   screen: string;
   by: TurnStop;
-  notice?: StopNotice;
+  under?: UnderLog;
 }) {
   return (
     <BranchPanel
       viewport={viewport}
       head={newHead(screen, false)}
-      {...(notice === undefined ? {} : { under: { kind: "notice", notice } })}
+      {...(under === undefined ? {} : { under })}
     >
       <SessionLog>
         <StoppedTurn by={by} />

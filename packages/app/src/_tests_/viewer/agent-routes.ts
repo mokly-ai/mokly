@@ -122,6 +122,14 @@ function agentAnswer(double: AgentDouble, route: Route, path: string[]) {
       nextCursor: to < items.length ? String(to) : null,
     });
   }
+  // The project's agent branches, which the switcher lists, are the double's
+  // one branch.
+  if (
+    kind === "agent-branches" &&
+    id === undefined &&
+    request.method() === "GET"
+  )
+    return json({ items: [double.branch], nextCursor: null });
   if (start && kind === "agent-branches" && id === "name-suggestion")
     return json({ name: start.suggestion });
   if (start && kind === "agent-branches" && id === undefined) {

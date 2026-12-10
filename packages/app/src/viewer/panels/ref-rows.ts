@@ -1,5 +1,7 @@
+import { everyAgentBranch } from "../../data/agent-branches";
+import type { AgentBranch } from "../../data/agent-branches";
 import { everyBranch, everyPullRequest } from "../../data/publications";
-import type { PublicationRef } from "../../data/publications";
+import type { PagedItems, PublicationRef } from "../../data/publications";
 import type { ReferenceRowState } from "../build-state";
 import { publicationTones, publishedDay, shortSha } from "../resolution";
 import { rowTarget, sameReference } from "../switcher-row";
@@ -8,27 +10,39 @@ import type { RefRow } from "../switcher-row";
 import type { PanelRow } from "./panel-rows";
 
 /** Everything the switcher shows, read so that no row states another's facts. */
-interface Refs {
+export interface Refs {
   branches: readonly RefRow[];
   pullRequests: readonly RefRow[];
+  /** The project's agent branches, which the Branches group lists too. */
+  agentBranches: readonly AgentBranch[];
   /** Whether the read stopped at its cap with references still unread. */
   truncated: boolean;
 }
 
+/** No agent branch, which a read of them that fails gives. */
+const noAgentBranches: PagedItems<AgentBranch> = {
+  items: [],
+  truncated: false,
+};
+
 /**
- * Every reference of the project, each carrying its own newest attempt.
+ * Every reference of the project, each carrying its own newest attempt, and
+ * the project's agent branches with their sandboxes.
  *
  * No request per reference: the state, time and head a row shows come from the
  * row itself, so nothing here asks a reference for its history. What scales is
  * pages rather than references — one read per page of each list, bounded by
- * `referencePageLimit`. Both lists are followed to their last page, because a
+ * `referencePageLimit`. Each list is followed to its last page, because a
  * switcher that showed only the first fifty branches would leave a reader
- * unable to reach the rest and say nothing about it.
+ * unable to reach the rest and say nothing about it. A read of the agent
+ * branches that fails, such as for a reader without member access, lists
+ * none, so the other rows show as they do on a project without them.
  */
 export async function readRefs(projectId: string): Promise<Refs> {
-  const [branches, pullRequests] = await Promise.all([
+  const [branches, pullRequests, agentBranches] = await Promise.all([
     everyBranch(projectId),
     everyPullRequest(projectId),
+    everyAgentBranch(projectId).catch(() => noAgentBranches),
   ]);
   return {
     branches: branches.items.map((branch) => ({
@@ -46,7 +60,9 @@ export async function readRefs(projectId: string): Promise<Refs> {
       newest: pull.newestPublication,
       newestBuild: pull.newestBuild,
     })),
-    truncated: branches.truncated || pullRequests.truncated,
+    agentBranches: agentBranches.items,
+    truncated:
+      branches.truncated || pullRequests.truncated || agentBranches.truncated,
   };
 }
 

@@ -1,7 +1,5 @@
 # Agent Usage: Notices
 
-Status: The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the credit line.
-
 This is the sub-contract of [Agent usage](./agent-usage.md) for what readers
 see of the pools: the Billing pane, the credit line over the panel's composer,
 and the spent notices.
@@ -17,7 +15,14 @@ and the spent notices.
   what is left of the period: "On Mokly credits · {amount} left until
   {date}". Low credits read "Mokly credits are low · {amount} left until
   {date}", and overage reads "On overage · {spent} of your {limit} limit".
-  Both take the warning ink.
+  Once the Mokly credits and the overage room are both used up, the line
+  reads "This workspace is at its overage limit until {date}.", the line of
+  the [no-login notice](./agent-logins.md#login-order) on Team. These three
+  lines take the warning ink.
+- Decision: the used-up pool is a line over the composer, rather than the
+  no-login notice in the composer's place, because the session read cannot
+  tell whether a login can run the next turn. A message that no login can run
+  gets that notice from its refusal.
 - The credit line stays under a finished turn that ran on Mokly credits,
   until a turn of the session runs on another login. Reason: the line then
   does not move the composer at each turn.

@@ -9,6 +9,8 @@ import type { components, operations } from "../api/generated/schema";
 import type { ScreenGrant } from "../api/types";
 
 import type { listAgentSessions } from "./agent-sessions";
+import { followPages } from "./publications";
+import type { Page, PagedItems } from "./publications";
 
 type Schemas = components["schemas"];
 export type AgentBranch = Schemas["AgentBranch"];
@@ -29,6 +31,26 @@ export function createAgentBranch(
       body,
     }),
   );
+}
+
+/** One page of the project's agent branches, newest first. */
+export function listAgentBranches(
+  projectId: string,
+  cursor?: string,
+): Promise<Page<AgentBranch>> {
+  return expectBody((id) =>
+    api.GET("/v1/projects/{projectId}/agent-branches", {
+      params: { path: { projectId }, query: { cursor } },
+      headers: correlationHeader(id),
+    }),
+  );
+}
+
+/** Every agent branch of the project, to the last page or to the cap. */
+export function everyAgentBranch(
+  projectId: string,
+): Promise<PagedItems<AgentBranch>> {
+  return followPages((cursor) => listAgentBranches(projectId, cursor));
 }
 
 export function getAgentBranch(

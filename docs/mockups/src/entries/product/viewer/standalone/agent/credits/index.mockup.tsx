@@ -1,6 +1,7 @@
 import { defineScreen } from "@mokly/mokly";
 
 import {
+  AgentCreditsAtLimitScreen,
   AgentCreditsLowScreen,
   AgentCreditsOverageScreen,
   AgentCreditsScreen,
@@ -12,6 +13,7 @@ const screens = {
   default: AgentCreditsScreen,
   low: AgentCreditsLowScreen,
   overage: AgentCreditsOverageScreen,
+  "at-limit": AgentCreditsAtLimitScreen,
   trial: AgentCreditsTrialScreen,
 };
 
@@ -32,7 +34,7 @@ export default defineScreen({
     additionalProperties: false,
     required: ["state"],
     properties: {
-      state: { enum: ["default", "low", "overage", "trial"] },
+      state: { enum: ["default", "low", "overage", "at-limit", "trial"] },
     },
   } as const,
   props: { state: "default" },
@@ -56,6 +58,14 @@ export default defineScreen({
         "Agent — a Team workspace used its credits and runs on overage, up to the limit that an owner set. The line says how much of the limit is used.",
       tags: ["product", "canvas", "viewer", "agent", "overage"],
       props: { state: "overage" },
+    },
+    {
+      slug: "at-limit",
+      title: "Agent · At the overage limit on Team",
+      description:
+        "Agent — after Cal's turn on Mokly credits, the Team workspace used up its Mokly credits and its overage room. The line says that the workspace is at its overage limit until the billing period renews, in the warning ink, and the composer stays. A message that no login can run then gets the notice of the overage limit.",
+      tags: ["product", "canvas", "viewer", "agent", "limit"],
+      props: { state: "at-limit" },
     },
     {
       slug: "trial",
