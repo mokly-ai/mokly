@@ -6,32 +6,15 @@ import {
   COMPONENT_IDENTITIES,
   type ComponentIdentity,
 } from "./component_identity.js";
-import {
-  ActionDisabledControls,
-  ChooseVariant,
-  ToolbarControls,
-  VARIANT_FIELDS,
-} from "./component_props.js";
-import { CANVAS_PAGES, type CanvasDestination } from "./destinations.js";
+import { CANVAS_PAGES } from "./destinations.js";
 import { CANVAS_ENTRIES, type CanvasEntry } from "./entries.js";
-import type { CanvasFrameSpec } from "./frames.js";
-import {
-  InspectFold,
-  InspectFrames,
-  InspectHead,
-  InspectSelection,
-} from "./inspect.js";
-import {
-  ActionUsage,
-  InstanceComponents,
-  ToolbarUsage,
-} from "./inspect_folds.js";
-import { InspectFrameSelected, InspectSelected } from "./inspect_selection.js";
+import { InspectFrames, InspectHead } from "./inspect.js";
 import { InspectVariants } from "./inspect_variants.js";
 import {
-  TOOLBAR_INSTANCES,
-  type ToolbarInstanceId,
-} from "./instance_records.js";
+  CHOSEN_PAIRS,
+  type CatalogueBuild,
+  type ChosenActionVariant,
+} from "./tab_pairs.js";
 
 /**
  * A variant set's Frames filter: its frames are its saved variants in each
@@ -47,7 +30,7 @@ export const SET_FILTER = {
 } as const satisfies FramesFilterProps;
 
 /**
- * The head of a component's Inspect, as its definition declares it: its
+ * The head of a component's Browse, as its definition declares it: its
  * description, its source, its schemes, and its tags where it has any.
  */
 export function ComponentHead({
@@ -79,25 +62,27 @@ export function ComponentHead({
 }
 
 /**
- * Inspect for the Action, a leaf component, which opens as its variant set:
+ * Browse for the Action, a leaf component, which opens as its variant set:
  * its own example's row, then its saved variants', eight frames in all. The
  * Variants list names the own example first, as the set does; no artboard
- * shows it chosen, so it is a picture. With no frame selected, Props asks
- * for a variant, and a variant in the Variants list opens its own page, which
- * selects its Light frame,
- * and on a phone its frame of the appearance's scheme: Default opens it
- * chosen, where Props edits it, and Disabled likewise. With Disabled's frame
- * selected, the list checks Disabled, Selection names the frame, and Props
- * edits Disabled. A leaf renders no registered component, so it has no
- * component tree, and Highlight components is unavailable.
+ * shows it chosen, so it is a picture. A variant in the list opens its own
+ * page, which selects its Light frame, and on a phone its frame of the
+ * appearance's scheme, and Browse checks it: Default and Disabled open the
+ * set of the same build with that variant chosen, so a static build's rows
+ * open only states of a static build. No artboard shows Secondary chosen,
+ * so it is a picture. A leaf renders no registered component, so Highlight
+ * components is unavailable.
  */
-export function ActionInspect({
-  disabled,
+export function ActionBrowse({
+  build = "serve",
+  chosen,
 }: {
-  /** Disabled's frame, which choosing Disabled selected. */
-  disabled?: CanvasFrameSpec | undefined;
+  /** The build that depicts the set, whose states the Variants rows open. */
+  build?: CatalogueBuild | undefined;
+  /** The saved variant whose frame choosing it selected. */
+  chosen?: ChosenActionVariant | undefined;
 }) {
-  const chosen = disabled !== undefined;
+  const pairs = CHOSEN_PAIRS[build];
   return (
     <>
       <ComponentHead
@@ -107,11 +92,15 @@ export function ActionInspect({
       <InspectVariants
         variants={[
           { label: COMPONENT_IDENTITIES.action.title },
-          { label: "Default", to: CANVAS_PAGES.propsEditing },
+          {
+            label: "Default",
+            current: chosen === "default",
+            to: pairs.default.browse,
+          },
           {
             label: "Disabled",
-            current: chosen,
-            to: CANVAS_PAGES.componentSetDisabled,
+            current: chosen === "disabled",
+            to: pairs.disabled.browse,
           },
           { label: "Secondary" },
         ]}
@@ -120,47 +109,29 @@ export function ActionInspect({
         count={8}
         filter={{ ...SET_FILTER, unavailable: "empty" }}
       />
-      {disabled === undefined ? (
-        <InspectSelection />
-      ) : (
-        <InspectFrameSelected frame={disabled} variant="Disabled" />
-      )}
-      <InspectFold
-        count={chosen ? VARIANT_FIELDS["action-disabled"] : undefined}
-        initial={chosen}
-        name="props"
-        open={chosen}
-        title="Props"
-      >
-        {chosen ? <ActionDisabledControls /> : <ChooseVariant />}
-      </InspectFold>
-      <InspectFold count={3} name="usage" title="Usage">
-        <ActionUsage />
-      </InspectFold>
     </>
   );
 }
 
 /**
- * Inspect for the Toolbar, a composed component, which opens as its variant
+ * Browse for the Toolbar, a composed component, which opens as its variant
  * set: its own example's row, then Default's, its one saved variant, four
  * frames in all. The Variants list names the Toolbar itself first, as the
- * set does; no artboard shows a variant chosen, so each is a picture. Its
- * nested components are the two Actions that it renders, each selecting its
- * instance on the Toolbar · Light frame, the set's first frame. A selection
- * on that frame checks the Toolbar itself, and Props edits its own props;
- * with nothing selected, Props asks for a variant.
+ * set does. A selection kept on the Toolbar · Light frame, the set's first
+ * frame, checks the Toolbar itself. Default opens the set with Default
+ * chosen, where Browse checks it. No artboard shows the own example chosen
+ * from the list, so it is a picture. The Toolbar renders two registered
+ * Actions, so Highlight components is available.
  */
-export function ToolbarInspect({
-  design,
-  selected,
+export function ToolbarBrowse({
+  chosen,
 }: {
-  /** The artboard that renders this Inspect. */
-  design?: CanvasDestination | undefined;
-  /** The Action that the reader selected on the Toolbar · Light frame. */
-  selected?: ToolbarInstanceId | undefined;
+  /**
+   * The row whose frame holds the selection: Default once chosen, or the
+   * own example while a selection is kept on its frame.
+   */
+  chosen?: "default" | "own" | undefined;
 }) {
-  const chosen = selected !== undefined;
   return (
     <>
       <ComponentHead
@@ -169,33 +140,18 @@ export function ToolbarInspect({
       />
       <InspectVariants
         variants={[
-          { label: COMPONENT_IDENTITIES.toolbar.title, current: chosen },
-          { label: "Default" },
+          {
+            label: COMPONENT_IDENTITIES.toolbar.title,
+            current: chosen === "own",
+          },
+          {
+            label: "Default",
+            current: chosen === "default",
+            to: CANVAS_PAGES.browseVariant,
+          },
         ]}
       />
       <InspectFrames count={4} filter={SET_FILTER} />
-      {selected === undefined ? (
-        <InspectSelection />
-      ) : (
-        <InspectSelected initial instance={TOOLBAR_INSTANCES[selected]} />
-      )}
-      <InspectFold
-        count={chosen ? VARIANT_FIELDS.toolbar : undefined}
-        name="props"
-        title="Props"
-      >
-        {chosen ? <ToolbarControls /> : <ChooseVariant />}
-      </InspectFold>
-      <InspectFold count={2} name="usage" title="Usage">
-        <ToolbarUsage />
-      </InspectFold>
-      <InspectFold count={2} name="nested" title="Nested components">
-        <InstanceComponents
-          design={design}
-          records={TOOLBAR_INSTANCES}
-          selected={selected}
-        />
-      </InspectFold>
     </>
   );
 }

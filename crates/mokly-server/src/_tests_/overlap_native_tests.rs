@@ -95,6 +95,7 @@ fn superseded_handoff_and_native_job_keep_owners_until_stop_drains() {
                         .unwrap();
                     wait(&native_gate);
                     Ok(Arc::new(Artifact {
+                        elements: None,
                         bytes: vec![],
                         content_type: "text/html".into(),
                         document: None,

@@ -35,16 +35,21 @@ export const CHANGED_DEFAULT: CanvasEntry = {
   path: `${ACTION.path}/default`,
   kind: "component",
   status: "changed",
+  inspectable: true,
   changed: true,
 };
 
-/** The Action's saved variant Compact, which the removal branch removed. */
+/**
+ * The Action's saved variant Compact, which the removal branch removed. Its
+ * Inspect keeps its saved props and its usage.
+ */
 export const REMOVED_COMPACT: CanvasEntry = {
   title: ACTION.title,
   slug: "action",
   path: `${ACTION.path}/compact`,
   kind: "component",
   status: "removed",
+  inspectable: true,
   changed: true,
 };
 
@@ -202,13 +207,19 @@ export const DIRECT_CHANGES: CatalogueView = {
 
 /**
  * The artboards of the removal branch's two changes, by the right panel's
- * tab: on Inspect, the Action's variant set with its removed Compact, and
- * Farewell's previous version; on the Changes tab, their Changes artboards.
- * The catalogue lists no variants, so the Action's row stands for Compact.
+ * tab: on Browse, Farewell's previous version and the Action's variant set
+ * with its removed Compact; on Inspect, the same set, and Farewell's
+ * previous version on Browse, because a previous version has no Inspect; on
+ * the Changes tab, their Changes artboards. The catalogue lists no
+ * variants, so the Action's row stands for Compact.
  */
 const REMOVAL_TARGETS: Readonly<
   Record<PanelTab, Readonly<Record<string, CanvasDestination>>>
 > = {
+  browse: {
+    [EXPLORER_KEYS.farewell]: E.explorerConsumer,
+    [COMPONENT_NAVIGATION.action.id]: E.explorerRemovedBrowse,
+  },
   inspect: {
     [EXPLORER_KEYS.farewell]: E.explorerConsumer,
     [COMPONENT_NAVIGATION.action.id]: E.explorerRemoved,

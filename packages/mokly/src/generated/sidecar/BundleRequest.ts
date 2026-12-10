@@ -22,6 +22,11 @@ plan?: ResolutionPlan,
  */
 preparation?: PostcssPreparation,
 /**
+ * Asks the sidecar to end its idle esbuild service after this request; see
+ * docs/protocol/mokly-sidecar-kept-context.md#idle-service-end for the rule and its limits.
+ */
+endService?: boolean,
+/**
  * Opt-in project Vite compilation; omission preserves esbuild settings bytes.
  */
 vite?: boolean,

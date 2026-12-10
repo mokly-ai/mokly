@@ -151,7 +151,7 @@ function useGeometryRefresh(
     if (typeof requestAnimationFrame !== "function") return;
     pending.current = requestAnimationFrame(() => {
       pending.current = undefined;
-      void registry.geometry.refresh().catch(() => undefined);
+      registry.refreshGeometry();
     });
   }, [registry]);
 }
@@ -167,6 +167,7 @@ export function CanvasEntryStage({
   frames: live,
   kind,
   onEmptyClick,
+  onEscape,
   path,
   quietLabel,
   status,
@@ -178,6 +179,11 @@ export function CanvasEntryStage({
   kind: CanvasSectionKind;
   /** Hears of a click on the empty canvas, such as to clear a selection. */
   onEmptyClick?: (() => void) | undefined;
+  /**
+   * Hears each Escape of the canvas, such as to step a selection up, and
+   * returns whether that Escape keeps the active frame.
+   */
+  onEscape?: (() => boolean) | undefined;
   path: string;
   /** The head's quiet label, such as a removed entry's `Showing previous version`. */
   quietLabel?: string | undefined;
@@ -229,7 +235,7 @@ export function CanvasEntryStage({
     return shown && show && !covered ? show(shown) : undefined;
   }, [covered, show]);
   const compact = !useCanvasLayout();
-  const active = useCanvasActiveFrame(compact, path);
+  const active = useCanvasActiveFrame(compact, path, onEscape);
   const end = active.end;
   const emptyClick = useCallback(() => {
     end();

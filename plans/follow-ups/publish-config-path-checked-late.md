@@ -1,0 +1,63 @@
+# Publish checks the configuration path after rendering
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-04, from pull request #712, branch `calummoore/element-inspection-path-rules-m28-l0ie`, round 2 of its review, finding 5, with the check of that finding.
+- **Location:**
+  - `crates/mokly-cli/src/static_build.rs:195-202`, where `publish` builds its `PublicationInput`, with `config_path: relative(&request.config.file, request.repository)` at line 198.
+  - `crates/mokly-catalogue/src/config.rs:199-208` (`relative`).
+  - `crates/mokly-model/src/output/upload.rs:20-29` (`BuildInventory`), lines 74-95 (`Publication::metadata`), and line 115 (the check of `configPath`).
+  - `crates/mokly-model/src/output/validation.rs:39-53` (`portable_path`).
+  - `crates/mokly-static/src/changes.rs:29-43` (`PublicationInput::metadata`) and `crates/mokly-static/src/assembly.rs:162-166`, where the assembly builds the metadata.
+  - `crates/mokly-cli/src/static_admission.rs:43-69` (`open`, the admission step), with the output reservation at lines 61-64, and `crates/mokly-cli/src/static_runtime.rs:91` (its call).
+- **Reason:** The bug is Medium and Rare, and the fix reaches the admission step and the upload metadata outside the diff of the branch that found it.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **`configPath`:** the field of the upload metadata `mokly-upload.json` that names the configuration file by its path from the Git root.
+  - **Admission step:** the first step of `build` and `publish`, which loads the configuration and reserves the output directory before the render.
+  - **Git root:** the top directory of the Git checkout, which `publish` reads before the build.
+- **Background:**
+  - `mokly publish` loads the configuration, renders the catalogue, writes the static output with its upload metadata, and then uploads it.
+  - `docs/protocol/mokly-upload.md:213-216` requires that `configPath` is the slash-separated path from the Git repository root to the resolved config, and that it follows the portable-path grammar of the ownership marker. `docs/protocol/cloud/publication-upload.md:37` asks Mokly Cloud for a safe repository-relative path.
+  - `portable_path` applies that grammar. It gives `FormatError::TooLarge` for more than 1024 bytes. It gives `FormatError::InvalidBundle` for an empty path, a control character, a `\`, a `:`, or an empty, `.`, or `..` segment.
+  - `publish` takes `configPath` from `relative`. Since 2026-12-04, `relative` splits the path at the separators of the platform and joins the parts with `/`, so on Linux and macOS a `\` in a name stays. When the configuration file is not below the Git root, `relative` keeps its whole absolute path.
+  - The assembly checks `configPath` only when it builds the metadata, after the render. The error has the code `export-invalid`, and `crates/mokly-cli/src/static_errors.rs:95` prints only the text of the error, without its tags.
+  - Mokly Cloud cannot take such a path either. Its project rule `config_path` at `crates/mkc-domain/src/validation.rs:41-50` rejects a `\`, a `:`, a control character, an empty, `.`, or `..` segment, and more than 512 bytes. A publication must name the exact config path of its project (`docs/protocol/cloud/publication-ingest.md:21`).
+  - `build` writes no upload metadata, so it accepts these paths. In a scratch run on 2026-12-04, `mokly build --config 'my:config.json' --out out --no-changes` wrote 17 files and exited 0.
+- **Problem:**
+  - Scratch runs of `mokly publish` on Linux on 2026-12-04 used the native binary of the branch above, a committed repository, and an endpoint that no server answers. Each of these five `--config` inputs rendered the catalogue, printed `Writing static output…`, and failed with exit status 1:
+    - `my:config.json`, with a colon: `[mokly/export-invalid] output format failed: Invalid output format.`
+    - `back\slash.json`, with a backslash: the same line.
+    - a file name with a tab, a control character: the same line.
+    - `../outside/mokly.config.json`, a configuration outside the Git root whose `repoRoot` is the repository: the same line.
+    - a path of 1223 bytes: `[mokly/export-invalid] output format failed: Output exceeds a format limit.`
+  - No line names the configuration path or the rule that it breaks.
+- **Screenshot:** In plain `publish` output for that configuration, mark the `export-invalid` line.
+- **Impact if no action:** A user waits for a full render and then gets an error that names no input. The user cannot tell that the configuration path is the cause, or what to rename.
+- **Root question:** How does `publish` reject a configuration path that `configPath` cannot hold, with the path and the reason, before it spends the render?
+- **Options:**
+  - **A.** Name the rejected configuration path and the reason when the upload metadata is validated. The error still comes after the render. Effort: Small.
+  - **B.** Apply the existing path check during the publication setup. Report the path and the reason before the render, then use the checked path in the metadata. Effort: Small.
+  - **C.** Add a `ConfigPath` value beside `BuildInventory` in `crates/mokly-model/src/output/upload.rs`. Effort: Medium.
+    - Its only constructor takes the configuration file and the Git root and applies `portable_path`. Its error holds the path and one reason: outside the Git root, a backslash or a colon, a control character, or more than 1024 bytes.
+    - `BuildInventory.config_path` takes the type, so the metadata cannot hold an unchecked path.
+    - For `publish`, `open` (`crates/mokly-cli/src/static_admission.rs:43-69`) builds the value after it loads the configuration and before it reserves the output at lines 61-64.
+    - Today `open` receives only a `publication` flag. `static_runtime::run` already holds the Git root in `PublicationInput.repository` (`crates/mokly-cli/src/static_runtime.rs:50-53`), next to the call of `open` at line 91, so C passes that root to `open`. `publish` reads the root before the build (`crates/mokly-cli/src/publication/command.rs:85-112`). `static_runtime.rs` has 298 lines, and `cargo xtask rust-file-length-lint` caps a Rust file at 300 lines.
+    - `open` returns the error as `BuildError::Static`, as it returns a failed reservation at line 63, with a new variant of `mokly_static::error::Error` that holds the path and the reason. `crates/mokly-cli/src/publication/failure.rs:75` gives that error the category `export-invalid`. `crates/mokly-cli/src/build_output.rs:177-181` prints it through `static_errors::code`, whose default arm gives `export-invalid` (`crates/mokly-cli/src/static_errors.rs:25`), and through a new arm of `static_errors::detail` that names the path and the reason.
+    - `build` does not build the value, so it does not change.
+    - Add a regression test for each reason.
+- **Left out:**
+  - Replace a `\` with `/` in `configPath`, because the result names another file.
+  - Check the path in `build` too, because `build` writes no `configPath`, and the check would add a new build error.
+  - Change nothing, because the user then keeps waiting for a render that fails without the cause.
+- **Wider fix:** C. A type whose only constructor applies the rule cannot hold a wrong path, so no later caller can build the metadata from an unchecked path.
+- **Previous examples:** None found. Mokly Cloud already checks its build inputs in the shape of C: `ConfigPath` and `Branch` in `crates/mkc-build-interface/src/input.rs:52-63` each check their value in their constructor, and the error names the field.
+- **Related:**
+  - `plans/follow-ups/backslash-conversions-split-file-names.md`: the same function. Since 2026-12-04, `relative` keeps a `\` in a name on Linux and macOS, which gives the backslash case here. Option B of that item puts the rule of `relative` in a shared helper, which keeps the `\` too, so the backslash case here stays until C. No option of either item depends on the other.
+  - `plans/follow-ups/branch-name-error-names-wrong-input.md`: the same metadata. Two more metadata fields fail with a message that does not name them: the branch name and the base ref. Its option B checks them with the pattern of C here. No option of either item depends on the other.
+  - `plans/follow-ups/cloud-config-path-grammar-incomplete.md`: the same input. The page of the cloud project rule for a config path leaves out two rules that the cloud code applies. No option of either item depends on the other.
+  - `plans/follow-ups/output-reservation-before-storybook-roots.md`: the same code. Its option B moves the check of the roots from `main.*` before the output reservation of the admission step (`crates/mokly-cli/src/static_admission.rs:50-64`, called at `crates/mokly-cli/src/static_runtime.rs:92`). C here puts its check in the same place, and it changes `open` too. The branch that applies the second fix keeps the check of the first before the reservation. No option of either item depends on the other.
+- **Recommendation:** C. It rejects the path before the render, names the path and the reason, and the type stops a later caller from building the metadata from an unchecked path.
+- **Action:** fix after merge, apply C, because the bug is Medium and Rare, and C reaches the admission step and the upload metadata outside the diff.

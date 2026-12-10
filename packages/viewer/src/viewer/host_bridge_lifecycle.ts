@@ -19,6 +19,7 @@ import type { Picking } from "./picking.js";
 
 interface HostBridgeLifecycleInput {
   active: MutableRefObject<boolean>;
+  cancellation: MutableRefObject<AbortController | undefined>;
   clearInspection(reason?: PickEnd): void;
   evidenceChanged(sessions: readonly ShellFrameSession[]): void;
   failureOwner: object;
@@ -34,6 +35,7 @@ interface HostBridgeLifecycleInput {
 /** Own host subscriptions and drain them before forwarding cleanup failures. */
 export function useHostBridgeLifecycle({
   active,
+  cancellation,
   clearInspection,
   evidenceChanged,
   failureOwner,
@@ -75,6 +77,7 @@ export function useHostBridgeLifecycle({
             picking.end(replaced() ? { reason: "source-change" } : undefined),
           () => {
             active.current = false;
+            cancellation.current?.abort();
           },
           () => {
             navigationEnd.current = undefined;
@@ -89,6 +92,7 @@ export function useHostBridgeLifecycle({
     };
   }, [
     active,
+    cancellation,
     clearInspection,
     evidenceChanged,
     failureOwner,
@@ -123,6 +127,6 @@ export function useHostBridgeLifecycle({
 
   useEffect(() => {
     if (mode !== "current") clearInspection({ reason: "navigation" });
-    void registry?.geometry.refresh().catch(() => undefined);
+    registry?.refreshGeometry();
   }, [clearInspection, mode, registry]);
 }

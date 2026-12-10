@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::axes::EntryKind;
 use crate::detail_context::invalid;
 use crate::material;
+use crate::paths::is_repository_path;
 use crate::public_records::CatalogueComponent;
 use crate::public_validation::hash;
 use crate::read_contract::ContractViolation;
@@ -76,7 +77,7 @@ pub fn validate_with(
             schemas.validate(&instance.component_id, &props)?;
         }
         if instance.source.as_ref().is_some_and(|source| {
-            !safe_path(&source.path)
+            !is_repository_path(&source.path)
                 || source.line == 0
                 || source.column == 0
                 || source.line > 9_007_199_254_740_991
@@ -121,13 +122,6 @@ fn is_kebab_id(id: &str) -> bool {
                 .bytes()
                 .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
     })
-}
-
-fn safe_path(path: &str) -> bool {
-    !path.is_empty()
-        && !path.starts_with('/')
-        && !path.contains(['\\', ':', '\0'])
-        && !path.split('/').any(|part| matches!(part, "" | "." | ".."))
 }
 
 #[cfg(test)]

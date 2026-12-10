@@ -5,21 +5,17 @@ import test from "node:test";
 import v8 from "node:v8";
 import vm from "node:vm";
 
-import { build } from "esbuild";
-import type { Plugin } from "esbuild";
+import type { Plugin, build } from "esbuild";
 
-import type { BundleParams } from "../packages/mokly/src/generated/sidecar/BundleParams.js";
-import type { ResolutionPlan } from "../packages/mokly/src/generated/sidecar/ResolutionPlan.js";
 import { bundle } from "../packages/mokly/src/sidecar/bundle.js";
 import { KeptContext } from "../packages/mokly/src/sidecar/kept-context.js";
-import { unmeasured } from "../packages/mokly/src/sidecar/measurements.js";
-import { Session } from "../packages/mokly/src/sidecar/session.js";
 
 import {
   carries,
   countedKept,
   differingFields,
 } from "./helpers/kept_context.js";
+import { countedSession } from "./helpers/kept_session.js";
 import { matureMetadata } from "./helpers/mature_metadata.js";
 import {
   countedCompile,
@@ -29,17 +25,7 @@ import {
   packageAt,
   write,
 } from "./helpers/native_resolution.js";
-import { planCapture } from "./helpers/plan_capture.js";
-
-/** The plan that the core keeps from a captured compile of these parameters. */
-async function capturedPlan(
-  params: BundleParams,
-  root: string,
-): Promise<ResolutionPlan> {
-  const captured = await bundle(params, build, undefined, planCapture(root));
-  assert.ok(captured.result.plan, "the captured compile must return its plan");
-  return captured.result.plan;
-}
+import { editPlan, guardedFixture } from "./helpers/plan_capture.js";
 
 /** A package whose extensionless relative import esbuild resolves itself in a guarded attempt. */
 async function packageFixture(root: string) {
@@ -55,16 +41,7 @@ async function packageFixture(root: string) {
 }
 
 test("a failed guarded proof keeps the kept context, and the planned attempt compiles without it", async (context) => {
-  matureMetadata(context);
-  const root = await nativeRoot(context);
-  // esbuild resolves the extensionless "./screen" itself in a guarded attempt.
-  await write(path.join(root, "screen.js"), 'export const label = "one";');
-  await write(
-    path.join(root, "entry.mjs"),
-    'export { label } from "./screen";',
-  );
-  const params = nativeParams(root);
-  const plan = await capturedPlan(params, root);
+  const { root, params, plan } = await guardedFixture(context);
   const { kept, counts } = countedKept();
   context.after(() => kept.dispose());
   const run = async (guarded: boolean) => {
@@ -111,32 +88,14 @@ test("a released generation keeps the kept context, and shutdown disposes of it"
   const root = await nativeRoot(context);
   await packageFixture(root);
   const params = nativeParams(root);
-  const plan = await capturedPlan(params, root);
-  const { kept, counts } = countedKept();
-  // Ends the context also when an assertion fails before the shutdown.
-  context.after(() => kept.dispose());
-  const session = new Session(
-    "test",
-    () => {},
-    build,
-    () => {},
-    unmeasured,
-    () => {},
-    undefined,
-    undefined,
-    kept,
-  );
-  await session.call({ id: 0, method: "hello", params: {} });
+  const plan = await editPlan(params, root);
+  const { session, counts, request } = await countedSession(context);
   const edit = async (id: number, label: string) => {
     await write(
       path.join(root, "screen.mjs"),
       `export const label = "${label}";`,
     );
-    return (await session.call({
-      id,
-      method: "bundle",
-      params: { ...params, capture: "serveEdit", plan },
-    })) as { generation: string };
+    return (await request(id, { ...params, capture: "serveEdit", plan })).reply;
   };
   const first = await edit(1, "two");
   await session.call({
@@ -145,9 +104,9 @@ test("a released generation keeps the kept context, and shutdown disposes of it"
     params: { generation: first.generation },
   });
   await edit(3, "three");
-  assert.deepEqual({ ...counts }, { created: 1, disposed: 0 });
+  assert.deepEqual({ ...counts }, { created: 1, disposed: 0, stopped: 0 });
   await session.call({ id: 4, method: "shutdown", params: {} });
-  assert.deepEqual({ ...counts }, { created: 1, disposed: 1 });
+  assert.deepEqual({ ...counts }, { created: 1, disposed: 1, stopped: 0 });
 });
 
 /** Compile once with a plugin that holds a 1 MiB payload, and return a weak reference to it. */
@@ -209,7 +168,7 @@ test("a process keeps one kept context, and a replaced context is disposed", asy
   }
   assert.deepEqual(
     { ...counts, live },
-    { created: 3, disposed: 2, live: [1, 1, 1, 1] },
+    { created: 3, disposed: 2, stopped: 0, live: [1, 1, 1, 1] },
   );
 });
 
@@ -242,6 +201,6 @@ test("a changed hook list replaces the kept context", async (context) => {
   ];
   assert.deepEqual(
     { outputs, ...counts },
-    { outputs: [true, true, true], created: 2, disposed: 1 },
+    { outputs: [true, true, true], created: 2, disposed: 1, stopped: 0 },
   );
 });

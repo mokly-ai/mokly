@@ -1,24 +1,20 @@
 import { useDesignInstance } from "../../../library/composition.js";
 import { framesFilter } from "../../../library/inspector/frames-filter.js";
 import { CANVAS_ENTRIES } from "../../parts/entries.js";
-import {
-  InspectHead,
-  InspectSection,
-  InspectSelection,
-} from "../../parts/inspect.js";
+import { InspectHead, InspectSection } from "../../parts/inspect.js";
 
 import { TOUR_STEPS, type StepFrames } from "./steps.js";
 
 /**
- * Inspect for the Example tour: its head with its description, path and
- * source; the Frames section, whose filter chooses one viewport and one
+ * Browse for the Example tour: its head with its description, path and
+ * source, and the Frames section, whose filter chooses one viewport and one
  * scheme for every step, with Highlight components available, because both
- * step screens render registered components; and the Selection section, as a
- * click on a step frame selects there. A use case has no props, usage or
- * component tree of its own. Its comparisons stay on its steps' screens, so
- * its Changes tab offers no compare mode.
+ * step screens render registered components. A use case has no selection,
+ * props, or usage of its own, so its panel has no Inspect tab. Its
+ * comparisons stay on its steps' screens, so its Changes tab offers no
+ * compare mode.
  */
-export function UseCaseInspect({
+export function UseCaseBrowse({
   chosen,
   initial,
 }: {
@@ -49,7 +45,6 @@ export function UseCaseInspect({
           highlight={false}
         />
       </InspectSection>
-      <InspectSelection />
     </>
   );
 }

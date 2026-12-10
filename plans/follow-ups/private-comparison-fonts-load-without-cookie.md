@@ -1,0 +1,38 @@
+# Private comparison fonts load without the cookie
+
+- **Severity:** Low. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the branch `calummoore/json-data-views-mm0d`: the plan of that branch left this limit out of its scope and planned this item as a task after the merge. Review round 5, area m, found that the item did not exist yet.
+- **Location:**
+  - `docs/protocol/cloud/viewer.md`, section "Private Artifact Limit", which states the limit.
+  - The `srcdoc` frames in which `@mokly/viewer` presents comparison and previous-version documents, under `packages/viewer/src/previews/`.
+  - The host transport of `@mokly/viewer`, `docs/protocol/mokly-shell-fences.md`, section "Host Transport".
+- **Reason:** The element inspection plan chose to leave the fonts out of its scope, and each option that loads them adds a read rule for hosts or a delivery rule of private catalogues, which Cal decides.
+
+- **Source:** Implementation.
+- **Category:** Product bug.
+- **Terms:**
+  - **Host transport:** the optional `transport` prop of `MoklyViewer`. It carries the viewer's own reads of element maps, comparison documents, and previous versions, and it returns their `Response`. Mokly Cloud passes one for private catalogues, so that those reads send the catalogue cookie.
+  - **Private catalogue:** a Mokly Cloud publication that only signed-in members can read. The catalogue origin checks a cookie on each read.
+- **Background:**
+  - Since the element inspection branch, Mokly Cloud reads the documents of a private comparison, the previous versions, and the element maps through the host transport, so the reads send the catalogue cookie. Private comparisons and previous versions then work in the embedded viewer, as public ones do.
+  - The package presents comparison and previous-version documents in script-disabled `srcdoc` frames at the app origin. Such a document loads its web fonts from the catalogue in CORS mode without the cookie, so a private catalogue refuses those font reads.
+  - `docs/protocol/cloud/viewer.md`, section "Private Artifact Limit", states this one limit. It also says that Cloud must not patch the package, replace the global `fetch`, deep-import internals, or expose private files.
+  - The standalone shell sends same-origin cookies, but it needs a cookie in its own browser store.
+- **Problem:** In the embedded viewer of a private catalogue, a comparison or a previous-version document draws its text in a fallback font, where the published page uses its web fonts.
+- **Impact if no action:** A reader of a private comparison can see a text change that only the fallback font causes, or miss the look of the page's fonts.
+- **Root question:** How does a private comparison document load the web fonts that its page uses?
+- **Options:**
+  - **A.** Change nothing, and keep the limit that the cloud viewer page states. Effort: Small.
+  - **B.** The package reads the font files of a presented document through the host transport, and it gives the document each font as a `blob:` URL in place of its catalogue URL. It adds a read kind for hosts and a rewrite of the presented document. Effort: Medium.
+  - **C.** The catalogue origin serves the font files of a private catalogue with the CORS headers of the app origin and credentials, and the presented document asks for the fonts with credentials. It changes the delivery rules of private catalogues and the font requests of the presented document. Effort: Medium.
+- **Left out:** A Cloud patch of the package or of the global `fetch`, because the cloud viewer page forbids both.
+- **Wider fix:** None, because the limit has one cause, the cookie-less font read of a `srcdoc` frame.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/app-policy-blocks-comparison-media.md`: the same presented documents and the same app policy. Its answer sets which origins the presented document may read. Neither answer depends on the other.
+  - `plans/follow-ups/preview-sample-project-needs-log-access.md`: it defines the private artifact limit as the web fonts only, and its sample project can show a fix. Neither answer depends on the other.
+  - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`: the same private reads through the host transport. Neither answer depends on the other.
+  - `plans/follow-ups/private-comparison-overlay-leftovers.md`: the same limit in the pages of the preview environment. A fix under B or C also changes the fallback fonts that `docs/ops/preview.md:36-38` and `docs/development/cloud.md:220-223` describe, and the private artifact limit of `docs/protocol/cloud/viewer.md`. Neither answer depends on the other.
+- **Recommendation:** B. It keeps the cookie and the access of the host in the host transport, which already serves every other read of a private catalogue.
+- **Action:** decide after merge, because B and C each add a read rule for hosts or a delivery rule of private catalogues, which no recorded decision covers.

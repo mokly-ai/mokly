@@ -1,0 +1,35 @@
+# The marker coalescing rule names one boundary list
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-08, from pull request #732 on the branch `calummoore/element-inspection-element-selection-m7-310o`: the new problem of the check of finding 157 of review round 2.
+- **Location:** `docs/protocol/mokly-viewer-markers.md:106-116`, section "Refresh And Scheduling", the paragraphs that start "Refreshes are coalesced" and "Highlight masks, workspace inspection labels, and host markers share one boundary read". `docs/protocol/mokly-frame-elements.md`, section "Measurement" (lines 113-135). `packages/viewer/src/shell/frame_registry.tsx:91-92` (the two geometry schedulers) and lines 132-135 (`refreshGeometry` refreshes both).
+- **Reason:** The fix round that found it limited its doc edits to other pages, and the page change keeps the behaviour that the element contracts already state.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Geometry scheduler:** the object that coalesces the boundary measurements of one boundary kind into one read for each frame session in each animation frame. The registry has one for instance targets, `registry.geometry`, and one for element targets, `registry.elementGeometry`.
+  - **Boundary list:** one frame request that measures boundaries: `listInstanceBoundaries` for components, or `listElementBoundaries` for page elements.
+- **Background:**
+  - The markers page says: "Refreshes are coalesced to at most one boundary measurement per animation frame per frame session." It names only `listInstanceBoundaries` for the trailing read. It also says that highlight masks, workspace inspection labels, and host markers share one boundary read when they target the same session (`docs/protocol/mokly-viewer-markers.md:106-114`).
+  - The page predates element markers. Pull request #732 built element markers and element highlights, and it removed the page's status-line clause that said element markers did not exist yet. Cal chose on 2026-12-01 that hosts get element markers and element highlights with the contracts of their instance forms.
+  - The frame elements page makes element boundaries a separate frame request, `listElementBoundaries` (`docs/protocol/mokly-frame-elements.md:115`). It says that the viewer measures again after a `geometry` event, as it lists instance boundaries again (lines 134-135). So instance and element boundaries cannot share one read.
+  - The viewer has one geometry scheduler for each boundary kind (`frame_registry.tsx:91-92`). A `geometry` event refreshes both (lines 132-135).
+- **Problem:** A frame session with instance consumers and element consumers gets one list of each kind in one animation frame. The literal rule of the markers page allows one measurement. A reading of the code found this, and nobody ran it.
+- **Impact if no action:** A reviewer or a later change can take the viewer as a breach of the markers page, or merge the two schedulers to meet the literal rule, against the frame elements page.
+- **Root question:** What does the markers page say about the boundary reads of a session that has instance and element consumers?
+- **Options:**
+  - **A.** Reword the two sentences of the markers page for each boundary kind: at most one measurement of each boundary kind per animation frame per frame session, a trailing read of the same kind, and one shared read of each kind for the consumers of that kind. Name `listElementBoundaries` beside `listInstanceBoundaries`. Cost: a protocol page edit that a reviewer must read as a restatement, not as a new requirement. Effort: Small.
+  - **B.** One frame request that measures both kinds, so that the literal rule holds. It needs a new frame message in both built-in adapters, so Cal decides. Effort: Large.
+- **Left out:**
+  - Change nothing: it fails the goal, because the page then contradicts the code and the frame elements page.
+  - Move the coalescing rule to the frame elements page alone: the markers page owns the refresh rules of markers, so A keeps one home for them.
+  - Fewer than three approaches are real, because the two frame requests are a rule in force, and only the wording of the markers page is open.
+- **Wider fix:** None. The `documentation` skill already requires a protocol page to agree with the code.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/element-highlight-measures-twice.md`: the same rule. It cites the shared-read sentence of the markers page, and its option B makes element highlights and element markers share one element read. A here states that rule for each kind.
+  - `plans/follow-ups/element-limit-failure-spreads-to-shared-reads.md`: the same shared element read. Its wider fix keeps one shared read for ordinary requests, the rule for element consumers that A here writes. Neither item waits for the other.
+- **Recommendation:** A. It states the behaviour that the frame elements contract already requires, with a two-sentence edit.
+- **Action:** fix after merge, apply A, because the element contracts, under Cal's decision of 2026-12-01, settle the separate element request, so the page edit changes no requirement.

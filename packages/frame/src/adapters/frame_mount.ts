@@ -4,8 +4,44 @@ import type { FrameMount } from "../frame_adapter.js";
 import { origin } from "../probe/values.js";
 
 import { FrameError } from "./frame_error.js";
+import { localFrameAccess } from "./same_origin_access.js";
+import { sameFrameResource } from "./same_origin_identity.js";
 
 const mounts = new WeakMap<HTMLIFrameElement, () => void>();
+
+/** Watch for recovery after a built-in mount loses its assigned document. */
+export function watchSameOriginRemount(
+  frame: HTMLIFrameElement,
+  url: URL,
+  signal: AbortSignal,
+  end: () => void,
+  remount: () => void,
+): void {
+  if (!mounts.has(frame)) return;
+  let ended = false;
+  frame.addEventListener(
+    "load",
+    () => {
+      if (mounts.has(frame)) return;
+      if (!ended) {
+        ended = true;
+        end();
+      }
+      if (needsSameOriginRemount(frame, url)) remount();
+    },
+    { signal },
+  );
+}
+
+function needsSameOriginRemount(frame: HTMLIFrameElement, url: URL): boolean {
+  if (mounts.has(frame)) return false;
+  try {
+    const doc = localFrameAccess(frame).document();
+    return doc !== null && sameFrameResource(doc.URL, url);
+  } catch {
+    return false;
+  }
+}
 
 /** One owner per immediate frame, including replacements across adapter kinds. */
 export function ownFrame(

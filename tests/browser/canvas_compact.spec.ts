@@ -61,12 +61,12 @@ test("a screen shows its Mobile · Light frame alone, named with its slug, and t
   );
 });
 
-test("the dock holds Catalogue, Inspect and Fit as 44px targets, and Fit refits a panned frame", async ({
+test("the dock holds Catalogue, Browse and Fit as 44px targets, and Fit refits a panned frame", async ({
   page,
 }) => {
   await page.goto("/view/example/screens/welcome/");
   const controls = dock(page).getByRole("button");
-  await expect(controls).toHaveText(["Catalogue", "Inspect", ""]);
+  await expect(controls).toHaveText(["Catalogue", "Browse", ""]);
   await expect(dock(page).getByRole("button", { name: "Fit" })).toBeVisible();
   for (const control of await controls.all())
     expect((await box(control)).height).toBe(44);
@@ -117,7 +117,7 @@ test("the catalogue and the panel open as sheets, one at a time, and the grabber
     dock(page).getByRole("button", { name: "Catalogue" }),
   ).toBeFocused();
 
-  await dock(page).getByRole("button", { name: "Inspect" }).click();
+  await dock(page).getByRole("button", { name: "Browse" }).click();
   await expect(
     panel.getByRole("heading", { name: "Welcome", exact: true }),
   ).toBeVisible();
@@ -127,7 +127,7 @@ test("the catalogue and the panel open as sheets, one at a time, and the grabber
   await page.getByRole("button", { name: "Close panel" }).click();
   await expect(panel).toBeHidden();
   await expect(
-    dock(page).getByRole("button", { name: "Inspect" }),
+    dock(page).getByRole("button", { name: "Browse" }),
   ).toBeFocused();
 });
 

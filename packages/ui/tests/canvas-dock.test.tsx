@@ -42,6 +42,26 @@ test("with nothing selected the dock holds Catalogue alone, and Fit shows only w
   assert.deepEqual(names(group), ["Catalogue", "Inspect"]);
   rerender(<CanvasDock onCatalogue={() => undefined} tab="changes" />);
   assert.deepEqual(names(group), ["Catalogue", "Changes"]);
+  rerender(<CanvasDock onCatalogue={() => undefined} tab="browse" />);
+  assert.deepEqual(names(group), ["Catalogue", "Browse"]);
+});
+
+test("each tab of the dock draws its own glyph", () => {
+  const drawings = (["browse", "inspect", "changes"] as const).map((tab) => {
+    const { unmount } = render(
+      <CanvasDock onCatalogue={() => undefined} tab={tab} />,
+    );
+    const control = screen.getByRole("button", {
+      name: tab[0]!.toUpperCase() + tab.slice(1),
+    });
+    const glyph = control.querySelector("svg")?.innerHTML;
+    unmount();
+    return glyph;
+  });
+  assert.equal(new Set(drawings).size, 3);
+  assert.ok(
+    drawings.every((drawing) => drawing !== undefined && drawing !== ""),
+  );
 });
 
 test("the host receives Catalogue and the tab, which it focuses when a sheet closes", () => {

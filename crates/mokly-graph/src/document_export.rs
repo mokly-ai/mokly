@@ -10,8 +10,6 @@ use crate::document_capacity;
 use crate::document_codec::{EncodedView, Payload};
 use crate::document_error::{CodecResult, Result};
 use crate::document_metadata::Metadata;
-use crate::document_nodes;
-use crate::document_writer::TreeWriter;
 use crate::export_memory::{ExportBuffer, ExportObserver, Observation};
 
 impl EncodedView {
@@ -28,24 +26,8 @@ impl EncodedView {
         }
         let result = {
             let _flatten = Observation::new(observer, ExportBuffer::Flatten);
-            let payload = Payload {
-                tree: artifact
-                    .document
-                    .as_ref()
-                    .map_or_else(Vec::new, |document| {
-                        document_nodes::flatten_observed(&document.tree, observer)
-                    }),
-            };
-            let write: Result<(usize, usize)> = (|| {
-                writer.write_all(&artifact.bytes).codec()?;
-                let tree_len = {
-                    let mut counter = TreeWriter::new(writer);
-                    postcard::to_io(&payload, &mut counter).codec()?;
-                    counter.bytes
-                };
-                writer.flush().codec()?;
-                Ok((tree_len, payload.tree.len()))
-            })();
+            let payload = Payload::capture(artifact, observer);
+            let result = payload.write(artifact, writer);
             if let Some(observer) = observer {
                 observer.bytes(ExportBuffer::Codec, writer.capacity());
                 observer.bytes(
@@ -53,7 +35,7 @@ impl EncodedView {
                     writer.get_ref().get_ref().capacity(),
                 );
             }
-            write
+            result
         };
         if result.is_err() {
             writer.flush().codec()?;

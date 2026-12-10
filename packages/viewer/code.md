@@ -14,23 +14,25 @@ The [package README](./README.md) describes the public entry points and usage.
   view; `nav_rows.ts` and `nav_leaf_rows.ts` build the navigation's records
   from the shell state
 - [`src/shell/tags.tsx`](./src/shell/tags.tsx) — the container of the tag
-  picker and the tag chips of Inspect's Details rows; `tag_selection.ts`
+  picker and the tag chips of the Details rows; `tag_selection.ts`
   returns focus to the picker's button after a tag of the rows, and
   `view_marks.ts` names the ids and the wording of the change marks
 - [`src/shell/right_panel.tsx`](./src/shell/right_panel.tsx) — the right
-  panel: the strip of its tabs, Inspect, Changes and the host's tab, the tab
-  that the store holds, what a click on a frame selects in each tab, and the
-  bodies of the tabs; `sheets.tsx` holds the panel's sheet and the dock, and
-  `host_tab.tsx` the host's tab and the tab that a host's `panelTab` names
+  panel: the strip of its tabs, which the
+  [shell README](./src/shell/README.md#scope) lists, the tab that the store
+  holds, what a click on a frame selects in each tab, and the bodies of the
+  tabs; `sheets.tsx` holds the panel's sheet and the dock, and `host_tab.tsx`
+  the host's tab and the tab that a host's `panelTab` names
 - [`src/shell/store_panel_tab.ts`](./src/shell/store_panel_tab.ts) — the
   right panel's tab in the store: the reader's choice, the tab that a shell
   rule selects, the tab that a host names, and the reports of each change
-- [`src/shell/workspace_panel.tsx`](./src/shell/workspace_panel.tsx) and
+- [`src/shell/workspace_panel.tsx`](./src/shell/workspace_panel.tsx),
+  [`src/shell/workspace_browse.tsx`](./src/shell/workspace_browse.tsx), and
   [`src/shell/workspace_inspect.tsx`](./src/shell/workspace_inspect.tsx) — the
-  right panel of a screen or a component, and its Inspect in the order of the
-  sections; `target_panel.tsx` holds the right panel of a page, a document, a
-  use case, or a removed page
-- [`src/shell/inspect_head.tsx`](./src/shell/inspect_head.tsx) — Inspect's
+  right panel of a screen or a component, and the bodies of its Browse tab and
+  its Inspect tab in the order of their sections; `target_panel.tsx` holds the
+  right panel of a page, a document, a use case, or a removed page
+- [`src/shell/inspect_head.tsx`](./src/shell/inspect_head.tsx) — the entry's
   head and its Details rows, whose catalogue lookups live in
   `details_rows.tsx`; `story_rows.tsx` draws the Story and Storybook rows of
   a stories entry, and `inspect_variants.ts` builds the rows of Variants
@@ -51,11 +53,11 @@ The [package README](./README.md) describes the public entry points and usage.
 - [`src/shell/component_controls_panel.tsx`](./src/shell/component_controls_panel.tsx),
   [`src/shell/workspace_props.tsx`](./src/shell/workspace_props.tsx),
   [`src/shell/workspace_usage.tsx`](./src/shell/workspace_usage.tsx),
-  [`src/shell/workspace_instances.tsx`](./src/shell/workspace_instances.tsx),
+  [`src/shell/workspace_layers.tsx`](./src/shell/workspace_layers.tsx),
   and [`src/shell/workspace_evidence.tsx`](./src/shell/workspace_evidence.tsx)
-  — the containers of Inspect's Props, Usage, and Components and of the
+  — the containers of Inspect's Props, Usage, and Layers tree and of the
   comparison details, which turn the controls state, the usage links, the
-  instance records, and the comparison evidence into the records and the
+  Layers model, and the comparison evidence into the records and the
   wording of the package components
 - [`src/shell/control_values.ts`](./src/shell/control_values.ts) — the control
   targets, drafts, and validation shared by the controls and their fields

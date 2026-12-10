@@ -1,17 +1,17 @@
 /**
  * One bounded component/screen workspace: the canvas with its frames, and
- * the right panel with Inspect, Changes and the host's tab. The compact
- * layout's entry bar names the entry over the canvas and picks its one
- * frame, and the pill above the dock names the canvas selection.
+ * the right panel with Browse, Inspect, Changes, and the host's tab. The
+ * compact layout's entry bar names the entry over the canvas and picks its
+ * one frame, and the pill above the dock names the canvas selection.
  */
 
 import { useMemo, useRef } from "react";
 
 import { ChangeStatus } from "@mokly/ui/change-status";
-import { EntryBar } from "@mokly/ui/entry-bar";
 import { WorkspaceLayout } from "@mokly/ui/workspace-layout";
 
 import { canvasEditContexts, withEditPreviews } from "./canvas_frames.js";
+import type { CanvasMode } from "./canvas_modes.js";
 import { usePreviousVersionLabel } from "./canvas_removed_section.js";
 import type { Catalogue } from "./catalogue.js";
 import { branchPoints } from "./catalogue_branch_point.js";
@@ -25,17 +25,19 @@ import { comparisonEligibilityKnown } from "./comparison_intent.js";
 import { useComponentControls } from "./component_controls.js";
 import type { ShellContext } from "./context.js";
 import { controlTarget } from "./control_values.js";
+import { ShellEntryBar } from "./entry_bar.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import { targetHead } from "./head.js";
 import { removedPreviewData, RemovedPreviewStage } from "./previews.js";
 import { useRetryFocus } from "./retry_focus.js";
-import { tabSelects, useShownPanelTab } from "./right_panel.js";
+import { useShownPanelTab } from "./right_panel.js";
 import { useShellStore } from "./store_context.js";
 import { useComparison } from "./use_comparison.js";
 import { useWorkspaceComparison } from "./workspace_comparison.js";
 import { useActiveWorkspace } from "./workspace_context.js";
 import type { WorkspaceData } from "./workspace_data.js";
 import { workspaceEvidenceEntry } from "./workspace_entry.js";
+import { workspaceInspectable } from "./workspace_inspect.js";
 import { useWorkspaceInspection } from "./workspace_inspection.js";
 import { WorkspacePanel } from "./workspace_panel.js";
 import { useWorkspacePicks } from "./workspace_picks.js";
@@ -73,13 +75,12 @@ export function ComponentWorkspace({
   const savedViews = resolvedView.views;
   const set = entry.kind === "component";
   // The tab needs the canvas's frames, which decide a set's compare, so a
-  // click and the Escape key read the shown tab when they arrive. A click
-  // selects in Inspect and in the host's tab, which stays shown.
-  const inspecting = useRef(false);
+  // click and the Escape key read the views' canvas mode when they arrive.
+  const mode = useRef<CanvasMode>("browse");
   const { canvas, chosenRow, onPick, picks, wide } = useWorkspacePicks({
     data,
     entry,
-    selecting: () => inspecting.current,
+    mode: () => mode.current,
   });
   const choice = useComparedFrameChoice();
   const historical = data.removed || variant?.removed === true;
@@ -96,8 +97,10 @@ export function ComponentWorkspace({
   });
   const changes =
     store.context.changedEntries?.includes(entry.path) === true || offered;
-  const tab = useShownPanelTab(changes);
-  inspecting.current = tabSelects(tab) && !data.removed;
+  const tab = useShownPanelTab({
+    changes,
+    inspect: workspaceInspectable(data),
+  });
   const comparison = useComparison({
     ...(choice.chosen === undefined ? {} : { comparedFrame: choice.chosen }),
     effectiveColorScheme: resolvedView.colorScheme,
@@ -112,7 +115,7 @@ export function ComponentWorkspace({
     ...(data.component ? { owner: data.component.path } : {}),
   });
   // The canvas shows the chosen compare mode only while Changes is the
-  // selected tab, so Inspect, its highlight and its Props see the current
+  // selected tab, so Browse, Inspect, the highlight and Props see the current
   // frames, and the mode and the loaded comparison stay for Changes.
   const comparing = tab === "changes" && comparison.mode !== "current";
   const picked = picks.state;
@@ -139,26 +142,27 @@ export function ComponentWorkspace({
     target: editTarget,
     workspaceRef,
   });
-  const frames = useMemo(
-    () =>
-      withEditPreviews(canvas.frames, controls.previewViews).map((frame) => ({
-        ...frame,
-        selected: tabSelects(tab) && frame.key === picked.selected?.frame,
-      })),
-    [canvas.frames, controls.previewViews, picked.selected, tab],
+  const edited = useMemo(
+    () => withEditPreviews(canvas.frames, controls.previewViews),
+    [canvas.frames, controls.previewViews],
   );
   const views = useWorkspaceSelection({
     data,
-    frames,
+    frames: edited,
     onPick,
     picks,
     previewViews: controls.previewViews,
     tab,
     wide,
   });
+  mode.current = views.mode;
+  // The frames, each marked when the canvas draws it selected.
+  const frames = views.frames;
   const inspection = useWorkspaceInspection({
     workspaceRef,
     highlightRef,
+    browse: tab === "browse",
+    canvas: { mode: views.mode, picks },
     comparisonActive: comparing,
     data,
     invalidSelection: Boolean(data.removed || variant?.removed),
@@ -207,7 +211,7 @@ export function ComponentWorkspace({
     <WorkspaceLayout
       busy={controls.pending}
       entryBar={
-        <EntryBar
+        <ShellEntryBar
           component={entry.kind === "component"}
           picker={canvas.picker}
           quietLabel={previous.label}
@@ -253,13 +257,14 @@ export function ComponentWorkspace({
                 reason: inspection.reason,
               },
             },
-            instances: views.instances,
+            layers: views.layers,
             onFrames: views.toggleFrames,
             previousPath,
             propsFocus: propsRecovery,
             removedScreen: preview !== undefined,
             reveal: picked.reveal,
             routed: entry,
+            selectHolder: views.selectHolder,
             selection: views.details,
             set: set
               ? { ...views.set, chosen: chosenRow?.value.path }

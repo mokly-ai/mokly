@@ -48,13 +48,14 @@ relative to the embedding application.
 The viewer checks the version of every index, detail, and live descriptor
 under the [version gates](./mokly-viewer-namespace.md#version-gates), and it
 fences every detail under the rules below. It does not check the other
-content of a document of a supported version. It reads that content as
-[read model v10](./mokly-catalogue.md) and entry detail v4. Decision: a
-receiver checks the read model once, when it accepts an upload under the
-[upload check](./mokly-upload-validation.md#catalogue-content), and no viewer
-checks it. A check in every viewer either ships the core's readers, which add
-at least 350 KB gzip and slow the first read of a large index, or keeps a
-second copy of the rules, and the two copies drift.
+content of these documents of a supported version, and reads it as
+[read model v10](./mokly-catalogue.md) and entry detail v4. It checks each
+element map under the [map rules](./mokly-element-map-validity.md#rules).
+Decision: a receiver checks the read model once, when it accepts an upload
+under the [upload check](./mokly-upload-validation.md#catalogue-content), and
+no viewer checks it. A check in every viewer either ships the core's readers,
+which add at least 350 KB gzip and slow the first read of a large index, or
+keeps a second copy of the rules, and the two copies drift.
 
 `detail` supplies the entry detail v4 of one entry. The viewer calls it with the
 entry path, plus the `snapshotId` of a removed record, when it commits a
@@ -113,7 +114,7 @@ Try again leaves the page when the reader presses it, so focus moves on. It
 moves to the status that replaces the button, and then to the content that
 replaces the status. When the reader moved focus to another element in the
 meantime, focus stays there. An element that shows both the load and the
-content takes focus at once.
+content takes focus [as soon as it can](./mokly-viewer-selection-canvas.md#clicks-by-tab).
 
 | Try again of                     | Status                                    | Content                   |
 | -------------------------------- | ----------------------------------------- | ------------------------- |
@@ -154,23 +155,23 @@ detail. A removed variant shows those lists from its own detail.
 
 Slots are optional React-owned content containers. The top bar places
 `topBarStart` after the Mokly mark, `topBarCenter` in its middle column, and
-`topBarEnd` after the search and the end control, in the order of the
-[shell design](./mokly-shell-design.md#layout); `railStart` and `railEnd`
-adjoin the catalogue. `changesStart` adds host content to the Changes tab of
-the right panel, after the change stepper and before Compared, as the
-[Changes tab](./mokly-changes-controls.md#changes-tab) defines. `hostTab` adds a
-host tab to the right panel, as the [host tab rules](./mokly-viewer-api.md#host-tab) define. `sidePanel`
-adds a host-owned panel beside the stage with host-specified width; the host
-owns its responsive content and accessible controls. `stageOverlay` covers
-only the stage; the host explicitly chooses pointer events, using `none` for
-passive annotations, and it cannot silently intercept shell navigation.
-`emptyState` replaces only the home guidance that shows while nothing is
-selected, not loading, fetch errors, missing current screens or unavailable
-evidence. Omitted slots add no visible space or controls. Slot children are
-ordinary React children of the shell tree and may rerender without resetting
-viewer state; the shell never reaches into their DOM or event handlers. The
-separate marker layer positions host React content on exact instances; it is
-not a general stage overlay and exposes no raw geometry.
+`topBarEnd` after the search and the end control, in the order of the [shell
+design](./mokly-shell-design.md#layout); `railStart` and `railEnd` adjoin the
+catalogue. `changesStart` adds host content to the Changes tab of the right
+panel, after the change stepper and before Compared, as the [Changes
+tab](./mokly-changes-controls.md#changes-tab) defines. `hostTab` adds a [host
+tab](./mokly-viewer-api.md#host-tab) to the right panel. `sidePanel` adds a
+host-owned panel beside the stage with host-specified width; the host owns its
+responsive content and accessible controls. `stageOverlay` covers only the
+stage; the host explicitly chooses pointer events, using `none` for passive
+annotations, and it cannot silently intercept shell navigation. `emptyState`
+replaces only the home guidance that shows while nothing is selected, not
+loading, fetch errors, missing current screens or unavailable evidence. Omitted
+slots add no visible space or controls. Slot children are ordinary React
+children of the shell tree and may rerender without resetting viewer state; the
+shell never reaches into their DOM or event handlers. The separate marker layer
+positions host React content on exact instances and elements; it is not a
+general stage overlay and exposes no raw geometry.
 
 The embedded top bar is one 48px row even when every top-bar slot is present.
 `topBarStart` fills the free room of the start column, so its content can fill
@@ -198,52 +199,20 @@ follows the viewer container, not the browser viewport.
 
 ## Theming And Ownership
 
-`theme` selects an embedded root's interface appearance as `"auto"`, `"light"`
-or `"dark"`; omission means Auto. `selection.colorScheme` independently
-selects the preview colour scheme that the
-[appearance contract](./mokly-viewer-appearance.md#interface-appearance-and-frame-schemes)
-defines, so either preview scheme can sit inside either interface appearance.
-Changing `theme` updates only the root and preserves frame sessions,
-selection, temporary props, inspection and host slots. Standalone Browse
-instead renders one Appearance selector, and the
-[standalone appearance control](./mokly-viewer-appearance-standalone.md#choosing-a-value)
-defines what a choice changes.
-
-Import `@mokly/viewer/styles.css` once. Its public custom properties, the
-accent and the top-bar insets, and its internal ownership follow the
-[shell design](./mokly-shell-design.md#consumer-tunable-custom-properties) and
-[brand contract](./mokly-shell-brand.md).
-
-Every rule of `styles.css` comes from the
-[shared UI package](./mokly-ui-package.md#stylesheets), apart from the
-`@font-face` rules of the shell fonts. The rules are unlayered, so a host rule
-competes with them by specificity and order. Decision: unlayered rules, not a
-cascade layer, because a host reset or a host layer declared later would
-otherwise restyle the package components, and one cascade then serves hosts,
-direct users of the package, and the design mockups.
-
-The rules exclude the host page and slot content without an `@scope` rule,
-under the [theme rules](./mokly-ui-package.md#theme-and-host-pages) of the
-package. Decision: no `@scope` rule, because a browser without `@scope`
-support drops the whole block and shows an unstyled viewer. Do not inject host
-CSS into frames.
-
-The host must give the viewer's containing element a definite height. The
-viewer fills that height, clips its outer shell and owns scrolling within the
-stage and other bounded shell regions; the embedding document must not be the
-stage scroll container.
+The [viewer theming contract](./mokly-viewer-theming.md#theming-and-ownership)
+defines the theme, the stylesheet and the containing element of the viewer.
 
 ## Shell Tree And State
 
-The [viewer selection contract](./mokly-viewer-selection.md#shell-tree-and-state)
+The [viewer shell state contract](./mokly-viewer-shell-state.md#shell-tree-and-state)
 defines the shell tree and its state.
 
 ## Host Independence
 
 The viewer fetches only the index, the details, documents, removed previews,
-and comparison generation files of its artifact origin root, under the fetch
-rules of the [shell delivery contract](./mokly-shell-delivery.md#fetch-and-fences).
-It sends no telemetry and reads no cookies. Consumer code never
+comparison generation files, and element maps of its artifact origin root,
+under the fetch rules of the [shell delivery contract](./mokly-shell-delivery.md#fetch-and-fences),
+or through its host transport. It sends no telemetry and reads no cookies. Consumer code never
 enters the browser through the viewer. The
 [frame probe](./mokly-frame-probe.md) script is the one React-free part of the
 package. Several viewers can mount in one document with independent state, and

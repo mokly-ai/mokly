@@ -1,11 +1,14 @@
 /**
  * The active frame of the canvas, under the
- * [canvas stage contract](../../../../docs/protocol/mokly-shell-canvas-stage.md#active-frame).
+ * [active frame contract](../../../../docs/protocol/mokly-shell-canvas-active-frame.md).
  * Only the active frame takes the plain wheel as its own scroll. Every other
  * frame forwards it, so the wheel over it pans the canvas. A press in a
  * frame's document, or a move into it by Tab, activates the frame. A click
  * on the empty canvas, the canvas's Escape and a change between the compact
- * and the wide layout end it. In the compact layout every frame is active.
+ * and the wide layout end it. The canvas's Escape first asks its owner, such
+ * as a workspace's canvas selection, what the Escape does: an Escape that
+ * steps the selection up keeps the frame active. In the compact layout every
+ * frame is active.
  */
 
 import {
@@ -47,10 +50,14 @@ interface ActiveKey {
  * which ends it, such as for a click on the empty canvas. The active frame
  * belongs to its entry: frames of another entry can share its key, such as
  * the one reading frame of each page, and none of them is active.
+ * `onEscape` hears each Escape of the canvas first, in the same listener, and
+ * returns whether that Escape keeps the active frame, as a step up of the
+ * selection does; without it, each Escape ends the active frame.
  */
 export function useCanvasActiveFrame(
   compact: boolean,
   path: string,
+  onEscape?: (() => boolean) | undefined,
 ): {
   context: CanvasActiveFrame;
   end: () => void;
@@ -67,7 +74,11 @@ export function useCanvasActiveFrame(
       ),
     [path],
   );
-  useCanvasEscape(end);
+  // One listener decides both, so the Escape's step and the active frame
+  // read the same selection, whatever order the shell's listeners take.
+  useCanvasEscape(() => {
+    if (!onEscape?.()) end();
+  });
   // A change between the compact and the wide layout ends the active frame.
   useEffect(() => end, [compact, end]);
   const context = useMemo(

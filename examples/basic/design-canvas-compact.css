@@ -120,15 +120,61 @@
     display: none;
   }
 
+  /* While nothing is selected, the head of a phone's Layers tree holds a
+     label for each frame of the picker, and the frame's own rule below shows
+     the picked frame's label with the frame. */
+  .cv-layers-pick {
+    display: none;
+  }
+
   .cv-work:has(option[value="mobile-light"]:checked)
-    .cv-frame[data-cv-frame="mobile-light"],
+    :is(.cv-frame, .cv-layers-pick)[data-cv-frame="mobile-light"],
   .cv-work:has(option[value="mobile-dark"]:checked)
-    .cv-frame[data-cv-frame="mobile-dark"],
+    :is(.cv-frame, .cv-layers-pick)[data-cv-frame="mobile-dark"],
   .cv-work:has(option[value="desktop-light"]:checked)
-    .cv-frame[data-cv-frame="desktop-light"],
+    :is(.cv-frame, .cv-layers-pick)[data-cv-frame="desktop-light"],
   .cv-work:has(option[value="desktop-dark"]:checked)
-    .cv-frame[data-cv-frame="desktop-dark"] {
+    :is(.cv-frame, .cv-layers-pick)[data-cv-frame="desktop-dark"] {
     display: block;
+  }
+
+  /* A pick of another frame clears a selection on a screen's frame, as the
+     product clears a selection whose frame the stage no longer shows: the
+     pill hides, and Inspect shows its cleared copy. While the picker shows
+     the selection's frame, the frame's own rule below shows the selected
+     copy and the pill again. */
+  .cv-ins-copy[data-cv-copy="selection"] {
+    display: var(--cv-picked-selection, none);
+  }
+
+  .cv-ins-copy[data-cv-copy="cleared"] {
+    display: var(--cv-picked-cleared, contents);
+  }
+
+  .cv-pill:is(
+    [data-cv-selection-frame="mobile-light"],
+    [data-cv-selection-frame="mobile-dark"],
+    [data-cv-selection-frame="desktop-light"],
+    [data-cv-selection-frame="desktop-dark"]
+  ) {
+    display: var(--cv-picked-pill, none);
+  }
+
+  .cv-work:has(option[value="mobile-light"]:checked):has(
+      [data-cv-selection-frame="mobile-light"]
+    ),
+  .cv-work:has(option[value="mobile-dark"]:checked):has(
+      [data-cv-selection-frame="mobile-dark"]
+    ),
+  .cv-work:has(option[value="desktop-light"]:checked):has(
+      [data-cv-selection-frame="desktop-light"]
+    ),
+  .cv-work:has(option[value="desktop-dark"]:checked):has(
+      [data-cv-selection-frame="desktop-dark"]
+    ) {
+    --cv-picked-selection: contents;
+    --cv-picked-cleared: none;
+    --cv-picked-pill: flex;
   }
 
   .cv-frame[data-cv-viewport="mobile"] {

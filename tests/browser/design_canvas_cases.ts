@@ -1,9 +1,10 @@
 import { expect, type Page } from "@playwright/test";
 
 import type { test as baseTest } from "./browser_test.js";
+import { builtCatalogueDelivery } from "./design_fixture.js";
 
 /** The document of a design entry in one viewport, in the delivery under test. */
-type DesignDocument = (entryPath: string, viewport: string) => string;
+export type DesignDocument = (entryPath: string, viewport: string) => string;
 
 /** A frame of a Canvas stage, by its id. */
 const stageFrame = (page: Page, id: string) =>
@@ -19,8 +20,10 @@ const framesToggle = (page: Page, frames: string) =>
  * picker shows, and keeps one row per scheme; the frame picker lists a
  * screen's Mobile frames first; a Dark phone picks a screen's Mobile · Dark
  * and a chosen variant's Dark frame; a frame below 60% draws no highlight
- * labels; a selection's box model and padding redline follow the selected
- * element's own box.
+ * labels; the head of a phone's Layers tree names the picked frame, and a
+ * pick of another frame clears a selection, which Serve alone checks; and a
+ * selection's box model and padding redline follow the selected element's
+ * own box.
  */
 export function registerCanvasCases(
   test: typeof baseTest,
@@ -83,12 +86,56 @@ export function registerCanvasCases(
     await expect(labels("desktop-light")).toHaveCount(0);
   });
 
+  // The head, the tree, and the pill follow the frame picker through CSS
+  // alone, which does not depend on the delivery, so Serve alone checks
+  // them.
+  if (!builtCatalogueDelivery())
+    test("mobile: the Layers head names the picked frame, and a pick of another frame clears a selection", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const picker = page.getByRole("combobox", { name: "Frame" });
+      const head = page
+        .getByRole("region", { name: "Layers", exact: true })
+        .getByRole("heading");
+      const named = (label: string) => head.getByText(label, { exact: true });
+      // While nothing is selected, the head names the picked frame.
+      await page.goto(design("design/canvas/layers/default", "mobile"));
+      await expect(named("Mobile · Light")).toBeVisible();
+      await picker.selectOption("desktop-light");
+      await expect(stageFrame(page, "desktop-light")).toBeVisible();
+      await expect(named("Desktop · Light")).toBeVisible();
+      await expect(named("Mobile · Light")).toBeHidden();
+      // In the open Inspect sheet, a pick of another frame clears the
+      // selection: the tree lists the picked frame's page, and Selection
+      // holds its hint.
+      await page.goto(design("design/canvas/layers/sheet", "mobile"));
+      const selected = page.locator(".mbk-layer[data-layer-marked]");
+      const hint = page.getByText("Click an element on a frame to inspect it.");
+      await expect(named("Mobile · Light")).toBeVisible();
+      await expect(selected.locator("visible=true")).toHaveCount(1);
+      await expect(hint).toBeHidden();
+      await picker.selectOption("desktop-light");
+      await expect(named("Desktop · Light")).toBeVisible();
+      await expect(selected.locator("visible=true")).toHaveCount(0);
+      await expect(hint).toBeVisible();
+      // With the sheet closed, the pill that names the selection hides, and
+      // it shows again once the picker shows the selection's frame.
+      await page.goto(design("design/canvas/layers/element", "mobile"));
+      const pill = page.locator(".cv-pill");
+      await expect(pill).toBeVisible();
+      await picker.selectOption("desktop-light");
+      await expect(pill).toBeHidden();
+      await picker.selectOption("mobile-light");
+      await expect(pill).toBeVisible();
+    });
+
   test("mobile: the Frames filter hides the picked Canvas frame that it turns off", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     for (const [entry, picked, toggles] of [
-      ["design/canvas/inspect/props", "mobile-light", ["light", "mobile"]],
+      ["design/canvas/inspect/unchanged", "mobile-light", ["light", "mobile"]],
       [
         "design/canvas/stage/component-set/disabled",
         "disabled-light",

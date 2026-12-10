@@ -76,7 +76,7 @@ test.describe("desktop stylesheet Details", () => {
     await expect(page.locator("[data-workspace-status]")).toHaveText(
       "Unmodified",
     );
-    // The Frames filter stands in Inspect; the details show in Changes.
+    // The Frames filter stands in the Browse tab; the details show in Changes.
     await openChangesEvidence(page);
     await expectEvidenceFiles(evidence, files);
     await expect(

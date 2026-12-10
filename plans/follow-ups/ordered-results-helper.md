@@ -83,7 +83,7 @@
     `crates/mokly-graph/src/_tests_/stream_workers_tests.rs`. Move static
     assembly and the entry detail stream onto it, and move or replace
     `two_workers_read_two_views_at_the_same_time`
-    (`crates/mokly-static/src/_tests_/assembly_view_usage_tests.rs:189`),
+    (`crates/mokly-static/src/_tests_/assembly_view_usage_tests.rs:190`),
     which proves the overlap of the assembly store today. The entry detail
     task stamps each id into the caller's map through the `&mut` detail in
     its slot (`crates/mokly-static/src/detail_files.rs:69` and `:76`), and
@@ -118,9 +118,10 @@
   - `plans/follow-ups/page-write-window-head-of-line.md`: its recommended
     option writes the page views in completion order, which conflicts with a
     helper that hands the results over in index order.
-  - `plans/follow-ups/stream-forwarders-untested.md`: a weak link. Option B
-    here adds a layer on `schedule_comparison_stream`, whose forwards that
-    item tests for both stream consumers of every build.
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: a weak
+    link. Option B here adds a layer on `schedule_comparison_stream`, whose
+    forwards option A of that item tests for both stream consumers of every
+    build.
   - `plans/follow-ups/head-only-builds-view-pass.md`: the same code. It moves head-only builds into the view pass, which removes the assembly reads of `assembly_views.rs` from those builds. Option B here moves those reads onto the helper. Cal chose that work on 2026-12-05.
   - `plans/follow-ups/failed-read-serializes-recovery-reads.md`: the same write order. Its option D writes each recovered head page when its read ends, which conflicts with a helper that hands the results over in index order. Its option B keeps route order.
 - **Recommendation:** B. The hand-off then lives and is tested once.

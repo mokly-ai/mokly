@@ -1,5 +1,7 @@
+import { elementInspection } from "./elements.js";
 import { inspectionError } from "./inspection.js";
 import { probeNavigation } from "./links.js";
+import { sendListParts } from "./list_reply_parts.js";
 import { readMetadata, unavailableMetadata } from "./metadata.js";
 import { probeRuntime } from "./runtime.js";
 import { encodeMessage, validHostMessage, type MessageBody } from "./schema.js";
@@ -15,9 +17,15 @@ const host =
 let nonce: string | undefined;
 let runtime: ReturnType<typeof probeRuntime> | undefined;
 let lastRequest = 0;
+const post = (json: string) => parent.postMessage(json, host!);
 const send = (body: MessageBody): void => {
   const json = encodeMessage(nonce!, body);
-  parent.postMessage(
+  if (
+    json.length > BYTE_LIMIT &&
+    (body.type === "boundaries" || body.type === "element-boundaries")
+  )
+    return sendListParts(nonce!, body, post);
+  post(
     json.length <= BYTE_LIMIT
       ? json
       : encodeMessage(nonce!, {
@@ -25,7 +33,6 @@ const send = (body: MessageBody): void => {
           requestId: "requestId" in body ? body.requestId : null,
           code: "limit",
         }),
-    host!,
   );
 };
 const receive = (event: MessageEvent<unknown>): void => {
@@ -42,7 +49,8 @@ const receive = (event: MessageEvent<unknown>): void => {
   if (type === "hello") {
     if (!nonce) {
       nonce = message.nonce;
-      const maps = win.document.querySelectorAll<HTMLTemplateElement>(
+      const doc = win.document;
+      const maps = doc.querySelectorAll<HTMLTemplateElement>(
         "template[data-mokly-frame-probe]",
       );
       const metadata =
@@ -54,10 +62,13 @@ const receive = (event: MessageEvent<unknown>): void => {
         win,
         accepted,
         win,
-        probeNavigation(accepted),
+        probeNavigation(doc, accepted),
         (event) =>
           send(event.type === "error" ? { ...event, requestId: null } : event),
-        () => win.removeEventListener("message", receive),
+        {
+          elements: elementInspection(doc),
+          onDispose: () => win.removeEventListener("message", receive),
+        },
       );
     }
     send({ type: "ready" });
@@ -69,24 +80,65 @@ const receive = (event: MessageEvent<unknown>): void => {
   if (requestId <= lastRequest) return;
   lastRequest = requestId;
   try {
-    if (type === "highlight") runtime.__highlight(message.keys, message.mode);
-    else if (type === "scroll-to") runtime.__scroll(message.key);
-    else if (type === "subscribe") runtime.__subscribe(message.events);
-    const reply =
-      type === "list"
-        ? { type: "boundaries" as const, boundaries: runtime.__list() }
-        : type === "measure"
-          ? {
-              type: "box-model" as const,
-              boxModel: runtime.__boxModel(message.key),
-            }
-          : type === "measure-content"
-            ? {
-                type: "content-box" as const,
-                contentBox: runtime.__contentBox(),
-              }
-            : { type: "ack" as const };
-    send({ requestId, ...reply });
+    let reply: MessageBody = { type: "ack", requestId };
+    switch (type) {
+      case "highlight":
+        runtime.__highlight(message.keys, message.mode);
+        break;
+      case "scroll-to":
+        runtime.__scroll(message.key);
+        break;
+      case "subscribe":
+        runtime.__subscribe(message.events);
+        break;
+      case "list":
+        reply = { type: "boundaries", requestId, boundaries: runtime.__list() };
+        break;
+      case "measure":
+        reply = {
+          type: "box-model",
+          requestId,
+          boxModel: runtime.__boxModel(message.key),
+        };
+        break;
+      case "measure-content":
+        reply = {
+          type: "content-box",
+          requestId,
+          contentBox: runtime.__contentBox(),
+        };
+        break;
+      case "check-elements":
+        runtime.__checkElements({
+          count: message.count,
+          tagChecksum: message.tagChecksum,
+        });
+        break;
+      case "list-elements":
+        reply = {
+          type: "element-boundaries",
+          requestId,
+          boundaries: runtime.__listElements(message.elements),
+        };
+        break;
+      case "measure-element":
+        reply = {
+          type: "box-model",
+          requestId,
+          boxModel: runtime.__elementBoxModel(message.element),
+        };
+        break;
+      case "scroll-to-element":
+        runtime.__scrollToElement(message.element);
+        break;
+      case "pick-elements":
+        runtime.__pickElements(message.active);
+        break;
+      case "inspect":
+        runtime.__inspect(message.on);
+        break;
+    }
+    send(reply);
   } catch (error) {
     send({ type: "error", requestId, code: inspectionError(error) });
   }

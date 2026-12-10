@@ -12,6 +12,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::connect::backoff::{Backoff, Pause};
 use crate::connect::lines::Reporter;
+use crate::connect::own_warnings::ConnectWarning;
 use crate::connect::run::Prepared;
 
 use super::helpers::{helper_commands, launch_path};
@@ -121,10 +122,8 @@ impl RunnerSupervisor<'_> {
         let registered = match self.mcp.write(&inputs.mcp_file, &executable, origin) {
             Ok(()) => true,
             Err(error) => {
-                self.reporter.warning(&format!(
-                    "Connect could not register the Mokly MCP server: {}.",
-                    error.reason()
-                ));
+                self.reporter
+                    .warning(ConnectWarning::McpRegisterFailed(&error));
                 false
             }
         };
@@ -153,14 +152,10 @@ impl RunnerSupervisor<'_> {
                 backoff.reset();
             }
             let delay = backoff.next();
-            let reason = match result {
-                Ok(()) => "it exited".to_owned(),
-                Err(error) => error.to_string(),
-            };
-            self.reporter.warning(&format!(
-                "The agent runner stopped: {reason}. Retrying in {} s.",
-                delay.as_secs()
-            ));
+            self.reporter.warning(ConnectWarning::RunnerStopped {
+                error: result.as_ref().err(),
+                retry_in_seconds: delay.as_secs(),
+            });
             self.runner.force_stop_agents_for_restart().await;
             stop.run_until_cancelled(self.pause.wait(delay)).await;
         }

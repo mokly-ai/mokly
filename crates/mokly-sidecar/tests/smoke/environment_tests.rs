@@ -82,6 +82,7 @@ fn child_checks_environment() {
                 repository_roots: Vec::new(),
             },
             capture: None,
+            end_service: false,
         }))
         .unwrap()
     else {

@@ -43,7 +43,7 @@
   - `plans/follow-ups/connect-codex-agent.md`: Codex comes to the same template at the runner's pin, so its pin meets the same problem. B can report both pins.
   - `plans/follow-ups/claude-web-tools-stay-on-in-turns.md`: its option A moves the agent-runner pin, which then needs a matching `mokly` release and template release. Its option C edits the same template.
   - `plans/follow-ups/branch-template-pass-not-tied-to-deploy.md`: the same files, `check-template.mjs` and `assert_branch_template.py`. Its option B makes each change of the assertion, such as a new pin check here, need a new pass record for each deployed reference.
-  - `plans/follow-ups/short-secrets-garble-fixed-terminal-words.md`: a weak link. It changes the same `agent` line of `channel.rs`.
+  - [`plans/follow-ups/short-secrets-garble-fixed-terminal-words.md`](https://github.com/mokly-ai/mokly/blob/fd1eb9a3d61cf16f4c6389a8b79b4dc4c07123a9/plans/follow-ups/short-secrets-garble-fixed-terminal-words.md), deleted when #790 closed it with its option F: each terminal line is now a `Message` of fixed parts and input parts. A weak link: it changed how the same `agent` line is written.
   - A weak link to the items whose fix moves the agent-runner pin, which can change the Claude pin: `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`, `plans/follow-ups/connect-host-cannot-ask-machine-login.md` and `plans/follow-ups/runner-pin-adds-unmaintained-yaml-parser.md`.
 - **Recommendation:** D. Only the binary knows its own runner's pin, and D also removes the second pin.
 - **Action:** decide after merge, because B and D add output of the CLI at a boundary that no requirement covers.

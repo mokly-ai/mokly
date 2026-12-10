@@ -6,15 +6,14 @@ use std::sync::Arc;
 
 use mokly_source_interface::error::SourceError;
 use mokly_source_interface::tree::{Child, FileKind, Node, SourceTreeMock};
-use unimock::{MockFn, Unimock, matching};
+use unimock::{Clause, MockFn, Unimock, matching};
 
 use crate::config_parts::PartConfig;
 use crate::config_types::{Config, ResolvedConfig, ResolvedRoot, RootConfig};
 use crate::discovery::{Discoverer, Discovery, Inventory};
 use crate::error::CatalogueError;
-use crate::storybook_roots::{self, StorybookEntry, StorybookReaderMock, StorybookStories};
 
-fn config() -> ResolvedConfig {
+pub(super) fn config() -> ResolvedConfig {
     ResolvedConfig {
         modules: Default::default(),
         authored_inputs: Vec::new(),
@@ -35,11 +34,43 @@ fn config() -> ResolvedConfig {
     }
 }
 
-fn error(message: &str, result: crate::error::Result<crate::discovery::Inventory>) {
-    let CatalogueError::Config(issue) = result.unwrap_err() else {
-        panic!()
+pub(super) fn error(message: &str, result: crate::error::Result<crate::discovery::Inventory>) {
+    let actual = result.unwrap_err();
+    let CatalogueError::Config(issue) = actual else {
+        panic!("expected configuration error {message:?}, got {actual:?}")
     };
     assert_eq!(issue.message, message);
+}
+
+pub(super) fn child(name: &str, kind: FileKind) -> Child {
+    Child {
+        name: name.into(),
+        kind,
+    }
+}
+
+pub(super) fn specs_children(children: Vec<Child>) -> impl Clause {
+    SourceTreeMock::children
+        .next_call(matching!((path) if *path == Path::new("/repo/specs")))
+        .returns(Ok(children))
+}
+
+pub(super) fn omitted_paths(paths: &[&str]) -> impl Clause {
+    SourceTreeMock::non_native_paths
+        .some_call(matching!((path) if *path == Path::new("/repo/specs")))
+        .returns(Ok(paths.iter().map(|path| (*path).into()).collect()))
+}
+
+pub(super) fn directory_projection(path: &'static str) -> impl Clause {
+    SourceTreeMock::project
+        .each_call(matching!((candidate) if *candidate == Path::new(path)))
+        .answers(&|_, path| {
+            Ok(Some(Node {
+                identity: path.into(),
+                lexical_kind: FileKind::Directory,
+                kind: FileKind::Directory,
+            }))
+        })
 }
 
 #[test]
@@ -53,15 +84,11 @@ fn vanished_or_replaced_only_candidates_are_listed_under_not_searched() {
         }),
     ] {
         let mock = Arc::new(Unimock::new((
-            SourceTreeMock::children
-                .next_call(matching!((path) if *path==Path::new("/repo/specs")))
-                .returns(Ok(vec![Child {
-                    name: "home.screen.html".into(),
-                    kind: FileKind::File,
-                }])),
+            specs_children(vec![child("home.screen.html", FileKind::File)]),
             SourceTreeMock::project
                 .next_call(matching!((path) if *path==Path::new("/repo/specs/home.screen.html")))
                 .returns(Ok(node)),
+            omitted_paths(&[]),
         )));
         let discovery: &dyn Discovery = &Discoverer { tree: mock };
         error(
@@ -95,18 +122,10 @@ fn non_benign_candidate_projection_reports_the_relative_path_and_code() {
 #[test]
 fn vanished_directories_are_benign_and_denied_directory_names_are_not_opened() {
     let mock = Arc::new(Unimock::new((
-        SourceTreeMock::children
-            .next_call(matching!((path) if *path==Path::new("/repo/specs")))
-            .returns(Ok(vec![
-                Child {
-                    name: "target".into(),
-                    kind: FileKind::Directory,
-                },
-                Child {
-                    name: "gone".into(),
-                    kind: FileKind::Directory,
-                },
-            ])),
+        specs_children(vec![
+            child("target", FileKind::Directory),
+            child("gone", FileKind::Directory),
+        ]),
         SourceTreeMock::children
             .next_call(matching!((path) if *path==Path::new("/repo/specs/gone")))
             .returns(Err(SourceError::Io {
@@ -114,11 +133,39 @@ fn vanished_directories_are_benign_and_denied_directory_names_are_not_opened() {
                 path: "/repo/specs/gone".into(),
                 source: io::Error::from(io::ErrorKind::NotADirectory),
             })),
+        omitted_paths(&[r"target/old\x.md"]),
     )));
     let discovery: &dyn Discovery = &Discoverer { tree: mock };
     error(
         "root matches no file: specs; not searched: specs/gone, specs/target",
         discovery.discover(&config(), None),
+    );
+}
+
+#[test]
+fn omitted_files_below_the_output_directory_are_skipped() {
+    let tree = Arc::new(Unimock::new((
+        directory_projection("/repo/specs/out"),
+        specs_children(vec![child("out", FileKind::Directory)]),
+        omitted_paths(&[r"out/old\x.md"]),
+    )));
+    error(
+        "root matches no file: specs; not searched: specs/out",
+        Discoverer { tree }.discover(&config(), Some(Path::new("/repo/specs/out"))),
+    );
+}
+
+#[test]
+fn omitted_folder_records_are_skipped_even_when_the_root_glob_matches() {
+    let tree = Arc::new(Unimock::new((
+        specs_children(Vec::new()),
+        omitted_paths(&[r"old\x/_folder.json"]),
+    )));
+    let mut config = config();
+    config.roots[0].input.files = Some(vec!["**/_folder.json".into()]);
+    error(
+        "root matches no file: specs",
+        Discoverer { tree }.discover(&config, None),
     );
 }
 
@@ -144,86 +191,6 @@ fn physical_aliases_cannot_escape_the_repository() {
         "file specs/home.md resolves outside repoRoot; matched roots[0].files",
         discovery.discover(&config(), None),
     );
-}
-
-#[test]
-fn an_escaping_story_names_the_storybook_setting_of_its_part_and_stories_entry() {
-    let mut parts = config();
-    parts.input.parts = Some(vec![
-        PartConfig::from_flat(&Config::default()),
-        PartConfig::from_flat(&Config::default()),
-    ]);
-    parts.roots.insert(0, parts.roots[0].clone());
-    parts.roots[0].input.dir = "docs".into();
-    parts.roots[0].directory = "/repo/docs".into();
-    parts.roots[0].identity = "/repo/docs".into();
-    for (mut config, setting) in [(config(), "storybook"), (parts, "parts[1].storybook")] {
-        let tree = Arc::new(Unimock::new((
-            SourceTreeMock::project
-                .each_call(matching!((path) if path.ends_with("specs") || path.ends_with("docs")))
-                .answers(&|_, path| {
-                    Ok(Some(Node {
-                        identity: path.into(),
-                        kind: FileKind::Directory,
-                        lexical_kind: FileKind::Directory,
-                    }))
-                }),
-            SourceTreeMock::children
-                .each_call(matching!((path) if path.ends_with("specs") || path.ends_with("docs")))
-                .answers(&|_, path| {
-                    let name = if path.ends_with("docs") {
-                        "home.md"
-                    } else {
-                        "home.stories.tsx"
-                    };
-                    Ok(vec![Child {
-                        name: name.into(),
-                        kind: FileKind::File,
-                    }])
-                }),
-            SourceTreeMock::project
-                .each_call(matching!((path) if path.ends_with("home.md")))
-                .answers(&|_, path| {
-                    Ok(Some(Node {
-                        identity: path.into(),
-                        kind: FileKind::File,
-                        lexical_kind: FileKind::File,
-                    }))
-                }),
-            SourceTreeMock::project
-                .some_call(matching!((path) if path.ends_with("home.stories.tsx")))
-                .returns(Ok(Some(Node {
-                    identity: "/outside/home.stories.tsx".into(),
-                    kind: FileKind::File,
-                    lexical_kind: FileKind::File,
-                }))),
-        )));
-        let reader = Unimock::new(
-            StorybookReaderMock::read
-                .some_call(matching!(_))
-                .returns(Ok(StorybookStories {
-                    main: ".storybook/main.ts".into(),
-                    entries: ["other.stories.tsx", "home.stories.tsx"]
-                        .map(|files| StorybookEntry {
-                            directory: "specs".into(),
-                            files: files.into(),
-                            ..Default::default()
-                        })
-                        .into(),
-                    inputs: Default::default(),
-                    dependency_directories: Vec::new(),
-                })),
-        );
-        let last = config.roots.len() - 1;
-        config.roots[last].input.dir.clear();
-        storybook_roots::expand(&mut config, tree.as_ref(), &reader).unwrap();
-        error(
-            &format!(
-                "file specs/home.stories.tsx resolves outside repoRoot; matched {setting} (.storybook/main.ts stories[1])"
-            ),
-            Discoverer { tree }.discover(&config, None),
-        );
-    }
 }
 
 fn overlapping_discovery(config: &ResolvedConfig) -> crate::error::Result<Inventory> {
@@ -256,6 +223,7 @@ fn overlapping_discovery(config: &ResolvedConfig) -> crate::error::Result<Invent
         SourceTreeMock::children
             .next_call(matching!(_))
             .returns(Ok(children())),
+        omitted_paths(&[]),
     )));
     let discovery: &dyn Discovery = &Discoverer { tree: mock };
     discovery.discover(config, None)

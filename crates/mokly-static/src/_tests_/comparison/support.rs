@@ -60,8 +60,13 @@ pub(super) fn plans(path: &str, entry: usize) -> BTreeMap<String, DocumentPlan> 
     )])
 }
 
+pub(super) fn artifact() -> Arc<Artifact> {
+    historical_page()
+}
+
 pub(super) fn historical_page() -> Arc<Artifact> {
     Arc::new(Artifact {
+        elements: None,
         bytes: b"<!doctype html><p>Historical page</p>".to_vec(),
         content_type: "text/html".into(),
         fragment: None,

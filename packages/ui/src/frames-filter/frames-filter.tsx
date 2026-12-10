@@ -1,5 +1,5 @@
 /**
- * The Frames filter of Inspect: a toggle for each viewport and each scheme
+ * The right panel's Frames filter: a toggle for each viewport and each scheme
  * that the canvas can show, and the Highlight components switch. Each toggle
  * is a native checkbox under its drawn tile, or, where the filter chooses one
  * viewport and one scheme, as a use case's does, a native radio button of

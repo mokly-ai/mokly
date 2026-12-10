@@ -25,5 +25,7 @@
 - **Previous examples:** None found.
 - **Related:**
   - [viewer-refresh-next-cut.md](./viewer-refresh-next-cut.md): the same code, the frame hook in `frame_mount_hook.ts`. Its option B ends the hold of refreshes at the frame's `load` or `error`, at its unmount, or at a new `documentKey`.
+  - [frame-record-lacks-mount-rejection-code.md](./frame-record-lacks-mount-rejection-code.md): the same code. Its option D carries the code of the cause in the `error` state of each frame. B here keeps one status reducer for each session, and that reducer can carry the code, so one design can serve both.
+  - [shell-learns-of-mount-ends-only-at-loads.md](./shell-learns-of-mount-ends-only-at-loads.md): the same status updates during mount completion, a different race. There, a later load that ends a `postMessageAdapter` mount while `finishMountedUsage` waits gives the status `error`, although the section "Later Loads" of `docs/protocol/mokly-frame-mount-lifecycle.md` states `ready`. Its option B ends the session at each end of a built-in mount and sets the status itself. B here, one status reducer for each session, can hold that rule too. No option of either item depends on the other.
 - **Recommendation:** A. It fixes the race in one place with a direct test.
 - **Action:** fix after merge, apply A, because the defect exists on `origin/main` and is outside the change that found it.

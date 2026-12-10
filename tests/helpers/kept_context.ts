@@ -5,20 +5,29 @@ import type { Plugin, build } from "esbuild";
 
 import { KeptContext } from "../../packages/mokly/src/sidecar/kept-context.js";
 
-/** A kept context whose esbuild contexts the test counts. */
+/**
+ * A kept context whose esbuild contexts and esbuild service ends the test
+ * counts. Each end calls esbuild's real `stop`.
+ */
 export function countedKept() {
-  const counts = { created: 0, disposed: 0 };
-  const kept = new KeptContext(async (options) => {
-    counts.created += 1;
-    const context = await esbuildApi.context(options);
-    const dispose = context.dispose.bind(context);
-    return Object.assign(context, {
-      dispose: async () => {
-        counts.disposed += 1;
-        await dispose();
-      },
-    });
-  });
+  const counts = { created: 0, disposed: 0, stopped: 0 };
+  const kept = new KeptContext(
+    async (options) => {
+      counts.created += 1;
+      const context = await esbuildApi.context(options);
+      const dispose = context.dispose.bind(context);
+      return Object.assign(context, {
+        dispose: async () => {
+          counts.disposed += 1;
+          await dispose();
+        },
+      });
+    },
+    async () => {
+      counts.stopped += 1;
+      await esbuildApi.stop();
+    },
+  );
   return { kept, counts };
 }
 

@@ -12,7 +12,7 @@ use mokly_cli::build::{BuildChanges, BuildService, CatalogueBuild};
 use mokly_cli::cancellation::BuildCancellation;
 use mokly_cli::grammar::{Build, Common};
 use mokly_cli::output::{Mode, Style};
-use mokly_cli::redaction::Redactor;
+use mokly_cli::redaction::{Message, Redactor, SafeText};
 use mokly_cli::static_build::{Phase, Phases, RenderCount};
 use mokly_compare::comparison::Engine;
 use mokly_compare::comparison_steps::Step;
@@ -169,7 +169,7 @@ impl Drop for Session {
 
 struct ProbeDiagnostics;
 impl Phases for ProbeDiagnostics {
-    fn note(&self, message: &str) {
+    fn note(&self, message: &SafeText) {
         print!("{message}");
     }
     fn start(&self, phase: Phase) {
@@ -177,8 +177,8 @@ impl Phases for ProbeDiagnostics {
     }
     fn step(&self, _: Step) {}
     fn render_count(&self, _: RenderCount) {}
-    fn diagnostic(&self, message: &str) {
-        eprintln!("{message}");
+    fn diagnostic(&self, message: &Message) {
+        eprintln!("{}", Redactor::default().redact(message));
     }
     fn warnings(&self, warnings: &[Warning]) {
         assert!(warnings.is_empty());

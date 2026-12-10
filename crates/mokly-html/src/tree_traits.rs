@@ -38,6 +38,7 @@ fn shallow(node: &Node) -> Node {
             origin: element.origin.clone(),
             navigation: element.navigation.clone(),
             source: element.source.clone(),
+            link_control_source: element.link_control_source.clone(),
             name: element.name.clone(),
             namespace: element.namespace.clone(),
             attributes: element.attributes.clone(),

@@ -1,4 +1,4 @@
-/* The Frames filter of Inspect: a grid of frame toggles and the Highlight
+/* The right panel's Frames filter: frame toggles and the Highlight
    components switch. A shown frame's toggle draws its solid edge on the
    muted surface; a hidden frame's toggle draws a dashed edge over struck
    text. Each native checkbox or radio button lies transparent over its

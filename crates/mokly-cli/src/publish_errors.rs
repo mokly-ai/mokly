@@ -8,81 +8,91 @@ use crate::publication::failure::Category;
 use mokly_publish::error::Error;
 
 use crate::codes::Code;
-use crate::output::{Mode, Style, bounded};
-use crate::redaction::Redactor;
+use crate::fixed;
+use crate::output::{Mode, Style};
+use crate::redaction::{Message, Redactor, SafeText};
 
 /// Render publication failures without revealing credentials or transport sources.
-pub fn render(error: &Error, style: &Style, redactor: &Redactor) -> String {
+pub fn render(error: &Error, style: &Style, redactor: &Redactor) -> SafeText {
     let (code, detail) = match error {
         Error::UnsupportedVersion if style.mode == Mode::Rich => {
-            (Code::UploadUnsupportedVersion, "")
+            (Code::UploadUnsupportedVersion, fixed!(""))
         }
         Error::InvalidBundle => (
             Code::UploadInvalidBundle,
-            "The catalogue upload is invalid. Rebuild the catalogue and retry.",
+            fixed!("The catalogue upload is invalid. Rebuild the catalogue and retry."),
         ),
         Error::InvalidInstalledFile { path, .. } => {
             let code = Code::UploadInvalidBundle;
             let (_, _, hint) = code.presentation();
-            return style.error_with_recovery(
-                code,
-                &format!("Could not verify installed file {path}."),
-                hint,
-                redactor,
-            );
+            let message = Message::new()
+                .fixed(fixed!("Could not verify installed file "))
+                .input(path)
+                .fixed(fixed!("."));
+            return style.error_with_recovery(code, message, hint, redactor);
         }
         Error::TooLarge => (
             Code::UploadTooLarge,
-            "The catalogue is too large to publish. Reduce the output size or raise the receiver limit.",
+            fixed!(
+                "The catalogue is too large to publish. Reduce the output size or raise the receiver limit."
+            ),
         ),
         Error::UnsupportedVersion => (
             Code::UploadUnsupportedVersion,
-            "The catalogue service does not support this Mokly version. Update the service and try again.",
+            fixed!(
+                "The catalogue service does not support this Mokly version. Update the service and try again."
+            ),
         ),
         Error::Unauthorized => (
             Code::UploadUnauthorized,
-            "The catalogue upload was not authorized. Check the token and repository access.",
+            fixed!(
+                "The catalogue upload was not authorized. Check the token and repository access."
+            ),
         ),
         Error::Failed | Error::Replan => (
             Code::UploadFailed,
-            "The catalogue could not be published. Check the endpoint and connection, then retry.",
+            fixed!(
+                "The catalogue could not be published. Check the endpoint and connection, then retry."
+            ),
         ),
-        Error::Transport => (Code::UploadTransport, ""),
-        Error::Cancelled => (Code::UploadCancelled, ""),
+        Error::Transport => (Code::UploadTransport, fixed!("")),
+        Error::Cancelled => (Code::UploadCancelled, fixed!("")),
         Error::Endpoint => (
             Code::CliInvalid,
-            "publish endpoint must be an HTTP(S) URL without credentials or a fragment",
+            fixed!("publish endpoint must be an HTTP(S) URL without credentials or a fragment"),
         ),
         Error::Token => (
             Code::CliInvalid,
-            "publish token must use the bearer-token grammar",
+            fixed!("publish token must use the bearer-token grammar"),
         ),
         Error::Concurrency => (
             Code::CliInvalid,
-            "upload concurrency must be an integer from 1 through 32",
+            fixed!("upload concurrency must be an integer from 1 through 32"),
         ),
         Error::Checkout => (
             Code::GitFailed,
-            "Publish requires a Git checkout with a committed HEAD.",
+            fixed!("Publish requires a Git checkout with a committed HEAD."),
         ),
         Error::Git { .. } => (
             Code::GitFailed,
-            "Git information could not be read. Check the repository and configured base.",
+            fixed!("Git information could not be read. Check the repository and configured base."),
         ),
         Error::Repository => (
             Code::GitFailed,
-            "The repository could not be identified. Set --repository to host/owner/name.",
+            fixed!("The repository could not be identified. Set --repository to host/owner/name."),
         ),
         Error::Internal(_) => (
             Code::UploadFailed,
-            "The catalogue could not be prepared for publication. Rebuild the catalogue and retry.",
+            fixed!(
+                "The catalogue could not be prepared for publication. Rebuild the catalogue and retry."
+            ),
         ),
     };
     style.error(code, detail, redactor)
 }
 
 /// Render CLI publication failures while retaining local recovery diagnostics.
-pub fn command(error: &error::Error, style: &Style, redactor: &Redactor, cwd: &Path) -> String {
+pub fn command(error: &error::Error, style: &Style, redactor: &Redactor, cwd: &Path) -> SafeText {
     let (code, detail) = match error {
         error::Error::Interrupted { .. } => return render(&Error::Cancelled, style, redactor),
         error::Error::Exchange { source } => return render(source, style, redactor),
@@ -102,11 +112,11 @@ pub fn command(error: &error::Error, style: &Style, redactor: &Redactor, cwd: &P
                 Category::ReviewInvalid => Code::ReviewInvalid,
                 Category::ServerFailed => Code::ServerFailed,
             };
-            return style.error(code, &failure.detail(), redactor);
+            return style.error(code, Message::new().input(failure.detail()), redactor);
         }
         error::Error::HeadChanged => (
             Code::GitFailed,
-            "HEAD changed during the build. Run mokly publish again.",
+            fixed!("HEAD changed during the build. Run mokly publish again."),
         ),
         error::Error::Uncommitted {
             paths,
@@ -117,14 +127,13 @@ pub fn command(error: &error::Error, style: &Style, redactor: &Redactor, cwd: &P
         }
         error::Error::Directory { temporary_root, .. } => {
             let (_, headline, hint) = Code::PublishDirectory.presentation();
-            return style.error(
-                Code::PublishDirectory,
-                &format!(
-                    "{headline} Temporary root: {}. {hint}",
-                    temporary_root.display()
-                ),
-                redactor,
-            );
+            let message = Message::new()
+                .fixed(headline)
+                .fixed(fixed!(" Temporary root: "))
+                .input(temporary_root.display())
+                .fixed(fixed!(". "))
+                .fixed(hint);
+            return style.error(Code::PublishDirectory, message, redactor);
         }
     };
     style.error(code, detail, redactor)
@@ -137,26 +146,32 @@ pub fn uncommitted(
     build_directories: &[String],
     style: &Style,
     redactor: &Redactor,
-) -> String {
+) -> SafeText {
     let mut paths: Vec<_> = paths.iter().collect::<BTreeSet<_>>().into_iter().collect();
     paths.sort_by(|left, right| left.encode_utf16().cmp(right.encode_utf16()));
     let (_, headline, hint) = Code::GitUncommitted.presentation();
     let mut details = Vec::new();
     if during_build {
-        details.push("Changes appeared during the build.".to_owned());
+        details.push(Message::from(fixed!("Changes appeared during the build.")));
     }
     details.extend(
         paths
             .iter()
             .take(20)
-            .map(|path| format!("  - {}", redactor.safe(path))),
+            .map(|path| Message::new().fixed(fixed!("  - ")).input(path)),
     );
     if paths.len() > 20 {
         let count = paths.len() - 20;
-        details.push(format!(
-            "  … {count} other {}.",
-            if count == 1 { "path" } else { "paths" }
-        ));
+        details.push(
+            Message::new()
+                .fixed(fixed!("  … "))
+                .computed(count)
+                .fixed(if count == 1 {
+                    fixed!(" other path.")
+                } else {
+                    fixed!(" other paths.")
+                }),
+        );
     }
     let rules: BTreeSet<_> = build_directories
         .iter()
@@ -169,33 +184,40 @@ pub fn uncommitted(
         .map(|directory| ignore_rule(directory))
         .collect();
     if !rules.is_empty() {
-        details.push("Add these rules to the repository's .gitignore:".to_owned());
+        details.push(Message::from(fixed!(
+            "Add these rules to the repository's .gitignore:"
+        )));
         details.extend(
             rules
                 .iter()
-                .map(|rule| format!("  {}", redactor.safe(rule))),
+                .map(|rule| Message::new().fixed(fixed!("  ")).input(rule)),
         );
     }
     if style.mode == Mode::Plain {
-        let details = if details.is_empty() {
-            String::new()
-        } else {
-            format!("{}\n", details.join("\n"))
-        };
-        return format!("[mokly/git-uncommitted] {headline}\n{details}{hint}\n");
+        let mut block = Message::new()
+            .fixed(fixed!("[mokly/git-uncommitted] "))
+            .fixed(headline)
+            .fixed(fixed!("\n"));
+        for detail in details {
+            block = block.append(detail).fixed(fixed!("\n"));
+        }
+        return redactor.redact(&block.fixed(hint).fixed(fixed!("\n")));
     }
-    let mut output = style.error(Code::GitUncommitted, "", redactor);
-    let hint_line = output
-        .rfind('\n')
-        .and_then(|end| output[..end].rfind('\n'))
-        .map(|index| index + 1)
-        .unwrap_or(0);
-    let detail = details
-        .iter()
-        .map(|line| format!("{}\n", bounded(&format!("  {line}"), style.columns)))
-        .collect::<String>();
-    output.insert_str(hint_line, &detail);
-    output
+    let output = style.error(Code::GitUncommitted, Message::new(), redactor);
+    let mut hint_line = SafeText::from(fixed!("  "));
+    hint_line.push_fixed(hint);
+    hint_line.push_fixed(fixed!("\n"));
+    let detail: SafeText = details
+        .into_iter()
+        .map(|line| {
+            let line = Message::new().fixed(fixed!("  ")).append(line);
+            redactor.redact(&line).bounded(style.columns) + &SafeText::from(fixed!("\n"))
+        })
+        .collect();
+    match output.strip_suffix(hint_line.as_str()) {
+        Some(header) => header + &detail + &hint_line,
+        None => output + &detail,
+    }
 }
 
 fn ignore_rule(directory: &str) -> String {

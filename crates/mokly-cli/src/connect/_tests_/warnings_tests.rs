@@ -7,7 +7,7 @@ use tracing_subscriber::{Registry, layer::SubscriberExt};
 
 use crate::connect::lines::Output;
 use crate::output::{Mode, Style};
-use crate::redaction::Redactor;
+use crate::redaction::{Redactor, SafeText};
 use crate::warnings::WarningLayer;
 
 use super::{Reporter, WarningSink};
@@ -16,12 +16,12 @@ use super::{Reporter, WarningSink};
 struct Recorded(Mutex<Vec<String>>);
 
 impl Output for Recorded {
-    fn stdout(&self, text: &str) {
+    fn stdout(&self, text: &SafeText) {
         panic!("unexpected stdout: {text}");
     }
 
-    fn stderr(&self, text: &str) {
-        self.0.lock().unwrap().push(text.to_owned());
+    fn stderr(&self, text: &SafeText) {
+        self.0.lock().unwrap().push(text.to_string());
     }
 }
 

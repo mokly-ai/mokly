@@ -115,11 +115,6 @@ pub fn repository_key(repository: &Path) -> String {
         .collect()
 }
 
-/// Exact stdout line for the CLI's plain reporter.
-pub fn plain_line(directory: &Path) -> String {
-    format!("Mokly cache: {}\n", directory.display())
-}
-
 /// Reporter decorator shared once at the CLI composition root.
 pub struct OnceReporter {
     /// Actual terminal reporter.

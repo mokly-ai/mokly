@@ -10,6 +10,7 @@ use futures_util::{StreamExt, poll};
 use http::{Request, StatusCode};
 use mokly_cli::connect::runner::supervisor::EmbeddedRunner;
 use mokly_link::socket::{Close, CloseCode, LinkEnd};
+use mokly_link::wire::exchange::ConnectCode;
 use mokly_link::wire::status::{ServeState, StatusLine};
 use runner_core::{Connector, Error, HelperCommands, OutputFilter, Settings, Shutdown};
 use tokio::sync::{mpsc, oneshot};
@@ -79,6 +80,27 @@ async fn connect_runner_failure_warns_and_restarts_after_the_pause() {
                 "final force stop"
             ]
         );
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn connect_runner_exit_with_no_error_warns_that_it_exited_for_a_short_code() {
+    guarded(async {
+        let mut host = TestHost::start(vec![ExchangeReply::Accept], vec![UpgradeReply::Open]).await;
+        let mut prepared = prepared(&host.endpoint);
+        prepared.settings.code = ConnectCode::new("e").unwrap();
+        let mut run = Running::start_with_runner(prepared, Arc::new(ExitAtOnce));
+        let serve = run.starts.recv().await.unwrap();
+        let _link = host.opened.recv().await.unwrap();
+        let _pause = run.runner_pauses.recv().await.unwrap();
+        assert_eq!(
+            run.output.lines(true),
+            ["! The agent runner stopped: it exited. Retrying in 1 s.\n"]
+        );
+        run.stop.request();
+        serve.finish().await;
+        assert_eq!((&mut run.task).await.unwrap(), 0);
     })
     .await;
 }
@@ -206,6 +228,27 @@ impl EmbeddedRunner for FailOnce {
         wait.await.unwrap();
         self.calls.lock().unwrap().push("restart force stop end");
     }
+}
+
+/// End each start at once with no error.
+struct ExitAtOnce;
+
+#[async_trait]
+impl EmbeddedRunner for ExitAtOnce {
+    async fn run(
+        &self,
+        _: Settings,
+        _: Arc<dyn Connector>,
+        _: HelperCommands,
+        _: Arc<OutputFilter>,
+        _: Shutdown,
+    ) -> Result<(), Error> {
+        Ok(())
+    }
+
+    async fn force_stop_agents(&self) {}
+
+    async fn force_stop_agents_for_restart(&self) {}
 }
 
 struct HoldStop(mpsc::UnboundedSender<oneshot::Sender<()>>);

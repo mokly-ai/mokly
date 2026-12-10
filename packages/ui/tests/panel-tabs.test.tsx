@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { createRef, useState } from "react";
+import { createRef, useState, type Ref } from "react";
 
 import {
   PanelHostTabBody,
@@ -21,7 +21,13 @@ const TABS = [
 ] as const;
 
 /** A host that holds the selected tab and records each choice. */
-function Host({ chosen }: { chosen: PanelStripTab[] }) {
+function Host({
+  chosen,
+  selectedRef,
+}: {
+  chosen: PanelStripTab[];
+  selectedRef?: Ref<HTMLButtonElement>;
+}) {
   const [selected, setSelected] = useState<PanelStripTab>("inspect");
   return (
     <>
@@ -32,6 +38,7 @@ function Host({ chosen }: { chosen: PanelStripTab[] }) {
         }}
         panelId={(tab) => `body-${tab}`}
         selected={selected}
+        selectedRef={selectedRef}
         tabId={(tab) => `tab-${tab}`}
         tabs={TABS}
       />
@@ -190,4 +197,30 @@ test("the host's tab body holds the host's content in the hostTab slot, which th
     true,
   );
   assert.equal(slot.current?.textContent, "Send");
+});
+
+test("the host's ref holds the selected tab's button, also after a choice", () => {
+  const selectedRef = createRef<HTMLButtonElement>();
+  render(<Host chosen={[]} selectedRef={selectedRef} />);
+  const tab = (name: string) => screen.getByRole("tab", { name });
+  assertSameElement(selectedRef.current, tab("Inspect"));
+  fireEvent.click(tab("Changes"));
+  assertSameElement(selectedRef.current, tab("Changes"));
+});
+
+test("a host callback ref gets the selected tab's button once, and its cleanup runs when another tab is chosen", () => {
+  const calls: string[] = [];
+  const selectedRef = (button: HTMLButtonElement | null) => {
+    calls.push(`attach ${button?.textContent ?? "null"}`);
+    return () => {
+      calls.push(`cleanup ${button?.textContent ?? "null"}`);
+    };
+  };
+  render(<Host chosen={[]} selectedRef={selectedRef} />);
+  fireEvent.click(screen.getByRole("tab", { name: "Changes" }));
+  assert.deepEqual(calls, [
+    "attach Inspect",
+    "cleanup Inspect",
+    "attach Changes",
+  ]);
 });

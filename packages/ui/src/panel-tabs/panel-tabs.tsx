@@ -4,22 +4,23 @@
  * rule, and every label keeps the width of its bold form, so a change of tab
  * moves nothing. ArrowLeft and ArrowRight select the tab before and after
  * and wrap, and Home and End select the first and the last tab; focus
- * follows. The host holds the selected tab and receives each choice. In a
- * static depiction that runs no script, the strip is a group named `Panel`
- * whose tabs are pictures of themselves, and the selected one is current.
- * Besides Inspect and Changes, the strip can list a host's own tab, whose
- * body holds the host's content in a host slot.
+ * follows. The host holds the selected tab and receives each choice, and it
+ * can hold a ref of the selected tab's button, such as to move focus there.
+ * In a static depiction that runs no script, the strip is a group named
+ * `Panel` whose tabs are pictures of themselves, and the selected one is
+ * current. Besides Browse, Inspect and Changes, the strip can list a host's
+ * own tab, whose body holds the host's content in a host slot.
  */
 
-import { useRef, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import type { KeyboardEvent, ReactNode, Ref } from "react";
 
 import { HostSlot } from "../embedded-layout/host-slot.js";
 
-/** A tab of the right panel that the shell fills: Inspect or Changes. */
-export type PanelTab = "changes" | "inspect";
+/** A tab of the right panel that the shell fills: Browse, Inspect or Changes. */
+export type PanelTab = "browse" | "changes" | "inspect";
 
 /**
- * A tab that the strip can list: Inspect, Changes, or `host`, the one tab
+ * A tab that the strip can list: Browse, Inspect, Changes, or `host`, the one
  * that a host adds, whose body holds the host's content.
  */
 export type PanelStripTab = PanelTab | "host";
@@ -91,6 +92,7 @@ export function PanelTabs({
   onSelect,
   panelId,
   selected,
+  selectedRef,
   tabId,
   tabs,
 }: {
@@ -107,12 +109,13 @@ export function PanelTabs({
   /** The id of the panel that each tab controls. */
   panelId(tab: PanelStripTab): string;
   selected: PanelStripTab;
+  /** Receives the button of the selected tab. */
+  selectedRef?: Ref<HTMLButtonElement> | undefined;
   /** The id of each tab, which names the panel through `aria-labelledby`. */
   tabId(tab: PanelStripTab): string;
-  /** The tabs in the strip's order, such as Inspect, Changes and the host's. */
+  /** The tabs in the strip's order, such as Browse, Inspect, Changes and the host's. */
   tabs: readonly PanelTabItem[];
 }) {
-  const buttons = useRef(new Map<PanelStripTab, HTMLButtonElement>());
   if (!interactive)
     return (
       <StaticTabs label={label} selected={selected} tabId={tabId} tabs={tabs} />
@@ -124,7 +127,10 @@ export function PanelTabs({
     if (!next) return;
     event.preventDefault();
     onSelect(next.id);
-    buttons.current.get(next.id)?.focus();
+    // The next tab's button stands in the tab list that heard the key.
+    event.currentTarget
+      .querySelector<HTMLButtonElement>(`[data-panel-tab="${next.id}"]`)
+      ?.focus();
   };
   return (
     <div
@@ -144,10 +150,7 @@ export function PanelTabs({
             id={tabId(tab.id)}
             key={tab.id}
             onClick={() => onSelect(tab.id)}
-            ref={(element) => {
-              if (element) buttons.current.set(tab.id, element);
-              else buttons.current.delete(tab.id);
-            }}
+            ref={chosen ? selectedRef : undefined}
             role="tab"
             tabIndex={chosen ? 0 : -1}
             type="button"

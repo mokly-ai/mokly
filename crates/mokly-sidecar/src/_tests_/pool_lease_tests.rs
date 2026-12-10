@@ -32,6 +32,7 @@ fn bundle() -> Call {
             module_resolution: Default::default(),
         },
         capture: None,
+        end_service: false,
     })
 }
 

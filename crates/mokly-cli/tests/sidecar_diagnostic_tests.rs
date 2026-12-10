@@ -229,3 +229,28 @@ fn plugin_attribution_preserves_the_original_prepare_receiver() {
     );
     assert!(output.stderr.is_empty());
 }
+
+#[cfg(unix)]
+#[test]
+fn reexported_definitions_with_a_colon_source_report_one_exact_issue() {
+    let root = fixture();
+    write(
+        root.path(),
+        "mokly.config.json",
+        r#"{"roots":[{"dir":"specs","files":["entry.mockup.ts"]}]}"#,
+    );
+    write(
+        root.path(),
+        "specs/entry.mockup.ts",
+        "export {one,two} from './helper:page';",
+    );
+    write(
+        root.path(),
+        "specs/helper:page.ts",
+        "import {defineScreen} from '@mokly/mokly'; export const one=defineScreen({slug:'one',title:'One',description:'',relatedDocs:[],props:{},render:()=> 'One'}); export const two=defineScreen({slug:'two',title:'Two',description:'',relatedDocs:[],props:{},render:()=> 'Two'});",
+    );
+    failure(
+        &root,
+        "[mokly/build-invalid] [mokly/invalid-source-path] specs/helper:page.ts: the path has a backslash or a colon; rename the file or its directory\n",
+    );
+}

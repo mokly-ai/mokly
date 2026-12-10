@@ -105,7 +105,7 @@
     - In a Markdown document, a link to a `.txt` file renders as plain text,
       under `docs/protocol/mokly-documents.md:135-141`.
     - The URL must resolve from the route of each rendered document, under
-      `docs/guides/start/upgrade.md:96-98`, and Mokly does not serve
+      `docs/guides/start/upgrade.md:101-103`, and Mokly does not serve
       Storybook `staticDirs`, under
       `docs/protocol/mokly-imported-assets.md:14-15`. So a component that
       several documents share, or a story that must also work in Storybook,

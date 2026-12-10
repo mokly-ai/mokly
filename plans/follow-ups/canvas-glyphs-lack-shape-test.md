@@ -8,12 +8,13 @@
   because it adds a test for the class. It also holds the problem that the
   check found outside the scope: no test checks the 18 older canvas glyphs.
 - **Location:**
-  - `packages/ui/src/icons/canvas-icons.tsx:13`, `CanvasIconName`, and
-    `:35`, `STROKES`, the 19 canvas glyphs.
+  - `packages/ui/src/icons/canvas-icons.tsx:15`, `CanvasIconName`, and
+    `:41`, `STROKES`, the 23 canvas glyphs.
   - `packages/ui/tests/icons.test.tsx`, the glyph tests of the 24-unit icon
-    set.
-  - `examples/basic/specs/design/library/canvas/glyphs.tsx`, the design
-    library's own copy of the Canvas glyphs.
+    set: the test of every glyph at line 130, the workspace icon test at
+    lines 145-158, which D copies, and the shape check of `external` at line 160.
+  - `examples/basic/specs/design/library/canvas/glyphs.tsx:4-28`,
+    `CanvasGlyphName`, the design library's own copy of the Canvas glyphs.
 - **Reason:** A test for the class waits for the user, and the branch that
   found it fixed only the `external` glyph.
 
@@ -26,13 +27,20 @@
     The `decisions-and-findings` skill of the shared skills lists such a
     test as a blocked option, so its choice waits for the user.
 - **Background:**
-  - `CanvasIcon` draws a glyph by its name. `CanvasIconName` lists 19 names:
-    `branch`, `changes`, `chevron`, `close`, `component`, `dark`, `desktop`,
-    `document`, `external`, `fit`, `frame`, `grip`, `highlight`, `inspect`,
-    `layers`, `light`, `mobile`, `zoom-in`, and `zoom-out`. `STROKES` maps
-    each name to its strokes.
-  - The base branch `calummoore/mokly-storybook-integration` had the other 18
+  - `CanvasIcon` draws a glyph by its name. `CanvasIconName` lists 23 names:
+    `branch`, `browse`, `changes`, `chevron`, `close`, `component`, `dark`,
+    `desktop`, `document`, `element`, `external`, `fit`, `frame`, `grip`,
+    `highlight`, `inspect`, `layers`, `light`, `mobile`, `screen`, `slot`,
+    `zoom-in`, and `zoom-out`. `STROKES` maps each name to its strokes.
+  - The base branch `calummoore/mokly-storybook-integration` had 18 of these
     names. On 2026-11-28 track G added `external` for the Storybook link.
+    Commit `795c4743b` of 2026-12-08, which added the Browse tab, added
+    `browse`. On 2026-12-08 the branch
+    `calummoore/element-inspection-element-selection-ui-2bh9`, which shows the
+    element selection on the canvas, added `element` and `screen`, the glyphs
+    of what a selection names. On 2026-12-09 Milestone 19 of
+    [`plans/element-inspection.md`](https://github.com/mokly-ai/mokly/blob/16a65a2f05c3aad26079bd3b34c82ca0e50ae911/plans/element-inspection.md#milestone-19-the-layers-tree) added `slot`, the dashed box of a slot row
+    of the Layers tree.
   - `packages/ui/src/icons/icons.tsx:15` exports `CanvasIcon` and
     `CanvasIconName` from the icons entry of `@mokly/ui`.
   - `packages/ui/tests/icons.test.tsx` checks the 24-unit icons:
@@ -42,7 +50,7 @@
       checks that no two workspace icons give the same inner markup.
   - Component tests render canvas glyphs inside their components, for
     example `CanvasZoomPill` in `packages/ui/tests/canvas-zoom-pill.test.tsx`.
-    No test checks the shape of a canvas glyph.
+    No test checks the shape of a canvas glyph other than `external`.
   - The review of 2026-11-28 found that the test of the external link built
     its expected icon with `CanvasIcon` itself. So an empty `external` glyph
     passed the test and the browser spec.
@@ -51,8 +59,16 @@
     under test.
   - The design mockups draw most glyphs from their own copy,
     `CanvasGlyph` in `examples/basic/specs/design/library/canvas/glyphs.tsx`,
-    with 20 names. Only `external`, through `ExternalLink`, and `branch`,
-    through `CatalogueNavigation`, come from `CanvasIcon`. So a broken
+    with 24 names. Eight come from `CanvasIcon`, through the package
+    components that the mockups render: `external` through `ExternalLink`,
+    `branch` through `CatalogueNavigation`, `chevron` and `document` through
+    the file cards of `ComparisonEvidence`
+    (`packages/ui/src/comparison-evidence/file-card.tsx:90` and `:125`),
+    `close` through the sheets of `ShellLayout`
+    (`packages/ui/src/floating-panel/floating-panel.tsx:51`), and
+    `component`, `element`, and `slot` through the rows of `LayersTree`
+    (`packages/ui/src/layers-tree/layer-row.tsx:86`), which the mockups'
+    Layers part renders since Milestone 19 of the element inspection work. So a broken
     package glyph does not show in most mockups.
 - **Problem:** No test fails when a canvas glyph other than `external` draws
   nothing, or draws the same shape as another glyph.
@@ -76,9 +92,9 @@
     - No two glyphs give the same inner markup, as the workspace icon test
       checks.
     - It catches an empty or a repeated glyph, not a wrong shape.
-  - **E.** Give each of the 19 glyphs an expected drawing that does not come
+  - **E.** Give each of the 23 glyphs an expected drawing that does not come
     from the code under test, as the branch did for `external`. It also
-    catches a wrong shape. Cost: 19 expected drawings to keep, and each
+    catches a wrong shape. Cost: 23 expected drawings to keep, and each
     glyph edit then changes two places. Effort: Medium.
 - **Left out:**
   - A, an expected drawing in the link test only. B already puts the shape
@@ -94,6 +110,14 @@
     workspace icons.
   - The review of 2026-11-28 found that the external link test accepted an
     empty `external` glyph.
+  - Three tests that the branch
+    `calummoore/element-inspection-element-selection-ui-2bh9` added on
+    2026-12-08 build their expected glyph with `CanvasIcon` too:
+    `packages/ui/tests/inspect-element.test.tsx:17-22`,
+    `packages/ui/tests/canvas-selection.test.tsx:21-26`, and
+    `packages/ui/tests/selection-pill.test.tsx:42-43`. So an empty `element`,
+    `screen`, or `component` glyph passes them.
+- **Related:** `plans/follow-ups/docs-deny-package-canvas-parts.md`: the same glyph copy of the design library. Its option E makes the mockups draw the strokes of `CanvasIcon`, which changes the claim of **Background** that most mockups draw their own copy. Neither answer depends on the other.
 - **Recommendation:** D. One small table test covers every glyph, and its
   type makes each new glyph join the table. E best protects the shapes, at a
   higher cost of upkeep.

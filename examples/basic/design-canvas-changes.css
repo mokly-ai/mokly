@@ -1,11 +1,11 @@
 /* The Canvas viewer's Changes tab and its comparison on the stage: the
    Compared rail of the version before and the current version, the
-   comparison details in Inspect's type, and Side by side, which shows the
+   comparison details in the panel's type, and Side by side, which shows the
    compared frame's two versions next to each other. The stepper and the
    compare modes are Canvas parts with their own sheets. The comparison
-   details are the shipped evidence, from its @mokly/ui stylesheet, which
-   spaces its paragraphs and lists and draws each file's card; the rules
-   below set the rest in Inspect's type. */
+   details use the shipped @mokly/ui stylesheet. It draws the file cards and
+   spaces the paragraphs and lists. The rules below set the evidence
+   section's type in the right panel. */
 @import "../../packages/ui/src/comparison-evidence/comparison-evidence.css";
 
 /* ---- Compared ------------------------------------------------------- */
@@ -79,8 +79,8 @@
 
 /* ---- Comparison details --------------------------------------------- */
 
-/* The shipped evidence as an Inspect section: its heading in the section's
-   head type, and each of its own sentences in the panel's secondary text. */
+/* The shipped evidence as a section of the right panel: its heading in the
+   section's head type, and its own sentences in the panel's secondary text. */
 .cv-evidence > .mbk-comparison-evidence {
   border-top: 0;
   margin: 0;

@@ -7,7 +7,7 @@ import { screenFrames } from "../../parts/frames.js";
  * Welcome while the catalogue holds no comparison result: the comparison
  * still runs, failed, found no change, or was not built. The entry then
  * carries no change status, so its section names no status and its right
- * panel has the Inspect tab alone.
+ * panel has no Changes tab.
  */
 export const WELCOME_UNCLASSIFIED: CanvasEntry = {
   ...CANVAS_ENTRIES.welcome,
@@ -15,7 +15,7 @@ export const WELCOME_UNCLASSIFIED: CanvasEntry = {
   changed: false,
 };
 
-/** Welcome's saved variants, in Inspect's list, with Welcome shown. */
+/** Welcome's saved variants, in Browse's list, with Welcome shown. */
 export const WELCOME_VARIANTS = [
   { label: "Welcome", current: true },
   { label: "Empty workspace" },
@@ -25,8 +25,8 @@ export const WELCOME_VARIANTS = [
 /**
  * Welcome's four frames on a branch without changes, where Welcome is the
  * version of the branch point, without the introduction that the canonical
- * branch adds. Its link stays inert, because Canvas links stay inside the
- * Canvas family.
+ * branch adds. It stands on a branch of its own, so its links stay
+ * inert.
  */
 export function unrevisedWelcomeFrames() {
   return screenFrames((viewport) => (

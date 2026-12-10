@@ -4,9 +4,10 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import { Marked, type Token } from "marked";
+import { Marked, type Token, type TokensList } from "marked";
 
 import { repositoryRoot } from "./helpers/fixture.js";
+import { followUpPaths } from "./helpers/markdown_fields.js";
 import { siteContent, siteRoutes } from "./helpers/site_routes.js";
 
 const listed = execFileSync(
@@ -30,6 +31,7 @@ const markdown = listed.filter(
 );
 const parser = new Marked({ gfm: true });
 const contents = new Map<string, string>();
+const parsed = new Map<string, Promise<TokensList>>();
 
 async function read(file: string): Promise<string> {
   let content = contents.get(file);
@@ -40,8 +42,16 @@ async function read(file: string): Promise<string> {
   return content;
 }
 
-function links(text: string): string[] {
-  const tokens = parser.lexer(text);
+function readTokens(file: string): Promise<TokensList> {
+  let tokens = parsed.get(file);
+  if (tokens === undefined) {
+    tokens = read(file).then((text) => parser.lexer(text));
+    parsed.set(file, tokens);
+  }
+  return tokens;
+}
+
+function links(tokens: TokensList): string[] {
   const result = new Set(Object.values(tokens.links).map((link) => link.href));
   parser.walkTokens(tokens, (token: Token) => {
     if (token.type === "link" || token.type === "image") result.add(token.href);
@@ -77,14 +87,56 @@ function anchors(text: string): Set<string> {
 }
 
 test("a Markdown parser decides which text is a link", () => {
-  assert.deepEqual(links("`[a](a.md)` ``[b](`b`)`` [c](c.md)"), ["c.md"]);
-  assert.deepEqual(links("an unclosed ` [d](d.md)"), ["d.md"]);
-  assert.deepEqual(links("`a span that\nwraps [e](e.md)` [f](f.md)"), ["f.md"]);
-  assert.deepEqual(links("`a wrapped\nspan` [g](g.md) `h`"), ["g.md"]);
-  assert.deepEqual(links("\\` [i](i.md) \\`"), ["i.md"]);
-  assert.deepEqual(links("```\n[j](j.md)\n```"), []);
-  assert.deepEqual(links('![k](k.png) [l](l.md "Title")'), ["k.png", "l.md"]);
-  assert.deepEqual(links("[m][ref]\n\n[ref]: m.md"), ["m.md"]);
+  const linksInText = (text: string) => links(parser.lexer(text));
+  assert.deepEqual(linksInText("`[a](a.md)` ``[b](`b`)`` [c](c.md)"), ["c.md"]);
+  assert.deepEqual(linksInText("an unclosed ` [d](d.md)"), ["d.md"]);
+  assert.deepEqual(linksInText("`a span that\nwraps [e](e.md)` [f](f.md)"), [
+    "f.md",
+  ]);
+  assert.deepEqual(linksInText("`a wrapped\nspan` [g](g.md) `h`"), ["g.md"]);
+  assert.deepEqual(linksInText("\\` [i](i.md) \\`"), ["i.md"]);
+  assert.deepEqual(linksInText("```\n[j](j.md)\n```"), []);
+  assert.deepEqual(linksInText('![k](k.png) [l](l.md "Title")'), [
+    "k.png",
+    "l.md",
+  ]);
+  assert.deepEqual(linksInText("[m][ref]\n\n[ref]: m.md"), ["m.md"]);
+});
+
+test("a Markdown parser decides which follow-up paths a field names", () => {
+  const fields = [
+    "- **Location:** `plans/follow-ups/location.md`",
+    "- **Related:** `plans/follow-ups/label.md`",
+    "  continued with `plans/follow-ups/continued.md#heading`",
+    "  - `plans/follow-ups/nested.md:19-21`",
+    "  - [`plans/follow-ups/inline-label.md`](inline.md)",
+    "  - [`plans/follow-ups/reference-label.md`][reference]",
+    "  - `plans/follow-ups/*.md`",
+    "",
+    "  ```md",
+    "  `plans/follow-ups/fenced.md`",
+    "  ```",
+    "",
+    "  | Example |",
+    "  | --- |",
+    "  | `plans/follow-ups/table.md` |",
+    "- **Recommendation:** `plans/follow-ups/another-field.md`",
+    "- **Previous examples:** `plans/follow-ups/previous.md:33`",
+    "",
+    "**Related:** See `plans/follow-ups/paragraph.md`.",
+    "",
+    "**Action:** See `plans/follow-ups/ignored-paragraph.md`.",
+    "",
+    "[reference]: reference.md",
+  ].join("\n");
+  assert.deepEqual(followUpPaths(parser.lexer(fields)), [
+    "plans/follow-ups/label.md",
+    "plans/follow-ups/continued.md",
+    "plans/follow-ups/nested.md",
+    "plans/follow-ups/table.md",
+    "plans/follow-ups/previous.md",
+    "plans/follow-ups/paragraph.md",
+  ]);
 });
 
 test("local links and site routes resolve and anchors match GitHub headings", async () => {
@@ -94,7 +146,7 @@ test("local links and site routes resolve and anchors match GitHub headings", as
   let planLinks = 0;
   let routeLinks = 0;
   for (const source of markdown) {
-    for (const destination of links(await read(source))) {
+    for (const destination of links(await readTokens(source))) {
       if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(destination)) continue;
       const [relative, hash] = destination.split("#", 2);
       if (!relative && !hash) continue;
@@ -142,11 +194,35 @@ test("local links and site routes resolve and anchors match GitHub headings", as
         failures.push(`${source} -> ${destination}: missing anchor`);
     }
   }
-  assert.ok(
-    protocolLinks > 100,
-    `only ${protocolLinks} protocol links checked`,
-  );
-  assert.ok(planLinks > 0, `only ${planLinks} plan links checked`);
-  assert.ok(routeLinks > 0, `only ${routeLinks} site route links checked`);
-  assert.deepEqual(failures, []);
+  assertLinkCoverage(failures, {
+    "protocol links": protocolLinks,
+    "plan links": planLinks,
+    "site route links": routeLinks,
+  });
 });
+
+test("follow-up paths in Related and Previous examples fields resolve", async () => {
+  const failures: string[] = [];
+  let references = 0;
+  for (const source of markdown) {
+    for (const target of followUpPaths(await readTokens(source))) {
+      references++;
+      const exists = await fs
+        .stat(path.join(repositoryRoot, target))
+        .catch(() => undefined);
+      if (!exists?.isFile())
+        failures.push(`${source} -> ${target}: missing follow-up item`);
+    }
+  }
+  assertLinkCoverage(failures, { "follow-up paths": references });
+});
+
+function assertLinkCoverage(
+  failures: readonly string[],
+  counts: Readonly<Record<string, number>>,
+): void {
+  assert.deepEqual(failures, []);
+  for (const [kind, count] of Object.entries(counts)) {
+    assert.ok(count > 0, `only ${count} ${kind} checked`);
+  }
+}

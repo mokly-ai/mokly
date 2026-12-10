@@ -36,6 +36,7 @@ fn removed(kind: &str, before: Option<Arc<dyn RenderGeneration>>) -> Arc<Accepte
                 .each_call(matching!("sample/index.html"))
                 .answers(&|_, _| {
                     Ok(Arc::new(Artifact {
+                        elements: None,
                         bytes: b"<p>History</p>".to_vec(),
                         content_type: "text/html".into(),
                         document: None,

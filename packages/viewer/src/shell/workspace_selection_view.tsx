@@ -1,10 +1,19 @@
 /**
- * What a workspace shows of its canvas selection: the selection over its
- * frame, a variant set's selectable frame names, the empty canvas that
- * clears it, Inspect's Selection section and Components section, the
- * variant set's chosen row, the Frames filter's changes, and the pill above
- * the compact layout's dock. A selection from the component tree also
- * scrolls the frame's document to the instance.
+ * What a workspace shows of its canvas selection: the selection and the
+ * hover outline over their frames, a variant set's selectable frame names,
+ * the empty canvas that clears it, the canvas's Escape that steps it up,
+ * Inspect's Selection section with the chip that selects a selected
+ * element's holding component, Inspect's Layers tree, the variant set's
+ * chosen row, the Frames filter's changes, and the pill above the compact
+ * layout's dock. The canvas draws, clears, and selects under the
+ * rules of the shown tab in `canvas_modes.ts`, and the canvas mode that the
+ * views give the hover outline is the one that the workspace gives its
+ * clicks and its Escape. A highlight label selects its instance and selects
+ * Inspect, and in an entry without Inspect it only draws. A selection from
+ * a Layers row also scrolls the frame's page to it, and the row under the
+ * pointer outlines what its press selects. On a phone, a selection that a
+ * control of the open panel sheet makes, such as a Layers row or the
+ * holder's chip, pans above the sheet.
  */
 
 import { useCallback, useMemo, useState } from "react";
@@ -22,15 +31,19 @@ import {
   type CanvasFrameSize,
 } from "./canvas_frame_size.js";
 import { framesViews, type CanvasFramePlan } from "./canvas_frames.js";
+import type { CanvasHoverTarget } from "./canvas_hover.js";
+import {
+  canvasClears,
+  drawnSelection,
+  frameLabelSelects,
+  tabCanvasMode,
+  workspaceCanvasMode,
+} from "./canvas_modes.js";
 import { sessionFrame } from "./canvas_selection_frames.js";
 import type { WorkspaceCanvas } from "./canvas_workspace.js";
-import { frameInstanceRef } from "./frame_instances.js";
-import {
-  useOptionalShellFrameRegistry,
-  type ShellFrameSession,
-} from "./frame_registry.js";
-import { useInstanceBoxModel } from "./instance_box_model.js";
-import { tabSelects } from "./right_panel.js";
+import { useOptionalShellFrameRegistry } from "./frame_registry.js";
+import { useShellRoot } from "./root_context.js";
+import { useSelectionBoxModel } from "./selection_box_model.js";
 import {
   pillDetails,
   selectedInstanceRecord,
@@ -39,7 +52,12 @@ import {
 import { selectionOverlay } from "./selection_overlay.js";
 import { useShellStore } from "./store_context.js";
 import type { WorkspaceCanvasSelection } from "./use_canvas_selection.js";
+import { useSheetPan } from "./use_sheet_pan.js";
 import type { WorkspaceData } from "./workspace_data.js";
+import { holderPress, useWorkspaceElement } from "./workspace_element.js";
+import { workspaceInspectable } from "./workspace_inspect.js";
+import type { WorkspaceHighlightLabel } from "./workspace_inspection_labels.js";
+import { workspaceLayersInput } from "./workspace_layers_input.js";
 
 /** The nominal size of a frame, by its kind and its measured size. */
 function nominalSize(
@@ -61,7 +79,10 @@ export function useWorkspaceSelection({
   wide,
 }: {
   data: WorkspaceData;
-  /** The frames of the canvas, with the edit's renders. */
+  /**
+   * The frames of the canvas, with the edit's renders. The hook gives them
+   * back as `frames`, each marked when the canvas draws it selected.
+   */
   frames: readonly CanvasFramePlan[];
   /** Pick a frame in the compact layout, as its frame picker does. */
   onPick(frame: CanvasFramePlan): void;
@@ -76,24 +97,42 @@ export function useWorkspaceSelection({
   const [measured, setMeasured] = useState<
     Readonly<Record<string, CanvasFrameSize>>
   >({});
+  // What a press of the Layers row under the pointer selects.
+  const [row, setRow] = useState<CanvasHoverTarget>();
   const selected = picks.state.selected;
-  const inspecting = tabSelects(tab);
+  // The one canvas mode of the hover outline and of the canvas's clicks.
+  const mode = workspaceCanvasMode(tab, data.removed === true);
+  // The rules of the shown tab, where the host's tab follows Inspect's.
+  const shown = tabCanvasMode(tab, true);
+  const drawn = drawnSelection(shown, selected);
   const set = data.entry.kind === "component";
   const plan = frames.find((frame) => frame.key === selected?.frame);
   const session = selected ? picks.sessions.get(selected.frame) : undefined;
-  const reading = useInstanceBoxModel(
+  const reading = useSelectionBoxModel(registry, session, selected);
+  const sourceOf = (path: string) =>
+    store.catalogue.byPath.get(path)?.details.sourcePath;
+  const { element, hover, titles } = useWorkspaceElement({
+    data,
+    mode,
+    picks,
+    plan,
     registry,
+    row,
     session,
-    selected?.kind === "instance" ? selected.key : undefined,
-  );
+    sourceOf,
+  });
+  // A phone's canvas pans a selection that the panel sheet makes, or opens
+  // over, above the sheet.
+  const sheetPan = useSheetPan(drawn, reading?.box, picks.routeNamed);
+  const selectionRef = useShellRoot()?.elements.selection;
   const record = selectedInstanceRecord(selected, frames, previewViews);
+  // The selected instance's component, or the selected element's name.
   const name = record
-    ? (data.components.find(
-        (component) => component.path === record.instance.componentId,
-      )?.title ?? record.instance.componentId)
-    : undefined;
+    ? (titles.get(record.instance.componentId) ?? record.instance.componentId)
+    : element?.name;
   const details = selectionDetails({
     data,
+    element,
     frameSize: (key) =>
       nominalSize(
         frames.find((frame) => frame.key === key),
@@ -103,7 +142,7 @@ export function useWorkspaceSelection({
     reading,
     record,
     selected,
-    sourceOf: (path) => store.catalogue.byPath.get(path)?.details.sourcePath,
+    sourceOf,
   });
   // A frame of a set selects in place on the wide canvas, and in the
   // compact layout it is the frame that the picker shows.
@@ -114,22 +153,17 @@ export function useWorkspaceSelection({
     },
     [onPick, picks, wide],
   );
-  const reveal = (frame: string, key: string) => {
-    const target = picks.sessions.get(frame);
-    const instance = target ? frameInstanceRef(target, key) : undefined;
-    if (target && instance && registry)
-      void registry.inspection
-        .scrollToInstance(instance, [target])
-        .catch(() => undefined);
-  };
+  // The frame that the Layers tree lists.
   const tree =
     plan ?? frames.find((frame) => !frame.hidden && frame.view !== undefined);
   const canvas: Pick<
     WorkspaceCanvas,
-    "onEmptyClick" | "onFrameSelect" | "onFrameSize" | "overlay"
+    "onEmptyClick" | "onEscape" | "onFrameSelect" | "onFrameSize" | "overlay"
   > = {
-    onEmptyClick: inspecting ? picks.clear : undefined,
-    onFrameSelect: set && inspecting ? chooseFrame : undefined,
+    onEmptyClick: canvasClears(shown, selected) ? picks.clear : undefined,
+    // The canvas's Escape steps the selection up, which keeps the frame active.
+    onEscape: picks.escape,
+    onFrameSelect: set && frameLabelSelects(shown) ? chooseFrame : undefined,
     onFrameSize: (key, size) =>
       setMeasured((current) =>
         current[key]?.width === size.width &&
@@ -137,32 +171,55 @@ export function useWorkspaceSelection({
           ? current
           : { ...current, [key]: size },
       ),
-    overlay: inspecting
-      ? (frame, size) =>
-          selectionOverlay({ name, plan: frame, reading, selected, size })
-      : undefined,
+    overlay:
+      drawn || hover
+        ? (frame, size) =>
+            selectionOverlay({
+              hover,
+              name,
+              plan: frame,
+              reading,
+              ref: selectionRef,
+              selected: drawn,
+              size,
+            })
+        : undefined,
   };
-  const pill = pillDetails(details, reading);
+  const pill = pillDetails(details, reading, element);
+  const drawnFrame = drawn?.frame;
   return {
     canvas,
     details,
-    instances: {
-      frame: tree,
-      focus: (key: string) => {
-        if (tree) picks.selectInstance(tree.key, key, false);
-      },
-      select: (key: string) => {
-        if (!tree) return;
-        picks.selectInstance(tree.key, key, true);
-        reveal(tree.key, key);
-      },
-      selectedKey: selected?.kind === "instance" ? selected.key : undefined,
+    /** The canvas mode of the shown tab, which the canvas's clicks read. */
+    mode,
+    frames: useMemo(
+      () =>
+        frames.map((frame) => ({
+          ...frame,
+          selected: frame.key === drawnFrame,
+        })),
+      [drawnFrame, frames],
+    ),
+    layers: {
+      ...workspaceLayersInput({
+        frame: tree,
+        onHover: setRow,
+        picks,
+        registry,
+        sheetPan,
+        store,
+        titles,
+      }),
+      // The view of the frame that the tree lists, which Props reads.
       view: tree
         ? framesViews(previewViews, [{ ...tree, hidden: false }])[0]
         : undefined,
     },
     pill:
-      !wide && inspecting && pill && store.state.sheet === undefined ? (
+      !wide &&
+      shown === "inspect" &&
+      pill &&
+      store.state.sheet === undefined ? (
         <SelectionPill
           {...pill}
           onOpen={() => {
@@ -171,10 +228,16 @@ export function useWorkspaceSelection({
           }}
         />
       ) : null,
-    selectLabel: (labelled: ShellFrameSession, key: string) => {
-      const frame = sessionFrame(picks.sessions, labelled);
-      if (frame) picks.selectInstance(frame, key, true);
-    },
+    selectHolder: holderPress(element, selected, picks, sheetPan),
+    // The selected instance shows in Selection, which Inspect holds.
+    selectLabel: workspaceInspectable(data)
+      ? (label: WorkspaceHighlightLabel) => {
+          const frame = sessionFrame(picks.sessions, label.session);
+          if (!frame) return;
+          picks.selectInstance(frame, label.key, true, label.copy);
+          store.setPanelTab("inspect");
+        }
+      : undefined,
     set: {
       chosen: plan?.variantPath,
       // A row's Light frame on the wide canvas; in the compact layout, the
@@ -185,7 +248,9 @@ export function useWorkspaceSelection({
         const frame =
           row.find((candidate) => candidate.scheme === scheme) ??
           row.find((candidate) => candidate.scheme === "light");
-        if (frame) chooseFrame(frame);
+        if (!frame) return;
+        sheetPan.request({ target: { kind: "frame", frame: frame.key } });
+        chooseFrame(frame);
       },
     },
     shown: useMemo(

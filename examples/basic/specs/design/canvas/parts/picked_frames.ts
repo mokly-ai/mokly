@@ -67,8 +67,8 @@ export function useOpeningFrame(frames: readonly ListedFrame[]): string {
 }
 
 /**
- * The frame that a saved variant's choice selects, as the Variants list of
- * Inspect or the variant's own route chooses it: its row's Light frame on
+ * The frame that a saved variant's choice selects, as the Variants list or
+ * the variant's own route chooses it: its row's Light frame on
  * the wide canvas, and on a phone its row's frame of the selection's scheme,
  * which standalone Browse takes from the appearance that the artboard
  * renders in. A row without a frame of that scheme keeps its Light frame.

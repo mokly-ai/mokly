@@ -9,7 +9,7 @@
 - **Terms:**
   - **Error monitor:** the automatic `browserErrors` fixture of `tests/browser/browser_test.ts`, which records console and page errors and wraps `context.close` through `tests/browser/error_monitor.ts`.
   - **Settle step:** `settleBrowserPage` at `tests/browser/error_monitor.ts:37`, which waits, with no limit of its own, for two `requestAnimationFrame` callbacks in each page before a context closes.
-  - **Compact layout:** the viewer layout below the layout breakpoint, which the browser specs reach with `NARROW_WINDOW`, 860 by 800 pixels, at `tests/browser/workspace_actions.ts:226`.
+  - **Compact layout:** the viewer layout below the layout breakpoint, which the browser specs reach with `NARROW_WINDOW`, 860 by 800 pixels, at `tests/browser/workspace_actions.ts:227`.
   - **Screencast frame:** a picture of the page that Chromium sends to the Playwright trace each time it paints a new frame.
   - **DOM snapshot:** a copy of the page's document that Playwright reads through the page's script thread for the trace, before and after each call.
 - **Background:**

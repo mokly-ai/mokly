@@ -18,7 +18,7 @@ const DESTINATION = "design/library/canvas/zoom-pill";
 const DECLARED = ["zoom", "presentation"];
 
 /**
- * The routed entry's title in Inspect's head. The panel follows the canvas,
+ * The routed entry's title in its head. The panel follows the canvas,
  * so a failure card's own heading on the canvas comes first.
  */
 function title(page: Page) {

@@ -5,7 +5,6 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use async_trait::async_trait;
 use mokly_link::channel::RunnerChannel;
-use runner_agents::CLAUDE_VERSION;
 use runner_core::protocol::codec::Message;
 use runner_core::protocol::turns::Agent;
 use runner_core::{Connected, Connector, Error};
@@ -93,15 +92,12 @@ impl Transport for HelloWatcher {
         if let Message::Hello(hello) = message
             && !self.announced.swap(true, Ordering::Relaxed)
         {
-            let version = hello
+            let offered = hello
                 .agents
                 .iter()
-                .find(|offer| offer.agent == Agent::Claude);
-            let status = match version {
-                Some(offer) => format!("agent claude {}: offered", offer.version),
-                None => format!("agent claude: not offered, needs {CLAUDE_VERSION}"),
-            };
-            self.reporter.lines().status(&status);
+                .find(|offer| offer.agent == Agent::Claude)
+                .map(|offer| offer.version.as_str());
+            self.reporter.lines().agent(offered);
         }
         self.transport.send(message).await
     }
