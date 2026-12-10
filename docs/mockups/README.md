@@ -1,5 +1,7 @@
 # Mockup Catalogue
 
+Status: The root configuration has only the cloud part. [Milestone 3 of the one mockup catalogue plan](../../plans/one-mockup-catalogue.md#milestone-3-move-the-design-mockups) adds the design part.
+
 This is Mokly Cloud's design specification, authored with the workspace
 `@mokly/mokly` package. Review these screens before implementing product UI.
 
@@ -74,9 +76,10 @@ The root configuration has the
 is the part whose base folder, `dir`, is `docs/mockups`, and every path of the
 part resolves from that folder. Its root is
 `{ dir: "src/entries", files: ["**/*.mockup.{ts,tsx}"] }`. The build output
-also holds the entries of every other part of the root configuration. The
-tests read only the cloud part: `src/_tests_/catalogue-part.ts` keeps the
-entries whose source module lies below `docs/mockups`, and
+also holds the entries of the design part, the
+[Mokly design mockups](../design/README.md) under `docs/design`, which have no
+tests. The tests read only the cloud part: `src/_tests_/catalogue-part.ts`
+keeps the entries whose source module lies below `docs/mockups`, and
 `src/_tests_/catalogue-config.ts` reads the cloud part's stylesheet rules.
 Directory and file names derive paths such as `product/settings/tokens`.
 A directory owner uses `tokens/index.mockup.tsx`, not `tokens/tokens.mockup.tsx`,

@@ -17,8 +17,9 @@ family rules below apply to every entry of the three pages.
 
 ## Inventory
 
-The screens are authored in `examples/basic/specs/design/canvas/` and rendered
-as each entry's path-derived `index.<viewport>.html` views under the
+The screens are the `design/canvas` entries of the
+[design mockups](./repository-layout.md#mockup-catalogues), rendered as each
+entry's path-derived `index.<viewport>.html` views under the
 [artifact path contract](./mokly-artifact-paths.md). The Entry column names
 each entry by its complete path under the [path contract](./mokly-paths.md).
 The Folder column is the resolved title of the entry's folder: the

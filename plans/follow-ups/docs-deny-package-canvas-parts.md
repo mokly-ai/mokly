@@ -194,7 +194,7 @@
     that item on 2026-12-09 and deleted the item. Under that answer, the name
     tag and the size tag keep the places where `CanvasSelection` draws them,
     so C here moves no tag.
-  - [example-readme-passes-300-lines.md](example-readme-passes-300-lines.md):
+  - `example-readme-passes-300-lines.md`, which the one mockup catalogue change fixed,:
     its options move the lines `examples/basic/README.md:189-194` that this
     item corrects.
 - **Recommendation:** C, with E for the glyphs. It follows the contract's

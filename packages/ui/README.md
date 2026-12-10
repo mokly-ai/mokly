@@ -4,7 +4,7 @@
 shell: its components, its theme, and its layout. It also holds the named
 palettes of the Mokly design language as typed data. `@mokly/viewer` composes
 the components into the shell that Serve, the static build, and React hosts
-render, and the design mockup catalogue under `examples/basic` renders the same
+render, and the [design mockups](../../docs/design/README.md) render the same
 components. Depend on this package only when you render one of its components
 or read a palette yourself; a host that embeds a catalogue uses
 `@mokly/viewer`, which depends on this package at the exact shared version.
@@ -55,8 +55,8 @@ stays the host's. The class gives the element border-box sizing and the
 reader's reduced motion, resets links and text blocks, and gives a focusable
 element the focus glow. No rule reaches the host page or host slot content. A
 host that renders a component outside a viewer root puts it inside an element
-with the viewer root class, or declares the tokens itself, as the design
-catalogue's `examples/basic/design.css` does.
+with the viewer root class, or declares the tokens itself, as `design.css` of
+the design mockups does.
 
 `@mokly/ui/palette` exports `palettes`, each named palette by its name, with
 its types. A palette gives the `PaletteColors` of its `light` and `dark`
@@ -71,8 +71,8 @@ as do the labels on `signal` and on each person colour; `borderStrong` and the
 button label reach 3:1. A test holds each pair. `canvas`, the look of a design
 file, is the only palette. It names Geist and Geist Mono but ships no font
 file, so a page that draws in it loads the faces itself: the viewer delivers
-them for the shell, and `examples/basic/design-fonts/geist.css` loads them for
-the design catalogue. The module applies nothing: a consumer declares the
+them for the shell, and `design-fonts/geist.css` of the design mockups loads
+them for the designs. The module applies nothing: a consumer declares the
 values in its own terms, such as the custom properties of a stylesheet, as the
 generated theme does.
 
@@ -593,13 +593,13 @@ checks the rule only for the JavaScript and TypeScript files under `src/` and
 `react`, `react-dom`, and the other components of this package by relative path;
 a lint holds that rule too.
 
-The design library and the design artboards under `examples/basic/specs/design`
-import each package component that they show, with its stylesheets, from
-`src/` by repository path, not from `dist`: the base side of a Changes
-comparison renders from Git, which holds no build output. A change here
-therefore also changes their design mockups, so run the mockup check of
-[`AGENTS.md`](../../AGENTS.md) after it. The Canvas design family there
-imports the palette module by repository path too, and
+The design library and the design artboards of the
+[design mockups](../../docs/design/README.md) import each package component
+that they show, with its stylesheets, from `src/` by repository path, not from
+`dist`: the base side of a Changes comparison renders from Git, which holds no
+build output. A change here therefore also changes their design mockups, so
+run the mockup check of [`AGENTS.md`](../../AGENTS.md) after it. The Canvas
+design family there imports the palette module by repository path too, and
 `@mokly-cloud/tokens` imports `@mokly/ui/palette` for the Canvas drawings of
 the cloud mockups under `docs/mockups`. After a change of a palette value,
 also run the check that the [mockups README](../../docs/mockups/README.md)

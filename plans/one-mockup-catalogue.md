@@ -76,7 +76,7 @@ These calls are mine, made on 2026-12-10.
 - The design part gets its own renderer, from the design half of
   `examples/basic/renderer.tsx`: `DesignRenderedScheme` and `LibraryHost`. The
   example renderer keeps the Firna theme for the demo screens.
-- The design part keeps the four stylesheet rules of the design mockups. The
+- The design part keeps the two stylesheet rules of the design mockups. The
   example config keeps only its `example/*` rules.
 - `npm run mockups:serve` serves the combined catalogue, so it is the command
   for design work. `npm run dev` keeps serving the example catalogue.
@@ -88,9 +88,28 @@ These calls are mine, made on 2026-12-10.
   browser harness of the package components, because the package's own tests
   run under happy-dom, which does no layout.
 - The tests change before the move, so that each milestone ends green.
+  Milestone 2 can add a test config of the demo screens for that time.
+  Milestone 3 deletes it, so that no setup stays copied. This call dates from
+  2026-12-10.
 - A test whose only expected value is a design artboard, such as
   `document_typography`, keeps its assertions with the expected values
   written into the test.
+
+The docs implementor of Milestone 1 made these calls on 2026-12-10:
+
+- The root of the design part is `docs/design/specs/`, the default root
+  folder of a part. The `design*.css` files, `design-library/`,
+  `design-fonts/`, and the design renderer sit beside it. The docs name this
+  layout, so that Milestone 3 has one target.
+- The design protocol pages name entry paths, such as `design/canvas`, and
+  link the repository layout, not a source folder. Their text then holds
+  before and after the move, and they need no status line.
+- The CI workflow page says that the attribution matrix runs when the matrix
+  test, an input of the matrix, or its workflow changes. The rule holds for
+  the design mockups now and for the new fixture after Milestone 2.
+- `dependency-maintenance-choices.md` names a strict build of the example
+  catalogue in place of the deleted design catalogue test, because the demo
+  screens bundle `@firna/ui` through the same alias.
 
 Contract owners:
 
@@ -107,7 +126,9 @@ Replaced ways:
   config. Consumers: the example config and renderer, the tests and helpers
   that Milestone 2 lists, `.github/workflows/design-attribution.yml`,
   `.github/workflows/preview.yml`, `AGENTS.md`, `CLAUDE.md`, the protocol
-  pages and READMEs that name the paths. Moved in Milestones 2 and 3. Deleted
+  pages and READMEs that name the paths, `examples/basic/notes.md`,
+  `tsconfig.json`, `eslint.config.js`, and the follow-up items that name the
+  paths. Moved in Milestones 2 and 3. Deleted
   in Milestone 3.
 
 ## Milestone 1: Documentation and protocol
@@ -116,21 +137,21 @@ Depends on: none
 
 State the new layout and the rule for mockup tests before the move.
 
-- [ ] Add `docs/design/` to `docs/protocol/repository-layout.md`, as an MIT
+- [x] Add `docs/design/` to `docs/protocol/repository-layout.md`, as an MIT
       path, and say that the root config is the catalogue of every product
       design.
-- [ ] Update `docs/protocol/cloud/mockup-tooling.md`: the root config has a
+- [x] Update `docs/protocol/cloud/mockup-tooling.md`: the root config has a
       cloud part and a design part.
-- [ ] Update each protocol page that names `examples/basic/specs/design` or
+- [x] Update each protocol page that names `examples/basic/specs/design` or
       its styles.
-- [ ] Update `AGENTS.md` and `CLAUDE.md`: the design mockups live in
+- [x] Update `AGENTS.md` and `CLAUDE.md`: the design mockups live in
       `docs/design`, and they get no tests, as decision 11 says. The cloud
       mockup tests stay, as decision 12 says.
-- [ ] Write `docs/design/README.md`, and update `examples/basic/README.md`.
+- [x] Write `docs/design/README.md`, and update `examples/basic/README.md`.
 
 ## Milestone 2: Tests stop using the design mockups
 
-Depends on: 1
+Depends on: none
 
 The tests change first, while the design mockups are still in the example
 catalogue, so that every milestone ends green. The class of each test comes
@@ -202,7 +223,7 @@ repository, so each TODO below names its files.
 
 ## Milestone 3: Move the design mockups
 
-Depends on: 2
+Depends on: 1, 2
 
 - [ ] Move `examples/basic/specs/design`, the `design*.css` files,
       `design-library/`, and `design-fonts/` to `docs/design/`, with
@@ -211,7 +232,20 @@ Depends on: 2
       `docs/design/` and the example renderer.
 - [ ] Add the design part to the root config, and remove the design rules
       from the example config.
+- [ ] Delete `tests/fixtures/example-catalogue.json` and its demo renderer
+      copy, and point their readers at `examples/basic/mokly.config.json`,
+      which then holds only the demo screens. Milestone 2 adds that config
+      only so that the tests can build the demo screens alone while the
+      design mockups are still in the example config.
 - [ ] Make `.github/workflows/preview.yml` build the root config.
+- [ ] Move the section "Design Catalogue Notes" of `examples/basic/notes.md`
+      to `docs/design/`.
+- [ ] Add `docs/design` to the `include` of `tsconfig.json` and to the files
+      of the `mokly/no-artifact-path-literals` rule in `eslint.config.js`.
+      Both cover only `examples/**` now.
+- [ ] Point the links of `docs/design/README.md` and of the moved READMEs at
+      the moved files. Update the paths of the moved files in
+      `plans/follow-ups/`.
 - [ ] Run a strict build of the root config and of the example config.
       Compare the design documents with a build from `main`.
 

@@ -1,5 +1,7 @@
 # Mockup Tooling
 
+Status: The root configuration has only the cloud part. [Milestone 3 of the one mockup catalogue plan](../../../plans/one-mockup-catalogue.md#milestone-3-move-the-design-mockups) adds the design part.
+
 This is the configuration and command sub-contract of [Mockups](./mockups.md).
 
 ## Configuration And Scripts
@@ -11,11 +13,13 @@ together.
 Canonical definitions live under `docs/mockups/src/entries`; shared TSX
 components live under `docs/mockups/src/components`.
 The root npm workspace supplies one shared React runtime. The configuration is the data-only
-`mokly.config.json` at the repository root. It has the
-[parts shape](../mokly-configuration-parts.md#shapes): the cloud catalogue is
-the part whose base folder is `docs/mockups`, and each other part is another
-product of the same catalogue. The catalogue-wide fields and the cloud part
-have the values in these tables.
+`mokly.config.json` at the repository root, the catalogue of every product
+design. It has the [parts shape](../mokly-configuration-parts.md#shapes) with
+two parts: the cloud part, whose base folder is `docs/mockups`, and the design
+part, whose base folder is `docs/design` and which holds the Mokly design
+mockups. The [repository layout](../repository-layout.md#mockup-catalogues)
+gives the role of each part. The catalogue-wide fields and the cloud part have
+the values in these tables.
 
 | Catalogue-wide field            | Value               |
 | ------------------------------- | ------------------- |
@@ -50,10 +54,16 @@ CSS. Every path of the cloud part, stylesheet files included, is relative to
 its base folder, `docs/mockups`. The rules apply only to the entries of the
 cloud part.
 
+The design part has its own root, renderer, and stylesheet rules, and its rules
+apply only to its own entries. Its root takes the path prefix `design`, so its
+entries keep paths such as `design/canvas/overview`.
+
 Build and check pass `--strict`. Runtime and type mappings use documented
 public entrypoints from the single installation.
-The `cloud-mockups` suite runs build, then test. The `cloud-typecheck` suite
-type-checks the mockups.
+The `cloud-mockups` suite runs build, then test. The build renders the entries
+of both parts. The tests read only the entries of the cloud part, because the
+design mockups have no tests. The `cloud-typecheck` suite type-checks the
+cloud mockups.
 In CI the suite runs as parallel
 [mockup shards](./repository-verification.md#mockup-and-site-shards); each
 shard builds the catalogue first, and the shards do not wait for one another.

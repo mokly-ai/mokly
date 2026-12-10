@@ -221,41 +221,9 @@ desktop render contexts; every sample is light-only except the two named above.
 
 ## Verification
 
-From the repository root:
-
-```sh
-npm run build
-npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example
-npm run typecheck
-npm test -- tests/design_boundaries.test.ts tests/design_appearance.test.ts tests/design_catalogue.test.ts
-cargo xtask check
-```
-
-`build --strict` renders every library sample and every design screen, and
-fails on any error or warning. `tests/design_appearance.test.ts` checks that
-the light and dark palettes theme the same roles and meet their contrast
-pairs, that the Canvas palette scope maps its roles to pairs that meet theirs,
-and that the palette declares every token that an imported `@mokly/ui`
-stylesheet reads. `tests/design_boundaries.test.ts` checks that marked
-boundaries and control edges stay visible, and that only palette sources name
-colours. It audits a Canvas sheet's rules against the Canvas palette, which it
-reads from the built `@mokly/ui` palette module through the palette scope, and
-a `@mokly/ui` sheet's rules against both palettes.
-`tests/design_catalogue.test.ts` serves the example and checks that every
-sample keeps its page and saved variants, has a real screen consumer in each
-viewport, and links only the styles of the components it renders, and that
-each design screen records the shared components of its family. It also checks
-that one artboard of each scaffold and highlight state draws the Highlight
-components switch in the state that the shell shows.
-`tests/browser/design_library_cases.ts` compares samples with the shipped
-viewer at `/view/example/screens/welcome/`: the catalogue's section heads keep
-the viewer's typography, and the top bar's logo keeps the viewer's colours. It
-also checks that the mobile compare modes sample fits a 390px phone with a
-wider fallback font.
-Open the changed pages through `npm run dev` in both viewports. Check
-saved variants and local edit, unset and reset in Serve, plus read-only
-inspection in the static build. Keep the output directory as an ignored local
-artifact; commit the authored source instead.
+The [design mockups README](../../../../../docs/design/README.md#serve-and-check)
+gives the check after a change of a component here. It also names the pages to
+open in Serve and in the static build.
 
 See the [adoption contract](../../../../../docs/protocol/mokly-design-components.md)
 and [inventory](../../../../../docs/protocol/mokly-design-component-library.md).

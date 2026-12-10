@@ -88,8 +88,8 @@ needed and how to write it.
   Release 15.16.0 imports `TurboModuleRegistry` from `react-native`, which
   `react-native-web` does not export, so Serve and `build` cannot bundle the
   example catalogue through its `react-native` alias. Move to a later release
-  only after one works with that alias, in a reviewed change that runs the
-  design catalogue test and `npm run package:smoke`.
+  only after one works with that alias, in a reviewed change that runs a
+  strict build of the example catalogue and `npm run package:smoke`.
 - `@playwright/test` 1.61.1 stays locked. Playwright 1.62 and later exit with
   status 1 when a reporter event write fails, where 1.61 exits with status 0.
   Move Playwright only in a reviewed change that checks how the browser
