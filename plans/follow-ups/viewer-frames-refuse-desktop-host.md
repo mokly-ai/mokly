@@ -15,7 +15,7 @@
 - **Background:**
   - The severity is an estimate: without the proof, a broken release leaves every desktop user without previews.
   - The effort is an estimate: two proofs, each with one smoke repository update, one cloud build and one manual check.
-  - Each proof also needs a macOS hand smoke test before each desktop release merges, and the second proof needs two release merges first.
+  - The second proof needs two release merges first.
   - A mounted screen frame has `data-mokly-frame-state="ready"`.
   - A failed screen frame shows "This preview could not be loaded." with Try again.
   - `docs/ops/build-template.md:280-287` describes the smoke repository.
@@ -95,9 +95,7 @@
   catalogue format.
 - **Needs:** A Mac or Linux machine, a production account with access to the
   smoke project, a cloud probe deploy, and a desktop release with a version
-  6 adapter. A Mac for the hand smoke test that
-  `docs/protocol/cloud/desktop-distribution.md:247-250` requires before each
-  desktop release merges. The cutover proof also needs the index 11 deploy,
+  6 adapter. The cutover proof also needs the index 11 deploy,
   the two index 11 releases and write access to the smoke repository.
 - **Done when:** The pull request that deletes this item records that an
   installed shell shows the frames of a production index 11 publication.

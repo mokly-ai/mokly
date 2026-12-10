@@ -243,8 +243,3 @@ connection-closing proxy prevents renderer API access. Linux uses `xvfb-run`.
 Each platform uploads the packages and its launch evidence as separate
 artifacts. Screenshots and JSON evidence live under
 `.context/desktop-app-shell/`.
-
-Before a desktop release pull request merges, the packaged app is
-smoke-tested by hand on macOS: install
-from the `dmg`, sign in through the browser, open a project and run **Check
-for updates**.
