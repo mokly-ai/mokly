@@ -191,6 +191,11 @@
     that moves the wait for the lock before the worker permit must keep each
     call of `Renders::settle` under the lock, so that the usage and the
     result of a route still change together.
+  - `plans/follow-ups/disconnected-render-failure-never-printed.md`: the same
+    path. Its option A wraps the document and element map requests, which run
+    through `Workers::file_delivery` and the render gate here, in a spawned
+    task. The change that lands second keeps the print and the completion
+    notice of a disconnected request. Neither item waits for the other.
 - **Recommendation:** C, with D as its authored step. C moves every wait for
   the same route before the worker permit, with one path for cancellation and
   cleanup. D lets a burst of authored requests share captures, at most two

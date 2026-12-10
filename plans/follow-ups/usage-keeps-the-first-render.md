@@ -50,7 +50,7 @@
   - `crates/mokly-server/tests/http/host_verdict_tests.rs`, the tests of the
     hosted probe verdict.
   - `docs/protocol/mokly-on-demand.md:15-32`, section "Startup And
-    Completeness", `docs/protocol/mokly-serve-build-state.md:104-129`,
+    Completeness", `docs/protocol/mokly-serve-build-state.md:104-133`,
     section "Views", `docs/protocol/mokly-live-evidence.md:27-32`, section
     "Revisions and publication", `docs/protocol/mokly-live-evidence.md:86-108`,
     section "Workspace evidence", and
@@ -234,6 +234,16 @@
   - `plans/follow-ups/serve-pass-rereads-unchanged-pages.md`: a weak link.
     The same skip of completed routes at `background.rs:115` and in
     `completed_many`. Neither item waits for the other.
+  - `plans/follow-ups/disconnected-render-failure-never-printed.md`: the same
+    skip of a settled route by the background pass, and the same host-origin
+    condition at `backend.rs:187-189`. Option A here removes that condition
+    for the completion notice, and option B there removes it for the
+    diagnostics handle. Neither item waits for the other.
+  - `plans/follow-ups/recovery-failure-printed-before-changes-ready.md` and
+    `plans/follow-ups/recovery-under-cancelled-changes-drops-lists.md`: the
+    same restore at `crates/mokly-server/src/evidence/recovery.rs`. Options A
+    and C here run it after any failed render, which makes both of their
+    races more likely. Neither item waits for the other.
 - **Recommendation:** A. It extends the rule that the hosted probe verdict
   already uses to every failure, so the usage, the reuse, and the build
   state always agree with what Serve delivers.

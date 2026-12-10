@@ -107,8 +107,12 @@ A view of the current catalogue is pending until one render of it ends, in the
 background pass or on request. After a rebuild, a screen or component view
 whose document key did not change and whose published usage is `ready` is not
 pending. With a host origin, the exception is a view whose newest probe verdict
-is a refusal when the new catalogue replaces the old one. That view is pending,
-also when Serve has not published its `unavailable` usage yet. Each other
+is a refusal at one of two moments. The first moment is when Serve prepares the
+new catalogue. The second moment is when the new catalogue replaces the old
+one. That view is pending, also when Serve has not published its `unavailable`
+usage yet. It stays pending when a later render passes the probe before the
+replacement. Its next render in the new catalogue ends that state, in the next
+background pass or on request. Each other
 view of the new catalogue is pending until its next render ends. A view with
 published `unavailable` usage is therefore pending after a rebuild. With a
 host origin, a view that Serve refused for the frame probe has `unavailable`

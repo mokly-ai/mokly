@@ -42,7 +42,7 @@
     `rebuild_reprojects_when_a_reused_view_is_refused_during_projection`,
     the test of the second projection.
   - `crates/mokly-server/README.md:53-55`, which states the reuse rule.
-  - `docs/protocol/mokly-serve-build-state.md:104-117`, section "Views", and
+  - `docs/protocol/mokly-serve-build-state.md:104-121`, section "Views", and
     `docs/protocol/mokly-serve-host.md:139-140`.
 - **Reason:** The fix is Large and reaches the composition of each new
   catalogue in the CLI, so it waits until after the merge.
@@ -89,9 +89,10 @@
     at `crates/mokly-cli/src/_tests_/serve_rebuild_tests.rs:124` requires.
   - Cal kept the wider fix, option A here, which shares the render record
     across the rebuild, for after the merge.
-  - `docs/protocol/mokly-serve-build-state.md:104-117` says that a reused
+  - `docs/protocol/mokly-serve-build-state.md:104-121` says that a reused
     `ready` view is not pending after a rebuild, unless its newest probe
-    verdict is a refusal when the new catalogue replaces the old one.
+    verdict is a refusal when Serve prepares the new catalogue or when the new
+    catalogue replaces the old one.
     `docs/protocol/mokly-serve-host.md:139-140` says that no usage or build
     state shows a view that does not load as rendered.
 - **Problem:** A request can still render a view of the replaced catalogue
@@ -146,7 +147,7 @@
 - **Left out:**
   - Turning off hosted reuse. It breaks the rule that a reused `ready` view
     is not pending after a rebuild, at
-    `docs/protocol/mokly-serve-build-state.md:104-117`. It also renders every
+    `docs/protocol/mokly-serve-build-state.md:104-121`. It also renders every
     unchanged view again.
   - A sentence on the build state page that accepts the window. It fails the
     decision of 2026-12-10, which asks that a rebuild that reuses a view give

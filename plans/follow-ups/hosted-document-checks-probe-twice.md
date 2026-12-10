@@ -152,6 +152,10 @@
   - `plans/follow-ups/native-html-head-usage-overhead.md`: a weak link. It
     notes that `settle` runs `frame_probe::check` once for each view of the
     background pass. Options A and E change that walk.
+  - `plans/follow-ups/disconnected-render-failure-never-printed.md`: the same
+    code, `GraphDocuments::render`. Its option B prints each failed render
+    in the job. The change that lands second keeps one print for each failed
+    render.
   - Neither item waits for the other in each case above.
 - **Recommendation:** A. It removes the extra walk under the render gate,
   which is the cost on the path of a request, in files of `mokly-server`

@@ -17,6 +17,7 @@ use super::support::host_fixture::{
     DOCUMENT, SNAPSHOT_BODY, add_reserved_attribute, build_state, get, hosted, preview,
     refused_view, render, snapshot,
 };
+use super::support::host_output::Event;
 
 const PROBE: &str = "<template data-mokly-frame-probe=\"\">";
 const PROBE_SCRIPT: &str = "<script src=\"/mokly-viewer/client/frame-probe.js\"></script>";
@@ -199,12 +200,30 @@ async fn assert_refused_document(harness: &Harness) {
 async fn a_hosted_map_request_rejects_a_refused_view_and_keeps_its_failure() {
     let harness = hosted(add_reserved_attribute).await;
     let map = element_map(&harness.snapshot.document_keys[DOCUMENT]);
-    for path in [map.clone(), generated(DOCUMENT), map] {
-        let response = get(&harness, &path).await;
+    let paths = [map.clone(), generated(DOCUMENT), map];
+    for path in &paths {
+        let response = get(&harness, path).await;
         assert_eq!(response.status(), 500, "{path}");
         let body: Value = response.json().await.unwrap();
         assert_eq!(body["code"], "render-failed", "{path}");
         assert_refused_document(&harness).await;
     }
+    let output = harness.host_output.clone();
     harness.close().await;
+    let failures: Vec<_> = output
+        .events()
+        .into_iter()
+        .filter_map(|event| match event {
+            Event::Failure(text) => Some(text),
+            Event::Warnings { .. } => None,
+        })
+        .collect();
+    let refusal = format!(
+        "[mokly-server/frame_probe] [mokly-static] {DOCUMENT}: [mokly-static/frame_probe] data-mokly-frame-probe-link is reserved for Mokly."
+    );
+    assert_eq!(
+        failures,
+        vec![refusal; paths.len()],
+        "each refused request prints its refusal once"
+    );
 }

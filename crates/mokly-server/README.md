@@ -250,9 +250,10 @@ immutable generation files and the `no-store` root and selection.
 - [`src/replacement.rs`](./src/replacement.rs) provides `reuse_usage` and
   `encode_details`, which retain published ready usage and reuse equal
   details when a rebuild projects a new snapshot.
-- [`src/evidence.rs`](./src/evidence.rs) and
-  [`src/changes.rs`](./src/changes.rs) provide `complete` and `project`, which
-  publish usage completion and Changes from the current snapshot.
+- [`src/evidence.rs`](./src/evidence.rs) provides `project`, which publishes
+  usage completion from the current snapshot.
+  [`src/changes.rs`](./src/changes.rs) provides `project`, which publishes
+  Changes from the current snapshot.
   [`src/evidence/workspace.rs`](./src/evidence/workspace.rs) withdraws every
   consumer list when a probe verdict makes a view leave `ready`. When every
   view is `ready` again, it projects the lists again while Changes is not

@@ -367,6 +367,12 @@
     `crates/mokly-server/src/evidence/recovery.rs` after any failed render,
     and B here removes the read that can fail there. Neither item waits for
     the other.
+  - `plans/follow-ups/recovery-failure-printed-before-changes-ready.md`: a
+    failed read of base usage in that restore is the usual trigger of its
+    race. B here removes that read. Neither item waits for the other.
+  - `plans/follow-ups/recovery-under-cancelled-changes-drops-lists.md`: its
+    option A runs the same projection for a cancelled result, which B here
+    makes safer. Neither item waits for the other.
 - **Recommendation:** B. It removes the base usage reads of Serve's
   projection for every changed and removed view. In builds, the usage store
   then keeps only the usage of removed views and of views past the cap. The
