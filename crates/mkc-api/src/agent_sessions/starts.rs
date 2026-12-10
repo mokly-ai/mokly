@@ -110,7 +110,7 @@ impl ProjectMember<'_> {
         Ok(Reply::created(Payload::AgentBranchCreated(
             AgentBranchCreated {
                 branch: branch.into(),
-                session: AgentSessionView::new(session, false),
+                session: AgentSessionView::new(session, false, None),
             },
         )))
     }
@@ -161,7 +161,7 @@ impl ProjectMember<'_> {
         }
         let session = self.created_session(queries, &start)?;
         Ok(Reply::created(Payload::AgentSession(
-            AgentSessionView::new(session, false),
+            AgentSessionView::new(session, false, None),
         )))
     }
 

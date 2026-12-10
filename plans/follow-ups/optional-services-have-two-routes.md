@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from the branch `calummoore/agents-panel-m6-agent-logins-muqf`, the wider fix of review finding 410, split off from its direct fix.
-- **Location:** `crates/mkc-api/src/configuration.rs:48-73` (`dispatch_target`) (`dispatch_target`), `crates/mkc-api/src/dispatch.rs:82-104` (the desktop grant return and the gate match) and `:264-267` (the `Endpoint::DesktopGrant`, `Endpoint::GitHub` and `Endpoint::Billing` arms), `crates/mkc-api/src/endpoints.rs:23-24` and `:52-60` (the variants and branches), `crates/mkc-api/src/_tests_/endpoints_tests.rs:14` and `:42`, and `crates/mkc-api/src/platform/_tests_/dispatch_tests.rs:18`, `:34-36` and `:65-70`.
+- **Location:** `crates/mkc-api/src/configuration.rs:48-73` (`dispatch_target`) (`dispatch_target`), `crates/mkc-api/src/dispatch.rs:77-81` (the desktop grant return), `:87-104` (the gate match) and `:264-267` (the `Endpoint::DesktopGrant`, `Endpoint::GitHub` and `Endpoint::Billing` arms), `crates/mkc-api/src/endpoints.rs:23-25` and `:60-68` (the variants and branches), `crates/mkc-api/src/_tests_/endpoints_tests.rs:14` and `:42`, and `crates/mkc-api/src/platform/_tests_/dispatch_tests.rs:18`, `:34-36` and `:76-81`.
 - **Reason:** The fix reshapes the dispatch of GitHub, billing and desktop grants, which the branch that found it did not change.
 
 - **Terms:**
@@ -25,6 +25,6 @@
 - **Left out:** Keeping the unused branches as a fallback, because they never run. A lint for the class, because B removes the case with a type.
 - **Wider fix:** B. It removes the case with a type at a Medium cost, where C rewrites every route for the same result. A must know each service, so it is a direct fix.
 - **Previous examples:** The agent login route of the standard parser, deleted in commit `fca1110ef`.
-- **Related:** `plans/follow-ups/billing-routing-split-across-three-places.md` also removes the `Endpoint::Billing` marker and its test arm, as part of one billing service selection. Do the two together, or let the first one done remove the marker for both.
+- **Related:** `plans/follow-ups/billing-routing-split-across-three-places.md` also removes the `Endpoint::Billing` marker and its test arm, as part of one billing service selection. Do the two together, or let the first one done remove the marker for both. `plans/follow-ups/agent-handler-choice-kept-in-two-lists.md` gives every operation one exhaustive handler-kind match and keeps the typed parsers. It combines with option B here, which keeps the parser from seeing the operations of an optional service. Do the two together.
 - **Recommendation:** B. It removes the unused routes of every optional service without a registry rewrite.
 - **Action:** fix after merge, apply B, because it changes the dispatch of GitHub, billing and desktop grants outside the branch that found it.

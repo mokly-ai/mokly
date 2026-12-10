@@ -122,5 +122,6 @@ fn spent_pool(at: DateTime<Utc>) -> AgentPool {
         minutes_spent: true,
         credits_low: false,
         credits_spent: false,
+        team_credit_state: None,
     }
 }

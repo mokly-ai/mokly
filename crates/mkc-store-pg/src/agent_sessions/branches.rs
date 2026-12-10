@@ -1,6 +1,6 @@
 //! Project-scoped agent branch insertion and reads.
 //!
-//! The branch read joins the project's linked repository in one statement:
+//! The single and paged reads join the project's linked repository in one statement:
 //! the stored tip of the branch's name, and the chosen pull request whose
 //! head is the branch and whose head and base repositories are the linked
 //! repository. `github_pull_requests_head_ref` serves the pull request
@@ -13,13 +13,14 @@
 
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
-use diesel::sql_types::{self, BigInt, Bool, Bytea, Int4, Nullable, Text};
+use diesel::sql_types::{self, BigInt, Bool, Bytea, Int4, Nullable, Text, Timestamptz};
 use mkc_db::schema::agent_sessions::agent_branches;
 use mkc_domain::ids::ProjectId;
-use mkc_store_interface::agent_sandboxes::{BranchSandboxFact, BranchSandboxState};
-use mkc_store_interface::agent_sessions::{
-    AgentBranch, AgentBranchRead, BranchPullRequest, BranchSandboxLink, FirstSession, SessionActor,
+use mkc_store_interface::agent_branch_list::{
+    AgentBranchKey, AgentBranchRead, BranchPullRequest, BranchSandboxLink,
 };
+use mkc_store_interface::agent_sandboxes::{BranchSandboxFact, BranchSandboxState};
+use mkc_store_interface::agent_sessions::{AgentBranch, FirstSession, SessionActor};
 use mkc_store_interface::error::{Error, ErrorResultExt, Result};
 use uuid::Uuid;
 
@@ -202,19 +203,36 @@ pub(super) fn get(
         .map(Into::into))
 }
 
+/// A single branch ID or a newest-first page in the project.
+pub(super) enum Selection {
+    Id(Uuid),
+    Page {
+        after: Option<AgentBranchKey>,
+        limit: i64,
+    },
+}
+
+/// Read the selection with the same GitHub and sandbox facts for each branch.
 pub(super) fn read(
     queries: &mut PgQueries<'_>,
     project: ProjectId,
-    id: Uuid,
-) -> Result<Option<AgentBranchRead>> {
+    selection: Selection,
+) -> Result<Vec<AgentBranchRead>> {
+    let (id, after, limit) = match selection {
+        Selection::Id(id) => (Some(id), None, 1),
+        Selection::Page { after, limit } => (None, after, limit),
+    };
     diesel::sql_query(include_str!("branch_read.sql"))
         .bind::<sql_types::Uuid, _>(project.0)
-        .bind::<sql_types::Uuid, _>(id)
-        .get_result::<ReadRow>(queries.connection)
-        .optional()
-        .context("read project agent branch with its GitHub facts")?
+        .bind::<Nullable<sql_types::Uuid>, _>(id)
+        .bind::<Nullable<Timestamptz>, _>(after.map(|key| key.created_at))
+        .bind::<Nullable<sql_types::Uuid>, _>(after.map(|key| key.id))
+        .bind::<BigInt, _>(limit)
+        .load::<ReadRow>(queries.connection)
+        .context("read project agent branches with their GitHub and sandbox facts")?
+        .into_iter()
         .map(ReadRow::dto)
-        .transpose()
+        .collect()
 }
 
 pub(super) fn first_session(

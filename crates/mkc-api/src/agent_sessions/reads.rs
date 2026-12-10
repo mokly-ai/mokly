@@ -1,7 +1,10 @@
 //! Member-only branch lists, exact session reads, and event windows.
 
+use std::slice;
+
 use mkc_domain::ids::{ProjectId, UserId};
-use mkc_store_interface::agent_sessions::{AgentBranchRead, AgentSession};
+use mkc_store_interface::agent_branch_list::AgentBranchRead;
+use mkc_store_interface::agent_sessions::AgentSession;
 use mkc_store_interface::store::Queries;
 use uuid::Uuid;
 
@@ -9,6 +12,7 @@ use crate::error::{ApiError, ApiErrorResultExt, Result};
 use crate::payload::{Page, Payload, Reply};
 use crate::viewer::cursor::{self, Key};
 
+use super::credits::shows_credits;
 use super::input::{EventQuery, ListQuery};
 use super::service::ProjectMember;
 use super::views::AgentSessionView;
@@ -40,13 +44,15 @@ impl ProjectMember<'_> {
         let hidden = queries
             .hidden_agent_session_tabs(reader, &ids)
             .context("read reader's hidden session tabs")?;
+        let credits = self.session_credits(queries, reader, &page.items)?;
         Ok(Reply::ok(Payload::AgentSessions(Page {
             items: page
                 .items
                 .into_iter()
                 .map(|row| {
                     let hidden = hidden.contains(&row.start.id);
-                    AgentSessionView::new(row, hidden)
+                    let credits = credits.filter(|_| shows_credits(&row, reader));
+                    AgentSessionView::new(row, hidden, credits)
                 })
                 .collect(),
             next_cursor: page.next_cursor,
@@ -59,8 +65,9 @@ impl ProjectMember<'_> {
             .hidden_agent_session_tabs(reader, &[id])
             .context("read reader's hidden session tab")?
             .contains(&id);
+        let credits = self.session_credits(queries, reader, slice::from_ref(&row))?;
         Ok(Reply::ok(Payload::AgentSession(AgentSessionView::new(
-            row, hidden,
+            row, hidden, credits,
         ))))
     }
 

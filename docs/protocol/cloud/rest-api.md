@@ -37,6 +37,8 @@ UTC strings, and 64-bit integers use JSON numbers below 2^53.
 resource response requirements.
 [Agent sessions: routes](./agent-sessions-routes.md) defines the routes of
 agent branches, their sessions and their start branches,
+[Agent sessions: the pull request route](./agent-sessions-pull-request-route.md)
+the route of Open pull request,
 [Agent sessions: names and tabs](./agent-sessions-names-and-tabs.md#routes)
 the routes of branch names and session tabs, and
 [Agent logins](./agent-logins.md#routes) the routes of agent logins.
@@ -106,8 +108,11 @@ stable and PR hop counts and CIDR validation.
 This table is the authoritative machine-readable catalogue. Each data shape
 is an object; `—` means `data` is omitted. `Plan` is `"free"` or `"team"`, and
 `IneligibleCause` is `"closed-pull-request"` or `"fork-pull-request"`.
-`BusyAgentBranch` is `{branch: AgentBranch, session: AgentSession}`, the
-branch and session reads of the [session routes](./agent-sessions-routes.md).
+`BusyAgentBranch` is `{branch: AgentBranch, session: BusyAgentSession}`.
+`AgentBranch` is the branch read of the
+[session routes](./agent-sessions-routes.md). `BusyAgentSession` is the
+session read of those routes with `credits` always null, as
+[The Credit Facts](./agent-usage-notices.md#the-credit-facts) says.
 Reasons marked deferred are reserved for future handlers and are not emitted
 by any implemented operation.
 

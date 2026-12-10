@@ -148,7 +148,7 @@ owns what the panel shows and does.
   as a secondary button. While the branch has an open pull request,
   "Pull request #{number}" takes its place and links to it. After a press,
   the line links the pull request that the
-  [pull request route](./agent-sessions-routes.md) answers, a new one or the
+  [pull request route](./agent-sessions-pull-request-route.md) answers, a new one or the
   one that is open.
 - While the request of a press runs, Open pull request keeps its place and
   says "Opening…" with the busy spinner, by the

@@ -18,7 +18,7 @@ mod sandbox;
 pub use self::charge::AgentCharge;
 pub use self::hold::{CreditHold, CreditHoldRequest, HOLD_LIFETIME};
 pub use self::model::{ModelAgent, ModelUsage, TokenUsage};
-pub use self::pool::AgentPool;
+pub use self::pool::{AgentPool, TeamCreditState};
 pub use self::pricing::{NANOCENTS_PER_CENT, model_cost_nanocents};
 pub use self::request_cost::{LARGEST_BODY_BYTES, UnboundedRequest, largest_request_cost};
 

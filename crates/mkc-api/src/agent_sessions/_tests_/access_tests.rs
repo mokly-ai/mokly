@@ -31,6 +31,7 @@ async fn editors_start_sessions_and_only_members_read_them() {
                 "agentBranchId": session["agentBranchId"], "branch": session["branch"],
                 "title": null, "agent": "claude", "starter": starter.view(),
                 "createdAt": NOW, "lastSequence": 1, "hidden": false, "activity": "waiting",
+                "credits": null,
             })
         );
         let path = one(PROJECT, &session);

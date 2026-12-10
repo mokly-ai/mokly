@@ -15,6 +15,8 @@ request.
 [Agent sessions: turns](./agent-sessions-turns.md) owns the turns of each
 session. [Agent sessions: routes](./agent-sessions-routes.md) owns the REST
 routes of agent branches, their sessions and their start branches.
+[Agent sessions: the pull request route](./agent-sessions-pull-request-route.md)
+owns the route of Open pull request.
 [Agent sessions: branch sandboxes](./agent-sessions-sandbox.md) owns the
 sandbox of each branch: what it runs, the runner and its link, its start,
 its pause and its limit, and

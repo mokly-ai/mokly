@@ -34,6 +34,8 @@ pub(super) struct Row {
     branch: String,
     #[diesel(sql_type = Text)]
     activity: String,
+    #[diesel(sql_type = Nullable<Text>)]
+    latest_turn_login_id: Option<String>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -67,6 +69,7 @@ impl Row {
                 "stopping" => SessionActivity::Stopping,
                 _ => return Err(Error::internal(InvalidRecord)),
             },
+            latest_turn_login_id: self.latest_turn_login_id,
         })
     }
 }

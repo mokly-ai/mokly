@@ -88,6 +88,7 @@ holds the requirements.
 - [Agent sessions](../protocol/cloud/agent-sessions.md),
   [Agent sessions: turns](../protocol/cloud/agent-sessions-turns.md),
   [Agent sessions: routes](../protocol/cloud/agent-sessions-routes.md),
+  [Agent sessions: the pull request route](../protocol/cloud/agent-sessions-pull-request-route.md),
   [Branch sandboxes](../protocol/cloud/agent-sessions-sandbox.md), and the
   [session host](../protocol/cloud/catalogue-session-host.md).
 - [Agent logins](../protocol/cloud/agent-logins.md),

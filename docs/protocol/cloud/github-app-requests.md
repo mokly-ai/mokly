@@ -139,8 +139,8 @@ with `git` and `gh` in its branch sandbox.
 
 - **Open pull request** opens a pull request from the agent branch into its
   base, with the GitHub App user token of the member who presses it.
-  [Agent sessions: routes](./agent-sessions-routes.md) gives its route, its
-  answers and its refusals.
+  [Agent sessions: the pull request route](./agent-sessions-pull-request-route.md)
+  gives its route, its answers and its refusals.
 - The base is the start branch.
 - When GitHub no longer has the start branch, and a pull request from the
   start branch merged in the linked repository, the base is the base of the
