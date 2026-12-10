@@ -520,12 +520,10 @@ one.
   number as a position, or uses a position of one table in place of another,
   no longer compiles. Read positions from a file, for example through
   `readEntryDetail` of `@mokly/viewer`.
-- A record position is a whole JSON number from 0 to one below the length of
-  its table. Any other value names no record, also a whole number written as
-  text, such as `"0"`. When a detail file holds a position that names no
-  record, or records name each other in a cycle, `decodeEntryDetail` throws.
-  The viewer shows that entry as unavailable, as it does when the fetch of the
-  file fails. The rest of the catalogue stays open.
+- When a detail file holds a position that names no record, or records name
+  each other in a cycle, `decodeEntryDetail` throws. The viewer shows that
+  entry as unavailable, as it does when the fetch of the file fails. The rest
+  of the catalogue stays open.
 - `@mokly/model` exports the record types `CatalogueScreenParent`,
   `CatalogueScreenVariant`, `CatalogueComponentParent`,
   `CatalogueComponentVariant`, `RemovedCatalogueScreen`,
