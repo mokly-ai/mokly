@@ -1,6 +1,6 @@
 # Viewer Chrome: Live Stage
 
-Status: The stage shows no dimmed screens of the start branch, and the tag row has no Live tag. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds what the stage shows while the link of a running sandbox is offline. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the start branch's dimmed screens with their note, and the Live tag of the tag row, with what the tag row shows while the link of a running sandbox is offline.
+Status: The stage shows no dimmed screens of the start branch, and the tag row has no Live tag. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds what the stage shows while the link of a running sandbox is offline, the start branch's dimmed screens with their note, and the Live tag of the tag row, with what the tag row shows while that link is offline.
 
 This is the live stage sub-contract of
 [Viewer chrome: agents panel](./viewer-chrome-agent.md#the-live-stage): what

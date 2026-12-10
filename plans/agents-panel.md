@@ -6649,7 +6649,12 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48, 50
 - [ ] Show the stage of call 2706 while the link of a running sandbox is
       offline: keep the screens that it shows and drop Live from its tag row,
       until the link is back or the sandbox is lost. Waits for the live stage
-      of Milestone 12.
+      of Milestone 12. For that case only, this rule replaces the Milestone 12
+      design call that shows the newest ready publication when the live
+      screens stop (in "Calls from the session screens (Milestone 12)"), so
+      mark that call replaced for an offline link when this TODO lands. The
+      parent orchestrator's call of 2026-12-10 gives the rule to this
+      milestone, not to Milestone 12.
 - [ ] With the live stage of Milestone 12, let the decision that picks the
       stage also give the pill its state, and say in `viewer-chrome-agent.md`
       and `viewer-builds.md` which stage an agent branch with an active build
