@@ -116,8 +116,8 @@ function WaitingLine({
 }
 
 /**
- * A status dot whose tone the answer supplies, at the dot's own size: a
- * waiting list row's, and the viewer bar's beside its publication.
+ * A status dot whose tone the answer supplies, at the dot's own size, as a
+ * waiting list row leads with it.
  */
 export function WaitingDot() {
   const { dot } = createStatusDotStyles(useSharedUiTheme(), "sm");

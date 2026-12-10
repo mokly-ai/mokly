@@ -24,8 +24,9 @@ import {
 } from "../../viewer/pill";
 import type { ReferenceKind } from "../../viewer/pill";
 import type { PublicationState } from "../../viewer/resolution";
-import { publicationState, shortSha } from "../../viewer/resolution";
+import { shortSha } from "../../viewer/resolution";
 import type { PanelId } from "../../viewer/selection";
+import { publicationStatus, stateWords } from "../../viewer/state-words";
 
 import type { SlotRefs } from "./carriers";
 import { MoreMenu } from "./more-menu";
@@ -62,13 +63,11 @@ function meta(subject: ChromeSubject): {
     return { state: "failed", detail: "Publication unavailable" };
   }
   const publication = subject.publication;
-  if (!publication) return { state: "none", detail: "Not published" };
-  const state = publicationState(publication);
-  const sha = shortSha(publication.headSha);
-  if (state === "ready") return { state, detail: "Ready", sha };
-  if (state === "failed") return { state, detail: "Unable to publish", sha };
-  if (state === "publishing") return { state, detail: "Publishing now", sha };
-  return { state: "none", detail: "No longer kept", sha };
+  if (!publication) return { state: "none", detail: stateWords.none };
+  return {
+    ...publicationStatus(publication),
+    sha: shortSha(publication.headSha),
+  };
 }
 
 /** What the viewer screen hands each slot; every value comes from the API. */

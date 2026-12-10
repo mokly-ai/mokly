@@ -165,8 +165,8 @@ every resolved alias name a publication and no reference, so only the
 publication can say which review produced it. An alias with nothing published
 has no publication to read, and keeps the name its own reference list supplied.
 An observation with no retained author login draws no author. The publication's
-head SHA stays secondary to the branch or pull request that produced it, and the
-chrome shows no publication time. Switching a branch or pull request resolves
+head SHA stays secondary to the branch or pull request that produced it.
+Switching a branch or pull request resolves
 its newest ready publication. A branch's publication state — ready, publishing,
 failed or none — shows in the switcher rows and in history; there is no list
 page. History's rows are immutable links, and a failed row offers its details

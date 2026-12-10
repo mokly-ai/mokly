@@ -27,6 +27,7 @@
 - **Left out:** A shared module of status rules for the app and the mockups: the app and the mockups keep separate code, and the mockups import nothing from the app.
 - **Wider fix:** C. No route prop names a pill input, and the published route cannot receive a non-ready status.
 - **Previous examples:** None found of a pill input carried by hand through route props.
+- **Related:** `plans/follow-ups/compact-waiting-pill-lacks-chevron.md` changes `BranchSlot` and `SlotPlaceholder` in the drawings' `slots.tsx`; `plans/follow-ups/empty-reference-named-twice.md` and `plans/follow-ups/failed-entry-read-says-not-published.md` change the hand-written pill words that this item moves.
 - **Recommendation:** C. It removes the class of edit and the wrong state in one change of the mockup routes.
 - **Action:** fix after merge, apply C, because the fix moves the pill out of the route components, which is wider than the branch that found it.
 

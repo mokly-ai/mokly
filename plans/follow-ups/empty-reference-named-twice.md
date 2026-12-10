@@ -1,0 +1,33 @@
+# An empty reference reads three ways
+
+- **Severity:** Low. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from the branch `calummoore/branch-status-indicator-c8mj`, the check of review finding 22, outside its scope.
+- **Location:** `packages/app/src/viewer/state-words.ts:11-16`, `packages/app/src/screens/viewer/slots.tsx:66`, `packages/app/src/viewer/panels/ref-rows.ts:66-73`, `packages/app/src/viewer/build-copy.ts:209` and `:214`, `packages/app/src/viewer/stage.tsx:127`.
+- **Reason:** The words are product copy, and each of them is on `origin/main`.
+
+- **Terms:**
+  - **Pill:** the control in the centre of the viewer's top bar that names the open branch or pull request and its state.
+  - **Switcher:** the panel that the pill opens. It lists branches and pull requests with the state of their newest attempt.
+  - **History:** the panel that lists the open reference's publications and builds.
+  - **Stage card:** the card that the viewer's main area shows in place of a catalogue.
+  - **Drawing:** a page of the mockup catalogue under `docs/mockups`.
+- **Background:**
+  - `stateWords` in `state-words.ts` gives the pill and History one word for each state. For a reference with nothing published, the pill says Not published (`slots.tsx:66`), as `docs/protocol/cloud/viewer-build-navigation.md` names it.
+  - The switcher row of the same reference says No publication yet (`ref-rows.ts:72`). The switcher's none state also covers an expired newest publication, which the pill calls No longer kept.
+  - The stage card says No publications yet for a branch (`build-copy.ts:209`) and No publication yet for a pull request (`build-copy.ts:214`, `stage.tsx:127`, `docs/protocol/cloud/viewer.md`, `docs/protocol/cloud/viewer-builds.md`).
+- **Problem:** One state of one reference reads Not published in the pill, No publication yet in the switcher, and No publications yet on a branch's stage card.
+- **Screenshot:** None taken. The drawings `product/viewer/switcher` and `product/viewer/standalone/publish` show the first two side by side.
+- **Impact if no action:** A reader can take the words for different states.
+- **Root question:** Which words name a reference with nothing published, in the pill, the switcher and the stage card?
+- **Options:**
+  - **A.** Use Not published in the switcher row, from `stateWords.none`, and give an expired newest publication No longer kept there too. Keep the stage cards' titles, which name what the reader can do next. Update `docs/mockups/src/fixtures/publications.ts`, `docs/mockups/src/_tests_/viewer-switcher-checks.ts`, `rowWords` in `docs/mockups/src/_tests_/viewer-marks.test.ts` and the app-parity checks. Cost: the switcher's copy changes. Effort: Small.
+  - **B.** Use No publication yet in the pill and History, which matches the pull request's stage card. Update `stateWords.none`, `viewer-build-navigation.md`, and the drawings that say Not published: `standalone-page.tsx`, `pull-request-page.tsx`, `standalone-screen.tsx` and `build-screen.tsx`. Cost: a cancelled build would also read No publication yet. Effort: Small.
+- **Left out:** Keeping three words: it fails the goal.
+- **Wider fix:** A, extended: `ref-rows.ts` takes all its state words from `stateWords`, not only none.
+- **Previous examples:** Commit `60fabc866` fixed the same class for builds: History named a cancelled build Unable to publish while the pill said Not published.
+- **Related:**
+  - `plans/follow-ups/failed-entry-read-says-not-published.md`: both change `meta` in `slots.tsx` and the words Not published. Decide them together.
+  - `plans/follow-ups/mockup-pill-input-in-route-props.md`: option B edits the hand-written pill words that that item moves.
+- **Recommendation:** A. One record then names the state in the pill, History and the switcher, and a cancelled build keeps a word that fits it.
+- **Action:** decide after merge, because the change picks product copy, and every word is on `origin/main`.

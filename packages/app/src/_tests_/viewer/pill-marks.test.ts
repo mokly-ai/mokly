@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { SharedUiThemeProvider } from "@firna/ui/theme";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { control, drawn, partOf } from "./pill-render";
+import { control, drawn, partOf, theme } from "./pill-render";
 import type { Pill } from "./pill-render";
 
 const branch: Pill = {
@@ -92,4 +93,35 @@ test("while a read decides the state, both pills draw the mark's placeholder", a
   }
   assert.doesNotMatch(full.inside, /data-mkc-publication-state/);
   assert.equal(full.name, "calummoore/sydney-v1, Loading");
+});
+
+/**
+ * The fill of the status dot that History's row draws for a state: the
+ * colour that the state's mark must take.
+ */
+async function dotFill(
+  state: "ready" | "publishing" | "failed" | "none",
+): Promise<string | undefined> {
+  const { StateDot } = await import("../../components/controls");
+  const { publicationTones } = await import("../../viewer/resolution");
+  const html = renderToStaticMarkup(
+    createElement(SharedUiThemeProvider, {
+      theme,
+      children: createElement(StateDot, { tone: publicationTones[state] }),
+    }),
+  );
+  return /background-color:(#[0-9a-f]{6})/i.exec(html)?.[1];
+}
+
+test("each state's mark takes the colour of that state's status dot", async () => {
+  for (const state of ["ready", "publishing", "failed", "none"] as const) {
+    const status = { state, detail: state, sha: "72d6047" };
+    const fill = await dotFill(state);
+    assert.ok(fill, state + " dot");
+    for (const compact of [false, true]) {
+      const { inside } = control(await drawn({ ...branch, status }, compact));
+      const mark = compact ? compactMark(inside) : fullMark(inside);
+      assert.equal(/<svg[^>]* stroke="([^"]*)"/.exec(mark)?.[1], fill, state);
+    }
+  }
 });

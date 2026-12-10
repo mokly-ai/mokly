@@ -73,7 +73,8 @@ export function pillName(reference: string, meta: PillMeta): string {
 
 /**
  * The publication pill's frame: one rounded box on the muted surface with a
- * hairline. A ready pill holds one quiet registered Button that fills it, so
+ * hairline. Once a read names the reference, the pill holds one quiet
+ * registered Button that fills it, so
  * the pill is the control the reader presses, and the frame gives the
  * Button's name as its tooltip. The Button stands on the muted surface, so
  * the frame scopes the theme whose hover and press washes darken that

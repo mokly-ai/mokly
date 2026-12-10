@@ -86,7 +86,7 @@
 [data-color-scheme] .fo-canvas-pill .fo-top-reference {
   flex: 0 1 auto;
 }
-/* A ready pill's reference holds its name alone, so it takes no floor of its
+/* A named pill's reference holds its name alone, so it takes no floor of its
    own and a short name keeps its own width. The pill's floor in
    `viewer-bar.css` keeps the room of a short name where the bar squeezes it. */
 [data-color-scheme]

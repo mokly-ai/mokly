@@ -13,18 +13,19 @@ import {
   publishedMoment,
   shortSha,
 } from "../resolution";
+import { publicationStatus } from "../state-words";
 
 import { PanelList } from "./panel-rows";
 import type { PanelRow, WaitingPanelRow } from "./panel-rows";
 
-/** What one earlier attempt on this reference says about itself. */
+/**
+ * What one attempt on this reference says about itself: Current publication
+ * for the one the stage shows, else the words that the pill gives its state.
+ */
 function detailFor(publication: Publication, current: boolean): string {
-  if (current) return "Current publication";
-  const state = publicationState(publication);
-  if (state === "ready") return "Ready";
-  if (state === "failed") return "Unable to publish";
-  if (state === "publishing") return "Publishing now";
-  return "No longer kept";
+  return current
+    ? "Current publication"
+    : publicationStatus(publication).detail;
 }
 
 /** Where history rows lead, and which entry the stage is already showing. */
@@ -97,7 +98,7 @@ function rowFor(entry: HistoryEntry, context: RowContext): PanelRow {
 }
 
 /**
- * History's rows: the entry the stage shows first, above a rule, when the
+ * History's rows: the entry the stage shows first, pinned, when the
  * page does not hold it, then the page newest first.
  */
 function historyRows(

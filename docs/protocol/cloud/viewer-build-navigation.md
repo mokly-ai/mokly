@@ -56,7 +56,10 @@ its entry is no link. History always lists the publication or build that the
 stage shows: when its page does not hold that entry, History reads it on its
 own and lists it first, then the page newest first, with a hairline between
 them when the page has entries. If that read fails, History shows its page
-alone. A published build is listed as its publication.
+alone. A published build is listed as its publication. Decision: History lists
+the shown entry with its date, rather than the pill's name and tooltip giving
+the date, because the pill shows no date and every reader, on touch too, can
+then find when the open publication was made.
 
 A switcher row takes its state from the newer of `newestPublication` and
 `newestBuild`: an active build reads Publishing now; a failed or timed-out

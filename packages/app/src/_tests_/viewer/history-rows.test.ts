@@ -14,6 +14,10 @@ import { publication } from "./fixtures";
 const page: HistoryEntry[] = [
   { kind: "publication", publication: publication({ id: "p-new" }) },
   { kind: "build", build: build({ id: "b-failed", state: "failed" }) },
+  {
+    kind: "publication",
+    publication: publication({ id: "p-expired", state: "expired" }),
+  },
 ];
 
 /**
@@ -51,6 +55,7 @@ function lines(html: string): string[] {
       "Unable to publish",
       "Not published",
       "Ready",
+      "No longer kept",
       "Current publication",
     ]
       .filter((line) => row[0].includes(">" + line + "<"))
@@ -60,12 +65,13 @@ function lines(html: string): string[] {
 
 test("a pinned build reads what the pill says of it, first, above the page", async () => {
   // The pill names a cancelled or superseded build Not published, so its
-  // pinned row does too, never Unable to publish.
+  // pinned row does too, never Unable to publish. A publication that is no
+  // longer kept was published once, so it reads No longer kept.
   for (const state of ["cancelled", "superseded"] as const) {
     const html = await history(build({ id: "b-" + state, state }));
     assert.deepEqual(
       lines(html),
-      ["Not published", "Ready", "Unable to publish"],
+      ["Not published", "Ready", "Unable to publish", "No longer kept"],
       state,
     );
     assert.match(html, /fo-canvas-row-current fo-canvas-row-pinned/, state);

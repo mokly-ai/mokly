@@ -123,10 +123,10 @@ export function BranchSlot({
 /**
  * The publication slot while the route reads the project. The reference and
  * its state are the project's to tell, so the pill holds no control: the
- * reference is a placeholder in its own frame and the state is a dot and a
- * bar in its own line, both hidden from assistive technology like every
- * placeholder. The pill keeps its frame, its hairline and its chevron around
- * them.
+ * reference is a placeholder in its own frame and the state is the mark's
+ * placeholder and a bar in its own line, both hidden from assistive
+ * technology like every placeholder. The pill keeps its frame and its
+ * hairline around them.
  */
 export function SlotPlaceholder({ viewport }: { viewport: Viewport }) {
   return (

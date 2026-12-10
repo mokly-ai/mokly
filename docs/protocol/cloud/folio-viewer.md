@@ -4,15 +4,17 @@ Status: The application's panels and settings dialog lay the package modal's bac
 
 The compositions of the viewer and of the surfaces layered over it, from
 [Folio chrome](./folio-chrome.md): the stage, the viewer top bar, the
-publication pill, the account menu, the panel, the publication row, the build
-card, the check card, the settings dialog and its mobile layer. They use the
+publication pill, the panel, the publication row, the build card, the settings
+dialog and its mobile layer. They use the
 density and discipline rules of Folio chrome, take their colours and type from
 the Canvas roles of [Design tokens](./design-tokens.md), and their controls
 follow [Shared controls](./shared-controls.md). Shared forms, states and
 write-failure fragments remain in Folio chrome. The host contract is in
 [Viewer host](./viewer-host.md), the cloud controls in the package's slots in
-[Viewer chrome](./viewer-chrome.md), the menus in
-[Viewer chrome: account menu](./viewer-chrome-account.md), and the panes the
+[Viewer chrome](./viewer-chrome.md), the menus and their composition in
+[Viewer chrome: account menu](./viewer-chrome-account.md#composition), the
+check card in [Viewer chrome: check slot](./viewer-chrome-check.md#composition),
+and the panes the
 dialog and the layer host in [Settings dialog](./settings-dialog.md).
 
 ## Compositions
@@ -106,7 +108,8 @@ color, a check, clock, alert or dash for ready, publishing, failed or none, so
 no state is told by color alone. The compact pill draws the mark, the glyph,
 the reference's compact name, a pull request's number or a branch's last
 segment, and the chevron. A branch reads in regular mono at the `ui` size, as a
-reference does; a pull request keeps its number in semibold before its title in sans. The Button's name and the pill's tooltip are the whole
+reference does; a pull request keeps its number in semibold before its title
+in sans. The Button's name and the pill's tooltip are the whole
 reference, the state's phrase and the short SHA, separated by commas, so they
 hold every word that the pill shows. While a read decides the reference, the
 pill holds no control: a placeholder in the reference's own frame beside the
@@ -115,23 +118,6 @@ no read has reached, such as This build, draws no glyph and reads in sans.
 Decision: the whole pill is one Button (decision 39, option B), so it has no
 dead area and can draw the branch in mono; a second control for the branch was
 rejected, because one action would then have two tab stops.
-
-**Account menu**. The account trigger is a quiet registered Button named by
-the reader, 34px wide, with the avatar laid over its middle as a decorative
-picture: a 28px circle in the `pink` people colour, its `fill` behind its `ink`
-initials in 11px semibold. A disabled trigger fades its avatar. The account
-menu and **More** open as a 260px popover in the shared menu chrome,
-end-aligned 6px below the trigger. The account rows lead with who is signed
-in, a 32px avatar beside the name in 13px semibold ink over the address in
-12px muted ink, cut with an ellipsis, then, under a hairline, Theme's 13px
-label with the registered Light and Dark segmented control at its own width.
-Settings, Docs, Changelog, Sign out and More's own rows each lead with a muted
-16px glyph in a column of one width, so every label starts at one edge. Docs
-and Changelog draw the external glyph there and take no hairline of their own,
-because the glyph already sets them apart from Settings and Sign out. A
-hairline separates More's own rows from the account rows. On a phone, **More**
-is the registered panel's bottom sheet, and each of its rows is a 44px touch
-target.
 
 **Panel**. The registered `panel` frame, which the switchers, history and share
 open over the stage. Desktop is a centered modal at most 480px wide and 76vh
@@ -157,8 +143,9 @@ A panel never nests a second panel or a dialog.
 
 **Publication row**. The rows a switcher, projects, history or share panel
 lists, built from the shared list rows at panel density with no hairline
-between them but under History's [pinned row](./viewer-build-navigation.md#history-and-switcher):
-a decorative status dot, the ref or the publication time as a
+between them but under History's
+[pinned row](./viewer-build-navigation.md#history-and-switcher): a decorative
+status dot, the ref or the publication time as a
 13px medium title, 14px on a phone, a 12px muted state line beneath, and the
 short SHA in mono before the row's end. A branch reads in mono, as a reference
 does, at 13px also on a phone; a pull request keeps its number in semibold and
@@ -208,16 +195,6 @@ no output band. The output box is a region labelled by Output, with
 `tabindex="0"` so keyboard readers can focus and scroll it, in the drawings as
 in the application. Its outline follows the shared focus rule above and keeps
 the box's own `radius.medium`.
-
-**Check card**. The Mokly check in the Changes tab's check slot: one card with
-a hairline and the 10px medium radius. Its result row, padded 12px, sets the
-success glyph, a tick in a circle filled with `signalFill` and the tick in
-`onSignalFill`, level with the check's name, Mokly, in 13px semibold ink, with
-the summary's count lines beneath it in 12px secondary ink. Its foot, under a
-hairline, is the link to the pull request's checks on GitHub: a 44px row on
-`surfaceMuted` holding the pull request glyph, the number and title on one line
-cut with an ellipsis, and the external glyph, in 12px secondary ink that turns
-to ink on hover.
 
 **Dialog**. The registered `settings-dialog` frame: a 212px section rail in
 `surfaceMuted` beside one pane, at most 960px wide, on a `surface` card with

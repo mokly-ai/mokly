@@ -98,7 +98,7 @@
   );
 }
 /* A waiting pill's reference placeholder keeps the room of a short name. A
-   ready pill's reference takes no floor of its own (`viewer-controls.css`):
+   named pill's reference takes no floor of its own (`viewer-controls.css`):
    the pill's floor keeps its glyph and the start of its reference once the
    state has given way, the floor from which the switch width holds the
    widest centre. */

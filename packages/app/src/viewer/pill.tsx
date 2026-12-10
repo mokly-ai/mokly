@@ -91,8 +91,8 @@ function pillName(reference: string, status: PillStatus): string {
 
 /**
  * The publication pill's frame, as the catalogue draws it: one rounded box
- * on the muted surface with a hairline. A ready pill holds the one quiet
- * Button that fills it, so the pill is the control the reader presses, and
+ * on the muted surface with a hairline. Once a read names the reference, the
+ * pill holds the one quiet Button that fills it, so the pill is the control the reader presses, and
  * the frame gives the Button's name as its tooltip. The Button stands on the
  * muted surface, so the frame scopes the theme whose hover and press washes
  * darken that surface; the frame's own hairline darkens with the hover. While
@@ -268,7 +268,7 @@ export function PublicationTrigger({
  * The reference leads, so the pill names what the reader recognizes and the
  * publication's own identity stays secondary. The compact pill draws none of
  * it. While nothing names the reference, it stands beside the reference's
- * placeholder, where the compact bar hides it but keeps its chevron.
+ * placeholder.
  */
 export function PublicationMeta({ status }: { status: PillStatus }) {
   const words = shownWords(status);

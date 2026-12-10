@@ -11,6 +11,8 @@ import type { stepWords } from "./build-copy";
 import { buildSteps } from "./build-copy";
 import type { PublicationState } from "./resolution";
 import { publicationState } from "./resolution";
+import { stateWords } from "./state-words";
+import type { StateStatus } from "./state-words";
 
 /** Whether a build is still waiting or running: what the card polls for. */
 export function buildActive(state: BuildState): boolean {
@@ -132,21 +134,18 @@ export function referenceRowState(
  * build is not a publication. Every build state is named here, so a state
  * that the API adds fails the typecheck until the pill and History name it.
  */
-export function buildSlot(build: Build): {
-  state: PublicationState;
-  detail: string;
-} {
+export function buildSlot(build: Build): StateStatus {
   switch (build.state) {
     case "queued":
     case "running":
-      return { state: "publishing", detail: "Publishing now" };
+      return { state: "publishing", detail: stateWords.publishing };
     case "published":
-      return { state: "ready", detail: "Ready" };
+      return { state: "ready", detail: stateWords.ready };
     case "failed":
     case "timed-out":
-      return { state: "failed", detail: "Unable to publish" };
+      return { state: "failed", detail: stateWords.failed };
     case "superseded":
     case "cancelled":
-      return { state: "none", detail: "Not published" };
+      return { state: "none", detail: stateWords.none };
   }
 }

@@ -158,9 +158,10 @@
   background: var(--mk-color-surface-muted);
 }
 
-/* A panel's rows: no hairlines between them. Each row's frame reaches into
-   the body's gutter by its own padding, so its fill rounds off around the
-   row while its content starts where the labels above it do. */
+/* A panel's rows: no hairlines between them, but under History's pinned row,
+   below. Each row's frame reaches into the body's gutter by its own padding,
+   so its fill rounds off around the row while its content starts where the
+   labels above it do. */
 [data-color-scheme] .fo-canvas-rows {
   margin-inline: calc(-1 * var(--mk-space-3));
 }

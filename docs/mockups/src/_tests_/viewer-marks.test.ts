@@ -2,8 +2,9 @@
  * The state marks of the drawn publication pills. Each state takes its own
  * glyph, a check for ready, a clock for publishing, an alert for failed and a
  * dash for none, and the compact pill draws the same mark as the full pill,
- * where it stands in for the state's words. The rest of the bar is checked in
- * `viewer-bar.test.ts`.
+ * where it stands in for the state's words. Each mark takes the colour of the
+ * status dot that a switcher row draws for the same state. The rest of the
+ * bar is checked in `viewer-bar.test.ts`.
  */
 
 import assert from "node:assert/strict";
@@ -69,4 +70,68 @@ test("each drawn state has its own mark, the same in the full and the compact pi
     shapes.add(fullShape);
   }
   assert.equal(shapes.size, Object.keys(drawings).length);
+});
+
+/** The words of a switcher row for each state, which name its dot's state. */
+const rowWords = {
+  ready: "Published 15 Sep",
+  publishing: "Publishing now",
+  failed: "Unable to publish",
+  none: "No publication yet",
+} as const;
+
+/** The fill of the status dot of the first switcher row in a state's words. */
+function rowDotFill(drawn: Node, words: string): string | undefined {
+  const row = elements(
+    drawn,
+    (node) =>
+      node.tagName === "li" &&
+      elements(node, () => true).some((part) =>
+        part.childNodes.some(
+          (child) =>
+            child.nodeName === "#text" &&
+            "value" in child &&
+            child.value === words,
+        ),
+      ),
+  )[0];
+  assert.ok(row, "a switcher row reads " + words);
+  const fills = elements(row, (node) =>
+    /background-color:#[0-9a-f]{6}/i.test(attribute(node, "style") ?? ""),
+  ).map(
+    (node) =>
+      /background-color:(#[0-9a-f]{6})/i.exec(
+        attribute(node, "style") ?? "",
+      )?.[1],
+  );
+  return fills.at(-1);
+}
+
+/** The stroke colour of a mark's glyph. */
+function stroke(mark: Element): string | undefined {
+  const [svg] = elements(mark, (node) => node.tagName === "svg");
+  return svg === undefined ? undefined : attribute(svg, "stroke");
+}
+
+test("each drawn mark takes the colour of its state's status dot", () => {
+  const switcher = parse(
+    readFileSync(
+      screenFile("product/viewer/switcher", "desktop", "light"),
+      "utf8",
+    ),
+  );
+  for (const [state, id] of Object.entries(drawings)) {
+    const fill = rowDotFill(switcher, rowWords[state as keyof typeof rowWords]);
+    assert.ok(fill, state + " dot");
+    const drawn = parse(
+      readFileSync(screenFile(id, "desktop", "light"), "utf8"),
+    );
+    const pills = byClass(drawn, "fo-canvas-pill");
+    const marks = [
+      ...pills.flatMap((pill) => byClass(pill, "fo-top-state")),
+      ...pills.flatMap((pill) => byClass(pill, "fo-canvas-pill-mark")),
+    ].map((part) => one(part as Node, "fo-state-mark", state));
+    assert.equal(marks.length, 2, state);
+    for (const mark of marks) assert.equal(stroke(mark), fill, state);
+  }
 });
