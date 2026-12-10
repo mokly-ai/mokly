@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use ts_rs::{Config, TS};
 
+use crate::build_state::BuildStateV1;
 use crate::catalogue::CatalogueModel;
 use crate::deployment::DeploymentFileV1;
 use crate::element_map::ElementMapV1;
@@ -37,6 +38,7 @@ pub fn generate() -> String {
         ("EntryDetailVersion", versions::ENTRY_DETAIL),
         ("ChangeSnapshotVersion", versions::CHANGE_SNAPSHOT),
         ("LiveDescriptorVersion", versions::LIVE_DESCRIPTOR),
+        ("BuildStateVersion", versions::BUILD_STATE),
     ] {
         text.push_str(&format!("export type {name} = {version};\n"));
     }
@@ -53,6 +55,7 @@ pub fn catalogue_modules() -> BTreeMap<String, String> {
     modules.add::<DeploymentFileV1>();
     modules.add::<EntryDetailV4>();
     modules.add::<LiveDescriptorV3>();
+    modules.add::<BuildStateV1>();
     modules.add::<CatalogueChangeSnapshotV4>();
     modules.add::<RemovedPagePreview>();
     let mut files = modules.finish();

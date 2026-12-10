@@ -25,8 +25,13 @@ struct Inputs<'a> {
     evidence: EntryEvidence<'a>,
 }
 
-/// Publish every detail of `next`, whose details and files are still those of its origin.
-pub(crate) fn apply(next: &mut Snapshot, encoder: &dyn DetailEncoder) -> Result<()> {
+/// Publish every detail of `next` with its proposed usage. The published details
+/// and the files in `next` supply the previous bytes for reuse.
+pub(crate) fn apply(
+    next: &mut Snapshot,
+    published: &BTreeMap<String, Arc<EntryDetailV4>>,
+    encoder: &dyn DetailEncoder,
+) -> Result<()> {
     let sources = std::mem::take(&mut next.details);
     let changes = next.changes.clone();
     let kind = if changes.is_some() {
@@ -52,7 +57,7 @@ pub(crate) fn apply(next: &mut Snapshot, encoder: &dyn DetailEncoder) -> Result<
             Some(shared) => shared,
             None => {
                 let mut detail = Arc::new(rebuilt(&source, workspace, evidence, revision));
-                let adjacent = next.files.get(&route).map(|file| (&source, file));
+                let adjacent = published.get(&path).zip(next.files.get(&route));
                 let file = next
                     .recent_details
                     .publish(kind, &mut detail, adjacent, encoder)?;

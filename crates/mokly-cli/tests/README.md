@@ -75,6 +75,10 @@ fixture writes and the complete native-process shutdown.
 
 [`serve_process/json_tests.rs`](./serve_process/json_tests.rs) checks Serve's
 JSON state lines, program exit status, and plain diagnostics on stderr.
+[`serve_build_state_tests.rs`](./serve_build_state_tests.rs) runs watched JSON
+Serve and reads its build state after a good rebuild, a failed rebuild, and a
+repair, and checks each failure's text against the line on stderr. A second
+test sets a long `watch.debounceMs`, so it reads a rebuild that waits.
 [`serve_process/program_lookup_tests.rs`](./serve_process/program_lookup_tests.rs)
 checks that Serve starts no `git` that only an empty `PATH` entry reaches.
 

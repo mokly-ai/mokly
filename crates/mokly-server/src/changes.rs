@@ -161,6 +161,17 @@ pub(crate) fn project(
     accepted: Option<Arc<Accepted>>,
     encoder: &dyn DetailEncoder,
 ) -> Result<Arc<Snapshot>> {
+    project_usage(current, current, status, accepted, encoder)
+}
+
+/// Project Changes with new usage, using the actual published details for byte reuse.
+pub(crate) fn project_usage(
+    current: &Snapshot,
+    usage: &Snapshot,
+    status: ChangesStatus,
+    accepted: Option<Arc<Accepted>>,
+    encoder: &dyn DetailEncoder,
+) -> Result<Arc<Snapshot>> {
     let mut index = projection::index(
         &current.model,
         &current.view_keys,
@@ -194,19 +205,23 @@ pub(crate) fn project(
         changes: accepted,
         document_keys: current.document_keys.clone(),
         generation: current.generation.clone(),
-        details: current.details.clone(),
+        details: usage.details.clone(),
         recent_details: current.recent_details.clone(),
-        completed: current.completed.clone(),
+        completed: usage.completed.clone(),
         lease: Arc::new(RevisionLease::default()),
         index,
         files: current.files.clone(),
     };
-    changes_detail::apply(&mut next, encoder)?;
+    changes_detail::apply(&mut next, &current.details, encoder)?;
     next.files.insert(
         viewer("index.json"),
         RevisionFile::new(encode_index(&next.index)),
     );
     Ok(Arc::new(next))
+}
+
+pub(crate) fn reportable_failure(cancel: &dyn ChangeCancellation, error: &ServerError) -> bool {
+    !cancel.cancelled() && !matches!(error, ServerError::ChangesReplaced)
 }
 
 /// Classification metadata contains no snapshots until a historical view is opened.

@@ -118,6 +118,10 @@
   - [duplicate-head-closure-walk.md](./duplicate-head-closure-walk.md) cuts
     another repeated closure walk in the same `Session` code: the second walk
     of each closure read.
+  - `plans/follow-ups/rebuild-misses-verdict-after-install.md`: a weak
+    link. The same skip of complete routes in the background pass keeps a
+    stale reused view out of the next pass there. Neither item waits for the
+    other.
 - **Recommendation:** B, if a ranking of the performance orchestrator chooses
   this cost. It removes the reads and keeps the printed warnings. On the data
   of 2026-11-22 the cost ranks last, because it is zero on mokly-cloud.

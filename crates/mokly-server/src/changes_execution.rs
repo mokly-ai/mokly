@@ -79,8 +79,7 @@ impl ChangesPass {
             Err(error) => Err(error),
         };
         if let Err(error) = result
-            && !cancel.cancelled()
-            && !matches!(error, ServerError::ChangesReplaced)
+            && changes::reportable_failure(cancel.as_ref(), &error)
         {
             let owner = self.clone();
             let parent = tracing::Span::current();
