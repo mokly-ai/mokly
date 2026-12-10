@@ -40,6 +40,7 @@
   - The password wait above, which held a worker until the fix of 2026-11-25.
   - In the Mokly server, authored-file requests held a render worker while they waited for the same route. `plans/follow-ups/same-route-waits-hold-workers.md` records that class.
 - **Related:**
+  - `plans/follow-ups/agent-handler-choice-kept-in-two-lists.md`: its recommended option puts one exhaustive match on `Operation` beside `operation_policy.rs`. One exhaustive table could hold the handler and the blocking-pool share of this item's option B, so the compiler checks both for each new operation. Neither item waits for the other.
   - `plans/follow-ups/preview-password-capacity-test-gaps.md`: the same code. It adds tests of the ten preview places at `crates/mkc-api/src/preview_dispatch.rs:55-89`, which option B must keep. Its tests then also check that B keeps them.
   - `plans/follow-ups/auth-admission-keys-full-ipv6-address.md` covers per-address admission. The ten-place limit applies across all client addresses.
   - `plans/follow-ups/screens-api-reparses-index.md`: the same cause of waiting. A screens request waits for one of the two stored-index read slots of its API process while it holds a blocking worker.

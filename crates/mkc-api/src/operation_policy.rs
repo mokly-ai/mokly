@@ -26,6 +26,7 @@ impl Operation {
                 | Self::SuggestAgentBranchName
                 | Self::CreateAgentBranchSession
                 | Self::GetAgentBranch
+                | Self::ListAgentBranches
                 | Self::IssueScreenGrant
                 | Self::ListAgentSessions
                 | Self::GetAgentSession

@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use chrono::{DateTime, TimeDelta, Utc};
-use mkc_billing::agent_usage::AgentPool;
+use mkc_billing::agent_usage::{AgentPool, TeamCreditState};
 use mkc_billing::entitlements::Entitlements;
 use mkc_domain::values::Plan;
 use unimock::Unimock;
@@ -33,6 +33,7 @@ pub(crate) fn pool(plan: Plan) -> AgentPool {
         minutes_spent: false,
         credits_low: false,
         credits_spent: false,
+        team_credit_state: (plan == Plan::Team).then_some(TeamCreditState::Pool),
     }
 }
 

@@ -4,10 +4,9 @@ use std::net::{Ipv4Addr, SocketAddr};
 
 use mkc_domain::ids::ProjectId;
 use mkc_domain::values::SessionAgent;
+use mkc_store_interface::agent_branch_list::BranchSandboxLink;
 use mkc_store_interface::agent_sandboxes::{NewBranchSandbox, SandboxEndCause};
-use mkc_store_interface::agent_sessions::{
-    AgentBranch, BranchSandboxLink, SessionActor, SessionStart,
-};
+use mkc_store_interface::agent_sessions::{AgentBranch, SessionActor, SessionStart};
 use mkc_store_interface::connect_link::{ConnectLink, ConnectPlatform};
 use mkc_store_interface::store::Queries;
 use uuid::Uuid;

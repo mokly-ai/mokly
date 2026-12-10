@@ -29,7 +29,8 @@ use crate::overage_price::VerifiedOveragePrice;
 
 use super::charge::{insert_entry, model_entry, record_charge, spend_trial, split_on_trial};
 use super::model::ModelUsage;
-use super::pool::{PoolSnapshot, team_included};
+use super::period::team_included;
+use super::pool::PoolSnapshot;
 
 impl DatabaseEntitlements {
     /// Charge the answer of the request of `hold` to the credits that the

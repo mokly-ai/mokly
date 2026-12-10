@@ -201,8 +201,11 @@ the cloud.
 - When both other unpaused sandboxes are busy, the start or the message gets
   `agent-sandbox-limit`, `failed-precondition` 400, and nothing changes. Its
   `branches` hold one `{branch, session}` row for each busy branch of a
-  project where the caller has member access, oldest branch first, as the
-  read routes give them. `session` is the session whose turn runs. Else it is
+  project where the caller has member access, oldest branch first. Each row
+  gives the branch and the session as the read routes give them, except that
+  the session's `credits` is always null, as
+  [The Credit Facts](./agent-usage-notices.md#the-credit-facts) says.
+  `session` is the session whose turn runs. Else it is
   the session of the oldest waiting message, and else the session whose
   message started or resumed the sandbox. The rows come from the transaction
   that counted the sandboxes.

@@ -58,6 +58,12 @@ exclusive end. It splits the elapsed time at pool resets. Run each charge, and
 transaction. `read_agent_pool`, `mokly_credits_available` and
 `sandbox_time_available` neither lock nor write, so they can run in a read-only
 transaction, and their answer can lag a charge that runs at the same time.
+The `AgentPool` of a Team workspace gives `team_credit_state`, a
+`TeamCreditState` that the exact amounts which charge and refuse requests
+decide: `Pool` while any included credit is left, `Overage` when the included
+credits are used up and billable overage room is left, and `Spent` when both
+are used up. It is `None` on Free, and `credits_spent` is true exactly in
+`Spent`.
 A charge applies the included
 amounts, the trial credit, and any billable overage. Each charge takes the
 overage price of the shared overage verification at the time of the charge, else
@@ -160,6 +166,7 @@ queries they call are tested in `mkc-store-pg`.
 
 - [entitlements.rs](./src/entitlements.rs) — `Entitlements` and `DatabaseEntitlements` evaluate plan and usage rules inside the caller's transaction, check the Mokly credits of a model request, hold its largest cost with `hold_mokly_credits`, charge each answer on Mokly credits with `charge_held_model_usage`, or with `charge_model_usage` when no hold names it, and charge the time of a sandbox interval with `charge_sandbox_time`, which callers reach through `dyn Entitlements`. [database_entitlements.rs](./src/database_entitlements.rs) holds `DatabaseEntitlements` and its overage price state.
 - [agent_usage](./src/agent_usage/) — Claude list prices, pool periods, and atomic model and sandbox charges. Both charges of [charge.rs](./src/agent_usage/charge.rs) read the shared overage verification state through `DatabaseEntitlements`. [price_table.rs](./src/agent_usage/price_table.rs) holds the prices of each model, and [pricing.rs](./src/agent_usage/pricing.rs) prices one answer.
+- [agent_usage/pool.rs](./src/agent_usage/pool.rs) — `AgentPool`, the use, the included amounts, the overage room and the `TeamCreditState` of one workspace period; [period.rs](./src/agent_usage/period.rs) resolves the period from the plan and the subscription, reads its included amounts for the Editor seats of now, and saves the current period when the caller asks.
 - [agent_usage/hold.rs](./src/agent_usage/hold.rs) — `CreditHoldRequest`, `CreditHold` and the hold of the largest cost of a request on the payer's credits; [held.rs](./src/agent_usage/held.rs) — the credits that a hold records and the charge of its answer to them; [request_cost.rs](./src/agent_usage/request_cost.rs) — `largest_request_cost` and `UnboundedRequest`, with the counting body reader of [request_body.rs](./src/agent_usage/request_body.rs), its blocks in [request_body_blocks.rs](./src/agent_usage/request_body_blocks.rs), its tools and context edits in [request_body_tools.rs](./src/agent_usage/request_body_tools.rs), and its visitors in [request_body_read.rs](./src/agent_usage/request_body_read.rs). [tests/request_body_memory.rs](./tests/request_body_memory.rs) checks that the read allocates nothing for each message, block or tool.
 - [agent_usage/sandbox.rs](./src/agent_usage/sandbox.rs) — `charge_sandbox_time` records all slices of an interval in the caller's transaction.
 - [prices.rs](./src/prices.rs) — `PriceVerifier` and `VerifiedPrices` verify the two seat prices at startup.

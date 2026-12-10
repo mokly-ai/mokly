@@ -20,6 +20,7 @@ use crate::pagination::parse_limit;
 use crate::viewer::cursor::{self, Key, Scope};
 use crate::viewer::input::valid_branch;
 
+use super::branch_list::BranchListQuery;
 use super::start_branches::StartBranchQuery;
 
 const MAX_SEQUENCE: i64 = (1 << 53) - 1;
@@ -95,6 +96,7 @@ pub(crate) enum Action {
     SuggestName,
     CreateSession(Uuid, CreateAgentBranchSession),
     GetBranch(Uuid),
+    ListBranches(BranchListQuery),
     IssueScreenGrant(Uuid),
     List(ListQuery),
     Get(Uuid),
@@ -137,6 +139,9 @@ impl Action {
                     return Err(ApiError::ValidationFailed);
                 }
                 Self::Send(id("sessionId")?, input)
+            }
+            Operation::ListAgentBranches if bytes.is_empty() => {
+                Self::ListBranches(BranchListQuery::parse(project, query)?)
             }
             Operation::ListAgentSessions if bytes.is_empty() => {
                 Self::List(ListQuery::parse(project, query)?)

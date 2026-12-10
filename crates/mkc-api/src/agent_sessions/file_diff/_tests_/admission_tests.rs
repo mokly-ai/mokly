@@ -4,11 +4,11 @@
 
 use mkc_domain::ids::{OrganizationId, ProjectId, UserId};
 use mkc_domain::values::{Role, SessionAgent, Visibility};
+use mkc_store_interface::agent_branch_list::{AgentBranchRead, BranchSandboxLink};
 use mkc_store_interface::agent_receipt_projection::RunnerReceiptJson;
 use mkc_store_interface::agent_sandboxes::BranchSandboxFact;
 use mkc_store_interface::agent_sessions::{
-    AgentBranch, AgentBranchRead, AgentSession, AgentSessionsMock, BranchSandboxLink,
-    SessionActivity, SessionActor, SessionStart,
+    AgentBranch, AgentSession, AgentSessionsMock, SessionActivity, SessionActor, SessionStart,
 };
 use mkc_store_interface::agent_turns::{AgentTurnEndReceipt, AgentTurnsMock};
 use mkc_store_interface::grant::{Grant, GrantsMock};
@@ -57,6 +57,7 @@ fn file_diff_rejects_a_sandbox_replaced_between_store_reads() {
         title: None,
         last_sequence: 1,
         activity: SessionActivity::Idle,
+        latest_turn_login_id: None,
     };
     let mut queries = Unimock::new((
         ProjectsMock::project

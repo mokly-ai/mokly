@@ -7,7 +7,8 @@ use mkc_domain::values::Plan;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use crate::agent_sessions::views::{AgentBranchView, AgentSessionView};
+use crate::agent_sessions::busy_session::BusyAgentSession;
+use crate::agent_sessions::views::AgentBranchView;
 
 /// Current version of a resource after an optimistic concurrency failure.
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
@@ -89,7 +90,7 @@ pub(crate) struct BusyAgentBranch {
     pub(crate) branch: AgentBranchView,
     /// The session that runs the turn, has the oldest waiting message, or started the sandbox,
     /// in that order.
-    pub(crate) session: AgentSessionView,
+    pub(crate) session: BusyAgentSession,
 }
 
 /// Recovery context for a current, historical or reserved slug conflict.

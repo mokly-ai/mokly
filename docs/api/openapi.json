@@ -4167,6 +4167,69 @@
       }
     },
     "/v1/projects/{projectId}/agent-branches": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "List a project's agent branches, newest first.",
+        "operationId": "listAgentBranches",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest-first agent branch page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AgentBranch"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      },
       "post": {
         "tags": [
           "Workspace"
@@ -7834,7 +7897,8 @@
           "createdAt",
           "lastSequence",
           "hidden",
-          "activity"
+          "activity",
+          "credits"
         ],
         "properties": {
           "id": {
@@ -7882,6 +7946,17 @@
           "activity": {
             "$ref": "#/components/schemas/AgentSessionActivity",
             "description": "The session's running turn or waiting messages."
+          },
+          "credits": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AgentSessionCredits",
+                "description": "The starter's current Mokly credit facts when available, or null."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -7912,6 +7987,130 @@
           }
         },
         "additionalProperties": false
+      },
+      "AgentSessionCredits": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "The Team pool has included credits left.",
+            "required": [
+              "leftCents",
+              "resetsAt",
+              "low",
+              "kind"
+            ],
+            "properties": {
+              "leftCents": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Included credits left, rounded down to whole cents.",
+                "minimum": 0
+              },
+              "resetsAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the pool renews."
+              },
+              "low": {
+                "type": "boolean",
+                "description": "Whether a tenth or less of the included credits remain."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "pool"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The included credits are used up and billable overage room remains.",
+            "required": [
+              "spentCents",
+              "limitCents",
+              "kind"
+            ],
+            "properties": {
+              "spentCents": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Overage spent this period, rounded up to whole cents.",
+                "minimum": 0
+              },
+              "limitCents": {
+                "type": "integer",
+                "format": "int64",
+                "description": "The workspace's overage limit in cents.",
+                "minimum": 0
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "overage"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The included credits and billable overage room are used up.",
+            "required": [
+              "resetsAt",
+              "spentCents",
+              "limitCents",
+              "kind"
+            ],
+            "properties": {
+              "resetsAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the pool renews."
+              },
+              "spentCents": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Overage spent this period, rounded up to whole cents.",
+                "minimum": 0
+              },
+              "limitCents": {
+                "type": "integer",
+                "format": "int64",
+                "description": "The workspace's overage limit in cents.",
+                "minimum": 0
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "spent"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The starter's personal trial on Free.",
+            "required": [
+              "leftCents",
+              "kind"
+            ],
+            "properties": {
+              "leftCents": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Trial credits left, rounded down to whole cents.",
+                "minimum": 0
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "trial"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "Current Mokly credit facts for a session's starter."
       },
       "AgentSessionEvent": {
         "oneOf": [
@@ -9111,8 +9310,77 @@
             "description": "The branch, as its read gives it."
           },
           "session": {
-            "$ref": "#/components/schemas/AgentSession",
+            "$ref": "#/components/schemas/BusyAgentSession",
             "description": "The session that runs the turn, has the oldest waiting message, or started the sandbox,\nin that order."
+          }
+        },
+        "additionalProperties": false
+      },
+      "BusyAgentSession": {
+        "type": "object",
+        "required": [
+          "id",
+          "projectId",
+          "agentBranchId",
+          "branch",
+          "title",
+          "agent",
+          "starter",
+          "createdAt",
+          "lastSequence",
+          "hidden",
+          "activity",
+          "credits"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A project identifier."
+          },
+          "agentBranchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "agent": {
+            "$ref": "#/components/schemas/SessionAgent"
+          },
+          "starter": {
+            "$ref": "#/components/schemas/AgentSessionActor"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSequence": {
+            "type": "integer",
+            "format": "int64",
+            "maximum": 9007199254740991,
+            "minimum": 0
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "True when the reader of this request hid the session's tab."
+          },
+          "activity": {
+            "$ref": "#/components/schemas/AgentSessionActivity",
+            "description": "The session's running turn or waiting messages."
+          },
+          "credits": {
+            "type": "null"
           }
         },
         "additionalProperties": false
@@ -10733,6 +11001,28 @@
             "description": "The sequence defined by the notice kind."
           }
         }
+      },
+      "Page_AgentBranch": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentBranch"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "Page_AgentLogin": {
         "type": "object",

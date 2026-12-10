@@ -48,6 +48,7 @@ fn row() -> AgentSession {
         title: None,
         last_sequence: 1,
         activity: SessionActivity::Waiting,
+        latest_turn_login_id: None,
     }
 }
 

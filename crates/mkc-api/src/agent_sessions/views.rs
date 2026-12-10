@@ -3,10 +3,9 @@
 use chrono::{DateTime, Utc};
 use mkc_domain::ids::{ProjectId, UserId};
 use mkc_domain::values::SessionAgent;
+use mkc_store_interface::agent_branch_list::{AgentBranchRead, BranchSandboxLink};
 use mkc_store_interface::agent_sandboxes::{BranchSandboxFact, BranchSandboxSetup};
-use mkc_store_interface::agent_sessions::{
-    AgentBranchRead, AgentSession, BranchSandboxLink, SessionActivity, SessionActor,
-};
+use mkc_store_interface::agent_sessions::{AgentSession, SessionActivity, SessionActor};
 use mkc_store_interface::connect_link::ServeState;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -15,10 +14,12 @@ use uuid::Uuid;
 use crate::viewer::projection::{pull_request_url, pull_state};
 use crate::viewer::views::PullState;
 
+use super::credits::AgentSessionCredits;
+
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[schema(as = AgentSession)]
-pub(crate) struct AgentSessionView {
+pub(crate) struct AgentSessionView<Credits = Option<AgentSessionCredits>> {
     pub(super) id: Uuid,
     #[schema(inline, format = Uuid)]
     pub(super) project_id: ProjectId,
@@ -35,6 +36,9 @@ pub(crate) struct AgentSessionView {
     pub(super) hidden: bool,
     /// The session's running turn or waiting messages.
     activity: AgentSessionActivity,
+    /// The starter's current Mokly credit facts when available, or null.
+    #[schema(required, value_type = Option<AgentSessionCredits>)]
+    credits: Credits,
 }
 
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
@@ -57,9 +61,9 @@ impl From<SessionActivity> for AgentSessionActivity {
     }
 }
 
-impl AgentSessionView {
-    /// The reader's view of a stored session, with whether this reader hid its tab.
-    pub(super) fn new(row: AgentSession, hidden: bool) -> Self {
+impl<Credits> AgentSessionView<Credits> {
+    /// The reader's view of a stored session, with its tab state and optional credit facts.
+    pub(super) fn new(row: AgentSession, hidden: bool, credits: Credits) -> Self {
         Self {
             id: row.start.id,
             project_id: row.start.project_id,
@@ -72,6 +76,7 @@ impl AgentSessionView {
             last_sequence: row.last_sequence,
             hidden,
             activity: row.activity.into(),
+            credits,
         }
     }
 }

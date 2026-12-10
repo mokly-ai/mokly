@@ -32,5 +32,6 @@ export function agentSession(
     lastSequence: 0,
     hidden: false,
     activity: "idle",
+    credits: null,
   };
 }

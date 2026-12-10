@@ -21,4 +21,8 @@ LEFT JOIN LATERAL (
 ) pr ON true
 LEFT JOIN agent_branch_sandboxes s ON s.agent_branch_id = b.id AND s.state <> 'ended'
 LEFT JOIN connect_links k ON k.sandbox_id = s.id AND k.replaced_at IS NULL
-WHERE b.project_id = $1 AND b.id = $2
+WHERE b.project_id = $1
+  AND ($2 IS NULL OR b.id = $2)
+  AND ($3 IS NULL OR (b.created_at, b.id) < ($3, $4))
+ORDER BY b.created_at DESC, b.id DESC
+LIMIT $5
