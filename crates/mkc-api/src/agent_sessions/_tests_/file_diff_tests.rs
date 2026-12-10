@@ -3,6 +3,7 @@
 use axum::body::Body;
 use axum::http::{Method, header};
 use chrono::TimeDelta;
+use mkc_store_interface::agent_sandboxes::BranchSandboxState;
 use mkc_store_interface::agent_turns::NewAgentTurn;
 use mkc_store_interface::connect_link::{ConnectLink, ConnectPlatform};
 use serde_json::{Value, json};
@@ -115,6 +116,13 @@ async fn file_diff_reports_the_sandbox_refusal_to_a_reviewer() {
     let paused = fixture.exchange(read()).await;
     fixture.lose_sandbox(branch);
     let lost = fixture.exchange(read()).await;
+    fixture
+        .add_session(Reader::Owner, &session, "Start a new sandbox")
+        .await;
+    let replacement = fixture.sandbox(branch).unwrap();
+    assert_ne!(replacement.id, turn.sandbox_id);
+    assert_eq!(replacement.state, BranchSandboxState::Starting);
+    let (status, answer) = fixture.exchange(read()).await;
 
     let reasons = [absent, offline, paused, lost].map(|(status, answer)| {
         (
@@ -130,6 +138,19 @@ async fn file_diff_reports_the_sandbox_refusal_to_a_reviewer() {
             (400, "agent-sandbox-paused".into()),
             (400, "agent-sandbox-lost".into()),
         ]
+    );
+    assert_eq!(
+        (
+            status,
+            &answer["error"]["reason"],
+            &answer["error"]["message"]
+        ),
+        (
+            400,
+            &json!("agent-sandbox-lost"),
+            &json!("The sandbox that ran this turn has ended.")
+        ),
+        "the old turn after the branch starts a replacement sandbox"
     );
 }
 

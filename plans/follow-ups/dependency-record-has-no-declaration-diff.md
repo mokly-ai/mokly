@@ -2,9 +2,9 @@
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m12-session-screens-nx6b`: option C of finding 2616 of its review round 2, which the round 2 call of that day left for a decision after the merge.
-- **Location:** `skills/dependencies/scripts/crate-growth.sh` and the sections "3. What it brings into the build" and "The record" of `skills/dependencies/SKILL.md`, in the shared skills repository `Firna-AI/skills`. The record that missed changes: `plans/agents-panel.md:4870`, "The dependency record for Milestone 12" of the agents panel plan, as the branch `calummoore/agents-panel-m12-session-screens-nx6b` holds it before its merge into the primary branch.
-- **Reason:** The fix changes a script and a rule of the shared skills, which only Cal changes, and the record of this branch is complete since 2026-12-10.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m12-session-screens-nx6b`: option C of finding 2616 of its review round 2, which the round 2 call of that day left for a decision after the merge. Updated on 2026-12-10 from the branch `calummoore/agents-panel-m50-diffs-of-the-changed-u4vm`, finding 3116, with two more occurrences.
+- **Location:** `skills/dependencies/scripts/crate-growth.sh` and the sections "3. What it brings into the build" and "The record" of `skills/dependencies/SKILL.md`, in the shared skills repository `Firna-AI/skills`. The record that missed changes: "The dependency record for Milestone 12" in "Calls from the session screens (Milestone 12)" of `plans/agents-panel.md`, which merged into the primary branch with #829 (`22addb2c9`). The plan goes away at the merge into `main`, and the pull request description of that merge keeps its calls.
+- **Reason:** The fix changes a script and a rule of the shared skills, which only Cal changes, and the record of the branch `calummoore/agents-panel-m12-session-screens-nx6b` is complete since 2026-12-10.
 
 - **Source:** Review.
 - **Category:** Process.
@@ -14,7 +14,7 @@
 - **Background:**
   - The `dependencies` skill asks for a record of each new or changed dependency. Its script `crate-growth.sh` prints, for each workspace crate, the packages that the crate's build graph gains and loses against the merge base, from `cargo tree -e normal,build`.
   - The script does not print changes of direct declarations. A crate that moves a dependency from `[dev-dependencies]` to `[dependencies]`, adds a feature, or uses a package that its graph already holds shows no gained package.
-  - Review round 2 of the agents panel branch found that its record missed such changes: the catalogue server's `tower` 0.5.3 with `util` and its `http-body-util` 0.1.5, both moved from test to normal use (`crates/mkc-catalogue-server/Cargo.toml:30` and `:29`), its `http-body` 1.1.0 test dependency (`:55`), the `client-legacy` feature of `hyper-util` 0.1.21 moved from `crates/mkc-api/Cargo.toml:79` to `crates/mkc-session-host/Cargo.toml:23`, and the direct `hex` and `http` of `mkc-session-host` (`:18`, `:20`). Against the head of the primary branch, `f83fcdcda`, the script showed only one gained package for each binary, `mkc-session-host`. The fix of 2026-12-10, in the plan, completed the record.
+  - Review round 2 of the agents panel branch found that its record missed such changes: the catalogue server's `tower` 0.5.3 with `util` and its `http-body-util` 0.1.5, both moved from test to normal use (`crates/mkc-catalogue-server/Cargo.toml:30` and `:29`), its `http-body` 1.1.0 test dependency (`:55`), the `client-legacy` feature of `hyper-util` 0.1.21 moved from `crates/mkc-api/Cargo.toml:79` to `crates/mkc-session-host/Cargo.toml:23` at that merge (`22addb2c9`; a later change declared it in `mkc-api` again), and the direct `hex` and `http` of `mkc-session-host` (`:18`, `:20`). Against the head of the primary branch, `f83fcdcda`, the script showed only one gained package for each binary, `mkc-session-host`. The fix of 2026-12-10, in the plan, completed the record.
 - **Problem:** The record of a change depends on its author finding each changed declaration by hand. The script that the skill names shows only gained packages.
 - **Impact if no action:** A record can miss a moved or widened dependency, so its need, its features, and its licence go unrecorded.
 - **Root question:** How does the author of a dependency record see each changed direct declaration of each crate?
@@ -24,7 +24,9 @@
   - **C.** Add a step to the record rule of the skill: compare each changed `Cargo.toml` with the merge base and list each changed declaration. It adds no tool. Effort: Small.
 - **Left out:** A repository check that fails on a changed declaration without a record, because it is a new gate, which only the owner adds, and a record lives in a plan or a pull request that no check reads.
 - **Wider fix:** B, because the tool then lists each changed declaration for every later record.
-- **Previous examples:** The record of the session screens milestone, described above.
+- **Previous examples:** The record of the session screens milestone, described above. Two more occurrences of the same class in the agents panel plan, `plans/agents-panel.md`:
+  - The sessions on the link (Milestone 10) gave `mkc-api` a direct `runner-receiver` dependency with no record, until its review finding 2415 added one (commit `31a1f05b3`).
+  - The diffs of the changed files (Milestone 50) declared the `client-legacy` feature of `hyper-util` in `crates/mkc-api/Cargo.toml` with a record that named the declaration but lacked its **Signals** and **Artifact needs** labels, until its review finding 3116 of 2026-12-10 completed the record in the fix commit of its round 1. This occurrence is a missing label, not a missed declaration: the record skeleton of option B, with every label, also covers it. The skill has said "Always give every label" since 2026-12-08.
 - **Related:**
   - `plans/follow-ups/dependency-and-rust-updates.md`: the same script. Its updates run `crate-growth.sh` for their records, which B here extends. Neither answer depends on the other.
   - `plans/follow-ups/native-binary-notices-hand-kept.md`: the same script. It cites `crate-growth.sh` for the crates of a binary, whose list B here extends. Neither answer depends on the other.

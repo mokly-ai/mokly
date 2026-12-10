@@ -230,6 +230,7 @@ The receipt's `ended_turn_id` keeps the canonical UUID of the first turn
 end when it has one. Older receipts and other turn IDs keep a null key.
 The turn end query matches a session's turn with the receipts of its
 sandbox's runners and returns the first match in receipt identity order.
+The same query returns the sandbox record ID and whether that record ended.
 
 The runner command queue stores sealed commands with an identity ID that gives
 the queue order. An insert whose command ID the record already has inserts

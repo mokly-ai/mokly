@@ -7,8 +7,8 @@ use mkc_db::schema::agent_turns::agent_turns;
 use mkc_domain::ids::{OrganizationId, UserId};
 use mkc_store_interface::agent_receipt_projection::RunnerReceiptJson;
 use mkc_store_interface::agent_turns::{
-    AgentTurnLocation, AgentTurnPayer, AgentTurns, EndedAgentTurn, NewAgentTurn, RunningAgentTurn,
-    TurnStopCause,
+    AgentTurnEndReceipt, AgentTurnLocation, AgentTurnPayer, AgentTurns, EndedAgentTurn,
+    NewAgentTurn, RunningAgentTurn, TurnStopCause,
 };
 use mkc_store_interface::error::{Error, ErrorResultExt, Result};
 use uuid::Uuid;
@@ -35,6 +35,10 @@ struct PayerRow {
 struct EndReceiptRow {
     #[diesel(sql_type = Text)]
     receipt: String,
+    #[diesel(sql_type = sql_types::Uuid)]
+    sandbox_id: Uuid,
+    #[diesel(sql_type = Bool)]
+    sandbox_ended: bool,
 }
 
 #[derive(Queryable, QueryableByName, Selectable)]
@@ -262,9 +266,11 @@ impl AgentTurns for PgQueries<'_> {
         &mut self,
         session: Uuid,
         turn: Uuid,
-    ) -> Result<Option<RunnerReceiptJson>> {
+    ) -> Result<Option<AgentTurnEndReceipt>> {
         let row = diesel::sql_query(
-            "SELECT r.receipt::text AS receipt FROM agent_turns t
+            "SELECT r.receipt::text AS receipt, t.sandbox_id, b.state = 'ended' AS sandbox_ended
+             FROM agent_turns t
+             JOIN agent_branch_sandboxes b ON b.id = t.sandbox_id
              JOIN agent_runner_states s ON s.sandbox_id = t.sandbox_id
              JOIN agent_runner_receipts r ON r.runner_id = s.runner_id AND r.ended_turn_id = t.id
              WHERE t.id = $1 AND t.session_id = $2
@@ -275,6 +281,10 @@ impl AgentTurns for PgQueries<'_> {
         .get_result::<EndReceiptRow>(self.connection)
         .optional()
         .context("read agent turn end receipt")?;
-        Ok(row.map(|row| RunnerReceiptJson(row.receipt)))
+        Ok(row.map(|row| AgentTurnEndReceipt {
+            receipt: RunnerReceiptJson(row.receipt),
+            sandbox_id: row.sandbox_id,
+            sandbox_ended: row.sandbox_ended,
+        }))
     }
 }

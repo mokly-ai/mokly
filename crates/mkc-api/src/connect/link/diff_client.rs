@@ -16,6 +16,10 @@ use uuid::Uuid;
 
 use super::diff::{DiffAnswer, RunnerDiffError, RunnerDiffRequest};
 
+#[cfg(test)]
+#[path = "_tests_/diff_client_tests.rs"]
+mod diff_client_tests;
+
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const EXCHANGE_TIMEOUT: Duration = Duration::from_secs(15);
 const ANSWER_LIMIT: usize = 16 * 1024 * 1024;
@@ -87,7 +91,12 @@ impl HyperReplicaDiffClient {
                 return Err(RunnerDiffError::Unreachable);
             }
         };
-        if response.status() != StatusCode::OK {
+        let status = response.status();
+        if status != StatusCode::OK {
+            tracing::warn!(
+                %address, %link_id, %status,
+                "diff response from replica returned an unexpected status"
+            );
             return Err(RunnerDiffError::Failed);
         }
         let body = match Limited::new(response.into_body(), ANSWER_LIMIT)
@@ -95,7 +104,13 @@ impl HyperReplicaDiffClient {
             .await
         {
             Ok(body) => body.to_bytes(),
-            Err(error) if error.is::<LengthLimitError>() => return Err(RunnerDiffError::Failed),
+            Err(error) if error.is::<LengthLimitError>() => {
+                tracing::warn!(
+                    %address, %link_id, limit_bytes = ANSWER_LIMIT,
+                    "diff response from replica exceeded the byte limit"
+                );
+                return Err(RunnerDiffError::Failed);
+            }
             Err(error) => {
                 tracing::debug!(%address, %link_id, %error, "read diff response from replica failed");
                 return Err(RunnerDiffError::Unreachable);
@@ -106,7 +121,14 @@ impl HyperReplicaDiffClient {
             Ok(DiffAnswer::Offline) => Err(RunnerDiffError::Offline),
             Ok(DiffAnswer::NotHeld) => Err(RunnerDiffError::NotHeld),
             Ok(DiffAnswer::Timeout) => Err(RunnerDiffError::Timeout),
-            Err(_) => Err(RunnerDiffError::Failed),
+            Err(error) => {
+                tracing::warn!(
+                    %address, %link_id, error = ?error.classify(),
+                    line = error.line(), column = error.column(),
+                    "decode diff response from replica failed"
+                );
+                Err(RunnerDiffError::Failed)
+            }
         }
     }
 }

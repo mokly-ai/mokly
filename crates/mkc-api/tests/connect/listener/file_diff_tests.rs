@@ -12,7 +12,7 @@ use reqwest::{Client, Response, StatusCode, header};
 use runner_protocol::commands::BuiltinCommand;
 use runner_protocol::envelope::{EventEnvelope, EventHeader};
 use runner_protocol::events::BuiltinEvent;
-use runner_protocol::files::reads::{DiffContent, FileDiffOutcome};
+use runner_protocol::files::reads::{DiffContent, FileDiffOutcome, FileError};
 use runner_protocol::files::reports::{ChangeKind, ChangedFile, TurnChangedFile};
 use runner_protocol::ids::{RootId, StreamId, ThreadId, TurnId};
 use runner_protocol::turn_events::{TurnCompleted, TurnContext, TurnEndState};
@@ -32,7 +32,7 @@ const REAL_PATH: &str = "src/real-note.ts";
 const PATCH: &str = "Binary files differ\n";
 
 #[tokio::test]
-async fn file_diff_uses_the_real_path_and_returns_display_copies_across_replicas() {
+async fn file_diff_returns_display_copies_and_file_failures_across_replicas() {
     let db = Harness::new().unwrap();
     let session = signed_in_member(&db);
     let holder = HttpApi::start_with_turns(&db, 100, true).await;
@@ -92,6 +92,43 @@ async fn file_diff_uses_the_real_path_and_returns_display_copies_across_replicas
             })
         ),
     );
+
+    for (error, expected) in [
+        (
+            FileError::NotFound {
+                message: "The runner could not find the file".into(),
+            },
+            json!({"result": "file-not-found"}),
+        ),
+        (
+            FileError::Unavailable {
+                message: "The runner could not read the diff".into(),
+            },
+            json!({"result": "file-unavailable"}),
+        ),
+        (
+            FileError::TooLarge {
+                message: "The runner's byte limit was exceeded".into(),
+                size_bytes: Count::new(613).unwrap(),
+                limit_bytes: Count::new(256).unwrap(),
+            },
+            json!({"result": "file-too-large", "sizeBytes": 613, "limitBytes": 256}),
+        ),
+    ] {
+        runner.diff = Some(FileDiffOutcome::Failure {
+            ok: Default::default(),
+            error,
+        });
+        let command_count = channel.commands.len() + 1;
+        let ((), response) = tokio::join!(
+            runner.wait_for_commands(&mut channel, command_count, "file diff command"),
+            get_diff(&reader, session.id, turn_id),
+        );
+        let status = response.status();
+        let body: Value = response.json().await.unwrap();
+        let case = expected["result"].as_str().unwrap();
+        assert_eq!((status, &body), (StatusCode::OK, &expected), "{case}");
+    }
 
     reader.stop().await;
     holder.stop().await;

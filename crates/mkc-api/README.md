@@ -552,10 +552,11 @@ tab for the reader only, and every session view carries the reader's `hidden`
 flag.
 `getAgentTurnFileDiff` reads the current diff for one file in a session
 turn's stored end. It checks sign-in, member access, the session, the turn
-and the zero-based file index. A paused sandbox gives `agent-sandbox-paused`.
-A lost sandbox gives `agent-sandbox-lost`. A runner that is offline or does
-not answer gives `agent-runner-unavailable`. The reply uses the display
-copies of the path and base branch and omits the file versions. See
+and the zero-based file index. It uses the runner of the sandbox that ran the
+turn. If that sandbox has ended, the read gives `agent-sandbox-lost`. A paused
+sandbox gives `agent-sandbox-paused`. A runner that is offline or does not
+answer gives `agent-runner-unavailable`. The reply uses the display copies of
+the path and base branch and omits the file versions. See
 [Changed file diffs](../../docs/protocol/cloud/agent-sessions-diffs.md).
 The branch read and the start's answer give `onGitHub`, `pullRequest` and
 `sandbox`. `sandbox` holds the `state` of the branch's sandbox record that has

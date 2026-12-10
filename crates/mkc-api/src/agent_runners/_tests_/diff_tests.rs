@@ -2,6 +2,7 @@
 
 #![allow(clippy::unwrap_used)]
 
+use std::array;
 use std::pin::pin;
 use std::sync::Arc;
 use std::task::Poll;
@@ -75,7 +76,7 @@ async fn runner_diff_routes_matching_replies_and_releases_reads_on_close() {
     assert_eq!(poll!(&mut second), Poll::Pending);
     assert_eq!(poll!(&mut third), Poll::Pending);
 
-    let [first_id, second_id, third_id] = std::array::from_fn(|_| {
+    let [first_id, second_id, third_id] = array::from_fn(|_| {
         let Command::Builtin(BuiltinCommand::FileDiff(command)) = commands.try_recv().unwrap()
         else {
             unreachable!("expected a diff command");

@@ -39,5 +39,6 @@
   - `plans/follow-ups/runner-command-queue-writes-skip-the-record-lock.md`: option B here would add a writer of that queue, which its lock rule protects. G adds the same pair of deletes, at the turn end and at the record end, for its new table, so that item's lock rule applies to G's table too.
   - `plans/follow-ups/claude-web-tools-stay-on-in-turns.md`: option D here uses the disallowed-tools list of its option A.
   - `plans/follow-ups/receiver-stop-waits-for-a-slot-after-its-turn-ended.md`: the same pump and the same receiver. Option C here and option B there both change `runner-receiver` and move the pin, so one agent-runner change and one pin move can carry both.
+  - `plans/follow-ups/diff-read-cancel-can-close-the-runner-channel.md`: the same code, `runner-receiver`, and the same pin move. A diff read that gives up during its frame write closes the runner channel; its option B changes the receiver's write ownership, which one agent-runner change and one pin move can carry with this item.
 - **Recommendation:** G. It keeps today's direct send, which never waits, and its record needs no seal. D is a cheap addition when the web-tools item lands.
 - **Action:** fix after merge, apply G, because it is a Rare product bug, and a lost denial grants nothing.

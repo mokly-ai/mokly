@@ -1,5 +1,7 @@
 # Agent Sessions: Diffs
 
+Status: The follow-up item [A diff read of an older holder gives internal-error](../../../plans/follow-ups/diff-read-of-an-older-holder-gives-internal-error.md) gives `agent-runner-unavailable` when the replica that holds the link runs a version without the diff read.
+
 This is the diffs sub-contract of
 [Agent sessions: routes](./agent-sessions-routes.md) and of
 [Agent sessions: turns](./agent-sessions-turns.md). The routes page owns the
@@ -32,15 +34,20 @@ path of the read between the API replicas.
 
 ## Checks
 
+- The read follows the rules of
+  [Agent sessions: routes](./agent-sessions-routes.md) for the signed-in
+  reader and member access, and [REST transport](./rest-transport.md) for its
+  body.
+- The read checks, in this order: a signed-in reader, the input, member
+  access, the session, and the turn.
 - A `turnId` that is not a UUID, an `index` that is not a whole number from 0
-  to 2^53 − 1, a body or a query gets `validation-failed`.
-- The read checks, in this order: a signed-in reader, member access, the
-  session, and the turn.
+  to 2^53 − 1, a query, or a body inside the body limit gets
+  `validation-failed`.
 - The turn must be a turn of the session with a stored end from the runner.
   That end must list a file at `index`.
-- A read with no session gets `not-found`, as the other session reads do.
-  Each of the other checks also refuses with `not-found`.
-- Then the read checks the branch's sandbox, and then the runner, as
+- Without member access, and for an unknown session, turn or file, the read
+  answers `not-found`.
+- Then the read checks the sandbox that ran the turn, and then the runner, as
   [Refusals](#refusals) says.
 
 ## The File
@@ -71,7 +78,10 @@ path of the read between the API replicas.
   [reads and diffs](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/files-and-stats.md#reads-and-diffs)
   define them.
 - `file-not-found` and `file-unavailable` give nothing more.
-- `file-too-large` gives `sizeBytes` and `limitBytes`.
+- `file-too-large` gives `sizeBytes` and `limitBytes`: the size of the data
+  that passed a limit of the runner, and that limit, as the runner gives
+  them. The data can be a version of the file, the patch, or the whole reply
+  with both versions, so `sizeBytes` can be near twice the size of the file.
 - The answer leaves out the two versions of the file and the runner's error
   text. Reason: the panel draws the lines of the patch, and each version can
   hold 5 MiB. The error text is the runner's own words.
@@ -82,32 +92,37 @@ path of the read between the API replicas.
 ## The Diff Now
 
 - The diff is the runner's diff of the file now, against the branch's base.
-- The diff comes from the runner of the branch's current sandbox. This also
-  holds for a turn that an earlier sandbox ran. Reason: the root and the real
-  path of the runner's report name the same file in each checkout of the
-  branch.
-- Reason: the runner keeps no diff of a turn, and Mokly stores no file list of
+  Reason: the runner keeps no diff of a turn, and Mokly stores no file list of
   the branch.
 - Accepted cost: after later edits, a diff can differ from the counts on the
   turn's chip.
+- The diff comes only from the runner of the sandbox that ran the turn. A
+  turn whose sandbox ended gets `agent-sandbox-lost`, also when the branch
+  has a newer sandbox.
+- Decision: only the turn's own runner answers, rather than the runner of a
+  newer sandbox. Reason: a runner masks only the values that it knows, such
+  as the tokens of its own turns. A newer runner would show a value in the
+  path or in the patch that the log masked.
 
 ## Refusals
 
-- A branch with no sandbox that has not ended gets `agent-sandbox-lost`,
+- A turn whose sandbox ended gets `agent-sandbox-lost`,
+  `failed-precondition` 400, with no data. A branch with no sandbox that has
+  not ended is such a case.
+- A turn whose sandbox is paused gets `agent-sandbox-paused`,
   `failed-precondition` 400, with no data.
-- A branch whose sandbox is paused gets `agent-sandbox-paused`,
-  `failed-precondition` 400, with no data.
-- A sandbox that starts or runs gets `agent-runner-unavailable`,
+- A turn whose sandbox starts or runs gets `agent-runner-unavailable`,
   `unavailable` 503, with no data, in these cases:
   - It has no current link, or its current link is offline.
   - The replica that holds the link has no open runner channel of the link.
   - The replica that holds the link does not answer.
   - The runner does not answer within 10 seconds.
-- Reason: a message resumes a paused sandbox and starts a lost one again. A
-  retry can reach a runner that reconnects.
+- Reason: a message resumes a paused sandbox, and a retry can reach a runner
+  that reconnects. A sandbox that ended never comes back, so the diffs of its
+  turns stay unavailable.
 - Decision: a reason for each state, rather than one reason with the state as
-  data. Reason: the branch read gives the state, and each reason keeps one
-  meaning.
+  data. Reason: the branch read gives the state of the current sandbox, and
+  each reason keeps one meaning.
 - The 10 seconds start at the send of the command to the runner. They include
   the wait for a slot of the runner's
   [command budget](https://github.com/Firna-AI/agent-runner/blob/ee58a2d042b150a5a563afc177205a4cb9d68d62/docs/protocol.md#command-budget).

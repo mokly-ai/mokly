@@ -6,7 +6,7 @@ SELECT b.id, b.project_id, b.name, b.start_branch, b.creator_id, b.creator_name,
     ) AS on_github,
     pr.number AS pull_number, pr.open AS pull_open, pr.merged AS pull_merged,
     r.full_name AS repository,
-    s.state AS sandbox_state, s.setup AS sandbox_setup,
+    s.id AS sandbox_id, s.state AS sandbox_state, s.setup AS sandbox_setup,
     k.id AS link_id, k.online AS link_online,
     k.serve_state, k.serve_source, k.serve_version, k.serve_retry_seconds
 FROM agent_branches b

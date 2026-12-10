@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-09, from the branch `calummoore/agents-panel-m10-sessions-on-the-link-ld14`, a problem that the check of its review finding 2416 found outside the scope.
-- **Location:** In `Firna-AI/agent-runner` at the pin `ee58a2d` that `Cargo.toml:38-44` names for its seven runner crates: the Stop wait in `send` of `crates/runner-receiver/src/command.rs:123-136`, the end of `cancel_known_turn` at `command.rs:211-216`, and the store of a turn's end in `run` of `crates/runner-receiver/src/receiver.rs:189-204`. In Mokly: the command pump in `crates/mkc-api/src/agent_runners/pump.rs`, `pump_queue.rs` and `pump_send.rs`, which sends each Stop on its own and handles each send's outcome in `deliver`, and `RunnerWakes::dispatch` in `crates/mkc-api/src/agent_runners/wakes.rs`.
+- **Location:** In `Firna-AI/agent-runner` at the pin `ee58a2d` that `Cargo.toml:39-45` names for its seven runner crates: the Stop wait in `send` of `crates/runner-receiver/src/command.rs:123-136`, the end of `cancel_known_turn` at `command.rs:211-216`, and the store of a turn's end in `run` of `crates/runner-receiver/src/receiver.rs:189-204`. In Mokly: the command pump in `crates/mkc-api/src/agent_runners/pump.rs`, `pump_queue.rs` and `pump_send.rs`, which sends each Stop on its own and handles each send's outcome in `deliver`, and `RunnerWakes::dispatch` in `crates/mkc-api/src/agent_runners/wakes.rs`.
 - **Reason:** The code is in the shared agent-runner repository, and Mokly's pump sends each Stop on its own, so such a wait holds back no other Stop or thread.
 
 - **Source:** Review.
@@ -33,5 +33,6 @@
   - `plans/follow-ups/agent-runner-doc-links-at-older-pin.md`: a weak link. Option B moves the agent-runner pin, and that item moves the doc links with the pin.
   - `plans/follow-ups/secret-denial-lost-at-channel-end.md`: the same pump and the same receiver. Its option C also changes `runner-receiver` and moves the pin, so one agent-runner change and one pin move can carry both.
   - `plans/follow-ups/runner-command-queue-writes-skip-the-record-lock.md`: a weak link. Option C here relies on the turn-end delete of the queue, which that item's option D changes.
+  - `plans/follow-ups/diff-read-cancel-can-close-the-runner-channel.md`: the same code, `runner-receiver`, and the same pin move. A diff read that gives up during its frame write closes the runner channel; its option B changes the receiver's write ownership, which one agent-runner change and one pin move can carry with this item.
 - **Recommendation:** B. It fixes the wait where it is, for every backend, with no Mokly workaround.
 - **Action:** fix after merge, apply B, because it is a Low, Rare problem in the shared receiver, and no other command waits on it.

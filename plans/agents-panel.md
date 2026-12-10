@@ -6045,9 +6045,42 @@ replicas is on `origin/main`. Cal can reverse each call.
   - **Candidates:** the pooled client of `hyper-util`, chosen, as the screen
     client of `mkc-session-host` uses it; a client in `mkc-session-host`, left
     out, because that crate serves the screens.
+  - **Signals:** the same locked release 0.1.21 that `mkc-session-host`
+    already builds, which the record of the session screens (Milestone 12)
+    took. The gate's dependency audit checks its advisories.
   - **Brings:** no package and no new feature in the build, because feature
-    unification already builds the client for `mkc-api`.
+    unification already builds the client for `mkc-api`. The build of
+    `mkc-api` has 515 packages before and after the declaration, and
+    `Cargo.lock` does not change.
+  - **Artifact needs:** none: no build script and no native library.
   - **Licence:** MIT. **Consumers inherit:** none.
+
+From review round 1 of Milestone 50, on 2026-12-10. They replace parts of the
+calls above, which stay as the record:
+
+- 3111 D: the read answers only for a turn whose sandbox record has not
+  ended, so only the runner of the sandbox that ran the turn reads its diff.
+  A turn whose sandbox ended gets `agent-sandbox-lost`, also when the branch
+  has a newer sandbox, and `agent-sandbox-paused` and
+  `agent-runner-unavailable` concern the turn's own sandbox. It replaces the
+  part of call 3105 that let a newer sandbox's runner answer, and the
+  branch-level wording of the refusals of call 3102. Reason: finding 3111. A
+  runner masks only the values that it knows, such as the tokens of its own
+  turns, so a newer runner would show a value in the path or in the patch
+  that the log masked. Only the create job of a record starts `mokly
+connect`, during setup, so every turn of a record ran under one link and one
+  output filter. Not chosen: a refusal when the display copies differ (option
+  A), because it misses a masked value in the patch lines; a mask of the
+  receipt's values in the patch (option E), because it rewrites the runner's
+  text by a guess; a link column on each receipt, because the record already
+  names the one link.
+- 3114 C: the header of `agent-sessions-routes.md` states the sign-in
+  outcomes that every session route shares: a read with no session gets
+  `not-found`, a write with no session gets `unauthenticated`, and an invalid
+  or expired session keeps the normal authentication error. The diffs page
+  links them, and its check order is a signed-in reader, the input, member
+  access, the session, and the turn. It replaces the check order of call 3102. Reason: finding 3114. The diffs page restated the shared rules in its
+  own words, and that copy drifted.
 
 **Replaced design calls**
 
@@ -7852,7 +7885,9 @@ Milestone 12 have.
       is offline. Branch: `calummoore/agents-panel-m50-diffs-of-the-changed-u4vm`.
 - [ ] Review the branch with the `implementation-review` skill, one round,
       and apply its fix rule. A second round runs only after a fix of a High
-      finding. Number its findings from 3111.
+      finding. Number its findings from 3111. Round 1 found 3111 to 3116: it
+      fixed 3111, 3114, 3115 and 3116, and deferred 3112 and 3113 to
+      follow-up items. Its High fix of 3111 allows a second round.
       Branch: `calummoore/agents-panel-m50-diffs-of-the-changed-u4vm`.
 
 The briefs, the reports, the failure proofs and the repeat runs are in

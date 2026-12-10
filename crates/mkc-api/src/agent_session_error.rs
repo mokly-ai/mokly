@@ -74,13 +74,13 @@ pub enum AgentSessionError {
         message = "This branch's sandbox is paused."
     )]
     SandboxPaused,
-    /// The branch has no current sandbox.
+    /// The sandbox that ran the turn has ended.
     #[error("[mkc-api/agent_session_error] agent-sandbox-lost")]
     #[rpc_error(
         code = "failed-precondition",
         severity = "warn",
         reason = "agent-sandbox-lost",
-        message = "This branch has no sandbox."
+        message = "The sandbox that ran this turn has ended."
     )]
     SandboxLost,
     /// The sandbox's runner is offline or did not answer.

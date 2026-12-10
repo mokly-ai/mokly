@@ -54,6 +54,8 @@ pub struct AgentBranchRead {
     pub on_github: bool,
     /// The branch's pull request in the linked repository, if it has one.
     pub pull_request: Option<BranchPullRequest>,
+    /// The branch's current sandbox record ID, if the branch has one.
+    pub sandbox_id: Option<Uuid>,
     /// The state of the branch's current sandbox record.
     pub sandbox: BranchSandboxFact,
     /// The current link of the branch's current sandbox record, or none when the branch has no
