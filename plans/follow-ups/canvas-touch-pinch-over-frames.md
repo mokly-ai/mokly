@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-23, from `calummoore/canvas-redesign-m25-canvas-gestures-mp0s`. The primary orchestrator kept the touch pinch out of that branch on 2026-11-23. Updated on 2026-12-10 from the branch `calummoore/zoom-performance-g5ml`: Cal chose on 2026-12-09 that the viewer also holds every canvas frame while its mount loads, in every tab.
-- **Location:** `docs/protocol/mokly-shell-canvas-stage.md:149-154`, `docs/protocol/mokly-shell-canvas-active-frame.md:73-74` (section "Page Without Input"), `docs/protocol/mokly-shell-device-chrome.md:143`, `docs/protocol/mokly-frame-canvas-input.md:59-91`, `packages/frame/src/probe/canvas_input.ts:109-120` and `:133-167`, `packages/frame/src/probe/runtime.ts:118-123`
+- **Location:** `docs/protocol/mokly-shell-canvas-stage.md:149-154`, `docs/protocol/mokly-shell-canvas-active-frame.md:73-74` (section "Page Without Input"), `docs/protocol/mokly-shell-device-chrome.md:143`, `docs/protocol/mokly-frame-canvas-input.md:59-91`, `packages/frame/src/probe/canvas_input.ts:109-120` and `:133-167`, `packages/frame/src/probe/runtime.ts:119-124`
 - **Reason:** A touch pinch needs a non-passive touch listener in every canvas frame, and that trade against touch scrolling needs its own decision.
 
 - **Terms:**
