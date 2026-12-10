@@ -23,7 +23,6 @@ import {
 import { agentCopy } from "./copy";
 import { pullRequestCause, pullRequestOffer } from "./pull-request";
 import { useGitHubSignIn } from "./sign-in";
-import { branchCommits } from "./turn-shapes";
 
 /**
  * The branch line under the tab row: the start branch, the branch's commits,
@@ -68,15 +67,12 @@ export function BranchLine({
     agentCopy.openPullRequest,
     agentCopy.openingPullRequest,
   );
-  const commits = branchCommits(branch);
   const line = (
     <AgentBranchLine
       glyph={<AgentIcon name="branch" size={14} />}
       from={agentCopy.from}
       branch={branch.startBranch}
-      // The branch read gives no commit count until the turns milestone adds
-      // it; the line then says nothing of the commits rather than a count.
-      commits={commits === undefined ? "" : agentCopy.commits(commits)}
+      commits={agentCopy.commits(branch.commits)}
       end={
         offer.kind === "link" ? (
           <ExternalLink

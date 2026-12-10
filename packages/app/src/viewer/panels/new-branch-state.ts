@@ -133,13 +133,16 @@ export function useNewBranch(input: {
           createAgentBranch(projectId, {
             startBranch: start,
             message,
+            // The first message carries the composer's model and effort.
+            model: model.model,
+            effort: model.effort,
             ...(proposed === undefined ? {} : { name: proposed }),
           }),
           onSpent,
         ),
       ),
     );
-  }, [create, onStarted, onSpent, projectId, start, message, proposed]);
+  }, [create, onStarted, onSpent, projectId, start, message, model, proposed]);
 
   return {
     message,

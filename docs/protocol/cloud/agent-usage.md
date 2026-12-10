@@ -1,7 +1,5 @@
 # Agent Usage
 
-Status: The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) shows the log lines of the turns that Mokly stops.
-
 Mokly pays for the sandbox time of agent branches and for the model use of
 turns on Mokly credits. A monthly pool on each plan bounds that work. This
 page owns the pools, the meter, the overage and its limit.

@@ -124,13 +124,15 @@ export function useAgentTab(input: {
       const message = again ?? texts[key] ?? "";
       if (message.trim().length === 0) return;
       change(scope, () => ({ sentKey: key }));
-      // The API takes no model or effort in a send until the turns milestone
-      // adds them, so the composer's choice stays in the composer for now.
+      // Each message and each start carries the composer's model and effort.
+      const { model: chosen, effort } = model;
       void send.run(async () => {
         if (place.kind === "session") {
           const event = await noteSpent(
             sendAgentSessionMessage(projectId, place.session.id, {
               body: message,
+              model: chosen,
+              effort,
             }),
             onSpent,
           );
@@ -138,7 +140,11 @@ export function useAgentTab(input: {
         } else if (place.kind === "draft") {
           if (branchId === undefined) return;
           const session = await noteSpent(
-            createAgentBranchSession(projectId, branchId, { message }),
+            createAgentBranchSession(projectId, branchId, {
+              message,
+              model: chosen,
+              effort,
+            }),
             onSpent,
           );
           apply({ kind: "session", session });
@@ -151,6 +157,8 @@ export function useAgentTab(input: {
               createAgentBranch(projectId, {
                 startBranch: place.branch,
                 message,
+                model: chosen,
+                effort,
               }),
               onSpent,
             ),
@@ -164,6 +172,7 @@ export function useAgentTab(input: {
       texts,
       change,
       scope,
+      model,
       send,
       projectId,
       branchId,

@@ -30,6 +30,7 @@ export const agentPanelOwners = {
   "product/viewer/standalone/agent/diff": panel,
   "product/viewer/standalone/agent/draft": panel,
   "product/viewer/standalone/agent/draft/attach": panel,
+  "product/viewer/standalone/agent/draft/model": panel,
   "product/viewer/standalone/agent/draft/spent": panel,
   "product/viewer/standalone/agent/draft/sign-in": panel,
   "product/viewer/standalone/agent/history": panel,

@@ -1,4 +1,5 @@
 import type { components } from "../../api/generated/schema";
+import type { AgentEffort, AgentModel } from "../../data/agent-sessions";
 
 /**
  * The words of the Agent tab, as `viewer-chrome-agent.md`, the agent session
@@ -104,9 +105,26 @@ export const composerCopy = {
   /** The model menu's name, from the model and the effort it shows. */
   model: (model: string, effort: string) =>
     `Model and effort: ${model}, ${effort}`,
-  /** What the model menu calls each model and each effort that it offers. */
-  models: { opus: "Opus 5.5" },
-  efforts: { high: "High" },
+  /** The model menu's two groups. */
+  modelGroup: "Model",
+  effortGroup: "Effort",
+  /**
+   * What the model menu calls each model and each effort that it offers. A
+   * model is named by its tier alone, because the runner's pin decides which
+   * model of the tier runs.
+   */
+  models: {
+    opus: "Opus",
+    sonnet: "Sonnet",
+    haiku: "Haiku",
+  } satisfies Record<AgentModel, string>,
+  efforts: {
+    low: "Low",
+    medium: "Medium",
+    high: "High",
+    xhigh: "Extra high",
+    max: "Max",
+  } satisfies Record<AgentEffort, string>,
 } as const;
 
 /** The words of the notices and the lines under the log. */

@@ -1,7 +1,5 @@
 # Agent Logins
 
-Status: The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the line for a skipped login, also over the composer of each draft.
-
 A login pays for the model use of Claude's turns. This page owns the logins
 that Mokly stores for sessions in Mokly sandboxes, where they live, the mark of
 a refused login, and the order in which a turn picks one.

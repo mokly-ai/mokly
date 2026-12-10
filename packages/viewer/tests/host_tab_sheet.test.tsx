@@ -158,6 +158,40 @@ test("while the sheet shows the host tab, it takes each new height that the host
   ]);
 });
 
+test("over a drawn selection, the panel's sheet opens on the host tab at the host tab's expanded height, from the selection's pill and from the dock, and the sheet pan's request at the open does not lower it", async (t) => {
+  const viewer = await renderHostedViewer(
+    t,
+    {
+      defaultSelection: home,
+      slots: { hostTab: { ...agentTab, sheetHeight: "expanded" } },
+    },
+    "compact",
+  );
+  const close = () =>
+    press(
+      within(viewer.container).getByRole("button", { name: "Close panel" }),
+    );
+  // The host tab becomes current, and the sheet closes on it.
+  await pressDock(viewer.container, "Browse");
+  await press(tab(viewer.container, "Agent"));
+  await close();
+  // While the host tab is current, a click on a frame selects the instance,
+  // which the canvas draws, as in Inspect, and the pill above the dock names.
+  await viewer.clickInstance();
+  const heights: string[] = [sheet(viewer.container)];
+  const record = () => heights.push(sheet(viewer.container));
+  await press(
+    within(viewer.container).getByRole("button", { name: /^Action\b/ }),
+  );
+  record();
+  assert.deepEqual(panel(viewer.container).selected, ["Agent"]);
+  await close();
+  record();
+  await pressDock(viewer.container, "Agent");
+  record();
+  assert.deepEqual(heights, ["closed", "expanded", "closed", "expanded"]);
+});
+
 test("showPanel opens the panel's sheet on the current tab, at the host tab's height, in place of the catalogue's sheet", async (t) => {
   const handle = createRef<MoklyViewerHandle>();
   const props = (panelTab: string): HostProps => ({

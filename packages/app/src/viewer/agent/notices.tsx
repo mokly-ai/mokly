@@ -8,6 +8,8 @@ import type { AgentBranch } from "../../data/agent-branches";
 import type { AgentSession } from "../../data/agent-sessions";
 
 import { agentCopy, noticeCopy } from "./copy";
+import { noLoginWords } from "./no-login";
+import type { LoginRequired } from "./no-login";
 import { useGitHubSignIn } from "./sign-in";
 import { spentWords } from "./spent";
 import { useSpentRecheck } from "./spent-recheck";
@@ -94,26 +96,30 @@ export function SpentNotice({
 
 /**
  * The notice that takes the composer's place when no login can run the next
- * turn, with the way to connect one. `detail` says what is spent, and an
- * owner of a Team workspace at its overage limit also gets Open billing.
+ * turn, with the way to connect one. Its line says what the refusal's facts
+ * say is spent, and an owner of a Team workspace at its overage limit also
+ * gets Open billing, which opens Billing at the agent pool.
  */
 export function NoLoginNotice({
-  detail,
+  data,
+  owner,
   onConnect,
   onOpenBilling,
   frame,
 }: {
-  detail: string | undefined;
+  data: LoginRequired | undefined;
+  owner: boolean;
   onConnect: () => void;
-  onOpenBilling: (() => void) | undefined;
+  onOpenBilling: () => void;
   /** `plain` in a dialog's body, such as the New branch dialog's. */
   frame?: AgentNoticeFrame;
 }) {
+  const words = noLoginWords(data, owner);
   return (
     <AgentNotice
       frame={frame}
       title={noticeCopy.noLogin.title}
-      detail={detail}
+      detail={words.detail}
       actions={
         <>
           <Action
@@ -123,7 +129,7 @@ export function NoLoginNotice({
             onPress={onConnect}
             testID="agent-connect"
           />
-          {onOpenBilling && (
+          {words.openBilling && (
             <Action
               label={noticeCopy.spent.openBilling}
               tone="secondary"
@@ -146,9 +152,9 @@ export function RunsLine({ starter }: { starter: string }) {
 }
 
 /**
- * The line over the composer after a turn skipped a refused login: the
- * starter's own, with Replace, which opens the starter's Agents pane, or the
- * workspace's, with no Replace.
+ * The line over the reader's composer, in a session or a draft, while the
+ * next turn skips a refused login: the reader's own, with Replace, which
+ * opens the reader's Agents pane, or the workspace's, with no Replace.
  */
 export function SkippedLoginLine({
   scope,

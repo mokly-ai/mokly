@@ -6,6 +6,7 @@ import type { Resource } from "../../data/use-resource";
 import type { AgentAccess } from "../agent-access";
 import type { StartFrom } from "../panels/use-start-from";
 
+import type { LoginRequired } from "./no-login";
 import { closeChangesRow, currentTab, draftKey, rowTabs } from "./row-tabs";
 import type { RowTab, TabChoice } from "./row-tabs";
 
@@ -26,7 +27,11 @@ export interface Spent {
   minutes: number;
 }
 
-/** A send that the API refused, which the tab answers in its own way. */
+/**
+ * A send that the API refused, which the tab answers in its own way. A
+ * message that no login can run keeps the refusal's facts of what is spent,
+ * or nothing when this build cannot read them.
+ */
 export type SendRefusal =
   | { kind: "spent"; spent: Spent }
   | {
@@ -34,7 +39,7 @@ export type SendRefusal =
       error: ApiError;
       branches: readonly { branch: AgentBranch; session: AgentSession }[];
     }
-  | { kind: "no-login" };
+  | { kind: "no-login"; data: LoginRequired | undefined };
 
 /** Where the composer would stand: a session's tab, or a draft. */
 export type FootPlace =
@@ -54,7 +59,7 @@ export type AgentFoot =
   | { kind: "runs"; starter: string; signIn: boolean }
   | { kind: "sign-in" }
   | { kind: "spent"; spent: Spent; owner: boolean }
-  | { kind: "no-login" }
+  | { kind: "no-login"; data: LoginRequired | undefined; owner: boolean }
   | {
       kind: "composer";
       startsFrom: string | undefined;
@@ -91,7 +96,8 @@ export function agentFoot(input: {
   const spent = access.spent;
   if (spent) return { kind: "spent", spent, owner: access.owner };
   if (access.signInRequired) return { kind: "sign-in" };
-  if (refusal?.kind === "no-login") return { kind: "no-login" };
+  if (refusal?.kind === "no-login")
+    return { kind: "no-login", data: refusal.data, owner: access.owner };
   return {
     kind: "composer",
     startsFrom: place.kind === "branch-draft" ? place.branch : undefined,

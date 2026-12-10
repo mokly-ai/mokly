@@ -5711,6 +5711,38 @@ implementors that set behaviour, under rule 185. Cal can reverse each one.
   exact name to a later page, which hid the bar's branch from Create and a
   typed name from the Start from list.
 
+My calls of 2026-12-10 from part 2 of Milestone 13, the wiring to the turns
+of Milestone 11, under rule 185. Cal can reverse each one.
+
+- 2750: a failed turn offers no Try again after the error codes
+  `login-required`, `permission-denied` and `plan-required`, because the same
+  message then meets the same refusal. `agent-sessions-turns.md` states it.
+- 2751: the model menu names each model by its tier alone: Opus, Sonnet and
+  Haiku. Reason: the runner's pin decides which model of the tier runs, and
+  no read gives the app a version. "Extra high" names `xhigh` in plain words.
+- 2752: the model menu is one menu with two groups, Model and Effort, with the
+  choice marked. A pick changes its own part and closes the menu. Reason: 15
+  rows of pairs are too long, and five efforts overflow a segmented control
+  on a phone.
+- 2753: the model menu is a popover above its face on every viewport, as
+  Firna's menu draws on the web at every width.
+- 2754: the menu's words are declared sentences of the label comparison,
+  which reads only buttons, radios and state titles. Widening it would be a
+  stricter check, which needs the user.
+- 2755: a refused read of the workspace's login counts as no workspace login,
+  and a failed read of the reader's own logins shows no line, so a failed
+  read never shows a wrong line for a skipped login.
+- 2756: the tab reads the logins only while it is current and shows the
+  reader's composer, and again when a turn of the reader's own session ends
+  failed, when either Agents pane closes, and when the browser tab shows
+  again.
+- 2757: the no-login notice's line names the renewal day in the reader's time
+  zone, as the Team spent notice does.
+- 2758: the log trusts the generated event types, as every other read of the
+  app does. A kind that this build does not know draws nothing.
+- Call 2721 no longer applies: the branch read always gives `commits` since
+  Milestone 11.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their
@@ -6294,8 +6326,9 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48, 50
       `docs/mockups/styles/product/viewer-host-tab.css`. The drawings also draw
       the panel's content from the `@mokly/ui` parts (call 2702). Branch:
       `calummoore/agents-panel-m13-agents-panel-aae3`.
-- [ ] Show the line of a turn that skipped a refused login, from the
-      drawings and the design calls of Milestone 38 (decision 403 C).
+- [x] Show the line of a turn that skipped a refused login, from the
+      drawings and the design calls of Milestone 38 (decision 403 C). Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
 - [x] Settle as design calls, and state in `agent-usage-notices.md` and
       `viewer-chrome-agent.md`, what the pages leave open about the lines
       and notices over the composer: that only the starter reads the credit
@@ -6382,16 +6415,20 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48, 50
       stage also give the pill its state, and say in `viewer-chrome-agent.md`
       and `viewer-builds.md` which stage an agent branch with an active build
       shows (the wider fix of review finding 2734).
-- [ ] After Milestones 11 and 12 merge, wire the Agent tab to their generated
-      types and to the live stage: the turn events, `activity`, `commits`,
-      the model and effort of each send, the data of `agent-login-required`,
-      and the phone sheet that `showPanel()` opens after a start once the new
-      branch shows its screens. A failed turn's line then says the cause of
-      its `error.code` from `agent-sessions-turns.md`: `login-required`,
-      `end-refused`, and, since Milestone 11's commit `9ffdc9390`,
-      `permission-denied` and `plan-required`, with Try again only where a
-      new send can help. The tab shows each turn's changed files by the
-      paths that the event gives, which can be the runner's masked copies.
+- [x] After Milestone 11 merges, wire the Agent tab to its generated types:
+      the turn events, `activity`, `commits`, the model and effort of each
+      send with the model menu's models and efforts, and the data of
+      `agent-login-required`. A failed turn offers Try again only where a new
+      message can help, not after `login-required`, `permission-denied` or
+      `plan-required` (call 2750). The tab shows each turn's changed files by
+      the paths that the event gives, which can be the runner's masked
+      copies. Branch: `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [ ] With Milestone 12's live stage, open the right panel's sheet on the
+      Agent tab with `showPanel()` after a start on a phone, once the new
+      branch shows its screens.
+- [ ] Draw the read-only thread of a subagent under its session, then show it
+      in the log, as `agent-sessions-turns.md` ("The Log") says. Part 2 found
+      that no TODO and no drawing built it.
 
 On 2026-12-09 the TODOs of the branch selector's agent branches and of the
 credit notices moved to Milestone 62, because no route gives their data

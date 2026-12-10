@@ -11,7 +11,6 @@ import type { Write } from "../../settings/write";
 
 import { agentCopy } from "./copy";
 import type { RowTab } from "./row-tabs";
-import { sessionActivity } from "./turn-shapes";
 
 /**
  * The tab row's one write, which hides a tab through the × or shows one
@@ -124,7 +123,7 @@ export function TabRow({
   const title = (tab: RowTab) =>
     "session" in tab ? sessionTitle(tab.session) : agentCopy.untitled;
   const running = (tab: RowTab) =>
-    "session" in tab && sessionActivity(tab.session) === "running";
+    "session" in tab && tab.session.activity === "running";
   return (
     <AgentSessionTabs
       label={agentCopy.row}

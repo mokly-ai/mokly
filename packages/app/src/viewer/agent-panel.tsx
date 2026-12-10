@@ -25,6 +25,7 @@ import { SessionLog } from "./agent/log";
 import { draftKey } from "./agent/row-tabs";
 import type { RowTab } from "./agent/row-tabs";
 import { SandboxStart } from "./agent/sandbox-start";
+import type { SkippedLogin } from "./agent/skipped-login";
 import { startSteps } from "./agent/start-steps";
 import type { AgentView, FootPlace, TabAccess } from "./agent/state";
 import {
@@ -47,6 +48,8 @@ export interface AgentPanelProps {
   follow: AgentFollowState | undefined;
   apply: (write: AgentFollowWrite) => void;
   refresh: () => void;
+  /** The line of a skipped login over the reader's composer, if any. */
+  skipped?: SkippedLogin;
   onRetryWorkspace: () => void;
   /** Repeat the read of the draft's start branch that failed. */
   onRetryStart: () => void;
@@ -157,6 +160,7 @@ export function AgentPanel(props: AgentPanelProps) {
               tab={tab}
               apply={apply}
               exits={exits}
+              skipped={props.skipped}
             />
           }
         >
@@ -249,6 +253,7 @@ export function AgentPanel(props: AgentPanelProps) {
             tab={tab}
             apply={apply}
             exits={exits}
+            skipped={props.skipped}
             field={field}
           />
         )

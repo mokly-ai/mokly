@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { ApiError } from "../../../api/errors";
+import { noLoginWords } from "../../../viewer/agent/no-login";
 import { sendRefusal } from "../../../viewer/agent/refusals";
 import { spentWords } from "../../../viewer/agent/spent";
 import { handOffStart, takeStart } from "../../../viewer/agent/start-handoff";
@@ -72,15 +73,66 @@ test("a refused send shows the notice of its reason, and every other reason stay
   });
   const limited = sendRefusal(refusal("agent-sandbox-limit", { branches: [] }));
   assert.equal(limited?.kind, "limit");
-  assert.deepEqual(sendRefusal(refusal("agent-login-required")), {
+  const login = { plan: "free", creditsSpent: true, resetsAt: null };
+  assert.deepEqual(sendRefusal(refusal("agent-login-required", login)), {
     kind: "no-login",
+    data: login,
   });
+  // Data that this build cannot read still shows the notice, with no line.
+  assert.deepEqual(
+    sendRefusal(refusal("agent-login-required", { plan: "gold" })),
+    { kind: "no-login", data: undefined },
+  );
   assert.equal(sendRefusal(refusal("unavailable")), undefined);
   // A spent refusal whose data this build cannot read is the composer's own.
   assert.equal(
     sendRefusal(refusal("agent-minutes-spent", { plan: "gold" })),
     undefined,
   );
+});
+
+test("the no-login notice's line says what is spent, and only an owner at Team's overage limit gets Open billing", () => {
+  const free = { plan: "free" as const, creditsSpent: true, resetsAt: null };
+  const team = {
+    plan: "team" as const,
+    creditsSpent: true,
+    resetsAt: "2026-10-15T09:00:00Z",
+  };
+  const cases: [string, ReturnType<typeof noLoginWords>, unknown][] = [
+    [
+      "Free with the trial credit used",
+      noLoginWords(free, true),
+      { detail: "Your trial credit is used.", openBilling: false },
+    ],
+    [
+      "an owner at Team's overage limit",
+      noLoginWords(team, true),
+      {
+        detail: "This workspace is at its overage limit until 15 Oct.",
+        openBilling: true,
+      },
+    ],
+    [
+      "a member at Team's overage limit",
+      noLoginWords(team, false),
+      {
+        detail: "This workspace is at its overage limit until 15 Oct.",
+        openBilling: false,
+      },
+    ],
+    [
+      "no spent credits, as on a deployment without Mokly credits",
+      noLoginWords({ ...team, creditsSpent: false, resetsAt: null }, true),
+      { detail: undefined, openBilling: false },
+    ],
+    [
+      "a refusal whose data this build cannot read",
+      noLoginWords(undefined, true),
+      { detail: undefined, openBilling: false },
+    ],
+  ];
+  for (const [name, words, expected] of cases)
+    assert.deepEqual(words, expected, name);
 });
 
 test("Starting the sandbox draws each step done up to the step that the branch read reports", () => {

@@ -163,9 +163,10 @@ function DialogBody({
       return (
         <NoLoginNotice
           frame="plain"
-          detail={undefined}
+          data={foot.data}
+          owner={foot.owner}
           onConnect={exits.openAgents}
-          onOpenBilling={undefined}
+          onOpenBilling={exits.openBilling}
         />
       );
     case "composer":

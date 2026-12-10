@@ -1,5 +1,6 @@
+import type { AgentToolKind } from "../../data/agent-sessions";
+
 import type { TurnStep } from "./log-model";
-import type { ToolKind } from "./turn-shapes";
 
 /**
  * The verb of each kind of step: its form while the step runs, and its form
@@ -13,7 +14,7 @@ const verbs = {
   edit: { running: "Editing", done: "Edited" },
   run: { running: "Running", done: "Ran" },
   computer: { running: "Viewing", done: "Viewed" },
-} as const satisfies Record<Exclude<ToolKind, "other">, object>;
+} as const satisfies Record<Exclude<AgentToolKind, "other">, object>;
 
 /** What a step of a turn's work says before its target. */
 export function stepVerb(step: Extract<TurnStep, { kind: "call" }>): string {

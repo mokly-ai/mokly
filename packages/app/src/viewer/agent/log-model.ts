@@ -1,32 +1,58 @@
-import type { AgentSessionEvent } from "../../data/agent-sessions";
-
-import { readTurnEvent } from "./turn-shapes";
 import type {
-  ChangedFile,
-  ToolKind,
-  ToolState,
-  TurnEvent,
-  TurnStopCause,
-} from "./turn-shapes";
+  AgentSessionEvent,
+  AgentToolKind,
+  AgentToolState,
+  AgentTurnCause,
+  AgentTurnError,
+  AgentTurnFile,
+  AgentTurnState,
+} from "../../data/agent-sessions";
+
+/** The events of a turn: its start, its replies, its steps and its end. */
+type TurnEvent = Extract<
+  AgentSessionEvent,
+  { kind: "turn" | "text" | "reply" | "tool" | "turn-end" }
+>;
 
 /** One step of a turn's work: a tool call, or a message between the calls. */
 export type TurnStep =
   | {
       kind: "call";
       id: string;
-      tool: ToolKind;
+      tool: AgentToolKind;
       name: string;
       target: string;
-      state: ToolState;
+      state: AgentToolState;
     }
   | { kind: "message"; id: string; text: string };
 
-/** How a turn ended, from its `turn-end` event. */
+/**
+ * How a turn ended, from its `turn-end` event. The files are the paths that
+ * the event gives, which can be the runner's masked copies.
+ */
 export interface TurnEnd {
-  state: "finished" | "stopped" | "failed";
-  cause: TurnStopCause | null;
+  state: AgentTurnState;
+  cause: AgentTurnCause | null;
   durationMs: number;
-  files: readonly ChangedFile[];
+  files: readonly AgentTurnFile[];
+  error: AgentTurnError | null;
+}
+
+/**
+ * The error codes of a failed turn after which a new message cannot help:
+ * no login can run it, which the no-login notice says in the composer's
+ * place, or its starter lost the right to start a turn, by the role or by
+ * the Free rule, which refuses the message again.
+ */
+const settledFailures: ReadonlySet<string> = new Set([
+  "login-required",
+  "permission-denied",
+  "plan-required",
+]);
+
+/** Whether a failed turn offers Try again: only where a new message can help. */
+export function offersRetry(end: TurnEnd): boolean {
+  return end.error === null || !settledFailures.has(end.error.code);
 }
 
 /** One turn as the log draws it. */
@@ -98,6 +124,7 @@ function addTurnEvent(turn: TurnDraft, event: TurnEvent): void {
       cause: event.cause,
       durationMs: event.durationMs,
       files: event.files,
+      error: event.error,
     };
     return;
   }
@@ -171,12 +198,30 @@ export function turnView(turn: TurnDraft): TurnView {
 }
 
 /**
+ * The event as an event of a turn of the session's own thread, or nothing:
+ * for the other kinds, for a subagent's own thread, and for a kind that this
+ * build does not know, which the follow keeps as a newer server stored it.
+ */
+function ownTurnEvent(event: AgentSessionEvent): TurnEvent | undefined {
+  switch (event.kind) {
+    case "turn":
+      return event;
+    case "text":
+    case "reply":
+    case "tool":
+    case "turn-end":
+      return event.thread === null ? event : undefined;
+    default:
+      return undefined;
+  }
+}
+
+/**
  * The log's entries from a session's events in sequence order. A member's
  * message is a prompt, a sandbox's end its line, and the events of a turn
  * one turn. A turn's end line says who stopped it, so a `stop` event draws
- * no line of its own. The events of a subagent's own thread, a kind that
- * this build does not know and an event without the fields that the panel
- * needs draw nothing.
+ * no line of its own. The events of a subagent's own thread and a kind that
+ * this build does not know draw nothing.
  */
 export function logEntries(
   events: readonly AgentSessionEvent[],
@@ -199,10 +244,9 @@ export function logEntries(
       entries.push({ kind: "sandbox", key, event });
       continue;
     }
-    const turnEvent = readTurnEvent(event);
-    if (!turnEvent || ("thread" in turnEvent && turnEvent.thread !== null))
-      continue;
-    addTurnEvent(turnOf(turns, entries, turnEvent.turnId), turnEvent);
+    const turnEvent = ownTurnEvent(event);
+    if (turnEvent)
+      addTurnEvent(turnOf(turns, entries, turnEvent.turnId), turnEvent);
   }
   return entries.map((entry) =>
     "items" in entry

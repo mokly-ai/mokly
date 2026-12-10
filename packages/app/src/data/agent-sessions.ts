@@ -11,6 +11,16 @@ import type { components, operations } from "../api/generated/schema";
 type Schemas = components["schemas"];
 export type AgentSession = Schemas["AgentSession"];
 export type AgentSessionEvent = Schemas["AgentSessionEvent"];
+/** The model and the effort that a message carries from the composer. */
+export type AgentModel = Schemas["AgentModel"];
+export type AgentEffort = Schemas["AgentEffort"];
+/** The parts of a turn's events that the log draws. */
+export type AgentToolKind = Schemas["AgentSessionToolKind"];
+export type AgentToolState = Schemas["AgentSessionToolState"];
+export type AgentTurnState = Schemas["AgentSessionTurnState"];
+export type AgentTurnCause = Schemas["AgentSessionTurnCause"];
+export type AgentTurnError = Schemas["AgentSessionTurnError"];
+export type AgentTurnFile = Schemas["AgentSessionTurnFile"];
 export type AgentSessionPage = Schemas["Page_AgentSession"];
 export type AgentEventPage = Schemas["Page_AgentSessionEvent"];
 export type AgentSessionQuery = Omit<

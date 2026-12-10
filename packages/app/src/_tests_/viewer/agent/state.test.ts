@@ -24,6 +24,7 @@ const spent = {
   resetsAt: "2026-10-01T00:00:00Z",
   minutes: 300,
 };
+const login = { plan: "free" as const, creditsSpent: true, resetsAt: null };
 
 function canStart(
   over: Partial<Extract<TabAccess, { kind: "can-start" }>> = {},
@@ -221,9 +222,9 @@ test("which notice stands under the log of each place", () => {
       { kind: "composer", startsFrom: undefined, limit: undefined },
     ],
     [
-      "no login takes the composer's place",
-      foot(canStart(), session, { kind: "no-login" }),
-      { kind: "no-login" },
+      "no login takes the composer's place, with the refusal's facts and the owner",
+      foot(canStart(), session, { kind: "no-login", data: login }),
+      { kind: "no-login", data: login, owner: true },
     ],
     [
       "the own composer",
@@ -238,12 +239,15 @@ test("which notice stands under the log of each place", () => {
 });
 
 test("a send's refusal stands only in the place that sent it", () => {
-  const refusal = { key: "own", refusal: { kind: "no-login" as const } };
+  const refusal = {
+    key: "own",
+    refusal: { kind: "no-login" as const, data: login },
+  };
   const onOwn = branchView({
     choice: { selected: "own", draft: false },
     refusal,
   });
-  assert.deepEqual(onOwn.foot, { kind: "no-login" });
+  assert.deepEqual(onOwn.foot, { kind: "no-login", data: login, owner: true });
   const theirsShown = branchView({
     follow: follow([agentSession({ id: "second" }), own]),
     refusal,
@@ -278,7 +282,7 @@ test("the phone sheet expands only where a notice or a refusal replaces or surro
   const cases: [AgentFoot, "compact" | "expanded"][] = [
     [{ kind: "sign-in" }, "expanded"],
     [{ kind: "spent", spent, owner: false }, "expanded"],
-    [{ kind: "no-login" }, "expanded"],
+    [{ kind: "no-login", data: login, owner: false }, "expanded"],
     [{ ...composer, limit: limitRefusal() }, "expanded"],
     [composer, "compact"],
     [{ kind: "runs", starter: "Alex", signIn: true }, "compact"],

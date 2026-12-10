@@ -12,7 +12,7 @@ import {
   newHead,
   pushedHead,
 } from "./agent-branch-panel";
-import type { ClipState } from "./agent-composer";
+import type { ComposerState } from "./agent-composer";
 import { SessionLog } from "./agent-panel";
 import type { StopNotice } from "./agent-stop-notices";
 import type { PullRequestOffer } from "./agent-tabs";
@@ -123,19 +123,19 @@ export function StoppedPanel({
 
 /** What stands under a draft's empty session. */
 function draftUnder(
-  next: { clip: ClipState } | { notice: StopNotice },
+  next: { composer: ComposerState } | { notice: StopNotice },
 ): UnderLog {
-  return "clip" in next
-    ? { kind: "composer", composer: { clip: next.clip } }
+  return "composer" in next
+    ? { kind: "composer", composer: next.composer }
     : { kind: "notice", notice: next.notice };
 }
 
 /**
  * A draft tab from the row's +: Untitled, shown after the branch's other
- * tabs, with its empty session and the composer, whose clip leads to the
- * drawing of its popover, or shows the popover. While the workspace gets no
- * new sandbox time, the spent notice takes the composer's place, and while
- * Mokly cannot use the reader's GitHub token, the sign-in notice does.
+ * tabs, with its empty session and the composer, whose clip and model menu
+ * lead to the drawings of their popovers, or show them. While the workspace
+ * gets no new sandbox time, the spent notice takes the composer's place, and
+ * while Mokly cannot use the reader's GitHub token, the sign-in notice does.
  */
 export function DraftTabPanel({
   viewport,
@@ -145,8 +145,8 @@ export function DraftTabPanel({
 }: {
   viewport: Viewport;
   screen: string;
-  /** The composer's clip, or the notice in the composer's place. */
-  next: { clip: ClipState } | { notice: StopNotice };
+  /** The composer's clip and model menu, or the notice in its place. */
+  next: { composer: ComposerState } | { notice: StopNotice };
   /** What the branch line offers of the pull request. */
   pullRequest?: PullRequestOffer;
 }) {

@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { AgentSessionEvent } from "../../../data/agent-sessions";
+import type {
+  AgentSessionEvent,
+  AgentToolKind,
+  AgentToolState,
+} from "../../../data/agent-sessions";
 import { logEntries, turnTime } from "../../../viewer/agent/log-model";
 import { replyBlocks } from "../../../viewer/agent/reply-blocks";
 import { stepVerb } from "../../../viewer/agent/steps";
@@ -9,9 +13,9 @@ import { stepVerb } from "../../../viewer/agent/steps";
 const createdAt = "2026-12-09T12:00:00Z";
 
 /**
- * A stored event of a kind that the turns milestone adds. The generated type
- * does not have these kinds yet, and the follow keeps them as the API sends
- * them, so the test builds them as parsed JSON does.
+ * A stored event of a kind that this build does not know, as a newer server
+ * stores it. The follow keeps such an event, so the test builds it as parsed
+ * JSON does.
  */
 function stored(fields: Record<string, unknown>): AgentSessionEvent {
   const parsed: AgentSessionEvent = JSON.parse(
@@ -29,35 +33,50 @@ const message = (sequence: number, actor = "reader"): AgentSessionEvent => ({
   body: `Message ${sequence}`,
 });
 
-const tool = (sequence: number, id: string, kind: string, state: string) =>
-  stored({
-    kind: "tool",
-    sequence,
-    turnId: "t1",
-    thread: null,
-    tool: { id, name: "Read", kind, target: `src/${id}.tsx`, state },
-  });
+const started = (sequence: number): AgentSessionEvent => ({
+  kind: "turn",
+  sequence,
+  createdAt,
+  turnId: "t1",
+  model: "opus",
+  effort: "high",
+  messageIds: ["m1"],
+});
+
+const tool = (
+  sequence: number,
+  id: string,
+  kind: AgentToolKind,
+  state: AgentToolState,
+  thread: string | null = null,
+): AgentSessionEvent => ({
+  kind: "tool",
+  sequence,
+  createdAt,
+  turnId: "t1",
+  thread,
+  tool: { id, name: "Read", kind, target: `src/${id}.tsx`, state },
+});
 
 const text = (
   sequence: number,
   messageId: string,
   words: string,
-  kind = "text",
-) =>
-  stored({
-    kind,
-    sequence,
-    turnId: "t1",
-    thread: null,
-    messageId,
-    text: words,
-  });
+): AgentSessionEvent => ({
+  kind: "text",
+  sequence,
+  createdAt,
+  turnId: "t1",
+  thread: null,
+  messageId,
+  text: words,
+});
 
 test("the log draws each member's message, each sandbox end and each turn in order", () => {
   const entries = logEntries(
     [
       message(1),
-      stored({ kind: "turn", sequence: 2, turnId: "t1" }),
+      started(2),
       message(3, "alex"),
       { kind: "sandbox", sequence: 4, createdAt, cause: "lost" },
       {
@@ -88,7 +107,7 @@ test("a running turn folds its steps, keeps what Claude said first above them an
   const [, turn] = logEntries(
     [
       message(1),
-      stored({ kind: "turn", sequence: 2, turnId: "t1" }),
+      started(2),
       text(3, "said", "I’ll find the button "),
       text(4, "said", "first."),
       tool(5, "home", "read", "running"),
@@ -96,19 +115,7 @@ test("a running turn folds its steps, keeps what Claude said first above them an
       tool(7, "hero", "edit", "running"),
       text(8, "reply", "Done so"),
       // A subagent's own thread draws nothing in the session's log.
-      stored({
-        kind: "tool",
-        sequence: 9,
-        turnId: "t1",
-        thread: "child",
-        tool: {
-          id: "x",
-          name: "Read",
-          kind: "read",
-          target: "x",
-          state: "done",
-        },
-      }),
+      tool(9, "x", "read", "done", "child"),
     ],
     "reader",
   );
@@ -127,32 +134,44 @@ test("a running turn folds its steps, keeps what Claude said first above them an
   assert.equal(turn.turn.end, undefined);
 });
 
-test("an ended turn folds every step but its last message, which is its reply", () => {
+test("an ended turn folds every step but its last message, which is its reply, and ends with the event's files as the event gives them", () => {
+  const file = {
+    path: "src/home.tsx",
+    previousPath: null,
+    change: "modified" as const,
+    added: 2,
+    removed: 1,
+  };
   const [turn] = logEntries(
     [
       text(1, "said", "First."),
       tool(2, "home", "edit", "done"),
-      text(3, "reply", "Partial", "text"),
-      text(4, "reply", "Done.", "reply"),
-      stored({
+      text(3, "reply", "Partial"),
+      {
+        kind: "reply",
+        sequence: 4,
+        createdAt,
+        turnId: "t1",
+        thread: null,
+        messageId: "reply",
+        text: "Done.",
+        answers: ["m1"],
+      },
+      {
         kind: "turn-end",
         sequence: 5,
+        createdAt,
         turnId: "t1",
         thread: null,
         state: "finished",
         cause: null,
         durationMs: 108_000,
-        files: [
-          {
-            path: "src/home.tsx",
-            previousPath: null,
-            change: "modified",
-            added: 2,
-            removed: 1,
-          },
-          { path: 7 },
-        ],
-      }),
+        files: [file],
+        omittedFileCount: 0,
+        filesUnavailable: false,
+        error: null,
+        endReason: null,
+      },
     ],
     "reader",
   );
@@ -167,7 +186,8 @@ test("an ended turn folds every step but its last message, which is its reply", 
     state: "finished",
     cause: null,
     durationMs: 108_000,
-    files: [{ path: "src/home.tsx", previousPath: null, added: 2, removed: 1 }],
+    files: [file],
+    error: null,
   });
 });
 

@@ -37,6 +37,8 @@ branch's publication. The drawings of Free sessions use a public project,
 because a private project on Free starts no branch. A press on the composer's
 attach clip opens a small popover that says Coming soon, and no drawing shows an
 attached file.
+A press on the composer's model menu opens the menu of the models and the
+efforts.
 While the workspace gets no new sandbox time, the spent notice stands before
 any send: in the composer's place of the Agent tab and of a draft tab, and in
 the New branch dialog in place of its field and its foot. The sign-in notice
@@ -65,6 +67,7 @@ dimmed. Every other situation is a variant or a screen beside it, as the
 | `product/viewer/standalone/agent/new-branch/sign-in`                | `product/viewer/standalone/agent/new-branch`         | Variant  | The dialog with a GitHub token that Mokly cannot use: the top row stays, and the sign-in notice stands in place of the field and the foot                                                                                |
 | `product/viewer/standalone/agent/draft`                             | `product/viewer/standalone/agent`                    | Screen   | A draft tab from the row's +, Untitled, with the line that it works in the branch's sandbox                                                                                                                              |
 | `product/viewer/standalone/agent/draft/attach`                      | `product/viewer/standalone/agent/draft`              | Variant  | The draft tab after a press on the composer's clip: the popover over the clip says Coming soon                                                                                                                           |
+| `product/viewer/standalone/agent/draft/model`                       | `product/viewer/standalone/agent/draft`              | Variant  | The draft tab after a press on the composer's model menu: the menu over it lists Opus, Sonnet and Haiku, then Low to Max, with Opus and High marked                                                                      |
 | `product/viewer/standalone/agent/draft/spent`                       | `product/viewer/standalone/agent/draft`              | Variant  | A draft tab on a spent pool: Paused, and the Team spent notice with Open billing in the composer's place                                                                                                                 |
 | `product/viewer/standalone/agent/draft/sign-in`                     | `product/viewer/standalone/agent/draft`              | Variant  | A draft tab with a GitHub token that Mokly cannot use: the sign-in notice in the composer's place, and no Open pull request                                                                                              |
 | `product/viewer/standalone/agent/history`                           | `product/viewer/standalone/agent`                    | Screen   | The session history open at the row's end, with the hidden tab listed                                                                                                                                                    |

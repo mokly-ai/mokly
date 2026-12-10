@@ -18,7 +18,7 @@ import { AgentIcon } from "../../components/agent-icons";
 import type { AgentSessionEvent } from "../../data/agent-sessions";
 
 import { agentCopy, agentName, sandboxLines, stopLines } from "./copy";
-import { fileName, logEntries, turnTime } from "./log-model";
+import { fileName, logEntries, offersRetry, turnTime } from "./log-model";
 import type { LogEntry, TurnStep, TurnView } from "./log-model";
 import { replyBlocks } from "./reply-blocks";
 import { stepVerb } from "./steps";
@@ -65,7 +65,10 @@ function RunningTime({ since }: { since: string | undefined }) {
   );
 }
 
-/** A turn's end: its time and files, its stop line, or its failure. */
+/**
+ * A turn's end: its time and files, its stop line, or its failure, with Try
+ * again only where a new message can help.
+ */
 function TurnEnd({
   turn,
   onRetry,
@@ -83,7 +86,8 @@ function TurnEnd({
       <AgentFailure
         title={agentCopy.failed.title}
         action={
-          onRetry && (
+          onRetry &&
+          offersRetry(end) && (
             <Action
               label={agentCopy.failed.action}
               icon="retry"

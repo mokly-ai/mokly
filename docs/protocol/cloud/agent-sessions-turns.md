@@ -1,6 +1,6 @@
 # Agent Sessions: Turns
 
-Status: The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the log, its lines and the composer that show the turns, the [diffs milestone](../../../plans/agents-panel.md#milestone-50-diffs-of-the-changed-files) the diff of each changed file, and the follow-up item [Stop misses a turn after its token expired](../../../plans/follow-ups/stop-misses-turn-after-token-expiry.md) the Stop of a turn whose turn token expired before Mokly ended it.
+Status: The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the read-only thread of a subagent under its session, the [diffs milestone](../../../plans/agents-panel.md#milestone-50-diffs-of-the-changed-files) the diff of each changed file, and the follow-up item [Stop misses a turn after its token expired](../../../plans/follow-ups/stop-misses-turn-after-token-expiry.md) the Stop of a turn whose turn token expired before Mokly ended it.
 
 This is the turns sub-contract of [Agent sessions](./agent-sessions.md). It
 owns how a message starts, steers or waits for a turn, and Stop. It also owns
@@ -172,8 +172,12 @@ A turn shows the line of its cause:
 | `credits`    | "This turn stopped when the Mokly credits ran out."       |
 | `sandbox`    | The line of the sandbox's end, which the next event gives |
 
-- A failed turn with no cause says "Claude couldn’t finish this turn", with
-  **Try again**.
+- A failed turn with no cause says "Claude couldn’t finish this turn". It
+  offers **Try again**, which sends its message again, unless its error code
+  is `login-required`, `permission-denied` or `plan-required`.
+- Decision: no Try again after those codes, rather than after every failed
+  turn, because the same message then meets the same refusal: no login can
+  run it, or its starter lost the right to start a turn (call 2750).
 - A stopped turn keeps the reply as far as it went.
 - After the end of a turn, the composer is ready again.
 - Mokly ends a turn itself when its runner cannot report the end: when its

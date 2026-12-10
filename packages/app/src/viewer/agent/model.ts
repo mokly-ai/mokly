@@ -1,35 +1,68 @@
+import type { DropdownListEntry } from "@firna/ui/dropdown";
+
+import type { Every } from "../../api/data-checks";
+import type { AgentEffort, AgentModel } from "../../data/agent-sessions";
+
 import { composerCopy } from "./copy";
-import type { TurnEffort, TurnModel } from "./turn-shapes";
 
 /**
- * The models and efforts that the composer's model menu offers, with the
- * default first. The menu shows the runner's default, Opus at High, until the
- * turns milestone fills this list from the models and efforts of the
- * runner's pin. The API takes no choice in a send yet, so the composer sends
- * none, and a send without one runs on this default.
+ * The models and efforts that the composer's model menu offers, as the
+ * runner offers them (`agent-sessions-turns.md`, "Model And Effort"), and the
+ * composer's choice, which each message and each start carries.
  */
 export interface ModelChoice {
-  model: TurnModel;
-  effort: TurnEffort;
-  /** The model's name, as the menu's face shows it. */
-  name: string;
-  /** The effort's name. */
-  effortName: string;
+  model: AgentModel;
+  effort: AgentEffort;
 }
 
-export const modelChoices: readonly [ModelChoice, ...ModelChoice[]] = [
-  {
-    model: "opus",
-    effort: "high",
-    name: composerCopy.models.opus,
-    effortName: composerCopy.efforts.high,
-  },
-];
+const modelList = ["opus", "sonnet", "haiku"] as const;
+const effortList = ["low", "medium", "high", "xhigh", "max"] as const;
 
-/** The choice of a new composer: the first that the menu offers. */
-export const defaultModelChoice: ModelChoice = modelChoices[0];
+/** Every model, the most able first, checked against the generated type. */
+export const models: Every<AgentModel, typeof modelList> = modelList;
 
-/** The key of one choice, which the menu's rows and the composer share. */
-export function choiceKey(choice: ModelChoice): string {
-  return choice.model + ":" + choice.effort;
+/** Every effort, from the lowest up, checked against the generated type. */
+export const efforts: Every<AgentEffort, typeof effortList> = effortList;
+
+/** The choice of a new composer: Opus at High, which the menu offers first. */
+export const defaultModelChoice: ModelChoice = {
+  model: "opus",
+  effort: "high",
+};
+
+/** The menu's name, which also names its face: the model and the effort. */
+export function modelMenuLabel(choice: ModelChoice): string {
+  return composerCopy.model(
+    composerCopy.models[choice.model],
+    composerCopy.efforts[choice.effort],
+  );
+}
+
+/**
+ * The menu's rows: the models under Model, then the efforts under Effort,
+ * each group with the composer's choice marked. A pick changes its own part
+ * of the choice.
+ */
+export function modelMenuEntries(
+  choice: ModelChoice,
+  choose: (next: ModelChoice) => void,
+): DropdownListEntry[] {
+  return [
+    { id: "model", label: composerCopy.modelGroup, type: "section" },
+    ...models.map((model): DropdownListEntry => ({
+      id: "model:" + model,
+      label: composerCopy.models[model],
+      type: "item",
+      selected: model === choice.model,
+      onPress: () => choose({ ...choice, model }),
+    })),
+    { id: "effort", label: composerCopy.effortGroup, type: "section" },
+    ...efforts.map((effort): DropdownListEntry => ({
+      id: "effort:" + effort,
+      label: composerCopy.efforts[effort],
+      type: "item",
+      selected: effort === choice.effort,
+      onPress: () => choose({ ...choice, effort }),
+    })),
+  ];
 }

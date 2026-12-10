@@ -93,9 +93,24 @@ export const agentCopy = {
     attach: "Attach files",
     /** What the clip's popover says, because the clip attaches nothing. */
     attachSoon: "Coming soon",
-    model: "Opus 5.5",
+    /**
+     * The composer's first choice, Opus at High, which the model menu's face
+     * shows. A model is named by its tier alone, because the runner's pin
+     * decides which model of the tier runs.
+     */
+    model: "Opus",
     effort: "High",
-    modelName: "Model and effort: Opus 5.5, High",
+    modelName: "Model and effort: Opus, High",
+    /**
+     * The model menu's two groups: the models, the most able first, then the
+     * efforts, from the lowest up.
+     */
+    menu: {
+      model: "Model",
+      effort: "Effort",
+      models: ["Opus", "Sonnet", "Haiku"],
+      efforts: ["Low", "Medium", "High", "Extra high", "Max"],
+    },
   },
   stopped: "You stopped this turn.",
   /** The note of a turn that Mokly stopped at the longest time a turn runs. */

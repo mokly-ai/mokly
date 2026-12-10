@@ -23,11 +23,12 @@ import {
   NoLoginNotice,
   RunsLine,
   SignInNotice,
+  SkippedLoginLine,
   SpentNotice,
 } from "./notices";
+import type { SkippedLogin } from "./skipped-login";
 import { composerLines, placeKey } from "./state";
 import type { AgentFoot, FootPlace } from "./state";
-import { sessionActivity } from "./turn-shapes";
 import type { AgentTabState } from "./use-agent-tab";
 
 /** The panes that the notices under the log open, and the spent notice's read. */
@@ -50,6 +51,8 @@ function OwnComposer({
   foot,
   tab,
   apply,
+  skipped,
+  onReplace,
   field,
 }: {
   projectId: string;
@@ -57,6 +60,9 @@ function OwnComposer({
   foot: Extract<AgentFoot, { kind: "composer" }>;
   tab: AgentTabState;
   apply: (write: AgentFollowWrite) => void;
+  skipped: SkippedLogin | undefined;
+  /** Open the reader's Agents pane, where they replace their own login. */
+  onReplace: () => void;
   field: Ref<TextInput> | undefined;
 }) {
   const stop = useWrite(nothingToDo, alwaysSendable);
@@ -89,9 +95,14 @@ function OwnComposer({
     composerCopy.sending,
     composerCopy.retry,
   );
-  // Until the turns milestone stores the lines of a skipped login and the
-  // credit line milestone the credit line, no line stands over the composer.
-  const lines = composerLines({ skipped: undefined, credit: undefined });
+  // The credit line waits for the credit facts of a turn, which no route
+  // gives yet.
+  const lines = composerLines({
+    skipped: skipped && (
+      <SkippedLoginLine key="skipped" scope={skipped} onReplace={onReplace} />
+    ),
+    credit: undefined,
+  });
   return (
     <>
       {lines}
@@ -111,9 +122,7 @@ function OwnComposer({
               frame="box"
               value={tab.text(place)}
               onChange={(next) => tab.setText(place, next)}
-              running={
-                session !== undefined && sessionActivity(session) === "running"
-              }
+              running={session?.activity === "running"}
               send={{
                 write: send,
                 label,
@@ -141,6 +150,7 @@ export function Foot({
   tab,
   apply,
   exits,
+  skipped,
   field,
 }: {
   projectId: string;
@@ -149,6 +159,8 @@ export function Foot({
   tab: AgentTabState;
   apply: (write: AgentFollowWrite) => void;
   exits: FootExits;
+  /** The line of a skipped login over the reader's composer, if any. */
+  skipped?: SkippedLogin;
   /** The composer's message field's handle, where the foot is a composer. */
   field?: Ref<TextInput>;
 }) {
@@ -174,14 +186,12 @@ export function Foot({
         />
       );
     case "no-login":
-      // The refusal's data, which names what is spent and whether an owner of
-      // Team may raise the limit, waits for the generated types of the turns
-      // milestone, so the notice offers Connect Claude alone.
       return (
         <NoLoginNotice
-          detail={undefined}
+          data={foot.data}
+          owner={foot.owner}
           onConnect={exits.openAgents}
-          onOpenBilling={undefined}
+          onOpenBilling={() => exits.openBilling("pool")}
         />
       );
     case "composer":
@@ -192,6 +202,8 @@ export function Foot({
           foot={foot}
           tab={tab}
           apply={apply}
+          skipped={skipped}
+          onReplace={exits.openAgents}
           field={field}
         />
       );

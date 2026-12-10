@@ -22,13 +22,18 @@ import { agentPath } from "./agent-tabs";
  * draws the answers of Open pull request.
  */
 
-/** The drawing of a draft tab, and the drawing of its clip's popover. */
+/**
+ * The drawing of a draft tab, and the drawings of its clip's popover and of
+ * its open model menu.
+ */
 const draftPath = agentPath + "/draft";
 const draftAttachPath = draftPath + "/attach";
+const draftModelPath = draftPath + "/model";
 
 /**
  * A draft tab from the row's +, Untitled, on the same branch and sandbox.
- * Its clip leads to the drawing of the clip's popover.
+ * Its clip leads to the drawing of the clip's popover, and its model menu to
+ * the drawing of the open menu.
  */
 export function AgentDraftScreen({ viewport }: { viewport: Viewport }) {
   return (
@@ -39,7 +44,12 @@ export function AgentDraftScreen({ viewport }: { viewport: Viewport }) {
         <DraftTabPanel
           viewport={viewport}
           screen={draftPath}
-          next={{ clip: { open: false, to: draftAttachPath } }}
+          next={{
+            composer: {
+              clip: { open: false, to: draftAttachPath },
+              menu: { open: false, to: draftModelPath },
+            },
+          }}
         />
       }
       edited
@@ -60,7 +70,30 @@ export function AgentDraftAttachScreen({ viewport }: { viewport: Viewport }) {
         <DraftTabPanel
           viewport={viewport}
           screen={draftAttachPath}
-          next={{ clip: { open: true, to: draftPath } }}
+          next={{ composer: { clip: { open: true, to: draftPath } } }}
+        />
+      }
+      edited
+    />
+  );
+}
+
+/**
+ * The same draft tab after a press on its model menu: the menu over the
+ * face lists the models, Opus, Sonnet and Haiku, then the efforts, Low to
+ * Max, with the composer's choice, Opus at High, marked. The face leads back
+ * to the draft tab at rest.
+ */
+export function AgentDraftModelScreen({ viewport }: { viewport: Viewport }) {
+  return (
+    <AgentPage
+      viewport={viewport}
+      screen={draftModelPath}
+      panel={
+        <DraftTabPanel
+          viewport={viewport}
+          screen={draftModelPath}
+          next={{ composer: { menu: { open: true, to: draftPath } } }}
         />
       }
       edited

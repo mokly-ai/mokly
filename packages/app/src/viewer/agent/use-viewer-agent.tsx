@@ -10,6 +10,7 @@ import type { AgentBranchCreated } from "../../data/agent-branches";
 import type { AgentFollowState } from "../../data/agent-follow-state";
 import type { PublicationRef } from "../../data/publications";
 import type { Resource } from "../../data/use-resource";
+import { useAddressSearch } from "../../navigation/address";
 import { branchPath } from "../../navigation/paths";
 import type { ProjectRead } from "../../screens/app/project-route";
 import type { SurfaceId } from "../../settings/panes";
@@ -21,11 +22,13 @@ import { useDraftStart } from "../panels/use-start-from";
 import { agentCopy } from "./copy";
 import { newBranchShows } from "./new-branch-access";
 import type { NewBranchShows } from "./new-branch-access";
+import { agentsPaneOpen, ownFailedTurn } from "./skipped-login";
 import { handOffStart, takeStart } from "./start-handoff";
 import { agentView, sheetHeight } from "./state";
 import type { AgentView, Spent } from "./state";
 import { useAgentFollow } from "./use-agent-follow";
 import { useAgentTab } from "./use-agent-tab";
+import { useSkippedLogin } from "./use-skipped-login";
 
 /** The Agent tab's name in the right panel's strip. */
 export const agentTabId = "agent";
@@ -176,6 +179,17 @@ export function useViewerAgent(input: {
   const currentSession =
     current && "session" in current ? current.key : undefined;
   useEffect(() => setWatched(currentSession), [currentSession]);
+  // The line of a skipped login stands over the reader's own composer.
+  const search = useAddressSearch();
+  const skipped = useSkippedLogin({
+    workspaceId: project.workspaceId,
+    composer:
+      open &&
+      (view?.kind === "agent-branch" || view?.kind === "branch-draft") &&
+      view.foot.kind === "composer",
+    failedTurn: ownFailedTurn(view, watch.state, session.user.id),
+    agentsPane: agentsPaneOpen(search),
+  });
 
   const hostTab: ViewerHostTab | undefined =
     view && tabAccess && branch !== undefined
@@ -199,6 +213,7 @@ export function useViewerAgent(input: {
               follow={watch.state}
               apply={watch.apply}
               refresh={watch.refresh}
+              skipped={skipped}
               onRetryWorkspace={input.onRetryWorkspace}
               onRetryStart={start.reload}
               tab={tab}

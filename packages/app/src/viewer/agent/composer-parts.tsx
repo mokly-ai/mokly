@@ -10,7 +10,7 @@ import { AgentIcon } from "../../components/agent-icons";
 import { PopoverSurface } from "../../components/popover-surface";
 
 import { composerCopy } from "./copy";
-import { choiceKey, modelChoices } from "./model";
+import { modelMenuEntries, modelMenuLabel } from "./model";
 import type { ModelChoice } from "./model";
 
 /**
@@ -18,7 +18,12 @@ import type { ModelChoice } from "./model";
  * dialog share: the attach clip with its popover, and the model menu.
  */
 
-/** The model menu: the chosen model and effort, and the choices it offers. */
+/**
+ * The model menu: its face shows the chosen model and effort, and it opens
+ * above the composer's foot with the models, then the efforts, the chosen
+ * ones marked. A pick changes its own part of the choice and closes the
+ * menu.
+ */
 export function ModelMenu({
   choice,
   onChoose,
@@ -28,17 +33,9 @@ export function ModelMenu({
 }) {
   const anchor = useRef<View>(null);
   const [open, setOpen] = useState(false);
-  const label = composerCopy.model(choice.name, choice.effortName);
+  const label = modelMenuLabel(choice);
   const entries = useMemo(
-    () =>
-      modelChoices.map((offered) => ({
-        id: choiceKey(offered),
-        label: offered.name,
-        secondary: offered.effortName,
-        type: "item" as const,
-        selected: choiceKey(offered) === choiceKey(choice),
-        onPress: () => onChoose(offered),
-      })),
+    () => modelMenuEntries(choice, onChoose),
     [choice, onChoose],
   );
   return (
@@ -54,8 +51,8 @@ export function ModelMenu({
         onPress={() => setOpen((current) => !current)}
         content={
           <AgentModelFace
-            model={choice.name}
-            effort={choice.effortName}
+            model={composerCopy.models[choice.model]}
+            effort={composerCopy.efforts[choice.effort]}
             chevron={<AgentIcon name="chevron" size={12} />}
           />
         }
@@ -68,7 +65,7 @@ export function ModelMenu({
         entries={entries}
         align="start"
         minWidth={200}
-        maxHeight={320}
+        maxHeight={400}
       />
     </>
   );

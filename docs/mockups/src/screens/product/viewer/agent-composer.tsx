@@ -15,6 +15,8 @@ import { agentCopy } from "../../../fixtures/agent-copy";
 import { AgentGlyph } from "../agent-icons";
 import { Action } from "../page-parts";
 
+import { ModelMenuPopover } from "./agent-model-menu";
+
 /**
  * The composer of the Agent tab and the registered controls that the New
  * branch dialog shares with it, in the slots of the package's composer
@@ -120,12 +122,29 @@ function AttachClip({
 }
 
 /**
+ * The model menu of a drawing that draws the open menu: whether the menu
+ * shows, and the drawing that a press on its face leads to, the open menu's
+ * own or, from there, the drawing at rest.
+ */
+export interface MenuState {
+  open: boolean;
+  to: string;
+}
+
+/**
+ * The face and the open menu stand in one box, which the open menu takes
+ * its place from.
+ */
+const menuAnchor: ViewStyle = { position: "relative", flexShrink: 0 };
+
+/**
  * The model menu: the package's face of the model, its effort in muted ink
  * and the menu's chevron, named by the model and the effort, with Opus at
- * High first.
+ * High first. `menu` is the drawing's menu that leads to another drawing,
+ * and draws the open menu above the face while it shows.
  */
-function ModelMenu({ instance }: { instance: string }) {
-  return (
+function ModelMenu({ instance, menu }: { instance: string; menu?: MenuState }) {
+  const face = (
     <Action
       instance={instance}
       label={copy.modelName}
@@ -139,27 +158,37 @@ function ModelMenu({ instance }: { instance: string }) {
           model={copy.model}
         />
       }
+      {...(menu === undefined ? {} : { to: menu.to })}
     />
+  );
+  if (menu === undefined) return face;
+  return (
+    <View style={menuAnchor}>
+      {face}
+      {menu.open && <ModelMenuPopover />}
+    </View>
   );
 }
 
 /**
  * The package's composer frame with the registered controls of one
  * composer, whose instance keys start with `prefix`: the field, the clip
- * with its popover while that shows, the model menu, and `end`, the send
- * controls at the foot's end.
+ * with its popover while that shows, the model menu, open while `menu` says
+ * so, and `end`, the send controls at the foot's end.
  */
 export function ComposerFrame({
   prefix,
   frame,
   field,
   clip,
+  menu,
   end,
 }: {
   prefix: string;
   frame: AgentComposerFrame;
   field: ReactNode;
   clip?: ClipState;
+  menu?: MenuState;
   end: ReactNode;
 }) {
   return (
@@ -173,7 +202,12 @@ export function ComposerFrame({
         />
       }
       popover={clip?.open === true ? <SoonPopover /> : undefined}
-      model={<ModelMenu instance={prefix + "-model"} />}
+      model={
+        <ModelMenu
+          instance={prefix + "-model"}
+          {...(menu === undefined ? {} : { menu })}
+        />
+      }
       end={end}
     />
   );
@@ -187,6 +221,8 @@ export interface ComposerState {
   value?: string;
   /** The clip of the drawing that draws its popover. */
   clip?: ClipState;
+  /** The model menu of the drawing that draws the open menu. */
+  menu?: MenuState;
   /**
    * Whether a refusal that the same send can pass stands around the
    * composer, so that Send reads Try again, as the Write failure rule asks.
@@ -207,6 +243,7 @@ export function SessionComposer({
   working = false,
   value,
   clip,
+  menu,
   retry = false,
   frame = "panel",
 }: ComposerState & { frame?: "panel" | "box" }) {
@@ -224,6 +261,7 @@ export function SessionComposer({
         />
       }
       {...(clip === undefined ? {} : { clip })}
+      {...(menu === undefined ? {} : { menu })}
       end={
         <>
           {working && (

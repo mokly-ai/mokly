@@ -82,11 +82,12 @@ const agentSessionSituations = [
   // The canonical branch with a changed file's diff open under the turn,
   // beside it because the canonical drawing holds four variants.
   besideAgent("diff"),
-  // A draft tab, the popover that a press on its composer's clip opens, and
-  // the spent notice and the sign-in notice in the composer's place before
-  // any send.
+  // A draft tab, the popover that a press on its composer's clip opens, the
+  // open model menu, and the spent notice and the sign-in notice in the
+  // composer's place before any send.
   besideAgent("draft"),
   variantOf("draft", "attach"),
+  variantOf("draft", "model"),
   variantOf("draft", "spent"),
   variantOf("draft", "sign-in"),
   besideAgent("history"),

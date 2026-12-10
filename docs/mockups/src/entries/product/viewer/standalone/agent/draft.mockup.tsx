@@ -2,6 +2,7 @@ import { defineScreen } from "@mokly/mokly";
 
 import {
   AgentDraftAttachScreen,
+  AgentDraftModelScreen,
   AgentDraftScreen,
 } from "../../../../../screens/product/viewer/agent-session-screens";
 import { AgentDraftSpentScreen } from "../../../../../screens/product/viewer/agent-spent-screens";
@@ -11,6 +12,7 @@ import { AgentDraftSignInScreen } from "../../../../../screens/product/viewer/ag
 const screens = {
   default: AgentDraftScreen,
   attach: AgentDraftAttachScreen,
+  model: AgentDraftModelScreen,
   spent: AgentDraftSpentScreen,
   "sign-in": AgentDraftSignInScreen,
 };
@@ -32,7 +34,7 @@ export default defineScreen({
     additionalProperties: false,
     required: ["state"],
     properties: {
-      state: { enum: ["default", "attach", "spent", "sign-in"] },
+      state: { enum: ["default", "attach", "model", "spent", "sign-in"] },
     },
   } as const,
   props: { state: "default" },
@@ -48,6 +50,14 @@ export default defineScreen({
         "Agent — Cal pressed the attach clip in the composer of the draft tab. A small popover over the clip says Coming soon, and the clip attaches nothing.",
       tags: ["product", "canvas", "viewer", "agent", "attach"],
       props: { state: "attach" },
+    },
+    {
+      slug: "model",
+      title: "Agent · New session · Model and effort",
+      description:
+        "Agent — Cal pressed the model menu in the composer of the draft tab. The menu over it lists the models, Opus, Sonnet and Haiku, then the efforts, Low, Medium, High, Extra high and Max, with his choice, Opus at High, marked. A pick changes its part of the choice and closes the menu, and the next message carries both.",
+      tags: ["product", "canvas", "viewer", "agent", "model"],
+      props: { state: "model" },
     },
     {
       slug: "spent",

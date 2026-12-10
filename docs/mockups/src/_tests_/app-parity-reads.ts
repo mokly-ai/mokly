@@ -115,7 +115,7 @@ const interpolated = [
   "jordan.mccallister@example.com",
   "calummoore/sydney-v1",
   // The model that the composer's model menu names, which the reader picks.
-  "Opus 5.5",
+  "Opus",
   "sydney-v1",
   "GitHub Actions",
   denseViewerChrome.workspace,

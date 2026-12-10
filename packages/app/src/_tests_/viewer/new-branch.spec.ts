@@ -101,13 +101,23 @@ test("New branch's + opens the dialog, whose Start from list picks the start bra
     await page.screenshot({ path: resolve(screenshots, "dialog-desktop.png") });
   });
 
-  await test.step("Create starts the branch with the proposed name and shows the new branch", async () => {
+  await test.step("Create starts the branch with the proposed name, the model and the effort that the reader picked, and shows the new branch", async () => {
+    // A pick changes its own part of the choice and closes the menu.
+    const model = dialog.getByRole("button", { name: /^Model and effort:/ });
+    await model.click();
+    await page.getByRole("menuitem", { name: "Sonnet", exact: true }).click();
+    await expect(model).toHaveAccessibleName("Model and effort: Sonnet, High");
+    await model.click();
+    await page.getByRole("menuitem", { name: "Low", exact: true }).click();
+    await expect(model).toHaveAccessibleName("Model and effort: Sonnet, Low");
     await dialog.getByRole("button", { name: "Try again" }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page).toHaveURL(/\/branches\?branch=octocat%2Flisbon-7k2q$/);
     expect(start.bodies.at(-1)).toEqual({
       startBranch: "feature/cards",
       message: "Give the cards one height",
+      model: "sonnet",
+      effort: "low",
       name: "octocat/lisbon-7k2q",
     });
   });
