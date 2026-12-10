@@ -30,6 +30,57 @@ and the spent notices.
   "On your trial credit · {amount} left".
 - A turn on a personal or a workspace login draws no credit line.
 
+## The Credit Facts
+
+- The session read and the session list of
+  [Agent sessions: routes](./agent-sessions-routes.md) give each session the
+  facts of the credit line as an optional `credits`.
+- `credits` is present only when the reader is the session's starter and the
+  session's newest turn runs on Mokly credits. Else the field is absent.
+- The start answers of an agent branch and of a session never carry
+  `credits`. The `session` of each busy branch in the data of
+  `agent-sandbox-limit` never carries it either. Reason: a new session has no
+  turn, and the busy rows list other running work.
+- Decision: `credits` is absent rather than null when it holds no facts, so
+  that the start answers and the busy rows keep the session shape that clients
+  parse.
+- The newest turn is the turn of the session that started last on a login. A
+  turn that fails at its start takes no login and does not count, such as a
+  turn that fails with `login-required`, as
+  [Login Order](./agent-logins.md#login-order) says. So the facts stay until a
+  turn of the session runs on another login.
+- Decision: the newest turn is the newest turn that started on a login, rather
+  than the newest turn of any kind, so that a turn that failed at its start
+  does not hide the line.
+- `credits` holds a `kind`, which the API picks from the workspace's pool:
+  - `pool`: a Team pool with at least one whole cent of its Mokly credits
+    left. It holds `leftCents`, the pool's Mokly credits left, rounded down to
+    whole cents. It holds `resetsAt`, the time at which the pool renews. It
+    holds `low`, which is true when the line turns low, as
+    [The Credit Line](#the-credit-line) says.
+  - `overage`: a Team pool with less than one whole cent of its Mokly credits
+    left, so the turn runs on overage. It holds `spentCents`, the overage
+    spent in the period, rounded up to whole cents. It holds `limitCents`, the
+    [overage limit](./agent-usage.md#overage-limit) in cents.
+  - `trial`: a Free pool. It holds `leftCents`, the starter's own
+    [trial credit](./agent-usage.md#pools) left, rounded down to whole cents.
+- The amounts of `pool` and `overage` are those that the
+  [billing read](./billing-subscriptions.md#checkout-and-portal) gives for the
+  workspace's agent pool at the same time.
+- Decision: the API picks the case, rather than the panel from the amounts, so
+  that the panel derives no status and no line reads "0.00 left".
+- A starter of any role reads these facts of the workspace's pool while the
+  newest turn of their own session runs on Mokly credits. The billing read
+  stays for owners and admins, as [Billing](./billing.md#roles) says.
+- Decision: the starter reads these facts, rather than only an owner or an
+  admin, because the credit line shows them to that starter.
+- Decision: the facts ride on the session read and the session list, rather
+  than on a route of their own, the events read or the billing read. Reason:
+  the panel follows the session list on each notice and poll, and only owners
+  and admins read billing.
+- The facts are those of the read. A charge sends no notice, so the facts can
+  lag a charge until the next read of the session.
+
 ## The Spent Notice
 
 - When a Free workspace's minutes are spent, a notice takes the composer's

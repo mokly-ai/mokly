@@ -76,7 +76,7 @@ fn limit_refusal(
             .hidden_agent_session_tabs(reader, &[sandbox.session_id])
             .context("read the reader's hidden session tab")?
             .contains(&sandbox.session_id);
-        rows.push((branch, AgentSessionView::new(running, hidden)));
+        rows.push((branch, AgentSessionView::new(running, hidden, None)));
     }
     rows.sort_by_key(|(branch, _)| (branch.branch.created_at, branch.branch.id));
     let branches = rows

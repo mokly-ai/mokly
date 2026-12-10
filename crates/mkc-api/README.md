@@ -537,14 +537,23 @@ Automatic builds updates preserve the stored value when the field is absent. Bui
 
 Agent branch routes under `/v1/projects/{projectId}/agent-branches` create
 an agent branch with its first Claude session and message, read the branch,
-and add sessions with their first messages. `name-suggestion` under the
+and add sessions with their first messages. A `GET` on that path,
+`listAgentBranches`, lists the project's agent branches newest first, each
+row as the branch read gives it, with a scoped cursor, as the
+[session routes](../../docs/protocol/cloud/agent-sessions-routes.md) say.
+`name-suggestion` under the
 same path proposes a free branch name for the reader, and the branch start
 keeps a proposed `name` when it follows the name rule and is free. Session
 routes under `/v1/projects/{projectId}/agent-sessions` list sessions by agent
 branch name, read sessions and their events, and record starter-only messages
 and stops. `PUT` and `DELETE` on a session's `hidden` path hide and show its
 tab for the reader only, and every session view carries the reader's `hidden`
-flag.
+flag. The session read and the session list add the optional `credits` to
+the reader's own sessions whose newest turn ran on the `mokly-claude` login.
+They take these
+[credit facts](../../docs/protocol/cloud/agent-usage-notices.md#the-credit-facts)
+from one read of the workspace's pool without a lock. The start answers and
+the busy rows of `agent-sandbox-limit` leave `credits` out.
 The branch read and the start's answer give `onGitHub`, `pullRequest` and
 `sandbox`. `sandbox` holds the `state` of the branch's sandbox record that has
 not ended, or `lost` when the branch has none, its setup `step` while it
@@ -878,6 +887,7 @@ setting or test detection that selects the fake runner. The
 - [github_grant.rs](./src/github_grant.rs) — the sealed document of a grant and the associated data that binds it to the grant, the member and the GitHub account.
 - [github/kept_grant.rs](./src/github/kept_grant.rs) — the grant that a sign-in or a connection keeps in its identity transaction.
 - [agent_sessions/start_branches.rs](./src/agent_sessions/start_branches.rs) — `listStartBranches`: the query, the page and the `StartBranch` view.
+- [agent_sessions/branch_list.rs](./src/agent_sessions/branch_list.rs) — `listAgentBranches`: the query, the page and the cursor of the project's agent branch list.
 - [model_gateway/revocation_store.rs](./src/model_gateway/revocation_store.rs) — `PostgresRevocationStore`, the gateway's `RevocationStore` over the `agent_turns` rows.
 - [model_gateway/turn_credits.rs](./src/model_gateway/turn_credits.rs) — `credits_allow_turn(queries, entitlements, turn, login_id, at)`, the rule of a turn's Mokly credits that the Git credential route calls.
 - [model_gateway/keys.rs](./src/model_gateway/keys.rs) — `derive_keys`, which derives the Ed25519 turn-token keys from the first two keys of `MKC_SECRET_KEYS`.
@@ -957,7 +967,7 @@ setting or test detection that selects the fake runner. The
 - [upload.rs](./src/upload.rs) with the [plan](./src/upload_plan.rs), [blob](./src/upload_blob.rs), [blob decoder](./src/upload_blob_decode.rs) and [completion](./src/upload_complete.rs) handlers — `UploadHandler` and `StreamingUpload`, the bearer-authenticated plan, raw or gzip Blob, and completion routes that verify bodies within the shared byte budget.
 - [viewer/service.rs](./src/viewer/service.rs) — `ViewerService` runs the six viewer reads and pages their rows. It loads the accepted catalogue index through the shared `StoredIndexReader`, then rechecks access and publication retention.
 - [session_titles/](./src/session_titles/) — the session title job: [worker.rs](./src/session_titles/worker.rs) claims, titles and writes one session, [tries.rs](./src/session_titles/tries.rs) holds the tries and their waits behind a `Sleeper`, [runtime.rs](./src/session_titles/runtime.rs) is `TitleWorkerLoop`, the loop with its 30-second poll and the wake from both starts, and [composition.rs](./src/session_titles/composition.rs) builds the job from the title key, with no model when no key is set.
-- [Agent session service](./src/agent_sessions/service.rs) checks project membership and dispatches session actions. [Session starts](./src/agent_sessions/starts.rs) create branches, sessions and first messages in one transaction. [Session writes](./src/agent_sessions/writes.rs) process sends and stops in the same transaction as their commands and log events. In [branch sandboxes](./src/agent_sessions/sandboxes.rs), `with_sandbox_step` runs the route's own write of each start and message in the sandbox step of its branch, which inserts or resumes the branch's sandbox record, and `report_reader` records reader reports. [The sandbox place](./src/agent_sessions/sandbox_place.rs) pauses the idlest unpaused sandbox or builds the `agent-sandbox-limit` refusal. [Branch names](./src/agent_sessions/names.rs) make a branch name, check a proposed name against the rule and propose a free name. [Session tabs](./src/agent_sessions/tabs.rs) hide and show a tab for the reader. Each start wakes the title loop of its replica after its commit. The [session operation contracts](./src/contract/agent_sessions.rs), the [tab contracts](./src/contract/agent_session_tabs.rs), the [name suggestion contract](./src/contract/agent_branch_names.rs) and the [reader report contract](./src/contract/agent_branch_readers.rs) define the twelve routes and their reasons. [Session views](./src/agent_sessions/views.rs) give the branch view with `onGitHub`, `pullRequest` and its `sandbox` view, and the [event views](./src/agent_sessions/event_views.rs) give the tagged event union, including sandbox and turn events.
+- [Agent session service](./src/agent_sessions/service.rs) checks project membership and dispatches session actions. [Session starts](./src/agent_sessions/starts.rs) create branches, sessions and first messages in one transaction. [Session writes](./src/agent_sessions/writes.rs) process sends and stops in the same transaction as their commands and log events. In [branch sandboxes](./src/agent_sessions/sandboxes.rs), `with_sandbox_step` runs the route's own write of each start and message in the sandbox step of its branch, which inserts or resumes the branch's sandbox record, and `report_reader` records reader reports. [The sandbox place](./src/agent_sessions/sandbox_place.rs) pauses the idlest unpaused sandbox or builds the `agent-sandbox-limit` refusal. [Branch names](./src/agent_sessions/names.rs) make a branch name, check a proposed name against the rule and propose a free name. [Session tabs](./src/agent_sessions/tabs.rs) hide and show a tab for the reader. [Session credits](./src/agent_sessions/credits.rs) give `AgentSessionCredits`, the credit facts of the reader's own sessions and their `pool`, `overage` and `trial` union. Each start wakes the title loop of its replica after its commit. The [session operation contracts](./src/contract/agent_sessions.rs), the [tab contracts](./src/contract/agent_session_tabs.rs), the [name suggestion contract](./src/contract/agent_branch_names.rs), the [reader report contract](./src/contract/agent_branch_readers.rs) and the [branch list contract](./src/contract/agent_branch_list.rs) define the thirteen routes and their reasons. [Session views](./src/agent_sessions/views.rs) give the branch view with `onGitHub`, `pullRequest` and its `sandbox` view, and the [event views](./src/agent_sessions/event_views.rs) give the tagged event union, including sandbox and turn events.
 - [Agent turn service](./src/agent_turns/service.rs) selects the login, starts and steers turns, and records stops and ends. [Turn admission](./src/agent_sessions/admission.rs) checks the starter's effective project role and the locked workspace plan for every turn start. [The session composition](./src/agent_sessions/composition.rs) connects the service to the gateway issuer and runner command queue.
 - [Receipt projection](./src/agent_turns/projection/apply.rs) writes session events and advances the runner's cursor in one transaction. It uses the [runner's display copies](./src/agent_turns/projection/display.rs) for paths when available. The [batch writer](./src/agent_turns/projection/writes.rs) settles unused and refused messages.
 - [Turn dispatch](./src/agent_turns/dispatch.rs) checks current admission before it selects a login for waiting messages. If either check refuses, dispatch assigns the messages to a failed turn in the session log. [Turn workers](./src/agent_turns/runtime.rs) run these passes on each replica with a key ring.
@@ -1007,6 +1017,7 @@ setting or test detection that selects the fake runner. The
 - [Retention](../../docs/protocol/cloud/retention.md) and [Authentication retention](../../docs/protocol/cloud/persistence-transactions.md#authentication-retention)
 - [Agent sessions](../../docs/protocol/cloud/agent-sessions.md), [Agent sessions: routes](../../docs/protocol/cloud/agent-sessions-routes.md) and [Agent sessions: branch sandboxes](../../docs/protocol/cloud/agent-sessions-sandbox.md)
 - [Agent logins](../../docs/protocol/cloud/agent-logins.md) and [Model gateway](../../docs/protocol/cloud/model-gateway.md)
+- [Agent usage: notices](../../docs/protocol/cloud/agent-usage-notices.md)
 - [Persistence boundaries](../../docs/protocol/cloud/persistence-boundaries.md)
 - [Deployment smoke checks](../../docs/protocol/cloud/deployment-smoke-checks.md)
 - [GitHub App manual smoke](../../docs/ops/github-app-smoke.md), [Publish smoke](../../docs/ops/publish-smoke.md), [Build template](../../docs/ops/build-template.md), [Maintenance](../../docs/ops/maintenance.md) and [Check recovery](../../docs/ops/check-recovery.md)

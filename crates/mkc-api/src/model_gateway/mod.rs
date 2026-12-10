@@ -24,7 +24,7 @@ pub(crate) mod issuer;
 mod keys;
 mod login_store;
 mod model_logins;
-mod mokly_keys;
+pub(crate) mod mokly_keys;
 pub(crate) mod renewal;
 mod revocation_store;
 mod token_digest;

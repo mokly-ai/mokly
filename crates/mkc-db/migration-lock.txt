@@ -99,3 +99,5 @@ fnv1a64:d861871d106664cb crates/mkc-db/migrations/202612092200_agent_turn_runs/d
 fnv1a64:9258874caca93a4b crates/mkc-db/migrations/202612092200_agent_turn_runs/up.sql
 fnv1a64:1fe0def8402429dd crates/mkc-db/migrations/202612092300_agent_turn_receipts/down.sql
 fnv1a64:78e07b3f7ad04994 crates/mkc-db/migrations/202612092300_agent_turn_receipts/up.sql
+fnv1a64:f897f7287ea054f7 crates/mkc-db/migrations/202612101200_agent_read_indexes/down.sql
+fnv1a64:3c701eddc05208ee crates/mkc-db/migrations/202612101200_agent_read_indexes/up.sql

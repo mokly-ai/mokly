@@ -1,5 +1,7 @@
 //! Member-only branch lists, exact session reads, and event windows.
 
+use std::slice;
+
 use mkc_domain::ids::{ProjectId, UserId};
 use mkc_store_interface::agent_sessions::{AgentBranchRead, AgentSession};
 use mkc_store_interface::store::Queries;
@@ -40,13 +42,14 @@ impl ProjectMember<'_> {
         let hidden = queries
             .hidden_agent_session_tabs(reader, &ids)
             .context("read reader's hidden session tabs")?;
+        let credits = self.session_credits(queries, reader, &page.items)?;
         Ok(Reply::ok(Payload::AgentSessions(Page {
             items: page
                 .items
                 .into_iter()
                 .map(|row| {
-                    let hidden = hidden.contains(&row.start.id);
-                    AgentSessionView::new(row, hidden)
+                    let id = row.start.id;
+                    AgentSessionView::new(row, hidden.contains(&id), credits.get(&id).copied())
                 })
                 .collect(),
             next_cursor: page.next_cursor,
@@ -59,8 +62,11 @@ impl ProjectMember<'_> {
             .hidden_agent_session_tabs(reader, &[id])
             .context("read reader's hidden session tab")?
             .contains(&id);
+        let credits = self.session_credits(queries, reader, slice::from_ref(&row))?;
         Ok(Reply::ok(Payload::AgentSession(AgentSessionView::new(
-            row, hidden,
+            row,
+            hidden,
+            credits.get(&id).copied(),
         ))))
     }
 

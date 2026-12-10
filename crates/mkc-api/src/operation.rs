@@ -170,6 +170,8 @@ pub(crate) enum Operation {
     CreateAgentBranchSession,
     #[serde(rename = "getAgentBranch")]
     GetAgentBranch,
+    #[serde(rename = "listAgentBranches")]
+    ListAgentBranches,
     #[serde(rename = "listAgentSessions")]
     ListAgentSessions,
     #[serde(rename = "getAgentSession")]

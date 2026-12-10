@@ -59,7 +59,8 @@ kind it does not know.
 The agent turn queries insert one row for each turn. The permit check matches
 the turn ID and the token digest, and needs no revocation and no end. A
 revocation sets its time once and only for a matching digest. An end sets its
-time once.
+time once. One statement reads which of given sessions have a newest turn on a
+given login: the turn with the latest start, then the greatest ID.
 
 The scoped token queries read a running turn by its unique token digest with
 its login ID, its project and its kept token in one statement. The keep write locks the
@@ -171,8 +172,9 @@ complete newest-first key. Messages and their events commit together, and
 session row locks protect sequence allocation. A name check reads whether a
 project has an agent branch of a given name. A hide keeps the first hide time
 of a tab, a show of a shown tab changes nothing, and one read returns the
-hidden tabs of a reader among given sessions. The branch read is one statement,
-`branch_read.sql`. It joins the project's linked repository, the stored tip of
+hidden tabs of a reader among given sessions. The branch read and the paged
+branch list share one statement, `branch_read.sql`, with an optional branch ID
+or a newest-first keyset page of the project's branches. It joins the project's linked repository, the stored tip of
 the branch's name, the branch's pull request by head ref, the branch's
 sandbox record that has not ended, and that record's current link, the one that
 no exchange replaced. A `sandbox` event writes its `sandbox_cause` with an empty
@@ -361,9 +363,9 @@ and provider calls stay in the service.
 
 ### Key Code
 
-- [Agent session queries](./src/agent_sessions/mod.rs) store and read agent branches, page their sessions, read the start plan, and write the event log. [Branch queries](./src/agent_sessions/branches.rs) also check whether a branch name is taken, read a branch with its GitHub facts through [branch_read.sql](./src/agent_sessions/branch_read.sql), read the first session, [tab queries](./src/agent_sessions/tabs.rs) hide, show and read the tabs that each reader hid, and [title queries](./src/agent_sessions/titles.rs) claim the oldest session with no title, read its first message and fill its empty title.
+- [Agent session queries](./src/agent_sessions/mod.rs) store and read agent branches, page their sessions, read the start plan, and write the event log. [Branch queries](./src/agent_sessions/branches.rs) also check whether a branch name is taken, read a branch or a newest-first page of the project's branches with the same GitHub and sandbox facts through [branch_read.sql](./src/agent_sessions/branch_read.sql), read the first session, [tab queries](./src/agent_sessions/tabs.rs) hide, show and read the tabs that each reader hid, and [title queries](./src/agent_sessions/titles.rs) claim the oldest session with no title, read its first message and fill its empty title.
 - [Agent login queries](./src/agent_logins.rs) read login metadata, replace credentials under new IDs in a transaction, record the first refusal for an ID, and read one sealed login by ID for the model gateway.
-- [Agent turn queries](./src/agent_turns.rs) insert turn rows, check their tokens, lock unended turns, and record the first stop cause and end. [Deadline queries](./src/agent_turn_deadlines.rs) locate turns that reached the cap or whose tokens expired.
+- [Agent turn queries](./src/agent_turns.rs) insert turn rows, check their tokens, lock unended turns, record the first stop cause and end, and read which of given sessions have a newest turn on a given login with `sessions_with_latest_turn_login`. [Deadline queries](./src/agent_turn_deadlines.rs) locate turns that reached the cap or whose tokens expired.
 - [Receipt projection queries](./src/runner/projection.rs) lock runner state rows for finalization, claim cursors and read receipts in order. They store child thread ownership with the original ID bytes and record the current sandbox's commit count. [Dispatch candidates](./src/agent_sessions/dispatch.sql) select the running sandboxes with waiting sessions.
 - [Session reads](./src/agent_sessions/reads.rs) give unended turns precedence when finding activity. The [session lock](./src/agent_sessions/mod.rs) returns an existence result from one statement. [Message queries](./src/agent_sessions/messages.rs) read, assign and drop waiting messages. One settlement write handles unused assignments and late refusals. [Session event queries](./src/agent_sessions/events.rs) give each event a sequence and store the typed turn payloads.
 - [Sandbox record queries](./src/agent_sandboxes/mod.rs) — [records.rs](./src/agent_sandboxes/records.rs) implements `AgentSandboxes`, [jobs.rs](./src/agent_sandboxes/jobs.rs) with [passes.rs](./src/agent_sandboxes/passes.rs) implements `AgentSandboxJobs`, [intervals.rs](./src/agent_sandboxes/intervals.rs) implements `AgentSandboxIntervals`, [activity.rs](./src/agent_sandboxes/activity.rs) and [activity.sql](./src/agent_sandboxes/activity.sql) give the busy and idle facts of the limit and the idle pass, and [columns.rs](./src/agent_sandboxes/columns.rs) maps the text columns, the event cause included.

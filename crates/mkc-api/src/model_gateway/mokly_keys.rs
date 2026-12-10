@@ -15,7 +15,7 @@ use super::login_store::PostgresLoginStore;
 use super::model_logins::stored_refusal;
 
 /// The login ID of Mokly's Anthropic API key in turn tokens and turn rows.
-pub(super) const MOKLY_CLAUDE_LOGIN_ID: &str = "mokly-claude";
+pub(crate) const MOKLY_CLAUDE_LOGIN_ID: &str = "mokly-claude";
 
 impl PostgresLoginStore {
     /// Whether the store holds a Mokly key, so that turns can run on Mokly

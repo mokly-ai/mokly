@@ -9,6 +9,7 @@ use mkc_domain::values::{AgentEffort, AgentModel, Plan, SessionAgent};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::agent_branch_list::AgentBranchKey;
 use crate::agent_sandboxes::{BranchSandboxFact, SandboxEndCause};
 use crate::agent_session_events::{
     ReplyEvent, SubagentEvent, TextEvent, ToolEvent, TurnEndEvent, TurnEvent,
@@ -229,6 +230,13 @@ pub trait AgentSessions {
         project: ProjectId,
         id: Uuid,
     ) -> Result<Option<AgentBranchRead>>;
+    /// Read a newest-first page of a project's branches with the same facts as the single read.
+    fn agent_branches(
+        &mut self,
+        project: ProjectId,
+        after: Option<AgentBranchKey>,
+        limit: i64,
+    ) -> Result<Vec<AgentBranchRead>>;
     /// Read the oldest session of a branch, with its title and first message.
     fn first_agent_session(&mut self, branch: Uuid) -> Result<Option<FirstSession>>;
     /// Insert a session with an empty event log. The caller adds its first message atomically.

@@ -102,6 +102,11 @@ impl AgentSessionsApi for AgentSessionsService {
             Action::GetBranch(id) => run(true, "read agent branch", &mut |queries, member| {
                 member.get_branch(queries, id)
             }),
+            Action::ListBranches(query) => run(
+                true,
+                "read project agent branches",
+                &mut |queries, member| member.list_branches(queries, &query),
+            ),
             Action::List(query) => run(true, "read branch sessions", &mut |queries, member| {
                 member.list(queries, user, &query)
             }),

@@ -14,6 +14,8 @@ use uuid::Uuid;
 use crate::viewer::projection::{pull_request_url, pull_state};
 use crate::viewer::views::PullState;
 
+use super::credits::AgentSessionCredits;
+
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[schema(as = AgentSession)]
@@ -34,6 +36,10 @@ pub(crate) struct AgentSessionView {
     pub(super) hidden: bool,
     /// The session's running turn or waiting messages.
     activity: AgentSessionActivity,
+    /// Current Mokly credit facts for the starter when the newest turn ran on Mokly credits.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(required = false, nullable = false)]
+    credits: Option<AgentSessionCredits>,
 }
 
 #[derive(Debug, Deserialize, Serialize, ToSchema)]
@@ -57,8 +63,12 @@ impl From<SessionActivity> for AgentSessionActivity {
 }
 
 impl AgentSessionView {
-    /// The reader's view of a stored session, with whether this reader hid its tab.
-    pub(super) fn new(row: AgentSession, hidden: bool) -> Self {
+    /// The reader's view of a stored session, with its tab state and optional credit facts.
+    pub(super) fn new(
+        row: AgentSession,
+        hidden: bool,
+        credits: Option<AgentSessionCredits>,
+    ) -> Self {
         Self {
             id: row.start.id,
             project_id: row.start.project_id,
@@ -71,6 +81,7 @@ impl AgentSessionView {
             last_sequence: row.last_sequence,
             hidden,
             activity: row.activity.into(),
+            credits,
         }
     }
 }

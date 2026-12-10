@@ -108,6 +108,11 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
   sandbox, and while the branch has no sandbox that has not ended. Reason: a
   new branch has no commit of its own, and the first report of a new sandbox
   comes within seconds.
+- `GET /v1/projects/{projectId}/agent-branches` lists the agent branches of the
+  project, newest first, by `createdAt` and then by `id`. Each row is the
+  branch as the branch read gives it.
+- Reason: the branch selector lists every agent branch of the project with the
+  state of its sandbox.
 - `POST /v1/projects/{projectId}/agent-branches/{branchId}/pull-request` opens
   the branch's pull request, as
   [GitHub App requests](./github-app-requests.md#open-pull-request) says. It
@@ -184,6 +189,9 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
   expired keeps its `activity` until Mokly ends it, within a minute.
 - Reason: the composer shows Stop and "Steer Claude while it works" from one
   read.
+- The session read and the session list give `credits`, the facts of the
+  credit line for the session's starter, as
+  [The Credit Facts](./agent-usage-notices.md#the-credit-facts) says.
 - The events read gives the kinds `message`, `stop` and `sandbox`, and the
   kinds of a turn that [The Log](./agent-sessions-turns.md#the-log) defines.
 - The events read gives each `sandbox` event with no actor, and with the

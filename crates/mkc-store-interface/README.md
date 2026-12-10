@@ -56,7 +56,9 @@ end. `agent_turn_payer` reads the payer of a turn as an `AgentTurnPayer`: the
 workspace of the project in which the turn runs, and the starter of the turn's
 session. It is `None` for an unknown turn. `revoke_agent_turn` sets the
 revocation time once, for a matching digest only, and `end_agent_turn` sets
-the end time once. A `NewAgentTurn` also names the starter's GitHub grant,
+the end time once. `sessions_with_latest_turn_login` returns the given
+sessions whose newest turn, by latest start and then greatest ID, ran on a
+given login, ended turns included. A `NewAgentTurn` also names the starter's GitHub grant,
 when the starter has one.
 
 [`ScopedTokens`](./src/scoped_tokens.rs) keeps the scoped GitHub tokens of
@@ -203,7 +205,9 @@ sandbox. The first message read skips this event.
 `agent_branch_name_exists` checks whether a project has a branch name.
 `hide_agent_session_tab`, `show_agent_session_tab` and
 `hidden_agent_session_tabs` hide, show and read the tabs that one reader hid.
-`agent_branch_read` returns an `AgentBranchRead`: the branch, whether GitHub
+`agent_branches` returns a newest-first page of a project's branches after an
+optional `AgentBranchKey`, each an `AgentBranchRead` with the facts of the
+single read. `agent_branch_read` returns an `AgentBranchRead`: the branch, whether GitHub
 reported a tip for its name in the linked repository, and its
 `BranchPullRequest`. That pull request has the branch as its head and the
 linked repository as its head and base. An open one into the start branch
@@ -353,9 +357,10 @@ service.
 
 ### Key Code
 
-- [agent_sessions.rs](./src/agent_sessions.rs) defines agent branch and session records, the session sort key, the queries for starts and event writes, the branch name check, the hidden tab writes and read, the branch read with its GitHub and sandbox facts (`AgentBranchRead`, `BranchPullRequest`, `BranchSandboxLink` and `FirstSession`), the `sandbox` event kind, and the title job's claim of the oldest session with no title, its read of the first message, and the write that fills an empty title. A session lock returns whether it found the row. A separate read returns the session and its activity from committed rows.
+- [agent_sessions.rs](./src/agent_sessions.rs) defines agent branch and session records, the session sort key, the queries for starts and event writes, the branch name check, the hidden tab writes and read, the branch read with its GitHub and sandbox facts (`AgentBranchRead`, `BranchPullRequest`, `BranchSandboxLink` and `FirstSession`), the newest-first branch page `agent_branches`, the `sandbox` event kind, and the title job's claim of the oldest session with no title, its read of the first message, and the write that fills an empty title. A session lock returns whether it found the row. A separate read returns the session and its activity from committed rows.
+- [agent_branch_list.rs](./src/agent_branch_list.rs) — `AgentBranchKey`, the creation time and ID that place a branch in its project's newest-first list, and `AgentBranchRead::key`, the key of a row for the next page.
 - [agent_logins.rs](./src/agent_logins.rs) — `AgentLogins`, the login metadata reads, the sealed replacements and the refusal mark, with `StoredAgentLogin`, the sealed login that `agent_login_by_id` returns.
-- [agent_turns.rs](./src/agent_turns.rs) binds turns to sandboxes, locates unended turns, and stores their first stop cause and end. `AgentTurnLocation` tells the stop worker which workspace and sandbox record to lock.
+- [agent_turns.rs](./src/agent_turns.rs) binds turns to sandboxes, locates unended turns, stores their first stop cause and end, and reads with `sessions_with_latest_turn_login` which of given sessions have a newest turn on a given login. `AgentTurnLocation` tells the stop worker which workspace and sandbox record to lock.
 - [agent_session_messages.rs](./src/agent_session_messages.rs) reads dispatch candidates, locks branch sessions in ID order, and assigns or drops waiting messages. [agent_session_events.rs](./src/agent_session_events.rs) defines the stored payloads of the turn events, including display paths for changed files.
 - [agent_receipt_projection.rs](./src/agent_receipt_projection.rs) defines the receipt cursor, child thread ownership and the queries that apply a runner's receipts to its branch and sessions.
 - [agent_sandboxes.rs](./src/agent_sandboxes.rs) — `AgentSandboxes`, the record queries of the API's transactions, with `BranchSandbox`, its state, setup, job and end values, `SandboxEndCause`, `NewBranchSandbox`, `SandboxResume`, `UnpausedSandbox`, `SandboxBinding` and `BranchSandboxFact`.

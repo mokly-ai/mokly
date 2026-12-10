@@ -7,6 +7,7 @@ use diesel::prelude::*;
 use mkc_db::schema::agent_sessions::agent_sessions;
 use mkc_domain::ids::{OrganizationId, ProjectId, UserId};
 use mkc_domain::values::Plan;
+use mkc_store_interface::agent_branch_list::AgentBranchKey;
 use mkc_store_interface::agent_sessions::{
     AgentBranch, AgentBranchRead, AgentSession, AgentSessions, FirstSession, SessionEvent,
     SessionEventKind, SessionKey, SessionStart,
@@ -51,7 +52,16 @@ impl AgentSessions for PgQueries<'_> {
         project: ProjectId,
         id: Uuid,
     ) -> Result<Option<AgentBranchRead>> {
-        branches::read(self, project, id)
+        Ok(branches::read(self, project, branches::Selection::Id(id))?.pop())
+    }
+
+    fn agent_branches(
+        &mut self,
+        project: ProjectId,
+        after: Option<AgentBranchKey>,
+        limit: i64,
+    ) -> Result<Vec<AgentBranchRead>> {
+        branches::read(self, project, branches::Selection::Page { after, limit })
     }
 
     fn first_agent_session(&mut self, branch: Uuid) -> Result<Option<FirstSession>> {

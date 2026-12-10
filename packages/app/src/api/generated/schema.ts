@@ -762,7 +762,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List a project's agent branches, newest first. */
+        get: operations["listAgentBranches"];
         put?: never;
         /** Create an agent branch and its first Claude session with a message. */
         post: operations["createAgentBranch"];
@@ -1618,6 +1619,8 @@ export interface components {
             hidden: boolean;
             /** @description The session's running turn or waiting messages. */
             activity: components["schemas"]["AgentSessionActivity"];
+            /** @description Current Mokly credit facts for the starter when the newest turn ran on Mokly credits. */
+            credits?: components["schemas"]["AgentSessionCredits"];
         };
         /** @enum {string} */
         AgentSessionActivity: "idle" | "waiting" | "running" | "stopping";
@@ -1628,6 +1631,44 @@ export interface components {
              */
             id: string;
             name: string;
+        };
+        /** @description Current Mokly credit facts for a session's starter. */
+        AgentSessionCredits: {
+            /**
+             * Format: int64
+             * @description Included credits left, rounded down to whole cents.
+             */
+            leftCents: number;
+            /**
+             * Format: date-time
+             * @description When the pool renews.
+             */
+            resetsAt: string;
+            /** @description Whether a tenth or less of the included credits remain. */
+            low: boolean;
+            /** @enum {string} */
+            kind: "pool";
+        } | {
+            /**
+             * Format: int64
+             * @description Overage spent this period, rounded up to whole cents.
+             */
+            spentCents: number;
+            /**
+             * Format: int64
+             * @description The workspace's overage limit in cents.
+             */
+            limitCents: number;
+            /** @enum {string} */
+            kind: "overage";
+        } | {
+            /**
+             * Format: int64
+             * @description Trial credits left, rounded down to whole cents.
+             */
+            leftCents: number;
+            /** @enum {string} */
+            kind: "trial";
         };
         AgentSessionEvent: {
             /** Format: int64 */
@@ -2419,6 +2460,10 @@ export interface components {
              * @description The sequence defined by the notice kind.
              */
             sequence: number;
+        };
+        Page_AgentBranch: {
+            items: components["schemas"]["AgentBranch"][];
+            nextCursor: string | null;
         };
         Page_AgentLogin: {
             items: components["schemas"]["AgentLogin"][];
@@ -5096,6 +5141,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Build"];
+                };
+            };
+            "4XX": components["responses"]["ErrorResponse"];
+            "5XX": components["responses"]["ErrorResponse"];
+        };
+    };
+    listAgentBranches: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Newest-first agent branch page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AgentBranch"];
                 };
             };
             "4XX": components["responses"]["ErrorResponse"];
