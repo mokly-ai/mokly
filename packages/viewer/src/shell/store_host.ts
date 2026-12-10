@@ -15,7 +15,6 @@ import { useShellRoot } from "./root_context.js";
 import { routeFromUrl, type ShellRoute } from "./routes.js";
 import { mergeSelection, sameSelection, selectionQuery } from "./selection.js";
 import type { ShellBrowserActions } from "./store_browser.js";
-import { EXTERNAL_TAB } from "./store_browser_actions.js";
 import { withFilterSelection } from "./store_filters.js";
 import {
   announceNavigation,
@@ -26,6 +25,7 @@ import {
   type PendingNavigation,
   withHostRoute,
 } from "./store_host_routes.js";
+import { hostTabActions } from "./store_host_tabs.js";
 import { shellKeyDown } from "./store_interactions.js";
 import type { ShellState } from "./store_state.js";
 
@@ -287,18 +287,7 @@ export function useShellHost(input: HostStoreInput): ShellHostActions {
     onShellKeyDown(event) {
       shellKeyDown(event, input.setState, stateRef.current, elements);
     },
-    openFrame(href, target) {
-      const environment = environmentRef.current;
-      if (!environment) return;
-      environment.open(
-        new URL(href, environment.baseUrl).href,
-        target,
-        "noopener",
-      );
-    },
-    openExternal(url) {
-      environmentRef.current?.open(url, "_blank", EXTERNAL_TAB);
-    },
+    ...hostTabActions(environmentRef),
     select,
   };
 }

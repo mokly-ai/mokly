@@ -2,7 +2,7 @@
 
 import type { FrameEvent, FrameNavigation } from "../frame_adapter.js";
 import { frameLinkActivation } from "../navigation/activation.js";
-import { externalLinkActivation } from "../navigation/external.js";
+import { linkEvent } from "../navigation/external.js";
 import { logicalMarker, parseLogicalMarker } from "../navigation/logical.js";
 import { parseBrowsingTarget } from "../navigation/target.js";
 
@@ -76,13 +76,7 @@ export function listenForFrameActivations(
 ): void {
   const activate = (event: MouseEvent) => {
     if (!enabled()) return;
-    const navigation = classifyLocalActivation(event);
-    const url = navigation ? undefined : externalLinkActivation(event, doc);
-    const frameEvent: FrameEvent | undefined = navigation
-      ? { type: "navigation", navigation }
-      : url
-        ? { type: "external-link", url }
-        : undefined;
+    const frameEvent = linkEvent(event, doc, classifyLocalActivation);
     if (!frameEvent) return;
     event.preventDefault();
     emit(frameEvent);

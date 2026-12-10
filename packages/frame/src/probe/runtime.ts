@@ -1,5 +1,5 @@
-import type { ElementCheck, FrameNavigation } from "../frame_adapter.js";
-import { externalLinkActivation } from "../navigation/external.js";
+import type { ElementCheck } from "../frame_adapter.js";
+import { linkEvent, type LinkEvent } from "../navigation/external.js";
 
 import { canvasKey, canvasPointerInput } from "./canvas_input.js";
 import { contentBox } from "./content_box.js";
@@ -156,30 +156,21 @@ export const probeRuntime = (
       active = false;
       error = inspectionError(failure);
     }
-    let navigation: FrameNavigation | undefined;
-    let external: string | undefined;
+    let link: LinkEvent | undefined;
     if (
       (event.type === "click" && takesInput(event)) ||
       (hit?.key && active) ||
       (pickingElement && numbered !== undefined)
     )
       stop(event);
-    else {
-      navigation = navigate(event);
-      if (!navigation) external = externalLinkActivation(event, doc);
-    }
-    if (
-      (navigation && events.includes("navigation")) ||
-      (external && events.includes("external-link"))
-    )
-      event.preventDefault();
+    else link = linkEvent(event, doc, navigate);
+    if (link && events.includes(link.type)) event.preventDefault();
     try {
       if (error) fail(error);
       if (hit && (hit.key !== null || (!active && hit.element !== undefined)))
         emit({ type: "click", ...hit });
     } finally {
-      if (navigation) emit({ type: "navigation", navigation });
-      else if (external) emit({ type: "external-link", url: external });
+      if (link) emit(link);
     }
   };
   // A search key loses its default action, such as the browser's own search

@@ -269,7 +269,7 @@ of spelling them in source.
   state, Escape, navigation, external links and canvas input
 - [`src/navigation`](./src/navigation) — the link rules that only the frame
   code uses: `frameLinkActivation` in `activation.ts`,
-  `externalLinkActivation` and `externalUrl` in `external.ts`,
+  `linkEvent`, `externalLinkActivation` and `externalUrl` in `external.ts`,
   `parseLogicalMarker` and `logicalMarker` in `logical.ts`, and
   `parseBrowsingTarget` in `target.ts`
 - [`scripts/build.mjs`](./scripts/build.mjs) — removes `dist`, compiles the

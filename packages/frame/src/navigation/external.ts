@@ -1,5 +1,7 @@
 /** External web links: the rules that both frame transports share. No React. */
 
+import type { FrameEvent, FrameNavigation } from "../frame_adapter.js";
+
 import { frameLinkActivation } from "./activation.js";
 
 /** The longest external link address that a frame reports. */
@@ -54,4 +56,25 @@ export function externalLinkActivation(
     return;
   }
   return externalUrl(href, new URL(doc.URL).origin) ? href : undefined;
+}
+
+/** A frame event that a link activation causes. */
+export type LinkEvent = Extract<
+  FrameEvent,
+  { type: "navigation" | "external-link" }
+>;
+
+/**
+ * The event of a link activation: the catalogue navigation that `navigate`
+ * finds, or else an external link of `doc`, or `undefined` for neither.
+ */
+export function linkEvent(
+  event: MouseEvent,
+  doc: Document,
+  navigate: (event: MouseEvent) => FrameNavigation | undefined,
+): LinkEvent | undefined {
+  const navigation = navigate(event);
+  if (navigation) return { type: "navigation", navigation };
+  const url = externalLinkActivation(event, doc);
+  return url ? { type: "external-link", url } : undefined;
 }
