@@ -5,7 +5,11 @@ import type { CatalogueReadModel } from "@mokly/model";
 
 import { EntryInspectHead } from "../src/shell/inspect_head.js";
 
-import { catalogueFixture, indexFixture } from "./catalogue_v10_fixture.js";
+import {
+  catalogueFixture,
+  indexFixture,
+  withDarkViews,
+} from "./catalogue_reader_fixture.js";
 import { storeMarkup } from "./shell_markup.js";
 
 /** The Details body of one current or removed entry of the edited fixture. */
@@ -31,10 +35,7 @@ test("the Schemes row names each scheme for the reader", () => {
     );
     assert.ok(screen);
     screen.colorSchemes = ["light", "dark"];
-    screen.views = screen.views.flatMap((view, at) => [
-      view,
-      { ...view, colorScheme: "dark", documentKey: String(at + 1).repeat(64) },
-    ]);
+    screen.views = withDarkViews(screen.views);
   });
   assert.equal(row("Schemes").exec(markup)?.[1], "Light, Dark");
 });
@@ -67,6 +68,7 @@ test("a removed variant without an eligible parent names its former parent in Va
       {
         entry: {
           ...structuredClone(variant),
+          detailId: "a".repeat(64),
           path: retired,
           title: "Retired",
           variantOf: "components/gone",

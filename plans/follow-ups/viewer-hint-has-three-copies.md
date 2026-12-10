@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-08, from the branch `calummoore/mokly-connect-544-f-terminal-message-npqp`, found by the implementer of the fix round of its review. The three copies are on `origin/main` too.
-- **Location:** The hint of `Code::ViewerUnavailable` at `crates/mokly-cli/src/codes.rs:122`, the message of `BuildError::Viewer` at `crates/mokly-cli/src/build_output.rs:169`, and the module-error sentence at `crates/mokly-cli/src/static_errors.rs:38-39`. The near copy `VIEWER_UNAVAILABLE` at `crates/mokly-cli/src/build.rs:31-32`, printed through the `#[error]` of `BuildError::Viewer` at `:91` and through `crates/mokly-cli/src/recovery_output.rs:86`. The rule at `docs/protocol/mokly-terminal-errors.md:127-128`.
+- **Location:** The hint of `Code::ViewerUnavailable` at `crates/mokly-cli/src/codes.rs:127`, the message of `BuildError::Viewer` at `crates/mokly-cli/src/build_output.rs:174`, and the module-error sentence at `crates/mokly-cli/src/static_errors.rs:39-40`. The near copy `VIEWER_UNAVAILABLE` at `crates/mokly-cli/src/build.rs:33-34`, printed through the `#[error]` of `BuildError::Viewer` at `:93` and through `crates/mokly-cli/src/recovery_output.rs:88`. The rule at `docs/protocol/mokly-terminal-errors.md:160-161`.
 - **Reason:** The copies are older than the branch that found them, and that branch only moved each copy into a fixed part of a terminal message.
 
 - **Terms:**
@@ -13,7 +13,7 @@
   - `codes.rs` holds it as the hint of `Code::ViewerUnavailable`.
   - `build_output.rs` passes the same sentence as the message of `BuildError::Viewer`. In rich mode, `Style::error` strips the hint from the end of the message, so the detail line stays empty and the sentence prints once.
   - `static_errors.rs` adds the same sentence after the text of a module error of the static output.
-  - A fourth, near copy has no "and retry": the constant `VIEWER_UNAVAILABLE`, "Build or reinstall the matching @mokly/viewer package.", at `build.rs:31-32`. It is the `Display` text of `BuildError::Viewer` at `build.rs:91`, and the recovery message of `BuildError::Viewer` at `recovery_output.rs:86`. On `origin/main` it was a literal in the `#[error]` of `BuildError::Viewer` at `build.rs:83`.
+  - A fourth, near copy has no "and retry": the constant `VIEWER_UNAVAILABLE`, "Build or reinstall the matching @mokly/viewer package.", at `build.rs:33-34`. It is the `Display` text of `BuildError::Viewer` at `build.rs:93`, and the recovery message of `BuildError::Viewer` at `recovery_output.rs:88`. Before #790 (`3a7df65c5`, 2026-12-09) it was a literal in the `#[error]` of `BuildError::Viewer` on `origin/main`.
 - **Problem:** The three copies are equal only by hand. No test ties them together. If one copy changes, rich mode no longer strips the hint from the `BuildError::Viewer` message, and the sentence prints twice: once as a detail line and once as the hint.
 - **Impact if no action:** A later edit of one copy gives a rich error that repeats its recovery sentence. The rule "A rich detail and hint never repeat the same sentence" of `docs/protocol/mokly-terminal-errors.md:127-128` then breaks.
 - **Root question:** How does the viewer recovery sentence keep one source in the CLI?
@@ -25,6 +25,8 @@
 - **Previous examples:** The branch `calummoore/mokly-connect-544-f-terminal-message-npqp` gave `build cancelled` and the viewer cause one constant each, `BUILD_CANCELLED` and `VIEWER_UNAVAILABLE` in `crates/mokly-cli/src/build.rs`, after its review found the copies.
 - **Related:**
   - `plans/follow-ups/cli-failure-error-strings-copy-message-parts.md`: the same class, a CLI text kept in two places.
-  - `plans/follow-ups/library-diagnostics-reach-terminal-as-flat-text.md`: the same expression at `crates/mokly-cli/src/static_errors.rs:38-39`, which adds the text of a `mokly-static` module error as input before the fixed hint. Its option A changes the input part of that expression, and A here changes its fixed part.
+  - `plans/follow-ups/library-diagnostics-reach-terminal-as-flat-text.md`: the same expression at `crates/mokly-cli/src/static_errors.rs:39-40`, which adds the text of a `mokly-static` module error as input before the fixed hint. Its option A changes the input part of that expression, and A here changes its fixed part.
+  - `plans/follow-ups/static-error-codes-default-by-catch-all.md`: a weak link, the same file at other lines. Its option C makes `code` in `crates/mokly-cli/src/static_errors.rs` name every static error with no catch-all arm, beside the hint at line 40 here. Neither item waits for the other.
+  - `plans/follow-ups/serve-warning-form-written-by-hand.md`: a weak link, the same file. Its option A changes `warnings` at `crates/mokly-cli/src/build_output.rs:22-37`, and this item changes the message of `BuildError::Viewer` at `:174`. Neither item waits for the other.
 - **Recommendation:** A. The hint of the category is the natural owner, and the presentation table already holds it.
 - **Action:** fix after merge, apply A, because the copies are older than the branch that found them and the fix stays the same later.

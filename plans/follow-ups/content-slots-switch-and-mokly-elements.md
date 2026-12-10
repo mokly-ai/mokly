@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 87, its wider fix: option D of its check, with options E and F. Updated on 2026-11-30 from the re-check of finding 4 in review round 2.
 - **Location:** `packages/mokly/src/sidecar/story-use.ts:208-218`, the Mokly element path of the `element` method, `packages/mokly/src/sidecar/story-use-content.ts:79-93`, `packages/mokly/src/sidecar/story-use-instance.ts:73-84`, in `prepareStoryUse`, `packages/mokly/src/authoring/components.ts:117-144`, the `wrapSlot` function, `docs/protocol/mokly-story-component-uses.md`, sections "Rendering" and "Content Without Slots", `docs/protocol/mokly-storybook-setup.md`, section "Globals For Views", and `docs/guides/authoring/storybook.md`, section "Keep React element types".
-- **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option changes the Rendering rule of the story uses page, and no recorded user decision covers that change.
+- **Reason:** The recommended option changes the Rendering rule of the story uses page, and no recorded user decision covers that change.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -143,11 +143,17 @@
     the uses of such a component render through their own Mokly element, the
     first kind here, at `story-use.ts:208-218`. D here restores the original
     of such an element too. Neither item waits for the other.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    the same file, `docs/guides/authoring/storybook.md`. That item splits the
+    guide into pages by concept. Its options A and B move the section "Keep
+    React element types", which the **Location** here names, to a new page, such
+    as `authoring/story-uses.md`. Options A and C here change the text of that
+    section, and that text then goes to the page that takes the section. The
+    branch that lands second updates the path. Neither item waits for the other.
 - **Recommendation:** D. It makes the switch keep its promise for all four
   kinds, with no author action. If the user keeps C, add the third and the
   fourth kind to the three pages. Say that the third kind has no author
   action, and give the action of the fourth kind.
-- **Action:** ask the user, because D changes the Rendering rule of the story
-  uses page, and no recorded user decision covers that change. E changes the
-  rule of the section "Rendering", which holds design call I13, and F adds a
-  warning.
+- **Action:** decide after merge, because D changes the Rendering rule of
+  `docs/protocol/mokly-story-component-uses.md`, and no recorded user decision
+  covers that change.

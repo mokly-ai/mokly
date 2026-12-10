@@ -92,8 +92,8 @@
     it is available. Update Component Pages, Navigation Controls, and the
     Component Explorer table in
     `docs/protocol/mokly-component-design-inventory.md:40-44`. Recount the
-    family in `docs/protocol/mokly-shell-canvas-inventory.md:120-121` and
-    `docs/design/README.md:105-107`. Effort: Medium.
+    family in `docs/protocol/mokly-shell-canvas-inventory.md:131-132` and
+    `docs/design/README.md:106-108`. Effort: Medium.
 - **Left out:**
   - Keeping the catalogue link to Compact breaks the Changes Rows rule.
   - Linking the Action row to an existing parent artboard from another
@@ -129,8 +129,7 @@
   moves the totals of `examples/basic/README.md:173-174` that B recounts.
 - **Recommendation:** A. It depicts the correct control where the current
   mockup has no parent outcome. Option C of the Canvas item prevents a repeat.
-- **Action:** ask the user, because A and B replace the removal mockup links
-  that #646 added to main and revise their documented behaviour.
+- **Action:** decide after merge, because A and B replace the removal mockup links that #646 put on `main` and revise their documented behaviour.
 
 The [source item before the rule changed](https://github.com/mokly-ai/mokly/blob/68e0ccdf7bfcf98ac2479fa6348180f241052bb0/plans/follow-ups/removal-branch-action-row-target.md)
 records the earlier options.

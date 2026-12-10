@@ -33,3 +33,5 @@
 - **Needs:** Nothing.
 - **Done when:** `docs/design/design.css` declares no token that the
   package theme declares.
+
+- **Related:** `plans/follow-ups/design-copies-of-package-parts.md`: the same cause. The design catalogue repeats package code, there the parts of Inspect and Canvas, here the palette.

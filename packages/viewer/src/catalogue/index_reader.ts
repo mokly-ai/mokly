@@ -1,6 +1,6 @@
-/** The catalogue index v10 version gate and readers. */
+/** The catalogue index version gate and readers. */
 
-import type { CatalogueReadModel } from "@mokly/model";
+import type { CatalogueIndexVersion, CatalogueReadModel } from "@mokly/model";
 
 import { record } from "../components/data.js";
 
@@ -8,7 +8,7 @@ import type { FetchedJson } from "./sources.js";
 import { MoklyVersionError } from "./version_error.js";
 
 /** The only catalogue index number this viewer reads. */
-const CATALOGUE_INDEX_VERSION = 10;
+export const CATALOGUE_INDEX_VERSION: CatalogueIndexVersion = 11;
 
 /** The receiver checks content. The viewer owns a copy of its supported format. */
 export function readCatalogueIndex(value: unknown): CatalogueReadModel {

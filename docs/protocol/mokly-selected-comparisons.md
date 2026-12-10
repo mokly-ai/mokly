@@ -40,9 +40,9 @@ previous version is delivered with its detail under the generation that the
 index's `comparisonUrl` names, under
 [removed previews](./mokly-removed-previews.md). Current browsing never
 requests comparison documents. A static build requests no selection: it
-resolves every compared row's before snapshot addresses against its packaged
-`comparisonUrl`, and each after document is a
-[current document](./mokly-comparison-panes.md#presentation).
+resolves every compared row's snapshot addresses against its packaged
+`comparisonUrl`. Its after panes and marked before panes read
+[current documents](./mokly-comparison-panes.md#pane-roots).
 Its shell checks the
 [deployment file](./mokly-export-delivery.md#static-navigation) once for each
 change, when it opens the comparison or changes the shown views or the mode,
@@ -115,13 +115,13 @@ Changes evidence produces the retryable comparison failure state; the server
 never falls back to an exhaustive foreground build.
 
 The selection returns no comparison record. The
-[detail](./mokly-shell-delivery.md#entry-detail) of the selection's entry
+[detail](./mokly-entry-details.md#entries-and-views) of the selection's entry
 carries its comparison facts: its `before` address, view states, ignored
 regions, rule and resource evidence with owners, and direct reasons, under the
 [comparison records](./mokly-component-comparison-records.md). A component
 parent's generation captures the documents of its own views, and a variant's
 generation only the variant's documents. The parent record still supplies
-the variant's evidence ownership in the variant's detail. Catalogue-wide
+the variant's evidence ownership in the variant's entry of the family file. Catalogue-wide
 affected-consumer evidence stays in the entry detail's workspace. A missing
 entry fails without capturing documents.
 

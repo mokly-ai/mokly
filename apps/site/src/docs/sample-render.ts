@@ -113,8 +113,7 @@ async function render(sample: string, source: string): Promise<RenderedSample> {
     );
     const index = readCatalogueIndex(value);
     const screen = index.screens.find(
-      (entry) =>
-        entry.variantOf === undefined && entry.details.sourcePath === sample,
+      (entry) => !("variantOf" in entry) && entry.details.sourcePath === sample,
     );
     if (!screen) throw new Error("The sample build produced no screen.");
     const states = [
@@ -122,7 +121,9 @@ async function render(sample: string, source: string): Promise<RenderedSample> {
       ...treePaths(index.tree).flatMap((entryPath) => {
         const entry = index.screens.find(
           (candidate) =>
-            candidate.path === entryPath && candidate.variantOf === screen.path,
+            candidate.path === entryPath &&
+            "variantOf" in candidate &&
+            candidate.variantOf === screen.path,
         );
         return entry ? [entry] : [];
       }),

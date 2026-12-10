@@ -1,5 +1,7 @@
 //! Canonical JSON payloads share their bytes while the publication supplies revision.
 
+use std::ops::Range;
+
 use axum::body::Bytes;
 #[cfg(test)]
 use axum::response::Response;
@@ -16,12 +18,15 @@ pub struct RevisionFile {
 
 impl RevisionFile {
     pub(crate) fn new(file: File) -> Self {
-        let bytes = file.bytes;
-        let (start, end) = revision_range(&bytes)
-            .expect("Serve indexes and current details always encode a numeric revision");
+        let (start, end) =
+            revision_range(&file.bytes).expect("Serve indexes always encode a numeric revision");
+        Self::with_revision_range(file, start..end)
+    }
+
+    pub(crate) fn with_revision_range(file: File, range: Range<usize>) -> Self {
         Self {
-            before: bytes.slice(..start),
-            after: bytes.slice(end..),
+            before: file.bytes.slice(..range.start),
+            after: file.bytes.slice(range.end..),
         }
     }
 
@@ -32,6 +37,16 @@ impl RevisionFile {
             Bytes::from(revision.to_string()),
             self.after.clone(),
         ])
+    }
+
+    #[cfg(test)]
+    pub(crate) fn bytes_at(&self, revision: u64) -> Vec<u8> {
+        [
+            self.before.as_ref(),
+            revision.to_string().as_bytes(),
+            self.after.as_ref(),
+        ]
+        .concat()
     }
 
     #[cfg(test)]

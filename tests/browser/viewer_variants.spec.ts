@@ -3,6 +3,8 @@ import { expect } from "@playwright/test";
 
 import type { InstanceRef, ViewerSelection } from "@mokly/viewer";
 
+import { readDetailEntry } from "../helpers/detail_files.js";
+
 import { test } from "./browser_test.js";
 import { followupFixture } from "./viewer_followup_fixture.js";
 import type {} from "./viewer_harness.js";
@@ -203,9 +205,15 @@ async function inspectsSecond(page: Page, cross: boolean, canvas: boolean) {
     (entry) => entry.path === "pane",
   )!;
   const variant = fixture.index.components
-    .filter((entry) => entry.variantOf === component.path)
+    .filter(
+      (entry) => "variantOf" in entry && entry.variantOf === component.path,
+    )
     .find((entry) => entry.path === "pane/second")!;
-  const view = fixture.details.current[variant.path]!.views.find(
+  const detail = readDetailEntry(
+    fixture.details.current[component.path],
+    variant.path,
+  );
+  const view = detail.views.find(
     (entry) => entry.viewport === "desktop" && entry.colorScheme === "light",
   )!;
   if (view.usage.status !== "ready") throw new Error("Expected ready usage");

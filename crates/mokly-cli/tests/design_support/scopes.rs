@@ -37,6 +37,8 @@ pub fn check(result: &ComparisonResult) -> Scopes {
             "components/search-bar/default",
             "components/search-bar/picker",
             "components/search-bar/search",
+            "screens/start/failed",
+            "screens/start/loading",
         ]
         .into_iter()
         .collect::<BTreeSet<_>>()
@@ -51,9 +53,14 @@ pub fn check(result: &ComparisonResult) -> Scopes {
         .collect();
     assert_eq!(
         screens,
-        ["screens/start", "screens/finish"]
-            .into_iter()
-            .collect::<BTreeSet<_>>()
+        [
+            "screens/start",
+            "screens/start/failed",
+            "screens/start/loading",
+            "screens/finish",
+        ]
+        .into_iter()
+        .collect::<BTreeSet<_>>()
     );
     let scopes: Scopes = entries
         .iter()

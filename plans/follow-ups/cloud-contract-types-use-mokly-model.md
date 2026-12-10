@@ -21,6 +21,7 @@
   - `plans/follow-ups/receiver-buffered-decode-lint.md`: the same class. The readers of `mokly-model` build a whole JSON tree, outside the files that the lint of that item would scan.
   - `plans/follow-ups/contract-view-pairs-type.md`: the same code. Its option B builds a new type on `ViewAxes`, `Viewport` and `ColorScheme`, which this task replaces, so one branch should do both or the later one adapts.
   - `plans/follow-ups/index-parse-copies-titles.md`: the same types. Its options C and F change the strings of the contract types that this task replaces.
+  - `plans/follow-ups/receiver-read-model-validation.md`: the same crate and the same dependency. Both add `mokly-model` to `mkc-mokly-contract`, so one branch can add it for both.
   - `plans/follow-ups/detail-view-match-copies.md`: its option C adds a view-axes type in `mokly-model`.
   - `plans/follow-ups/cloud-element-comments-alignment-step.md`: the same code. That task adds `documentKey` to the screen views of the index types that this task replaces (`ViewAxes` in `crates/mkc-mokly-contract/src/index_records.rs:10-15`), and it adds the views of components. Do the two in one branch, or the later one adapts.
   - `plans/follow-ups/receiver-read-model-validation.md`: the same crate. Its step 1 adds `mokly-model` as a dependency of `mkc-mokly-contract` for the content check, and this task replaces the contract types of that crate with the `mokly-model` types. Do the two in one branch, or the later one adapts.

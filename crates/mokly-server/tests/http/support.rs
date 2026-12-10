@@ -24,6 +24,7 @@ use mokly_graph::types::{RenderGeneration, RenderGraph};
 use mokly_graph::workers::ThreadWorkers;
 use mokly_html::composition::HtmlComposer;
 use mokly_html::fragment::DeferredFragments;
+use mokly_model::public_detail::EntryDetail;
 use mokly_server::application::Application;
 use mokly_server::assets::File;
 use mokly_server::clock::MonotonicClock;
@@ -280,17 +281,11 @@ impl Harness {
     }
 }
 
-pub fn headers(response: &reqwest::Response) {
-    headers_with_cache(response, "no-store");
-}
-
-pub fn headers_with_cache(response: &reqwest::Response, expected: &str) {
-    assert_eq!(response.headers()["cache-control"], expected);
-    assert_eq!(response.headers()["x-content-type-options"], "nosniff");
-    assert!(
-        response
-            .headers()
-            .get("access-control-allow-origin")
-            .is_none()
-    );
+/// Read each detail with the publication revision.
+pub(super) fn published_details(snapshot: &Snapshot) -> BTreeMap<String, EntryDetail> {
+    snapshot
+        .details
+        .keys()
+        .map(|path| (path.clone(), snapshot.detail(path).unwrap()))
+        .collect()
 }

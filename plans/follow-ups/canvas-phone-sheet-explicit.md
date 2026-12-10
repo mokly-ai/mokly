@@ -17,7 +17,7 @@
   - The six wrappers with an optional sheet of their own:
     `docs/design/specs/canvas/outcomes/parts/removed_artboard.tsx:28`,
     `docs/design/specs/canvas/components/affected.tsx:67`,
-    `docs/design/specs/canvas/flows/tour.tsx:33`,
+    `docs/design/specs/canvas/flows/tour.tsx:34`,
     `WelcomeBrowseStage` at
     `docs/design/specs/canvas/browse/parts/stage.tsx:38`,
     `ScreenSelection` at
@@ -32,7 +32,7 @@
   - `docs/design/design-canvas-compact.css:7-37`, the compact form, and
     `docs/design/specs/library/panels/floating-panel.view.tsx:45-63`,
     the sheet form of a floating panel.
-  - `docs/protocol/mokly-shell-canvas-inventory.md:27-31` and `:141-149`, the
+  - `docs/protocol/mokly-shell-canvas-inventory.md:28-32` and `:152-160`, the
     Phone sheet column and its family rule.
   - The pan of G: `docs/design/design-canvas-pan.css:24` and `:32`, the
     `:has()` tests of the open sheet; `useSheetPan` at
@@ -77,15 +77,16 @@
     each entry: "None means that no sheet opens." A mobile render draws "only
     the sheet that the Phone sheet column names". The other two Canvas
     inventory pages use the same column.
-  - Under `docs/design/specs/canvas/`, `CanvasShell` has 41 uses in
-    39 files, and `VariantSetArtboard` has 11 uses in 8 files, on
-    2026-12-04, after the merge of Milestone 26. That merge added the use at
+  - Under `docs/design/specs/canvas/`, `CanvasShell` has 43 uses in
+    40 files, and `VariantSetArtboard` has 11 uses in 8 files, at the merge of
+    `main` at `c11dea03e` into the branch of the smaller catalogue JSON. The
+    merge of Milestone 26 on 2026-12-04 added the use at
     `layers/parts/loading.tsx:27`, which passes `sheet="panel"`.
-  - Twelve of these uses pass no `sheet`: eleven outside the stories folder,
+  - Eleven of these uses pass no `sheet`: ten outside the stories folder,
     and the failed story comparison at `stories/failed.tsx:81`.
   - Eight more pass `undefined` on one branch of a condition, as in
     `sheet={mode === "current" ? "panel" : undefined}`: the `CanvasShell`
-    uses at `flows/tour.tsx:105`, `layers/default.tsx:39`,
+    uses at `flows/tour.tsx:106`, `layers/default.tsx:39`,
     `outcomes/moved.tsx:56`, and `parts/changes_stage.tsx:52`, and the
     `VariantSetArtboard` uses at `components/compare.tsx:58`,
     `components/removed.tsx:52`, and `stage/parts/sets.tsx:66` and `:133`.
@@ -99,7 +100,7 @@
     sheet is open. So a narrow desktop document shows the stage and the dock,
     and never the sheet that its state specifies.
   - The Canvas inventory says that a desktop render turns compact below the
-    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:141-142`.
+    breakpoint, at `docs/protocol/mokly-shell-canvas-inventory.md:152-153`.
     The Phone sheet column names only the sheet of the mobile render. The
     compact layout of `docs/protocol/mokly-shell-device-chrome.md` says that
     the floating panels close below the breakpoint.
@@ -151,8 +152,9 @@
 - **Root question:** How does each Canvas artboard show, in its compact form,
   the sheet that its state specifies, so that no panel drops without notice?
 - **Options:** The letters follow the options of the review findings and of
-  their finding checks on the source branch. A, B, and C fixed the three
-  story views in round 1. The branch applied B:
+  their finding checks on the source branch. In round 1, A, B, and C were
+  direct fixes of the three story views only, so this item does not list
+  them. The branch applied B:
   `StoryInspectArtboard` in
   `docs/design/specs/canvas/stories/parts/artboard.tsx` opened the
   panel sheet at Inspect for each story state. Since the mockups of
@@ -166,7 +168,7 @@
     `VariantSetArtboard`, with an explicit `"none"`. Effort: Medium.
     - Type the prop as `"catalogue"`, `"panel"`, or `"none"`, with no
       default. The typecheck then names every use that states no sheet.
-    - Give `"none"` to the twelve uses that pass no sheet. Replace each
+    - Give `"none"` to the eleven uses that pass no sheet. Replace each
       `undefined` branch of a condition with `"none"`.
     - Give the same required prop to the six wrappers with an optional
       sheet:
@@ -192,7 +194,7 @@
       the same viewport.
     - F changes what a desktop render shows below the breakpoint. The Phone
       sheet column then names the sheet of the compact form in both renders,
-      so `docs/protocol/mokly-shell-canvas-inventory.md:27-31` and `:141-149`
+      so `docs/protocol/mokly-shell-canvas-inventory.md:28-32` and `:152-160`
       change. No requirement covers a sheet in a desktop render today, so F
       needs the user's decision.
     - F fits with E: E states the sheet of each artboard, and F shows it in
@@ -235,6 +237,9 @@
   render, and F would make them open documents that show the sheet. So F
   replaces D. If F lands first, its branch also closes that item. If D lands
   first, the branch of F restores the desktop links that D removes.
+  `design-views-draw-unregistered-links.md` recorded that the former
+  adoption table listed pages by hand. Option D also used that table.
+  Both checks closed when the design tests were removed.
   [canvas-tab-links-pair-by-hand.md](canvas-tab-links-pair-by-hand.md): its
   option C makes each Canvas state name its entry, its tab, and its sheet
   once, in one record. E here can use that record.

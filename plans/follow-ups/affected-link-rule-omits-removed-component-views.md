@@ -1,0 +1,42 @@
+# Affected link rule omits Removed component views
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-10, from the last fix round of pull request #816, branch `calummoore/smaller-json-milestone-14-comparison-e5pq`, into the smaller catalogue JSON branch `calummoore/json-optimisation-plan-4bg8`: a problem outside the scope of that round.
+- **Location:**
+  - `docs/protocol/mokly-changes-controls.md:98-102`: the Affected link rule.
+  - `docs/protocol/mokly-changes-controls.md:18-20`: the kind rule of the section "Screen controls".
+  - `docs/protocol/mokly-changes-controls.md:44-47`: the flag rule of the detail, which points to the Affected link rule.
+  - `crates/mokly-compare/src/projection_affected.rs:40-57`: the eligibility decision of each Affected link, with the arm for a Removed view at `:50`.
+- **Reason:** The Affected link rule has left out Removed views since #199, before the branch that found the gap, and no work of that branch changes the rule.
+- **Source:** Review.
+- **Category:** Docs or spec.
+
+- **Terms:**
+  - **Affected link:** a link in the Affected screens section of a changed component's detail, which opens a consumer of that component, with comparison intent when the consumer's view is eligible.
+  - **Kind rule:** the rule at `docs/protocol/mokly-changes-controls.md:18-20` that makes a Changed view eligible for a comparison, and a Removed view eligible only for a component.
+- **Background:**
+  - The Changes controls of the shell compare a current view with its base view. `docs/protocol/mokly-changes-controls.md` states which views a reader can compare.
+  - The Affected link rule, at `:98-102`, says: "An eligible Affected link names a view that its destination can compare: a Changed view, or an Unmodified view whose usage holds the changed component. An Added view is never eligible". It names no Removed view.
+  - `index` of `crates/mokly-compare/src/projection_affected.rs` decides each link from the state of the view that the link opens, at `:47-56`: Added is not eligible, Changed is eligible, Removed is eligible when the destination is a component, at `:50`, and Unmodified is eligible only with the destination's own use of the changed component.
+  - The rule is on `main` since #199, commit `d935e6a66` of 2026-10-25. On `origin/main`, `view_can_compare` of `crates/mokly-compare/src/projection_context.rs:107-129` makes every view that is not Added eligible, for a screen too, except each view of a removed screen entry. It first calls `can_compare`, at `:114-116`, and `can_compare`, at `:102-104`, refuses each view of a removed screen entry.
+  - The smaller catalogue JSON branch added the flag rule at `:32-56`. Its sentence at `:44-47` makes the detail flag `workspace.comparisonEligible` true when an Affected link to a shown view is eligible "under the Affected link rule below".
+- **Problem:** The code makes an Affected link to a Removed view of a component eligible, at `projection_affected.rs:50`, but the Affected link rule at `docs/protocol/mokly-changes-controls.md:99-100` lists only Changed views and Unmodified views with the changed component. The flag rule of the detail points to that list, so the protocol gives a narrower detail flag than the code publishes.
+- **Impact if no action:** A reader of the protocol expects no comparison from an Affected link to a removed component view, and a test or a second reader built from the page disagrees with the core.
+- **Root question:** How does the protocol state every view that an Affected link can open with comparison intent, in the same words as the code?
+- **Options:**
+  - **A.** Add "a Removed view of a component" to the list at `:100`. Cost: the page keeps two lists of the eligible states, the kind rule at `:18-20` and the Affected link rule, which can drift again. Effort: Small.
+  - **B.** Make the code follow the page: an Affected link to a Removed view is never eligible. Cost: it changes product behaviour that is on `main`, because a reader then loses the comparison of a removed component from the link, and it changes the tests of `projection_affected.rs` and the detail flag. Effort: Medium.
+  - **C.** State the Affected link rule through the kind rule: an Affected link is eligible when its destination's shown view is eligible under the kind rule at `:18-20`, or when that view is Unmodified and its usage holds the changed component. Keep the sentence on Added views. Cost: a reader follows one more reference in the page. Effort: Small.
+- **Left out:**
+  - Change nothing. The page and the code then disagree, so it fails the goal.
+  - A test that reads the protocol page. Tests check the code against its own behaviour, not the words of a page.
+- **Wider fix:** C. One rule then names the comparable states for the shown status and for the Affected links, so a new state cannot reach one list only.
+- **Previous examples:** `shown-view-rule-has-two-copies.md` records two code copies of the shown-view rule, the same class of one rule in two places.
+- **Related:**
+  - [shown-view-rule-has-two-copies.md](./shown-view-rule-has-two-copies.md): the same code and page. Its **Location** names the decision at `crates/mokly-compare/src/projection_affected.rs:40-57` and the Affected link rule at `docs/protocol/mokly-changes-controls.md:98-100`, and its fix moves the shown-view rule to one home. The branch that lands second updates the other. Neither item waits for the other.
+  - [affected-view-check-has-two-copies.md](./affected-view-check-has-two-copies.md): a weak link, the same page rule. Its **Background** cites the Affected link rule at `docs/protocol/mokly-changes-controls.md:98-100`, which its two viewer copies of `affectedViewShown` apply, and C here states that rule again. Neither item waits for the other.
+  - [removed-variant-reused-path-affected.md](./removed-variant-reused-path-affected.md): a weak link, the same code. It cites the eligibility decision at `crates/mokly-compare/src/projection_affected.rs:40-57`, whose Removed arm at `:50` this item records. Neither item waits for the other.
+  - [enclosing-component-rows-borrow-other-uses.md](./enclosing-component-rows-borrow-other-uses.md): a weak link, the same code. It cites the eligibility decision at `crates/mokly-compare/src/projection_affected.rs:40-57`, whose Removed arm at `:50` this item records. Neither item waits for the other.
+- **Recommendation:** C. One statement of the comparable states keeps the page and the code in step, at the same cost as A.
+- **Action:** fix after merge, apply C, because the kind rule on `main` already makes a Removed component view comparable, so C changes no user choice, and the gap predates the branch that found it.

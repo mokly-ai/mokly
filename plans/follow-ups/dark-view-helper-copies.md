@@ -1,0 +1,62 @@
+# Viewer tests copy the dark view builder
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-09, from the final review of the branch `calummoore/json-optimisation-plan-4bg8` and its fix round on the branch `calummoore/smaller-json-final-review-fixes-3eob`.
+- **Location:**
+  - The two identical copies: `packages/viewer/tests/canvas_compact.test.ts:22-30` and `packages/viewer/tests/canvas_workspace_fixture.ts:14-22`, each a local function `withDarkViews(index)`.
+  - The shared helper: `packages/viewer/tests/catalogue_reader_fixture.ts:201-219`, `withDarkViews(views)`.
+  - More copies of the same rule for a raw index or a raw detail: `packages/viewer/tests/canvas_frame_fixture.tsx:59-67`, `canvas_use_case_frames.test.ts:15-24`, and `appearance_fixture.ts:86-92` and `:94-101`.
+  - Copies of the rule for a shell model: `packages/viewer/tests/moved_catalogue.test.ts:72-76` and `tests/client_browse.test.ts:189-192`.
+- **Reason:** `main` has both copies since commit `6d4f4f6cf` of 2026-11-24 (#488).
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **Dark twin:** a copy of a light view with `colorScheme: "dark"`, placed directly after it, which is the axis order of the index and the detail files.
+  - **Index 11:** version 11 of the catalogue index format, the current version, `CATALOGUE_INDEX` at `crates/mokly-model/src/versions.rs:4`.
+  - **Index view:** one item of `views` on a screen or component record of the catalogue index.
+  - **Document key:** the `documentKey` of a detail view, the key that names the rendered document of that view.
+  - **Shell model:** the viewer's joined model of the index and the held details, `ShellCatalogueReadModel`.
+- **Background:**
+  - Since index 11, the type `CatalogueView` of an index view holds only `viewport`, `colorScheme` and `comparison`.
+  - Index 11 moved the document key from the index view into the entry detail.
+  - Each view of the shell model is a `ShellCatalogueView` at `packages/viewer/src/catalogue/scoped_types.ts:45-52`, whose `documentKey` is a `DetailField<string>` object, not a string.
+  - The viewer tests build a fixture index with `indexFixture(edit)` of `catalogue_reader_fixture.ts`, which applies `edit` to a raw copy of the fixture JSON before it reads it.
+  - On 2026-12-08 the branch `calummoore/smaller-json-final-review-fixes-3eob` moved the shared `withDarkViews` into `catalogue_reader_fixture.ts`. It takes a list of index or detail views, whose `documentKey` is an optional string, and returns each view followed by its dark twin. It deep-copies each twin with `structuredClone`. It gives a dark detail view its own document key, at line 216, and an index view has none. Five test files use it.
+  - Before that commit, a local copy in `detail_fence_order.test.ts` and a literal in `details_copy.test.tsx` still wrote `documentKey` on dark index views, after index 11 moved that field into the entry detail.
+  - The branch that found the two copies changed only one import line in each of the two files, `canvas_compact.test.ts:19` and `canvas_workspace_fixture.ts:11`, from `catalogue_v10_fixture.js` to `catalogue_reader_fixture.js`, and not the copies.
+  - The function of the two copies takes a whole index, gives each screen and component the schemes `["light", "dark"]`, and adds a dark twin after each view with a shallow spread.
+  - The view part of each copy gives the same values as the shared helper, because an index view holds no document key. So both copies can call the shared `withDarkViews(entry.views)`. They still need their own loop and the `colorSchemes` line, because the shared helper takes only views.
+  - `frames` at `canvas_compact.test.ts:33-42` also repeats the body of `workspace` at `canvas_workspace_fixture.ts:28-36`. So `canvas_compact.test.ts` can call `workspace(path, dark)` and drop its copy and its model build.
+  - These copies of the twin rule are in other places:
+    - `canvas_frame_fixture.tsx:59-67` has a third copy of the same loop, inline, for every screen and component.
+    - `canvas_use_case_frames.test.ts:15-24` builds twins of index views for the one screen `product/browse/details`, and `appearance_fixture.ts:86-92` for all screens.
+    - `appearance_fixture.ts:94-101` builds twins of raw detail views that keep the light view's document key.
+    - `moved_catalogue.test.ts:72-76` builds twins of the `ShellCatalogueView` values of one component of `catalogueFixture().publicModel`, for `createCatalogue`. `tests/client_browse.test.ts:189-192`, in `darkCatalogue` at `:180-198`, builds twins for one screen of a shell model. The shared helper cannot take these views, because it spreads a string `documentKey`, at `catalogue_reader_fixture.ts:207` and `:216`.
+- **Problem:** `canvas_compact.test.ts:22-30` and `canvas_workspace_fixture.ts:14-22` hold the same function. Its name is `withDarkViews`, the name of the shared helper, with another signature. A search finds more copies of the twin rule, which the **Background** lists.
+- **Impact if no action:** A change of the view shape must edit each copy. A missed copy can keep a moved field, as two copies did after index 11, and the typecheck does not stop it.
+- **Root question:** How do the viewer tests build the dark twin of each view, in an index and in a detail, from one helper?
+- **Options:**
+  - **A.** Move the two named copies only. `canvas_compact.test.ts` calls `workspace` of `canvas_workspace_fixture.ts`. The helper of the fixture calls the shared `withDarkViews(entry.views)` and gets a name of its own, such as `withDarkIndex`. Cost: the six other copies of the rule stay, in five files, because `appearance_fixture.ts` holds two. Effort: Small.
+  - **B.** Add one index helper to `catalogue_reader_fixture.ts`, beside `withDarkViews`. Effort: Small.
+    - It takes an index and an optional list of entry paths. It gives each screen and component of the list, or every screen and component when the list is absent, the schemes `["light", "dark"]` and the dark twins of `withDarkViews`. A test that selects all screens passes their paths.
+    - Move every index copy to it: the two named copies, `canvas_frame_fixture.tsx:59-67`, `canvas_use_case_frames.test.ts:15-24` and `appearance_fixture.ts:86-92`. `canvas_compact.test.ts` calls `workspace`, as in A.
+    - Move the detail copy at `appearance_fixture.ts:94-101` to `withDarkViews`. Its dark views then get their own document keys. The appearance tests do not read document keys, so every assertion stays.
+    - The two shell-model copies stay, because their views hold a `DetailField` document key that the shared helper does not take.
+    - Cost: six test files change: the five files with index or detail copies, and `catalogue_reader_fixture.ts`.
+- **Left out:**
+  - Add dark views to the fixture JSON. It changes the data of every test that reads the fixture, and many expected values with it.
+  - An option of `indexFixture`, such as a `dark` flag. It is B with another call form, and it adds a second way to edit the index beside the `edit` callback. B is better on every point.
+  - A lint against a literal dark view object. A new lint needs the user's approval, and it only detects what B removes.
+  - A shared helper for the two shell-model copies too. Each twins one entry of a different model type, so a generic helper over `DetailField` keys costs more than the two copies. B is better for this goal.
+  - Change nothing. It fails the goal, because the copies stay, and one copy already kept a moved field.
+- **Wider fix:** B. It is structural: one helper builds every dark twin of a raw index or detail, so a change of the index or detail view shape edits one place.
+- **Previous examples:** On 2026-12-08, the branch `calummoore/smaller-json-final-review-fixes-3eob` moved a local `withDark` of `detail_fence_order.test.ts` and a literal of `details_copy.test.tsx` to the shared `withDarkViews`, after both kept the moved `documentKey` on dark index views.
+- **Related:**
+  - [test-index-edits-keep-unknown-fields.md](./test-index-edits-keep-unknown-fields.md): the same code. The copies here edit the index through the `edit` callback of `indexFixture`, which that item asks to check against the index 11 types at run time. B here removes the test-local view literals of a raw index, the structural form of the same class inside the dark view builders. The options do not conflict, and neither item waits for the other.
+  - [props-order-lives-in-two-fields.md](./props-order-lives-in-two-fields.md): a weak link, the same file at other lines. This item cites `ShellCatalogueView` at `packages/viewer/src/catalogue/scoped_types.ts:45-52`, and option B of that item replaces two fields of `VisualProps` at lines 36-38. Neither item waits for the other.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same class. On 2026-12-09 slots of this item on the branch `calummoore/smaller-json-final-review-fixes-3eob` passed the limits of the template, and the same branch cut them by moves only on that day. Option B there puts each limit in the prompt of the item check. Neither item waits for the other.
+  - [viewer-dom-fixture-owns-teardown.md](./viewer-dom-fixture-owns-teardown.md): a weak link, the same files at other lines. It changes the teardown of the viewer DOM fixtures, among them `canvas_frame_fixture.tsx` and `appearance_fixture.ts`, and B here changes the dark-view copies of both files. Neither item waits for the other.
+- **Recommendation:** B. It removes every copy of the twin rule for a raw index or detail at Small effort, not only the two that the review named.
+- **Action:** fix after merge, apply B, because the copies are older than the branch that found them, and that branch changed only an import line in two of the files.

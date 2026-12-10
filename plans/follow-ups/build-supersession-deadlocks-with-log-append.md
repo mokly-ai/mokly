@@ -24,5 +24,6 @@
 - **Related:**
   - `plans/follow-ups/build-takeover-repeats-publish-exit-line.md`: its option B adds a log append to finalization, which must follow the same order.
   - [flaky-mkc-api-build-request-refusals.md](./flaky-mkc-api-build-request-refusals.md) and [superseding-build-request-can-answer-500.md](./superseding-build-request-can-answer-500.md): the same test also failed in CI. Those runs recorded the HTTP 500 and left the database error unknown.
+  - `plans/follow-ups/supersession-lock-order-test-flakes.md`: option B of this item adds a test with the `completion_locks` harness, whose copy of `wait_for_lock` accepts a wait on any lock. That item changes the copy.
 - **Recommendation:** C. It matches the existing fix of upload completion and keeps the documented lock order.
 - **Action:** fix after merge, apply C, because the double update predates the takeover branch, and a separate branch fixes it for every branch.

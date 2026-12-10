@@ -21,10 +21,6 @@ index?: string,
  */
 hidden?: True,
 /**
- * Authored child order.
- */
-order?: Array<string>,
-/**
  * Nonempty current children.
  */
 children: Array<CatalogueNode>, } | { "kind": "entry",

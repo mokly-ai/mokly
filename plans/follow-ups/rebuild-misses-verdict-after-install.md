@@ -41,7 +41,7 @@
     `crates/mokly-cli/src/_tests_/serve_rebuild_probe_tests.rs:24`,
     `rebuild_reprojects_when_a_reused_view_is_refused_during_projection`,
     the test of the second projection.
-  - `crates/mokly-server/README.md:53-55`, which states the reuse rule.
+  - `crates/mokly-server/README.md:56-58`, which states the reuse rule.
   - `docs/protocol/mokly-serve-build-state.md:104-121`, section "Views", and
     `docs/protocol/mokly-serve-host.md:139-140`.
 - **Reason:** The fix is Large and reaches the composition of each new
@@ -131,7 +131,7 @@
       requires. The build state page needs one sentence. The change reaches
       `crates/mokly-cli/src/serve_state.rs`, `backend.rs`, `replacement.rs`,
       `snapshot.rs`, `probe_completion.rs`, and `shared_publication.rs`, and
-      the reuse rule of `crates/mokly-server/README.md:53-55`. It
+      the reuse rule of `crates/mokly-server/README.md:56-58`. It
       needs one test of a refusal that the replaced generation records after
       the install.
     - Effort: Large.

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use mokly_model::public_detail::{EntryDetailV4, InputChange, Workspace};
+use mokly_model::public_detail::{EntryDetail, InputChange, Workspace};
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner};
 
 use crate::comparison_error::CompareResult;
@@ -18,7 +18,7 @@ use crate::projection_workspace::BeforeUsage;
 /// key. It skips the base usage read, which can compose the base document again.
 pub(crate) fn append(
     path: &str,
-    detail: &EntryDetailV4,
+    detail: &EntryDetail,
     workspace: &mut Workspace,
     classification: &EntryClassification,
     context: &Context<'_>,

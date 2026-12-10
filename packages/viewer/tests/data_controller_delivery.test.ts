@@ -10,7 +10,7 @@ import {
 } from "../src/shell/data_requests.js";
 import type { ShellRoute } from "../src/shell/routes.js";
 
-import { detailFixture, indexFixture } from "./catalogue_v10_fixture.js";
+import { detailFileFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import { controllerFixture } from "./data_controller_fixture.js";
 import { flush } from "./data_fakes.js";
 
@@ -45,7 +45,7 @@ test("a step that fails first is reported at once while the use case waits for i
   assert.deepEqual(fixture.source.detailFailures, [{ path: HOME }]);
   assert.deepEqual(deliveryOf(fixture, route), { status: "loading" });
   fixture.source.detail("tour").resolve({
-    ...detailFixture({ path: "tour" }),
+    ...detailFileFixture({ path: "tour" }),
     revision: 0,
     detailId: OTHER,
   });
@@ -70,7 +70,7 @@ test("a failed refresh keeps a use case loading while its details load", async (
   assert.deepEqual(deliveryOf(fixture, route), { status: "loading" });
   // A detail of another deployment then replaces the catalogue.
   fixture.source.detail("tour").resolve({
-    ...detailFixture({ path: "tour" }),
+    ...detailFileFixture({ path: "tour" }),
     revision: 1,
     detailId: OTHER,
   });
@@ -85,7 +85,7 @@ test("a newer detail installs with the refetched index of its revision", async (
   const pending = fixture.source.details.filter((item) => !item.signal.aborted);
   fixture.source
     .detail("tour")
-    .resolve({ ...detailFixture({ path: "tour" }), revision: 1 });
+    .resolve({ ...detailFileFixture({ path: "tour" }), revision: 1 });
   await flush();
   const newer = indexFixture((raw) => (raw.revision = 1));
   fixture.source.index().resolve(newer);
@@ -106,7 +106,7 @@ test("a newer detail installs with the refetched index of its revision", async (
 test("a detail of a newer format reports a version error", async () => {
   const fixture = controllerFixture(indexFixture());
   fixture.navigate("/view/guide/");
-  const error = new MoklyVersionError("detail", 5, 4);
+  const error = new MoklyVersionError("detail", 6, 5);
   fixture.source.detail("guide").reject(error);
   await flush();
   assert.deepEqual(fixture.versionErrors, [error]);

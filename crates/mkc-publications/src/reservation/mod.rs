@@ -4,9 +4,9 @@ use mkc_mokly_contract::bundle::PlanBundle;
 use mkc_store_interface::blob::PublicationFile;
 use mkc_store_interface::publication::{Publication, PublicationMetadata};
 
-use crate::completion_outcome::StoredIndex;
 use crate::error::Result;
 use crate::ingest::{Ingested, UploadAuthorization};
+use crate::stored_index::StoredIndex;
 
 mod finish;
 mod reserve;

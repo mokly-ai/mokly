@@ -1,8 +1,10 @@
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 import { type ComponentInstanceRecord } from "@mokly/model";
-import { readEntryDetail } from "@mokly/viewer";
 import { viewRoute } from "@mokly/viewer/data";
+
+import { familyDetailPath } from "../../packages/viewer/src/catalogue/delivery_paths.js";
+import { readDetailEntry } from "../helpers/detail_files.js";
 
 import { test } from "./browser_test.js";
 import {
@@ -19,9 +21,9 @@ const TOOLBAR = "example/components/toolbar";
 const TOOLS = "example/components/settings-tools";
 
 async function renderedUsage(request: APIRequestContext, path: string) {
-  const response = await request.get(`/mokly-viewer/entries/${path}.json`);
+  const response = await request.get(`/${familyDetailPath(path)}`);
   expect(response.ok(), path).toBe(true);
-  const detail = readEntryDetail(await response.json());
+  const detail = readDetailEntry(await response.json(), path);
   expect(detail.views).not.toHaveLength(0);
   return detail.views.map(({ usage }) => {
     if (usage.status !== "ready")

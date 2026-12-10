@@ -155,7 +155,6 @@ impl Tree<'_> {
         let hidden = folder
             .filter(|folder| folder.hidden == Some(true))
             .map(|_| True);
-        let order = folder.and_then(|folder| folder.order.clone());
         let title = folder
             .and_then(|folder| folder.title.clone())
             .or_else(|| entry.map(|entry| entry.metadata.title.clone()))
@@ -165,7 +164,6 @@ impl Tree<'_> {
             title,
             index: entry.map(|_| path.into()),
             hidden,
-            order,
             children: members,
         }
     }

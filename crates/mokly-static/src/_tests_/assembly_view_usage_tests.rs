@@ -12,7 +12,13 @@ use mokly_graph::types::{DocumentPlan, RenderGenerationMock};
 use mokly_graph::workers::{ComparisonTask, RenderWorkers, ThreadWorkers};
 use mokly_html::{composition::Composed, parse};
 use mokly_model::axes::{ColorScheme, Viewport};
-use mokly_model::public_detail::EntryDetailV4;
+use mokly_model::catalogue::{EntryContent, VisualEntry};
+use mokly_model::detail_read::DetailFileRead;
+use mokly_model::detail_records::TableInstance;
+use mokly_model::detail_usage_read::{UsageRead, ViewInstance};
+use mokly_model::material;
+use mokly_model::prop_schema::{JsonType, PropSchema, Types};
+use mokly_model::readers;
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner, ComponentInstanceRecord};
 use unimock::{MockFn, Unimock, matching};
 
@@ -61,18 +67,19 @@ fn plans() -> BTreeMap<String, DocumentPlan> {
         .collect()
 }
 
-/// The usage of each view names its route in its one instance id.
+/// The usage of each view names its route in its one instance id, with the keys that a
+/// reader computes from the record.
 fn usage(route: &str) -> CatalogueUsage {
     CatalogueUsage::Ready {
         instances: vec![ComponentInstanceRecord {
-            key: "a".repeat(64),
+            key: material::instance_key(&ComponentInputOwner::Entry, None, route),
             id: route.into(),
             component_id: "example/components/card".into(),
             owner: ComponentInputOwner::Entry,
             slot_key: None,
             order: 0,
             props: BTreeMap::new(),
-            props_key: "b".repeat(64),
+            props_key: material::props_key(&BTreeMap::new()),
             source: None,
         }],
         slots: vec![],
@@ -117,6 +124,22 @@ type Schedule = Arc<dyn Fn(&dyn ComparisonTask, &mut dyn ComparisonConsumer) + S
 fn generation(schedule: Schedule, render: Render) -> Unimock {
     let mut catalogue = prepared();
     catalogue.model.color_schemes = vec![ColorScheme::Light, ColorScheme::Dark];
+    catalogue.model.entries[0].metadata.source.path = "specs/home.screen.html".into();
+    catalogue.model.entries[0].content = EntryContent::Screen {
+        visual: VisualEntry {
+            color_schemes: catalogue.model.color_schemes.clone(),
+            prop_schema: PropSchema {
+                types: Some(Types::Single(JsonType::Object)),
+                additional_properties: Some(false),
+                ..Default::default()
+            },
+            props: BTreeMap::new(),
+            controls: BTreeMap::new(),
+            control_order: Vec::new(),
+        },
+        address: None,
+        use_case_paths: Vec::new(),
+    };
     let details = Arc::clone(&schedule);
     Unimock::new((
         RenderGenerationMock::catalogue
@@ -143,8 +166,8 @@ fn generation(schedule: Schedule, render: Render) -> Unimock {
     ))
 }
 
-/// Assemble and return each detail view's usage, sorted by its axes.
-fn assembled_usage(graph: &Unimock) -> Vec<(Viewport, ColorScheme, CatalogueUsage)> {
+/// Assemble and read the detail file that the build wrote.
+fn assembled_detail(graph: &Unimock) -> DetailFileRead {
     let assembler: &dyn Assembler = &assembler();
     let (stage, writes) = writer(active());
     assembler
@@ -152,21 +175,54 @@ fn assembled_usage(graph: &Unimock) -> Vec<(Viewport, ColorScheme, CatalogueUsag
         .unwrap();
     let writes = writes.lock().unwrap();
     let files = writes.sorted();
-    let detail: EntryDetailV4 =
-        serde_json::from_slice(files["mokly-viewer/entries/home.json"]).unwrap();
-    let mut attached: Vec<_> = detail
-        .views
-        .iter()
-        .map(|view| (view.viewport, view.color_scheme, view.usage.clone()))
+    readers::detail(std::str::from_utf8(files["mokly-viewer/entries/home.json"]).unwrap()).unwrap()
+}
+
+/// Each view's axes and usage in the read file, sorted by its axes.
+fn assembled_usage(file: &DetailFileRead) -> Vec<(Viewport, ColorScheme, UsageRead<'_>)> {
+    let entry = file.entries().next().unwrap();
+    let mut attached: Vec<_> = entry
+        .views()
+        .map(|view| (view.viewport(), view.color_scheme(), view.usage()))
         .collect();
     attached.sort_by_key(|(viewport, color_scheme, _)| (*viewport, *color_scheme));
     attached
 }
 
-fn expected_usage() -> Vec<(Viewport, ColorScheme, CatalogueUsage)> {
-    let mut expected: Vec<_> = VIEWS
+/// The table record that a reader keeps for the one instance of each view: the fields of the
+/// record of `usage`, without its order.
+fn expected_records() -> Vec<(Viewport, ColorScheme, TableInstance)> {
+    VIEWS
         .iter()
-        .map(|(route, viewport, color_scheme)| (*viewport, *color_scheme, usage(route)))
+        .map(|(route, viewport, color_scheme)| {
+            let record = TableInstance {
+                key: material::instance_key(&ComponentInputOwner::Entry, None, route),
+                id: (*route).into(),
+                component_id: "example/components/card".into(),
+                owner: ComponentInputOwner::Entry,
+                slot_key: None,
+                props: BTreeMap::new(),
+                props_key: material::props_key(&BTreeMap::new()),
+            };
+            (*viewport, *color_scheme, record)
+        })
+        .collect()
+}
+
+/// Each view's own record at order 0, sorted by the view's axes.
+fn expected_usage(
+    records: &[(Viewport, ColorScheme, TableInstance)],
+) -> Vec<(Viewport, ColorScheme, UsageRead<'_>)> {
+    let mut expected: Vec<_> = records
+        .iter()
+        .map(|(viewport, color_scheme, record)| {
+            let usage = UsageRead::Ready {
+                instances: vec![ViewInstance { record, order: 0 }],
+                slots: vec![],
+                ranges: vec![],
+            };
+            (*viewport, *color_scheme, usage)
+        })
         .collect();
     expected.sort_by_key(|(viewport, color_scheme, _)| (*viewport, *color_scheme));
     expected
@@ -175,7 +231,9 @@ fn expected_usage() -> Vec<(Viewport, ColorScheme, CatalogueUsage)> {
 #[test]
 fn each_detail_view_keeps_its_own_usage_when_renders_finish_out_of_order() {
     let graph = generation(Arc::new(reversed), Arc::new(artifact));
-    assert_eq!(assembled_usage(&graph), expected_usage());
+    let file = assembled_detail(&graph);
+    let records = expected_records();
+    assert_eq!(assembled_usage(&file), expected_usage(&records));
 }
 
 #[derive(Default)]
@@ -211,7 +269,9 @@ fn two_workers_read_two_views_at_the_same_time() {
     let schedule: Schedule =
         Arc::new(move |task, consumer| workers.comparison_stream(task, consumer));
     let graph = generation(schedule, render);
-    assert_eq!(assembled_usage(&graph), expected_usage());
+    let file = assembled_detail(&graph);
+    let records = expected_records();
+    assert_eq!(assembled_usage(&file), expected_usage(&records));
     let log = events.log.lock().unwrap();
     let second_start = log
         .iter()

@@ -64,7 +64,7 @@ async fn hosted_background_refusals_publish_unavailable_usage_and_report_warning
         .collect();
     assert_eq!(home_usage, [&CatalogueUsage::Unavailable; 4]);
     for component in &completed.index.components {
-        let path = &component.entry.path;
+        let path = &component.fields().entry.path;
         let consumers = completed.details[path]
             .workspace
             .as_ref()

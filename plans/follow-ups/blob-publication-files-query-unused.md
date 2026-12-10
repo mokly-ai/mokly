@@ -28,7 +28,7 @@
     test reaches it through the trait object, not through a Postgres
     connection.
   - `crates/mkc-publications/Cargo.toml:37` has a `test-support` feature,
-    which `crates/mkc-api/Cargo.toml:70` turns on for its tests.
+    which `crates/mkc-api/Cargo.toml:83`, under `[dev-dependencies]` at line 81, turns on for its tests.
     `crates/mkc-store-pg/Cargo.toml` has no `[features]` section yet.
 - **Problem:** No product code calls `Blobs::publication_files`. A search of
   `crates/` and `xtask/` for `.publication_files(` finds 13 calls, all in
@@ -74,6 +74,11 @@
   - [rust-test-only-items.md](./rust-test-only-items.md): a shared wider fix.
     Its option B adds a lint for test-only items in product files, and D
     here is a lint of the same kind.
+  - [rust-unused-public-items-check.md](./rust-unused-public-items-check.md):
+    a shared wider fix. Its option B reports a public item of a product
+    module whose only references are in test code, as D here asks, and it
+    names this method as a case. Under A here the method stays, so that
+    check needs a baseline entry for it. Neither item waits for the other.
 - **Recommendation:** A. It makes the doc comment true at no risk, and the
   tests keep their simple reads. B gives a cleaner interface, but it changes
   13 test calls and removes a trait method on `origin/main` for a small gain.

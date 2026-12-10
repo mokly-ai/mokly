@@ -1,4 +1,4 @@
-//! Catalogue index v10, its navigation tree, and historical records.
+//! Catalogue index v11, its navigation tree, and historical records.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -6,8 +6,8 @@ use ts_rs::TS;
 use crate::nullable::Nullable;
 use crate::public_metadata::{CatalogueIdentity, ChangesStatus};
 use crate::public_records::{
-    CatalogueComponent, CatalogueDocument, CataloguePage, CatalogueRecord, CatalogueScreen,
-    CatalogueUseCase,
+    CatalogueComponent, CatalogueDocument, CataloguePage, CatalogueScreen, CatalogueUseCase,
+    RemovedCatalogueRecord,
 };
 
 /// Public tree nodes. Entry children hold only variants.
@@ -28,10 +28,6 @@ pub enum CatalogueNode {
         #[serde(skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         hidden: Option<True>,
-        /// Authored child order.
-        #[serde(skip_serializing_if = "Option::is_none")]
-        #[ts(optional)]
-        order: Option<Vec<String>>,
         /// Nonempty current children.
         children: Vec<CatalogueNode>,
     },
@@ -92,7 +88,7 @@ pub enum RemovedPreview {
 #[serde(rename_all = "camelCase")]
 pub struct RemovedEntry {
     /// Historical public record.
-    pub entry: CatalogueRecord,
+    pub entry: RemovedCatalogueRecord,
     /// Base-side resolved folder titles.
     pub folder_titles: Vec<String>,
     /// Required exactly on removed variants.
@@ -109,12 +105,12 @@ pub struct RemovedEntry {
     pub preview: Option<RemovedPreview>,
 }
 
-/// Complete public catalogue index v10.
+/// Complete public catalogue index v11.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct CatalogueReadModel {
-    /// Must equal 10; readers gate it before decoding.
-    #[ts(type = "10")]
+    /// Must equal 11. Readers gate it before decoding.
+    #[ts(type = "11")]
     pub schema_version: u32,
     /// Origin-scoped catalogue identity.
     pub identity: CatalogueIdentity,
@@ -140,10 +136,6 @@ pub struct CatalogueReadModel {
     pub comparison_url: Nullable<String>,
     /// One tree containing each current entry exactly once.
     pub tree: Vec<CatalogueNode>,
-    /// Top-level authored child order.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub tree_order: Option<Vec<String>>,
     /// Current screens and variants.
     pub screens: Vec<CatalogueScreen>,
     /// Current pages.

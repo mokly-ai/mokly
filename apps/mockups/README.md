@@ -25,8 +25,8 @@ configuration and the runners. Depend on it through the root `npm run mockups:*`
 
 `mockups:build` runs `build --strict --no-changes` and writes the static
 catalogue to `mokly-static/` at the repository root: the catalogue index at
-`mokly-viewer/index.json`, one entry detail per entry under
-`mokly-viewer/entries/`, and every view at
+`mokly-viewer/index.json`, one entry detail file for each parent entry and its
+variants under `mokly-viewer/entries/`, and every view at
 `static/mokly-generated/<path>/index.<viewport>[.dark].html` with its bundled
 styles and assets. Git ignores the output and the `.mokly-export-reservations/`
 directory that Mokly keeps beside it. `mockups:check` runs the same strict

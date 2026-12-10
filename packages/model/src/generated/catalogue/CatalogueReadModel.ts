@@ -14,9 +14,9 @@ import type { RemovedEntry } from "./RemovedEntry.js";
 // prettier-ignore
 export type CatalogueReadModel = {
 /**
- * Must equal 10; readers gate it before decoding.
+ * Must equal 11. Readers gate it before decoding.
  */
-schemaVersion: 10,
+schemaVersion: 11,
 /**
  * Origin-scoped catalogue identity.
  */
@@ -53,10 +53,6 @@ comparisonUrl: string | null,
  * One tree containing each current entry exactly once.
  */
 tree: Array<CatalogueNode>,
-/**
- * Top-level authored child order.
- */
-treeOrder?: Array<string>,
 /**
  * Current screens and variants.
  */

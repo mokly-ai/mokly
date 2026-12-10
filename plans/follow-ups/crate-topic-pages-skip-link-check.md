@@ -88,6 +88,15 @@
 - **Previous examples:** The topic pages `crates/mokly-graph/cache.md` and
   `crates/mokly-server/background.md`, which predate this item.
 - **Related:**
+  - [sidecar-readme-split.md](./sidecar-readme-split.md): the same cause.
+    Its option B adds pages beside `packages/mokly/src/sidecar/README.md`
+    that are not named `README.md`, so the link check does not read them.
+    Option B here selects every Markdown file under `crates/` and
+    `packages/`, so it covers them. Neither item waits for the other.
+  - [model-readme-passes-300-lines.md](./model-readme-passes-300-lines.md):
+    the same cause. Its options A and C add sibling pages beside
+    `crates/mokly-model/README.md` that the link test does not read. Option
+    B here would select them. Neither item waits for the other.
   - [move-rules-miss-comments-and-pictures.md](./move-rules-miss-comments-and-pictures.md): the same page `packages/viewer/code.md`, which a move must also search. Neither answer depends on the other.
   - `example-readme-passes-300-lines.md`, which the one mockup catalogue change fixed,:
     its option C moves a section of `examples/basic/README.md` into a topic
@@ -98,5 +107,5 @@
   - [key-code-names-have-no-existence-check.md](key-code-names-have-no-existence-check.md): the same test file and the same pages. Its option B checks the Key Code lists of each `README.md`, and topic pages hold Key Code lists too, such as `crates/mokly-model/element-maps.md` and `crates/mokly-graph/rendering.md`. That check reaches them only when it reads the pages that B or C here selects.
 - **Recommendation:** B. One path rule covers every topic page of a crate
   or a package, and the pages pass today.
-- **Action:** ask the user, because B adds files to a check, which is
-  stricter validation.
+- **Action:** decide after merge, because B adds files to the link check, a
+  stricter validation that the always-on rules leave to the user.

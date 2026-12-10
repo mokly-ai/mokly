@@ -1,14 +1,15 @@
 import { mockLink } from "@mokly/mokly";
 
 import { PropsStatus } from "../../../../../../packages/ui/src/props-panel/props-panel.js";
+import { TextButton } from "../../../../../../packages/ui/src/text-button/text-button.js";
 import { UsageStatus } from "../../../../../../packages/ui/src/usage-list/usage-list.js";
 import { CONTROLS_COPY } from "../../../components/controls/parts/copy.js";
 import type { CanvasDestination } from "../../parts/destinations.js";
 
 /**
- * The route's details while the stage, Props, and Usage wait for them: they
- * load, or a load failed, and Try again opens the artboard that shows them
- * loading again.
+ * The route's details while the stage, Browse's head, and Inspect's Props
+ * and Usage wait for them: they load, or a load failed, and Try again opens
+ * the artboard that shows them loading again.
  */
 export type PendingDetails =
   { status: "loading" } | { status: "failed"; retry: CanvasDestination };
@@ -16,6 +17,38 @@ export type PendingDetails =
 /** The address of Try again after a failed load; a load in flight has none. */
 export function retryHref(details: PendingDetails): string | undefined {
   return details.status === "failed" ? mockLink(details.retry) : undefined;
+}
+
+/**
+ * The settled copy of the line that stands in Browse's head where the
+ * description shows once the route's details arrive.
+ */
+const DESCRIPTION_COPY = {
+  loading: "Loading description…",
+  loadFailed: "Description couldn’t be loaded.",
+} as const;
+
+/**
+ * The head's line in place of the description until the route's details,
+ * which carry the description, the rationale, and the related docs, arrive:
+ * one quiet status line while they load, or after a failed load the failure
+ * with Try again, which loads the details again. The rationale and the
+ * related docs show only once the details arrive, because only the details
+ * say whether the entry has them.
+ */
+export function PendingDescription({ details }: { details: PendingDetails }) {
+  if (details.status === "loading")
+    return (
+      <p className="cv-ins-desc" data-cv-head-status="loading" role="status">
+        {DESCRIPTION_COPY.loading}
+      </p>
+    );
+  return (
+    <div className="cv-ins-desc" data-cv-head-status="failed">
+      <p role="alert">{DESCRIPTION_COPY.loadFailed}</p>
+      <TextButton href={retryHref(details)}>{CONTROLS_COPY.retry}</TextButton>
+    </div>
+  );
 }
 
 /**

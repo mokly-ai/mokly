@@ -10,7 +10,8 @@ use mokly_model::axes::ColorScheme;
 use mokly_model::build_state::{BuildStateV1, FailedView, PendingView};
 use mokly_model::namespace::{generated, viewer};
 
-use super::support::{self, Harness};
+use super::response_headers;
+use super::support::Harness;
 
 fn url(harness: &Harness) -> String {
     format!("{}/{}", harness.url, viewer("build.json"))
@@ -33,7 +34,7 @@ fn views(harness: &Harness) -> Vec<PendingView> {
 async fn state(harness: &Harness) -> BuildStateV1 {
     let response = harness.client.get(url(harness)).send().await.unwrap();
     assert_eq!(response.status(), 200);
-    support::headers(&response);
+    response_headers::headers(&response);
     assert_eq!(
         response.headers()["content-type"],
         "application/json; charset=utf-8"
@@ -119,7 +120,7 @@ async fn the_route_answers_head_and_gzip_and_refuses_other_methods() {
     let body = identity.bytes().await.unwrap();
     let head = harness.client.head(url(&harness)).send().await.unwrap();
     assert_eq!(head.status(), 200);
-    support::headers(&head);
+    response_headers::headers(&head);
     assert_eq!(head.headers()["content-length"], length);
     assert!(head.bytes().await.unwrap().is_empty());
     let compressed = harness

@@ -13,3 +13,4 @@ components/chip -> attribution-value
 components/chip -> components/picker
 components/chip -> components/search-bar
 components/chip -> screens/start
+components/chip -> screens/start/failed

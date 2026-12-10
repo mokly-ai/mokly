@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { screenVariants, setVariants } from "../src/shell/inspect_variants.js";
 import type { WorkspaceVariant } from "../src/shell/workspace_variants.js";
 
-import { catalogueFixture, indexFixture } from "./catalogue_v10_fixture.js";
+import { catalogueFixture, indexFixture } from "./catalogue_reader_fixture.js";
 
 /** The marks of a filter, with `changed` as the entries Changes lists. */
 function marks(changes: boolean, changed: string[], material?: string[]) {

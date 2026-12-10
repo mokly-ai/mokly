@@ -3,8 +3,8 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 253, with the new problem of its check. Review round 2 of the same milestone corrected option E and added option H, from finding 554 and its check.
-- **Location:** `packages/mokly/src/sidecar/story-prop-values.ts:15-27`, the `scalar` function, `:29-35`, the `dateText` function, `:37-45`, the `enumerableFields` function, and `:97-154`, the `propDigest` function. `packages/mokly/src/sidecar/story-use-props.ts:64-71`, the `mokly:props` digest of `copyProps`, `:94-122`, the `copyValue` function, `:124-134`, the `copyElement` function, `:136-160`, the `copyContainer` function, and `:179-188`, the `copyObject` function, which drops each field whose value is `undefined` at line 182. `crates/mokly-model/src/material.rs:19`, the `props_key` function, and `crates/mokly-model/src/usage_context.rs:72`, where a reader checks it. `crates/mokly-compare/src/instance_impact.rs:30-47` and `crates/mokly-compare/src/projection_inputs.rs:71-74`, where Changes reads the props key. `docs/protocol/mokly-story-component-recorded-props.md`, section "Value Forms". `tests/story_use_props.test.ts:56`.
-- **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option E changes the value forms of `docs/protocol/mokly-story-component-recorded-props.md`, and no recorded user decision covers that change.
+- **Location:** `packages/mokly/src/sidecar/story-prop-values.ts:15-27`, the `scalar` function, `:29-35`, the `dateText` function, `:37-45`, the `enumerableFields` function, and `:97-154`, the `propDigest` function. `packages/mokly/src/sidecar/story-use-props.ts:64-71`, the `mokly:props` digest of `copyProps`, `:94-122`, the `copyValue` function, `:124-134`, the `copyElement` function, `:136-160`, the `copyContainer` function, and `:179-188`, the `copyObject` function, which drops each field whose value is `undefined` at line 182. `crates/mokly-model/src/material.rs:23`, the `props_key` function, `crates/mokly-model/src/detail_records.rs:152`, where the detail readers compute it, and `crates/mokly-model/src/usage_context.rs:59`, where the in-memory usage check compares it. `crates/mokly-compare/src/instance_impact.rs:30-47` and `crates/mokly-compare/src/projection_inputs.rs:77-82`, where Changes reads the props key. `docs/protocol/mokly-story-component-recorded-props.md`, section "Value Forms". `tests/story_use_props.test.ts:56`.
+- **Reason:** The recommended option E changes the value forms of `docs/protocol/mokly-story-component-recorded-props.md`, and no recorded user decision covers that change.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -15,8 +15,10 @@
   - **Recorded props:** the props of a use in the data form of the record,
     under the section "Value Forms" of the recorded props page.
   - **Props key:** a digest of the recorded props of a use. The sidecar
-    computes it, and the Rust core computes it again from the record with
-    `props_key`.
+    computes it. The detail readers of the Rust core compute it again from
+    the record with `material::decode_keyed`, through `keyed_usage_props`,
+    and the in-memory usage check computes it with `props_key`. Both give the
+    same digest.
   - **Implementation proof:** a pair of uses with equal inputs and different
     output. Changes then lists the receiving component as changed.
   - **Changes:** Mokly's comparison of the working catalogue with a base
@@ -27,7 +29,7 @@
     key, its slots with their owners, and its supplied content are equal,
     and its output differs, at `instance_impact.rs:30-47`.
   - When the props key differs, the screen gets an input change, at
-    `projection_inputs.rs:71-74`.
+    `projection_inputs.rs:77-82`. The key comparison is at line 78.
   - The section "Value Forms" gives the forms in words. `NaN`, the
     infinities, and a bigint record as a tagged text. A valid `Date` records
     as its ISO text. A function inside an object records as one fixed text.
@@ -51,6 +53,10 @@
   - On 2026-11-26 the user chose that every prop value records without a
     failure. On 2026-11-19 the user chose that function props stay out of
     the record.
+  - On 2026-11-30 the user chose to decide every open follow-up item after
+    the Storybook branch `calummoore/mokly-storybook-integration` merged into
+    `main`. That branch merged on 2026-12-03 as `e7631becf` (#664), so that
+    wait is over.
 - **Problem:**
   - Two inputs that a component can tell apart give one record and one
     props key. A probe of 2026-12-01 gave equal records for each of these
@@ -177,11 +183,27 @@
     non-enumerable extra field no longer records as an element. E must still
     cover the other two objects.
   - [usage-record-format-versions.md](./usage-record-format-versions.md):
-    work that waits. C adds kinds to the published value, which needs a new
-    format number. C then joins that one format raise.
+    records the earlier format raise. C adds kinds to the published value.
+    It follows the format rules of its own release window.
   - [story-content-container-copies.md](./story-content-container-copies.md):
     a weak link. It cites the same `copyContainer` function, for the record
     of an array subclass.
+  - [usage-check-reencodes-props.md](./usage-check-reencodes-props.md): the
+    same line. Its option A replaces the `props_key` call at
+    `crates/mokly-model/src/usage_context.rs:59`, which the Location here
+    names. The digest stays the same, so the fixes do not conflict.
+  - [input-changes-from-view-comparison.md](./input-changes-from-view-comparison.md):
+    the same code. The props key comparison at
+    `crates/mokly-compare/src/projection_inputs.rs:78` decides each input
+    change. Its option B moves that comparison into the view comparison, and
+    the fix here changes which props keys differ. Neither item waits for the
+    other.
+  - [two-decoders-for-tagged-props.md](./two-decoders-for-tagged-props.md):
+    the same tag rules. Option C here adds kinds to the tagged values, which
+    changes the rules that both decoders of that item implement. The branch
+    that lands second applies the new kinds in the decoder that remains.
+    Neither item waits for the other.
+  - [rust-test-only-items.md](./rust-test-only-items.md): a weak link, the same file at other lines. Its option A moves the test-only items out of a file that this item names, so the branch that lands second updates its line numbers. Neither item waits for the other.
 - **Recommendation:** E, changed from the review's C by its check, with the
   check of the record that the second review added. E checks the record that
   Changes compares, so it closes every collision that the probes found, also
@@ -189,9 +211,9 @@
   shape, reader, generated type, cloud contract, or format number. C best
   protects the codebase. Prefer H to E if the user takes option E of
   `story-element-type-identity.md`, so that the element form changes once.
-- **Action:** ask the user, because E changes the value forms of
-  `docs/protocol/mokly-story-component-recorded-props.md`, and no recorded
-  user decision covers that change.
+- **Action:** decide after merge, because E changes the value forms of
+  `docs/protocol/mokly-story-component-recorded-props.md`, and no recorded user
+  decision covers that change.
 - **Done when:** Each pair of inputs above gives two props keys, and a test
   shows it. The status line of
   `docs/protocol/mokly-story-component-recorded-props.md` then no longer

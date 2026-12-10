@@ -268,6 +268,12 @@
     newest Storybook 10 and Vite releases in a new project, which CI does not
     test. The options for the newest end here would automate a part of that
     run.
+  - [storybook-guide-passes-300-lines.md](./storybook-guide-passes-300-lines.md):
+    a weak link, the same page, `docs/guides/authoring/storybook.md`. The
+    **Background** here names the guide for its sentence on the Storybook 10.6
+    release, in the section "Use the Storybook Vite setup". That item splits the
+    guide into pages by concept. Its option A moves that section to a new page,
+    such as `authoring/storybook-setup.md`. Neither item waits for the other.
 - **Design call:** D for the floor. The working agent of the branch that
   found this item chose it on 2026-11-25. It waits until after the merge,
   because it adds a second Vite to the lockfile. D adds no CI job and no
@@ -280,9 +286,9 @@
   and a declared floor that cannot drift from the tested floor. Only E or F
   runs a release that is newer than the lockfile. E stops a release that
   breaks, and F reports a break soon after a publish and blocks nothing.
-- **Action:** ask the user, because no option for the newest end is clearly
-  best: E makes the release check stricter, and F adds a scheduled job. The
-  same answer applies to the Storybook range.
+- **Action:** decide after merge, because no option for the newest end of each
+  range is clearly best: E makes the release check stricter, and F adds a
+  scheduled job.
 - **Answer:** On 2026-11-30 the user chose D for the floor of each range. Track
   H applies it. The Vite part of D is built with the floor 8.1.6 that the
   user chose on 2026-12-01. The newest end of each range still waits for the

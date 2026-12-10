@@ -1,0 +1,39 @@
+# Historical fixture ids have no preimage check
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-09, from the review of pull request #798, branch `calummoore/smaller-json-milestone-13-delete-the-hmpr`: a problem outside the scope of its review.
+- **Location:** `docs/protocol/fixtures/entry-details.json`, its `removed` files. `crates/mokly-model/src/_tests_/reader_fixtures.rs:250`, the test that checks the current files. `crates/mokly-model/src/canonical.rs:90` and `:113`, `detail_preimage` and `detail_id`. `crates/mokly-model/src/detail_encoding.rs:113`, `historical`.
+- **Reason:** The two historical files predate the branch that found the gap, and their ids match their content on 2026-12-09, so no work waits for the test.
+
+- **Source:** Review.
+- **Category:** Test.
+- **Terms:**
+  - **`detailId`:** the content id of one detail file. `docs/protocol/mokly-catalogue-serialization.md:72-78`, section "Detail Identity", says that it is the SHA-256 of the file's canonical JSON with `detailId` set to 64 zeros and, for a family file, `revision` set to `0`.
+  - **Historical file:** the detail file of one removed entry. It carries a `snapshotId` and no revision.
+  - **Entry details fixture:** `docs/protocol/fixtures/entry-details.json`, the example detail files of the protocol. Its `current` object holds six family files, and its `removed` object holds two historical files.
+- **Background:**
+  - `canonical::detail_preimage` at `crates/mokly-model/src/canonical.rs:90` and `canonical::detail_id` at `:113` implement the rule. The encoder of `crates/mokly-model/src/detail_encoding.rs` computes each id from the preimage.
+  - On 2026-12-09 the test `fixture_literals_are_the_current_members_and_encode_to_their_published_families`, at `crates/mokly-model/src/_tests_/reader_fixtures.rs:250`, reads each current family of the fixture with `readers::detail`. It encodes the `EntryDetail` literals of `crates/mokly-model/src/_tests_/fixture_entry_details.rs` with `detail_encoding::family`. It compares the result with the fixture family as JSON values, `detailId` included. So the id of each of the six current families is checked.
+  - The two historical files are not checked: `product/browse/home/retired`, a screen, and `product/removed-page`, a page. No literal holds them, and no test encodes them or recomputes their id. `detail_encoding::historical`, at `crates/mokly-model/src/detail_encoding.rs:113`, encodes one removed `EntryDetail`.
+  - The other readers of the fixture read the ids as opaque values: the reader tests of `mokly-model`, `packages/viewer/tests/catalogue_reader_fixture.ts`, `packages/app/src/_tests_/viewer/catalogue-source.test.ts`, `tests/helpers/viewer_catalogue.ts` and `scripts/release/smoke_browser.mjs:19`.
+  - A scratch recomputation on 2026-12-09 found that all eight ids of the fixture equal the SHA-256 of their canonical preimage.
+- **Problem:** No test checks that the `detailId` of each historical file of the entry details fixture is the SHA-256 of its canonical preimage. A hand edit of either file can keep a stale id, and every test still passes.
+- **Impact if no action:** The protocol example then shows an id that does not match its content. A receiver that checks ids against the examples fails on the fixture, not on its own code.
+- **Root question:** How does each `detailId` of the entry details fixture stay the hash of its file?
+- **Options:**
+  - **A.** Add one unit test of `mokly-model` that reads each file of the fixture, current and historical, as a JSON value. It recomputes `canonical::detail_id` of each file and compares it with its `detailId`. Cost: it checks the ids only, not that the encoder writes the rest of a historical file in the same form. Effort: Small.
+  - **B.** Add `EntryDetail` literals for the two historical files to `fixture_entry_details.rs`. Encode them with `detail_encoding::historical`, and compare each result with its fixture file as JSON values, as the current test does. Cost: two more hand literals, a test copy of the fixture that this test then checks. Effort: Small.
+  - **C.** Write the fixture from the literals with the product encoder, through a generator, and add a drift check that fails when the committed fixture differs. Cost: a new generator, and the drift check is a new gate, which needs the user. Effort: Medium.
+- **Left out:**
+  - Recompute the id in `readers::detail` and reject a mismatch. It is a new rejection in every reader, which needs the user, and it hashes each file on each read.
+  - Change nothing. A stale id passes every test, as the index corpus of `index-corpus-copies-example-index.md` showed until 2026-12-09.
+- **Wider fix:** C. A generator keeps each id equal to its content by construction. Its drift check is a new gate, so C is blocked, and A is the option to apply. Option C of `plans/follow-ups/index-corpus-copies-example-index.md` lets the existing cloud fixture generator `xtask/scripts/mokly-fixtures.mjs` write the index corpus base. That generator does not write `docs/protocol/fixtures/entry-details.json`, so the answer there does not cover C here. The `plans` skill gives a blocked wider fix its own item with the kind Needs decision, so the branch that applies A and deletes this item records C here in a new item.
+- **Previous examples:** `plans/follow-ups/index-corpus-copies-example-index.md` records that all ten example ids of index 9 and entry detail 4 differed from their preimage hashes at `origin/main` commit `41d89192c`, and that the index corpus kept older ids until 2026-12-09.
+- **Related:**
+  - [index-corpus-copies-example-index.md](./index-corpus-copies-example-index.md): the same class, fixture ids that drift from their content. That item covers the hand copy of the example index in the index corpus, and this item covers the historical files of the entry details fixture. Neither item waits for the other.
+  - [test-copy-source-check-rule.md](./test-copy-source-check-rule.md): the same fixture. Its case of `fixture_entry_details.rs` is the copy that B here extends, and its rule would ask for the check that B adds. Neither item waits for the other.
+  - [revision-slot-found-by-search.md](./revision-slot-found-by-search.md): the same rule. Its option D writes the canonical bytes field by field, and it must keep the bytes of `canonical::detail_preimage`. The cost of D names two checks with literal ids that catch an id drift, and A here adds a third, for all eight files of the fixture. Neither item waits for the other.
+  - [canonical-json-builds-a-value-tree.md](./canonical-json-builds-a-value-tree.md): a weak link, the same code. Its option C replaces the value step of `canonical::detail_preimage`, and it must keep the bytes whose ids A here checks. Neither item waits for the other.
+- **Recommendation:** A. One small test checks all eight ids with no new test copy.
+- **Action:** fix after merge, apply A, because the historical files predate the branch that found the gap, and their ids match on 2026-12-09.

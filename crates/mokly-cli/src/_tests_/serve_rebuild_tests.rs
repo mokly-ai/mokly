@@ -34,7 +34,7 @@ mod serve_rebuild_probe_tests;
 
 pub(crate) fn initial() -> Arc<Snapshot> {
     let mut index = readers::index(include_str!(
-        "../../../../docs/protocol/fixtures/catalogue-v10.json"
+        "../../../../docs/protocol/fixtures/catalogue.json"
     ))
     .unwrap();
     index.revision = 1;

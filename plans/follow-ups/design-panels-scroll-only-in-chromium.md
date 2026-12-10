@@ -18,7 +18,7 @@
     tree scrolls the selected row into view, so only a static depiction needs
     the property.
   - The parts that mark a section with `cv-initial`, under
-    `docs/design/specs/canvas`: `parts/inspect.tsx:45-46`,
+    `docs/design/specs/canvas`: `parts/inspect.tsx:49-50`,
     `parts/inspect_selection.tsx:39`, `parts/changes.tsx:120`, and
     `components/parts/changes.tsx:76`.
   - `docs/design/specs/canvas/inspect/sections.tsx:37`, where the

@@ -181,7 +181,7 @@ stylesheet application.
 Served and built documents live under the `static/mokly-generated/<route>`
 namespace of the [artifact path contract](./mokly-artifact-paths.md); the
 namespace is a route prefix, not a repository directory. Serve and `build`
-deliver the shell stub, the catalogue index, and one entry detail per entry
+deliver the shell stub, the catalogue index, and the entry details
 under the [shell delivery contract](./mokly-shell-delivery.md). The
 [imported-styles contract](./mokly-imported-styles.md) defines bundled CSS
 and binary assets and their routes.

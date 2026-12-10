@@ -95,12 +95,25 @@
   on `origin/main`. The repository rules of `AGENTS.md` already name a
   similar preparation step: fetch `origin/main` before
   `cargo xtask source-file-length-lint`.
+- **Related:**
+  - [upgrade-steps-name-no-removed-fields.md](./upgrade-steps-name-no-removed-fields.md):
+    the same cause. Its option B adds a field check that compares with the
+    newest release tag, as the export ratchet does, so a clone without the
+    newest tags gets false findings there too. The answer here applies to
+    that check too. Neither item waits for the other.
+  - [upgrade-guide-passes-300-lines.md](./upgrade-guide-passes-300-lines.md):
+    a weak link, the input of the ratchet. That item lays out
+    `docs/guides/start/upgrade.md`, the only file whose code spans count as
+    removal notes. Its
+    option D retires the steps of older releases from that page, so a clone
+    without the newest tags also reports the removals of the retired
+    sections. Neither item waits for the other.
 - **Recommendation:** A. It names the missing preparation step
   where contributors look for it, with no new failure mode and no network
   dependency in the gate. C best protects the codebase, at the cost of
   network access in every local gate.
-- **Action:** ask the user, because A adds a required clone-preparation step to
-  docs/protocol/developer-test-commands.md. No recorded user decision approves
-  that requirement.
+- **Action:** decide after merge, because A adds a required clone-preparation
+  step to `docs/protocol/developer-test-commands.md`, a requirement that no
+  recorded user decision approves.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/render-cache-weight-and-watch-recheck.md?plain=1#L431).

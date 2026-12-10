@@ -17,6 +17,7 @@ import type { SnapshotPresentation } from "../previews/presentation.js";
 import { enforcePreviewReadOnly } from "../previews/read_only.js";
 
 import type { CanvasInputListener } from "./canvas_input.js";
+import { useRetryContent } from "./retry_focus.js";
 
 /** What a comparison pane adds to the shared read-only frame. */
 export interface ComparisonFrameOptions {
@@ -65,7 +66,9 @@ function useCanvasInput(
  * Render a reachable, script-disabled snapshot document from `srcdoc`. A
  * comparison pane's frame is marked as such and is never user-scrollable: its
  * document is scrolled only by the pane's shared viewport. A frame on the
- * canvas can forward the canvas input of its document to `canvasInput`.
+ * canvas can forward the canvas input of its document to `canvasInput`, and
+ * it offers itself to the recovery above, such as the previous version's
+ * Try again, as the content that takes focus.
  */
 export function SnapshotFrame(props: {
   /**
@@ -98,6 +101,8 @@ export function SnapshotFrame(props: {
   );
   useCanvasInput(frame, props.canvasInput, props.forwardScroll ?? false);
   const comparison = props.comparison !== undefined;
+  // A comparison pane's frame follows the recovery of its comparison stage.
+  useRetryContent(comparison ? undefined : own);
   return (
     <PreviewIframe
       data={{

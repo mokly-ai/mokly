@@ -206,18 +206,20 @@ processes while Serve is idle. `build` and `publish` render without the store.
 ## Shell Delivery
 
 The Browse shell is a browser application. Serve and `build` deliver one
-identical stub page per shell route, the catalogue index, one entry detail
-per entry, and element maps for screen and component views. Serve adds the
-live descriptor, the update event stream, and its build state, which reports
-its rebuilds and failed renders. The shell renders itself from the index and
-the route's details. A current component variant also reads its parent's
-detail. The shell fetches those details on navigation and reloads only the
-frames whose document key changed. It reads the element map of a frame at the
-moments of the [map rules](../protocol/mokly-viewer-element-selection.md#maps).
-No process renders shell HTML, so a catalogue that needs no JavaScript starts
-no sidecar. The
-[shell delivery contract](../protocol/mokly-shell-delivery.md) owns the
-routes, the shapes, and the fences.
+identical stub page per shell route, the catalogue index, one detail file for
+each current family, and element maps for screen and component views. A
+comparison generation holds one historical detail file for each removed entry.
+`mokly-model` encodes both detail shapes with their content ids for Serve and
+`build`. Serve adds the live descriptor, the update event stream, and its build
+state, which reports its rebuilds and failed renders. On navigation, the shell
+fetches the routed entry's family, the families of a use case's step screens,
+or the removed entry's historical file. It reloads only the frames whose
+document key changed. It reads the element map of a frame at the moments of
+the [map rules](../protocol/mokly-viewer-element-selection.md#maps). The shell
+renders only in the browser, so a catalogue that needs no JavaScript starts no
+sidecar. The [shell delivery contract](../protocol/mokly-shell-delivery.md) and
+the [entry details contract](../protocol/mokly-entry-details.md) own the
+routes, shapes, and fences.
 
 ## Comparison Model
 

@@ -221,9 +221,16 @@ sections and fields keep their state. `InspectPanel` holds the sections of the B
 or of Inspect in their order. `InspectSection` draws one section with its head and an optional
 count, and `InspectFold` a folded section, a native disclosure, with its
 count. `InspectHead` draws an entry's title, its `Component` tag, its status,
-and its description above the rows that the host gives, `InspectRationale`
-the rationale, and `InspectVariants` the list of an entry's variants, whose
-rows are links, or buttons where the host handles the choice. `MetadataPath`
+and its description above the rows that the host gives. While the host says
+that the entry's detail is `pending`, one line stands where the description
+goes: `Loading description…` as a status that `focusRef` receives, or after a
+failed load `Description couldn’t be loaded.` as an alert, with Try again,
+which calls `onRetry`, or opens `retryHref` in a static depiction. Once the
+text shows, `contentRef` receives the description, or the title of an entry
+without one, so that the host can focus it after Try again.
+`InspectRationale` draws the rationale, and `InspectVariants` the list of an
+entry's variants, whose rows are links, or buttons where the host handles the
+choice. `MetadataPath`
 draws a path in a code chip whose folder segments are breadcrumbs: a link to
 a folder's own page, or a button that reveals the folder. `FramesFilter` draws
 the Frames filter: the Mobile, Desktop, Light, and Dark toggles, or with
@@ -462,9 +469,10 @@ through refs. The host supplies the wording of its copy modules, such as the
 unavailable previous version and the comparison's state labels.
 
 A state that a host focuses after Try again takes a ref: `focusRef` on
-`StageLoading`, `PropsStatus`, `UsageStatus`, `UsageList`, and the loading
-`RootState`. Each element then takes `tabindex="-1"`, so that a script can
-focus it and Tab skips it.
+`StageLoading`, `EmptyState`, `PropsStatus`, `UsageStatus`, `UsageList`,
+`InspectHead`, and the loading `RootState`, and `contentRef` on `InspectHead`.
+Each element then takes `tabindex="-1"`, so that a script can focus it and Tab
+skips it.
 
 `ShellLayout` draws the standalone shell's root, which states its appearance
 and its preview scheme: the skip link, the top bar, and the body with the
@@ -751,8 +759,11 @@ override the desktop layout rules.
   — `InspectPanel`, `InspectSection`, and `InspectFold`: the sections of the
   Browse tab and Inspect, and the folded sections with their counts
 - [`src/inspect-panel/inspect-head.tsx`](./src/inspect-panel/inspect-head.tsx)
-  — `InspectHead`, `InspectRationale`, and `InspectVariants`: the head with
-  the title, the tag, and the status, the rationale, and the variants
+  — `InspectHead` and `InspectRationale`: the head with the title, the tag,
+  and the status, and the rationale, with the description or its waiting or
+  failed line of `inspect-head-description.tsx`
+- [`src/inspect-panel/inspect-variants.tsx`](./src/inspect-panel/inspect-variants.tsx)
+  — `InspectVariants`: the list of an entry's variants
 - [`src/frames-filter/frames-filter.tsx`](./src/frames-filter/frames-filter.tsx)
   — `FramesFilter`: the toggles or the radio pairs of the frames, their
   change marks, and the Highlight components switch
@@ -864,7 +875,14 @@ override the desktop layout rules.
   `CanvasFrame`: a bare frame, its label and size tag, a step's description,
   its scaled document or the place that holds a note, what lies over the
   document at the frame's size, such as Swipe's divider, and its marks, such
-  as the canvas selection, unclipped over the frame
+  as the canvas selection, unclipped over the frame. `dimmed` lays a veil of
+  the canvas colour over the document, under the overlay and the marks, and
+  keeps the label and the description clear; the veil takes no input. Its rules
+  are in
+  [`src/canvas-frame-dimmed/canvas-frame-dimmed.css`](./src/canvas-frame-dimmed/canvas-frame-dimmed.css)
+- [`src/canvas-frame/frame-box.tsx`](./src/canvas-frame/frame-box.tsx) — the
+  frame's box: its document, the veil, the overlay, and the line of a missing
+  or failed document
 - [`src/canvas-frame/frame-label.tsx`](./src/canvas-frame/frame-label.tsx) —
   the frame's label: its glyph, the Before or Current tag of a frame of Side
   by side, a step's number, its name or the link that it is, `Light only`,

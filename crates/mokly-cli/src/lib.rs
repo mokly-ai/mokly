@@ -38,6 +38,7 @@ mod changes_diagnostics;
 mod build_changes;
 mod changes_policy;
 pub mod static_build;
+mod static_build_stage;
 pub mod watch_output;
 
 pub mod pre_installation;

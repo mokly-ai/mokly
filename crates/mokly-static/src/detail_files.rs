@@ -1,40 +1,67 @@
-//! Encode entry details on the render workers and write them in path order.
+//! Encode current detail families on the render workers and write them in path order.
 
+use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::mem;
 use std::sync::{Mutex, MutexGuard};
 
+use mokly_catalogue::detail_warnings;
+use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::comparison_stream::ComparisonConsumer;
 use mokly_graph::types::RenderGeneration;
 use mokly_graph::workers::ComparisonTask;
+use mokly_model::detail_encoding::{self, EncodeError, EncodedDetail, FamilyOutput};
 use mokly_model::namespace::viewer;
-use mokly_model::public_detail::EntryDetailV4;
+use mokly_model::projection;
+use mokly_model::public_detail::EntryDetail;
+use mokly_model::public_index::CatalogueReadModel;
 
 use crate::error::{Error, InternalError, Result};
 use crate::identity;
 use crate::stage_writer::StageWriter;
 use crate::transaction::Cancellation;
 
-/// The output path of the entry detail file of one catalogue path.
+/// The output path of one current family detail file.
 pub(crate) fn file_path(path: &str) -> String {
     viewer(&format!("entries/{path}.json"))
 }
 
-/// Stamp the identity of every detail and write its file. The generation's ordered
-/// stream encodes a window of details on its workers while this thread writes them
-/// in path order.
+/// Encode each family file with its content id and write it. The generation's ordered
+/// stream encodes a window of families on its workers while this thread writes them in
+/// path order. Return the content id of each family by its parent path.
 pub(crate) fn write(
     generation: &dyn RenderGeneration,
-    details: &mut BTreeMap<String, EntryDetailV4>,
+    index: &CatalogueReadModel,
+    details: &BTreeMap<String, EntryDetail>,
     writer: &mut StageWriter,
-) -> Result<()> {
+    warnings: &dyn Fn(Warning),
+) -> Result<BTreeMap<String, String>> {
+    let families = projection::families(index)
+        .into_iter()
+        .map(|(path, members)| {
+            let entries = members
+                .into_iter()
+                .map(|member| {
+                    details
+                        .get(member)
+                        .ok_or_else(|| InternalError::MissingDetail {
+                            path: member.to_owned(),
+                        })
+                })
+                .collect::<std::result::Result<Vec<_>, _>>()?;
+            Ok(Family {
+                path: path.to_owned(),
+                entries,
+            })
+        })
+        .collect::<Result<Vec<_>>>()?;
     let cancellation = writer.cancellation();
     let encodings = Encodings {
-        slots: details
-            .iter_mut()
-            .map(|(path, detail)| Slot {
-                path,
-                state: Mutex::new(State::Waiting(detail)),
+        slots: families
+            .into_iter()
+            .map(|family| Slot {
+                path: family.path.clone(),
+                state: Mutex::new(State::Waiting(family)),
             })
             .collect(),
         cancellation: cancellation.as_ref(),
@@ -42,6 +69,8 @@ pub(crate) fn write(
     let mut writes = Writes {
         encodings: &encodings,
         writer,
+        warnings,
+        ids: BTreeMap::new(),
         written: 0,
         outcome: Ok(()),
     };
@@ -50,10 +79,15 @@ pub(crate) fn write(
     if writes.written != encodings.slots.len() {
         return Err(InternalError::IncompleteDetails.into());
     }
-    Ok(())
+    Ok(writes.ids)
 }
 
-/// Worker side: each task stamps and encodes one detail and owns only its slot.
+struct Family<'a> {
+    path: String,
+    entries: Vec<&'a EntryDetail>,
+}
+
+/// Worker side: each task encodes one family and owns only its slot.
 /// A task that has not started skips after the command is cancelled.
 struct Encodings<'a> {
     slots: Vec<Slot<'a>>,
@@ -66,22 +100,26 @@ impl ComparisonTask for Encodings<'_> {
             return;
         };
         let mut state = slot.lock();
-        let State::Waiting(detail) = mem::replace(&mut *state, State::Taken) else {
+        let State::Waiting(family) = mem::replace(&mut *state, State::Taken) else {
             return;
         };
         if self.cancellation.requested() {
             *state = State::Cancelled;
             return;
         }
-        detail.detail_id = identity::detail_id(detail);
-        let bytes = tracing::info_span!("detail.build").in_scope(|| identity::json(detail));
-        *state = State::Encoded(bytes);
+        let warning = Cell::new(None);
+        let encoded = tracing::info_span!("detail.build").in_scope(|| {
+            detail_encoding::family(&family.entries, FamilyOutput::Build, &|parent| {
+                warning.set(Some(detail_warnings::detail_size(parent)));
+            })
+        });
+        *state = State::Encoded(encoded.map(|encoded| (encoded, warning.into_inner())));
     }
 }
 
-/// One detail in path order, before and after its encoding.
+/// One family in path order, before and after its encoding.
 struct Slot<'a> {
-    path: &'a str,
+    path: String,
     state: Mutex<State<'a>>,
 }
 
@@ -92,21 +130,25 @@ impl<'a> Slot<'a> {
 }
 
 enum State<'a> {
-    /// The detail before its task stamps its identity.
-    Waiting(&'a mut EntryDetailV4),
-    /// The exact file bytes of the stamped detail, until this thread writes them.
-    Encoded(Vec<u8>),
-    /// The command was cancelled before this detail's task started.
+    /// The family before its task encodes it.
+    Waiting(Family<'a>),
+    /// The encoded file and any size warning, or the encoding error, for the writer.
+    Encoded(std::result::Result<(EncodedDetail, Option<Warning>), EncodeError>),
+    /// The command was cancelled before this family's task started.
     Cancelled,
-    /// The task took the detail, or this thread took the bytes.
+    /// The task took the family, or this thread took the encoding.
     Taken,
 }
 
-/// Calling-thread side: write each encoded detail in path order. A failed write
-/// stops the stream, so no later detail is written.
+/// Calling-thread side: write each encoded family, and its `detail-size` warning, in
+/// path order. A failed write stops the stream, so no later family is written. A failed
+/// encoding stops it too: `identity::encoded_detail` reports a family file above the
+/// size limit as `Error::FamilyTooLarge`.
 struct Writes<'e, 'a, 'w> {
     encodings: &'e Encodings<'a>,
     writer: &'w mut StageWriter,
+    warnings: &'w dyn Fn(Warning),
+    ids: BTreeMap<String, String>,
     written: usize,
     outcome: Result<()>,
 }
@@ -133,11 +175,19 @@ impl Writes<'_, '_, '_> {
             .slots
             .get(index)
             .ok_or(InternalError::IncompleteDetails)?;
-        let bytes = match mem::replace(&mut *slot.lock(), State::Taken) {
-            State::Encoded(bytes) => bytes,
+        let (encoded, warning) = match mem::replace(&mut *slot.lock(), State::Taken) {
+            State::Encoded(result) => match result {
+                Ok(encoded) => encoded,
+                Err(source) => return identity::encoded_detail(Err(source)).map(|_| ()),
+            },
             State::Cancelled => return Err(Error::Cancelled),
             State::Waiting(_) | State::Taken => return Err(InternalError::IncompleteDetails.into()),
         };
-        self.writer.write(&file_path(slot.path), &bytes)
+        if let Some(warning) = warning {
+            (self.warnings)(warning);
+        }
+        self.writer.write(&file_path(&slot.path), &encoded.bytes)?;
+        self.ids.insert(slot.path.clone(), encoded.detail_id);
+        Ok(())
     }
 }

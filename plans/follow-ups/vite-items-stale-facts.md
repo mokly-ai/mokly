@@ -321,6 +321,15 @@
     `crates/mokly-render/src/bundle_style_roots.rs` and
     `packages/mokly/src/sidecar/vite-css-transform.ts` at a later commit. One
     branch can fix both, and neither item waits for the other.
+  - [moved-code-pointers-have-no-report.md](./moved-code-pointers-have-no-report.md):
+    the same class. Its option C lists the code pointers that a change moves
+    at that change. Neither item waits for the other.
+  - [follow-up-upkeep-rules.md](./follow-up-upkeep-rules.md): the same class.
+    Its options add upkeep rules to the shared `plans` skill, so that fewer
+    items need such a fix by hand. Neither item waits for the other.
+  - [follow-up-text-errors-2026-12-08.md](./follow-up-text-errors-2026-12-08.md):
+    the same class, for other items, and neither item waits for the other.
+  - [vite-replaced-settings-act-as-inputs.md](./vite-replaced-settings-act-as-inputs.md): B here fixes its sidecar pointers and its **Screenshot**. On 2026-12-09 the branch of pull request #798 corrected those pointers, to `vite-context.ts:48-49`, `vite-plugin.ts:197` and `vite-compiler.ts:118`, so only the **Screenshot** fix stays. Neither item waits for the other.
   - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: the same
     class. Its options D and E list or prevent the line pointers that later
     commits move, such as the 78 here. Neither item waits for the other.
@@ -340,6 +349,7 @@
     the same class. Its option B corrects the **Left out** and the **Wider
     fix** here on a rule for code pointers. Neither item waits for the
     other.
+  - [follow-up-text-errors-2026-12-09-index-types.md](./follow-up-text-errors-2026-12-09-index-types.md): the same class, stale facts and missing links in other items. Neither item waits for the other.
 - **Recommendation:** B. One pass corrects each fact that a decision or a fix
   of these items reads, with no answer needed. Apply C when the user first
   chooses option B or E of `follow-up-protocol-pointers-by-section.md`.

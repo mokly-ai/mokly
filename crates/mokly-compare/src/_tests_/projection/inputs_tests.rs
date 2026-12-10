@@ -66,6 +66,7 @@ fn view(viewport: Viewport, label: &str) -> DetailView {
     DetailView {
         viewport,
         color_scheme: ColorScheme::Light,
+        document_key: "d".repeat(64),
         usage: usage(label),
         state: None,
         ignored_ids: None,

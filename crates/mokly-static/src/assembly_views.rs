@@ -9,7 +9,7 @@ use mokly_graph::comparison_stream::ComparisonConsumer;
 use mokly_graph::types::{DocumentPlan, RenderGeneration};
 use mokly_graph::workers::ComparisonTask;
 use mokly_model::catalogue::CatalogueModel;
-use mokly_model::public_detail::EntryDetailV4;
+use mokly_model::public_detail::EntryDetail;
 use mokly_model::usage::CatalogueUsage;
 use mokly_model::{namespace, routes};
 
@@ -24,7 +24,7 @@ type Rendered = mokly_graph::error::Result<Arc<Artifact>>;
 /// window of documents on its workers while this thread writes them in order.
 pub(crate) fn write(
     generation: &dyn RenderGeneration,
-    details: &mut BTreeMap<String, EntryDetailV4>,
+    details: &mut BTreeMap<String, EntryDetail>,
     writer: &StageWriter,
 ) -> Result<()> {
     let reads = Reads {
@@ -93,7 +93,7 @@ impl ComparisonTask for Reads<'_> {
 struct Writes<'a, 'w> {
     reads: &'a Reads<'a>,
     model: &'a CatalogueModel,
-    details: &'w mut BTreeMap<String, EntryDetailV4>,
+    details: &'w mut BTreeMap<String, EntryDetail>,
     writer: &'w StageWriter,
     written: usize,
     outcome: Result<()>,
@@ -164,7 +164,7 @@ pub(crate) fn write_current_view<'a>(
 /// Attach the staged usage of every planned view before projecting the details.
 pub(crate) fn apply_staged_usage(
     generation: &dyn RenderGeneration,
-    details: &mut BTreeMap<String, EntryDetailV4>,
+    details: &mut BTreeMap<String, EntryDetail>,
     usage: &mut BTreeMap<String, CatalogueUsage>,
 ) -> Result<()> {
     let model = &generation.catalogue().model;
@@ -179,7 +179,7 @@ pub(crate) fn apply_staged_usage(
 
 fn apply_usage(
     model: &CatalogueModel,
-    details: &mut BTreeMap<String, EntryDetailV4>,
+    details: &mut BTreeMap<String, EntryDetail>,
     plan: &DocumentPlan,
     usage: CatalogueUsage,
 ) {

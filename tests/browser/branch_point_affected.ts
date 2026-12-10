@@ -9,7 +9,7 @@
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
-import type { UsageLink } from "../../packages/model/dist/index.js";
+import type { UsageRow } from "../../packages/model/dist/index.js";
 import { branchPointPaths as paths } from "../helpers/branch_point_sources.js";
 
 import {
@@ -36,32 +36,38 @@ import {
 import { openInspectFold, viewportFrame } from "./workspace_actions.js";
 
 /** Badge keeps each current destination, including the consumer's own variant. */
-export function expectBadgeAffected(affected: UsageLink[]) {
-  const destinations = new Map(
-    affected.map(({ entryPath, entryKind, removed }) => {
-      const destination = { entryPath, entryKind, removed };
-      return [JSON.stringify(destination), destination];
-    }),
-  );
+export function expectBadgeAffected(affected: readonly UsageRow[]) {
   expect(
-    [...destinations.values()].sort((left, right) =>
-      left.entryPath.localeCompare(right.entryPath),
-    ),
+    affected
+      .map(({ entryPath, entryKind, removed, instances, views }) => ({
+        entryPath,
+        entryKind,
+        removed,
+        instances,
+        views,
+      }))
+      .sort((left, right) => left.entryPath.localeCompare(right.entryPath)),
   ).toEqual([
     {
       entryPath: "branch/consumers/archive/receipt",
       entryKind: "screen",
       removed: false,
+      instances: 1,
+      views: 4,
     },
     {
       entryPath: "branch/consumers/archive/status",
       entryKind: "component",
       removed: false,
+      instances: 1,
+      views: 4,
     },
     {
       entryPath: "branch/consumers/archive/status/default",
       entryKind: "component",
       removed: false,
+      instances: 1,
+      views: 4,
     },
   ]);
 }

@@ -14,7 +14,7 @@ mod native;
 mod scopes;
 mod shared;
 
-/// Copy the attribution inputs into an isolated repository and register a base.
+/// Register an isolated base with all attribution inputs and their linked notes.
 pub fn fixture() -> TempDir {
     let directory = TempDir::new().unwrap();
     let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");

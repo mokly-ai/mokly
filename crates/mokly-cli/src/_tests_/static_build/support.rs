@@ -22,6 +22,8 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::grammar::{Build, Common};
 
+use super::warning_support::AssemblyCase;
+
 pub(super) fn config() -> ResolvedConfig {
     ResolvedConfig {
         input: Config::default(),
@@ -143,6 +145,7 @@ pub(super) struct Case {
     pub(super) abandon_fails: bool,
     pub(super) cancelled: bool,
     pub(super) warnings: bool,
+    pub(super) assembly: AssemblyCase,
     pub(super) ready: bool,
     pub(super) publication: bool,
     pub(super) final_fingerprint_fails: bool,

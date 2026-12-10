@@ -7,6 +7,8 @@ import type {
   MoklyViewerProps,
 } from "@mokly/viewer";
 
+import { readDetailEntry } from "../helpers/detail_files.js";
+
 import { test } from "./browser_test.js";
 import { useCaseStepFrame, useCaseSteps } from "./use_case_steps.js";
 import { followupFixture } from "./viewer_followup_fixture.js";
@@ -29,17 +31,19 @@ async function start(page: Page, cross: boolean, screenPath = "home") {
         defaultSelection: { screenPath, viewport: "both" },
       });
       const catalogue = structuredClone(host.props.index) as CatalogueReadModel;
-      catalogue.screens[0]!.useCasePaths = ["tour"];
+      const home = catalogue.screens[0];
+      if (!home || !("detailId" in home))
+        throw new Error("Missing Home parent");
+      home.useCasePaths = ["tour"];
       catalogue.useCases = [
         {
           kind: "use-case",
           path: "tour",
-          detailId: catalogue.screens[0]!.detailId,
-
+          detailId: home.detailId,
           title: "Tour",
           tags: [],
-          details: catalogue.screens[0]!.details,
-          changes: catalogue.screens[0]!.changes,
+          details: home.details,
+          changes: home.changes,
           steps: [
             { screenPath: "home" },
             { screenPath: "home" },
@@ -179,7 +183,7 @@ test("same-origin highlights retain saved variant scope", async ({ page }) => {
     (entry) => entry.path === "pane",
   )!;
   for (const variant of fixture.index.components.filter(
-    (entry) => entry.variantOf === component.path,
+    (entry) => "variantOf" in entry && entry.variantOf === component.path,
   )) {
     // The host opens each saved variant, which ends the last highlight.
     await page.evaluate(
@@ -190,7 +194,11 @@ test("same-origin highlights retain saved variant scope", async ({ page }) => {
     await expect(page.locator("[data-mokly-label-layer] button")).toHaveCount(
       0,
     );
-    const usage = fixture.details.current[variant.path]!.views.find(
+    const detail = readDetailEntry(
+      fixture.details.current[component.path],
+      variant.path,
+    );
+    const usage = detail.views.find(
       (view) => view.viewport === "desktop" && view.colorScheme === "light",
     )!.usage;
     if (usage.status !== "ready") throw new Error("Expected ready usage");

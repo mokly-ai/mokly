@@ -176,6 +176,13 @@
   `packages/viewer/src/viewer/host_bridge_failure.ts`. No earlier example of a
   slot deletion was found.
 - **Related:**
+  - [shell-readme-length.md](./shell-readme-length.md): the same file. Each of
+    its options moves or splits the text of
+    `packages/viewer/src/shell/README.md`, including the catalogue boundary
+    entries that B here updates and the status line at line 3. The change
+    that lands second updates the other's text. Neither item waits for the
+    other.
+  - [flaky-marker-event-list-before-frame-ready.md](./flaky-marker-event-list-before-frame-ready.md): a weak link. Both items cite `docs/protocol/mokly-viewer-markers.md`. Its option C changes the marker states, not the section Errors And Lifecycle.
   - [item-check-skips-layout-rules.md](./item-check-skips-layout-rules.md): this item has no **Done when** line for the shell README whose status line links it, an instance of the class that that item records.
   - [pick-end-callback-runs-inside-viewer-work.md](./pick-end-callback-runs-inside-viewer-work.md): the same class. There a value that a host callback such as `onPickEnd` throws inside the viewer's work becomes a viewer failure. Neither answer depends on the other.
 - **Recommendation:** B. It is the only option that keeps every host content

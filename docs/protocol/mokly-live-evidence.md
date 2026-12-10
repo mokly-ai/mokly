@@ -6,12 +6,13 @@ Serve has one update model: the publications and the event stream of the
 [Serve update rules](./mokly-shell-delivery.md#updates-in-serve). There is no
 separate content or evidence version: a source edit and a usage completion
 publish the same way, and the shell decides per frame through each view's
-`documentKey` in the index.
+`documentKey` in the refreshed details.
 
-Evidence travels only in the index and in the entry details. The index
+Evidence travels only in the index and in the detail files. The index
 carries `changesStatus`, each entry's `changes`, each view's `comparison`,
-and `removedEntries`; a detail carries one entry's per-view usage, resource
-evidence, direct reasons, and workspace lists. There is no evidence route per view or per
+and `removedEntries`; a detail file carries the per-view usage, resource
+evidence, direct reasons and workspace of each of its entries, and the usage
+lists of its family. There is no evidence route per view or per
 navigation state, and a shell page is never fetched as evidence: the stub
 holds no data. A completed on-demand render reaches the shell as a
 publication whose refreshed detail carries that view's usage as `ready`. A
@@ -46,10 +47,10 @@ and the removed rows from the same state: retained removed rows keep their
 identity, and additions and removals follow the canonical server order after
 the current tree. Removed rows of every kind appear only in Changes.
 
-A frame whose `documentKey` is unchanged keeps its document, scroll, and
-selection. A removed entry's detail is fetched from the generation the
-refreshed index names; a record absent from the refreshed index shows the
-missing state.
+A frame whose `documentKey` in the refreshed details is unchanged keeps its
+document, scroll, and selection. A removed entry's historical file is fetched
+from the generation the refreshed index names; a record absent from the
+refreshed index shows the missing state.
 
 Changes `preparing`, loading, and empty or unavailable states use the
 catalogue states of the
@@ -73,20 +74,21 @@ current state.
 ## Navigation races
 
 In-shell navigation commits the route from the installed index at once and
-fetches the destination's details, including a current component variant's
-parent detail. It announces its pending and settled state. A refresh waits for
+fetches the destination's family files. It announces its pending and settled
+state. A refresh waits for
 pending navigation. It discards detail responses that the current route does
 not need and fetches the current destination's details. A refresh and a
 navigation adopt the same index and route details, so no detail can disagree
 with the index. A same-document history action or a sibling-variant navigation
 cancels only obsolete requests and releases a refresh waiting on them. Sibling
-variants reuse their parent's held or pending detail at the same revision.
+variants share their family file, held or pending, at the same revision.
 Only the current navigation commits.
 
 ## Workspace evidence
 
-A screen or component detail carries `workspace` only while every input of its
-lists is proven. Pending or unavailable consumer usage cannot prove a complete
+A screen or component file carries its usage lists, and its entries carry
+their workspace, only while every input of the lists is proven. Pending or
+unavailable consumer usage cannot prove a complete
 Used by list. An absent workspace shows "Usage is unavailable until the
 catalogue has been checked." and never shows a zero-consumer result. Serve
 gives the lists back in the revision in which every input is proven again.
@@ -107,10 +109,10 @@ without those fields while Changes stays ready was rejected, because a reader
 could then take missing comparison evidence as proof that a component has no
 affected consumers.
 
-The route details' workspaces update comparison eligibility, the inspector's
-evidence, and the complete Used by and Affected lists in place. A current
-component variant reads both lists from its parent's workspace. Only that
-workspace proves that its lists are complete. While any route detail is in
+The route details update comparison eligibility, the inspector's evidence,
+and the complete Used by and Affected lists in place. A current component
+variant reads its parent's lists from its family file. Only that file proves
+that its lists are complete. While any route detail is in
 flight Usage shows `Loading usage…` of the
 [component pages contract](./mokly-component-explorer.md#catalogue-and-component-pages)
 without counts,
@@ -126,16 +128,23 @@ comparisons and returns an active comparison to Current; the next explicit
 selection requests comparison work against the new state, and browsing
 Current makes no comparison request.
 
-### Affected-Usage Identity And Ordering
+### Usage Rows
 
-Serve and `build` deduplicate the `affected` links of a component's detail
-after projecting its affected-consumer evidence. Two links are duplicates
-exactly when their canonical JSON is equal: every field participates,
-`entryPath`, `entryKind`, `title`, `viewport`, `colorScheme`, `instanceKey`,
-`direct`, `removed`, and `comparisonEligible`, and so does every field added
-later. A component variant uses its own `entryPath`; no route or
-saved-variant field exists. Keep the first occurrence in evidence order:
-affected-consumer record order, then each record's evidence order. Do not
-sort the result or merge distinct entry, view, instance, ownership, removal,
-or eligibility contexts. Deduplication changes neither Changes membership nor comparison
-eligibility and rewrites no upstream evidence.
+Serve and `build` write `usedBy` and `affected` as usage rows, one for each
+consumer group that the viewer shows. The links of the usage evidence share a
+row when every field except the view, the instance key and `direct` is equal:
+`entryPath`, `entryKind`, `title`, `removed`, `comparisonEligible`, and every
+field added later. A row keeps the place of its first link, the number of
+distinct instances and of distinct views of its links, whether any of its
+links is direct, and the view and the instance key of its first link, which
+the row opens. Each count is at least 1, because a row stands for at least one
+use, and the Rust readers of `mokly-model` refuse a row with a zero count. They
+do not check that the rows of a list are distinct groups, because a later group
+field that a lenient reader ignores could make two valid rows look equal. For `affected`, the links follow evidence order:
+affected-consumer record order, then each record's evidence order. A
+component variant uses its own `entryPath`; no route or saved-variant field
+exists. Rows change neither Changes membership nor comparison eligibility and
+rewrite no upstream evidence. Decision: one row for each group that the viewer
+shows, because a component page still lists every consumer. One link for each
+instance and view was rejected, because it repeats each consumer for every
+instance and view, and the viewer shows only the groups.

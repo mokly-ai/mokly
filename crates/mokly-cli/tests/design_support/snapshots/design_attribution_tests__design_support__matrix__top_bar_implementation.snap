@@ -11,3 +11,5 @@ components/search-bar -> attribution-target
 components/search-bar -> attribution-title
 components/search-bar -> attribution-value
 components/search-bar -> screens/start
+components/search-bar -> screens/start/failed
+components/search-bar -> screens/start/loading

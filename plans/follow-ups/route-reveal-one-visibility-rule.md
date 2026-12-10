@@ -107,6 +107,12 @@
   reset fix (listed-row matches) each fixed one drift of this class. The
   same review also added a test for the snapshot guard, a third place where
   the reveal and the tree can disagree.
+- **Related:**
+  - [index-readers-accept-misplaced-story.md](./index-readers-accept-misplaced-story.md):
+    the same code. That item cites the `story` read at
+    `packages/viewer/src/shell/selection.ts:172`, inside the **Location**
+    here. The change that lands second adapts. Neither item waits for the
+    other.
 - **Recommendation:** C. It removes the second rule and the empty-tree case,
   so the tree and the reveal cannot drift apart.
 - **Action:** fix after merge, apply C, because it changes folder reveal and

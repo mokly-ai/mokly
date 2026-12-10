@@ -1,0 +1,42 @@
+# A failed route drops the decoder's message
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-08, from round 2 of the review of pull request #768, branch `calummoore/smaller-json-milestone-8-records-by-qmnl`: a problem outside the scope of its review.
+- **Location:** `packages/viewer/src/shell/data_loading.ts:207-217`, in `decode`, its callers at `:100-103` and `:181-182`, `packages/viewer/src/shell/data_detail_loader.ts:133-136`, and `packages/viewer/src/shell/data_refresh.ts:83-86`.
+- **Reason:** On `origin/main` the failed outcomes of the route delivery, in `packages/viewer/src/shell/data_requests.ts`, also carry no cause, and the branch that found this changed only what the decoder checks.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **`DetailPositionError`:** the error class that `decodeEntryDetail` throws for a record position that names no record of its table, and for a cycle of positions. Its message names the position or the records of the cycle.
+  - **Route delivery:** the step of the shell that loads the detail files of a route. Its failed outcome shows the unavailable state with retry of that route only.
+- **Background:**
+  - `decode` at `packages/viewer/src/shell/data_loading.ts:207-217` calls `holdDetail`. When it catches `DetailPositionError`, it returns `undefined`. Any other error of the decode fails the whole catalogue.
+  - `decode` has two callers, and each returns `{ kind: "failed" }` with no cause. `loadDetailPair` at lines 100-103 loads the details of a navigation. `loadRefresh` at lines 181-182 loads the details of a publication refresh in Serve.
+  - The message of the error is `Missing detail record at position {position}` or `Detail records name each other in a cycle: {records}`, from `packages/viewer/src/catalogue/detail_positions.ts:56` and `packages/viewer/src/catalogue/detail_reader.ts:217`. The first gives a position written as text in quotes, such as `Missing detail record at position "0"`.
+  - On 2026-12-09 the user chose that the viewer resolves a record position only when it is a whole JSON number from 0 to one below the length of its list. Every other value, also a whole number written as text such as `"0"`, throws `DetailPositionError` and fails only its route. So each of these values also gives a failed route that drops its message.
+  - On a failed outcome, `packages/viewer/src/shell/data_detail_loader.ts:133-136` calls `source.detailFailed?.(request)`. An embedded viewer then reports a new `EntryUnavailableError` through `onError`, with the code `catalogue` and the fixed text "This entry could not be loaded. Try again.", at `packages/viewer/src/viewer/ready.tsx:117` and `packages/viewer/src/host/failures.ts`. The standalone shell reports nothing.
+  - A failed refresh, at `packages/viewer/src/shell/data_refresh.ts:83-86`, marks the route as failed and calls no `detailFailed`.
+  - The other failed outcomes of the route delivery, such as a failed fetch, also carry no cause, at `loadTransport` in `packages/viewer/src/shell/data_loading.ts:192-205`.
+  - The data controller already has a warning channel with a cause: `warn` at `packages/viewer/src/shell/data_store.ts:86` calls `console.warn`. The live descriptor uses it at `packages/viewer/src/shell/data_descriptor.ts:93` when live prop editing cannot start. `packages/viewer/src/shell/data_controller.ts:71` passes `warn` only to the host of the live descriptor, so the detail loader and the refresh have no `warn` today.
+  - The `details` field of `ViewerError` at `packages/viewer/src/host/types.ts:69-70` holds the diagnostics of a version failure only.
+- **Problem:** The message that names the bad position or the cycle reaches no log and no `onError`. A developer sees only that the route is unavailable.
+- **Impact if no action:** A developer or a host who meets a damaged detail file cannot tell which position or cycle broke it without decoding the file again by hand.
+- **Root question:** How does a developer or a host learn why one route of the viewer failed?
+- **Options:**
+  - **A.** Carry the cause in the failed outcome of the route delivery, and give its message as `details` of the `onError` that `detailFailed` emits. Cost: `details` then also serves a non-version failure, a new behaviour at the host boundary that `docs/protocol/mokly-viewer.md` must state. That page has 243 of the 250 lines that the length gate allows. A refresh failure emits no `onError` today, so A covers only a navigation. Effort: Small.
+  - **B.** Carry the cause in the failed outcome of a navigation and of a refresh. Give the hosts of the detail loader and of the refresh the `warn` channel of the data controller, and pass the cause to it once for each failed load, as the live descriptor does. The host boundary does not change. Cost: a host without a console does not get the message. Effort: Small.
+  - **C.** Change nothing. Mokly writes only valid positions, so only a hand-made or damaged file meets this. Effort: Small.
+- **Left out:** A new error code for a failed route. It changes the public `ViewerError` codes, and A gives the same message without a new code.
+- **Wider fix:** B. One cause in each failed outcome reaches the warning channel for every route failure, not only for a position error.
+- **Previous examples:** None found.
+- **Related:**
+  - [detail-position-error-not-exported.md](./detail-position-error-not-exported.md): the same code. It asks the user whether `@mokly/viewer` exports `DetailPositionError`, so that a host that calls `decodeEntryDetail` can tell the error apart. This item is about the message inside the shell, which every option there keeps hidden. Neither item waits for the other.
+  - [readers-build-checked-positions.md](./readers-build-checked-positions.md): the same error. Its viewer option makes each table read throw `DetailPositionError` with its present message, the message that this item keeps. Neither item waits for the other.
+  - [refresh-restart-refetches-files.md](./refresh-restart-refetches-files.md): the same code. Its **Location** holds `loadRefresh` at `packages/viewer/src/shell/data_loading.ts:122-189`, with the `decode` caller at lines 181-182, and the failed branch of `packages/viewer/src/shell/data_detail_loader.ts` at lines 133-136. B here adds a cause and a warning to both. The branch that lands second adapts. Neither item waits for the other.
+  - [serve-refresh-refetches-unchanged-families.md](./serve-refresh-refetches-unchanged-families.md): the same code. Its **Location** holds `loadRefresh` at `packages/viewer/src/shell/data_loading.ts:122-189`, whose failed outcome B here gives a cause. The branch that lands second adapts. Neither item waits for the other.
+  - [viewer-refresh-next-cut.md](./viewer-refresh-next-cut.md): the same code. Its **Location** names `data_refresh.ts`, `data_controller.ts` and `loadRefresh`. B here changes the failed refresh at `packages/viewer/src/shell/data_refresh.ts:83-86` and passes `warn` to the hosts in `data_controller.ts`. The branch that lands second adapts. Neither item waits for the other.
+  - A weak link, the same files at other lines: [static-tabs-mix-held-details.md](./static-tabs-mix-held-details.md) and [static-stage-frame-deployment-mix.md](./static-stage-frame-deployment-mix.md) change other code of `packages/viewer/src/shell/data_detail_loader.ts` and `data_controller.ts`. Neither item waits for the other.
+- **Recommendation:** B. It shows the cause to a developer through a channel that the shell already uses, with no change at the host boundary.
+- **Action:** fix after merge, apply B, because failed route loads carry no cause on `origin/main` either, and the change touches the shell outside the scope of the branch that found it.

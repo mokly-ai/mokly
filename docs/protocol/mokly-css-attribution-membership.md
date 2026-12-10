@@ -100,7 +100,7 @@ An entry-owned record and a component-owned record from one stylesheet
 coexist on one view without turning every selector of that stylesheet into
 entry evidence.
 
-The [entry detail](./mokly-shell-delivery.md#entry-detail) of a screen or
+The [entry detail](./mokly-entry-details.md#entries-and-views) of a screen or
 component carries each view's `rules` and `resources` records as the view's
 `resourceEvidence`, and a page's detail carries the records of its one
 document; the index carries none. A detail carries them only while Changes is

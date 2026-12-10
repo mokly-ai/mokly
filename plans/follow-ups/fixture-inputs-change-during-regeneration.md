@@ -3,22 +3,24 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-03, from review finding 5 of the branch `calummoore/freeze-viewer-client-in-contract-uonq`, with the root question and option E of its check.
-- **Location:** `xtask/scripts/mokly-fixtures.mjs:181-184` (each run reads the frozen viewer client once), `:228-243` (the final write step), `xtask/tests/cli/fixture_tests.rs` and `xtask/tests/cli/fixture_support.rs` (the fixture tests and their helpers), and `crates/mkc-mokly-contract/fixtures/README.md:63-92` (the "Frozen Viewer Client" section with the refresh procedure).
+- **Location:** `xtask/scripts/mokly-fixtures.mjs:181-184` (each run reads the frozen viewer client once), `:226-241` (the final write step), `xtask/tests/cli/fixture_tests.rs` and `xtask/tests/cli/fixture_support.rs` (the fixture tests and their helpers), and `crates/mkc-mokly-contract/fixtures/README.md:65-95` (the "Frozen Viewer Client" section with the refresh procedure).
 - **Reason:** The fix rule gives a rare Medium product bug the outcome fix after merge, and the recommended option needs a new readiness hook in the generator for its test.
 
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
-  - **Contract fixtures:** the golden archives and JSON files under `crates/mkc-mokly-contract/fixtures/`. `cargo xtask mokly-fixtures` regenerates them, and the cloud contract tests read them.
-  - **Frozen viewer client:** `crates/mkc-mokly-contract/fixtures/viewer-client.tar.gz`, a copy of the browser build of `@mokly/viewer` that the export captures use. `node xtask/scripts/mokly-fixtures.mjs --refresh-viewer` replaces it.
-  - **Drift check:** `cargo xtask mokly-fixtures --check`, which regenerates in temporary storage and fails when one fixture byte or file name differs. The `cloud-fixtures` suite of the gate runs it.
-  - **Index corpus:** `index-v10-cases.json` in the fixture directory, the authored cases of the catalogue index reader. The moves checksum record holds its SHA-256.
+  - **Contract fixtures:** the golden archives and JSON files under `crates/mkc-mokly-contract/fixtures/`.
+  - **Frozen viewer client:** `crates/mkc-mokly-contract/fixtures/viewer-client.tar.gz`, a copy of the browser build of `@mokly/viewer` that the export captures use.
+  - **Drift check:** `cargo xtask mokly-fixtures --check`, which regenerates in temporary storage and fails when one fixture byte or file name differs.
+  - **Index corpus:** `index-cases.json` in the fixture directory, the authored cases of the catalogue index reader.
 - **Background:**
-  - A run reads its inputs at different times. It unpacks the frozen viewer client before the first capture (`xtask/scripts/mokly-fixtures.mjs:181-184`). It copies each frozen source tree when its generation starts (`:51-59`). It reads the published cases under `docs/protocol/fixtures/` after the original capture (`:114-123`), and the index corpus after the moves capture (`:133-135`).
+  - `cargo xtask mokly-fixtures` regenerates the contract fixtures, and the cloud contract tests read them. `node xtask/scripts/mokly-fixtures.mjs --refresh-viewer` replaces the frozen viewer client. The `cloud-fixtures` suite of the gate runs the drift check.
+  - A run reads its inputs at different times. It unpacks the frozen viewer client before the first capture (`xtask/scripts/mokly-fixtures.mjs:181-184`). It copies each frozen source tree when its generation starts (`:51-59`). It reads the published cases under `docs/protocol/fixtures/` after the original capture (`:114-123`), and the index corpus after the moves capture (`:133-135`). The moves checksum record holds the SHA-256 of the index corpus.
   - A run also uses the workspace CLI build: it reads `packages/mokly/package.json` (`:46`), checks the shim version (`:164-169`), and runs the native binary for each capture (`:182`).
   - A refresh packs a new client, regenerates with it, and replaces the archive after it wrote the fixtures. One generation takes about 2 seconds.
   - No file under `xtask/scripts/mokly-fixture*.mjs` takes a lock, and no run reads its inputs again before it writes.
-- **Problem:** An ordinary regeneration that unpacks the client before a refresh installs its new archive generates from the old client. When it writes after the refresh, it replaces the refreshed fixtures with outputs from the old client, and both runs report success. A Git checkout, a hand edit of an input, or an `npm run build` during a run has the same effect. The review traced this in the code; nobody reproduced it.
+  - The review traced the race below in the code. Nobody reproduced it.
+- **Problem:** An ordinary regeneration that unpacks the client before a refresh installs its new archive generates from the old client. When it writes after the refresh, it replaces the refreshed fixtures with outputs from the old client, and both runs report success. A Git checkout, a hand edit of an input, or an `npm run build` during a run has the same effect.
 - **Impact if no action:** The archive and the fixtures then describe different inputs. The drift check refuses that set in the refresh procedure and in CI, and one rerun of `cargo xtask mokly-fixtures` repairs it.
 - **Root question:** How does each regeneration leave fixtures that match the saved archive and its other inputs, whatever changes them during the run?
 - **Options:**
@@ -29,7 +31,7 @@
   - **E.** Use no lock. Just before its first write, a run compares the inputs that it read with their bytes on disk: the client for an ordinary run, the frozen source trees, the index corpus, and the published cases. When one changed, the run generates again from the inputs on disk, then writes. Cost:
     - A run can repeat about 2 seconds of capture, and a window of a few milliseconds stays before the last write.
     - It does not compare the workspace CLI build, so a rebuild during a run still slips through.
-    - Its regression test needs a readiness hook in the generator at which the test replaces the archive, because `docs/protocol/ci-test-timing.md` forbids sleeps.
+    - Its regression test needs a readiness hook in the generator at which the test replaces the archive. A test that orders the two steps with a sleep depends on machine speed, which `docs/protocol/ci-test-timing.md:5-6` rules out for required tests.
     - `xtask/tests/cli/fixture_tests.rs` has 288 of its 300 allowed lines and `xtask/scripts/mokly-fixtures.mjs` has 246, so the test and the comparison need their own files.
     - A variant that stops instead of generating again is simpler, but it is a new refusal that needs the user.
     - Effort: Medium.
@@ -42,5 +44,9 @@
 - **Related:**
   - `plans/follow-ups/fixture-outputs-written-one-by-one.md`: the same write step. Its option C rebuilds that step, and the comparison of E fits just before it.
   - `plans/follow-ups/fixture-authored-inputs-untested.md`: the same authored inputs. With E, a run that writes into its own inputs generates again instead of failing, so E can hide the defect that the test of that item wants to catch. Land that test first, or make E report each changed input.
+  - `plans/follow-ups/index-corpus-copies-example-index.md`: the same inputs. Its option C lets the generator write the corpus base from the example index and the authored cases, so option E here must compare both inputs. Neither item waits for the other.
+  - `plans/follow-ups/follow-up-text-errors-2026-12-08.md`: it records text problems of this item that a later branch fixes. Neither item waits for the other.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): a weak link, the same class. Slots of this item passed the limits of the template: the **Index corpus** term, the **Problem** with four sentences, and three **Terms** entries with two sentences each. On 2026-12-09 the branch `calummoore/smaller-json-final-review-fixes-3eob` cut them by moves only. Option B there puts each limit in the prompt of the item check. Neither item waits for the other.
+  - `plans/follow-ups/release-changes-contract-fixture-bytes.md`: the same version check, at `xtask/scripts/mokly-fixtures.mjs:164-169`. Its option C makes the generator build its own fixture binary and sidecar with a placeholder version. E here does not compare the CLI build that a run uses, so a branch that does both decides whether E compares that build too. Neither item waits for the other.
 - **Recommendation:** E. It covers every compared input, whatever changed it, and it adds no lock that a stopped run can leave behind.
 - **Action:** fix after merge, apply E, because the fix rule gives a rare Medium product bug fix after merge, and E is Medium effort.
