@@ -112,6 +112,8 @@ export function useCanvasSelection({
   routed: {
     compact: boolean;
     path: string;
+    /** The preview scheme of the selection. */
+    preview: "dark" | "light";
     savedVariant: boolean;
     scheme: "dark" | "light";
   };

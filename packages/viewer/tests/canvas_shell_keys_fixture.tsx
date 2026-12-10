@@ -85,6 +85,7 @@ export function Selection({
     routed: {
       compact: false,
       path: "components/action",
+      preview: "light",
       savedVariant: false,
       scheme: "light",
     },

@@ -145,6 +145,7 @@ function CopySelection({ plan, seen }: { plan: CanvasFramePlan; seen: Seen }) {
     routed: {
       compact: false,
       path: "components/action",
+      preview: "light",
       savedVariant: false,
       scheme: "light",
     },

@@ -113,6 +113,7 @@ function Canvas({
     routed: {
       compact: false,
       path: plan.entry.path,
+      preview: "light",
       savedVariant: false,
       scheme: "light",
     },

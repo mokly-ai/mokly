@@ -141,8 +141,8 @@ and the rule that marks a toggle while it hides a changed view. Its viewport
 toggles show the selection's viewport: `framesChoice` reads them from it, and
 the store's `toggleFrame` turns a toggle change into the next viewport through
 `toggledFilter`, as one selection change that a controlled host hears as a
-proposal. A link that names one viewport, such as a Used by link, an
-Affected link or the Changes landing, therefore turns the other viewport
+proposal. A link that names one viewport, such as an Affected link or the
+Changes landing, therefore turns the other viewport
 toggle off, and the wide canvas shows that viewport's column alone; turning
 the other toggle on brings the second column back. Its scheme toggles are one
 choice of the shell, the state's `frames`, which in-shell navigation keeps
@@ -774,7 +774,11 @@ by its entry and removal state only, so a publication that changes a row's
 comparison eligibility keeps its link element and the focus on it. Its
 `usageHref` opens an Affected screens consumer, or a removed one, in Side by
 side when the linked view is eligible. An Added consumer opens Current
-because it has no base side. A Used by link opens Current.
+because it has no base side. A current Used by link opens Current and names
+the instance only, so the destination keeps the reader's viewport and preview
+scheme. `routeSelection` in `canvas_selection_frames.ts` then picks the shown
+frame of that view, and lists the other shown frames, which the canvas
+selection tries in order until a frame's usage holds the instance.
 
 Standalone composition lives in `src/standalone`: `shell.tsx` loads the index
 from the stub's origin, shows the loading, failed, and version states, and

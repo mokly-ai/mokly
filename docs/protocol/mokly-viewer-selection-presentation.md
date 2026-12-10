@@ -98,8 +98,7 @@ prop edit, and so was an instance that stays selected when the new document's
 usage holds its key, because it guesses an instance across documents.
 
 A Used by link that names an instance opens its screen in Inspect, with that
-instance selected on the frame of the link's recorded viewport and scheme,
-under the
+instance selected on a frame of the reader's view, under the
 [explorer contract](./mokly-component-explorer.md#components-in-the-screen-inspector).
 
 ## Selected Frame

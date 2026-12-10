@@ -20,12 +20,11 @@ test("Used by links select a real screen instance and clear stale selection on n
   await page.goto(`${server.url}/view/action/`);
   const usage = await openInspectFold(page, "usage");
   await usage.getByRole("link", { name: "Home", exact: true }).first().click();
-  await expect(page).toHaveURL(
-    /view\/home\/\?viewport=mobile&scheme=light&instance=[a-f0-9]{64}/,
-  );
+  // The link names no view, so the destination keeps the reader's view.
+  await expect(page).toHaveURL(/view\/home\/\?instance=[a-f0-9]{64}$/);
   // The row's link names the first of its instances in the catalogue's
   // order of instance keys: the footer Action. That instance is selected on
-  // the frame of its viewport and scheme, and Inspect's Selection names its
+  // the Mobile frame of the preview scheme, and Inspect's Selection names its
   // component and its props.
   const selection = page.locator('[data-inspect-section="selection"]');
   await expect(selection).toContainText("Action");
