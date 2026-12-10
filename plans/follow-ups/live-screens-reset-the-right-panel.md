@@ -1,0 +1,46 @@
+# The live screens reset the right panel
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, part 3 of Milestone 13 of the agents panel plan, which found it while it built the sheet after a start.
+- **Location:**
+  - `packages/app/src/viewer/published.web.tsx:102-104`: while the live access is `granting`, the host draws "Opening the catalogue" in place of the viewer (`use-live-screen-access.ts:38-39`, `stage-view.tsx:137-141`).
+  - `packages/app/src/viewer/published.web.tsx:120`: `MoklyViewer` takes the key `${live.origin}:${live.mountKey}` of the live source.
+  - `packages/viewer/src/viewer/component.tsx:93-110` and `:175`: the package mounts a new store for each new source.
+  - `packages/viewer/src/shell/store_initial.ts:71-81`: a new store starts on Browse, or on Inspect for a route that names an instance, with no open sheet.
+  - `packages/viewer/src/shell/store_panel_tab.ts:55-63`: the store reports no first tab after a mount, and `:81-83` ignores the viewer's own tab choice while the host names the tab.
+  - `packages/app/src/viewer/agent/use-viewer-agent.tsx:101`: the app's copy of the current tab. `:238-248`: after a start, the app names the Agent tab once and calls `showPanel()` once. `:122-129`: the tab follow, which reads the conversation while the app's copy names the Agent tab.
+  - `packages/viewer/src/host/types.ts:140-145` (`showPanel`), `:155-159` (`onPanelTabChange`) and `:173-186` (`PanelTabProps`), which `MoklyViewerProps` and `MoklyLiveViewerProps` (`:244-250`) both take.
+  - The rules: `docs/protocol/cloud/viewer-host.md:88-95` and `:97-105`, `docs/protocol/mokly-viewer-api.md:207-213` (`panelTab`) and `:231-248` ("Show The Panel"), `docs/protocol/cloud/viewer-chrome-live-stage.md`, and `docs/protocol/cloud/viewer-chrome-agent.md` ("New Branch").
+- **Reason:** Nobody meets the reset in production yet, because branch sandboxes do not run there, and each fix changes a documented rule of the shipped viewer or of the cloud's host.
+
+- **Terms:**
+  - **Live screens:** the screens that `mokly serve` in an agent branch's sandbox builds from Claude's edits. The stage, the viewer's canvas, shows them through the session host.
+  - **Right panel:** the viewer's panel beside the canvas, with the tabs Browse, Inspect, Changes and the cloud's Agent tab. On a phone it is a bottom sheet.
+  - **Remount:** React draws a new instance, so its state starts again.
+- **Background:**
+  - On an agent branch, the stage shows a publication while the sandbox starts or resumes. It switches to the live screens once serve is ready, and back to a publication when they stop, as `viewer-chrome-live-stage.md` says.
+  - Each switch changes the source. The host then draws "Opening the catalogue" while the live access is granted, as `viewer-host.md:97-105` asks, and the package mounts a new store for the new source. `viewer-host.md:88-95`, which is on `origin/main`, ties the remount of the package runtime to a change of origin.
+  - The new store starts on Browse with no open sheet. The app passes the selection as a controlled value, so the selection stays.
+  - Decision 2700 F, a design call of 2026-12-09, chose one `showPanel()` method on the viewer's handle, "not props that control whether the sheet is open and expanded".
+- **Problem:**
+  - When the live screens replace a publication, the right panel shows Browse and the phone sheet closes. A browser run on desktop showed it: after a start, the tab strip had Browse current when the live screens showed, while the reader had the Agent tab open.
+  - The store reports no tab after the mount, so the app's copy still names the Agent tab. Share stays without its fill (`slots.tsx:239`), and the tab follow keeps reading the conversation behind Browse.
+- **Screenshot:** The right panel shows Browse right after the live screens started, while the reader had the Agent tab open, and the box marks the tab strip.
+- **Impact if no action:** After each start, and after each resume of a paused sandbox, which only a message from the Agent tab causes, the reader loses the session view when the live screens show. On a phone, the sheet also closes.
+- **Root question:** How does the right panel keep the reader's tab and sheet when the stage's source changes?
+- **Options:**
+  - **A.** After each remount, the app names its last tab once, as it does after a start (`use-viewer-agent.tsx:238-248`). The viewer's own tab rules stay, and no package code changes. The sheet still closes, and the app must find each remount. Effort: Small.
+  - **B.** The app always controls the tab through `panelTab`. The tab survives the remount, and the app's copy stays true. The sheet still closes. The store then ignores the viewer's own tab choices (`store_panel_tab.ts:81-83`), so the rules that open Inspect for a selection (`workspace_selection_view.tsx:238`) and Changes for a comparison (`comparison_intent.ts:55`) stop for this host, against `mokly-component-inspector-design.md:42-56` and `mokly-viewer-shell-state.md:45`. Effort: Medium.
+  - **C.** Do B, and let the viewer report the sheet's state through a new optional callback, so the app opens the sheet again after the remount. It adds public API to `@mokly/viewer` and to `mokly-viewer-api.md`, beside the one method of decision 2700 F. Effort: Medium.
+  - **D.** The viewer keeps one store across a change of its source, so the tab and the sheet stay, as the package already keeps the scroll together across sources (`component.tsx:69`, `ready.tsx:62-63`). The app keeps the old viewer through the live access exchange and drops the key. It changes the shipped package and the rule of `viewer-host.md:88-95`. Effort: Large.
+- **Left out:** Change nothing, because the reader loses the session view at each start and each resume.
+- **Wider fix:** D. One store across a change of source also keeps the tab and the sheet when a replacement serve deployment changes the source (`component.tsx:187-189`).
+- **Previous examples:** None found. A replacement serve deployment resets the panel by the same cause, and `LiveViewerResume` (`packages/viewer/src/shell/live_selection.ts:16-21`) keeps only the selection.
+- **Related:**
+  - `plans/follow-ups/agent-tab-reads-while-hidden.md`, shared fix: its option B is a viewer signal of the selected tab and the sheet, which C here adds. Its tab follow also stays open behind Browse after the remount.
+  - `plans/follow-ups/late-comparison-intent-overrides-reader-tab.md`, same code: B here turns off the comparison intent's tab rule for the cloud, and that item changes that rule.
+  - `plans/follow-ups/agent-start-moves-a-reader-who-left.md`, same code: both change what the viewer does after a start. They do not conflict.
+  - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, weak link: its option D remounts the viewer at each renewal, which D here would avoid.
+- **Recommendation:** D. The state lives in the package, and one store keeps all of it across every change of source. A is the smallest step that needs no package change.
+- **Action:** decide after merge, because D changes the shipped `@mokly/viewer` package and a rule of `viewer-host.md` on `origin/main`, and A to C trade the viewer's own tab rules or add public API, so no option is clearly best.

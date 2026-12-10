@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, review finding 2736 and its check. Review finding 2742 of the same branch repeated it on the same day.
-- **Location:** `packages/app/src/viewer/agent/use-viewer-agent.tsx:142-150` (`onStarted`, the step that opens the new branch after a start) and `:106-112` (the new branch's viewer takes the held answer), `packages/app/src/viewer/agent/start-handoff.ts:11-35` (`handOffStart` and `takeStart`), `packages/app/src/viewer/agent/use-agent-tab.ts:87` and `:148-158` (the draft's start, which calls `onStarted`), `packages/app/src/viewer/panels/new-branch-state.ts:126-142` and `packages/app/src/screens/viewer/new-branch-host.tsx:81-88` (Create of the New branch dialog), `packages/app/src/navigation/leave-page.ts:33-96` (`useLeavePage`, the model of the guard), `packages/app/src/viewer/build-request.ts:24-29` (another late move that option B covers), `packages/app/src/_tests_/viewer/new-branch.spec.ts`.
+- **Location:** `packages/app/src/viewer/agent/use-viewer-agent.tsx:150-160` (`onStarted`, the step that opens the new branch after a start) and `:114-120` (the new branch's viewer takes the held answer), `packages/app/src/viewer/agent/start-handoff.ts:11-35` (`handOffStart` and `takeStart`), `packages/app/src/viewer/agent/use-agent-tab.ts:87` and `:148-158` (the draft's start, which calls `onStarted`), `packages/app/src/viewer/panels/new-branch-state.ts:126-142` and `packages/app/src/screens/viewer/new-branch-host.tsx:81-88` (Create of the New branch dialog), `packages/app/src/navigation/leave-page.ts:33-96` (`useLeavePage`, the model of the guard), `packages/app/src/viewer/build-request.ts:24-29` (another late move that option B covers), `packages/app/src/_tests_/viewer/new-branch.spec.ts`.
 - **Reason:** The move needs a slow answer and a reader who left before it arrives, so normal use rarely meets it.
 
 - **Terms:**
@@ -18,7 +18,7 @@
   - A move to another branch goes through `router.push`, and the root `Slot` of Expo Router (`packages/app/app/_layout.tsx:28`) shows only the current route. So the viewer screen mounts again on the move and on Back, and a start's answer can arrive after the screen that sent it is gone.
   - A change of the selection, the open panel or `settings` is written to the query outside the router (`writeAddress` in `packages/app/src/navigation/address.ts`), and the viewer screen stays mounted. A Back over such a query-only step also stays outside the router, because a listener at `packages/app/src/navigation/traversal.ts:96-100` stops the router from seeing it.
   - `useLeavePage` already holds the same rule for a write that leaves for another site: it leaves only while the screen that asks is still mounted. `useWrite.leave` uses it (`packages/app/src/settings/write.ts:217-221`).
-- **Problem:** `onStarted` at `use-viewer-agent.tsx:142-150` calls `handOffStart` and `router.push` with no check. So when the reader leaves the page, or goes to another address, before a start answers, the late answer still moves the viewer to the new branch.
+- **Problem:** `onStarted` at `use-viewer-agent.tsx:150-160` calls `handOffStart` and `router.push` with no check. So when the reader leaves the page, or goes to another address, before a start answers, the late answer still moves the viewer to the new branch.
 - **Impact if no action:** A slow start takes the reader away from the page that they chose. If a guard skips only the push, the held answer stays, and a later visit to that branch opens the Agent tab and the phone sheet without a start.
 - **Root question:** How does a start that answers after the reader moved on leave the reader where they went, and still let them reach the new branch?
 - **Options:**
@@ -46,5 +46,6 @@
   - `plans/follow-ups/build-request-opens-after-leaving.md`, shared fix: a build request opens its build after the reader left its card. The step of option B, or the hook of option E, covers it too.
   - `plans/follow-ups/desktop-stripe-opens-after-leaving.md`, same class: a late Stripe answer opens the browser after the reader left Billing. Its option F widens the same Write in progress composition as option F here.
   - `plans/follow-ups/agent-tab-reads-while-hidden.md`, same file: both items change `use-viewer-agent.tsx`. They do not conflict.
+  - `plans/follow-ups/live-screens-reset-the-right-panel.md`, same code: both change what the viewer does after a start. They do not conflict.
 - **Recommendation:** B, then F once the user accepts the rule. B is a structural fix that is not blocked, so the outcome rules rank it above the direct fix C. E best protects the codebase, but its lint needs the user.
 - **Action:** fix after merge, apply B, because the move needs a slow answer and a reader who left, which normal use rarely meets.
