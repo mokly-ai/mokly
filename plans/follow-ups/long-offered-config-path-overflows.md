@@ -49,7 +49,7 @@
 - **Wider fix:** E. It keeps a label of any length inside its control in every container: another container, a wrapped label, or a long path segment.
 - **Previous examples:** The `.fo-form .review-inline > *` rule at `app.css:58-67`, which fixed the same overflow for a control that carries a long email address.
 - **Related:**
-  - `plans/follow-ups/config-path-limits-undocumented.md`: the same 512-byte limit of a config path, at `validation.rs:41-50`, which gives the longest path here. Neither fix depends on the other.
+  - `plans/follow-ups/cloud-config-path-grammar-incomplete.md`: the same 512-byte limit of a config path, at `validation.rs:41-50`, which gives the longest path here. Neither fix depends on the other.
   - `plans/follow-ups/control-rows-lack-visible-word-names.md`: the same row. It moves the group name of the "Found:" row into a shared helper. Options D, F, G and H here change or replace the buttons inside that group.
 - **Recommendation:** E. It is the only option that keeps a path of any valid length inside the panel and inside its own control, in any container, with no change of a protocol rule. The finding check changed the recommendation from B, which covers only `.review-inline` rows and one-line labels.
 - **Action:** fix after merge, apply E, because the bug is Rare and E changes the shared `Action` outside the diff of the branch that found it.

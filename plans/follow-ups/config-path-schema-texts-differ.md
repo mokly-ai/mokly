@@ -33,9 +33,9 @@
   - Change nothing. The false text stays, which fails the goal.
   - An API default for a missing config path. It states no rule, so it does not answer the root question.
 - **Wider fix:** B. One schema holds the one text, so the inputs cannot drift apart.
-- **Previous examples:** `plans/follow-ups/api-status-overrides-copied-by-hand.md`: hand copies of three API error statuses sit beside the code that sets them, in the envelope description of the contract.
+- **Previous examples:** [the item on hand-copied API status overrides](https://github.com/mokly-ai/mokly/blob/5cba4dc4b/plans/follow-ups/api-status-overrides-copied-by-hand.md): hand copies of three API error statuses sat beside the code that sets them, in the envelope description of the contract. Commit `50a48cbc5` fixed it with one status function and deleted the item.
 - **Related:**
-  - `plans/follow-ups/config-path-limits-undocumented.md`: the same schema. That item states the 512-byte and colon rules of a config path in the contract. With option B here, they go in the one shared text. Do the two items in one branch, or this item first.
+  - `plans/follow-ups/cloud-config-path-grammar-incomplete.md`: the same schema. That item states the 512-byte and colon rules of a config path in the contract. With option B here, they go in the one shared text. Do the two items in one branch, or this item first.
   - `plans/follow-ups/query-parsers-bypass-contract-types.md`: the same query. The slug-suggestion query is parsed by hand, apart from its contract parameters. A fix there that parses the query into its contract type touches the same `configPath` schema.
   - `plans/follow-ups/validation-refusal-names-no-field.md`: the same refusal. Option C here moves the refusal at `project_creation.rs:34-36` and `slugs.rs:118-120` into decoding. That item adds a `data.field` to the same `validation-failed`, spelled `configPath` for this field.
 - **Recommendation:** B. It removes the false text and the drift with a small change. C protects the codebase more, but it changes the decoding of every input that takes a config path.
