@@ -10,7 +10,7 @@
   - `packages/app/src/_tests_/presence/place.test.ts` line 68, the test of the word.
   - `docs/protocol/cloud/live-presence.md` line 4, which names a person's place by its publication and screen, line 73, a null `screenPath` for catalogue home, and lines 82 and 83, a null `screenPath` for a path longer than 256 characters.
   - `docs/protocol/cloud/product-mockups-viewer-presence.md` lines 40 to 42, which give the words of a person's control and place.
-- **Reason:** The severity is Low and the fix is not harder later, because it changes one word of the app, its test and one sentence of a protocol page.
+- **Reason:** The live presence change adds the word "Catalogue" for a place with no screen, and no requirement covers it, so the merge of that change into `main` waits for the user's choice of the words.
 
 - **Source:** Implementation.
 - **Category:** UX wording.
@@ -37,4 +37,4 @@
 - **Related:**
   - `plans/follow-ups/people-menu-focus-rules-unstated.md`: the same class, a rule of the people's menus that no requirement states. Its option B states its rules on the same presence pages, and it records the 250-line cap of `live-presence.md`. One edit of `product-mockups-viewer-presence.md` can hold both. Neither answer depends on the other.
 - **Recommendation:** A, because it matches the title of the catalogue panel, "Catalogue", which a reader already knows.
-- **Action:** decide after merge, because two correct texts compete, and no copy rule settles which one is best.
+- **Action:** ask the user, because this change adds the word "Catalogue" for a place with no screen, which no requirement covers, and two correct texts compete, and no copy rule settles which one is best.
