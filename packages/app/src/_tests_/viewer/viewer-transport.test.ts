@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { ViewerRead } from "@mokly/viewer";
+import type { ViewerLiveRead } from "@mokly/viewer";
 
 import { catalogueReads } from "../../viewer/catalogue-source.web";
 
@@ -15,7 +15,7 @@ const comparison = {
 } as const;
 
 function host(
-  input: Pick<ViewerRead, "kind" | "url">,
+  input: Pick<ViewerLiveRead, "kind" | "url">,
   statuses: readonly number[],
   renew = async () => {},
 ) {
@@ -37,7 +37,7 @@ function host(
     await renew();
   });
   const controller = new AbortController();
-  const read: ViewerRead = {
+  const read: ViewerLiveRead = {
     kind: input.kind,
     url: new URL(input.url),
     signal: controller.signal,

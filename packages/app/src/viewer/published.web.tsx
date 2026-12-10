@@ -5,7 +5,7 @@ import {
   postMessageAdapter,
   serveLiveSource,
 } from "@mokly/viewer";
-import type { ViewerError } from "@mokly/viewer";
+import type { MoklyLiveViewerProps, ViewerError } from "@mokly/viewer";
 
 import { viewerHostProps } from "../layout/drag-covers";
 
@@ -50,7 +50,9 @@ export function ViewerHost(props: ViewerHostProps) {
     [origin],
   );
   const liveTransport = live?.transport;
-  const liveSources = useMemo(
+  const liveSources = useMemo<
+    Pick<MoklyLiveViewerProps, "index" | "live" | "transport"> | undefined
+  >(
     () =>
       root && liveTransport
         ? {

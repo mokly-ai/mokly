@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { registerHooks } from "node:module";
 import type { TestContext } from "node:test";
 
+import { SharedUiThemeProvider } from "@firna/ui/theme";
+import { paletteUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
 import { act, render } from "@testing-library/react";
 import type { Middleware } from "openapi-fetch";
 import { createElement } from "react";
@@ -11,10 +11,11 @@ import { api } from "../../api/client";
 import { useViewerCatalogue } from "../../screens/viewer/viewer-catalogue";
 import type { ViewerEntry } from "../../viewer/entry";
 import { defaultSelection } from "../../viewer/host";
-import { repositoryRoot } from "../root";
 
 import { agentBranch } from "./agent-fixtures";
-import { project } from "./stage-view-fixtures";
+import { fixtureDetail, fixtureIndex } from "./catalogue-file-fixture";
+import { owner, project } from "./stage-view-fixtures";
+import { registerViewerModules } from "./viewer-modules";
 
 const origin = "https://s-session.catalogues.example";
 const screen = "guide";
@@ -28,24 +29,8 @@ export const sessionPaths = {
   events: "/mokly-viewer/events",
 };
 
-function fixture(name: string): unknown {
-  return JSON.parse(
-    readFileSync(`${repositoryRoot}/docs/protocol/fixtures/${name}`, "utf8"),
-  );
-}
-
-function member(value: unknown, key: string): unknown {
-  assert.ok(typeof value === "object" && value !== null);
-  return Reflect.get(value, key);
-}
-
-const index = fixture("catalogue-v10.json");
-assert.ok(typeof index === "object" && index !== null);
-const liveIndex = { ...index, live: { generation } };
-const detail = member(
-  member(fixture("entry-details-v4.json"), "current"),
-  screen,
-);
+const liveIndex = { ...fixtureIndex(), live: { generation } };
+const detail = fixtureDetail(screen);
 const descriptor = {
   schemaVersion: 3,
   generation,
@@ -66,26 +51,13 @@ const live: ViewerEntry = {
 const selection = { ...defaultSelection, screen, viewport: "desktop" } as const;
 
 async function loadStage() {
-  // The app's Node test runtime loads its modules as CommonJS. Resolve the
-  // real viewer and its packages through their ESM exports. Expo Router
-  // needs its own runtime, so resolve it to the existing router double.
-  const router = new URL("../press-doubles.ts", import.meta.url).href;
-  const modules = registerHooks({
-    resolve(specifier, context, next) {
-      if (specifier === "expo-router")
-        return { url: router, shortCircuit: true };
-      return next(
-        specifier,
-        specifier.startsWith("@mokly/") &&
-          !context.conditions.includes("import")
-          ? { ...context, conditions: [...context.conditions, "import"] }
-          : context,
-      );
-    },
-  });
-  const { ViewerHost } = await import("../../viewer/published.web").finally(
-    () => modules.deregister(),
-  );
+  const modules = registerViewerModules();
+  const [{ ViewerHost }, { stageView }] = await Promise.all([
+    import("../../viewer/published.web"),
+    import("../../viewer/stage-view"),
+  ]).finally(() => modules.deregister());
+  const noop = () => undefined;
+  const theme = paletteUiTheme("light");
   return function Stage({
     entry,
     holdReady,
@@ -94,12 +66,38 @@ async function loadStage() {
     holdReady: boolean;
   }) {
     const catalogue = useViewerCatalogue(project, entry, holdReady);
-    return createElement(ViewerHost, {
-      catalogue: catalogue.hosted,
-      selection,
-      status: catalogue.state.read.status === "ready" ? "ready" : "loading",
-      theme: "light",
-      holdReady,
+    const view = stageView({
+      entry,
+      project,
+      workspace: owner,
+      access: catalogue.access.state,
+      catalogue: catalogue.state,
+      liveOrigin: catalogue.liveOrigin,
+      isPullRequest: false,
+      named: false,
+      member: true,
+      build: { status: "idle" },
+      actions: {
+        onChoose: noop,
+        onRetryEntry: noop,
+        onRetryWorkspace: noop,
+        onRetryAccess: catalogue.access.retry,
+        onOpenBilling: noop,
+        onRetryBuild: noop,
+        onCancelled: noop,
+        onReload: noop,
+      },
+    });
+    return createElement(SharedUiThemeProvider, {
+      theme,
+      children: createElement(ViewerHost, {
+        catalogue: catalogue.hosted,
+        selection,
+        status: view.status,
+        stageMessage: view.message,
+        theme: "light",
+        holdReady,
+      }),
     });
   };
 }
@@ -109,6 +107,8 @@ interface SessionOptions {
   renewal?: Promise<void>;
   unauthorizedOnce?: string[];
   detailStatus?: number;
+  confirmStatus?: number;
+  refusedGrants?: number[];
 }
 
 /** The real stage and viewer read one fake session host through Fetch. */
@@ -118,7 +118,12 @@ export function liveSession(t: TestContext, options: SessionOptions = {}) {
   let confirming = true;
   const unauthorized = new Set(options.unauthorizedOnce);
   const order: string[] = [];
-  const requests: { path: string; credentials?: RequestCredentials }[] = [];
+  const requests: {
+    path: string;
+    method: string;
+    credentials?: RequestCredentials;
+  }[] = [];
+  const refused = new Set(options.refusedGrants);
   const host: Middleware = {
     onRequest({ schemaPath, params }) {
       assert.equal(
@@ -132,7 +137,17 @@ export function liveSession(t: TestContext, options: SessionOptions = {}) {
       order.push("grant");
       grants += 1;
       // Bound the failure case if the stage starts remounting on every error.
-      if (grants > 4) return new Response(null, { status: 503 });
+      if (grants > Math.max(4, ...refused) + 1 || refused.has(grants))
+        return Response.json(
+          {
+            error: {
+              code: "unavailable",
+              reason: "unavailable",
+              message: "Try again shortly.",
+            },
+          },
+          { status: 503 },
+        );
       return Response.json({
         grant: `grant-${grants}`,
         exchangeUrl: origin + sessionPaths.exchange,
@@ -148,7 +163,8 @@ export function liveSession(t: TestContext, options: SessionOptions = {}) {
     assert.equal(url.origin, origin);
     const path = url.pathname;
     order.push(path);
-    requests.push({ path, credentials: init?.credentials });
+    const method = init?.method ?? "GET";
+    requests.push({ path, method, credentials: init?.credentials });
 
     async function respond() {
       if (init?.credentials !== "include")
@@ -165,6 +181,8 @@ export function liveSession(t: TestContext, options: SessionOptions = {}) {
         if (confirming) {
           confirming = false;
           await options.confirmation;
+          if (options.confirmStatus !== undefined || method === "HEAD")
+            return new Response(null, { status: options.confirmStatus ?? 200 });
         }
         return Response.json(liveIndex);
       }
@@ -190,6 +208,9 @@ export function liveSession(t: TestContext, options: SessionOptions = {}) {
     grants: () => grants,
     order,
     requests,
+    async tick(ms: number) {
+      await act(async () => t.mock.timers.tick(ms));
+    },
     async showTab(state: DocumentVisibilityState) {
       visibility = state;
       await act(async () =>

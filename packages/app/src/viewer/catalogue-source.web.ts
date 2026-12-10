@@ -1,7 +1,7 @@
 import type {
   CatalogueReadModel,
   EntryDetailV4,
-  ViewerTransport,
+  ViewerLiveTransport,
 } from "@mokly/viewer";
 
 import { renewCatalogueAccess } from "./access";
@@ -182,7 +182,7 @@ export function detailSource(reads: DetailReads): DetailRead {
 export function viewerTransport(
   renew: () => Promise<void>,
   transport: CatalogueTransport = browserTransport,
-): ViewerTransport {
+): ViewerLiveTransport {
   return async ({ url, kind: _kind, ...request }) => {
     const init: RequestInit = { ...request, credentials: "include" };
     const response = await transport(url, init);

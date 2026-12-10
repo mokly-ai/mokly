@@ -132,6 +132,7 @@ function readyView(
   catalogue: StageCatalogue,
   catalogueUrl: string,
   actions: StageActions,
+  source?: "live",
 ): StageView {
   const opening: StageView = {
     status: "loading",
@@ -142,7 +143,11 @@ function readyView(
     return {
       status: "unavailable",
       message: (
-        <AccessRefused error={access.error} onRetry={actions.onRetryAccess} />
+        <AccessRefused
+          error={access.error}
+          onRetry={actions.onRetryAccess}
+          source={source}
+        />
       ),
     };
   }
@@ -172,12 +177,7 @@ function readyView(
   return catalogue.read.status === "ready" ? { status: "ready" } : opening;
 }
 
-/**
- * What the stage shows for one resolved address. Only a ready, unexpired
- * publication the reader has already been let into reports `ready`; every other
- * state names itself in one card, so the stage never claims a catalogue it is
- * not showing.
- */
+/** What the stage shows for one resolved address and its access state. */
 export function stageView(input: {
   entry: ViewerEntry;
   project: Project;
@@ -199,7 +199,13 @@ export function stageView(input: {
   const { entry: resolved, project, workspace, access, actions } = input;
   const entry = resolved.kind === "agent-branch" ? resolved.stage : resolved;
   if (entry.kind === "live") {
-    return readyView(access, input.catalogue, input.liveOrigin ?? "", actions);
+    return readyView(
+      access,
+      input.catalogue,
+      input.liveOrigin ?? "",
+      actions,
+      "live",
+    );
   }
   if (entry.kind === "build") {
     const role = workspaceRole(workspace);

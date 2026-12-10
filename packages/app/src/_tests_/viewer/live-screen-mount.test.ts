@@ -16,8 +16,11 @@ test("the live viewer reads its index, detail, descriptor and stream with the se
   assert.deepEqual(
     host.requests
       .filter(({ path }) => path === index)
-      .map(({ credentials }) => credentials),
-    ["include", "include"],
+      .map(({ method, credentials }) => [method, credentials]),
+    [
+      ["HEAD", "include"],
+      ["GET", "include"],
+    ],
   );
   for (const path of [detail, descriptor, events]) {
     assert.deepEqual(
@@ -46,13 +49,12 @@ test("the live viewer mounts only after the exchange confirmation returns", asyn
   assert.deepEqual(host.order.slice(0, 4), ["grant", exchange, index, index]);
 });
 
-test("the live cookie renews on the timer and on visibility only while the stage shows live screens", async (t) => {
-  t.mock.timers.enable({ apis: ["setInterval"] });
+test("the live cookie renews every four minutes only while the stage shows live screens", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout", "setInterval"] });
   const host = liveSession(t);
   const stage = await host.mount(true);
-  const tick = (ms: number) => act(async () => t.mock.timers.tick(ms));
 
-  await tick(240_000);
+  await host.tick(240_000);
   await host.showTab("hidden");
   await host.showTab("visible");
   assert.equal(host.grants(), 1);
@@ -60,25 +62,27 @@ test("the live cookie renews on the timer and on visibility only while the stage
 
   await stage.show();
   assert.ok(stage.viewer());
-  await tick(239_999);
-  assert.equal(host.grants(), 1);
-  await tick(1);
   assert.equal(host.grants(), 2);
-  await tick(240_000);
+  await host.tick(239_999);
+  assert.equal(host.grants(), 2);
+  await host.tick(1);
   assert.equal(host.grants(), 3);
-
-  await host.showTab("hidden");
-  assert.equal(host.grants(), 3);
-  await host.showTab("visible");
-  assert.equal(host.grants(), 4);
-  assert.equal(host.order.filter((path) => path === exchange).length, 4);
+  assert.equal(host.order.filter((path) => path === exchange).length, 3);
 
   await stage.leave();
   assert.ok(stage.viewer() === null);
-  await tick(240_000);
+  await host.tick(240_000);
   await host.showTab("hidden");
   await host.showTab("visible");
-  assert.equal(host.grants(), 4);
+  assert.equal(host.grants(), 3);
+});
+
+test("a failed live confirmation names live screens and offers Try again", async (t) => {
+  const host = liveSession(t, { confirmStatus: 503 });
+  const stage = await host.mount();
+  assert.ok(stage.viewer() === null);
+  stage.getByText("Live screens couldn’t open");
+  stage.getByRole("button", { name: "Try again" });
 });
 
 test("a persistent live detail failure keeps the viewer and its Try again in place", async (t) => {

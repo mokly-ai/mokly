@@ -99,8 +99,10 @@ and its version failure.
 For an agent branch's [live screens](./viewer-chrome-agent.md#the-live-stage),
 the app obtains a [screen grant](./agent-sessions-routes.md#screen-grants) and
 exchanges it at the [session host](./catalogue-session-host.md). It confirms the
-exchange with a credentialed index read. A 401 on the confirmation read shows
-the blocked-cookie state. The stage mounts the viewer only after confirmation.
+exchange with a credentialed HEAD request for the index. A 401 on this request
+shows the blocked-cookie state. The stage mounts the viewer only after
+confirmation. Other access failures show **Live screens couldn’t open** and
+**Try again**.
 
 The host passes the session host's `mokly-viewer/index.json` URL as `index`.
 It passes `serveLiveSource({ origin })` as `live` and
@@ -110,10 +112,16 @@ reads the index and entry details itself.
 The [host transport](../mokly-viewer-live.md#host-transport) carries every
 viewer read of the live origin with `credentials: "include"`. It preserves
 the method, headers and body of render requests and streams the event response.
-After a 401, it exchanges one new screen grant and repeats the read once.
-Reads share an exchange in flight. While the live screens show, the host also
-renews the five-minute cookie every four minutes and when the page becomes
-visible again. These renewals share the same exchange as the reads.
+After a 401, the read waits for the page to be visible, exchanges a new screen
+grant and repeats once with the renewed cookie. Leaving the live stage cancels
+a pending wait. Reads and scheduled renewals share an exchange in flight.
+
+While the live screens show, the app schedules renewal four minutes after the
+last successful exchange. A hidden page pauses scheduled renewals. When it
+becomes visible again, a due renewal runs and a fresh cookie keeps its
+remaining time. A failed renewal keeps the viewer mounted. The app retries
+after one second while the page is visible and doubles the delay up to 60
+seconds. A successful exchange resets the retry delay.
 
 A `catalogue` error keeps the live viewer mounted with its own unavailable
 state and **Try again**. The package reloads a replacement Serve deployment

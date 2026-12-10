@@ -9,7 +9,10 @@ const origin = "https://s-branch.catalogues.example";
 const indexUrl = origin + "/mokly-viewer/index.json";
 const exchangeUrl = origin + "/_access";
 
-function host(confirmStatus = 200, exchangeStatus = 204) {
+function host(
+  confirmStatus = 200,
+  exchangeResponse = new Response(null, { status: 204 }),
+) {
   const calls: unknown[] = [];
   let grant = 0;
   const reads: LiveScreenReads = {
@@ -21,9 +24,9 @@ function host(confirmStatus = 200, exchangeStatus = 204) {
     async fetch(url, init) {
       const { method, credentials, headers, body } = init;
       calls.push({ url: url.href, method, credentials, headers, body });
-      return new Response(null, {
-        status: url.href === exchangeUrl ? exchangeStatus : confirmStatus,
-      });
+      return url.href === exchangeUrl
+        ? exchangeResponse
+        : new Response(null, { status: confirmStatus });
     },
   };
   return { reads, calls };
@@ -52,7 +55,7 @@ test("the app exchanges a screen grant and confirms it at the session index", as
     exchangeCall("grant-1"),
     {
       url: indexUrl,
-      method: undefined,
+      method: "HEAD",
       credentials: "include",
       headers: undefined,
       body: undefined,
@@ -75,8 +78,15 @@ test("a 503 from the session index leaves access retryable", async () => {
 });
 
 test("a failed exchange leaves access retryable without reading the index", async () => {
-  const { reads, calls } = host(200, 401);
+  let canceled = false;
+  const body = new ReadableStream({
+    cancel: () => {
+      canceled = true;
+    },
+  });
+  const { reads, calls } = host(200, new Response(body, { status: 401 }));
   const access = await confirmScreenAccess(request, reads);
   assert.equal(access.status, "refused");
   assert.deepEqual(calls, [issueCall, exchangeCall("grant-1")]);
+  assert.equal(canceled, true);
 });

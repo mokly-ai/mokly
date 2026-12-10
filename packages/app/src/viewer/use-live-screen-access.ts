@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { ViewerError } from "@mokly/viewer";
 
-import { confirmScreenAccess, watchScreenRenewal } from "./live-screen-access";
+import { confirmScreenAccess } from "./live-screen-access";
 import type { LiveScreenAccess, LiveScreenRequest } from "./live-screen-access";
 import type { SourceVersionFailure } from "./source-store";
 
@@ -51,16 +51,11 @@ export function useLiveScreenAccess(
     return () => controller.abort();
   }, [attempt]);
 
-  const renew =
+  const watch =
     state.status === "granted" && !failure && !holdReady
-      ? state.renew
+      ? state.watchScreenRenewal
       : undefined;
-  useEffect(() => {
-    if (attempt === undefined || renew === undefined) return;
-    return watchScreenRenewal(renew, (state) => {
-      setSettled({ attempt, state });
-    });
-  }, [attempt, renew]);
+  useEffect(() => watch?.(), [watch]);
 
   const retry = useCallback(() => setMountKey((key) => key + 1), []);
   const report = useCallback(

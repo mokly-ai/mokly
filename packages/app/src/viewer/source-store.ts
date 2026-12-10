@@ -2,6 +2,7 @@ import type {
   CatalogueReadModel,
   DetailSource,
   ViewerError,
+  ViewerLiveTransport,
   ViewerTransport,
 } from "@mokly/viewer";
 
@@ -58,7 +59,7 @@ export interface SourceReads {
     index: CatalogueReadModel,
     renew: () => Promise<void>,
   ): DetailSource;
-  viewerTransport(renew: () => Promise<void>): ViewerTransport;
+  viewerTransport(renew: () => Promise<void>): ViewerLiveTransport;
   renew(request: SourceRequest): Promise<void>;
 }
 

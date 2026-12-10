@@ -4,6 +4,7 @@ import type {
   CatalogueReadModel,
   DetailSource,
   ViewerError,
+  ViewerLiveTransport,
   ViewerTransport,
 } from "@mokly/viewer";
 
@@ -84,7 +85,7 @@ interface HostedPublication {
 interface HostedLiveScreens {
   kind: "live";
   origin: string;
-  transport: ViewerTransport;
+  transport: ViewerLiveTransport;
   mountKey: number;
   onError: (error: ViewerError) => void;
 }
