@@ -1,5 +1,12 @@
 # Product Accounts And Roles
 
+Status: The repository step does not yet show the loader in Config path,
+disable **Create project** while the config path read runs, keep every found
+path with the selected one, or hold an answer that comes while Config path has
+focus.
+[Milestone 5d of the config path plan](../../../plans/config-path-detection.md#milestone-5d-form-behaviour-for-the-review-answers)
+builds them.
+
 Account entry and onboarding, the workspace and project roles, the slug
 rules, and the states every owning screen has. The routes these screens live
 on, their resolution and fallbacks, and the navigation shell are in
@@ -90,15 +97,24 @@ bound accounts, it opens the `github` settings pane.
 
 Config path and the project slug with its address preview follow the select.
 Choosing a repository reads its [config paths](./rest-api.md#config-paths).
-The field stays editable while the read runs. A result fills the field with
-its first path only when the reader has not edited the field since the last
-fill. A later repository change fills the field again under the same rule.
-With two or more paths, a line under the field reads "Also found:" and offers
-each path that the field does not hold, in the order of the result. One press
-puts that path in the field. No path, an incomplete empty result or a failed
-read keeps `mokly.config.json` and shows no message, because the repository
-may get its configuration later. While the write of **Create project** runs,
-Config path and the offered paths are disabled. **Create project** submits the selected repository's API identifier. Below the
+While the read runs, Config path stays editable and shows a loader named
+"Finding config files", and **Create project** is disabled. A press that
+waits for the answer was rejected, because the reader must see the path before
+the step sends it. A result fills the field with its
+first path only when the reader has not edited the field since the last fill.
+A later repository change fills the field again under the same rule. An
+answer that comes while the field has focus waits. It fills the field when
+focus leaves it, if the reader did not type, and it is dropped if the reader
+typed, on the focus rule of the slug fields above. The row under the field
+does not change shape when that fill lands. With two or more paths, a line
+under the field reads "Found:" and names a group that holds every found path,
+in the order of the result. The path that the field holds is selected. One
+press puts a path in the field, and its control stays on the page. No path,
+an incomplete empty result or a failed read keeps `mokly.config.json`,
+enables **Create project** and shows no message, because the repository may
+get its configuration later. While the write of **Create project** runs,
+Config path and the found paths are disabled. **Create project** submits the
+selected repository's API identifier. Below the
 select, **Publish with the CLI instead** opens `/:workspace/-/new/cli` for
 owners, admins and members. Reviewers get no link. An empty list shows the
 disabled select over "No repositories yet". The manage sentence and CLI link

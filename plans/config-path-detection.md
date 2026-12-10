@@ -375,13 +375,13 @@ Draw decision 2 on the repository step of the cloud mockups.
 
 Depends on: 5b
 
-- [ ] State the one rule of decision 2 in `folio-chrome-account.md` and
+- [x] State the one rule of decision 2 in `folio-chrome-account.md` and
       `shared-control-registrations.md`.
-- [ ] State the loader, the disabled **Create project**, the selected path
+- [x] State the loader, the disabled **Create project**, the selected path
       and the focus rule of a late answer in `product-accounts-and-roles.md`
       and the drawings in `product-mockups-account.md`, with a status line
       that links Milestone 5d.
-- [ ] Delete the four follow-up items that decision 2 answers, and update
+- [x] Delete the four follow-up items that decision 2 answers, and update
       the Related lines of the items that link them.
 
 ## Milestone 5d: Form behaviour for the review answers
