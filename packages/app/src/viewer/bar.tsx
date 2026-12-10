@@ -158,6 +158,11 @@ export function packageSlots(slots?: ViewerSlots): PackageSlots | undefined {
     topBarEnd: <PackageSlotEnd slots={slots} />,
     ...(slots.check === undefined ? {} : { changesStart: slots.check }),
     ...(slots.agent === undefined ? {} : { hostTab: slots.agent }),
+    ...(slots.tag === undefined ? {} : { statusEnd: slots.tag }),
+    // The note is passive, so the reader still pans and picks the screens.
+    ...(slots.cover === undefined
+      ? {}
+      : { stageOverlay: { content: slots.cover, pointerEvents: "none" } }),
   };
 }
 

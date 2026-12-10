@@ -12,7 +12,8 @@ the right panel in [Viewer chrome: agents panel](./viewer-chrome-agent.md).
 ## Slot Inventory
 
 The package exposes `topBarStart`, `topBarCenter`, `topBarEnd`, `railStart`,
-`railEnd`, `changesStart`, `hostTab`, `sidePanel`, `stageOverlay` and `emptyState`.
+`railEnd`, `changesStart`, `statusEnd`, `hostTab`, `sidePanel`, `stageOverlay`
+and `emptyState`.
 `changesStart` is the one host slot of its Changes tab, which holds a check.
 Cloud composes its five actions into the three top-bar slots: the workspace and
 project switcher, the publication, History, Share and the account. The
@@ -57,9 +58,12 @@ package loader, the ready package shell and a change between the two layouts.
 Restoration is bounded: it ends when the reader focuses another control,
 interacts again, opens another overlay or leaves the route. The package keeps
 its own top bar and catalogue. Cloud also fills the
-Changes tab's [check slot](./viewer-chrome-check.md) and `hostTab` with the
-[Agent tab](./viewer-chrome-agent.md#the-agent-tab) of the right panel. It
-leaves `railStart`, `railEnd`, `sidePanel`, `stageOverlay` and `emptyState`
+Changes tab's [check slot](./viewer-chrome-check.md), `hostTab` with the
+[Agent tab](./viewer-chrome-agent.md#the-agent-tab) of the right panel, and
+`statusEnd` and `stageOverlay` with what the
+[live stage](./viewer-chrome-live-stage.md) of an agent branch adds: Live
+after the change status, and the note over the start branch's dimmed
+screens. It leaves `railStart`, `railEnd`, `sidePanel` and `emptyState`
 empty, and a private comparison that fails shows the package's own failure
 state, as the [private artifact
 limit](./viewer.md#private-artifact-limit) defines. Each panel trigger opens one

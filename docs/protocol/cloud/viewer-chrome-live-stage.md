@@ -1,6 +1,6 @@
 # Viewer Chrome: Live Stage
 
-Status: The stage shows no dimmed screens of the start branch, and the tag row has no Live tag. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds what the stage shows while the link of a running sandbox is offline, the start branch's dimmed screens with their note, and the Live tag of the tag row, with what the tag row shows while that link is offline.
+Status: The tag row does not yet say that serve's newest rebuild failed. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) draws that tag and then builds it.
 
 This is the live stage sub-contract of
 [Viewer chrome: agents panel](./viewer-chrome-agent.md#the-live-stage): what
@@ -13,14 +13,16 @@ the stage and the publication pill show on an agent branch.
   [session host](./catalogue-session-host.md) serves the live screens.
 - The stage confirms the screen cookie before it mounts the live viewer. The
   app's [host transport](./viewer-host.md#live-screens) carries the live reads.
-- When the branch opens without live screens or live screens stop, the stage
-  chooses the newest ready publication of the agent branch, then of its start
-  branch. For each branch, it uses the first ready row with a catalogue URL
+- When the branch opens without live screens, or live screens stop for a
+  reason other than an offline link, the stage chooses the newest ready
+  publication of the agent branch, then of its start branch. For each branch, it uses the first ready row with a catalogue URL
   from that branch's publication history, across all pages.
 - If neither branch has a ready publication, use the agent branch's
   [Viewer builds order](./viewer-builds.md#references-without-a-ready-publication).
-  A queued or running build shows its build card. When it publishes, the
-  stage resolves again at the same branch address.
+  So a queued or running build of the agent branch shows its build card only
+  while the stage shows no live screens and neither branch has a ready
+  publication. When the build publishes, the stage resolves again at the
+  same branch address.
 - While the tab is visible, read the agent branch every 60 seconds when the
   notice socket is down or live screens are absent. Resolve the publication
   candidates when live screens are absent. If a poll, notice, or resync
@@ -34,27 +36,40 @@ the stage and the publication pill show on an agent branch.
   subscription. While the tab is visible, retry after one second and double
   the delay after each failure, up to 60 seconds. A failed first branch read
   shows **Try again**.
-- On an agent branch, the publication pill names the branch. It says
-  Starting while the sandbox starts, resumes or starts again, until serve is
-  ready. It says Live while the stage shows the live screens, and Paused
-  while the sandbox is paused or lost, also beside a build card of the
-  branch. Reason: the pill says what the stage shows.
+- At an agent branch's address, the publication pill names the branch, and
+  the rule that chooses the stage also gives the pill its state. The pill
+  says Live while the stage shows the live screens and they follow the
+  sandbox, and Paused while the sandbox is paused or lost, also beside a
+  build card of the branch. Otherwise it says Starting, as while the sandbox
+  starts, resumes or starts again, until serve is ready. Reason: the pill
+  says what the stage shows, and one rule cannot let the two disagree.
+- At the address of one of the branch's publications, the stage shows that
+  publication, so the pill says that publication's state.
 - While the link of a `running` sandbox is offline, the pill says Starting in
-  place of Live, and the stage keeps what it shows until the link is back or
-  the sandbox is lost. Reason: the link of a running sandbox comes back within
-  about 90 seconds after a deploy or a resume, and Starting already means
-  "until serve is ready". A switch to the newest publication would flash at
-  each reconnect.
+  place of Live, and the stage keeps what it shows, the live screens or a
+  publication, until the link is back or the sandbox is lost. Reason: the
+  link of a running sandbox comes back within about 90 seconds after a
+  deploy or a resume, and Starting already means "until serve is ready". A
+  switch to the newest publication would flash at each reconnect.
 - Paused shows the short SHA of the publication on the stage. Starting and
   Live show no short SHA, because the live screens that they announce have
   no commit of their own.
-- While the stage shows the live screens, its tag row adds Live.
+- While the stage shows the live screens, its tag row adds Live after the
+  screen's change status.
 - While the link of a `running` sandbox is offline, the stage's tag row drops
   Live, also while the stage keeps the live screens. Reason: Live says that
   the screens follow the sandbox, and they do not while the link is offline.
-- While the first sandbox of a branch starts, the stage keeps the start
-  branch's screens, dimmed, with the note "Screens of {start branch} until
-  the live screens start". Once serve is ready, the stage shows the live
-  screens.
+- While the stage shows the live screens, the app reads serve's
+  [build state](../mokly-serve-build-state.md) through the live transport,
+  once when the screens show and every 10 seconds while the tab is visible.
+  While the newest rebuild failed and no rebuild waits or runs, the tag row
+  says "Build failed" in place of Live, and the pill keeps Live. Reason:
+  serve still serves the last good screens, so the pill stays true, and the
+  tag row tells the reader that the screens miss the newest edit (call 2771).
+- While the pill says Starting and the stage shows the start branch's
+  screens, as while the first sandbox of a branch starts, the stage dims
+  them under the note "Screens of {start branch} until the live screens
+  start". The note takes no pointer, so the reader still pans and picks the
+  dimmed screens. Once serve is ready, the stage shows the live screens.
 - When a paused or lost sandbox resumes or starts again, the stage keeps
   that publication until serve is ready, and then shows the live screens.

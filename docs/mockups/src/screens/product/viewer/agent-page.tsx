@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 
 import type { Viewport } from "@mokly/mokly";
 
-import "../../../../styles/product/agents.css";
 import { agentCopy } from "../../../fixtures/agent-copy";
 import { agentBranch } from "../../../fixtures/agent-session";
 import type { SandboxState } from "../../../fixtures/agent-session";

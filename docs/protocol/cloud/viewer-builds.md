@@ -197,9 +197,9 @@ a branch alias lists its branches once.
 Apply this order:
 
 1. The reference's `newestBuild` is `queued` or `running`: its build card, at
-   the alias address, for every plan, with the slot reading Publishing now,
-   or an agent branch's sandbox state. Once it publishes, the alias resolves
-   to the new publication, like any alias that gains a ready target.
+   the alias address, for every plan, with the slot reading Publishing now.
+   An agent branch's card and pill follow its [live stage](./viewer-chrome-live-stage.md#the-stage-and-the-pill).
+   Once the build publishes, the alias resolves to the new publication.
 2. A closed or merged pull request: its closed card, for every project and
    plan.
 3. An open pull request whose row has `fork: true`: its fork card, for every

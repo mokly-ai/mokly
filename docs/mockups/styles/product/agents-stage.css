@@ -1,11 +1,10 @@
-/* What the drawings of the agents panel place on the stage, which only the
-   drawings draw until the live stage ships. The package's parts draw the
-   tab, its log, its lines, its notices, its composer and the refusal frame
-   around the composer with their own rules, and `agents-refusals.css` draws
-   the refusals that the cloud places in the tab. The drawing modules import
-   this sheet, so Mokly bundles it into their own entries, and the
-   application never loads it. Every rule is scoped to the renderer's
-   wrapper, the element that carries `data-color-scheme`, and styles cloud
+/* What the live stage adds to the stage of an agent branch: Live in the
+   stage's tag row while the shown screens follow the sandbox, and the cover
+   over the start branch's screens, dimmed under their note, while the
+   sandbox starts. `viewer.css` imports this sheet, so the application and
+   the drawings draw both from the same rules. Every rule is scoped to the
+   element that carries `data-color-scheme`, the renderer's wrapper in a
+   drawing and the document root in the application, and styles cloud
    elements only, never a registered control's own parts or a package
    part. */
 
@@ -32,10 +31,12 @@
   background: currentColor;
 }
 /* The start branch's screens, dimmed under their note while the sandbox
-   starts, over the preview pane and under the right panel and the dock. */
+   starts. The cover fills the box over the preview pane that holds it, the
+   viewer's stage overlay, under the right panel and the dock. */
 [data-color-scheme] .fo-agent-stage-cover {
+  position: absolute;
+  inset: 0;
   display: flex;
-  flex: 1;
   align-items: flex-start;
   justify-content: center;
   padding-top: var(--mk-space-3);

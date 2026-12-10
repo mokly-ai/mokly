@@ -107,6 +107,7 @@ interface ViewerSlots {
   railStart?: ReactNode;
   railEnd?: ReactNode;
   changesStart?: ReactNode;
+  statusEnd?: ReactNode;
   hostTab?: ViewerHostTab;
   sidePanel?: { content: ReactNode; width: CSSProperties["width"] };
   stageOverlay?: { content: ReactNode; pointerEvents: "none" | "auto" };
@@ -212,11 +213,8 @@ has no host tab.
   an entry without Inspect.
 - The host tab stays current through in-shell navigation, because every
   destination has it.
-- While the host tab is current, a click on a frame selects the element, as
-  in Inspect, and the host tab stays current, as the
-  [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules
-  say. For an entry without Inspect, the canvas follows the Browse tab's
-  rules.
+- While the host tab is current, a click on a frame follows the
+  [canvas selection](./mokly-viewer-selection-canvas.md#clicks-by-tab) rules.
 
 Decision: a host tab in the right panel, beside `sidePanel`, so that a host
 panel can share the right panel and leave the canvas its room. The host

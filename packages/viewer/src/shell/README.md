@@ -297,7 +297,11 @@ with `@mokly/ui/workspace-layout`, and `embedded_viewer.tsx` lays out an
 embedded root and its host slots with `@mokly/ui/embedded-layout`, which
 places each slot's content and never reads it. `embedded_viewer.tsx` gives
 the `changesStart` content to the right panel through the provider of
-`changes_start.tsx`, and the Changes tab places it. It gives the host's tab
+`changes_start.tsx`, and the Changes tab places it. It gives the `statusEnd`
+content to the head that names the entry through the provider of
+`status_end.tsx`: the section's head of `canvas_stage.tsx` places it on a wide
+canvas, and the entry bar of `entry_bar.tsx` in the compact layout, so one
+head holds it at a time. It gives the host's tab
 to the right panel and the dock through the provider of `host_tab.tsx`, and
 the right panel places the tab's content. While the host tab is current, it
 gives the tab's width to the layout's root; the standalone shell has

@@ -162,6 +162,7 @@ function hostSlots(slots: ViewerSlots, errors: HostErrors): ViewerSlots {
     "emptyState",
     "railEnd",
     "railStart",
+    "statusEnd",
     "topBarCenter",
     "topBarEnd",
     "topBarStart",

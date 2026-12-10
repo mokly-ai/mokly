@@ -90,6 +90,7 @@ export function useAgentStage(
           { projectId, publishingAllowed },
           branch,
           reads,
+          shown.stage,
         );
         if (stopped) return;
         const update = nextStage(shown, answer, replace);

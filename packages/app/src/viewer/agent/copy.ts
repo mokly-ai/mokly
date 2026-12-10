@@ -59,6 +59,9 @@ export const agentCopy = {
   },
   /** The line over the composer of a draft on a branch that Mokly did not make. */
   startsFrom: (branch: string) => `Starts a new branch from ${branch}`,
+  /** The note over the start branch's screens while the sandbox starts. */
+  stageNote: (branch: string) =>
+    `Screens of ${branch} until the live screens start`,
   /** The start of the sandbox, and its steps. */
   starting: "Starting the sandbox",
   steps: {

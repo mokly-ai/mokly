@@ -161,7 +161,10 @@ Slots are optional React-owned content containers. The top bar places
 design](./mokly-shell-design.md#layout); `railStart` and `railEnd` adjoin the
 catalogue. `changesStart` adds host content to the Changes tab of the right
 panel, after the change stepper and before Compared, as the [Changes
-tab](./mokly-changes-controls.md#changes-tab) defines. `hostTab` adds a [host
+tab](./mokly-changes-controls.md#changes-tab) defines. `statusEnd` adds host
+content after the change status in the head that names the shown entry: the
+section's head on a wide canvas, and the entry bar of the compact layout.
+`hostTab` adds a [host
 tab](./mokly-viewer-api.md#host-tab) to the right panel. `sidePanel` adds a
 host-owned panel beside the stage with host-specified width; the host owns its
 responsive content and accessible controls. `stageOverlay` covers only the

@@ -117,6 +117,11 @@ export interface ViewerSlots {
   railEnd?: ReactNode;
   /** Host content in the Changes tab, after the change stepper. */
   changesStart?: ReactNode;
+  /**
+   * Host content after the shown entry's change status: in the head of its
+   * section, and in the entry bar of the compact layout.
+   */
+  statusEnd?: ReactNode;
   /** One host tab of the right panel, after Browse, Inspect and Changes. */
   hostTab?: ViewerHostTab;
   sidePanel?: { content: ReactNode; width: CSSProperties["width"] };

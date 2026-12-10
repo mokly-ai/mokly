@@ -4,28 +4,28 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 
 ## `<MoklyViewer>`
 
-| Prop                                 | Purpose                                                                                                                                                       |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index`                              | The catalogue index v10 as an object, or its absolute HTTP(S) URL                                                                                             |
-| `detail`                             | Function from an entry path and optional snapshot id to an entry detail v4, its URL, or a promise. Required for sources without `live`                        |
-| `baseUrl`                            | Required origin root for an object `index`; invalid for a URL `index`                                                                                         |
-| `live`                               | `ViewerLiveSource` for following Serve. Requires a URL `index` on the same origin and excludes `detail`                                                       |
-| `frameAdapter`                       | Preview transport; defaults to `sameOriginAdapter()`                                                                                                          |
-| `transport`                          | Optional `ViewerTransport` for a publication or `ViewerLiveTransport` for a live source                                                                       |
-| `theme`                              | Interface appearance, independent of preview selection; defaults to `"auto"`                                                                                  |
-| `defaultSelection`                   | Partial initial selection for uncontrolled mode                                                                                                               |
-| `selection`                          | Complete host-owned `ViewerSelection`                                                                                                                         |
-| `onSelectionChange`                  | Receives viewer selection proposals                                                                                                                           |
-| `slots`                              | Host content for `topBarStart`, `topBarCenter`, `topBarEnd`, `railStart`, `railEnd`, `changesStart`, `hostTab`, `sidePanel`, `stageOverlay`, and `emptyState` |
-| `panelTab`                           | Host-owned tab of the right panel: `"browse"`, `"inspect"`, `"changes"`, or the `id` of the host tab                                                          |
-| `onPanelTabChange`                   | Receives each tab of the right panel that the reader chooses, and without `panelTab` each change of the tab                                                   |
-| `markers`                            | Host-owned content anchored to component instances or elements                                                                                                |
-| `onMarkerChange`                     | Reports each marker as visible, hidden, or unavailable                                                                                                        |
-| `onScreenNavigate`                   | Reports committed navigation for host routing                                                                                                                 |
-| `onInstanceHover`, `onInstanceClick` | Receive `InstanceEvent` for hover and click with an `element` field                                                                                           |
-| `onPickStart`, `onPickEnd`           | Report the lifecycle of an instance or element pick                                                                                                           |
-| `onError`                            | Reports safe errors with code `catalogue`, `version`, `selection`, `frame`, `comparison`, or `markers`                                                        |
-| `ref`                                | Exposes the `MoklyViewerHandle` methods below                                                                                                                 |
+| Prop                                 | Purpose                                                                                                                                                                    |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index`                              | The catalogue index v10 as an object, or its absolute HTTP(S) URL                                                                                                          |
+| `detail`                             | Function from an entry path and optional snapshot id to an entry detail v4, its URL, or a promise. Required for sources without `live`                                     |
+| `baseUrl`                            | Required origin root for an object `index`; invalid for a URL `index`                                                                                                      |
+| `live`                               | `ViewerLiveSource` for following Serve. Requires a URL `index` on the same origin and excludes `detail`                                                                    |
+| `frameAdapter`                       | Preview transport; defaults to `sameOriginAdapter()`                                                                                                                       |
+| `transport`                          | Optional `ViewerTransport` for a publication or `ViewerLiveTransport` for a live source                                                                                    |
+| `theme`                              | Interface appearance, independent of preview selection; defaults to `"auto"`                                                                                               |
+| `defaultSelection`                   | Partial initial selection for uncontrolled mode                                                                                                                            |
+| `selection`                          | Complete host-owned `ViewerSelection`                                                                                                                                      |
+| `onSelectionChange`                  | Receives viewer selection proposals                                                                                                                                        |
+| `slots`                              | Host content for `topBarStart`, `topBarCenter`, `topBarEnd`, `railStart`, `railEnd`, `changesStart`, `statusEnd`, `hostTab`, `sidePanel`, `stageOverlay`, and `emptyState` |
+| `panelTab`                           | Host-owned tab of the right panel: `"browse"`, `"inspect"`, `"changes"`, or the `id` of the host tab                                                                       |
+| `onPanelTabChange`                   | Receives each tab of the right panel that the reader chooses, and without `panelTab` each change of the tab                                                                |
+| `markers`                            | Host-owned content anchored to component instances or elements                                                                                                             |
+| `onMarkerChange`                     | Reports each marker as visible, hidden, or unavailable                                                                                                                     |
+| `onScreenNavigate`                   | Reports committed navigation for host routing                                                                                                                              |
+| `onInstanceHover`, `onInstanceClick` | Receive `InstanceEvent` for hover and click with an `element` field                                                                                                        |
+| `onPickStart`, `onPickEnd`           | Report the lifecycle of an instance or element pick                                                                                                                        |
+| `onError`                            | Reports safe errors with code `catalogue`, `version`, `selection`, `frame`, `comparison`, or `markers`                                                                     |
+| `ref`                                | Exposes the `MoklyViewerHandle` methods below                                                                                                                              |
 
 The top bar places `topBarStart` after the Mokly mark, `topBarCenter` in the
 middle of the bar, and `topBarEnd` after the search. `changesStart` adds
@@ -46,6 +46,9 @@ at its compact height. Pass `panelTab` with
 own. A value that names no tab of the panel shows Inspect. The viewer can
 mount `content` again, for example after a screen change, so keep the tab's
 state, such as a draft or the scroll position of a list, in your own app.
+`statusEnd` follows the shown entry's change status in the head that names
+the entry: the section's head on a wide canvas, and the entry bar of the
+compact layout.
 `sidePanel` takes `{ content, width }`, and `stageOverlay` takes
 `{ content, pointerEvents }`, where the host chooses `"none"` or `"auto"`.
 `emptyState` replaces only the home body when no entry is selected.

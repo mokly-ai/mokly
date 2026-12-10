@@ -20,6 +20,7 @@ import { CatalogueNav } from "./nav.js";
 import { useNavigationBounds } from "./nav_resize.js";
 import { useShellRoot } from "./root_context.js";
 import { useCanvasLayoutParts } from "./sheets.js";
+import { StatusEndProvider } from "./status_end.js";
 import { useShellStore } from "./store_context.js";
 import { useShellBindings } from "./store_interactions.js";
 import { normalizeTheme } from "./theme.js";
@@ -83,11 +84,13 @@ export function EmbeddedViewerShell({
         labelLayer={inspection}
         main={
           <ChangesStartProvider content={slots?.changesStart}>
-            <ShellMain
-              catalogue={store.catalogue}
-              context={store.context}
-              view={store.state.route.view}
-            />
+            <StatusEndProvider content={slots?.statusEnd}>
+              <ShellMain
+                catalogue={store.catalogue}
+                context={store.context}
+                view={store.state.route.view}
+              />
+            </StatusEndProvider>
           </ChangesStartProvider>
         }
         mainHref={mainFragment}

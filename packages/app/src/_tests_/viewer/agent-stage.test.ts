@@ -22,14 +22,14 @@ function withSandbox(
 for (const state of ["starting", "running"] as const) {
   test(`a ${state} sandbox with an online ready link takes the live stage`, () => {
     const agent = withSandbox(state);
-    assert.deepEqual(agentStageSource(agent, own), { kind: "live" });
+    assert.deepEqual(agentStageSource(agent, undefined, own), { kind: "live" });
   });
 }
 
 for (const state of ["paused", "lost"] as const) {
   test(`a ${state} sandbox takes the agent branch publication`, () => {
     const agent = withSandbox(state);
-    assert.deepEqual(agentStageSource(agent, own, start), {
+    assert.deepEqual(agentStageSource(agent, undefined, own, start), {
       kind: "publication",
       publication: own,
     });
@@ -45,7 +45,7 @@ for (const [name, link] of [
 ] as const) {
   test(`a starting sandbox with ${name} keeps its publication`, () => {
     const agent = withSandbox("starting", link);
-    assert.deepEqual(agentStageSource(agent, own), {
+    assert.deepEqual(agentStageSource(agent, undefined, own), {
       kind: "publication",
       publication: own,
     });
@@ -54,7 +54,7 @@ for (const [name, link] of [
 
 test("the stage takes the start branch publication when the agent branch has none", () => {
   const agent = withSandbox("paused");
-  assert.deepEqual(agentStageSource(agent, undefined, start), {
+  assert.deepEqual(agentStageSource(agent, undefined, undefined, start), {
     kind: "publication",
     publication: start,
   });

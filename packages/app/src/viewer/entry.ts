@@ -161,14 +161,18 @@ async function withoutReady(
   };
 }
 
-/** Resolve the newest stage available at the agent branch's address. */
+/**
+ * Resolve the newest stage available at the agent branch's address. `shown`
+ * is the stage that the address shows now, which an offline link keeps.
+ */
 export async function resolveAgentEntry(
   address: ViewerAddress,
   branch: AgentBranch,
   reads: EntryReads,
+  shown?: AgentBranchEntry["stage"],
 ): Promise<AgentBranchEntry> {
   const { projectId } = address;
-  const live = agentStageSource(branch);
+  const live = agentStageSource(branch, shown);
   if (live.kind === "live")
     return { kind: "agent-branch", branch, stage: live };
 
@@ -176,7 +180,7 @@ export async function resolveAgentEntry(
     reads.newestReadyPublication(projectId, branch.name),
     reads.newestReadyPublication(projectId, branch.startBranch),
   ]);
-  const source = agentStageSource(branch, own, start);
+  const source = agentStageSource(branch, shown, own, start);
   if (source.kind !== "unpublished") {
     return { kind: "agent-branch", branch, stage: source };
   }

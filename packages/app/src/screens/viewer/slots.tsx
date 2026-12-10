@@ -5,8 +5,6 @@ import type { Project, Session, User } from "../../api/types";
 import { StatusBadge } from "../../components/controls";
 import { AccountMenu } from "../../viewer/account-menu";
 import type { AccountActions, AccountReader } from "../../viewer/account-menu";
-import { sandboxWords } from "../../viewer/agent/pill-state";
-import type { SandboxState } from "../../viewer/agent/pill-state";
 import type { BarPlacement } from "../../viewer/bar";
 import { changesCheck } from "../../viewer/check-card";
 import {
@@ -55,27 +53,16 @@ export function accountLabel(user: User): AccountReader {
 
 /**
  * What the state beside the publication trigger says, in the reader's terms.
- * On an agent branch it says what the branch's sandbox gives the stage, also
- * beside a build that the branch's address shows, and only Paused names the
- * short SHA of the publication on the stage, because the live screens have
- * no commit of their own. A build address follows no agent branch, so its
- * pill keeps the build's status.
+ * The subject's own status comes first: on an agent branch, what the
+ * decision that chose the stage says of it, also beside a build card, and
+ * for a build, the build's status. Otherwise the publication's state.
  */
-export function pillMeta(
-  subject: ChromeSubject,
-  sandbox: SandboxState | undefined,
-): {
+export function pillMeta(subject: ChromeSubject): {
   state: PillShows;
   detail: string;
   sha?: string;
 } {
   if (subject.resolving) return { state: "none", detail: "Loading" };
-  if (sandbox) {
-    const sha = shortSha(subject.publication?.headSha ?? null);
-    return sandbox === "paused" && sha
-      ? { state: sandbox, detail: sandboxWords[sandbox], sha }
-      : { state: sandbox, detail: sandboxWords[sandbox] };
-  }
   if (subject.status) return subject.status;
   if (subject.missing) {
     return { state: "failed", detail: "Publication unavailable" };
@@ -102,8 +89,6 @@ export interface SlotInput {
   project: Project;
   workspace?: string;
   subject: ChromeSubject;
-  /** What an agent branch's sandbox gives the stage, which the pill says. */
-  sandbox?: SandboxState;
   /** What the bar draws of New branch's +, joined to the pill. */
   newBranch: NewBranchPlace;
   /** Which of the package's two views the address selected. */
@@ -168,7 +153,7 @@ function waitingPlace(place: NewBranchPlace): NewBranchPlace {
  * applies.
  */
 function publicationSlot(input: SlotInput): ReactNode {
-  const current = pillMeta(input.subject, input.sandbox);
+  const current = pillMeta(input.subject);
   const detail = attributed(current.detail, input.subject.author);
   const label = input.subject.label;
   const compact = input.placement.compact;

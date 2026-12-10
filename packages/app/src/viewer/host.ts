@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from "react";
+import type { ReactNode, Ref } from "react";
 
 import type {
   CatalogueReadModel,
@@ -83,6 +83,16 @@ export interface ViewerSlots {
    * draws it.
    */
   agent?: ViewerHostTab;
+  /**
+   * Live after the entry's change status, in the package's `statusEnd`
+   * slot, while an agent branch's shown screens follow its sandbox.
+   */
+  tag?: ReactNode;
+  /**
+   * The cover over the preview, in the package's stage overlay, while an
+   * agent branch's stage shows its start branch's screens dimmed.
+   */
+  cover?: ReactNode;
 }
 
 /** What the stage shows; only `ready` mounts a catalogue. */
@@ -142,8 +152,11 @@ export interface ViewerHostProps {
    * as the Agent tab after a start, and each tab that the panel shows.
    */
   panel?: { tab: string | undefined; onChange: (tab: string) => void };
-  /** The package's handle, such as for opening the right panel's sheet. */
-  viewerRef?: RefObject<MoklyViewerHandle | null>;
+  /**
+   * Receives the package's handle once it shows the catalogue, such as for
+   * opening the right panel's sheet.
+   */
+  viewerRef?: Ref<MoklyViewerHandle>;
 }
 
 /** The selection a route falls back to before any URL state is read. */

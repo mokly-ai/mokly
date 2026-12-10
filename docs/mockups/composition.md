@@ -54,10 +54,11 @@ which the application links, imports the stage, panel, settings, menu and
 check sheets, `viewer-new-branch.css`, New branch's + joined to the pill in
 both bars, `agents-new-branch.css`, the New branch dialog, and
 `agents-refusals.css`, the refusals that the cloud places in the Agent tab
-under its own classes, so every product drawing and the application draw those
-surfaces from the same rules. A Canvas sheet that only the drawings need loads
-only in the drawings whose modules import it. `agents.css` is one: the marks
-that the drawings place on the stage. The package draws the Agent tab itself.
+under its own classes, and `agents-stage.css`, what the live stage adds: Live
+in the tag row and the cover over the start branch's dimmed screens, so every
+product drawing and the application draw those surfaces from the same rules. A
+Canvas sheet that only the drawings need loads only in the drawings whose
+modules import it. The package draws the Agent tab itself.
 `styles/fonts/` holds the self-hosted Geist and Geist Mono variable faces of the
 Canvas palette, copied from the `geist` npm package, with their SIL Open Font
 License. `styles/site/fonts/` holds the Instrument Serif face of the site's

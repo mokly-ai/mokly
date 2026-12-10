@@ -453,7 +453,9 @@ panel's current tab, and Fit, each from its callback, and gives Catalogue and
 the tab to the host's refs. The tab is Browse with an open eye, Inspect, or
 Changes, or a host's own tab, which the dock names by the host's `icon` and
 `label`. `EntryBar` draws the compact layout's entry bar: the title tag, the
-`Component` kind tag, the status slot, an optional `quietLabel`, such as
+`Component` kind tag, the status slot, the host's `slot` in the `statusEnd`
+container of `HostSlot`, which it gives to `slotRef` and draws only for
+content, an optional `quietLabel`, such as
 "Showing previous version", and the frame picker, a native select named
 `Frame` of the `picker`'s frames. The dock and the entry bar show below the
 layout breakpoint only.
@@ -461,7 +463,8 @@ layout breakpoint only.
 `CanvasSection` draws the section: the box of a screen, a document or a use
 case, or the dashed outline of a component's variant set, its head with the
 title tag, the `Component` kind tag, the path chip that reports `onCopyPath`,
-the status slot and an optional `quietLabel`, such as "Showing previous
+the status slot, the host's `slot` in the `statusEnd` container, as the entry
+bar draws it, and an optional `quietLabel`, such as "Showing previous
 version", and its frames in a grid. Each frame takes its cell from its `column`
 and `row`. A `hidden` frame stays mounted, with its document, but takes no
 room in the grid or in Fit. `section-layout.ts` holds the padding, the gaps,
@@ -1035,7 +1038,8 @@ override the desktop layout rules.
   containers it hands to the top bar, and the stage overlay of
   `host-slot.tsx`, and `MarkerLayer`, the host's markers. `HostSlot` of
   `host-slot.tsx` names each slot's container, the Changes tab's
-  `changesStart` and the host tab's `hostTab` included
+  `changesStart`, the host tab's `hostTab` and the entry head's `statusEnd`
+  included, and `StatusEnd` draws the last for the entry bar and the section
 - [`src/workspace-layout/workspace-layout.tsx`](./src/workspace-layout/workspace-layout.tsx)
   — `WorkspaceLayout`: the preview on the canvas with the entry bar and the
   right panel's tabs

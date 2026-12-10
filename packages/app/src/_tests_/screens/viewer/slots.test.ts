@@ -4,14 +4,19 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { Build, PublicationPullRequest } from "../../../api/types";
+import type {
+  AgentBranch,
+  Build,
+  PublicationPullRequest,
+} from "../../../api/types";
 import type { SlotInput } from "../../../screens/viewer/slots";
 import { chromeSubject } from "../../../screens/viewer/subject";
-import type { SandboxState } from "../../../viewer/agent/pill-state";
 import { emptyLog } from "../../../viewer/build-log";
+import type { AgentBranchEntry } from "../../../viewer/entry";
 import type { NewBranchPlace } from "../../../viewer/new-branch-trigger";
 import { forget, seen } from "../../press-doubles";
 import "../../server-render";
+import { agentBranch } from "../../viewer/agent-fixtures";
 import { build as buildFixture } from "../../viewer/build-fixtures";
 import { publication } from "../../viewer/fixtures";
 import { project } from "../../viewer/stage-view-fixtures";
@@ -37,7 +42,8 @@ const observed: PublicationPullRequest = {
 /** What the slot input varies between the cases of this file. */
 interface Drawn {
   pullRequest: PublicationPullRequest | null;
-  sandbox?: SandboxState;
+  /** An agent branch's address, whose stage decides what the pill says. */
+  agent?: AgentBranchEntry;
   newBranch?: NewBranchPlace;
   /** A build that the branch's address shows while it runs. */
   build?: Build;
@@ -45,10 +51,37 @@ interface Drawn {
   agentCurrent?: boolean;
 }
 
+/** The subject of one case: an agent branch, a build or a publication. */
+function subjectOf(drawn: Drawn): SlotInput["subject"] {
+  const shown = publication({ pullRequest: drawn.pullRequest });
+  const build = drawn.build
+    ? ({ status: "ready", build: drawn.build, log: emptyLog } as const)
+    : undefined;
+  if (drawn.agent) {
+    const { stage } = drawn.agent;
+    return chromeSubject({
+      entry: drawn.agent,
+      ...(stage.kind === "publication"
+        ? { publication: stage.publication }
+        : {}),
+      ...(build ? { build } : {}),
+    });
+  }
+  return drawn.build
+    ? chromeSubject({
+        entry: { kind: "build", buildId: drawn.build.id, route: false },
+        publicationRef: { kind: "branch", name: drawn.build.branch },
+        ...(build ? { build } : {}),
+      })
+    : chromeSubject({
+        entry: { kind: "publication", publication: shown },
+        publication: shown,
+      });
+}
+
 /** The slot input of the full bar for one case. */
 async function slotInput(drawn: Drawn): Promise<SlotInput> {
   const { barPlacement } = await slots();
-  const shown = publication({ pullRequest: drawn.pullRequest });
   const nothing = () => undefined;
   const ref = { current: null };
   const input: SlotInput = {
@@ -64,17 +97,7 @@ async function slotInput(drawn: Drawn): Promise<SlotInput> {
       workspaceIds: [],
     },
     project,
-    subject: drawn.build
-      ? chromeSubject({
-          entry: { kind: "build", buildId: drawn.build.id, route: false },
-          publicationRef: { kind: "branch", name: drawn.build.branch },
-          build: { status: "ready", build: drawn.build, log: emptyLog },
-        })
-      : chromeSubject({
-          entry: { kind: "publication", publication: shown },
-          publication: shown,
-        }),
-    ...(drawn.sandbox === undefined ? {} : { sandbox: drawn.sandbox }),
+    subject: subjectOf(drawn),
     newBranch: drawn.newBranch ?? { kind: "hidden" },
     view: "all",
     overlayOpen: drawn.overlayOpen ?? false,
@@ -141,25 +164,58 @@ test("a pull request without an observed author names no author", async () => {
   );
 });
 
-test("on an agent branch the pill says what the sandbox gives the stage, and only Paused names the short SHA", async () => {
-  const said = async (sandbox: SandboxState) =>
-    titleOf(await publicationSlot({ pullRequest: null, sandbox }));
-  assert.equal(await said("live"), "main, Live");
-  assert.equal(await said("starting"), "main, Starting");
-  assert.equal(await said("paused"), "main, Paused, 76d15b6");
-  // The sandbox state comes before the status of a build that the branch's
-  // address shows.
+test("on an agent branch the pill says what the stage shows, and only Paused names the short SHA of the publication on it", async () => {
+  const link = { id: "link", online: true, serve: "ready" } as const;
+  const sandbox = (
+    state: AgentBranch["sandbox"]["state"],
+    online: AgentBranch["sandbox"]["link"] = link,
+  ) => ({ state, step: null, link: online });
+  const live = { kind: "live" } as const;
+  const shown = publication({ pullRequest: null });
+  const onStage = { kind: "publication", publication: shown } as const;
   const running = buildFixture({ state: "running", branch: "jo/lima-1a2b" });
-  assert.equal(
-    titleOf(
-      await publicationSlot({
-        pullRequest: null,
-        sandbox: "paused",
-        build: running,
-      }),
-    ),
-    "jo/lima-1a2b, Paused",
-  );
+  const card = { kind: "build", buildId: running.id, route: false } as const;
+  const cases: [
+    string,
+    AgentBranch["sandbox"],
+    AgentBranchEntry["stage"],
+    string,
+  ][] = [
+    ["live screens", sandbox("running"), live, "Live"],
+    ["live screens while it installs", sandbox("starting"), live, "Live"],
+    // The stage keeps the live screens over an offline link, and they no
+    // longer follow the sandbox.
+    [
+      "live screens over an offline link",
+      sandbox("running", { ...link, online: false }),
+      live,
+      "Starting",
+    ],
+    ["a start", sandbox("starting", null), onStage, "Starting"],
+    [
+      "serve starting",
+      sandbox("running", { ...link, serve: "starting" }),
+      onStage,
+      "Starting",
+    ],
+    ["no link", sandbox("running", null), onStage, "Starting"],
+    ["a pause", sandbox("paused", null), onStage, "Paused, 76d15b6"],
+    // Beside the card of a build that the branch's address shows, the pill
+    // says the sandbox's state, not the build's.
+    ["a loss beside a build card", sandbox("lost", null), card, "Paused"],
+  ];
+  for (const [name, state, stage, said] of cases) {
+    const html = await publicationSlot({
+      pullRequest: null,
+      agent: {
+        kind: "agent-branch",
+        branch: agentBranch({ name: "jo/lima-1a2b", sandbox: state }),
+        stage,
+      },
+      ...(stage.kind === "build" ? { build: running } : {}),
+    });
+    assert.equal(titleOf(html), "jo/lima-1a2b, " + said, name);
+  }
 });
 
 test("New branch's + joins the pill for a reader who can start a branch, waits with it, and is absent for anyone else", async () => {

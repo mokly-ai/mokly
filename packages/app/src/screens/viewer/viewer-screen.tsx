@@ -11,8 +11,6 @@ import { publicationPath } from "../../navigation/paths";
 import type { SurfaceId } from "../../settings/panes";
 import { paneQuery } from "../../settings/routes";
 import type { SettingsSection } from "../../settings/routes";
-import { useReaderScheme } from "../../theme/scheme";
-import { agentPillState } from "../../viewer/agent/pill-state";
 import { useViewerAgent } from "../../viewer/agent/use-viewer-agent";
 import { barPlacement } from "../../viewer/bar";
 import { CompactBarProvider, useViewerBarWidth } from "../../viewer/bar-width";
@@ -22,7 +20,6 @@ import { useViewerSlotHandoff } from "../../viewer/handoff";
 import { useLatestPublication } from "../../viewer/latest";
 import { memberAccess } from "../../viewer/member-access";
 import { useAccountActions } from "../../viewer/menus";
-import { ViewerHost } from "../../viewer/published";
 import { stageView } from "../../viewer/stage-view";
 import { useViewerEntry } from "../../viewer/use-viewer-entry";
 import type { ProjectRead } from "../app/project-route";
@@ -36,11 +33,12 @@ import { useViewerOverlay } from "./overlay-state";
 import { usePanelAddress } from "./panel-address";
 import { ViewerPanelHost } from "./panel-host";
 import { useReferenceRedirect } from "./reference-redirect";
-import { accountLabel, viewerSlots } from "./slots";
+import { accountLabel } from "./slots";
 import type { SlotInput } from "./slots";
 import { chromeSubject } from "./subject";
 import { useViewerBuild } from "./viewer-build";
 import { useViewerCatalogue } from "./viewer-catalogue";
+import { ViewerStage } from "./viewer-stage";
 
 /**
  * The application itself: the hosted viewer with five cloud actions composed
@@ -101,9 +99,6 @@ export function ViewerScreen({
   const build = useViewerBuild(project.id, entry, reload, member);
   const address = useViewerAddressState(entry, publication, build.published);
   const { pathname, search, state, corrected, defaults, panel } = address;
-  // The package draws its own chrome around the cloud's slots, so it takes the
-  // scheme the app chrome is drawn in rather than resolving one of its own.
-  const theme = useReaderScheme();
 
   const branch = publication?.branch ?? undefined;
   const latest = useLatestPublication({
@@ -192,7 +187,6 @@ export function ViewerScreen({
     workspace,
     publicationRef,
     publication,
-    ready: view.status === "ready",
     onRetryWorkspace,
     openSettings,
   });
@@ -209,7 +203,6 @@ export function ViewerScreen({
     project,
     workspace: workspaceValue?.name ?? project.workspaceSlug,
     subject,
-    sandbox: agentPillState(agent.follow),
     newBranch: newBranchPlace(agent.newBranch, dialog, refs.newBranch),
     view: state.selection.view,
     panel,
@@ -231,18 +224,16 @@ export function ViewerScreen({
         : undefined),
   };
   const stage = (
-    <ViewerHost
+    <ViewerStage
       key="publication-viewer"
+      entry={entry}
+      view={view}
+      catalogue={catalogue}
+      holdReady={handoff.holdReady}
       selection={state.selection}
       onSelectionChange={(selection) => go({ selection, panel }, false)}
-      theme={theme}
-      catalogue={catalogue.hosted}
-      status={view.status}
-      holdReady={handoff.holdReady}
-      stageMessage={view.message}
-      slots={{ ...viewerSlots(slots), agent: agent.hostTab }}
-      panel={agent.panel}
-      viewerRef={agent.viewerRef}
+      slots={slots}
+      agent={agent}
     />
   );
 

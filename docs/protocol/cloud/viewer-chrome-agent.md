@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the sheet that opens on a phone after Create, once the new branch shows its screens. The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the agent branches of the branch selector and the credit line over the composer.
+Status: The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the agent branches of the branch selector and the credit line over the composer.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the Agent tab of the
@@ -64,9 +64,14 @@ owns what the panel shows and does.
 - Decision: Start from only in the New branch dialog, because the branch
   selector switches the shown branch, and the Agent tab shows the sessions of
   that branch.
-- After Create, the viewer shows the new branch, and the Agent tab shows its
-  first session. On a phone, the right panel's sheet then opens on the Agent
-  tab, so that the reader sees the session start.
+- After Create, or after the first message of a draft on a branch that Mokly
+  did not make, the viewer shows the new branch with the reader's screen,
+  view, viewport, scheme, search and tags, and the Agent tab shows its first
+  session. Reason: the reader asks for a change to the screen on the stage.
+  On a phone, once the new branch shows that screen, the right panel's sheet
+  opens on the Agent tab, so that the reader sees the session start. A start
+  from the catalogue's home shows the new branch's home, which has no right
+  panel.
 
 ## The Agent Tab
 

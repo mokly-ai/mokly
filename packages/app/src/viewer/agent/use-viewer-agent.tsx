@@ -1,16 +1,15 @@
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { RefObject } from "react";
+import type { RefCallback } from "react";
 
 import type { MoklyViewerHandle, ViewerHostTab } from "@mokly/viewer";
 
 import type { Project, Publication, Session, Workspace } from "../../api/types";
 import { AgentIcon } from "../../components/agent-icons";
 import type { AgentBranchCreated } from "../../data/agent-branches";
-import type { AgentFollowState } from "../../data/agent-follow-state";
 import type { PublicationRef } from "../../data/publications";
 import type { Resource } from "../../data/use-resource";
-import { useAddressSearch } from "../../navigation/address";
+import { currentSearch, useAddressSearch } from "../../navigation/address";
 import { branchPath } from "../../navigation/paths";
 import type { ProjectRead } from "../../screens/app/project-route";
 import type { SurfaceId } from "../../settings/panes";
@@ -18,6 +17,7 @@ import type { SettingsSection } from "../../settings/routes";
 import type { AgentAccess } from "../agent-access";
 import { AgentPanel } from "../agent-panel";
 import { useDraftStart } from "../panels/use-start-from";
+import { startedQuery } from "../selection";
 
 import { agentCopy } from "./copy";
 import { newBranchShows } from "./new-branch-access";
@@ -53,8 +53,6 @@ function shownBranch(
 /** What the viewer screen passes on of the agents panel. */
 export interface ViewerAgent {
   access: AgentAccess;
-  /** The followed agent branch, which the bar's pill also reads. */
-  follow: AgentFollowState | undefined;
   /** What the bar draws of New branch's +. */
   newBranch: NewBranchShows;
   /** Show a branch that a start made, with the Agent tab current. */
@@ -69,14 +67,16 @@ export interface ViewerAgent {
   current: boolean;
   /** The right panel's tab: the tab that the host names, and its choices. */
   panel: { tab: string | undefined; onChange: (tab: string) => void };
-  viewerRef: RefObject<MoklyViewerHandle | null>;
+  /** Receives the package's handle once it shows the address's catalogue. */
+  viewerRef: RefCallback<MoklyViewerHandle>;
 }
 
 /**
  * The agents panel of the viewer: the access rule, the one follow of the
  * shown branch, and the Agent tab in the right panel, 440px wide. After a
  * start from a draft or from the New branch dialog, the viewer of the new
- * branch names the Agent tab and opens the right panel's sheet on a phone.
+ * branch shows the reader's screen, names the Agent tab and opens the right
+ * panel's sheet on a phone.
  */
 export function useViewerAgent(input: {
   session: Session;
@@ -88,8 +88,6 @@ export function useViewerAgent(input: {
   publicationRef: PublicationRef | undefined;
   /** The publication that the viewer shows, for an address that names it. */
   publication: Publication | undefined;
-  /** Whether the viewer package shows a catalogue, which holds the tab. */
-  ready: boolean;
   onRetryWorkspace: () => void;
   openSettings: (
     pane: SurfaceId,
@@ -97,14 +95,21 @@ export function useViewerAgent(input: {
     section?: SettingsSection,
   ) => void;
 }): ViewerAgent {
-  const { session, project, projectRead, ready, openSettings } = input;
+  const { session, project, projectRead, openSettings } = input;
   const branch = shownBranch(input.publicationRef, input.publication);
   const router = useRouter();
   const [panelTab, setPanelTab] = useState<string>();
   const [started, setStarted] = useState<AgentBranchCreated>();
   const [naming, setNaming] = useState(false);
   const [watched, setWatched] = useState<string>();
-  const viewerRef = useRef<MoklyViewerHandle>(null);
+  // The package gives its handle once it shows the catalogue: the entry that
+  // the address names, so the right panel's sheet can open over it.
+  const handle = useRef<MoklyViewerHandle | null>(null);
+  const [shown, setShown] = useState(false);
+  const viewerRef = useCallback((next: MoklyViewerHandle | null) => {
+    handle.current = next;
+    setShown(next !== null);
+  }, []);
 
   // The viewer of a branch that a start made takes the start's answer once.
   useEffect(() => {
@@ -145,9 +150,11 @@ export function useViewerAgent(input: {
   const onStarted = useCallback(
     (created: AgentBranchCreated) => {
       handOffStart(created);
-      router.push(
-        branchPath(project.workspaceSlug, project.slug, created.branch.name),
-      );
+      const name = created.branch.name;
+      const address = branchPath(project.workspaceSlug, project.slug, name);
+      // The new branch shows the screen that the reader was on.
+      const query = startedQuery(currentSearch());
+      router.push(query === "" ? address : address + "&" + query);
     },
     [router, project.workspaceSlug, project.slug],
   );
@@ -229,19 +236,19 @@ export function useViewerAgent(input: {
       : undefined;
 
   // After a start, the viewer of the new branch names the Agent tab once it
-  // holds the tab, and then opens the right panel's sheet on a phone.
+  // shows its catalogue and holds the tab, and then opens the right panel's
+  // sheet on a phone.
   const named =
-    naming && ready && hostTab !== undefined ? agentTabId : undefined;
+    naming && shown && hostTab !== undefined ? agentTabId : undefined;
   useEffect(() => {
     if (named === undefined) return;
     setPanelTab(named);
     setNaming(false);
-    viewerRef.current?.showPanel();
+    handle.current?.showPanel();
   }, [named]);
 
   return {
     access,
-    follow: watch.state,
     newBranch: newBranchShows({ access, configuration, session, project }),
     onStarted,
     onSpent,

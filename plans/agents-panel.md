@@ -5704,7 +5704,9 @@ SameSite=None; Partitioned; Max-Age=300`. The HMAC capability binds the
   else of its start branch, else the card of a branch with nothing published.
   Reason: decision 180 and `viewer-chrome-agent.md`, and Milestone 13 then adds
   its container to the same reads. Replaced on 2026-12-10 for branch
-  discovery and alias resolution by 2673 A with E and 2677 C.
+  discovery and alias resolution by 2673 A with E and 2677 C. Replaced on
+  2026-12-10 for the link of a `running` sandbox that is not online by call
+  2760 of Milestone 13: the stage then keeps what it shows.
 - Review round 2, 2673 A with E and 2677 C, on 2026-12-10. Start the session
   lookup and the ordinary branch read together. A session list that fails or
   names no agent branch uses ordinary alias resolution. Member access lets
@@ -5715,7 +5717,9 @@ SameSite=None; Partitioned; Max-Age=300`. The HMAC capability binds the
   publication and offer View latest at the branch address. Switch as soon as a
   card gains a ready publication or live screens start or stop. Reason: keep
   the reader's place as `viewer-address-state.md` says. Replaced on
-  2026-12-10 for the poll condition by 2674 A.
+  2026-12-10 for the poll condition by 2674 A. Replaced on 2026-12-10 for
+  live screens that stop while the link of a `running` sandbox is not
+  online by call 2760 of Milestone 13.
 - Review round 2, 2674 A, on 2026-12-10. Read the branch every 60 seconds
   while the tab is visible and either the notice socket is down or live
   screens are absent. A successful read can release the reconnect guard.
@@ -5969,6 +5973,53 @@ of Milestone 11, under rule 185. Cal can reverse each one.
   app does. A kind that this build does not know draws nothing.
 - Call 2721 no longer applies: the branch read always gives `commits` since
   Milestone 11.
+
+My calls of 2026-12-10 from part 3 of Milestone 13, the live stage parts on
+Milestone 12, under rule 185. Cal can reverse each one.
+
+- 2760: the stage keeps what it shows while the link of a `running` sandbox is
+  not online, also with no link. A branch that opens while its link is
+  offline shows its newest ready publication. It replaces two calls of
+  Milestone 12 for that case. Reason: one rule serves the stage and the pill
+  (call 2706).
+- 2761: the pill, the tag row's Live and the cover of the start branch's
+  screens come from one function of the entry that the stage decision made.
+  Reason: the pill cannot then disagree with the stage, the wider fix of
+  review finding 2734.
+- 2762: the pill says Live for a `starting` sandbox whose serve is ready,
+  because the stage then shows the live screens.
+- 2763: at the address of an agent branch's publication, the pill says that
+  publication's state, because the stage shows that publication.
+- 2764: the start branch's screens show dimmed under their note whenever the
+  pill says Starting and the stage shows them, not only at the first
+  sandbox. Reason: the app cannot tell a first start from a resume, and the
+  note stays true.
+- 2765: the cover takes no pointer, so the reader still pans and picks the
+  dimmed screens.
+- 2766: Live reaches the tag row through a new optional `statusEnd` slot of
+  `@mokly/viewer`, which `@mokly/ui`'s entry bar and canvas section draw
+  after the change status. A host without the slot draws as before, as
+  decision 2700 F allowed for the host tab.
+- 2767: a start keeps the viewer keys of the old address: the screen, the
+  view, the viewport, the scheme, the search and the tags. It drops a
+  snapshot, the panel and the settings, because the right panel exists only
+  beside an entry.
+- 2768: the sheet after a start opens once the package gives its handle,
+  because the cloud's stage turned ready before the viewer could open it.
+- 2769: a start from the catalogue's home opens no sheet, because the viewer
+  draws no right panel without an entry.
+- 2770: the stage's rules live in `agents-stage.css`, which `viewer.css`
+  imports, so the app and the drawings share one sheet.
+- 2771: the stage shows a failed rebuild. The app reads Serve's build state
+  at `/mokly-viewer/build.json` through the live transport, once at mount
+  and every 10 seconds while the tab is visible. While the newest rebuild
+  failed and no rebuild waits or runs, the tag row says "Build failed" in
+  place of Live, and the pill keeps Live, because Serve still serves the
+  live screens. Reason: the route of decision 2200 F, a change of the app
+  only, and the rule of call 2706 for Live. A drawing comes first. Not
+  chosen: the viewer reads the state, Serve sends it on its event stream, or
+  `mokly connect` reports it in the branch read, each a larger change of a
+  shipped part.
 
 **Replaced design calls**
 
@@ -6559,11 +6610,12 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48, 50
 - [x] Add the pill's Starting, Live and Paused states. Every reader with
       member access follows the branch for the pill (call 2716). Branch:
       `calummoore/agents-panel-m13-agents-panel-aae3`.
-- [ ] Draw the parts of the live stage on the stage source of Milestone 12:
+- [x] Draw the parts of the live stage on the stage source of Milestone 12:
       the start branch's screens dimmed, with the note "Screens of {start
       branch} until the live screens start", while the first sandbox starts,
       and Live in the stage's tag row while the live screens show, as
-      `viewer-chrome-live-stage.md` says.
+      `viewer-chrome-live-stage.md` says. Calls 2764 to 2766 and 2770. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
 - [x] Show the sign-in notice to a member whose token Mokly cannot use, as
       the calls from the docs of Milestone 30 say. Branch:
       `calummoore/agents-panel-m13-agents-panel-aae3`.
@@ -6664,13 +6716,18 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48, 50
       sandboxes on for a member by a direct grant and for a workspace
       reviewer that a grant raises to member (review finding 2741). Branch:
       `calummoore/agents-panel-m13-agents-panel-aae3`.
-- [ ] Propose, as one decision, how the live stage shows that serve's newest
+- [x] Propose, as one decision, how the live stage shows that serve's newest
       rebuild failed. The stage then still says Live and shows the last good
       screens. The options check of decision 2200 found this on 2026-12-09.
       Serve answers its build state at `/mokly-viewer/build.json`
       ([build state](../docs/protocol/mokly-serve-build-state.md), on `main`
       since #813), which the proposal can read once Milestone 12's live stage
-      lands.
+      lands. Call 2771 settles it. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [ ] Draw the tag of a failed rebuild in the stage's tag row, then build it
+      as call 2771 says: the app reads Serve's build state through the live
+      transport, and while the newest rebuild failed and none waits or runs,
+      the tag row says "Build failed" in place of Live.
 - [x] Read the agent branch again on each `connect-link` notice, as the
       notices of `agent-sessions-notices.md` say. Propose, as one decision,
       what the pill and the stage show while the link of a running sandbox is
@@ -6679,7 +6736,7 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48, 50
       what the pill and the stage show. Branch:
       `calummoore/agents-panel-m13-agents-panel-aae3`.
 
-- [ ] Show the stage of call 2706 while the link of a running sandbox is
+- [x] Show the stage of call 2706 while the link of a running sandbox is
       offline: keep the screens that it shows and drop Live from its tag row,
       until the link is back or the sandbox is lost. Waits for the live stage
       of Milestone 12. For that case only, this rule replaces the Milestone 12
@@ -6687,11 +6744,15 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48, 50
       screens stop (in "Calls from the session screens (Milestone 12)"), so
       mark that call replaced for an offline link when this TODO lands. The
       parent orchestrator's call of 2026-12-10 gives the rule to this
-      milestone, not to Milestone 12.
-- [ ] With the live stage of Milestone 12, let the decision that picks the
+      milestone, not to Milestone 12. Call 2760, which marks the two calls of
+      Milestone 12 replaced for that case. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] With the live stage of Milestone 12, let the decision that picks the
       stage also give the pill its state, and say in `viewer-chrome-agent.md`
       and `viewer-builds.md` which stage an agent branch with an active build
-      shows (the wider fix of review finding 2734).
+      shows (the wider fix of review finding 2734). Calls 2761 to 2763; the
+      rule is in `viewer-chrome-live-stage.md`, which `viewer-builds.md` rule
+      1 names. Branch: `calummoore/agents-panel-m13-agents-panel-aae3`.
 - [x] After Milestone 11 merges, wire the Agent tab to its generated types:
       the turn events, `activity`, `commits`, the model and effort of each
       send with the model menu's models and efforts, and the data of
@@ -6700,9 +6761,10 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48, 50
       `plan-required` (call 2750). The tab shows each turn's changed files by
       the paths that the event gives, which can be the runner's masked
       copies. Branch: `calummoore/agents-panel-m13-agents-panel-aae3`.
-- [ ] With Milestone 12's live stage, open the right panel's sheet on the
+- [x] With Milestone 12's live stage, open the right panel's sheet on the
       Agent tab with `showPanel()` after a start on a phone, once the new
-      branch shows its screens.
+      branch shows its screens. Calls 2767 to 2769. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
 - [ ] Draw the read-only thread of a subagent under its session, then show it
       in the log, as `agent-sessions-turns.md` ("The Log") says. Part 2 found
       that no TODO and no drawing built it.

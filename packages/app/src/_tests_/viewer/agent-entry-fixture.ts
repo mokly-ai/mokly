@@ -219,3 +219,15 @@ export function liveSandbox(branch: AgentBranch): AgentBranch {
     },
   };
 }
+
+/** The running sandbox of a live branch whose link went offline. */
+export function offlineLink(branch: AgentBranch): AgentBranch {
+  return {
+    ...branch,
+    sandbox: {
+      state: "running",
+      step: null,
+      link: { id: "link", online: false, serve: "ready" },
+    },
+  };
+}
