@@ -60,7 +60,9 @@ owns what the panel shows and does.
   default branch, and the list has no "This branch" row.
 - The Start from list takes its branches from the
   [start branches route](./agent-sessions-routes.md). The search field
-  searches through that route.
+  searches through that route. During a search, the branch whose name is the
+  search text comes directly after the default branch, as that route lists
+  it.
 - Decision: Start from only in the New branch dialog, because the branch
   selector switches the shown branch, and the Agent tab shows the sessions of
   that branch.

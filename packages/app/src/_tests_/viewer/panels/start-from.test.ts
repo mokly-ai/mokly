@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { StartBranchesQuery } from "../../../data/agent-branches";
-import { referencePageLimit } from "../../../data/publications";
 import {
-  listsName,
   lookUpShown,
   shownStartBranch,
   sinceCommit,
@@ -87,7 +84,7 @@ test("a bar that names no branch of the repository has no This branch row", () =
   );
 });
 
-test("while the reader searches, the shown branch leads only when its name holds the search", () => {
+test("a search keeps the route's order and leads with the shown branch only when its name matches", () => {
   const found = [branch("alex/onboarding-copy", 125)];
   assert.deepEqual(
     shown(
@@ -110,6 +107,27 @@ test("while the reader searches, the shown branch leads only when its name holds
       }),
     ),
     [["calummoore/sydney-v1", "This branch"]],
+  );
+  assert.deepEqual(
+    shown(
+      startRows({
+        shown: "main",
+        branches: [
+          branch("main", 240, true),
+          branch("mai", 180),
+          branch("main-fix", 10),
+          branch("main-docs", 20),
+        ],
+        query: "mai",
+        now,
+      }),
+    ),
+    [
+      ["main", "Default"],
+      ["mai", "3h"],
+      ["main-fix", "10m"],
+      ["main-docs", "20m"],
+    ],
   );
 });
 
@@ -189,30 +207,13 @@ test("the bar names a branch for a branch, its publication, a pull request that 
   );
 });
 
-/**
- * The route's search, which answers `pages` in order, each with the cursor
- * of the next one, and keeps each query. `endless` gives every page a next
- * page, as a list longer than any walk.
- */
-function searchPages(pages: readonly StartBranch[][], endless = false) {
-  const queries: StartBranchesQuery[] = [];
-  const read = async (query: StartBranchesQuery) => {
-    queries.push(query);
-    const at = Number(query.cursor ?? "0");
-    const last = !endless && at >= pages.length - 1;
-    return {
-      items: [...(pages[at] ?? [])],
-      nextCursor: last ? null : `${at + 1}`,
-    };
-  };
-  return { read, queries };
-}
-
-test("the bar's branch stays the shown start branch only where the start branches route lists that exact name", async () => {
+test("the bar's branch stays the shown start branch only where the start branches route lists that exact name", () => {
   const first = { items: listed, nextCursor: null };
   const more = { items: listed, nextCursor: "next" };
-  const searched = (name: string) =>
-    listsName(searchPages([[branch("old/topic", 9)]]).read, name);
+  const searchPage = {
+    items: [branch("old/topic", 9)],
+    nextCursor: "more-matches",
+  };
   const cases = [
     [
       "no branch in the bar",
@@ -231,12 +232,12 @@ test("the bar's branch stays the shown start branch only where the start branche
     ],
     [
       "a search for the name finds it",
-      lookUpShown("old/topic", more, await searched("old/topic")),
+      lookUpShown("old/topic", more, searchPage),
       "old/topic",
     ],
     [
       "a search finds only a longer name",
-      lookUpShown("old", more, await searched("old")),
+      lookUpShown("old", more, searchPage),
       undefined,
     ],
   ] as const;
@@ -246,25 +247,4 @@ test("the bar's branch stays the shown start branch only where the start branche
     status: "search",
     name: "old/topic",
   });
-});
-
-test("the search for the bar's branch reads 100 names a page and finds the exact name on its second page", async () => {
-  const newer = Array.from({ length: 100 }, (_, index) =>
-    branch(`release/2-fix-${index}`, index),
-  );
-  const search = searchPages([newer, [branch("release/2", 9_000)]]);
-  assert.equal(await listsName(search.read, "release/2"), true);
-  assert.deepEqual(
-    search.queries.map((query) => [query.search, query.limit, query.cursor]),
-    [
-      ["release/2", 100, undefined],
-      ["release/2", 100, "1"],
-    ],
-  );
-});
-
-test("a search for the bar's branch with no match up to the page cap counts as not listed", async () => {
-  const search = searchPages([[branch("release/2-fix", 1)]], true);
-  assert.equal(await listsName(search.read, "release/2"), false);
-  assert.equal(search.queries.length, referencePageLimit);
 });

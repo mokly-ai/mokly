@@ -1,11 +1,12 @@
 //! The start branches of a project's linked repository in one statement.
 //!
-//! The default branch comes first, whether or not the API observed it. The
-//! other observed branches that GitHub did not delete follow, newest head
-//! commit first, then the branches with no commit date, then by name. Names
-//! compare bytewise (`COLLATE "C"`), so the keyset predicate and the
-//! `ORDER BY` agree under any collation. A search keeps the names that
-//! contain it after both sides are lowercased, with no pattern characters.
+//! The default branch comes first, even without an observed head. A search
+//! keeps names that contain its text, ignoring case, with no pattern
+//! characters. The exact non-default name follows a matching default branch.
+//! The other observed branches with a head follow, newest commit first,
+//! with missing commit dates last and ties ordered by name. The keyset
+//! derives the exact rank from the search. The keyset and `ORDER BY` both
+//! compare names bytewise (`COLLATE "C"`).
 
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;

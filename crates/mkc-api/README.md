@@ -607,7 +607,8 @@ Without the GitHub settings or the gateway, the route answers
 Start from branches of the project's linked repository: the default branch
 first, then the observed branches that GitHub did not delete, newest head
 commit first and the branches with no commit date last, with an optional
-case-insensitive `search`. Each row's `committedAt` is the committer date
+case-insensitive `search`, which lists the branch whose name is exactly the
+text, case included, directly after the default branch. Each row's `committedAt` is the committer date
 that the push, build request or setup build kept from its branch read.
 Every start checks member access, the editing role, the workspace plan, a
 connected GitHub account, Mokly's access to the project's repository, the

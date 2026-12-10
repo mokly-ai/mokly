@@ -105,7 +105,8 @@ agent branch starts: the default branch of the project's linked repository
 first, also when the API never observed it, then the observed branches that
 GitHub did not delete, newest head commit first, then the branches with no
 commit date, then by name, after a complete `StartBranch` key, with an
-optional case-insensitive name search.
+optional case-insensitive name search. During a search, the branch whose name
+is exactly the text, case included, comes directly after the default branch.
 
 The platform traits (`Users`, `Organizations`, `Members`, `Projects`,
 `Grants`, `Tokens`) carry typed current slugs and resolve current or

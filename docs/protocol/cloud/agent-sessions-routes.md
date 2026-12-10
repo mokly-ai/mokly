@@ -1,6 +1,6 @@
 # Agent Sessions: Routes
 
-Status: A search of the start branches does not yet list the exact name first, which the [exact start branch milestone](../../../plans/agents-panel.md#milestone-65-the-exact-start-branch-first-in-a-search) adds. The follow-up item [A partial changes report sets the commit count](../../../plans/follow-ups/partial-changes-report-sets-commit-count.md) takes `commits` only from a complete changes report.
+Status: The follow-up item [A partial changes report sets the commit count](../../../plans/follow-ups/partial-changes-report-sets-commit-count.md) takes `commits` only from a complete changes report.
 
 This is the routes sub-contract of [Agent sessions](./agent-sessions.md),
 which owns the agent branches, the sessions and the roles, and of
@@ -86,8 +86,10 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
 - `committedAt` is null when the API has no date for the branch, such as for
   a default branch that the API never saw.
 - An optional `search` keeps the names that contain its text, ignoring case.
-  The branch whose name equals the text comes directly after the default
-  branch, so the first page of a search holds it. `search` holds 1 to 2048
+  The branch whose name is exactly the text, case included, comes directly
+  after the default branch, whatever its commit date, so it is one of the
+  first two rows of a search. A name that equals the text only when case is
+  ignored keeps its place among the other names. `search` holds 1 to 2048
   UTF-8 bytes after one URL decode, with no control characters. Another value
   gets `validation-failed`.
 - A project with no linked repository gets an empty page.
