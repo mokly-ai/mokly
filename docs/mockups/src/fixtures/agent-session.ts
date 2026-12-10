@@ -20,14 +20,15 @@ export const defaultBranch = branches[0];
 /**
  * The agent branch that Cal made from the branch that he reads: its name,
  * its start branch, its repository, the newest publication of its pushed
- * commit, which the stage shows while its sandbox is paused, and the pull
- * request that Open pull request opened from it into its start branch.
+ * commit, whose screens hold the session's edit, which the stage shows while
+ * its sandbox is paused and while the Agent tab reads the branch, and the
+ * pull request that Open pull request opened from it into its start branch.
  */
 export const agentBranch = {
   name: "calummoore/lisbon-7k2q",
   from: publication.branch,
   repository: sample.repository,
-  publication: { sha: "3e1f9a4" },
+  publication: { sha: "3e1f9a4", published: "Published 15 Sep", edited: true },
   pullRequest: {
     number: "#5",
     url: "https://github.com/" + sample.repository + "/pull/5",

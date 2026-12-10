@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The log shows no turns. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the sheet that opens on a phone after Create, once the new branch shows its screens. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the turns of the log and the model and effort of each message. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the line for a skipped login. The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the agent branches of the branch selector and the credit line over the composer.
+Status: The log shows no turns. The [session screens milestone](../../../plans/agents-panel.md#milestone-12-session-screens) adds the sheet that opens on a phone after Create, once the new branch shows its screens. The [turns milestone](../../../plans/agents-panel.md#milestone-11-turns) adds the turns of the log and the model and effort of each message. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the line for a skipped login. The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the agent branches of the branch selector and the credit line over the composer. The app draws the tab's wait as the state part with the running glyph, its failed read at the top of the body, and the Start from list's wait and failed read as text rows. The [drawn waits milestone](../../../plans/agents-panel.md#milestone-64-the-agents-panels-drawn-waits-in-the-app) gives the app the drawn forms.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the Agent tab of the
@@ -29,10 +29,17 @@ owns what the panel shows and does.
   with the proposed name of the new branch, then the project's name at the
   row's end. The app reads the proposed name when the dialog opens, as
   [Branch names](./agent-sessions-names-and-tabs.md#branch-names) says.
+- While the dialog reads the proposed name and the start branches, the
+  branch control draws its placeholder form and the name a bar. The field and
+  the foot stay ready. Create stays disabled until the name's read ends and
+  the start branch is known. A failed read of the name shows "new branch" alone.
 - The dialog's field takes the first message. It says "Message Claude", as
   the composer of the Agent tab does. The dialog's foot holds the attach
   clip, named "Attach files", the model menu and the filled **Create**, which
   sends the message.
+- While the start runs, Create says "Creating…" with the busy spinner, by the
+  [Write in progress](./folio-chrome.md#compositions) rule. A screen reader
+  hears "Creating the branch". The field keeps the message, disabled.
 - As in the composer, a press on the dialog's clip opens a small popover that
   says "Coming soon". The clip attaches nothing.
 - On a phone, the dialog is a bottom sheet with **Close**.
@@ -47,7 +54,8 @@ owns what the panel shows and does.
   rows of the running branches above, the cause directly above the field, and
   Details beneath. The field keeps the message, and Create reads Try again.
 - The branch control names the start branch: the shown branch, until the
-  reader picks another. A press on it opens the Start from list.
+  reader picks another. With no start branch after a failed read, it says
+  "Start from" alone. A press on it opens the Start from list.
 - The Start from list has a search field, "Search branches". Then come the
   shown branch with "This branch", the default branch with "Default", and the
   other branches in the order of the
@@ -64,6 +72,11 @@ owns what the panel shows and does.
 - The Start from list takes its branches from the
   [start branches route](./agent-sessions-routes.md). The search field
   searches through that route.
+- During a search's read, the search keeps the focus and the typed text, and
+  the list draws one placeholder row. Each read of the branches is named
+  "Reading the branches" for screen readers only. After a failed read, the
+  list starts with the cause, "The branches couldn’t load", as an alert. Try
+  again is the list's one row and its active row, with the focus in the search.
 - Decision: Start from only in the New branch dialog, because the branch
   selector switches the shown branch, and the Agent tab shows the sessions of
   that branch.
@@ -89,6 +102,16 @@ owns what the panel shows and does.
 - The tab shows the sessions of the shown branch. The bar's branch selector
   lists every agent branch of the project, also one that is not on GitHub
   yet. Reason: other members read its sessions there.
+- While the tab reads the shown branch, it shows only its state part in its
+  placeholder form, centred in the body, titled "Reading the agent branch".
+  The pill and the stage keep the branch's publication until the read answers.
+- Decision: the wait draws only the state part, rather than the
+  [Wait](./folio-chrome.md#compositions) rule's most common form, the tab row,
+  branch line, log and composer as placeholders. Reason: every part depends on
+  the answer, as a branch that Mokly did not make has no tab row, and the Team
+  card has no composer. The state part is the body of the other answers.
+- A failed read of the branch is an alert, "The agent branch couldn’t load",
+  with Try again and Details, centred where the state part stands.
 - When the API cannot use the GitHub token of a reader who can start an agent
   branch, the tab and the New branch dialog show the sign-in notice, as
   [Roles](./agent-sessions.md#roles) says. It says "Your GitHub sign-in has
@@ -97,14 +120,17 @@ owns what the panel shows and does.
   not make, it takes the place of the composer and of its line "Starts a new
   branch from {branch}", because that line says what the composer's message
   does. In the New branch dialog, it stands in place of the field and the
-  foot, as the spent notice does. In a
-  session that another member runs, it stands over the line
-  "{starter} runs this session.". Reason: that reader still adds sessions and
-  opens the pull request with the token.
+  foot, as the spent notice does. In a session that another member runs, it
+  stands over the line "{starter} runs this session.". Reason: that reader
+  still adds sessions and opens the pull request with the token.
 - The tab's head is the tab row: one tab for each session that the reader has
   not hidden, with a chat icon and the session's title or "Untitled". Only the
   shown tab draws its ×, but not a draft that is the row's only tab. At the
   row's end stand + ("New session") and the session history ("Session history").
+- The tab opens on the newest session that the reader has not hidden. With
+  every tab hidden, a reader who can start gets the draft as the only tab. A
+  reader who cannot start, such as a reviewer, gets a row with only the
+  session history, and an empty body.
 - The + of the row opens a draft tab, "Untitled", on the same branch, or moves
   the focus to the draft's field while the draft tab shows. The draft's body
   says "New session" and "Claude works on {branch}, in the same sandbox as the
@@ -114,6 +140,7 @@ owns what the panel shows and does.
   tab again.
 - The tab row is the control of the × and of the history's writes, by the
   [Write in progress and Write failure](./folio-chrome.md#compositions) rules.
+  Screen readers hear a hide as "Closing the tab", a show as "Showing the tab".
 - Under the tab row, the branch line says "From {start branch}" at its start.
   Its end gives the branch's commits: "No commits yet", "1 commit" or
   "{n} commits". The commits and what the line offers of the pull request

@@ -1,0 +1,49 @@
+# The agents panel's words have two sources
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m63-mockups-of-the-panel-abjh`, the wider fix of review finding 3016, which that branch fixed directly.
+- **Location:**
+  - The app's copy modules: `packages/app/src/viewer/agent/copy.ts` and `packages/app/src/viewer/panels/new-branch-copy.ts`.
+  - The catalogue's copy fixture: `docs/mockups/src/fixtures/agent-copy.ts`.
+  - The parity reader: the `stateTitle` pattern and `drawnLabels` in `docs/mockups/src/_tests_/app-parity-reads.ts`, and the `panel` region in `docs/mockups/src/_tests_/app-regions.ts`.
+  - The owners of the agents panel's drawings: `docs/mockups/src/_tests_/owners/agent-panel.ts`.
+  - The declared sentences: `sentences` in `docs/mockups/src/_tests_/app-sentences.ts`, which `sentencePresence` in `docs/mockups/src/_tests_/app-parity-sentences.ts` reads.
+  - The comparison of the shared causes: `docs/mockups/src/_tests_/app-parity-copy.test.ts`.
+  - The rule that the catalogue leads: `docs/protocol/cloud/product-mockups-viewer-agent.md`, section "Agents Panel".
+- **Reason:** The direct defect is fixed, and the recommended wider fix makes the app's copy modules the source of the catalogue's words, which changes the rule that the panel is drawn ahead of the app.
+
+- **Terms:**
+  - **Catalogue:** the cloud's mockup catalogue under `docs/mockups`, whose drawings show each product screen before the app builds it.
+  - **Parity reader:** `drawnLabels` in `app-parity-reads.ts`. It reads only the control labels, the pending labels and the state titles in one region of a drawn page, and the label comparison holds each one to the owner files of the drawing.
+  - **Declared sentence:** an entry of `app-sentences.ts` that names a sentence of one drawing. The test "a page no label can compare is compared by what it says" in `app-parity-sentences.test.ts` reads the whole page and the owner files, and fails when either one lacks the sentence.
+- **Background:**
+  - The Agent tab and the New branch dialog of the cloud viewer say the same words in the app and in the catalogue.
+  - The app writes them in `viewer/agent/copy.ts`, in `agentName`, `agentCopy`, `composerCopy`, `noticeCopy`, `sandboxLines` and `stopLines`, and in `viewer/panels/new-branch-copy.ts`, in `newBranchCopy`. The catalogue writes a second copy in `docs/mockups/src/fixtures/agent-copy.ts`.
+  - `docs/protocol/cloud/product-mockups-viewer-agent.md` says: "The panel is drawn ahead of the application." That sentence is on the agents panel's primary branch, not on `origin/main`. So a drawing can change a word before the app does.
+  - The parity reader does not reach three kinds of word. The New branch dialog's top row stands above the `panel` region, `fo-viewer-panel-body`, which the dialog owners read. The title class of the package's failure block, `mbk-agent-failure-title`, is not in the `stateTitle` pattern, which matches only `fo-state-title` and `mbk-agent-state-title`. A sentence, such as a cause, is not a label or a title.
+  - The branch that found this declared each such word of its new drawings in `app-sentences.ts`: "The agent branch couldn’t load" for `agent/unreadable`, "Reading the branches", "The branches couldn’t load" and "Start from" for the `new-branch/reading` drawings, and the limit cause for `new-branch/limit`.
+  - Other drawings of the panel still show sentences that no declaration and no test holds to the app: the Open pull request causes of `agent/pull-request/no-commits` and `agent/pull-request/start-branch-missing`, the sandbox line of `agent/lost`, the stop lines of `agent/stopped` and its variants, the line "{starter} runs this session." of `agent/reader` and `agent/reviewer`, and the limit cause of `agent/paused/limit`. Each drawing path here is under `product/viewer/standalone/`.
+- **Problem:** The catalogue keeps a second copy of the app's words, and the parity reader cannot read many of them. A word that no declaration names can differ between the drawing and the app while every check passes.
+- **Impact if no action:** A change to such an app word leaves the drawing stale, and only a review finds it. Each new wait, failure or sentence of the panel needs one more declaration by hand.
+- **Root question:** How do the agents panel's words in the catalogue stay the app's words?
+- **Options:**
+  - **A.** Keep the direct fix that the branch applied: declare each word that the parity reader cannot read as a sentence of its drawing in `app-sentences.ts`. The sentences of the Background that no declaration holds yet are the backlog. Each new word needs a declaration by hand, and a missed one drifts. Effort: Small.
+  - **B.** Hold every word of the fixture `agent-copy.ts` to the app's copy in a test, as `app-parity-copy.test.ts` does for the shared causes of `fixtures/product-states.ts`. It is a test for a whole class of defect, so it needs the user's approval. Effort: Medium.
+  - **C.** Let `fixtures/agent-copy.ts` import each word that the app already writes from `viewer/agent/copy.ts` and `viewer/panels/new-branch-copy.ts`, and keep in the fixture only the words that the app does not write yet. Effort: Medium.
+    - No app file changes. The catalogue's drawings then import app source for the first time.
+    - A drawing can no longer change one of these words before the app does, which changes the rule "The panel is drawn ahead of the application."
+    - Some words have another shape in the app, so the drawings' call sites change too. The fixture's `pullRequest` takes a string with "#", and the app's takes a number. The fixture's `changes` takes two arguments, and the app's takes three. The fixture's `openingPullRequest` is one record with `label` and `busy`, and the app has `openingPullRequest` and `openingPullRequestHeard`. The fixture's `pullRequestRefused.signIn.link` and `.after` are `signInLink` and `signInAfter` in the app.
+  - **D.** Move the Agent tab's and the New branch dialog's words into one shared copy module that both the app and the catalogue import. It reaches app files, it moves the app's copy out of the app, and it changes the same rule as C. Effort: Medium.
+- **Left out:**
+  - Widen the parity reader to whole dialogs and to failure titles. It widens a check for every screen, and it still misses a sentence such as a cause, so B covers more for the same kind of approval.
+  - Draw the app's own components in the drawings. The app does not draw the forms that the drawings show yet, so the drawings would lose them.
+  - Compare each word with a targeted test of its own. A is the mechanism that `docs/protocol/cloud/product-mockups.md` gives for words that the label check cannot read, and it is better on every point.
+- **Wider fix:** C, the structural fix: one source for each word that the app already writes. B is the detection fix.
+- **Previous examples:** `plans/follow-ups/parity-skips-pane-facts-and-links.md`, where the parity reader missed pane facts and link labels. `plans/follow-ups/centralized-build-titles-escape-reverse-parity.md`, where titles that a copy module holds escaped the reverse title check.
+- **Related:**
+  - `plans/follow-ups/parity-skips-pane-facts-and-links.md`, the same class: the parity reader reads only labels and titles. Its option B widens the reader. Neither item waits for the other.
+  - `plans/follow-ups/centralized-build-titles-escape-reverse-parity.md`, the same class: words in a copy module escape a parity check. Neither item waits for the other.
+  - `plans/follow-ups/agent-limit-cause-has-no-parity-check.md`, a case of this class: the limit cause of the Agent tab's `paused/limit` drawing. Its direct fix is A. B or C covers it too.
+- **Recommendation:** C. It removes the second copy of each word that the app already writes, with no app file change. D also gives one source, but it moves the app's copy and reaches app files.
+- **Action:** decide after merge, because C changes the rule that the panel is drawn ahead of the app, and B needs the user's approval as a test for the class, so no option is clearly best.

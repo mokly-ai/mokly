@@ -150,6 +150,13 @@ export const agentCopy = {
     title: billing.copy.privateSession,
     action: "Open billing",
   },
+  /**
+   * The tab's read of the shown branch: the name of the wait, which the
+   * tab's state part takes as its title, and the failed read with its retry.
+   */
+  reading: "Reading the agent branch",
+  readFailed: "The agent branch couldn’t load",
+  retry: "Try again",
 } as const;
 
 /** The words of the New branch dialog and its Start from list. */
@@ -161,7 +168,17 @@ export const newBranchCopy = {
   /** The dialog's message field reads as the composer's. */
   field: agentCopy.composer.field,
   create: "Create",
+  /**
+   * Create's working word while its write runs, and the operation that a
+   * screen reader hears.
+   */
+  creating: "Creating…",
+  creatingHeard: "Creating the branch",
   close: "Close",
   startFrom: "Start from",
   search: "Search branches",
+  /** The reads of the top row and the Start from list, and a failed one. */
+  reading: "Reading the branches",
+  readFailed: "The branches couldn’t load",
+  retry: "Try again",
 } as const;

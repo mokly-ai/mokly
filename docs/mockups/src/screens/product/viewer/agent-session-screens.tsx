@@ -35,6 +35,7 @@ export function AgentDraftScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={draftPath}
+      stage={{ kind: "live", edited: true }}
       panel={
         <DraftTabPanel
           viewport={viewport}
@@ -42,7 +43,6 @@ export function AgentDraftScreen({ viewport }: { viewport: Viewport }) {
           next={{ clip: { open: false, to: draftAttachPath } }}
         />
       }
-      edited
     />
   );
 }
@@ -56,6 +56,7 @@ export function AgentDraftAttachScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={draftAttachPath}
+      stage={{ kind: "live", edited: true }}
       panel={
         <DraftTabPanel
           viewport={viewport}
@@ -63,7 +64,6 @@ export function AgentDraftAttachScreen({ viewport }: { viewport: Viewport }) {
           next={{ clip: { open: true, to: draftPath } }}
         />
       }
-      edited
     />
   );
 }
@@ -75,8 +75,8 @@ export function AgentHistoryScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
+      stage={{ kind: "live", edited: true }}
       panel={<HistoryPanel viewport={viewport} screen={screen} />}
-      edited
     />
   );
 }
@@ -88,6 +88,7 @@ export function AgentStoppedScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
+      stage={{ kind: "live", edited: false }}
       panel={<StoppedPanel viewport={viewport} screen={screen} by="member" />}
     />
   );
@@ -100,6 +101,7 @@ export function AgentStoppedLimitScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
+      stage={{ kind: "live", edited: false }}
       panel={<StoppedPanel viewport={viewport} screen={screen} by="limit" />}
     />
   );
@@ -112,8 +114,8 @@ export function AgentReaderScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
+      stage={{ kind: "live", edited: true }}
       panel={<ReaderPanel viewport={viewport} screen={screen} />}
-      edited
     />
   );
 }
@@ -125,10 +127,10 @@ export function AgentReviewerScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
+      stage={{ kind: "live", edited: true }}
       account={namedReader(members[2])}
       access="read"
       panel={<ReviewerPanel viewport={viewport} screen={screen} />}
-      edited
     />
   );
 }
@@ -143,9 +145,9 @@ export function AgentReviewerBranchScreen({
     <AgentPage
       viewport={viewport}
       screen={agentPath + "/reviewer/no-sessions"}
+      stage={{ kind: "published", branch: readBranch }}
       account={namedReader(members[2])}
       access="read"
-      branch={readBranch}
       panel={<ReviewerBranchPanel viewport={viewport} />}
     />
   );

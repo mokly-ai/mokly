@@ -5,7 +5,7 @@ import { members } from "../../../fixtures/product";
 
 import { namedReader } from "./account-trigger";
 import { FinishedPanel } from "./agent-branch-panel";
-import { AgentPage, readBranch } from "./agent-page";
+import { AgentPage, pausedStage, readBranch } from "./agent-page";
 import { PlanPanel } from "./agent-start-panels";
 import { agentPath } from "./agent-tabs";
 import { CreditLimitPanel, SpentPanel } from "./agent-wait-panels";
@@ -28,7 +28,7 @@ export function AgentPlanScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={agentPath + "/plan"}
-      branch={readBranch}
+      stage={{ kind: "published", branch: readBranch }}
       access="read"
       panel={<PlanPanel viewport={viewport} owner />}
     />
@@ -41,8 +41,8 @@ export function AgentPlanReaderScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={agentPath + "/plan/reader"}
+      stage={{ kind: "published", branch: readBranch }}
       account={namedReader(members[1])}
-      branch={readBranch}
       access="read"
       panel={<PlanPanel viewport={viewport} owner={false} />}
     />
@@ -55,7 +55,7 @@ export function AgentCreditsScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={creditsPath}
-      edited
+      stage={{ kind: "live", edited: true }}
       panel={
         <FinishedPanel
           viewport={viewport}
@@ -74,7 +74,7 @@ export function AgentCreditsLowScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
-      edited
+      stage={{ kind: "live", edited: true }}
       panel={
         <FinishedPanel
           viewport={viewport}
@@ -97,7 +97,7 @@ export function AgentCreditsOverageScreen({
     <AgentPage
       viewport={viewport}
       screen={screen}
-      edited
+      stage={{ kind: "live", edited: true }}
       panel={
         <FinishedPanel
           viewport={viewport}
@@ -116,8 +116,8 @@ export function AgentCreditsTrialScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
+      stage={{ kind: "live", edited: true }}
       project={publicProject}
-      edited
       panel={
         <FinishedPanel
           viewport={viewport}
@@ -140,9 +140,8 @@ export function AgentCreditsSpentScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
+      stage={pausedStage}
       project={publicProject}
-      stage="paused"
-      edited
       panel={<SpentPanel viewport={viewport} screen={screen} plan="free" />}
     />
   );
@@ -162,10 +161,9 @@ export function AgentCreditsSpentReaderScreen({
     <AgentPage
       viewport={viewport}
       screen={screen}
+      stage={pausedStage}
       project={publicProject}
       account={namedReader(members[1])}
-      stage="paused"
-      edited
       panel={
         <SpentPanel
           viewport={viewport}
@@ -188,7 +186,7 @@ export function AgentCreditsLimitScreen({ viewport }: { viewport: Viewport }) {
     <AgentPage
       viewport={viewport}
       screen={screen}
-      edited
+      stage={{ kind: "live", edited: true }}
       panel={<CreditLimitPanel viewport={viewport} screen={screen} />}
     />
   );
@@ -208,8 +206,8 @@ export function AgentCreditsLimitReaderScreen({
     <AgentPage
       viewport={viewport}
       screen={screen}
+      stage={{ kind: "live", edited: true }}
       account={namedReader(members[1])}
-      edited
       panel={
         <CreditLimitPanel viewport={viewport} screen={screen} owner={false} />
       }

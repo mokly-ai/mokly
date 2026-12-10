@@ -1,5 +1,6 @@
 import { defineScreen } from "@mokly/mokly";
 
+import { AgentDraftHiddenScreen } from "../../../../../screens/product/viewer/agent-row-screens";
 import {
   AgentDraftAttachScreen,
   AgentDraftScreen,
@@ -13,6 +14,7 @@ const screens = {
   attach: AgentDraftAttachScreen,
   spent: AgentDraftSpentScreen,
   "sign-in": AgentDraftSignInScreen,
+  hidden: AgentDraftHiddenScreen,
 };
 
 const relatedDocs = [
@@ -32,7 +34,7 @@ export default defineScreen({
     additionalProperties: false,
     required: ["state"],
     properties: {
-      state: { enum: ["default", "attach", "spent", "sign-in"] },
+      state: { enum: ["default", "attach", "spent", "sign-in", "hidden"] },
     },
   } as const,
   props: { state: "default" },
@@ -64,6 +66,14 @@ export default defineScreen({
         "Agent — Cal opened a draft tab while Mokly cannot use his GitHub token. The sign-in notice takes the composer's place, and the branch line offers no Open pull request.",
       tags: ["product", "canvas", "viewer", "agent", "sign-in"],
       props: { state: "sign-in" },
+    },
+    {
+      slug: "hidden",
+      title: "Agent · New session · Every tab hidden",
+      description:
+        "Agent — Cal hid every tab of the branch, so the draft, Untitled, is the row's only tab and has no ×, with + and the session history beside it. Its composer is ready, and the session history shows a hidden tab again.",
+      tags: ["product", "canvas", "viewer", "agent", "history"],
+      props: { state: "hidden" },
     },
   ],
 });

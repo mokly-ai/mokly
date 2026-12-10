@@ -15,7 +15,8 @@ import {
 import type { ClipState } from "./agent-composer";
 import { SessionLog } from "./agent-panel";
 import type { StopNotice } from "./agent-stop-notices";
-import type { PullRequestOffer } from "./agent-tabs";
+import { readerTabs, reviewerReader, starterReader } from "./agent-tabs";
+import type { PullRequestOffer, TabReader } from "./agent-tabs";
 import {
   AlexTurn,
   FailedTurn,
@@ -130,6 +131,17 @@ function draftUnder(
     : { kind: "notice", notice: next.notice };
 }
 
+/** A draft's empty session, with the line that says where Claude works. */
+export function DraftState() {
+  return (
+    <AgentTabState
+      glyph={<AgentGlyph name="agent" size={iconSize.state} />}
+      title={agentCopy.draft.title}
+      detail={agentCopy.draft.detail(agentBranch.name)}
+    />
+  );
+}
+
 /**
  * A draft tab from the row's +: Untitled, shown after the branch's other
  * tabs, with its empty session and the composer, whose clip leads to the
@@ -161,14 +173,13 @@ export function DraftTabPanel({
       }}
       under={draftUnder(next)}
     >
-      <AgentTabState
-        glyph={<AgentGlyph name="agent" size={iconSize.state} />}
-        title={agentCopy.draft.title}
-        detail={agentCopy.draft.detail(agentBranch.name)}
-      />
+      <DraftState />
     </BranchPanel>
   );
 }
+
+/** Cal after he hid Alex's tab, whose history this drawing opens. */
+const hidAlex: TabReader = { ...starterReader, hidden: ["dark"] };
 
 /**
  * The session history open at the row's end: Cal hid Alex's tab, and the
@@ -186,7 +197,8 @@ export function HistoryPanel({
       viewport={viewport}
       head={{
         ...pushedHead(screen),
-        tabs: [{ session: "wider" }],
+        reader: hidAlex,
+        tabs: readerTabs(hidAlex),
         history: true,
       }}
     >
@@ -239,7 +251,11 @@ export function ReviewerPanel({
   return (
     <BranchPanel
       viewport={viewport}
-      head={{ ...pushedHead(screen), pullRequest: "none", newSession: false }}
+      head={{
+        ...pushedHead(screen),
+        reader: reviewerReader,
+        pullRequest: "none",
+      }}
       under={{ kind: "runs", starter: sessions.wider.starter }}
     >
       <SessionLog>
