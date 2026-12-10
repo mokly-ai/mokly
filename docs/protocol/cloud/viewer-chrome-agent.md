@@ -1,6 +1,6 @@
 # Viewer Chrome: Agents Panel
 
-Status: The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the agent branches of the branch selector and the credit line over the composer. The app draws the tab's wait as the state part with the running glyph, and its failed read at the top of the body. The [drawn waits milestone](../../../plans/agents-panel.md#milestone-64-the-agents-panels-drawn-waits-in-the-app) gives the app the drawn forms.
+Status: The app does not yet open a changed file's diff from its chip. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds it. The [credit line milestone](../../../plans/agents-panel.md#milestone-62-agent-branches-in-the-selector-and-the-credit-line) adds the agent branches of the branch selector and the credit line over the composer. The app draws the tab's wait as the state part with the running glyph, and its failed read at the top of the body. The [drawn waits milestone](../../../plans/agents-panel.md#milestone-64-the-agents-panels-drawn-waits-in-the-app) gives the app the drawn forms.
 
 This is the agents panel sub-contract of [Viewer chrome](./viewer-chrome.md):
 the + beside the branch selector, the New branch dialog, the Agent tab of the

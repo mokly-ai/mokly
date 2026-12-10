@@ -32,7 +32,9 @@
 - **Left out:** Change `activity` when the token expires: the change would come with no write and no notice, which breaks call 49 and undoes the fix of finding 2504. A refusal of Stop on an expired turn: a new rejection, which needs the user, and the member still could not stop the turn. A deadline on the runner: it needs a runner release and fails while the link is down.
 - **Wider fix:** D. One rule serves the read, Stop and a new message, so they cannot drift apart again.
 - **Previous examples:** `plans/follow-ups/build-shutdown-loses-stop-work-at-exit.md`: an earlier build path lost a stop at shutdown and waited for a lease to expire.
-- **Related:** Finding 2512 of the same review removed the unused clock of the session read and lock in the same branch, so D needs a clock only in the steer check.
+- **Related:**
+  - Finding 2512 of the same review removed the unused clock of the session read and lock in the same branch, so D needs a clock only in the steer check.
+  - `plans/follow-ups/agent-turn-retry-on-the-server.md`, same code: its option B adds a retry route that starts or steers by the rule of `send_target`. D here replaces the running-turn lookup of that rule. One branch rebases on the other.
 - **Recommendation:** D. B must also keep the token check for a steer and state the message rule; D does both and tests both actions.
 - **Action:** fix after merge, apply D, because it is a Rare product bug of Medium severity that needs an expired token with no stop from the time-limit pass, and its fix does not get harder after the merge. D changes no requirement: `agent-sessions-turns.md` already says that Stop stops the running turn and that a message steers it only while its token has not expired.
 - **Done when:** a Stop between a turn's token expiry and its end by the expiry pass stops the turn with `member`, a message in that time waits, and `agent-sessions-turns.md` loses its status line for this item.

@@ -23,5 +23,6 @@
 - **Left out:** A check only when a sandbox resumes, because the send route is where a message starts sandbox time.
 - **Wider fix:** None. Each route that starts agent work names its own checks in `docs/protocol/cloud/agent-sessions-routes.md`.
 - **Previous examples:** Builds check the gate at each request, not only when a project is made (`docs/protocol/cloud/billing-plan-gates.md`).
+- **Related:** `plans/follow-ups/agent-turn-retry-on-the-server.md`, shared fix: its option B adds a route that retries a failed turn and starts agent work. That route needs the checks of the message route, and the gate that A here adds. Decide this item first, or give that route the same gate.
 - **Recommendation:** A. It applies the gate of 2026-12-02 to each message after a downgrade.
 - **Action:** ask the user, because it adds a rejection on a route that exists.

@@ -9,7 +9,7 @@
   - `infra/e2b/branch/check-template.mjs`: it passes the Dockerfile pins to the live assertion of a built template.
   - `infra/e2b/tests/assert_branch_template.py:133-136`: it compares `claude --version` with the Dockerfile pin only.
   - `crates/mokly-cli/src/connect/runner/channel.rs:8` imports `runner_agents::CLAUDE_VERSION`, and `:93-104` prints it in the `agent` line of `mokly connect`.
-  - `Cargo.toml:37-43`: the agent-runner revision `ee58a2d` of every runner crate.
+  - `Cargo.toml:39-45`: the agent-runner revision `ee58a2d` of every runner crate.
   - `docs/ops/branch-template.md`: the release runbook.
 - **Reason:** The first template release pins `@mokly/mokly` 0.27.0, whose embedded agent-runner at `c853e2f` pins Claude Code 2.1.318, as the repository's `ee58a2d` does, so the two Claude pins match today, and B and D need a change of the CLI and a later release.
 
@@ -44,6 +44,6 @@
   - `plans/follow-ups/claude-web-tools-stay-on-in-turns.md`: its option A moves the agent-runner pin, which then needs a matching `mokly` release and template release. Its option C edits the same template.
   - `plans/follow-ups/branch-template-pass-not-tied-to-deploy.md`: the same files, `check-template.mjs` and `assert_branch_template.py`. Its option B makes each change of the assertion, such as a new pin check here, need a new pass record for each deployed reference.
   - [`plans/follow-ups/short-secrets-garble-fixed-terminal-words.md`](https://github.com/mokly-ai/mokly/blob/fd1eb9a3d61cf16f4c6389a8b79b4dc4c07123a9/plans/follow-ups/short-secrets-garble-fixed-terminal-words.md), deleted when #790 closed it with its option F: each terminal line is now a `Message` of fixed parts and input parts. A weak link: it changed how the same `agent` line is written.
-  - A weak link to the items whose fix moves the agent-runner pin, which can change the Claude pin: `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`, `plans/follow-ups/connect-host-cannot-ask-machine-login.md` and `plans/follow-ups/runner-pin-adds-unmaintained-yaml-parser.md`.
+  - A weak link to the items whose fix moves the agent-runner pin, which can change the Claude pin: `plans/follow-ups/connect-restart-meets-a-pending-state-save.md`, `plans/follow-ups/connect-host-cannot-ask-machine-login.md`, `plans/follow-ups/runner-pin-adds-unmaintained-yaml-parser.md` and `plans/follow-ups/runner-hides-the-cause-of-a-failed-claude-run.md` (options B and C).
 - **Recommendation:** D. Only the binary knows its own runner's pin, and D also removes the second pin.
 - **Action:** decide after merge, because B and D add output of the CLI at a boundary that no requirement covers.

@@ -4,7 +4,7 @@ import { AgentNewBranchCreatingScreen } from "../../../../../../screens/product/
 
 const relatedDocs = [
   "docs/protocol/cloud/product-mockups.md",
-  "docs/protocol/cloud/viewer-chrome-agent.md",
+  "docs/protocol/cloud/viewer-chrome-new-branch.md",
   "docs/protocol/cloud/folio-chrome.md",
 ];
 

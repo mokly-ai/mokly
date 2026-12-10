@@ -20,7 +20,7 @@ const screens = {
 const relatedDocs = [
   "docs/protocol/cloud/product-mockups.md",
   "docs/protocol/cloud/viewer-chrome-agent.md",
-  "docs/protocol/cloud/agent-sessions-routes.md",
+  "docs/protocol/cloud/agent-sessions-pull-request-route.md",
   "docs/protocol/cloud/github-app-requests.md",
 ];
 

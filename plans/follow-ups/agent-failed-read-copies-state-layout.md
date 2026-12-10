@@ -4,7 +4,7 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-10, from branch `calummoore/agents-panel-m63-mockups-of-the-panel-abjh`, the check of review finding 3018.
 - **Location:**
-  - The cloud wrapper: the rule `[data-color-scheme] .fo-agent-tab-failure` in `docs/mockups/styles/product/agents-waits.css`. `docs/mockups/styles/product/viewer.css:22` imports that sheet, and the app links `viewer.css` at `packages/app/public/index.html:15`.
+  - The cloud wrapper: the rule `[data-color-scheme] .fo-agent-tab-failure` in `docs/mockups/styles/product/agents-waits.css`. `docs/mockups/styles/product/viewer.css:25` imports that sheet, and the app links `viewer.css` at `packages/app/public/index.html:15`.
   - The package's state part: the rule `.mbk-agent-state` in `packages/ui/src/agent-tab/agent-tab.css`, and `AgentTabState` in `packages/ui/src/agent-tab/agent-tab.tsx`.
   - The package's failure block: `AgentFailure` in `packages/ui/src/agent-log/agent-log.tsx`.
   - The drawing: `UnreadablePanel` in `docs/mockups/src/screens/product/viewer/agent-read-screens.tsx`, and its test "the Agent tab's failed read stands in its body as an alert, with Try again and Details" in `docs/mockups/src/_tests_/agent-waits.test.ts`.
@@ -36,6 +36,5 @@
 - **Previous examples:** The cloud styled its refusal around the Agent tab's branch line twice, in `packages/app/public/app.css` and in `docs/mockups/styles/product/agents.css`, with the package's private class `mbk-agent-tab-head`. The fix gave it one cloud class, `fo-agent-head-failure`, in `docs/mockups/styles/product/agents-refusals.css`. `plans/follow-ups/cloud-sheets-name-private-package-classes.md` records the wider fix of that case.
 - **Related:**
   - `plans/follow-ups/cloud-sheets-name-private-package-classes.md`, the same class: a cloud sheet depends on the package's internals. Its option E checks for `mbk-` class names, and for selectors that two sheets declare after it removes the `[data-color-scheme]` scope. Neither check finds this copy, which names no package class and has a selector of its own. Neither item waits for the other.
-  - `plans/follow-ups/agent-chrome-status-lists-built-turns.md`, a weak link: both items change the status line of `viewer-chrome-agent.md`. Neither item waits for the other.
 - **Recommendation:** A. It removes the copy, so the failed read follows each change of the package's state layout. B only reports the drift.
 - **Action:** fix after merge, apply A, because it adds a part to `@mokly/ui`, which the branch that found this kept out of its scope, and the app's centred failed read can take the same part.

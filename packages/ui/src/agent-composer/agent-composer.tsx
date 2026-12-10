@@ -75,7 +75,7 @@ export function AgentComposer({
  * The face of the model menu, which the host's menu control draws as its
  * content: the model in ink, its effort in muted ink, and the host's
  * chevron. The host's control names itself, such as "Model and effort:
- * Opus 5.5, High".
+ * Opus, High".
  */
 export function AgentModelFace({
   chevron,

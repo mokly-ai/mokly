@@ -99,7 +99,7 @@ test("the model menu's face gives the model, then its effort, then the host's ch
     <AgentModelFace
       chevron={<svg data-glyph="chevron" />}
       effort="High"
-      model="Opus 5.5"
+      model="Opus"
     />,
   );
   const face = container.firstElementChild!;
@@ -109,7 +109,7 @@ test("the model menu's face gives the model, then its effort, then the host's ch
       part.getAttribute("aria-hidden"),
     ]),
     [
-      ["Opus 5.5", null],
+      ["Opus", null],
       ["High", null],
       ["", "true"],
     ],

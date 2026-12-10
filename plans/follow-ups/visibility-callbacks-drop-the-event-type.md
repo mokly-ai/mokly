@@ -30,5 +30,6 @@
   - `plans/follow-ups/agent-tab-reads-while-hidden.md`, same file: both items change `use-agent-branch-watch.ts`. Its option A reads again through the watch's `readNow`, a zero-argument callback. They do not conflict.
   - `plans/follow-ups/settled-build-card-keeps-live-socket.md`, same files: it changes the poll schedule of `build-watch.ts:67-79` and `build-poll.ts`, whose adapter is at `build-watch.ts:75-78`. One branch rebases on the other.
   - `plans/follow-ups/build-poll-three-second-boundary-untested.md`, weak link: it names the same `build-watch.ts` and `build-poll.ts` only.
+  - `plans/follow-ups/agent-no-login-fact-in-project-read.md`, weak link, same code: its option B reads the login lists on the schedule of the spent recheck. D here wraps the visibility and focus adapters of that schedule at `spent-recheck.ts:51-60`. Neither item waits for the other.
 - **Recommendation:** D. One helper keeps the event out of every registered callback, and it is not blocked. C best protects the codebase, but its new compile error needs the user.
 - **Action:** fix after merge, apply D, because the direct defect is fixed and D reaches the build poll and the live client, outside the branch that found it.

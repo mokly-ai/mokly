@@ -7149,6 +7149,10 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48, 50
 - [ ] Draw the read-only thread of a subagent under its session, then show it
       in the log, as `agent-sessions-turns.md` ("The Log") says. Part 2 found
       that no TODO and no drawing built it.
+- [ ] Show the diff of each changed file of a turn in the log, from the diff
+      read of Milestone 50 (`getAgentTurnFileDiff`), as
+      `docs/protocol/cloud/agent-sessions-diffs.md` says. Draw it first where
+      no drawing shows it.
 
 On 2026-12-09 the TODOs of the branch selector's agent branches and of the
 credit notices moved to Milestone 62, because no route gives their data

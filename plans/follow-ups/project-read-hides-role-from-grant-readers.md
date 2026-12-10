@@ -38,6 +38,7 @@
   - `plans/follow-ups/projects-panel-offers-reviewer-create-project.md`, same cause: the app cannot read the role of a reader who has only a project grant. B here would give that item a direct source for the role.
   - `plans/follow-ups/waiting-card-rule-omits-readers.md`, same readers and same code: it decides which waiting card the readers without member access see, from the same `memberAccess` and `viewer-builds.md:12-16`. B, C or D here changes which readers that rule leaves out, so decide that item after this one, or in the same branch.
   - `plans/follow-ups/socket-rechecks-load-every-membership-row.md`, weak link: its option B gives the API one lookup of the reader's effective role, which B here can return. Neither waits for the other.
+  - `plans/follow-ups/agent-no-login-fact-in-project-read.md`, same read: its option C adds an `agentLoginRequired` fact to the project read. B, C or D here adds a role or a capability beside it. Both change `ProjectView` and the OpenAPI document, so one branch rebases on the other.
 - **Recommendation:** B. One project-level role serves the build state, the Agent tab and every later role-based screen.
 - **Action:** decide after merge, because B adds the reader's role to the project read, a field at the API boundary that no requirement covers, and B and D change the documented limitation of `viewer-builds.md:12-16`: they change which build controls a reviewer with a direct grant sees, which is shipped behaviour.
 

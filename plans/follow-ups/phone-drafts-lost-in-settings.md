@@ -1,0 +1,45 @@
+# Phones lose a kept draft in Settings
+
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from branch `calummoore/agents-panel-m13-agents-panel-aae3`, an open question of the fix round of review finding 2780.
+- **Location:**
+  - `packages/app/src/settings/dialog-host.tsx:196-215`: below the layout breakpoint, the settings query hands over to a full-screen settings route. Its route change, `replaceAddress` at `:214`, unmounts the viewer screen.
+  - `packages/app/src/screens/viewer/new-branch-host.tsx:49-72`: `useNewBranchDialog`, whose `keep` at `:60-63` keeps the New branch draft in the viewer screen's state for the next opening.
+  - `packages/app/src/viewer/agent/use-agent-tab.ts:95`, `:98` and `:100`: the Agent tab's texts, its model and effort choice, and the send that holds its refusal. Each is React state of `useAgentTab` in the viewer screen.
+  - `packages/app/src/viewer/agent/use-agent-tab.ts:226-229`: `again`, the rest of a partial retry, which is tab state too.
+  - `packages/app/src/viewer/agent/no-login-return.ts`: the clear of the no-login refusal when Settings closes.
+  - `packages/app/src/viewer/agent/start-handoff.ts:14-35`: `handOffStart` and `takeStart`, which keep a start's answer outside React for the next viewer.
+  - `docs/protocol/cloud/agent-logins.md:226-240` ("Login Order"), which states the rule for the settings dialog, and `docs/protocol/cloud/settings-dialog.md`.
+- **Reason:** The rule of 2026-12-10 covers only the settings dialog, and drafts kept across a route are phone behaviour that no requirement covers.
+
+- **Terms:**
+  - **Draft:** the unsent message of the Agent tab or the New branch dialog, with its model and effort, and New branch's Start from pick.
+  - **Notice exit:** a button of the no-login or spent notice that opens Settings, such as Connect Claude or Open billing.
+  - **No-login refusal:** the API's answer `agent-login-required` when no Claude login can run a send or a start, which the no-login notice shows in the composer's place.
+  - **Spent notice:** the notice that takes the composer's place while the workspace's session minutes are spent or it gets no new sandbox time.
+  - **Partial retry:** a retry of a failed turn that a refusal stopped after some of its messages went, whose rest the tab keeps as `again`.
+- **Background:**
+  - Since commit `5bd8b4e55` of 2026-12-10, a notice exit keeps the draft while Settings shows over the viewer. When Settings closes, the Agent tab clears the no-login refusal, and New branch uses its kept draft once.
+  - `agent-logins.md:236-240` keeps the New branch draft "while the viewer stays open under the settings dialog".
+  - On a wide screen, Settings is a dialog over the mounted viewer. Below the layout breakpoint, it is a full-screen route, as `settings-dialog.md` says for compact widths. The viewer screen unmounts while that route shows.
+  - The Agent tab holds its texts, its model and effort and its refusal in `useAgentTab`. New branch holds its kept draft in `useNewBranchDialog`. Both live in the viewer screen.
+  - `start-handoff.ts` already keeps a start's answer outside React, so that the next viewer takes it once.
+- **Problem:** By the code, a notice exit on a phone loses each draft, because the viewer screen that holds the drafts unmounts under the settings route. The Agent tab also loses its model and effort, which start again at Opus at High. Nobody ran this on a phone.
+- **Impact if no action:** After they repair their login or their limit, phone readers must type the message and pick the model, the effort and the start branch again.
+- **Root question:** How does a phone reader keep a draft through the settings route?
+- **Options:**
+  - **A.** Change nothing, and state in `agent-logins.md` that the draft stays only over the dialog. Effort: Small.
+  - **B.** Keep the drafts in a store outside the viewer screen, as `start-handoff.ts` keeps a start. Restore them once on the next mount of the same branch's viewer. The store also holds the Agent tab's model and effort and the rest of a partial retry. Effort: Medium.
+  - **C.** Open phone settings over the mounted viewer. This changes `settings-dialog.md`, which is on `origin/main`, and it replaces the compact hand-over of `dialog-host.tsx:196-215`. Effort: Large.
+- **Left out:** Keeping the draft in the address, because a message can be longer than an address allows and would stay in the history.
+- **Wider fix:** B. One store outlives every unmount of the viewer screen, also for a later notice exit.
+- **Previous examples:** `packages/app/src/viewer/agent/start-handoff.ts`, which keeps a start's answer across the route change of a start.
+- **Related:**
+  - `plans/follow-ups/agent-no-login-fact-in-project-read.md`, same flow: it makes the no-login notice follow the server's check. They do not conflict.
+  - `plans/follow-ups/agent-start-moves-a-reader-who-left.md`, same code: its guard of a late start reads the viewer screen's mount as the sign that the reader stayed. C here keeps that screen mounted under phone settings. One branch rebases on the other.
+  - `plans/follow-ups/guest-settings-index-offers-first-workspace.md`, same code: its option A makes the compact hand-over in `dialog-host.tsx` keep the project, and C here removes that hand-over. Whichever branch comes second checks a guest's compact Settings again.
+  - `plans/follow-ups/app-writes-query-history-itself.md`, weak link: its option B moves the query-only writes, `settings` included, into the router. On a wide screen, the drafts stay only while the viewer stays mounted under that write. The branch that applies that option checks the kept drafts again.
+  - `plans/follow-ups/agent-turn-retry-on-the-server.md`, weak link, same state: B here must also move the rest of a partial retry. That item's option B removes the partial retry.
+- **Recommendation:** B. It reuses the start hand-off's method and gives phones the rule of the settings dialog.
+- **Action:** decide after merge, because B adds phone behaviour that no requirement covers, and A states a limit in a requirement.
