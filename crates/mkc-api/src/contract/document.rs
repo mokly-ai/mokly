@@ -9,7 +9,7 @@ use super::{
     account, agent_branch_list, agent_branch_names, agent_branch_readers, agent_logins,
     agent_pull_requests, agent_session_tabs, agent_sessions, approvals, billing, builds,
     catalogue_access, comments, configuration, connect, github, grants, health, live, members,
-    projects, publications, start_branches, tokens, uploads, workspaces,
+    projects, publications, screen_grants, start_branches, tokens, uploads, workspaces,
 };
 
 /// Root metadata for the complete Rust-owned HTTP contract.
@@ -54,6 +54,7 @@ impl OpenApi for ApiDoc {
             agent_branch_list::Doc::openapi(),
             agent_pull_requests::Doc::openapi(),
             agent_branch_readers::Doc::openapi(),
+            screen_grants::Doc::openapi(),
             agent_branch_names::Doc::openapi(),
             agent_session_tabs::Doc::openapi(),
             start_branches::Doc::openapi(),

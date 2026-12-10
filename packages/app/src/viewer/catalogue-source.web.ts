@@ -1,4 +1,8 @@
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/viewer";
+import type {
+  CatalogueReadModel,
+  EntryDetailV4,
+  ViewerLiveTransport,
+} from "@mokly/viewer";
 
 import { renewCatalogueAccess } from "./access";
 import type { SourceReads } from "./source-store";
@@ -37,7 +41,7 @@ export function catalogueArtifactOrigin(value: string): URL {
  * The index and detail paths of `docs/protocol/cloud/viewer-catalogue.md`, restated
  * here once because `@mokly/viewer/data` exports no detail path function.
  */
-function indexUrl(root: URL): URL {
+export function catalogueIndexUrl(root: URL): URL {
   return new URL("mokly-viewer/index.json", root);
 }
 
@@ -51,20 +55,17 @@ function entryFile(path: string): string {
  */
 function detailUrl(
   root: URL,
-  index: CatalogueReadModel,
+  comparisonUrl: string | null,
   path: string,
   snapshotId?: string,
 ): URL {
   if (snapshotId === undefined) {
     return new URL(`mokly-viewer/entries/${entryFile(path)}`, root);
   }
-  if (index.comparisonUrl === null) {
+  if (comparisonUrl === null) {
     throw new Error("This catalogue has no previous versions.");
   }
-  return new URL(
-    `entries/${entryFile(path)}`,
-    new URL(index.comparisonUrl, root),
-  );
+  return new URL(`entries/${entryFile(path)}`, new URL(comparisonUrl, root));
 }
 
 /** A catalogue read that another origin or an unsuccessful status answered. */
@@ -118,7 +119,12 @@ export async function readIndex(
   credentialed: boolean,
   transport: CatalogueTransport = browserTransport,
 ): Promise<CatalogueReadModel> {
-  const value = await readJson(indexUrl(root), root, credentialed, transport);
+  const value = await readJson(
+    catalogueIndexUrl(root),
+    root,
+    credentialed,
+    transport,
+  );
   const { readCatalogueIndex } = await viewer();
   return readCatalogueIndex(value);
 }
@@ -153,7 +159,12 @@ export function detailSource(reads: DetailReads): DetailRead {
   const read = (url: URL) =>
     readJson(url, reads.root, reads.credentialed, transport);
   return async (path, snapshotId) => {
-    const url = detailUrl(reads.root, reads.index, path, snapshotId);
+    const url = detailUrl(
+      reads.root,
+      reads.index.comparisonUrl,
+      path,
+      snapshotId,
+    );
     let value: unknown;
     try {
       value = await read(url);
@@ -164,6 +175,22 @@ export function detailSource(reads: DetailReads): DetailRead {
     }
     const { readEntryDetail } = await viewer();
     return readEntryDetail(value);
+  };
+}
+
+/** Carry viewer reads with the host's cookie and repeat a 401 after renewal. */
+export function viewerTransport(
+  renew: () => Promise<void>,
+  transport: CatalogueTransport = browserTransport,
+): ViewerLiveTransport {
+  return async ({ url, kind: _kind, ...request }) => {
+    const init: RequestInit = { ...request, credentials: "include" };
+    const response = await transport(url, init);
+    if (response.status !== 401) return response;
+    request.signal.throwIfAborted();
+    await renew();
+    request.signal.throwIfAborted();
+    return transport(url, init);
   };
 }
 
@@ -198,15 +225,7 @@ export function catalogueReads(
       });
     },
     viewerTransport(renew) {
-      return async ({ url, signal }) => {
-        const init: RequestInit = { credentials: "include", signal };
-        const response = await transport(url, init);
-        if (response.status !== 401) return response;
-        signal.throwIfAborted();
-        await renew();
-        signal.throwIfAborted();
-        return transport(url, init);
-      };
+      return viewerTransport(renew, transport);
     },
     renew(request) {
       return renewCatalogueAccess(request.projectId, request.publicationId);

@@ -1,0 +1,92 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { confirmScreenAccess } from "../../viewer/live-screen-access";
+import type { LiveScreenReads } from "../../viewer/live-screen-access";
+
+const request = { projectId: "project", branchId: "branch" };
+const origin = "https://s-branch.catalogues.example";
+const indexUrl = origin + "/mokly-viewer/index.json";
+const exchangeUrl = origin + "/_access";
+
+function host(
+  confirmStatus = 200,
+  exchangeResponse = new Response(null, { status: 204 }),
+) {
+  const calls: unknown[] = [];
+  let grant = 0;
+  const reads: LiveScreenReads = {
+    async issue(projectId, branchId) {
+      calls.push({ projectId, branchId });
+      grant += 1;
+      return { grant: "grant-" + grant, exchangeUrl, screensUrl: origin + "/" };
+    },
+    async fetch(url, init) {
+      const { method, credentials, headers, body } = init;
+      calls.push({ url: url.href, method, credentials, headers, body });
+      return url.href === exchangeUrl
+        ? exchangeResponse
+        : new Response(null, { status: confirmStatus });
+    },
+  };
+  return { reads, calls };
+}
+
+const issueCall = { projectId: "project", branchId: "branch" };
+
+function exchangeCall(grant: string) {
+  return {
+    url: exchangeUrl,
+    method: "POST",
+    credentials: "include",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ grant }),
+  };
+}
+
+test("the app exchanges a screen grant and confirms it at the session index", async () => {
+  const { reads, calls } = host();
+  assert.partialDeepStrictEqual(await confirmScreenAccess(request, reads), {
+    status: "granted",
+    origin,
+  });
+  assert.deepEqual(calls, [
+    issueCall,
+    exchangeCall("grant-1"),
+    {
+      url: indexUrl,
+      method: "HEAD",
+      credentials: "include",
+      headers: undefined,
+      body: undefined,
+    },
+  ]);
+});
+
+test("a 401 from the session index blocks access", async () => {
+  const { reads } = host(401);
+  assert.deepEqual(await confirmScreenAccess(request, reads), {
+    status: "blocked",
+    origin,
+  });
+});
+
+test("a 503 from the session index leaves access retryable", async () => {
+  const { reads } = host(503);
+  const access = await confirmScreenAccess(request, reads);
+  assert.equal(access.status, "refused");
+});
+
+test("a failed exchange leaves access retryable without reading the index", async () => {
+  let canceled = false;
+  const body = new ReadableStream({
+    cancel: () => {
+      canceled = true;
+    },
+  });
+  const { reads, calls } = host(200, new Response(body, { status: 401 }));
+  const access = await confirmScreenAccess(request, reads);
+  assert.equal(access.status, "refused");
+  assert.deepEqual(calls, [issueCall, exchangeCall("grant-1")]);
+  assert.equal(canceled, true);
+});

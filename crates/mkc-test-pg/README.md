@@ -1,6 +1,6 @@
 # mkc-test-pg
 
-`mkc-test-pg` provides disposable, verified Postgres schemas for Cargo workspace
+`mkc-test-pg` provides disposable, verified Postgres schemas and databases for Cargo workspace
 integration tests. Depend on it only as a dev-dependency when a test needs its
 own migration and persistence scope.
 
@@ -21,6 +21,10 @@ Postgres is unreachable. When `MKC_TEST_DATABASE_URL` or `CI` is set, an
 unreachable database fails the test. It creates a UUID v7 schema, verifies
 `current_schema()` on a connection opened from the scoped URL, and drops the
 schema best-effort on scope exit. Use `scoped_url()` for migrations and queries.
+
+Use `ScratchDatabase::create(prefix)` for a database function that names the
+`public` schema. It gives each test a separate database and drops it on scope
+exit. The test database role must be able to create databases.
 
 ## Quick Start
 
@@ -44,6 +48,7 @@ cargo clippy -p mkc-test-pg --all-targets -- -D warnings
 ### Key Code
 
 - [scratch_schema.rs](./src/scratch_schema.rs) — `ScratchSchema`: `create` makes and verifies a UUID v7 schema or skips an unconfigured unreachable database, `scoped_url` selects it as the connection's search path, and `Drop` removes it best-effort.
+- [scratch_database.rs](./src/scratch_database.rs) provides the isolated database and verifies its connection URL.
 - [tests/scratch_schema_tests.rs](./tests/scratch_schema_tests.rs) — the live Postgres test that the scoped connection selects the schema and that the schema is gone after drop.
 
 ### Related Docs

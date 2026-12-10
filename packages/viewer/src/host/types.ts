@@ -5,6 +5,8 @@ import type { CatalogueReadModel } from "@mokly/model";
 
 import type { DetailSource, IndexSource } from "../catalogue/sources.js";
 
+import type { ViewerLiveSource } from "./live_source.js";
+
 export type {
   DetailResult,
   DetailSource,
@@ -200,15 +202,44 @@ export interface ViewerRead {
 }
 export type ViewerTransport = (read: ViewerRead) => Promise<Response>;
 
-export type MoklyViewerProps = SourceProps &
-  SelectionProps &
+/** A viewer-owned read of a live source's origin. */
+export interface ViewerLiveRead extends Omit<ViewerRead, "kind"> {
+  kind:
+    | ViewerRead["kind"]
+    | "index"
+    | "detail"
+    | "deployment"
+    | "live"
+    | "events"
+    | "render"
+    | "preview"
+    | "stylesheet"
+    | "font";
+  /** Only render reads set request fields. */
+  method?: string;
+  headers?: HeadersInit;
+  body?: BodyInit | null;
+}
+export type ViewerLiveTransport = (read: ViewerLiveRead) => Promise<Response>;
+
+type ViewerCommonProps = SelectionProps &
   PanelTabProps &
   ViewerEvents & {
     /** Interface appearance; omission means `auto`. */
     theme?: ViewerTheme;
     frameAdapter?: FrameAdapter;
-    transport?: ViewerTransport;
     markers?: readonly ViewerMarker[];
     slots?: ViewerSlots;
     ref?: Ref<MoklyViewerHandle>;
   };
+
+export type MoklyViewerProps = SourceProps &
+  ViewerCommonProps & { transport?: ViewerTransport };
+
+export type MoklyLiveViewerProps = ViewerCommonProps & {
+  index: Exclude<IndexSource, CatalogueReadModel>;
+  live: ViewerLiveSource;
+  baseUrl?: never;
+  detail?: never;
+  transport?: ViewerLiveTransport;
+};

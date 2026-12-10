@@ -225,8 +225,8 @@ navigation stay disabled. The frame carries `data-mokly-preview-source` with
 the requested document address, which is also the fallback effective base
 regardless of any provider-normalized final URL. A `srcdoc` document inherits
 the embedding document's Content Security Policy; an embedded host must allow
-the artifact origin and historical inline styles for resources the document
-needs.
+the artifact origin and historical inline styles. An embedded live viewer
+registers loaded fonts [as it does in comparison panes](./mokly-comparison-panes.md).
 
 From document commit, and again after replacement and load, the parent
 installs the guard before slow resources can leave links active. The guard

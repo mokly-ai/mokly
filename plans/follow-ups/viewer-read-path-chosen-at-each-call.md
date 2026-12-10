@@ -1,0 +1,33 @@
+# Viewer read path is chosen at each call
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes, because each new read of the viewer adds one more place that must choose the live or the publication path.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m12-session-screens-nx6b`: option D of finding 2645 of its review round 2, the wider fix that the round 2 call of that day left for a decision after the merge.
+- **Location:** `embeddedDataSource` in `packages/viewer/src/viewer/index_source.ts:123-165`, which picks the path for the index refresh at `:138-143`, the details at `:145-152`, and the deployment file at `:156-162`. The first index read at `index_source.ts:92-99`. The comparison and preview environment in `viewerComparisonEnvironment`, `packages/viewer/src/viewer/environment.ts:59-96`, and its live reads, built a third time at `packages/viewer/src/viewer/ready.tsx:201-206`. `embeddedReads` at `environment.ts:19-28`. The readers that branch again on `environment.embeddedLive`: `packages/viewer/src/shell/comparison_request.ts:70` and `:112`, `packages/viewer/src/previews/request.ts:170`, and `packages/viewer/src/previews/presentation.ts:168`. The element map reads, which take the comparison environment at `packages/viewer/src/shell/store.tsx:198-200`.
+- **Reason:** The tests of the live path now fail when a live read takes the publication path, and the fix changes the code of the publication read path that `origin/main` ships.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Live source:** the `live` prop of `MoklyViewer`, with which the viewer follows a Serve on another origin and reads it through the host transport.
+  - **Publication path:** the reads of a viewer without `live`: `fetchJson` with `credentials: "omit"` for the index, detail URLs and the deployment file, and the host transport only for element maps, comparisons and previous versions.
+  - **Read environment:** the object that holds the base URL, the fetch, and the transport getter of a group of reads (`CatalogueReadEnvironment` and `LiveReadEnvironment` in `packages/viewer/src/catalogue/catalogue_response.ts`).
+- **Background:**
+  - An embedded viewer has two read paths. `docs/protocol/mokly-shell-fences.md`, section "Host Transport", lists the reads that a transport carries with and without a live source.
+  - The viewer picks the path at each call site: `reads ? live read : publication read` for the index refresh, the details and the deployment file in `embeddedDataSource`, and `options.liveReads ?? publication environment` for comparisons and previews in `viewerComparisonEnvironment`. Three calls of `embeddedReads` build a live environment, at `index_source.ts:95` for the first index read, at `:136`, and at `ready.tsx:202`. The comparison selection and renewal, the previous-version reads, and the pane fonts then branch again on `environment.embeddedLive`.
+  - A mutation check of review round 2 found that swapping `loadLiveDeployment` for `loadDeploymentFile` left all 65 related tests passing. The fix of 2026-12-10, commit `747cb3482`, added tests: a live source on an index without `live` checks its deployment and reads pinned Side by side through the transport.
+- **Problem:** The path of each read is a choice at its own call site. A new read, or an edit of one site, can take the publication path for a live source, which sends the read without the host's access.
+- **Impact if no action:** A later read of a live source can bypass the host transport. The tests catch only the reads that they name.
+- **Root question:** How does each read of a mounted source take the path of that source without a choice at each call site?
+- **Options:**
+  - **A.** Keep the choice at each call site, with a test for each read of a live source. Effort: Small.
+  - **B.** Build one read environment for each mounted source, live or publication, and give it to every reader of that source: the index refresh, the details, the deployment file, the comparisons, the previews and the fonts. Each environment owns its fetch rules, and the element map reads take the same environment. The readers stop branching on `embeddedLive`. It changes the code of the publication path, with no change of its requests. Effort: Medium.
+- **Left out:** Fewer than three approaches, because the path is either chosen at each site or owned once per source.
+- **Wider fix:** B, because a new reader then gets the path of its source from the environment it receives.
+- **Previous examples:** Before commit `747cb3482` of 2026-12-10, `environment.ts` set `embeddedLive` only when the index advertised `live`. So a live source on an index without `live` read its comparisons and pane fonts on the publication path, without the host transport. Round 1 of the same review found request helpers that kept a credential mode of their own, until commit `4b5a9b1c9` removed the viewer's `credentials` option.
+- **Related:**
+  - `plans/follow-ups/map-read-credentials-have-two-owners.md`: the same class. The credential mode of the element map reads has two owners, and its option D gives each host one owner. B here would hold that owner. Neither answer depends on the other.
+  - `plans/follow-ups/private-comparison-fonts-load-without-cookie.md`: the same setting. Its option B adds a setting beside `embeddedLive` for publications, one more choice that B here would hold in the environment. Neither answer depends on the other.
+  - `plans/follow-ups/direct-fetch-readers-leave-bodies-open.md`: the same readers. Its option B gives every read one owner of its response. B here and B there can share one change. Neither answer depends on the other.
+- **Recommendation:** B. One environment for each source puts the rule of `mokly-shell-fences.md` in one place.
+- **Action:** decide after merge, because two options have real trade-offs: B removes the choice at each site but rewrites the publication read path that `origin/main` ships, with no gain for publications, and A keeps that path untouched but needs a test for each new live read.

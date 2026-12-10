@@ -50,7 +50,7 @@ type OmitEach<T, K extends PropertyKey> = T extends unknown
  */
 export type HostProps = OmitEach<
   MoklyViewerProps,
-  "baseUrl" | "detail" | "frameAdapter" | "index"
+  "baseUrl" | "detail" | "frameAdapter" | "index" | "live"
 >;
 
 /** An adapter that records how each mounted frame receives its events. */

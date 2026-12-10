@@ -47,6 +47,9 @@ pub(crate) enum Operation {
     UploadPublicationBlob,
     #[serde(rename = "completePublicationUpload")]
     CompletePublicationUpload,
+    /// Issue a one-use grant for an agent branch's session host.
+    #[serde(rename = "issueScreenGrant")]
+    IssueScreenGrant,
     #[serde(rename = "issueCatalogueGrant")]
     IssueCatalogueGrant,
     #[serde(rename = "getSession")]

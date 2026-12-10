@@ -228,7 +228,7 @@ one more index fetch, the shell keeps its state, shows the entry as
 unavailable with retry, and waits for the next message. That state waits until
 each route detail, including a current component variant's parent detail and
 the detail of each row of a component's variant set, has arrived, failed, or
-been replaced.
+been replaced. An embedded viewer with a [live source](./mokly-viewer-live.md#following-serve) adopts each revision in the same way.
 
 ## Identity
 

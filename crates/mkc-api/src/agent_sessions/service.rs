@@ -2,23 +2,27 @@
 
 use std::sync::Arc;
 
-use mkc_auth::runtime::Runtime;
+use chrono::TimeDelta;
+use mkc_auth::runtime::{Runtime, hash};
 use mkc_billing::entitlements::Entitlements;
 use mkc_domain::ids::{ProjectId, UserId};
 use mkc_domain::values::Role;
+use mkc_publications::locations::Locations;
 use mkc_store_interface::agent_session_messages::SessionMessage;
 use mkc_store_interface::agent_sessions::SessionActor;
 use mkc_store_interface::project::Project;
+use mkc_store_interface::screen_grants::ScreenGrant;
 use mkc_store_interface::store::{Queries, Store};
 use tokio::sync::Notify;
 
 use crate::agent_turns::service::AgentTurnService;
 use crate::api_transaction;
-use crate::error::{ApiError, Result};
-use crate::payload::Reply;
+use crate::error::{ApiError, ApiErrorResultExt, Result};
+use crate::payload::{Payload, Reply};
 use crate::platform::project_access::{ProjectAccess, ProjectReader};
 
 use super::input::Action;
+use super::screen_grant::ScreenGrantView;
 use super::starts::SessionCreation;
 use super::writes::Submission;
 
@@ -31,6 +35,7 @@ pub(crate) struct AgentSessionsService {
     pub(crate) store: Arc<dyn Store>,
     pub(crate) runtime: Arc<dyn Runtime>,
     pub(crate) entitlements: Arc<dyn Entitlements>,
+    pub(crate) locations: Locations,
     /// Turn operations when the gateway and command queue are configured.
     pub(crate) turns: Option<Arc<dyn AgentTurnService>>,
     /// Wakes the title worker of this replica after a start commits its first message.
@@ -73,6 +78,22 @@ impl AgentSessionsApi for AgentSessionsService {
             };
 
         match action {
+            Action::IssueScreenGrant(branch) => {
+                let secret = self.runtime.secret().context("generate screen grant")?;
+                let record = ScreenGrant {
+                    digest: hash(&secret),
+                    branch_id: branch,
+                    user_id: user,
+                    expires_at: self.runtime.now() + TimeDelta::seconds(60),
+                };
+                run(false, "issue screen grant", &mut |queries, member| {
+                    member.insert_screen_grant(queries, &record)?;
+                    Ok(Reply::created(Payload::ScreenGrant(ScreenGrantView::new(
+                        secret.clone(),
+                        self.locations.session(branch),
+                    ))))
+                })
+            }
             Action::CreateBranch(input) => {
                 let branch = self.runtime.id();
                 let creation = SessionCreation::new(self.runtime.as_ref());

@@ -81,3 +81,8 @@ filter = { only_tables = ["^agent_branches$", "^agent_sessions$", "^agent_sessio
 file = "crates/mkc-db/src/schema/agent_runner.rs"
 with_docs = true
 filter = { only_tables = ["^agent_runner_states$", "^agent_runner_receipts$"] }
+
+[print_schema.screen_grants]
+file = "crates/mkc-db/src/schema/screen_grants.rs"
+with_docs = true
+filter = { only_tables = ["^screen_grants$"] }

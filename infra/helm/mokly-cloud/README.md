@@ -127,6 +127,20 @@ value, and with "Mokly credits require agentLogins.enabled" when a release
 sets it without `agentLogins.enabled`. See
 [Mokly keys](../../../docs/ops/mokly-keys.md).
 
+## Catalogue Routing
+
+The catalogue wildcard host routes the Serve event stream at
+`/mokly-viewer/events` to the catalogue pods. In stable environments, the
+exact path uses the `catalogue-stream` Service and its 3,600-second backend
+timeout. The default catalogue backend keeps its 30-second timeout.
+
+In PR previews, the `mokly-cloud-catalogue-stream` Ingress uses the
+catalogue wildcard TLS certificate. It sends the exact event path to the
+`catalogue` Service with the main Ingress's request settings and
+3,600-second read and send timeouts. It explicitly disables response
+buffering, which is also the controller default. The main preview Ingress
+keeps its 300-second read timeout for other paths.
+
 ## Connect Routing
 
 In stable environments, the GCE Ingress sends `/v1/connect/*` on the API host

@@ -1,13 +1,27 @@
 # Host sheets give the evidence its type
 
-- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** Medium. **Harder later:** Yes.
+- **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-04, from the branch
   `calummoore/expandable-file-cards-in-comparison-ngb7`, review round 1,
   finding 4. It is the wider fix C that the branch split off. It also holds
   the gap in the type of the Browse evidence, which the finding check found
-  outside the scope.
+  outside the scope. Updated on 2026-12-10 from the branch
+  `calummoore/agents-panel-m12-session-screens-nx6b`: its round 2 browser
+  smoke showed the gap, so the item gives the screenshot and the browser
+  result.
 - **Location:**
+  - Where the Browse tab renders `ComparisonEvidence`: for a component, through
+    `packages/viewer/src/shell/workspace_panel.tsx:149-151`,
+    `packages/viewer/src/shell/workspace_browse.tsx:41`, and
+    `packages/viewer/src/shell/workspace_evidence.tsx:73`. For a page that the
+    Changes filter does not list, `PageEvidence` at
+    `packages/viewer/src/shell/target_panel.tsx:136-138`. Its "Comparison
+    details" heading is an `h3` with only the class `mbk-reset`, at
+    `packages/ui/src/comparison-evidence/evidence-files.tsx:42`.
+  - The rule of Mokly Cloud that sizes a bare `h3`:
+    `docs/mockups/styles/base.css:111-114`, with the token of
+    `packages/tokens/src/tokens.ts:147-150`.
   - `packages/ui/src/changes-panel/changes-panel.css:52-87`, the type rules of
     the evidence in the Changes tab. They set the heading, the sentences, the
     outcome lines, the code chip of a moved entry's previous path, and the
@@ -74,14 +88,22 @@
 - **Problem:**
   - By the CSS rules, the viewer's Browse evidence shows a default `h3` and
     13px sentences in `--cv-text`, inset 16px at the sides. The approved
-    Browse mockups draw 12px `--cv-text-secondary` text, inset 14px. Nobody
-    checked it in a browser.
+    Browse mockups draw 12px `--cv-text-secondary` text, inset 14px.
+  - A browser smoke of the live screens on 2026-12-10, on the branch
+    `calummoore/agents-panel-m12-session-screens-nx6b`, showed it on the
+    Browse tab of the component Action. The heading "Comparison details"
+    drew at about 24px, while the section heads beside it, such as
+    "Variants" and "Frames", drew at 12px. In Mokly Cloud, the cloud sheet
+    `docs/mockups/styles/base.css:111-114` gives every bare `h3` the
+    `heading3` token, 1.5rem (`packages/tokens/src/tokens.ts:147-150`). In
+    Serve, the heading takes the browser's default `h3` size. The same CSS
+    is on `origin/main`.
   - The type rules live in two host sheets, which copy each other. A change of
     the type reaches one placement and leaves the others on the old values.
-- **Screenshot:** None, because no browser ran when the branch recorded this
-  item. A picture would box the heading and the sentences of the evidence in
-  the viewer's Browse tab, beside the same evidence in the approved Browse
-  mockup.
+- **Screenshot:** The smoke picture of 2026-12-10, with no box, showed the
+  right panel's Browse tab of a component, with the heading "Comparison
+  details" much larger than the 12px heads "Variants" and "Frames" below
+  it.
 - **Impact if no action:** Every entry that keeps its evidence in the Browse tab shows
   a type that differs from its approved design. Each new placement or host
   copies the type rules once more.

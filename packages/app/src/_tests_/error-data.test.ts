@@ -77,7 +77,20 @@ const carried: ApiErrorData = {
       {
         branch: {
           ...running,
-          sandbox: { ...running.sandbox, link: { id: linkId, online: false } },
+          sandbox: {
+            ...running.sandbox,
+            link: { id: linkId, online: true, serve: "ready" },
+          },
+        },
+        session: turn,
+      },
+      {
+        branch: {
+          ...running,
+          sandbox: {
+            ...running.sandbox,
+            link: { id: linkId, online: false, serve: null },
+          },
         },
         session: turn,
       },
@@ -235,6 +248,27 @@ test("data whose values have another type is dropped, not assumed", () => {
   for (const [reason, data] of malformed)
     assert.deepEqual(parseErrorData(reason, data), {}, reason);
 });
+
+for (const [label, field] of [
+  ["missing", {}],
+  ["unknown", { serve: "unknown" }],
+] as const) {
+  test(`sandbox limit details are dropped when the Serve state is ${label}`, () => {
+    const branch = {
+      ...running,
+      sandbox: {
+        ...running.sandbox,
+        link: { id: linkId, online: true, ...field },
+      },
+    };
+    assert.deepEqual(
+      parseErrorData("agent-sandbox-limit", {
+        branches: [{ branch, session: turn }],
+      }),
+      {},
+    );
+  });
+}
 
 test("only the fields of the reason's own type are kept", () => {
   assert.deepEqual(

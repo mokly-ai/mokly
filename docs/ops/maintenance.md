@@ -71,7 +71,7 @@ API workload identity for Postgres and the environment's GCS bucket and mounts
 no secrets. It never calls GitHub. The command exhausts bounded publication and
 object-store pages: it recovers abandoned attempts after their deadline,
 prunes failed-attempt records created at least 30 days earlier, removes expired
-catalogue grants and deletes unreferenced storage after its 24-hour grace. Successful
+catalogue and screen grants and deletes unreferenced storage after its 24-hour grace. Successful
 publications and their files stay until their project or workspace is deleted.
 
 ```sh

@@ -24,9 +24,10 @@ Comments and approvals are deferred; their drafts remain in
 ## Package Host
 
 [Viewer host](./viewer-host.md) defines the cloud boundary around the pinned
-package: the controlled selection, the resolved `theme`, the index and detail
-sources and the frame boundary of each publication, the stylesheet and token
-mapping, the consumed `onError` codes and the version failure.
+package. It covers the controlled selection, theme, sources, frame boundary
+and version failure for publications and live screens. The live viewer uses
+the app's [host transport](../mokly-viewer-live.md#host-transport) to read the
+session host with its screen cookie.
 
 ## Private Artifact Limit
 
@@ -117,6 +118,8 @@ Publication HTML never comes from the app or API origin. Screen frames use
 catalogue host differs from the app and every other publication. Do not allow
 top navigation, popups, downloads or forms by default. External actions that
 need these capabilities belong in app chrome or a separately authorized flow.
+All sandboxes and revisions of a branch share one session origin, where the
+[session host refuses service worker scripts](./catalogue-session-host.md#requests).
 The app's Content Security Policy names the catalogue domain, which is the
 wildcard `*.<catalogue domain>` of
 [Catalogue hosting](./catalogue-hosting.md#origins-and-routes): `frame-src` for

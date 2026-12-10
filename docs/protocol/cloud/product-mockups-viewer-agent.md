@@ -31,7 +31,9 @@ with + and the session history at its end, and under it the branch line. The
 pill names the branch and says Live, Starting or Paused. While the stage shows
 the live screens, its tag row adds Live. While the sandbox starts, the stage
 keeps the start branch's screens dimmed under their note, and while it is
-paused or lost, the stage shows the branch's newest publication. On a branch
+paused or lost, the stage shows the branch's newest publication. When the
+session host refuses the live screens, the cloud's own bar names the branch
+as Live above the stage's refusal card, as for a refused publication. On a branch
 that Mokly did not make, the tab has no tab row, and the pill shows the
 branch's publication. The drawings of Free sessions use a public project,
 because a private project on Free starts no branch. A press on the composer's
@@ -79,6 +81,7 @@ dimmed. Every other situation is a variant or a screen beside it, as the
 | `product/viewer/standalone/agent/paused`                            | `product/viewer/standalone/agent`                    | Screen   | A paused sandbox: the pill says Paused, and the stage shows the branch's newest publication                                                                                                                              |
 | `product/viewer/standalone/agent/paused/limit`                      | `product/viewer/standalone/agent/paused`             | Variant  | A message refused while two branches run turns: each running branch with its start branch and session, then the cause directly above the composer with the message kept and Send named Try again, and Details beneath it |
 | `product/viewer/standalone/agent/lost`                              | `product/viewer/standalone/agent`                    | Screen   | A lost sandbox: the log says that the edits that were not pushed are lost, and the pill says Paused                                                                                                                      |
+| `product/viewer/standalone/agent/live-refused`                      | `product/viewer/standalone/agent`                    | Screen   | The session host refused the live screens: the cloud's bar says Live, and the stage says Live screens couldn’t open, with the reference and Try again                                                                    |
 | `product/viewer/standalone/agent/stopped`                           | `product/viewer/standalone/agent`                    | Screen   | A turn that the starter stopped, with the work as far as it went                                                                                                                                                         |
 | `product/viewer/standalone/agent/stopped/time-limit`                | `product/viewer/standalone/agent/stopped`            | Variant  | A turn that Mokly stopped at the 2-hour limit, with the note that says so                                                                                                                                                |
 | `product/viewer/standalone/agent/stopped/minutes`                   | `product/viewer/standalone/agent/stopped`            | Variant  | A turn that Mokly stopped when the session minutes ran out: its note, Paused, and the Team spent notice in the composer's place                                                                                          |

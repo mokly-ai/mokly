@@ -26,6 +26,9 @@
 - **Left out:** A test that `buildPollIntervalMs` equals 3,000, because it restates a constant and does not prove that the hook uses it. A shorter real-time wait, because it makes the result depend on the speed of the runner.
 - **Wider fix:** None. The class is one interval of one card.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/settled-build-card-keeps-live-socket.md`: the same code. That item changes when `useBuildWatch` holds its live subscription and when `watchBuildPolls` runs its timer. The Node DOM test of option B here can also check that a settled card leaves the live client. Option C here and option C there both change how the follower and the poll schedule share the timer, so one branch rebases on the other. `plans/follow-ups/visibility-callbacks-drop-the-event-type.md`: a weak link. It names the same `build-watch.ts` and `build-poll.ts` only, where its option D moves the browser adapter of the poll schedule into a shared helper.
+- **Related:**
+  - `plans/follow-ups/settled-build-card-keeps-live-socket.md`: the same code. That item changes when `useBuildWatch` holds its live subscription and when `watchBuildPolls` runs its timer. The Node DOM test of option B here can also check that a settled card leaves the live client. Option C here and option C there both change how the follower and the poll schedule share the timer, so one branch rebases on the other.
+  - `plans/follow-ups/notice-readers-lack-socket-down-reads.md`: the same three-second socket-down read. Its option B moves that read into the live client, and the test here then moves with it. Neither answer depends on the other.
+  - `plans/follow-ups/visibility-callbacks-drop-the-event-type.md`: a weak link. It names the same `build-watch.ts` and `build-poll.ts` only, where its option D moves the browser adapter of the poll schedule into a shared helper.
 - **Recommendation:** B. It checks the boundary at the hook that owns the interval, does not depend on the speed of the runner, and adds no browser time.
 - **Action:** fix after merge, apply B, because the boundary check is new coverage that `origin/main` never had.

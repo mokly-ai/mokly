@@ -8,6 +8,7 @@ use utoipa::ToSchema;
 
 use crate::agent_logins::views::AgentLoginView;
 use crate::agent_sessions::event_views::AgentSessionEvent;
+use crate::agent_sessions::screen_grant::ScreenGrantView;
 use crate::agent_sessions::start_branches::StartBranchView;
 use crate::agent_sessions::views::{
     AgentBranchCreated, AgentBranchNameSuggestion, AgentBranchPullRequestView, AgentBranchView,
@@ -80,6 +81,7 @@ pub(crate) enum Payload {
     Screens(Page<Screen>),
     ShareLink(ShareLink),
     CatalogueGrant(AccessGrantView),
+    ScreenGrant(ScreenGrantView),
     User(UserView),
     Workspace(WorkspaceView),
     WorkspaceSlugLookup(WorkspaceSlugLookupView),

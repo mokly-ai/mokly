@@ -17,6 +17,7 @@ async fn obsolete_routes_return_the_indexed_fallback_with_head_parity() {
         let mut get_headers = None;
         for method in [Method::GET, Method::HEAD] {
             let router = RouterFactory {
+                sessions: None,
                 handler: Arc::new(CatalogueHandler {
                     catalogue: Arc::new(catalogue(false, method == Method::HEAD)),
                     origins: AdmittedOrigins::new(locations().app_origin.clone(), false),

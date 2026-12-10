@@ -106,6 +106,9 @@ export type AgentLogin = Schemas["AgentLogin"];
 export type AgentLoginKind = Schemas["AgentLoginKind"];
 /** `ready`, or `refused` once Mokly marked the login until its owner acts. */
 export type AgentLoginState = Schemas["AgentLoginState"];
+export type AgentBranch = Schemas["AgentBranch"];
+export type AgentSessionPage = Schemas["Page_AgentSession"];
+export type ScreenGrant = Schemas["ScreenGrant"];
 /** What connects or replaces a member's own login, a subscription included. */
 export type SetAgentLogin = Schemas["SetAgentLogin"];
 /** What connects or replaces a workspace's login, which is never a subscription. */

@@ -4,7 +4,7 @@
  * `@mokly/ui/preview-frame` draws the `<iframe>` element.
  */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import { PreviewIframe } from "@mokly/ui/preview-frame";
@@ -85,14 +85,18 @@ export function SnapshotFrame(props: {
   const own = useRef<HTMLIFrameElement>(null);
   const frame = props.comparison?.frame ?? own;
   const reveal = props.comparison?.reveal;
+  const [registered, setRegistered] = useState<SnapshotPresentation>();
   useEffect(
     () =>
       frame.current
-        ? enforcePreviewReadOnly(
-            frame.current,
-            props.presentation,
-            reveal ? { reveal } : {},
-          )
+        ? enforcePreviewReadOnly(frame.current, props.presentation, {
+            ...(reveal ? { reveal } : {}),
+            ...(props.presentation.fonts
+              ? {
+                  presented: () => setRegistered(props.presentation),
+                }
+              : {}),
+          })
         : undefined,
     [frame, props.presentation, reveal],
   );
@@ -100,6 +104,10 @@ export function SnapshotFrame(props: {
   const comparison = props.comparison !== undefined;
   return (
     <PreviewIframe
+      busy={
+        props.presentation.fonts !== undefined &&
+        registered !== props.presentation
+      }
       data={{
         "data-mokly-comparison-frame": comparison ? "" : undefined,
         "data-mokly-preview-frame": comparison ? undefined : "",

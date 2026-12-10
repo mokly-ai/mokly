@@ -1,7 +1,5 @@
 # Architecture
 
-Status: No session host serves live screens yet. The [session screens milestone](../../plans/agents-panel.md#milestone-12-session-screens) adds the session host that requests the live screens.
-
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud
 publishes each branch's exported catalogue, hosts the viewer, posts a GitHub
@@ -24,7 +22,7 @@ requirements at every boundary live in the
 | App              | The Expo web build, served by its own workload                                                                  | Account entry, onboarding, settings, and the viewer: the workspace `@mokly/viewer` with the cloud chrome in its slots                                                                                                 |
 | Desktop app      | An Electron shell for macOS and Linux, released from a public releases repository                               | Ships the app's web export, serves it from its own origin, and adds the window, browser sign-in, and the updater                                                                                                      |
 | API              | The `mkc-api` Rust binary                                                                                       | Accounts, sessions, workspaces, projects, GitHub integration, publication ingest, viewer reads, billing, and the workers                                                                                              |
-| Catalogue server | The `mkc-catalogue-server` Rust binary                                                                          | Serves a ready publication on that publication's own host, with exact bytes except the frame probe                                                                                                                    |
+| Catalogue server | The `mkc-catalogue-server` Rust binary                                                                          | Serves a ready publication on that publication's own host, with exact bytes except the frame probe, and the live screens of each agent branch on its session host                                                     |
 | Build sandbox    | A one-shot E2B sandbox per build attempt, from the environment's released build template                        | Checks out the head commit and runs the consumer's own `mokly publish` with a build-scoped token                                                                                                                      |
 | Branch sandbox   | An E2B sandbox per agent branch, from the branch sandbox template, paused while idle                            | Runs `mokly connect` on the agent branch, which holds one outbound link to the API, serves the live screens with Mokly serve, and runs the agent sessions with the agent runner, the Mokly MCP server, `git` and `gh` |
 | Database         | Postgres, one database per environment                                                                          | The platform, publication, GitHub, and billing records, and the durable queues the workers drain                                                                                                                      |
@@ -83,6 +81,16 @@ publication state of its own. Private publications are reached through a
 one-use grant that the API issues and the catalogue host exchanges for its own
 access cookie.
 
+The catalogue server also runs the session host of each agent branch, on a
+host of its own. The session host serves the live screens of the branch from
+the serve in its branch sandbox. A screen grant of the API gives a reader the
+host's own access cookie, and the session host checks member access on each
+request. It reads the branch's sandbox, its current link and the replica that
+holds that link from the database. It sends each screen request to that
+replica's internal screen route, and it passes back an allowed part of the
+answer. The [session host](../protocol/cloud/catalogue-session-host.md)
+contract holds the requirements.
+
 ### The app
 
 The app is a browser application. The viewer is the application: the
@@ -106,11 +114,11 @@ model gateway, to name each session from its first message.
 
 ### Three origins
 
-| Origin           | Hosts                                                             | Serves                                                         |
-| ---------------- | ----------------------------------------------------------------- | -------------------------------------------------------------- |
-| Public origin    | `<domain>` in production; `<label>.preview.<domain>` in previews  | The site at its declared paths and the app at every other path |
-| API origin       | `api.<domain>`; `<label>.preview.api.<domain>` in previews        | The REST API, the live channel and the model gateway           |
-| Catalogue origin | `p-<publication id>.<catalogue domain>`, one host per publication | The publication's files                                        |
+| Origin           | Hosts                                                                                                                                          | Serves                                                           |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Public origin    | `<domain>` in production; `<label>.preview.<domain>` in previews                                                                               | The site at its declared paths and the app at every other path   |
+| API origin       | `api.<domain>`; `<label>.preview.api.<domain>` in previews                                                                                     | The REST API, the live channel and the model gateway             |
+| Catalogue origin | `p-<publication id>.<catalogue domain>`, one host per publication; `s-<agent branch id>.<catalogue domain>`, one session host per agent branch | The publication's files, and the live screens of an agent branch |
 
 Published catalogues are user-authored HTML, so they are served only from
 the catalogue origin. The app and the API never serve publication files, and
@@ -135,8 +143,11 @@ stores, the GitHub client, the Stripe client, and the Postmark mailer.
 `mkc-build-sandbox` and `mkc-branch-sandbox` run the provider steps of the
 build and branch sandboxes over the provider-neutral `sandbox-interface`.
 `mkc-agent-sandboxes` uses the provider trait of `mkc-branch-sandbox`, and only
-the API binary constructs the E2B backends. A service crate
-(`mkc-auth`, `mkc-publications`, `mkc-billing`, `mkc-agent-sandboxes`) depends
+the API binary constructs the E2B backends. `mkc-session-host` holds the
+screen access and the client of the internal screen route, which both
+binaries use. A service crate
+(`mkc-auth`, `mkc-publications`, `mkc-billing`, `mkc-agent-sandboxes`,
+`mkc-session-host`) depends
 on interfaces, on `mkc-domain`, on `mkc-mokly-contract`, and on other service
 crates, never on an adapter. `mkc-domain` is pure: typed identifiers, value types, validation, permissions, and the entry
 path grammar. `mkc-mokly-contract` decodes and validates the producer's
@@ -203,7 +214,8 @@ holds the preview lifecycle requirements.
 - [Repository layout](../protocol/cloud/repository-layout.md) and
   [Persistence boundaries](../protocol/cloud/persistence-boundaries.md).
 - [Origin router](../protocol/cloud/origin-router.md),
-  [Catalogue hosting](../protocol/cloud/catalogue-hosting.md), and
+  [Catalogue hosting](../protocol/cloud/catalogue-hosting.md),
+  [Session host](../protocol/cloud/catalogue-session-host.md), and
   [Viewer](../protocol/cloud/viewer.md).
 - [Publication upload](../protocol/cloud/publication-upload.md),
   [Publication ingest](../protocol/cloud/publication-ingest.md),

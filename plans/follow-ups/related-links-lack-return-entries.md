@@ -28,7 +28,7 @@
   - Examples:
     - `plans/follow-ups/app-policy-blocks-comparison-media.md` names `plans/follow-ups/preview-sample-project-needs-log-access.md`, `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, and `plans/follow-ups/private-frames-break-after-cookie-expiry.md`. None of the three names it back.
     - `plans/follow-ups/input-changes-from-view-comparison.md` names eight items, and six of them do not name it back.
-    - `plans/follow-ups/private-reads-renew-twice-after-a-late-401.md` names `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md` and `plans/follow-ups/private-frames-break-after-cookie-expiry.md`, and neither names it back. Option A of `plans/follow-ups/private-comparison-overlay-leftovers.md` adds both return entries.
+    - `plans/follow-ups/private-reads-renew-twice-after-a-late-401.md` names `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md` and `plans/follow-ups/private-frames-break-after-cookie-expiry.md`, and neither names it back. Option A of `plans/follow-ups/private-comparison-overlay-leftovers.md` adds both return entries. On 2026-12-10 the branch `calummoore/agents-panel-m12-session-screens-nx6b` gave `private-catalogues-lose-changes-and-blocked-cookie-access.md` its return entries to this item and to `app-policy-blocks-comparison-media.md`.
 - **Problem:** 136 **Related** links between open items have no return entry, which the pairing rule of the `plans` skill requires.
 - **Impact if no action:** A reader of the named item does not learn of the linked item. A fix of one item can then miss the work, the answer, or the shared fix that the other item holds.
 - **Root question:** How does each **Related** link between open items get its return entry?
@@ -43,7 +43,7 @@
 - **Related:**
   - `plans/follow-ups/follow-up-fact-and-link-errors-2026-12-02.md`: the same check. It holds the other problems that the check of 2026-12-02 found in the items of the same branch, and it leaves their one-way links to this item.
   - `plans/follow-ups/experiment-records-related-lines.md`: the same files. Both fixes change the **Related** fields of two of its four experiment records.
-  - `plans/follow-ups/private-comparison-overlay-leftovers.md`: a shared fix. Its option A adds the return entries of two of the one-way links here, as the third example above says.
+  - `plans/follow-ups/private-comparison-overlay-leftovers.md`: a shared fix. Its option A adds the return entry of one of the one-way links here, as the third example above says. The other one exists since 2026-12-10.
   - `plans/follow-ups/follow-up-text-errors-2026-12-08.md`: the same item. Its option A runs the scan here again, because a scan at commit `798503991` on 2026-12-08 found 279 one-way links in 191 items, and updates the counts, the examples, the size of option A, and the effort here. Do it before the fix here, or in the same branch.
 - **Recommendation:** A. It applies a rule that is in force, one link at a time.
 - **Action:** fix after merge, apply A, because the links were one-way before this branch and the fix edits 99 items outside its purpose, and the pairing rule of the `plans` skill is in force, so the fix needs no decision.

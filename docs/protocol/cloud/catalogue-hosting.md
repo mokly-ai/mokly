@@ -3,7 +3,8 @@
 The catalogue server serves user-authored catalogues from a wildcard
 catalogue domain, never from the API or app origin. It serves the exact indexed
 bytes of an authorized ready publication, except for the [frame probe](#frame-probe).
-It neither evaluates nor rewrites HTML. See the
+It neither evaluates nor rewrites HTML. The [session host](./catalogue-session-host.md)
+of an agent branch serves the answers of a sandbox's serve instead. See the
 [architecture doc](../../architecture/cloud.md).
 
 `GET /_health` is reserved for ingress/readiness probes on every host. It returns
@@ -58,6 +59,7 @@ server creation time and ID, never exported time. It returns 307 to that
 publication's host, preserving path and query, with `no-store`. Aliases serve
 no publication bytes and hold no authentication cookie. Failed uploads do not
 advance aliases; expired publications cannot be alias targets.
+[Session hosts](./catalogue-session-host.md) supply live screens through the app's [host transport](./viewer-host.md#live-screens).
 
 Application links returned for a publication use the current workspace and
 project slugs: `/:workspace/:project/publications/:publicationId`. This includes

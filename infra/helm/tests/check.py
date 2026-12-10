@@ -11,6 +11,7 @@ import chart_support
 from api_secrets_contract import check_api_secrets
 from branch_sandbox_contract import check_branch_sandboxes
 from build_contract import ENABLED, check_builds
+from catalogue_contract import check_catalogue_stream
 from connect_contract import check_connect_port_rejections, check_connect_workload, check_stable_connect_route
 from maintenance_contract import check_maintenance
 from namespace_contract import (
@@ -87,6 +88,7 @@ def check(update=False):
             check_api_secrets(environment, options, run)
             check_title_key(environment, options, run)
             check_connect_workload(documents, 8090, 14)
+            check_catalogue_stream(documents, environment, catalogue_domain)
             if environment != "preview-pr":
                 check_stable_network_without_hooks(documents)
                 print(f"PASS Helm {environment} network without hooks, builds enabled")
@@ -224,7 +226,7 @@ def check(update=False):
                 assert "preview-sign-in" not in rendered
                 assert 'automountServiceAccountToken: true' not in rendered
                 assert 'helm.sh/hook-weight: "0"' in migration
-                for kind, count in (("SecretProviderClass", 2), ("BackendConfig", 6), ("NetworkPolicy", 4),
+                for kind, count in (("SecretProviderClass", 2), ("BackendConfig", 7), ("NetworkPolicy", 4),
                                     ("HorizontalPodAutoscaler", 3), ("PodDisruptionBudget", 3), ("Job", 1)):
                     assert rendered.count(f"\nkind: {kind}\n") == count, kind
                 assert 'securityPolicy:' in rendered

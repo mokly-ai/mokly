@@ -3,7 +3,7 @@
 - **Severity:** Medium (estimate). **Likelihood:** Rare. **Effort:** Large (estimate). **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from Milestones 13J and 13P of the deleted `plans/mokly-cloud-follow-ups.md`, on the branch `calummoore/plans-skill-update`.
-- **Location:** `readRefs` with its comment on `referencePageLimit` at `packages/app/src/viewer/panels/ref-rows.ts:18-51`, `matching` with its comment at `:104-112`, `capped` and `MoreReferences` at `packages/app/src/viewer/panels/switcher.tsx:21-58`, the no-match card and the capped notice at `:202-223`, `packages/app/src/data/publications.ts:44-52`, `:86-96` and `:98-133`, `docs/protocol/cloud/viewer-read-model.md:59-100` and `docs/api/openapi.json`.
+- **Location:** `readRefs` with its comment on `referencePageLimit` at `packages/app/src/viewer/panels/ref-rows.ts:18-51`, `matching` with its comment at `:104-112`, `capped` and `MoreReferences` at `packages/app/src/viewer/panels/switcher.tsx:21-58`, the no-match card and the capped notice at `:202-223`, `packages/app/src/data/publications.ts:44-52`, `:87-97` and `:99-134`, `docs/protocol/cloud/viewer-read-model.md:59-100` and `docs/api/openapi.json`.
 - **Reason:** The fix changes the API and the app together, which is Large, and no recorded user decision approves it.
 - **Checked:** 2026-10-31, at commit `f568853e`. The choice is still open. The switcher still filters only the rows of at most 20 pages, and the list operations still take no search term.
 - **Category:** Product bug.

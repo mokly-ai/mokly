@@ -179,7 +179,7 @@ The Browse shell: the embeddable viewer, appearance, navigation, frames, inspect
 - [Element References](./mokly-element-references.md)
 - [Element Selection](./mokly-viewer-element-selection.md)
 - [Embeddable Mokly Viewer](./mokly-viewer.md) and its [theming and ownership](./mokly-viewer-theming.md)
-- [Embeddable Viewer API](./mokly-viewer-api.md)
+- [Embeddable Viewer API](./mokly-viewer-api.md) and its [live sources](./mokly-viewer-live.md)
 - [Frame Box Model](./mokly-frame-box-model.md)
 - [Frame Canvas Input](./mokly-frame-canvas-input.md)
 - [Frame Content Box](./mokly-frame-content-box.md)

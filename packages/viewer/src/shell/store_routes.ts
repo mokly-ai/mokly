@@ -28,8 +28,9 @@ export function installShellRoute(
     state.sheet === "panel" && route.view.kind === "target"
       ? state.sheet
       : undefined;
+  const { resumedComparison: _resumed, ...previous } = state;
   return {
-    ...state,
+    ...previous,
     announcement: `Loaded ${title}`,
     comparisonIntent: route.comparison === "side",
     disclosures: openDisclosures(state.disclosures, path),

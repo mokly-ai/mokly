@@ -6,9 +6,9 @@
 - **Location:**
   - Twenty-nine decisions in force on 14 protocol pages give a date, as on the branch head:
     - `docs/protocol/mokly-sidecar-folder-reuse.md:23`, `:54`, `:61`, `:79`, `:82`, `:106`, and `:121`
-    - `docs/protocol/mokly-viewer.md:128`
+    - `docs/protocol/mokly-viewer.md:130`
     - `docs/protocol/mokly-build-pass.md:25`, `docs/protocol/mokly-terminal-progress.md:54`, `docs/protocol/mokly-review-timings.md:69`, and `docs/protocol/mokly-runtime.md:72`, which the branch above added
-    - `docs/protocol/cloud/catalogue-hosting.md:137` and `:140` (section "Frame Probe"), `docs/protocol/cloud/desktop-app.md:70`, and `docs/protocol/cloud/mokly-fixture-regeneration.md:56`
+    - `docs/protocol/cloud/catalogue-hosting.md:139` and `:140` (section "Frame Probe"), `docs/protocol/cloud/desktop-app.md:70`, and `docs/protocol/cloud/mokly-fixture-regeneration.md:56`
     - `docs/protocol/cloud/cloud-build-lifecycle.md:110`, `:236`, `:244`, and `:246`, `docs/protocol/cloud/cloud-build-sandbox.md:24`, `docs/protocol/cloud/cloud-build-takeover.md:48`, and `docs/protocol/cloud/publication-ingest-lifecycle.md:122`
     - `docs/protocol/cloud/cloud-build-template.md:15`, `:42`, `:106`, `:114`, `:131`, and `:152`
   - The element inspection branch `calummoore/json-data-views-mm0d`, which merged this item on 2026-12-07, adds protocol pages with more dated decisions that the list above does not name, such as "Decision by Cal on 2026-12-03" at `docs/protocol/mokly-viewer-layers.md:14`.

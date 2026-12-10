@@ -16,6 +16,7 @@ import {
   type ComparisonEnvironment,
 } from "./comparison_context.js";
 import { ComparisonModeProvider } from "./comparison_mode.js";
+import type { ComparisonMode } from "./comparison_presentation.js";
 import type { ShellContext } from "./context.js";
 import { initialSnapshot } from "./data_commit.js";
 import { ShellDataBoundary } from "./data_context.js";
@@ -24,6 +25,7 @@ import { useShellDataStore } from "./data_store.js";
 import { DisplaySelection } from "./display_context.js";
 import { ShellFrameEventRouter } from "./frame_event_router.js";
 import { ShellFrameRegistryProvider } from "./frame_registry.js";
+import type { LiveViewerResume } from "./live_selection.js";
 import { catalogueNavSections } from "./nav_model.js";
 import { shellContext } from "./projection.js";
 import { ShellRootProvider } from "./root_context.js";
@@ -31,17 +33,15 @@ import type { ShellRoute } from "./routes.js";
 import { shellStore } from "./store_actions.js";
 import { useShellBrowser } from "./store_browser.js";
 import { ShellStoreBoundary, type ShellStore } from "./store_context.js";
-import { withFilterSelection } from "./store_filters.js";
 import { type EmbeddedShellEnvironment, useShellHost } from "./store_host.js";
-import { hostRoute } from "./store_host_routes.js";
-import { createInitialShellState } from "./store_initial.js";
+import { initialShellState } from "./store_initial.js";
 import {
   usePanelTabControl,
   withNamedPanelTab,
   type PanelTabControl,
 } from "./store_panel_tab.js";
 import { useStableShellContext } from "./store_projection.js";
-import type { ShellInitialState, ShellState } from "./store_state.js";
+import type { ShellInitialState } from "./store_state.js";
 import { WorkspaceProvider } from "./workspace_context.js";
 
 interface ShellStoreProviderProps {
@@ -52,12 +52,14 @@ interface ShellStoreProviderProps {
   embeddedHost?: EmbeddedShellEnvironment;
   frameAdapter?: FrameAdapter;
   frameBaseUrl?: string | URL;
+  previewAdapter?: FrameAdapter;
   /** The validated index the shell starts from. */
   index: CatalogueReadModel;
   /** Details already held before the first render. */
   initialDetails?: readonly (readonly [DetailRequest, EntryDetailV4])[];
   initialState?: ShellInitialState;
   interactive: boolean;
+  onLiveDeploymentChanged?: (resume: LiveViewerResume) => void;
   onAppearanceRoute?:
     ((scheme: "dark" | "light" | undefined) => void) | undefined;
   onVersionError?: (error: MoklyVersionError) => void;
@@ -89,9 +91,11 @@ function ShellStoreContents({
   initialDetails,
   initialState,
   interactive,
+  onLiveDeploymentChanged,
   onVersionError,
   onAppearanceRoute,
   panelTab,
+  previewAdapter,
   route,
   source,
 }: ShellStoreProviderProps) {
@@ -114,10 +118,13 @@ function ShellStoreContents({
   const state = withNamedPanelTab(kept, panelTab);
   usePanelTabControl(state.panelTab, setState, panelTab);
   const stateRef = useRef(state);
+  const comparisonMode = useRef<ComparisonMode>("current");
   stateRef.current = state;
   const data = useShellDataStore({
     initial,
     interactive,
+    comparisonMode,
+    onLiveDeploymentChanged,
     onVersionError,
     setState,
     source,
@@ -187,6 +194,7 @@ function ShellStoreContents({
           <ShellFrameRegistryProvider
             {...(frameAdapter ? { adapter: frameAdapter } : {})}
             {...(frameBaseUrl ? { baseUrl: frameBaseUrl } : {})}
+            {...(previewAdapter ? { previewAdapter } : {})}
             {...(comparisonEnvironment
               ? { readEnvironment: comparisonEnvironment }
               : {})}
@@ -197,7 +205,9 @@ function ShellStoreContents({
           >
             <DisplaySelection.Provider value={state.selection}>
               <ShellFrameEventRouter />
-              <ComparisonModeProvider>
+              <ComparisonModeProvider
+                {...(embeddedHost?.live ? { modeRef: comparisonMode } : {})}
+              >
                 <WorkspaceProvider>{children}</WorkspaceProvider>
               </ComparisonModeProvider>
             </DisplaySelection.Provider>
@@ -218,28 +228,6 @@ function defaultSelectionOf(
     colorScheme: initialState?.colorScheme ?? "light",
     search: "",
     tags: [],
-  };
-}
-
-function initialShellState(
-  catalogue: Catalogue,
-  context: ShellContext,
-  route: ShellRoute,
-  initialState: ShellInitialState | undefined,
-  embeddedHost: EmbeddedShellEnvironment | undefined,
-): ShellState {
-  const state = createInitialShellState(
-    catalogue,
-    context,
-    route,
-    initialState,
-  );
-  if (!embeddedHost) return state;
-  const hosted = hostRoute(catalogue, embeddedHost.selection);
-  return {
-    ...withFilterSelection(state, embeddedHost.selection),
-    comparisonIntent: hosted.comparison === "side",
-    route: hosted,
   };
 }
 

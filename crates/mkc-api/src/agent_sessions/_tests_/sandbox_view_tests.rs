@@ -1,8 +1,11 @@
 //! The branch read's `sandbox` and the `sandbox` events of the session log.
 
+use std::net::{Ipv4Addr, SocketAddr};
+
 use chrono::{DateTime, Utc};
 use mkc_store_interface::agent_sandboxes::{BranchSandboxSetup, SandboxEndCause};
-use mkc_store_interface::connect_link::{ConnectLink, ConnectPlatform};
+use mkc_store_interface::connect_link::{ConnectLink, ConnectPlatform, ServeSource, ServeState};
+use mkc_store_interface::connect_socket::SocketClaim;
 use mkc_store_interface::error::Result;
 use mkc_store_interface::store::{Callback, Queries};
 use serde_json::{Value, json};
@@ -91,17 +94,57 @@ async fn the_branch_read_shows_the_sandbox_and_the_log_shows_its_end() {
         queries.insert_connect_link(&link(link_id, record, name))?;
         Ok(true)
     });
-    let offline = json!({"id": link_id, "online": false});
+    let offline = json!({"id": link_id, "online": false, "serve": null});
     assert_eq!(
         read().await,
         json!({"state": "running", "step": null, "link": offline})
     );
+    let replica_id = Uuid::from_u128(909);
+    let address = SocketAddr::from((Ipv4Addr::LOCALHOST, 8090));
+    let mut claim = None;
+    write(&fixture, |queries| {
+        claim = queries.claim_connect_socket(link_id, replica_id, address, at)?;
+        Ok(claim.is_some())
+    });
+    let claim = SocketClaim {
+        link_id,
+        replica_id,
+        since: claim.unwrap(),
+    };
+    for (serve, wire) in [
+        (ServeState::Starting, "starting"),
+        (
+            ServeState::Ready {
+                source: ServeSource::Checkout,
+                version: "1.2.3".into(),
+            },
+            "ready",
+        ),
+        (
+            ServeState::Stopped {
+                retry_in_seconds: 0,
+            },
+            "stopped",
+        ),
+    ] {
+        write(&fixture, |queries| {
+            queries.record_connect_serve(claim, &serve)
+        });
+        assert_eq!(
+            read().await["link"],
+            json!({"id": link_id, "online": true, "serve": wire})
+        );
+    }
+    write(&fixture, |queries| {
+        queries.release_connect_socket(claim, at, &Default::default())
+    });
+
     write(&fixture, |queries| {
         queries.pause_agent_branch_sandbox(record, at, Uuid::from_u128(904))
     });
     assert_eq!(
         read().await,
-        json!({"state": "paused", "step": null, "link": offline})
+        json!({"state": "paused", "step": null, "link": {"id": link_id, "online": false, "serve": "stopped"}})
     );
 
     let ended: DateTime<Utc> = ENDED.parse().unwrap();

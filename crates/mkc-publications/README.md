@@ -297,7 +297,7 @@ preview-seed exchanges.
 - [envelope.rs](./src/envelope.rs) — canonical repository identity and config-path authorization across Git hosts, and the retention of a rejected plan's identity.
 - [error.rs](./src/error.rs) — `Error`, the typed outcomes the API maps to HTTP, and `DurabilityFailure`, the internal invariant failures.
 - [screens.rs](./src/screens.rs) — `screens::current` projects each current screen with its distinct view pairs for the viewer and upload completion.
-- [locations.rs](./src/locations.rs) — `Locations`, the canonical catalogue and viewer URLs, and `branch_alias`, the DNS-safe branch identity.
+- [locations.rs](./src/locations.rs) — `Locations`, the canonical catalogue, session and viewer URLs, and `branch_alias`, the DNS-safe branch identity.
 - [access.rs](./src/access.rs) — `CatalogueAccess`, one-use grants and signed-cookie authorization.
 - [check_worker.rs](./src/check_worker.rs) and [check_summary.rs](./src/check_summary.rs) — `ChecksWorker`, the durable GitHub check delivery, and the Changes counting and summary text.
 - [check_delivery.rs](./src/check_delivery.rs) — `CheckRenderer`, the immutable publication result rendering that publication and build checks share, and the delivery step that keeps provider retry classifications.

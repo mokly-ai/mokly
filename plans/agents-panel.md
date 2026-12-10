@@ -2775,6 +2775,8 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
   agent branch, or of its start branch when the agent branch has none, and the
   pill says Paused. My call of 2026-12-04. Reason: a paused sandbox serves no
   screens, and the branch's own publication is the newest pushed state.
+  Replaced on 2026-12-10 for publication updates by the session screens
+  call for View latest. The pill still says Paused.
 - A workspace runs at most two unpaused branch sandboxes (decision 154 B). A
   start or a resume past the limit pauses the sandbox that has been idle
   longest. When both run a turn, the API refuses with `agent-sandbox-limit`
@@ -5535,6 +5537,231 @@ From review round 2 of Milestone 11, on 2026-12-10:
     check of finding 2509 found that the turns page said otherwise; rule 185
     makes it a design call.
 
+**Calls from the session screens (Milestone 12)**
+
+My calls of 2026-12-10, under rule 185 and inside decisions 2 F and 200 F.
+No part of the session host, the agent branch read or the `live` prop is on
+`origin/main`. The viewer types are additive after the 2642 A correction
+below. Cal can reverse each call.
+`plans/desktop-local-mode.md` is on no branch that this plan merges, so the
+calls take the design of its Milestone 5 from decision 200 F and the protocol
+pages.
+
+- The session host is the catalogue server, on the host
+  `s-{agent branch ID}.{catalogue domain}`: one host for each agent branch.
+  Reason: the wildcard host rule of the catalogue domain sends every such host
+  to the catalogue server, and the network policy already admits it to the
+  internal screen port. One host for each branch, not for each sandbox or
+  link, so the app keeps one origin while the sandbox pauses, resumes or
+  starts again.
+- For each request, the catalogue server reads the branch's unpaused sandbox,
+  its current link and the replica that holds that link from
+  Postgres, and sends the request to the internal screen route of that
+  replica. The new service crate `mkc-session-host` holds the screen access
+  service and the client of the internal screen route with its allow-list
+  request, which move out of `mkc-api`. Reason: both binaries use them, and the
+  allow list of `connected-machines.md` must have one copy.
+- A screen grant gives the cookie, as a private catalogue does.
+  `POST /v1/projects/{projectId}/agent-branches/{branchId}/screen-grants` needs
+  a signed-in reader, CSRF, an empty body, member access and the branch, else
+  `not-found`, and answers 201 with `grant`, `exchangeUrl` and `screensUrl`, the
+  root of the session host. A grant is 256 random bits for one use within 60
+  seconds, and the new table `screen_grants` keeps its SHA-256, the branch and
+  the user. The app posts it to `/_access` on the session host, which answers
+  204 with `__Host-mkc_screens={capability}; Path=/; Secure; HttpOnly;
+SameSite=None; Partitioned; Max-Age=300`. The HMAC capability binds the
+  branch, the user and the expiry under its own prefix, with the catalogue
+  signing key, so a catalogue cookie never passes as a screen cookie and the
+  reverse. Every request checks the MAC, the branch, the time and member
+  access again. Reason: decision 2 F chose a partitioned cookie from a grant
+  exchange, and the private catalogue rule already solved the rest.
+- A request without a valid cookie gets 401 and the clearing cookie, so the
+  app starts the exchange. An unknown branch gets 404. A branch whose sandbox
+  has no online link gets 503 `unavailable`. Reason: the answers of a private
+  catalogue, and a paused sandbox is not a refusal.
+- The session host takes GET and HEAD except at `/_access`. It takes POST for
+  grant exchange and for the render route, with the latter limited to 64 KiB.
+  Its CORS layer answers each preflight with credentials for admitted origins and
+  admits `Content-Type` and `X-Mokly-Render-Token`. No preflight reaches the
+  sandbox. Publication hosts keep their exact headers. Reason: the render call
+  needs the token field, and a reader's preflight carries no cookie.
+- The session host gives back serve's status, its body and only these fields
+  of serve: `Content-Type`, `Content-Encoding`, `Content-Length`, `ETag`,
+  `Last-Modified`, `Retry-After`, and same-origin `Location` URLs. It adds
+  the catalogue CSP, `nosniff`, the referrer and permissions
+  policies, `Vary` and `Cache-Control: no-store`. Reason: the CLI of the
+  checkout can serve, so serve's answer is user content. An allow list keeps
+  every cookie, CORS grant and cache rule of serve out of the browser, as the
+  request allow list keeps the reader's fields out of the sandbox, and
+  `no-store` keeps private screens out of each shared cache.
+- The catalogue's backend of the stable environments keeps a request open for
+  up to 3,600 seconds, as the API's streaming backends do. Reason: serve's event
+  stream stays open, and the load balancer's 30 seconds would end it twice a
+  minute.
+- Replaced on 2026-12-10, the same day: only the exact path `/mokly-viewer/events` of
+  the catalogue domain gets the 3,600 seconds, through a Service of its own in
+  the stable environments and an Ingress without buffering in PR previews.
+  Other paths keep 30 seconds in stable environments and the main preview
+  Ingress's 300-second read limit in PR previews. Reason: a longer limit for
+  the whole backend changes what every publication host does, and a
+  publication answers that path with 404 at once, so the narrow route changes
+  nothing that `main` ships.
+- Review round 1, 2600 C. Resolve redirects against the validated session
+  request URL and serialize same-origin results as absolute URLs. This gives
+  the host and browser the same interpretation.
+- Review round 1, 2602 B and 2607 B. Admit session requests before routing and
+  CORS. Refuse service worker scripts because one origin serves all sandboxes
+  and revisions of the branch.
+- Review round 1, 2604 C. Check screen grant expiry with the database clock
+  after the delete acquires the row lock. A connection wait or retry cannot
+  extend a grant.
+- Review round 2, 2613 E, on 2026-12-10. The migration creates an API-owned
+  function that consumes one screen grant. The catalogue role calls it.
+  The normal migration already runs on every stable upgrade. A separate
+  permission job could fail and hold each stable release. The function
+  needs no operator grant and checks the live deadline after the delete
+  locks the row.
+- The dependency record for Milestone 12, updated on 2026-12-10 for 2609 B
+  and 2616 B:
+  - **Dependency:** `mkc-api` and `mkc-catalogue-server` depend on the
+    workspace crate `mkc-session-host`. That crate reuses `hex` 0.4.3 for the
+    cookie signing key and signatures and `http` 1.5.0 for HTTP types. It takes
+    the `client-legacy` feature of `hyper-util` 0.1.21 from `mkc-api`. The
+    catalogue server moves `tower` 0.5.3 with `util` and `http-body-util`
+    0.1.5 from test to normal dependencies. It uses `http-body` 1.1.0
+    directly in tests.
+  - **Need:** Put screen access, the replica client and its request filter
+    in one crate for both binaries. The catalogue router uses Tower's
+    `oneshot` to dispatch to the selected host router. Its tests make
+    streaming frames with `http-body`. The replica client and
+    `HostLink::screen` use compatible boxed bodies from `http-body-util`.
+  - **Candidates:** Importing the body aliases from `mokly-link` would
+    bring the link build into the catalogue server. A separate crate for
+    the aliases would add another crate for two types. The existing body
+    utility supplies both types.
+  - **Signals:** None. The Rust dependencies use existing locked external
+    releases.
+  - **Brings:** Measured with `crate-growth.sh f83fcdcda`. The catalogue
+    build grows from 323 to 324 packages and the API from 381 to 382.
+    The sole addition in both is `mkc-session-host`. Its 86-package graph
+    includes 85 packages that both builds already had. The normal-only
+    counts move from 313 to 314 and from 370 to 371, respectively. The
+    existing packages keep their features. The build gains no native library.
+  - **Artifact needs:** None.
+  - **Licence:** `mkc-session-host` is AGPL-3.0-only. The existing external
+    crates in this record use MIT or offer MIT as a choice. There is no new
+    notice.
+  - **Consumers inherit:** The API still enables the Hyper client through
+    `mkc-session-host`. No build gains a feature or raises its toolchain floor.
+- The viewer gains `credentials` and `live`. `credentials` is `"omit"`, the
+  default, or `"include"`. An embedded viewer sends every read of its artifact
+  origin with it: the index URL, detail URLs, the deployment file, comparisons,
+  removed previews, and the live routes. `serveLiveSource({ origin })` makes
+  the `live` value of a serve on another origin. `live` needs a URL `index` on
+  that origin. Reason: decision 2 F names one documented credential option for
+  the package's reads, and one option keeps the reads of one origin under one
+  policy. The standalone shell keeps `same-origin`. Replaced on 2026-12-10
+  for the `credentials` option and the app's live detail source.
+- Review round 1, 2660 E with F and 2663 B, on 2026-12-10. The stage obtains
+  and exchanges a screen grant. It confirms the cookie with a credentialed
+  index read before it mounts the viewer. A 401 on confirmation shows the
+  blocked state. The stage passes the index URL, `serveLiveSource({ origin })`,
+  the origin's frame adapter and the host transport. The viewer reads live
+  details itself. It resolves removed details against the comparison generation
+  of the index that checks them. Replaced on 2026-12-10 for the confirmation
+  method by 2679 A.
+- Review round 2, 2642 A, on 2026-12-10. Keep the existing publication
+  props and transport types. Add `MoklyLiveViewerProps`, `ViewerLiveRead`
+  and `ViewerLiveTransport` for a live source. The `MoklyViewer` overloads
+  accept live props, either source, then publication props. This lets a host
+  spread data from either source, and keeps the props inferred by
+  `ComponentProps<typeof MoklyViewer>` compatible with publication hosts.
+  The app uses the live types for its live mount and the shared transport factory.
+- The live transport uses the private publication transport code. It includes
+  the screen cookie and carries the request method, headers and body. A 401
+  renews the cookie and repeats the request once. Concurrent reads share an
+  exchange in flight. Private publications keep their existing transport.
+- With `live`, the embedded viewer follows serve as the standalone shell does:
+  it reads the live descriptor, follows the event stream, adopts each
+  revision in place, edits props through the render route and asks serve for
+  comparisons. The event stream opens again after it closes, 1 second later
+  and then twice as late each time, up to 30 seconds. A message of another
+  `deploymentId` makes the viewer read the index again and mount the new
+  catalogue, as the standalone shell's full page load does. Reason: a host
+  cannot replace a URL `index` that keeps its address, and the load balancer,
+  a serve restart or a renewed cookie can each end the stream.
+- The branch read's `sandbox.link` gains `serve`: `starting`, `ready`,
+  `stopped`, or null before the first serve line. Reason: the stage shows the
+  live screens once serve is ready, and a `connect-link` notice already
+  follows each change of the serve state.
+- The app reads the agent branch of a branch address through the session list
+  of the branch's name and the branch read, and it reads again on the
+  branch's `agent-branch` notice and on the `connect-link` notices that
+  `agent-sessions.md` names. The address of an agent branch stays on the
+  branch, rather than a redirect to a publication. The stage shows the live
+  screens while the sandbox starts or runs, its link is online and serve is
+  ready. Otherwise it shows the newest ready publication of the agent branch,
+  else of its start branch, else the card of a branch with nothing published.
+  Reason: decision 180 and `viewer-chrome-agent.md`, and Milestone 13 then adds
+  its container to the same reads. Replaced on 2026-12-10 for branch
+  discovery and alias resolution by 2673 A with E and 2677 C.
+- Review round 2, 2673 A with E and 2677 C, on 2026-12-10. Start the session
+  lookup and the ordinary branch read together. A session list that fails or
+  names no agent branch uses ordinary alias resolution. Member access lets
+  the list identify an agent branch. Once the list names one, the alias
+  stays on the branch and keeps any error from its branch read.
+- While the visible stage is off live screens, read both publication
+  candidates every 60 seconds. On a poll, notice, or resync, keep the shown
+  publication and offer View latest at the branch address. Switch as soon as a
+  card gains a ready publication or live screens start or stop. Reason: keep
+  the reader's place as `viewer-address-state.md` says. Replaced on
+  2026-12-10 for the poll condition by 2674 A.
+- Review round 2, 2674 A, on 2026-12-10. Read the branch every 60 seconds
+  while the tab is visible and either the notice socket is down or live
+  screens are absent. A successful read can release the reconnect guard.
+- Review round 2, 2676 A, on 2026-12-10. A mounted app screen test presses
+  View latest. It checks that the new publication opens at the branch
+  address and keeps the selection.
+- Keep the last good stage and the notice subscription after a failed
+  background read. Retry on a capped backoff while the tab is visible. Use the
+  error card for a failed first read. Reason: the next successful read can
+  restore updates without losing the reader's place.
+- With neither publication candidate ready, use the agent branch's Viewer
+  builds order. Resolve again on the branch when its build publishes. Reason:
+  an unpublished agent branch shows the same build state as a branch alias.
+- While the live screens show, the app renews the screen cookie every 4
+  minutes, and it mounts the viewer again after the viewer reports a
+  `catalogue` error. Reason: the cookie lives 5 minutes, and the event stream
+  keeps no credential of its own. Replaced on 2026-12-10 by 2660 E with F.
+- While the live screens show, the app renews the screen cookie every four
+  minutes and when the page becomes visible again. These renewals share an
+  exchange in flight with transport reads. A `catalogue` error keeps the
+  package's unavailable state and Try again. The viewer reloads a replacement
+  Serve deployment with the same selection. Replaced on 2026-12-10 for
+  renewal timing and refusal by 2672 D with 2675 E.
+- Review round 2, 2672 D with 2675 E, on 2026-12-10. Schedule a renewal for
+  four minutes after the last exchange. Skip it while the page is hidden.
+  The live transport waits for visibility after a 401 and uses the visit's
+  abort signal. When the reader returns, renew a due cookie or wait for the
+  remaining interval. Visibility gating keeps hidden tabs from extending
+  sign-in. Keep the viewer mounted when a renewal fails. Retry while visible
+  after one second and double the delay up to 60 seconds. A success resets
+  the delay. A retryable access failure before mounting shows “Live screens
+  couldn’t open” and “Try again”.
+- Review round 2, 2678 C, on 2026-12-10. Keep offline links with a null Serve
+  state in busy-branch details. Drop the reason's data if a link has a
+  missing or unknown Serve state.
+- Review round 2, 2679 A, on 2026-12-10. Confirm the screen cookie with a
+  credentialed HEAD of the index so the app uses only the status. Cancel the
+  response body when a grant exchange fails.
+- Milestone 12 builds the stage's source. Milestone 13 draws the dimmed start
+  branch screens with their note, the Live tag and the pill's states. Reason:
+  those are screens of the agents panel drawings, and Milestone 12 has no
+  `ui` tag.
+- Private publications keep their reads in this milestone. Reason: the
+  follow-up item `private-catalogues-lose-changes-and-blocked-cookie-access.md`
+  owns that change, and the transport now gives its option B.
+
 **Calls from the agents panel (Milestone 13)**
 
 My calls of 2026-12-09, under rule 185, numbered for Cal from 2700. Cal can
@@ -6251,22 +6478,58 @@ The briefs, the reports, the check logs and the test evidence are in
 Depends on: 10, and the `--host-origin` flag of `mokly serve` from the plan
 `mokly-connect` (decision 200 F)
 
-- [ ] Reach each branch's serve through the internal screen route of
+The calls from the session screens in the design give the approach.
+
+- [x] Reach each branch's serve through the internal screen route of
       `mokly-connect`, with the session host on the catalogue domain.
-- [ ] Add the `live` prop to `MoklyViewer` and export `serveLiveSource`, as
+      Branch: `calummoore/agents-panel-m12-session-screens-nx6b`.
+  - [x] Move the client of the internal screen route and its allow-list
+        request from `mkc-api` to the new crate `mkc-session-host`.
+  - [x] Serve the hosts `s-{agent branch ID}` in the catalogue server, and
+        send each screen request to the replica that holds the link of the
+        branch's sandbox, with the request and answer allow lists.
+  - [x] Keep serve's event stream open for up to 3,600 seconds on the
+        catalogue domain, with a route for its path alone, so that every other
+        catalogue path keeps its limit.
+- [x] Add the `live` prop to `MoklyViewer` and export `serveLiveSource`, as
       Milestone 5 of `plans/desktop-local-mode.md` designs it: follow a serve
       on another origin, adopt each revision, and switch comparisons to live
       delivery, with viewer tests against a test serve with a host origin
       (decision 200 F).
-- [ ] Add the credentialed transport for the viewer's live, comparison and
-      preview reads to `@mokly/viewer`, with its protocol doc.
-- [ ] Update `docs/protocol/mokly-component-controls.md`, which says that a
+      Branch: `calummoore/agents-panel-m12-session-screens-nx6b`.
+- [x] Use the viewer's host transport for live, comparison and preview reads,
+      with its protocol doc.
+      Branch: `calummoore/agents-panel-m12-session-screens-nx6b`.
+- [x] Update `docs/protocol/mokly-component-controls.md`, which says that a
       React host cannot edit props, for the host of the session screens.
-- [ ] Add the session host with a partitioned cookie from a grant exchange
+      Branch: `calummoore/agents-panel-m12-session-screens-nx6b`.
+- [x] Add the session host with a partitioned cookie from a grant exchange
       and credentialed CORS, and pass the live source to the viewer.
-- [ ] Keep the start branch's screens on the stage until serve is ready,
+      Branch: `calummoore/agents-panel-m12-session-screens-nx6b`.
+  - [x] Add the table `screen_grants` and the screen grant route, with its
+        OpenAPI schema and the generated app types.
+  - [x] Exchange a grant at `/_access` of a session host for the partitioned
+        cookie, check it and member access on each request, and answer
+        credentialed CORS.
+  - [x] In the app, exchange and confirm a grant before the live screens
+        show. Mount the viewer with the session index URL, host transport,
+        `serveLiveSource` and the origin's frame adapter. Share renewal on a
+        401, every four minutes while shown, and on return to visibility.
+- [x] Keep the start branch's screens on the stage until serve is ready,
       then show the live screens (decision 180). Show the newest publication
       of the branch, or of its start branch, while the sandbox is paused.
+      Branch: `calummoore/agents-panel-m12-session-screens-nx6b`.
+  - [x] Give the serve state of the link in the branch read, as
+        `sandbox.link.serve`.
+  - [x] Read the agent branch of a branch address in the app, keep the
+        address on the branch, and choose the stage's source by the rule of
+        `viewer-chrome-agent.md`.
+- [x] Smoke-test the session host in a browser against the local API, the
+      catalogue server, the app and a local `mokly connect`.
+      Branch: `calummoore/agents-panel-m12-session-screens-nx6b`.
+
+The briefs, the reports, the browser smoke of the session host and the check logs are in
+`.context/agents-panel/m12/`.
 
 ## Milestone 13: Agents panel
 
@@ -6292,15 +6555,24 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48, 50
       `agent-session` and `agent-event` notice of Milestone 5. State in
       `agent-sessions-notices.md` how it polls these kinds while it has no
       open live socket, as the live channel requires and as the build reads
-      do. The page took the notices of `agent-sessions.md` on 2026-12-09,
-      because that page reached its line cap (call 2704). Branch:
-      `calummoore/agents-panel-m13-agents-panel-aae3`.
+      do. It reads only while the page is visible, because a read records
+      session activity when the last record is older than five minutes, and a
+      hidden tab must not extend the seven-day idle sign-in. A visible tab
+      still does, as `plans/follow-ups/latest-publication-poll-extends-idle-sessions.md`
+      records for every automatic read. The page took the notices of
+      `agent-sessions.md` on 2026-12-09, because that page reached its line
+      cap (call 2704). Branch: `calummoore/agents-panel-m13-agents-panel-aae3`.
 - [x] Show the + and the Agent tab only to a reader with a connected GitHub
       account, on a project that Mokly can push to (decision 152 A). Branch:
       `calummoore/agents-panel-m13-agents-panel-aae3`.
 - [x] Add the pill's Starting, Live and Paused states. Every reader with
       member access follows the branch for the pill (call 2716). Branch:
       `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [ ] Draw the parts of the live stage on the stage source of Milestone 12:
+      the start branch's screens dimmed, with the note "Screens of {start
+      branch} until the live screens start", while the first sandbox starts,
+      and Live in the stage's tag row while the live screens show, as
+      `viewer-chrome-live-stage.md` says.
 - [x] Show the sign-in notice to a member whose token Mokly cannot use, as
       the calls from the docs of Milestone 30 say. Branch:
       `calummoore/agents-panel-m13-agents-panel-aae3`.
@@ -6418,7 +6690,12 @@ Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48, 50
 - [ ] Show the stage of call 2706 while the link of a running sandbox is
       offline: keep the screens that it shows and drop Live from its tag row,
       until the link is back or the sandbox is lost. Waits for the live stage
-      of Milestone 12.
+      of Milestone 12. For that case only, this rule replaces the Milestone 12
+      design call that shows the newest ready publication when the live
+      screens stop (in "Calls from the session screens (Milestone 12)"), so
+      mark that call replaced for an offline link when this TODO lands. The
+      parent orchestrator's call of 2026-12-10 gives the rule to this
+      milestone, not to Milestone 12.
 - [ ] With the live stage of Milestone 12, let the decision that picks the
       stage also give the pill its state, and say in `viewer-chrome-agent.md`
       and `viewer-builds.md` which stage an agent branch with an active build

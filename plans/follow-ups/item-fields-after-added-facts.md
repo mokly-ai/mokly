@@ -121,7 +121,8 @@
       so a test with a tab could close it.
   - A later case, from round 2 of the review of the branch
     `calummoore/comparison-copies-by-reference-nvrk` on 2026-12-02: a change
-    of that branch added to `plans/follow-ups/viewer-credential-rule.md` the
+    of that branch added to `viewer-credential-rule.md`, an item deleted on
+    2026-12-10 after its fix, the
     user decision of 2026-11-12, which keeps same-origin credentials for the
     standalone shell. The item kept a Recommendation that omitting every
     credential costs nothing in behaviour, an option that covered only live
@@ -219,7 +220,7 @@
   [experiment-records-related-lines.md](./experiment-records-related-lines.md)
   records missing **Related** lines. On 2026-12-01, the status lines of the
   commit `7d883475f` drifted from their items, as the **Background** says.
-  The item `plans/follow-ups/viewer-credential-rule.md` kept fields that its
+  The item `viewer-credential-rule.md`, deleted on 2026-12-10 after its fix, kept fields that its
   added decision contradicted on 2026-12-02, as the **Background** says. On
   2026-12-09, the decision of `plans/agents-panel.md` on the build errors of
   serve kept a **Background** and a **Location** without its added option J,

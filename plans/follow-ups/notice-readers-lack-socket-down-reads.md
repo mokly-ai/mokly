@@ -1,0 +1,40 @@
+# Notice readers lack a shared socket-down read
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes, because each new reader of notices, such as the Agent tab of the agents panel, writes its own socket-down read.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m12-session-screens-nx6b`: option E of finding 2674 of its review round 2, the wider fix that the round 2 call of that day left for a decision after the merge.
+- **Location:**
+  - The rule: `docs/protocol/cloud/live-channel.md:145-146`, "While the client has no open socket, as for a reader without member access, it polls each kind that the app shows by the poll rule of that kind."
+  - The shared live client: `createLiveClient` in `packages/app/src/data/live-client.ts:98`, its socket state for each subscriber at `:87-90`, and the reconnect guard `LiveReconnect` in `packages/app/src/data/live-reconnect.ts:12-62`, which waits for a successful project read after a 4403 close or five failed opens (`failedOpenLimit` at `:5`, `acceptRead` at `:31-36`, `failed` at `:38-55`).
+  - The readers that each poll by themselves: the build card (`packages/app/src/viewer/build-poll.ts:19`, every 3 seconds while the socket is down and every 30 seconds while it is up), and the agent stage (`schedule` in `packages/app/src/viewer/use-agent-stage.ts:64-73`, and its socket state at `:133`, every 60 seconds while the socket is down or the stage shows no live screens), with its rule at `docs/protocol/cloud/viewer-chrome-agent.md:215-216`.
+- **Reason:** The agent stage has its own socket-down read since 2026-12-10, and the shared fix rewrites the live client of `origin/main`, which every reader of notices uses, with a trade-off against keeping each reader's own timer.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Notice:** a WebSocket message of the project's live channel that tells the app to read a changed record again.
+  - **Reconnect guard:** the rule of `LiveReconnect` that a socket opens again, after a refused upgrade or a run of failed opens, only after a successful REST read of the project sent after the failure.
+  - **Agent stage:** the stage of the app's viewer on the address of an agent branch. It shows the live screens that the serve of the branch's sandbox serves, or the newest publication of the branch.
+  - **Build card:** the card that the viewer's stage shows while a build of a branch runs. It polls the build until the build ends.
+- **Background:**
+  - The live client opens one socket for each project and gives each subscriber the state `up` or `down` through `onState`.
+  - Each reader decides by itself how to read while the socket is down. The build card reads every 3 seconds. Review round 2 found that the agent stage read nothing while it showed live screens and the socket was down. After a pause of the sandbox it then kept the live screens, and the guard kept the socket closed because no project read came.
+  - The fix of 2026-12-10, commit `ddc94c0ac`, gave the agent stage a branch read every 60 seconds while the tab is visible and the socket is down. The stage also reads every 60 seconds while it shows no live screens, with the socket up, to find a newer publication. That second read is not a socket-down read, so it stays in the stage under every option.
+  - The agents panel plan next builds an Agent tab beside the stage. It will read the agent branch, its sessions, and their events on their notices, and it needs the same rule.
+- **Problem:** The rule of `live-channel.md:145-146` has one copy in each reader. A reader without a copy stops updating while the socket is down and can keep the guard closed.
+- **Impact if no action:** Each new reader of notices can repeat the stall of the agent stage.
+- **Root question:** How does every reader of notices keep reading while the project socket is down?
+- **Options:**
+  - **A.** Keep a socket-down read in each reader, as the build card and the agent stage have. Effort: Small.
+  - **B.** Let the live client run the socket-down read: each subscription gives its read and its interval, and the client calls each read while the tab is visible and the socket is down. The project read that releases the guard comes from the same loop. The build card and the agent stage move onto it. Effort: Medium.
+  - **C.** A shared helper beside the live client that a reader calls with its read and its interval, without a change of the client. Effort: Medium.
+- **Left out:** Removing the reconnect guard, because it keeps the access recovery rule of the live channel.
+- **Wider fix:** B, because a new subscriber then gets the socket-down read from the client by default.
+- **Previous examples:** Finding 2674 of 2026-12-10, described above.
+- **Related:**
+  - `plans/follow-ups/settled-build-card-keeps-live-socket.md`: the same build card timer and subscription in `build-poll.ts`, which B here moves into the client. Do them in one change, or in order. Neither answer depends on the other.
+  - `plans/follow-ups/build-poll-three-second-boundary-untested.md`: the same three-second socket-down read, which B here moves. Its test then moves with it. Neither answer depends on the other.
+  - `plans/follow-ups/use-resource-refresh-failure-drops-value.md`: the same `useAgentStage` schedule. Its option B moves the stage's retry into `useResource`, and B here moves the socket-down read into the client. Neither answer depends on the other.
+  - `plans/follow-ups/latest-publication-poll-extends-idle-sessions.md`: the same class of read. Each automatic read of a visible tab records session activity, so the reads of B must stay visible-only and follow that item's answer. Neither answer depends on the other.
+- **Recommendation:** B. One loop in the client gives every reader the rule of the live channel and the read that releases the guard.
+- **Action:** decide after merge, because two options have real trade-offs: B gives every reader one loop in the shared client of `origin/main` but rewrites that client, and A keeps each reader's own timer with no change of the client. B can also be built with the Agent tab of the agents panel plan.

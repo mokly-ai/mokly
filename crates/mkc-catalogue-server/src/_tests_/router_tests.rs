@@ -17,6 +17,7 @@ use crate::test_support::locations;
 #[tokio::test]
 async fn health_requires_no_host_cookie_or_catalogue_lookup() {
     let response = RouterFactory {
+        sessions: None,
         handler: Arc::new(CatalogueHandler {
             catalogue: Arc::new(Unimock::new(())),
             origins: AdmittedOrigins::new(locations().app_origin, false),
