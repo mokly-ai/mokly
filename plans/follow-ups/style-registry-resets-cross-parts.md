@@ -1,7 +1,7 @@
 # A style registry's resets reach the documents of other parts
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-09, from a trial build of the combined catalogue on the
   branch `calummoore/merge-mockups-into-single-mokly-clhp`.
 - **Location:** `packages/mokly/src/sidecar/styles.ts:55-70`, where a render
@@ -59,5 +59,8 @@
 - **Previous examples:** None found.
 - **Recommendation:** B. A document then gets only the resets of the
   libraries that it renders, whatever the other parts import.
-- **Action:** ask the user, because B changes the style collection rule of
-  `docs/protocol/mokly-sidecar.md`.
+- **Answer:** B, chosen by Cal on 2026-12-10. A later branch changes the
+  style collection rule of `docs/protocol/mokly-sidecar.md` and the sidecar
+  in the same change.
+- **Action:** fix after merge, apply B, because the fix is in the Mokly
+  sidecar, outside the files of the branch that found it.
