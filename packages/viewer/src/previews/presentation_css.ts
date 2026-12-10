@@ -23,11 +23,31 @@ interface CssUrl extends CssToken {
 
 /** Rewrite CSS URL tokens and the strings that name resource addresses. */
 export function rewriteCss(source: string, base: string): string {
+  return transformAddresses(source, (value) => relativeAddress(value, base));
+}
+
+/** Read the URL alternatives in a font's source. */
+export function cssUrlAddresses(source: string): string[] {
+  const addresses: string[] = [];
+  transformAddresses(source, (value, kind) => {
+    if (kind === "url") addresses.push(value);
+    return undefined;
+  });
+  return addresses;
+}
+
+function transformAddresses(
+  source: string,
+  addressOf: (value: string, kind: "import" | "url") => string | undefined,
+): string {
   const pieces: string[] = [];
   let copied = 0;
   const replace = (start: number, token: CssToken, urlSuffix?: string) => {
     if (token.value === undefined) return;
-    const address = relativeAddress(token.value, base);
+    const address = addressOf(
+      token.value,
+      block.pendingImport ? "import" : "url",
+    );
     if (address === undefined) return;
     const quoted = quote(address);
     pieces.push(
@@ -81,12 +101,13 @@ export function rewriteCss(source: string, base: string): string {
       if (source[position] !== "(") continue;
       position += 1;
       if (/^url$/i.test(name.value)) {
-        const url = readUrl(source, position);
-        block.pendingImport = false;
+        const url = readCssUrl(source, position);
         if (url) {
           if (!block.opaque) replace(start, url, url.suffix ?? ")");
           position = url.end;
+          block.pendingImport = false;
         } else {
+          block.pendingImport = false;
           enter(")", false, true);
         }
       } else {
@@ -104,7 +125,11 @@ export function rewriteCss(source: string, base: string): string {
   return pieces.length ? pieces.join("") + source.slice(copied) : source;
 }
 
-function readUrl(source: string, position: number): CssUrl | undefined {
+/** Read the argument of a URL token, starting just after its opening parenthesis. */
+export function readCssUrl(
+  source: string,
+  position: number,
+): CssUrl | undefined {
   const start = skipWhitespace(source, position);
   if (!isQuote(source.charAt(start))) return readUnquotedUrl(source, start);
   const token = readString(source, start);

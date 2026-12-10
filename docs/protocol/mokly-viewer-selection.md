@@ -39,9 +39,21 @@ when present, require `onSelectionChange` and do not also accept
 update into current state, validates it and emits a complete next state only
 if changed. Controlled changes stay proposals until the host supplies them
 back; incoming props do not echo an event. Uncontrolled mode commits the next
-state itself. Invalid selection props, including invalid snapshots, render an
-unavailable state and emit one selection error; invalid imperative selections
-reject without committing. A partial selection that explicitly supplies
+state itself. An invalid selection prop renders the unavailable state and
+emits one selection error. An invalid imperative selection rejects before it
+commits. A viewer [following Serve](./mokly-viewer-live.md#following-serve)
+checks new host selections against its installed index. An opening or new
+host selection can name a well-formed snapshot absent from that index. The
+viewer reports one selection error and shows the missing entry with its shell
+and stream active. A new selection binds to the path or the exact snapshot
+it selected. An accepted reader proposal can set a new binding for the same
+path. Filters, axes, revisions, and a Serve restart keep the binding. A
+path-based binding shows the current entry when present, the removed record
+while only that record exists, and the missing state when neither exists.
+The historical preview uses its snapshot on the route. An exact snapshot
+binding shows only that snapshot, and recovers when the index lists it again.
+
+A partial selection that explicitly supplies
 `screenPath` without `snapshotId` returns to current content and clears a
 historical selection; viewport, scheme, filter, search and tag changes keep
 it. Shell links and pending route intents propose `{ screenPath, snapshotId }`
@@ -162,8 +174,10 @@ exactly once with `navigation`, cancels pending activation and clears
 inspection masks, labels and selection. On a variant set, a cleared instance
 leaves its frame selected, under
 [Selected Instance](./mokly-viewer-selection-presentation.md#selected-instance).
-Changes that preserve the mounted
-views do not end picking. Public operations keep the complete `InstanceRef`
+Changes that preserve the mounted views do not end picking. A live adoption
+or rendered prop edit can replace a frame. The same frame replacement rule
+applies. See [live controls](./mokly-component-controls.md#rendering-boundary).
+Public operations keep the complete `InstanceRef`
 scope. Late asynchronous work is fenced by request and frame generation;
 obsolete promises reject with `disposed` and cannot affect replacement
 presentation or events. Async failures reject the handle promise and emit one

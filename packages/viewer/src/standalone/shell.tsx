@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CatalogueReadModel } from "@mokly/model";
 import { RootState, ShellLayout } from "@mokly/ui/shell-layout";
 
-import { deploymentCheck } from "../catalogue/sources.js";
+import { deploymentCheck, loadDeploymentFile } from "../catalogue/sources.js";
 import { MoklyVersionError } from "../catalogue/version_error.js";
 import { CatalogueBoundary } from "../shell/catalogue_boundary.js";
 import type { ComparisonEnvironment } from "../shell/comparison_context.js";
@@ -149,9 +149,13 @@ function ReadyShell({
       ...(index.live === undefined
         ? {
             deploymentCheck: deploymentCheck(
-              new URL("/", win.location.href),
               index.deploymentId,
-              fetch,
+              (signal) =>
+                loadDeploymentFile(
+                  new URL("/", win.location.href),
+                  signal,
+                  fetch,
+                ),
               () => win.location.reload(),
             ),
           }

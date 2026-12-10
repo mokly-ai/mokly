@@ -17,6 +17,8 @@ export interface PreviewReadOnlyOptions {
    * inside the frame. Comparison panes move their shared viewport instead.
    */
   reveal?(target: Element): void;
+  /** The document has the guard and its loaded font faces. */
+  presented?(): void;
   /** Animation frames used to follow replacement documents. */
   scheduler?: FrameScheduler;
 }
@@ -140,6 +142,12 @@ export function enforcePreviewReadOnly(
       recorded = doc;
       restoring = false;
       guard(doc, presentation, reveal);
+      const view = doc.defaultView;
+      if (view && presentation.fonts)
+        for (const { face, conditions } of presentation.fonts)
+          if (conditions.every((condition) => condition(view)))
+            doc.fonts.add(face);
+      options.presented?.();
       return;
     }
     if (recorded && doc !== recorded && !restoring) {

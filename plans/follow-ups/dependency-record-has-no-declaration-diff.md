@@ -1,0 +1,33 @@
+# Dependency records lack a declaration diff
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from the branch `calummoore/agents-panel-m12-session-screens-nx6b`: option C of finding 2616 of its review round 2, which the round 2 call of that day left for a decision after the merge.
+- **Location:** `skills/dependencies/scripts/crate-growth.sh` and the sections "3. What it brings into the build" and "The record" of `skills/dependencies/SKILL.md`, in the shared skills repository `Firna-AI/skills`. The record that missed changes: `plans/agents-panel.md:4870`, "The dependency record for Milestone 12" of the agents panel plan, as the branch `calummoore/agents-panel-m12-session-screens-nx6b` holds it before its merge into the primary branch.
+- **Reason:** The fix changes a script and a rule of the shared skills, which only Cal changes, and the record of this branch is complete since 2026-12-10.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Direct dependency declaration:** an entry under `[dependencies]`, `[dev-dependencies]` or `[build-dependencies]` of a crate's `Cargo.toml`, with its version and its features.
+  - **Dependency record:** the design call that the `dependencies` skill asks for each new or changed dependency, with the labels Dependency, Need, Candidates, Signals, Brings, Artifact needs, Licence, and Consumers inherit.
+- **Background:**
+  - The `dependencies` skill asks for a record of each new or changed dependency. Its script `crate-growth.sh` prints, for each workspace crate, the packages that the crate's build graph gains and loses against the merge base, from `cargo tree -e normal,build`.
+  - The script does not print changes of direct declarations. A crate that moves a dependency from `[dev-dependencies]` to `[dependencies]`, adds a feature, or uses a package that its graph already holds shows no gained package.
+  - Review round 2 of the agents panel branch found that its record missed such changes: the catalogue server's `tower` 0.5.3 with `util` and its `http-body-util` 0.1.5, both moved from test to normal use (`crates/mkc-catalogue-server/Cargo.toml:30` and `:29`), its `http-body` 1.1.0 test dependency (`:55`), the `client-legacy` feature of `hyper-util` 0.1.21 moved from `crates/mkc-api/Cargo.toml:79` to `crates/mkc-session-host/Cargo.toml:23`, and the direct `hex` and `http` of `mkc-session-host` (`:18`, `:20`). Against the head of the primary branch, `f83fcdcda`, the script showed only one gained package for each binary, `mkc-session-host`. The fix of 2026-12-10, in the plan, completed the record.
+- **Problem:** The record of a change depends on its author finding each changed declaration by hand. The script that the skill names shows only gained packages.
+- **Impact if no action:** A record can miss a moved or widened dependency, so its need, its features, and its licence go unrecorded.
+- **Root question:** How does the author of a dependency record see each changed direct declaration of each crate?
+- **Options:**
+  - **A.** Change nothing, and rely on the author and the review. Effort: Small.
+  - **B.** Extend `crate-growth.sh` to print, for each crate, the direct declarations that the change adds, removes, moves between sections, or changes in version or features against the merge base, read with `cargo metadata`. It also prints a record skeleton with every label for each changed declaration. Effort: Medium.
+  - **C.** Add a step to the record rule of the skill: compare each changed `Cargo.toml` with the merge base and list each changed declaration. It adds no tool. Effort: Small.
+- **Left out:** A repository check that fails on a changed declaration without a record, because it is a new gate, which only the owner adds, and a record lives in a plan or a pull request that no check reads.
+- **Wider fix:** B, because the tool then lists each changed declaration for every later record.
+- **Previous examples:** The record of the session screens milestone, described above.
+- **Related:**
+  - `plans/follow-ups/dependency-and-rust-updates.md`: the same script. Its updates run `crate-growth.sh` for their records, which B here extends. Neither answer depends on the other.
+  - `plans/follow-ups/native-binary-notices-hand-kept.md`: the same script. It cites `crate-growth.sh` for the crates of a binary, whose list B here extends. Neither answer depends on the other.
+  - `plans/follow-ups/link-dependency-licences-lack-a-decision.md`: the same class. Since #786, commit `4eb670d7f` on `origin/main`, the direct `mokly-model` declaration of `mkc-config` brings `borrow-or-share` into the catalogue server, which that item names since 2026-12-10. B here would print such a declaration. Neither answer depends on the other.
+- **Recommendation:** B. A printed list and skeleton make each changed declaration visible at the moment the author writes the record.
+- **Action:** decide after merge, because B changes the script and the rule of the shared skills that Cal chose on 2026-12-09, in skills commit `47be22c`, an explicit choice of his.

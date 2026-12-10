@@ -5,6 +5,7 @@ import { ApiError } from "../../api/errors";
 import { chromeSubject } from "../../screens/viewer/subject";
 import { emptyLog } from "../../viewer/build-log";
 
+import { agentBranch } from "./agent-fixtures";
 import { build, buildPullRequest } from "./build-fixtures";
 import { publication, pullRequest } from "./fixtures";
 
@@ -68,6 +69,22 @@ test("an alias with nothing published keeps the reference's own name", () => {
   assert.equal(subject.label, "#4 Host the viewer");
   assert.equal(subject.author, "octocat");
   assert.equal(subject.unpublished, true);
+});
+
+test("the agent branch names the pill when its stage shows a start branch publication", () => {
+  const branch = agentBranch();
+  const fallback = publication({ pullRequest: observed, branch: "main" });
+  const subject = chromeSubject({
+    entry: {
+      kind: "agent-branch",
+      branch,
+      stage: { kind: "publication", publication: fallback },
+    },
+    publication: fallback,
+  });
+  assert.equal(subject.label, "agent/topic");
+  assert.deepEqual(subject.ref, { kind: "branch", name: "agent/topic" });
+  assert.equal(subject.publication, undefined);
 });
 
 test("a publication with no pull request is named by its branch", () => {

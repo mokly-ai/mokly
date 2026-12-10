@@ -225,6 +225,7 @@
     region under B here shows the first section last. The branch that comes
     second keeps the order that the other one sets. Neither answer depends
     on the other.
+  - `plans/follow-ups/stages-comment-says-documents-run-no-scripts.md`: the same sentence. Its fix rewords or removes `stages.tsx:4`, which **Background** here cites. Use the adapter line beside it then. Neither answer depends on the other.
 - **Recommendation:** B. `examples/basic/design-library/README.md:56-61`
   already records the limit as a fact of the mockups. No protocol page states
   the browsers that design documents support, and this item adds no such

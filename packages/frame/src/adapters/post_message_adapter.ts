@@ -25,7 +25,14 @@ import { probeFrameEvent } from "./probe_events.js";
 export function postMessageAdapter(options: {
   frameOrigin: string;
 }): FrameAdapter {
-  const frameOrigin = options.frameOrigin;
+  return createPostMessageAdapter(options.frameOrigin, frameUrl);
+}
+
+/** The cross-origin adapter that mounts the address `resolveUrl` gives. */
+export function createPostMessageAdapter(
+  frameOrigin: string,
+  resolveUrl: typeof frameUrl,
+): FrameAdapter {
   if (!origin(frameOrigin)) throw new FrameError("origin");
   return {
     async mount(frame, view) {
@@ -37,7 +44,7 @@ export function postMessageAdapter(options: {
         frameOrigin === win.location.origin
       )
         throw new FrameError("origin");
-      const url = frameUrl(frame, view, frameOrigin);
+      const url = resolveUrl(frame, view, frameOrigin);
       let usage = frameUsage(view.usage);
       const { canvasInput } = view;
       let canvasScroll = view.canvasScroll;

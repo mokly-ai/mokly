@@ -1,27 +1,30 @@
 import { useCallback, useContext, useMemo, useRef } from "react";
 
-import { MoklyViewer, postMessageAdapter } from "@mokly/viewer";
-import type { ViewerError } from "@mokly/viewer";
+import {
+  MoklyViewer,
+  postMessageAdapter,
+  serveLiveSource,
+} from "@mokly/viewer";
+import type { MoklyLiveViewerProps, ViewerError } from "@mokly/viewer";
 
 import { viewerHostProps } from "../layout/drag-covers";
 
 import { packageSlots } from "./bar";
-import { catalogueArtifactOrigin } from "./catalogue-source.web";
+import {
+  catalogueArtifactOrigin,
+  catalogueIndexUrl,
+} from "./catalogue-source.web";
 import type { ViewerHostProps } from "./host";
 import { fromPackageSelection, toPackageSelection } from "./package-selection";
 import { PlaceholderViewer } from "./placeholder";
 import { CatalogueSourceContext } from "./source-context";
 
 /**
- * The published package mounted behind the cloud's controlled host boundary.
+ * Mount the viewer with the source the stage has opened.
  *
- * The host passes the package the index and the detail source that it read
- * itself, keyed to the publication origin and credential policy, and the
- * frame adapter keyed to the origin alone, so the package runtime remounts
- * only when one of them changes; a selection or theme change keeps it. Every
- * reported error goes to the document's source, which latches a `version`
- * error until a new source or a document reload, and the stage then draws the
- * version card in place of the package.
+ * A publication uses the host's index, detail reader and transport. Live
+ * screens use the session host's URLs and Serve source. The adapter follows
+ * the origin. The stage receives version errors from both sources.
  */
 export function ViewerHost(props: ViewerHostProps) {
   const {
@@ -40,11 +43,27 @@ export function ViewerHost(props: ViewerHostProps) {
   if (status !== "ready") {
     fallback.current = { status, stageMessage: props.stageMessage };
   }
-  const source = catalogue?.source;
+  const source =
+    catalogue?.kind === "publication" ? catalogue.source : undefined;
+  const live = catalogue?.kind === "live" ? catalogue : undefined;
+  const origin = live?.origin ?? source?.origin;
   const root = useMemo(
+    () => (origin === undefined ? undefined : catalogueArtifactOrigin(origin)),
+    [origin],
+  );
+  const liveTransport = live?.transport;
+  const liveSources = useMemo<
+    Pick<MoklyLiveViewerProps, "index" | "live" | "transport"> | undefined
+  >(
     () =>
-      source === undefined ? undefined : catalogueArtifactOrigin(source.origin),
-    [source],
+      root && liveTransport
+        ? {
+            index: catalogueIndexUrl(root),
+            live: serveLiveSource({ origin: root.origin }),
+            transport: liveTransport,
+          }
+        : undefined,
+    [root, liveTransport],
   );
   const frameOrigin = root?.origin;
   const frameAdapter = useMemo(
@@ -61,20 +80,26 @@ export function ViewerHost(props: ViewerHostProps) {
     },
     [onSelectionChange],
   );
+  const onLiveError = live?.onError;
   const error = useCallback(
     (reported: ViewerError) => {
+      onLiveError?.(reported);
       if (source === undefined) return;
       sources?.report(source, reported);
     },
-    [source, sources],
+    [onLiveError, source, sources],
   );
 
-  if (
-    status !== "ready" ||
-    catalogue === undefined ||
-    root === undefined ||
-    frameAdapter === undefined
-  ) {
+  const sourceProps =
+    root && catalogue?.kind === "publication"
+      ? {
+          index: catalogue.index,
+          baseUrl: root,
+          detail: catalogue.detail,
+          transport: catalogue.transport,
+        }
+      : liveSources;
+  if (status !== "ready" || !sourceProps || !frameAdapter) {
     return <PlaceholderViewer {...props} />;
   }
   if (holdReady) {
@@ -92,10 +117,8 @@ export function ViewerHost(props: ViewerHostProps) {
   return (
     <div className="fo-published-viewer" {...viewerHostProps}>
       <MoklyViewer
-        index={catalogue.index}
-        baseUrl={root}
-        detail={catalogue.detail}
-        transport={catalogue.transport}
+        key={live && `${live.origin}:${live.mountKey}`}
+        {...sourceProps}
         frameAdapter={frameAdapter}
         theme={theme}
         selection={packaged}

@@ -22,10 +22,15 @@ mod headers_tests;
 mod namespace_delivery_tests;
 mod range_tests;
 mod refused_identity_tests;
+mod session_access_tests;
+mod session_fixture;
+mod session_proxy_tests;
+mod session_stream_tests;
 mod stream_tests;
 
 fn router(catalogue: Unimock) -> Router {
     RouterFactory {
+        sessions: None,
         handler: Arc::new(CatalogueHandler {
             catalogue: Arc::new(catalogue),
             origins: AdmittedOrigins::new(locations().app_origin.clone(), false),

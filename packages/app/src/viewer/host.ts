@@ -4,7 +4,9 @@ import type {
   CatalogueReadModel,
   DetailSource,
   MoklyViewerHandle,
+  ViewerError,
   ViewerHostTab,
+  ViewerLiveTransport,
   ViewerTransport,
 } from "@mokly/viewer";
 
@@ -86,8 +88,9 @@ export interface ViewerSlots {
 /** What the stage shows; only `ready` mounts a catalogue. */
 export type ViewerStatus = "ready" | "loading" | "unpublished" | "unavailable";
 
-/** A catalogue whose index the host has read: what the package mounts. */
-export interface HostedCatalogue {
+/** A publication whose index the host has read. */
+interface HostedPublication {
+  kind: "publication";
   /** The publication origin and the credential policy of every read. */
   source: CatalogueSource;
   /** The catalogue index v10 copy the package is given as an object. */
@@ -96,6 +99,17 @@ export interface HostedCatalogue {
   detail: DetailSource;
   transport?: ViewerTransport;
 }
+
+interface HostedLiveScreens {
+  kind: "live";
+  origin: string;
+  transport: ViewerLiveTransport;
+  mountKey: number;
+  onError: (error: ViewerError) => void;
+}
+
+/** The catalogue the package may mount after the stage confirms access. */
+export type HostedCatalogue = HostedPublication | HostedLiveScreens;
 
 /**
  * The boundary between the cloud and `@mokly/viewer`. It is controlled: the

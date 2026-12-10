@@ -14,7 +14,7 @@
   `packages/viewer/src/shell/comparison_documents.ts:130`,
   `packages/viewer/src/shell/use_comparison_documents.ts:115`,
   `packages/viewer/src/shell/comparison_deployment_check.ts:22`,
-  `docs/protocol/mokly-comparison-panes.md:54-57`, and
+  `docs/protocol/mokly-comparison-panes.md:51-54`, and
   `docs/protocol/mokly-export-delivery.md:19-21`.
 - **Reason:** On 2026-12-02 the user chose option C as its own change, which
   needs its own plan and two user decisions first.
@@ -66,10 +66,10 @@
   - A static catalogue runs the check before it opens a comparison, under
     `docs/protocol/mokly-shell-fences.md:14-19`. An embedded viewer runs it
     only when it fetched the index from a URL. An object index runs no check,
-    under `docs/protocol/mokly-viewer.md:70-74`.
+    under `docs/protocol/mokly-viewer.md:71-75`.
   - After the viewer accepts a document, the pane frame loads the document's
     resources. In the Current pane they resolve to the replaceable files
-    under `static/`, under `docs/protocol/mokly-comparison-panes.md:54-57`.
+    under `static/`, under `docs/protocol/mokly-comparison-panes.md:51-54`.
   - Some pane requests start long after the pane loads: lazy images and
     frames, and images and fonts that a hover or focus rule starts. Pane
     frames take pointer hover, because
@@ -90,7 +90,7 @@
     [static-stage-frame-deployment-mix.md](./static-stage-frame-deployment-mix.md).
   - Mokly Cloud gives each publication its own host,
     `p-{publication UUID}.{catalogue domain}`, under
-    `docs/protocol/cloud/catalogue-hosting.md:15`, and its stored files never
+    `docs/protocol/cloud/catalogue-hosting.md:16`, and its stored files never
     change. So the race needs a host that replaces files in place, such as a
     generic static server.
   - Commit `f93afceaa` (PR #224, 2026-10-29) added the deployment file, the
@@ -214,14 +214,6 @@
   - [static-stage-frame-deployment-mix.md](./static-stage-frame-deployment-mix.md):
     the same race for the Current stage frames. C here is option C there, so
     one change closes both gaps. Neither item waits for the other.
-  - [viewer-credential-rule.md](./viewer-credential-rule.md): the same
-    request file, `packages/viewer/src/shell/comparison_request.ts`, whose
-    Serve selection and renewal ask for `same-origin` at `:58` and `:101`. The
-    reads that options A, D, F, and G here add follow the recorded shell fetch
-    rule of `docs/protocol/mokly-shell-fences.md:52-57`: the standalone shell
-    sends `same-origin` credentials, and an embedded viewer sends none. That
-    item corrects the READMEs that misstate the rule. Neither item waits for
-    the other.
   - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): the
     same loader, `packages/viewer/src/shell/comparison_documents.ts:129-133`,
     where one missing pane document fails the whole row. That item decides
@@ -231,6 +223,10 @@
     moves files. The deployment-folder form of C moves the documents and
     their resources, and the plan of C asks the user the version rule above.
     Neither item waits for the other.
+  - [private-comparison-fonts-load-without-cookie.md](./private-comparison-fonts-load-without-cookie.md):
+    a weak link, the same mechanism. Its option D fetches the protected
+    resources of a pane through the host transport, as option F here fetches
+    every resource. Neither answer depends on the other.
 - **Recommendation:** C. The user chose C on 2026-12-02: each deployment
   keeps its own fixed addresses, so an open tab reads only the files of its
   own deployment, also in a request that starts after any check. The agent

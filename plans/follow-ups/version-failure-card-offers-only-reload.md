@@ -39,5 +39,6 @@
   - [unsupported-version-message-blames-service.md](./unsupported-version-message-blames-service.md): the same class. Its option C also learns which side of a version mismatch is older, as C here does.
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md): the same cause. It adds the content check that refuses an upload with another entry detail version, so fewer stored catalogues reach this card.
   - [screens-read-fails-on-old-index.md](./screens-read-fails-on-old-index.md): the same stored publications. Its Screens read of an old stored index answers HTTP 500, where the viewer shows this card.
+  - `plans/follow-ups/publication-view-latest-press-untested.md`: the same `onLatest` slot of `viewer-screen.tsx`. Its test of the press on an ordinary publication also covers the slot that this item gives the failure card. Neither answer depends on the other.
 - **Recommendation:** B. It gives a reader of an old address a working action whenever a newer publication exists, with data that the app already has, and it keeps **Reload** for a tab whose app is older than the catalogue. C best protects the codebase.
 - **Action:** ask the user, because B changes the named copy exception of `docs/protocol/cloud/product-copy.md`, which allows exactly one **Reload** action.

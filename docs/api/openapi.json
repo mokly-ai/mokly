@@ -4921,6 +4921,81 @@
         ]
       }
     },
+    "/v1/projects/{projectId}/agent-branches/{branchId}/screen-grants": {
+      "post": {
+        "tags": [
+          "Workspace"
+        ],
+        "summary": "Issue one-use access to the live screens of an agent branch.",
+        "operationId": "issueScreenGrant",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "branchId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Session-bound anti-CSRF token for browser mutations.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "description": "Exact configured public application origin, or mokly-app://desktop when MKC_DESKTOP_CLIENT is true;\nrequired on browser mutations including public authentication. Missing or other origins are refused.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "One-use screen grant. The response uses no-store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenGrant"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/ErrorResponse"
+          }
+        },
+        "x-reasons": [
+          "csrf-rejected",
+          "internal-error",
+          "not-found",
+          "payload-too-large",
+          "session-expired",
+          "unauthenticated",
+          "validation-failed"
+        ]
+      }
+    },
     "/v1/projects/{projectId}/agent-branches/name-suggestion": {
       "get": {
         "tags": [
@@ -7276,7 +7351,8 @@
         "description": "The link that a branch sandbox holds to the API.",
         "required": [
           "id",
-          "online"
+          "online",
+          "serve"
         ],
         "properties": {
           "id": {
@@ -7287,6 +7363,22 @@
           "online": {
             "type": "boolean",
             "description": "Whether the link is online."
+          },
+          "serve": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "starting",
+                  "ready",
+                  "stopped"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Latest state of Serve, or null before the first report from the link."
           }
         },
         "additionalProperties": false
@@ -11795,6 +11887,32 @@
             "items": {
               "$ref": "#/components/schemas/ScreenView"
             }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ScreenGrant": {
+        "type": "object",
+        "required": [
+          "grant",
+          "exchangeUrl",
+          "screensUrl"
+        ],
+        "properties": {
+          "grant": {
+            "type": "string",
+            "description": "One-use secret valid for sixty seconds.",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "exchangeUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Grant exchange URL on the branch's session host."
+          },
+          "screensUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Root URL of the branch's session host."
           }
         },
         "additionalProperties": false

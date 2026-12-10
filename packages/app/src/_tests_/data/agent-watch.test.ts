@@ -139,7 +139,7 @@ test("the branch watch follows socket cadence, pauses when hidden and refreshes 
 
 test("notices only refresh the affected branch, and a link notice reads its branch facts", async (t) => {
   const subject = watcher(t);
-  const link = { id: "link", online: true };
+  const link = { id: "link", online: true, serve: "ready" as const };
   const linked = agentBranch({
     sandbox: { link, state: "running", step: null },
   });
@@ -227,7 +227,11 @@ test("the return to a visible tab reads at once, and the older read's late answe
   const subject = watcher(t, older.promise);
   await setImmediate();
   const live = agentBranch({
-    sandbox: { state: "running", step: null, link: { id: "l", online: true } },
+    sandbox: {
+      state: "running",
+      step: null,
+      link: { id: "l", online: true, serve: "ready" },
+    },
   });
   subject.nextBranch(live);
   subject.clock.show(false);

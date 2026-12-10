@@ -474,7 +474,7 @@
     each.
 - **Related:**
   - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same kind of
-    fix: it re-anchors the line pointers that later changes moved in eight
+    fix: it re-anchors the line pointers that later changes moved in five
     open items. Its **Left out** and **Previous examples** rely on this item.
   - `plans/follow-ups/follow-up-fact-and-link-errors-2026-12-02.md`, same kind
     of fix: it re-anchors moved line pointers in other open items. The cost of

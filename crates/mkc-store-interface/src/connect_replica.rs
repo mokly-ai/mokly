@@ -1,11 +1,15 @@
 //! Connect replica heartbeat and link sweeper queries.
 
 use std::net::SocketAddr;
+use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use crate::error::Result;
+
+/// Default time after which a replica without a heartbeat is stale.
+pub const REPLICA_STALE_AFTER: Duration = Duration::from_secs(90);
 
 /// Queries run by each connect listener's maintenance loop.
 #[unimock::unimock(api = ConnectReplicasMock)]

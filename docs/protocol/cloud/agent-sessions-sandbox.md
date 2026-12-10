@@ -101,6 +101,12 @@ the cloud.
   [current link](./connected-machines.md#notices) of the branch's sandbox,
   with its `id` and whether it is `online`, or null while the
   sandbox has no link. So the panel shows when the link drops or comes back.
+- `link` also holds `serve`, the latest serve state of the link: `starting`,
+  `ready` or `stopped`. It is null before the first serve line of the link.
+  The [status channel](../mokly-connect-link.md#status-channel) of the connect link defines the serve lines.
+- Decision: the branch read gives the serve state, because the stage switches
+  to the live screens when serve is ready, and a `connect-link` notice follows
+  each change of it.
 
 ## Start
 

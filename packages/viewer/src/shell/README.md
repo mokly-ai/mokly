@@ -203,7 +203,9 @@ axes of its frames, or in Side by side the row of the compared frame alone.
 Without frames, the routed row is keyed on the selection's axes.
 `comparison_request.ts` establishes one row's generation root: a pinned
 catalogue's advertised root without a request, or the root that Serve's
-selection endpoint redirects to, which a HEAD request renews.
+selection endpoint redirects to. The standalone shell renews it with HEAD.
+An embedded live viewer requests it and renews it with GET through the host
+transport when supplied.
 `comparison_context.tsx` supplies the read environment to the shared snapshot
 loader. The embedded environment resolves the host transport for each read.
 Replacing the transport keeps the environment, pending work and accepted

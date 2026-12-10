@@ -6,6 +6,9 @@ import {
   mutationHeaders,
 } from "../api/client";
 import type { components, operations } from "../api/generated/schema";
+import type { ScreenGrant } from "../api/types";
+
+import type { listAgentSessions } from "./agent-sessions";
 
 type Schemas = components["schemas"];
 export type AgentBranch = Schemas["AgentBranch"];
@@ -88,4 +91,46 @@ export function listStartBranches(
       headers: correlationHeader(id),
     }),
   );
+}
+
+export function issueScreenGrant(
+  projectId: string,
+  branchId: string,
+  signal?: AbortSignal,
+): Promise<ScreenGrant> {
+  return expectBody((id) =>
+    api.POST(
+      "/v1/projects/{projectId}/agent-branches/{branchId}/screen-grants",
+      {
+        params: {
+          path: { projectId, branchId },
+          header: mutationHeaders(),
+        },
+        headers: correlationHeader(id),
+        signal,
+      },
+    ),
+  );
+}
+
+export interface AgentBranchReads {
+  listAgentSessions: typeof listAgentSessions;
+  getAgentBranch: typeof getAgentBranch;
+}
+
+export async function readAgentBranchByName(
+  projectId: string,
+  name: string,
+  reads: AgentBranchReads,
+): Promise<AgentBranch | undefined> {
+  let branchId: string | undefined;
+  try {
+    const sessions = await reads.listAgentSessions(projectId, name);
+    branchId = sessions.items[0]?.agentBranchId;
+  } catch {
+    return undefined;
+  }
+  return branchId === undefined
+    ? undefined
+    : reads.getAgentBranch(projectId, branchId);
 }

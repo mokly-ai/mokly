@@ -12,7 +12,7 @@
 - **Location:** `packages/viewer/src/shell/canvas_live_frame.tsx:144`,
   `packages/viewer/src/shell/canvas_use_case_frame.tsx:105`,
   `packages/viewer/src/shell/canvas_reading.tsx:70`,
-  `packages/viewer/src/shell/stage_frame.tsx:123`,
+  `packages/viewer/src/shell/stage_frame.tsx:124`,
   `packages/viewer/src/shell/document_stage_frame.tsx:92`,
   `packages/viewer/src/shell/frame_source_hook.ts:49-63`,
   `packages/viewer/src/shell/data_requests.ts:98-114` and `:128-131`,
@@ -46,7 +46,7 @@
     - The reading frame of a page or a Markdown document, at
       `packages/viewer/src/shell/canvas_reading.tsx:70`.
   - The first two get their URL from `useViewFrame`, through `useFrameSource`
-    at `packages/viewer/src/shell/stage_frame.tsx:123`. The reading frame
+    at `packages/viewer/src/shell/stage_frame.tsx:124`. The reading frame
     gets it from `useDocumentFrame`, at
     `packages/viewer/src/shell/document_stage_frame.tsx:92`. `useFrameSource`
     in `packages/viewer/src/shell/frame_source_hook.ts:49-63` resolves the
@@ -75,7 +75,7 @@
     [static-pane-deployment-mix.md](./static-pane-deployment-mix.md).
   - Mokly Cloud gives each publication its own host,
     `p-{publication UUID}.{catalogue domain}`, under
-    `docs/protocol/cloud/catalogue-hosting.md:15`, and its stored files never
+    `docs/protocol/cloud/catalogue-hosting.md:16`, and its stored files never
     change. So the gap needs a host that replaces files in place, such as a
     generic static server.
   - `tests/browser/static_deployment.spec.ts:92` tests the reload of a
@@ -196,12 +196,6 @@
   - [static-pane-deployment-mix.md](./static-pane-deployment-mix.md): the same
     race for the comparison panes. C here is option C there, so one change
     closes both gaps. Neither item waits for the other.
-  - [viewer-credential-rule.md](./viewer-credential-rule.md): option A here
-    adds a deployment read, which follows the recorded shell fetch rule of
-    `docs/protocol/mokly-shell-fences.md:52-57`: the standalone shell sends
-    `same-origin` credentials, and an embedded viewer sends none. That item
-    corrects the READMEs that misstate the rule. Neither item waits for the
-    other.
   - [canvas-frame-note-single-prop.md](./canvas-frame-note-single-prop.md):
     the same file, `packages/viewer/src/shell/canvas_live_frame.tsx`. That
     item changes the props of the frame note, not the loads of the frame.

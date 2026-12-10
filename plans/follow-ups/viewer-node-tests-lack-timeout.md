@@ -32,5 +32,6 @@
   - `plans/follow-ups/element-features-lack-usage-update-tests.md`: the same harness. Its option D extends `packages/viewer/tests/usage_update_harness.tsx`, each of whose waits B here limits. Neither answer depends on the other.
   - `plans/follow-ups/instance-pick-takes-clicks-while-restoring.md`: the same harness. Its options B and D add tests through `packages/viewer/tests/usage_update_harness.tsx`, each of whose waits B here limits. Neither answer depends on the other.
   - `plans/follow-ups/element-pick-end-at-mount-replacement.md`: the same harness. Its option B adds tests through `usage_update_harness.tsx`, each of whose waits B here limits. Neither answer depends on the other.
+  - `plans/follow-ups/embedded-live-tests-use-in-memory-serve.md`: a weak link. Its options B and C add a loopback server to viewer Node test files, and a hang in that server has no runner timeout until the fix here. Neither answer depends on the other.
 - **Recommendation:** A. It applies the hang-guard rule that the timing page already states for Rust to the Node tests, with one argument.
 - **Action:** ask the user, because A adds a test-runner timeout, a new check that the rules reserve for the user.

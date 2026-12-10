@@ -103,10 +103,7 @@ export function ShellDataBoundary({
   );
 }
 
-/**
- * The live render capability in the standalone shell of Serve; `undefined`
- * in a static build and in an embedded React host.
- */
+/** The render capability of a viewer that follows Serve. */
 export function useViewerCapabilities(): ViewerCapabilities | undefined {
   return useContext(RenderContext).capabilities;
 }

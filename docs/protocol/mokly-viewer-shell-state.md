@@ -69,20 +69,18 @@ A mounted viewer keeps this shell state:
   canvas selection and its box model, active pick, highlight scope) lives with
   the mounted view and is discarded on route change or source replacement.
 - **Data** is the installed index and the details the shell holds for the
-  page's lifetime. In Serve the standalone shell adopts each publication under
-  the [Serve update rules](./mokly-shell-delivery.md#updates-in-serve). A React
-  host supplies newer data by replacing `index`.
+  page's lifetime. The standalone Serve shell and a viewer with live delivery
+  adopt each publication. For other sources, the React host supplies newer
+  data by replacing `index`. [Serve update rules](./mokly-shell-delivery.md#updates-in-serve)
 
-A source change (index object identity, URL value, object base origin, or
-`detail` function identity) or an adapter change remounts the shell tree,
+A source change (index object identity, URL value, object base origin,
+live source origin, or `detail` function identity) or an adapter change remounts the shell tree,
 cancelling stale loads, pick and frame sessions. Selection changes do not
 remount it. Cleanup tolerates React effect setup and cleanup replay with no
-duplicate listeners or requests. The standalone shell in Serve reads the
-temporary-render capability from the live descriptor under the
-[component controls contract](./mokly-component-controls.md#rendering-boundary); a static build has
-no descriptor, and a React host has no live capability, so its controls are
-read-only under the [controls contract](./mokly-component-controls.md).
-Private tokens never enter the index or a detail.
+duplicate listeners or requests. The standalone Serve shell and a viewer
+following Serve read the temporary-render capability from the live descriptor.
+Other viewers show read-only Props controls. Private tokens stay out of the
+index and details. [Component controls](./mokly-component-controls.md#rendering-boundary)
 
 ## Related Docs
 
