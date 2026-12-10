@@ -1,0 +1,49 @@
+# Removed-field warning lost on a validation error
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-10, from finding 7 of the review of branch `calummoore/feature-purpose-rcvb`, round 2 of 2026-12-10. The review gave options A, B, and C. Its finding check added options D and E, the root question, the recommendation D, and the case of the entry's own warning.
+- **Location:** `crates/mokly-catalogue/src/parsing.rs:30-41`, `crates/mokly-catalogue/src/entry_fields.rs:12-28`, `crates/mokly-catalogue/src/variants.rs:73-79` and `:170`, `crates/mokly-catalogue/src/prepare_entry.rs:40-44` and `:110-131`, `crates/mokly-render/src/definition_input.rs:77-121`, `crates/mokly-catalogue/src/diagnostic.rs:205-216` (`WarningSubject`), `tests/removed_field_warnings.test.ts`, `docs/protocol/mokly-build-warnings.md:110-112`, and `docs/protocol/mokly-authoring.md:113-130` (Removed Fields).
+- **Reason:** The affected build already fails on another validation error, and the warning shows on the next build, so the fix can wait. It also waits for the answer of `plans/follow-ups/strict-build-counts-removed-field.md`.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **`removed-field`:** the build warning for a field that Mokly no longer reads. For `rationale`, its message is "rationale was removed. Move its text into the description."
+  - **Screen variant:** a saved state of a screen, declared under its `variants`, with the catalogue path `{screen path}/{slug}`.
+  - **`RemovedRationale`:** the record in `crates/mokly-catalogue/src/input.rs:74` of where an entry declared `rationale`: a flag for the entry and the indexes of its screen variants.
+- **Background:**
+  - On 2026-12-09 the user chose to remove the entry `rationale` field from Mokly. The section "Removed Fields" of `docs/protocol/mokly-authoring.md` says that an entry or a screen variant that declares `rationale` still builds. Mokly ignores the value and reports one `removed-field` warning at the complete resolved path of that entry or variant. The rule covers HTML front matter, HTML screen variants, JavaScript definitions, and JavaScript screen variants.
+  - `docs/protocol/mokly-build-warnings.md:110-112` says: "Configuration, registry, and render warnings discovered before a failure print before the failure diagnostic."
+  - For HTML, `parsing::parse` calls `entry_fields::remove_rationale` at `parsing.rs:30`. It removes `rationale` from the front matter and from each screen variant, and returns a `RemovedRationale`. Then `parse` checks the fields at line 32, deserializes the input at lines 33-38, stores the record at line 39, and checks the title and the tags at line 41.
+  - For JavaScript, `crates/mokly-render/src/definition_input.rs:77-121` fills the same `RemovedRationale` from the presence flags that the sidecar sends.
+  - Both forms then call `prepare_entry::prepare`, from `crates/mokly-catalogue/src/prepare_sources.rs:45` and `crates/mokly-catalogue/src/prepare_definitions.rs:129`. It derives the entry path at `prepare_entry.rs:40` and pushes the entry warning at lines 42-44. It calls `variants::parse` at line 77.
+  - The variant loop at `prepare_entry.rs:110-131` skips a variant whose `variants::parse` result is an error, at lines 111-117, or whose slug is not a valid path segment, at lines 124-127. It pushes the variant warning only after these checks, at lines 129-131.
+  - `variants::parse` rejects an unknown variant field at `variants.rs:73-79`, and a title that is empty or has leading or trailing whitespace at line 170, among other checks.
+  - `prepare_entry.rs` has 286 lines. `cargo xtask rust-file-length-lint` caps each Rust file under `crates/` at 300 lines.
+- **Problem:**
+  - A variant warning is lost. Take an HTML screen variant with `slug: saved`, `rationale: Old text`, and `path: wrong`. A variant cannot declare `path`, so the build reports the unknown field and drops the recorded warning, though `{screen path}/saved` is known from the parent path and the slug. Both forms share `variants::parse`, so a JavaScript screen variant with `title: ' Empty'` loses its warning in the same way. A read of the code shows this case, and nobody ran it.
+  - The entry warning is lost too, in two places:
+    - When `parsing::parse` fails after line 30, at line 32, 33-37, or 41, its `?` or `return` gives the error alone and drops the `RemovedRationale` of the entry.
+    - When `derive` fails at `prepare_entry.rs:40`, for example on an invalid `path` such as `path: Bad Path`, its `?` returns before the entry warning at lines 42-44.
+  - In these entry cases, the entry path may be unknown. `WarningSubject` in `crates/mokly-catalogue/src/diagnostic.rs:205-216` has the kinds route, entry, component, folder, and configuration, and no kind for a source file.
+- **Impact if no action:** The author learns about the removed field only after the fix of the other error and a second build. The build already fails, so no output is wrong.
+- **Root question:** How should Mokly keep every `removed-field` warning that the reader recorded for an entry and its variants when another check of the same entry fails?
+- **Options:**
+  - **A.** Resolve the paths of the flagged variants before the loop at `prepare_entry.rs:110-131` skips an invalid variant. The loop serves both authoring forms, so A covers both. Add a regression case for an HTML variant with an unknown field. Effort: Small.
+  - **B.** Keep each resolved variant path with its validation result. Use that path to report the warnings and the errors of both authoring forms. Cover both diagnostics in a regression case. Effort: Medium.
+  - **C.** Give the `removed-field` warnings only after the variant checks pass, in both forms. Change `mokly-build-warnings.md` and "Removed Fields" to say so. Authors then need another build to see the warning. It changes a protocol requirement, so it needs the user. Effort: Medium.
+  - **D.** In `prepare_entry::prepare`, make every `removed-field` warning right after `derive` at line 40, before any variant check. A flagged variant whose raw `slug` is a valid segment, as `identity::segment` checks, gets the subject `{path}/{slug}`. Remove the push in the variant loop at lines 129-131. Add one HTML case, a variant with an unknown field, in a new Rust test file under `crates/mokly-catalogue/tests/` that uses `support::write` and `support::prepare` and reads the warnings of `CatalogueError::Invalid`, as `stylesheet_warning_tests.rs:109` does. Add one JavaScript case, a screen variant with a title that has a leading space, to `tests/removed_field_warnings.test.ts`, because a JavaScript definition needs the sidecar. When the file passes 300 lines, move `removed_rationale_warning` out first. Effort: Small.
+  - **E.** Do D, and also keep the entry's own warning when `parsing::parse` fails at line 32, 33-37, or 41, and when `derive` fails at `prepare_entry.rs:40`. It changes the error type of `parse` so that the error carries the `RemovedRationale`. When no entry path is known, E adds a `WarningSubject` kind for a source file, and states it in `docs/protocol/mokly-build-warnings.md`. Add the cases to the same Rust test file as D. Effort: Medium.
+- **Left out:**
+  - Use the source file as the warning subject when the path of the entry or the variant is known. The author needs that path to find what to repair.
+  - Change nothing. The author keeps the second build, and D removes it at Small effort.
+- **Wider fix:** D. One place makes every `removed-field` warning of an entry after `derive` and before any variant check, so no check of a variant can drop one. A failed read or a failed `derive` still drops the warnings, and only E covers those.
+- **Previous examples:**
+  - `crates/mokly-catalogue/tests/stylesheet_warning_tests.rs:109`, `extglob_warning_survives_a_later_catalogue_validation_failure`, checks that a configuration warning survives a later catalogue error.
+  - `plans/follow-ups/input-failures-discard-warnings.md` records the same class in the build phases of `crates/mokly-cli`, where a failure drops the warnings that the build already collected.
+- **Related:**
+  - [input-failures-discard-warnings.md](./input-failures-discard-warnings.md): the same class, a failure that drops the warnings collected before it, in the build phases of `crates/mokly-cli`. The code and the fixes differ, and neither item waits for the other.
+  - [strict-build-counts-removed-field.md](./strict-build-counts-removed-field.md): this item waits for its answer. Under its option B, Mokly gives no `removed-field` warning, so this item has nothing to fix: delete it. Under its options A, C, or D, apply D here.
+- **Recommendation:** D. It covers both authoring forms at Small effort, in the one function that already makes the warnings. E best protects the codebase, because it also covers a failed read and a failed `derive`, at Medium effort.
+- **Action:** fix after merge, apply D, because the affected build already fails on a separate validation error, and its fix depends on the answer of `plans/follow-ups/strict-build-counts-removed-field.md`.

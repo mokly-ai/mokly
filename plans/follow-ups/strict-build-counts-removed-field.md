@@ -1,0 +1,45 @@
+# Strict build counts the removed-field warning
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-10, from finding 6 of the review of branch `calummoore/feature-purpose-rcvb`, round 2 of 2026-12-10. The review gave options A, B, and C. Its finding check added option D and the root question.
+- **Location:** `crates/mokly-catalogue/src/prepare_entry.rs:42-44`, `:129-131`, and `:238-249` (`removed_rationale_warning`), `tests/removed_field_warnings.test.ts:39-48`, `docs/protocol/mokly-authoring.md:113-130` (Removed Fields), `docs/protocol/mokly-build-warnings.md:65` (the `removed-field` row) and `:173-192` (Strict Mode), `crates/mokly-cli/src/build.rs:134-139` (`strict_count`), and `docs/guides/start/upgrade.md:106-110`.
+- **Reason:** This work does not wait until after the merge. It holds the merge of `calummoore/feature-purpose-rcvb` into `main` until the user answers, because that branch makes a strict build fail on input that was valid on `main`, and only an agent's design call covers that new failure.
+
+- **Source:** Review.
+- **Category:** Repository rule.
+- **Terms:**
+  - **Strict build:** `mokly build --strict` or `mokly publish --strict`. It prints every warning and fails with `build-invalid` when it counts one. It counts every warning code except `base-dependencies`.
+  - **`removed-field`:** the build warning for a field that Mokly no longer reads. For `rationale`, its message is "rationale was removed. Move its text into the description."
+  - **Screen variant:** a saved state of a screen, declared under its `variants`, with the catalogue path `{screen path}/{slug}`.
+- **Background:**
+  - On 2026-12-09 the user chose to remove the entry `rationale` field from Mokly and to move each useful reason into the description. Before that change, a string `rationale` was valid on an entry and on a screen variant, in HTML front matter and in JavaScript definitions. The Browse tab showed it under headings such as "Why this screen".
+  - On 2026-12-09 the working agent of the branch made this design call. An entry or a screen variant that declares `rationale` still builds. Mokly ignores the value, does not check it, and reports one `removed-field` warning at the resolved path of the entry or the variant. A component variant never accepted the field, so it still fails with `unknown field rationale`. `--strict` fails on the warning, as on every warning. The reason: the input is recoverable, and the agent rules prefer a warning to a new rejection.
+  - The code makes the entry warning at `prepare_entry.rs:42-44` and the variant warning at `:129-131`, with `removed_rationale_warning` at `:238-249`.
+  - The test at `tests/removed_field_warnings.test.ts:39-48` expects a strict build of one HTML screen and one of its variants, each with `rationale`, to exit 1 with "2 build warnings with --strict".
+  - The section "Removed Fields" of `docs/protocol/mokly-authoring.md` states the warning and its decision: a failure as an unknown key was rejected, because it would stop catalogues that built before. The section "Strict Mode" of `docs/protocol/mokly-build-warnings.md:188-190` exempts only `base-dependencies`, because it describes how the comparison prepared the base, not a fault in the catalogue.
+  - `strict_count` in `crates/mokly-cli/src/build.rs:134-139` counts the warnings for `--strict`. Its filter at line 138 leaves out only the code `base-dependencies`.
+  - The user's global agent rules, which apply to every repository and are not files of this repository, say: "Do not add a new build error, rejection, gate, lint, or stricter validation without asking the user."
+  - `docs/guides/start/upgrade.md:106-110` says that `mokly build --strict` fails until the author deletes the field. The same guide recommends `mokly build --strict --out {directory}` at line 27. The Conductive repository runs `mokly build --strict` in `npm run mockups:build`.
+- **Problem:** The branch makes a strict build fail on a `rationale` that was valid before. The user's global agent rules require the user's approval for a new build error, rejection, or stricter validation, and only an agent's design call covers this one.
+- **Impact if no action:** A strict build that passed before the upgrade fails until the author deletes each `rationale`. That behaviour reaches `main` without the user's approval.
+- **Root question:** How should Mokly tell authors about a leftover removed field, and should that notice fail a strict build?
+- **Options:**
+  - **A.** Approve the current behaviour: the `removed-field` warning, which a strict build counts. Authors delete the old field before a strict build passes. Record the user's decision and its date in the section "Removed Fields". Effort: Small.
+  - **B.** Discard the field silently, and keep the migration instruction in the upgrade guide. Old fields then stay in source without a diagnostic, and the author does not learn that the text no longer shows in Browse. Keep the code that strips the field: `entry_fields::remove_rationale` without its record, the skips of the key in `packages/mokly/src/sidecar/definition-fields.ts:87` and `:114`, and `definitionFields` in `packages/mokly/src/authoring/definitions.ts:97-111`. Remove the rest. Effort: Small.
+    - The Rust record of where an entry declared the field: `RemovedRationale` in `crates/mokly-catalogue/src/input.rs:67-79`, its fill in `crates/mokly-catalogue/src/entry_fields.rs:12-28` and `crates/mokly-render/src/definition_input.rs:77-121`, and the warning code in `prepare_entry.rs`.
+    - The sidecar presence flags: `removedRationale` in `packages/mokly/src/sidecar/describe-records.ts:49-50` and `:110-113`, `removed_rationale` in `crates/mokly-sidecar/src/definitions.rs:80` and `:118`, and the generated `packages/mokly/src/generated/sidecar/Definition.ts` and `Variant.ts`. `removedRationaleField` in `packages/mokly/src/authoring/runtime.ts:15` stays while the skips use it.
+    - The warning tests in `tests/removed_field_warnings.test.ts`, except the test that a component variant still fails with `unknown field rationale`. Replace them with a test that the field builds with no warning.
+    - The `removed-field` row, the warning text of "Removed Fields", and the sentence about `--strict` in the guide.
+  - **C.** Keep the warning, and exempt `removed-field` from the strict count, as `base-dependencies` is, in the filter of `strict_count` at `crates/mokly-cli/src/build.rs:138`. This adds an exception to the section "Strict Mode". Change the strict test and the guide sentence. Effort: Medium.
+  - **D.** Add a list of warning codes that `--strict` does not count, in the configuration or as a CLI option, so that each catalogue chooses. `strict_count` at `crates/mokly-cli/src/build.rs:134-139` then reads that list instead of the fixed code at line 138. Document it in "Strict Mode", and test it. Effort: Medium.
+- **Left out:** Treat `rationale` as an unknown field. It stops ordinary builds for input that Mokly can recover, and the authoring decision of "Removed Fields" rejected it.
+- **Wider fix:** None. The class is a new failure of input that was valid before, and the user's approval of each such failure already covers it. This item asks for that approval.
+- **Previous examples:** `plans/follow-ups/ignored-module-path-spelling.md` (its option E) and `plans/follow-ups/stale-end-tags-close-authored-ancestors.md` (its **Left out**) record that a new warning that `--strict` counts needs the user's approval.
+- **Related:**
+  - [removed-field-warning-lost-on-error.md](./removed-field-warning-lost-on-error.md): it waits for the answer here. Under B the warning goes, so that item has nothing to fix and goes too. Under A, C, or D, its fix applies.
+  - [index-10-drops-rationale-field.md](./index-10-drops-rationale-field.md): the same cause, how Mokly treats a retired `rationale`. The answers do not conflict. Both items hold the merge of the branch `calummoore/feature-purpose-rcvb`.
+  - [strict-warning-summaries.md](./strict-warning-summaries.md): the same section "Strict Mode", whose one exception is `base-dependencies`. Under C, `removed-field` becomes a second exception, so the summaries that item fixes must name both. Neither item waits for the other.
+  - [upgrade-conductive-past-rationale.md](./upgrade-conductive-past-rationale.md): a weak link. That task runs a strict build of the Conductive mockups after the upgrade, and the answer here decides whether a leftover `rationale` fails it. Neither item waits for the other.
+- **Recommendation:** A. A leftover field is a fault in the catalogue, unlike `base-dependencies`, and the warning names the entry or the variant to update.
+- **Action:** ask the user, because the branch adds a strict-build failure for input that was valid on `main`, which is a new build error, and no user decision approves it.

@@ -27,5 +27,6 @@
 - **Previous examples:** The same change removed `hidden` and `order` from the entry node, and deleted `packages/viewer/src/registry/nav_paths.ts`, when their reasons went.
 - **Related:**
   - [index-and-detail-readers-keep-unknown-fields.md](./index-and-detail-readers-keep-unknown-fields.md): the same cost. The viewer keeps the whole parsed index in memory, these fields and any unknown field included.
+  - [index-10-drops-rationale-field.md](./index-10-drops-rationale-field.md): the same question for the optional `details.rationale` of index 10. An answer of D or E there, which lets an optional field go without a new number, also lets this item remove its fields without index 11. Neither item waits for the other.
 - **Recommendation:** C. It removes the unused fields while the format can still change without a new version, and it adds no stricter validation. If the fields stay, D rather than A.
 - **Action:** ask the user, because C removes fields that `docs/protocol/mokly-catalogue-tree.md` requires in the public index, and no recorded decision covers that change.
