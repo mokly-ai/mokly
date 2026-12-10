@@ -227,6 +227,11 @@
     `authoring/story-rendering.md`. Option E here changes the text of that
     section, and that text then goes to the page that takes the section. The
     branch that lands second updates the path. Neither item waits for the other.
+  - [warning-subject-type-picked-by-hand.md](./warning-subject-type-picked-by-hand.md):
+    a weak link, the same status line. Both items have a clause on the status
+    line of `docs/protocol/mokly-storybook-setup.md`, and the **Done when** of
+    each item narrows that line. The change that lands second keeps the
+    clauses of the others. Neither item waits for the other.
 - **Recommendation:** E, which is C with the rule for a hook without a
   cleanup. C removes the changes of a failed setup, and the rule tells
   authors how to keep a successful setup in its own folder. D isolates every
