@@ -102,7 +102,7 @@ export function EmbeddedViewerShell({
       labelLayer={inspection}
       main={
         <ChangesStartProvider
-          content={slotLayout?.changesStart ? changesStartOutlet : undefined}
+          content={slotLayout?.changesStart ? changesStartOutlet() : undefined}
         >
           <ShellMain
             catalogue={store.catalogue}

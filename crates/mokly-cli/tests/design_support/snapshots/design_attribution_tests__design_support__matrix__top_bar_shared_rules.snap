@@ -115,6 +115,9 @@ design/library/chrome/top-bar -> design/canvas/outcomes/removed/long
 design/library/chrome/top-bar -> design/canvas/outcomes/removed/no-view
 design/library/chrome/top-bar -> design/canvas/outcomes/removed/unavailable
 design/library/chrome/top-bar -> design/canvas/overview
+design/library/chrome/top-bar -> design/canvas/presence/cursors
+design/library/chrome/top-bar -> design/canvas/presence/cursors/between
+design/library/chrome/top-bar -> design/canvas/presence/many
 design/library/chrome/top-bar -> design/canvas/props/editing
 design/library/chrome/top-bar -> design/canvas/props/editing/edited
 design/library/chrome/top-bar -> design/canvas/props/editing/reset

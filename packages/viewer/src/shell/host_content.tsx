@@ -64,22 +64,40 @@ export function useHostSlotLayout(
   );
 }
 
-const fixedOutlets = {
-  topBarStart: <HostSlotOutlet name="topBarStart" />,
-  topBarCenter: <HostSlotOutlet name="topBarCenter" />,
-  topBarEnd: <HostSlotOutlet name="topBarEnd" />,
-  railStart: <HostSlotOutlet name="railStart" />,
-  railEnd: <HostSlotOutlet name="railEnd" />,
-};
+type FixedOutlets = Pick<
+  EmbeddedSlots,
+  "topBarStart" | "topBarCenter" | "topBarEnd" | "railStart" | "railEnd"
+>;
 
-export const changesStartOutlet = <HostSlotOutlet name="changesStart" />;
+let fixedOutlets: FixedOutlets | undefined;
+let changesStart: ReactNode;
+
+/**
+ * The outlets of the slots that never change, made once at the first render
+ * and kept, so that the layout gets the same elements on each render. An
+ * import of the viewer creates no React element.
+ */
+function fixedSlotOutlets(): FixedOutlets {
+  return (fixedOutlets ??= {
+    topBarStart: <HostSlotOutlet name="topBarStart" />,
+    topBarCenter: <HostSlotOutlet name="topBarCenter" />,
+    topBarEnd: <HostSlotOutlet name="topBarEnd" />,
+    railStart: <HostSlotOutlet name="railStart" />,
+    railEnd: <HostSlotOutlet name="railEnd" />,
+  });
+}
+
+/** The outlet of the Changes tab's start slot, made once at its first use. */
+export function changesStartOutlet(): ReactNode {
+  return (changesStart ??= <HostSlotOutlet name="changesStart" />);
+}
 
 export function useLayoutSlots(
   layout: HostSlotLayout | undefined,
 ): EmbeddedSlots {
   return useMemo(
     () => ({
-      ...fixedOutlets,
+      ...fixedSlotOutlets(),
       emptyState: layout?.emptyState ? (
         <HostSlotOutlet name="emptyState" />
       ) : undefined,
