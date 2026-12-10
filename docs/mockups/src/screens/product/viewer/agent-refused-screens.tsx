@@ -32,7 +32,7 @@ export function AgentRefusedScreen({ viewport }: { viewport: Viewport }) {
         <FinishedPanel
           viewport={viewport}
           screen={refusedPath}
-          skipped="personal"
+          under={{ kind: "composer", skipped: "personal" }}
         />
       }
     />
@@ -63,8 +63,11 @@ export function AgentRefusedWorkspaceScreen({
           viewport={viewport}
           screen={screen}
           shown="dark"
-          skipped="workspace"
-          credits="inUse"
+          under={{
+            kind: "composer",
+            skipped: "workspace",
+            credits: "inUse",
+          }}
         />
       }
     />

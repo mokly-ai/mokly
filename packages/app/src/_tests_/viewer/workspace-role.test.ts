@@ -64,6 +64,7 @@ const refused: Project = {
   repositoryConnected: true,
   buildsAvailable: true,
   canRequestBuilds: true,
+  canStartAgents: true,
   agentMinutesSpent: null,
   version: 1,
 };

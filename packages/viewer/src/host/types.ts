@@ -99,6 +99,14 @@ export interface ViewerHostTab {
    * it. Without a positive finite number the panel keeps Inspect's width.
    */
   width?: number;
+  /**
+   * The height of the right panel's sheet in the compact layout while the
+   * tab is current. The sheet takes it when it opens on the tab, when the
+   * tab becomes current in it, and at each change of the value while the
+   * tab shows. The reader can still drag the sheet. Without it the sheet
+   * keeps its own height, as for Inspect and Changes.
+   */
+  sheetHeight?: "compact" | "expanded";
 }
 export interface ViewerSlots {
   topBarStart?: ReactNode;
@@ -124,6 +132,12 @@ export interface MoklyViewerHandle {
   scrollToElement(element: ElementRef): Promise<void>;
   startPick(target?: PickTarget): Promise<void>;
   cancelPick(): void;
+  /**
+   * Show the right panel on its current tab. In the compact layout, while an
+   * entry shows, it opens the panel's sheet in place of an open catalogue
+   * sheet; the full layout shows the panel already.
+   */
+  showPanel(): void;
 }
 export interface ViewerEvents {
   onSelectionChange?: (selection: ViewerSelection) => void;

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef } from "react";
 
 import type { PullRequest } from "../api/types";
-import { getAgentBranch, listAgentSessions } from "../data/agent-branches";
+import { getAgentBranch } from "../data/agent-branches";
+import { listAgentSessions } from "../data/agent-sessions";
 import {
   everyBranch,
   getPublication,

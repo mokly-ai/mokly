@@ -203,7 +203,10 @@ Firna renders, which keep their theme mapping. The published viewer's own
 interface keeps its own focus treatment, and the content the cloud places in
 its slots takes the shared rule. The viewer drawings follow the same split:
 their `@mokly/ui` parts keep the package's focus treatment, and the content
-the cloud places in their host slots takes the shared rule. Like a local link,
+the cloud places in their host slots takes the shared rule. A `@mokly/ui`
+part that the cloud places in a slot, such as a part of the Agent tab, keeps
+the package's focus treatment in both: the rule leaves out each element with
+the package's documented reset class `mbk-reset`. Like a local link,
 the rule rounds the outline with `radius.tight`; it has no specificity of its
 own, so an element with its own radius keeps it, as the output region keeps
 `radius.medium`. Forced-colors mode draws it in `Highlight`.

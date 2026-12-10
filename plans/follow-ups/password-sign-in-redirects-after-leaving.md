@@ -41,5 +41,6 @@
   - `plans/follow-ups/write-done-runs-after-unmount.md`, same class: a write's `done` step moves a reader who already left. Options B and D here also stop a late `done` from moving the reader, so they can close that item.
   - `plans/follow-ups/build-request-opens-after-leaving.md`, same class: a build request opens its build after the reader left its card.
   - `plans/follow-ups/desktop-stripe-opens-after-leaving.md`, same class: a late Stripe answer opens the browser after the reader left Billing. Its option F widens Write in progress as option F here does, so one branch can write both sentences.
+  - `plans/follow-ups/agent-start-moves-a-reader-who-left.md`, same class: a late agent branch start moves a reader who left the viewer page. Its option E is option D here, and its option F writes the same sentence of Write in progress as option F here.
 - **Recommendation:** A. It protects the new flow with one check in its own file. D best protects the codebase, but its lint needs the user's approval. F settles the requirement when the user accepts its sentence.
 - **Action:** fix after merge, apply A, because the fix rule defers a rare Medium product bug.

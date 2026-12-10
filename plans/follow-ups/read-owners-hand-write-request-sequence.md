@@ -43,5 +43,6 @@
   - `plans/follow-ups/settled-build-card-keeps-live-socket.md`: the same code. Its option C changes `followBuild` in `build-follow.ts` so that the follower reports whether it follows. A here changes the read guard of the same function. Neither item waits for the other, and the later change merges with the earlier one.
   - `plans/follow-ups/restarted-build-card-mixes-run-output.md`: the same code. Its option E changes `readBuild` and makes `poll` read the build before the log. A here changes the guard of `readBuild`. Neither item waits for the other.
   - `plans/follow-ups/build-poll-three-second-boundary-untested.md` and `plans/follow-ups/full-window-misses-replacement-growth.md`: the same file, `build-follow.ts`, with no shared fix. Neither item waits for the other.
+  - `plans/follow-ups/app-reads-have-no-time-limit.md`, shared fix: its option A changes how the build follower drops the answer of a read that a time limit ended, in the same `followBuild`. One branch rebases on the other.
 - **Recommendation:** A. It is the structural wider fix: both owners use the helper that three owners already use, and the existing tests cover the move.
 - **Action:** fix after merge, apply A, because both owners are outside the files that the branch changes.

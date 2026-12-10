@@ -28,6 +28,7 @@
   - `plans/follow-ups/retry-removes-the-refusal.md` decides the other half of the same rule in `write.ts`: what a refused form shows while its retry runs. Neither item waits for the other.
   - Save limit's `useWrite` call in `packages/app/src/settings/panes/billing-limit.tsx` keeps the typed limit in its refused form. This fix changes that call too.
   - `plans/follow-ups/team-read-without-limit-shows-zero.md` changes the props of `OverageLimitForm` in the same `billing-limit.tsx` with its option A. Neither item waits for the other.
+  - `plans/follow-ups/pressed-writes-bypass-use-write.md` changes the same `useWrite` calls with its option H. Do both in one branch, or rebase one on the other.
 - **Recommendation:** B. It fixes the property where it lives.
 - **Action:** ask the user, because condition 3 holds: B changes the `useWrite` calls in 30 files, which is Large. No requirement says when a failure leaves after its input changes to another valid value.
 

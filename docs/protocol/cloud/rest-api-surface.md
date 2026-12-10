@@ -83,8 +83,14 @@ a route without a separate workspace read. Project additionally carries
 public project and, for a private project, is derived from the owning
 workspace's current plan. It exposes no plan distinction for public
 projects; it does not authorize or return workspace or billing data, and a
-direct project grant still cannot read either. Create and full update commands
-require `slug`. UUID paths are the identity boundary. The authenticated
+direct project grant still cannot read either.
+
+`Project` includes the boolean `canStartAgents`. It reports whether the reader's
+effective project role permits an agent start. See
+[Agent sessions](./agent-sessions.md#roles).
+
+Create and full update commands require `slug`. UUID paths are the identity
+boundary. The authenticated
 `GET /v1/workspaces/by-slug/{workspaceSlug}` resolves a current or
 retired claim and returns the ordinary Workspace fields plus required
 `canonicalSlug`.

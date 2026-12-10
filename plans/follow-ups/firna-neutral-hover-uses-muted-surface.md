@@ -33,5 +33,6 @@
   - `plans/follow-ups/menu-rows-take-no-link.md`: it also needs a release of `@firna/ui`. One release can carry both changes.
   - `plans/follow-ups/escape-closes-overlays-during-composition.md` and `plans/follow-ups/firna-dropdown-keys-ignore-modifiers.md`: they also need a release of `@firna/ui`. One release can carry them with B.
   - `plans/follow-ups/switcher-options-in-tab-order.md` and `plans/follow-ups/more-sheet-tab-leaves-dialog.md`: their recommended fix also needs a `@firna/ui` 5.x release and a move of the four pins. One release can carry them with B.
+  - `plans/follow-ups/firna-popups-outside-the-modal-trap.md` also waits for a `@firna/ui` release and a move of the four pins: a modal's trap misses the controls of a popup that the modal opens. One release can carry both changes.
 - **Recommendation:** B. Only separate roles change the hovers and leave the placeholder and badge fills as they are.
 - **Action:** ask the user, because A changes many fills at once, B needs a release from another repository, and C changes a requirement, so no option is clearly best.

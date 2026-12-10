@@ -87,6 +87,10 @@ test("View latest on an agent branch opens the new publication at the same addre
         children: createElement(ViewerScreen, {
           session: signedIn,
           project,
+          projectRead: {
+            writeSpent: () => undefined,
+            recheck: () => undefined,
+          },
           workspace: owner,
           publicationRef: { kind: "branch", name: branch },
           onRetryWorkspace: () => undefined,

@@ -196,7 +196,7 @@ for (const viewport of ["desktop", "mobile"] as const)
 
     if (viewport === "desktop")
       test(
-        "the full bar keeps History's label and the SHA at 1180px, then drops them and the phrase: " +
+        "the full bar with New branch's + keeps History's label and the SHA at 1210px, then drops them and the phrase: " +
           label,
         async ({ page }) => {
           await page.goto(url("standalone"));
@@ -211,12 +211,13 @@ for (const viewport of ["desktop", "mobile"] as const)
             name: "More",
             exact: true,
           });
-          // Each width sits between two of the bar's rules, widest first.
+          // Each width sits between two of the bar's rules, widest first. The
+          // drawing's reader can start a branch, so each rule counts the +.
           for (const [width, shown] of [
-            [1180, { label: "History", sha: true, phrase: true }],
-            [1174, { label: "History", sha: false, phrase: true }],
+            [1210, { label: "History", sha: true, phrase: true }],
+            [1204, { label: "History", sha: false, phrase: true }],
             [1100, { label: "", sha: false, phrase: true }],
-            [1040, { label: "", sha: false, phrase: false }],
+            [1070, { label: "", sha: false, phrase: false }],
           ] as const) {
             await page.setViewportSize({ width, height: size.height });
             const at = ` at ${width}px`;
@@ -234,7 +235,7 @@ for (const viewport of ["desktop", "mobile"] as const)
             ).toBeVisible();
             await expect(more, "More" + at).toBeHidden();
           }
-          await page.setViewportSize({ width: 1000, height: size.height });
+          await page.setViewportSize({ width: 1052, height: size.height });
           await expect(more).toBeVisible();
           await expect(history).toHaveCount(0);
         },

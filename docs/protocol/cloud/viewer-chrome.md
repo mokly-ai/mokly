@@ -1,7 +1,5 @@
 # Viewer Chrome
 
-Status: The bar has no + beside the branch selector, and the right panel has no Agent tab. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds both.
-
 This is the slot and publication-chrome sub-contract of [Viewer](./viewer.md).
 The slots are those of the workspace `@mokly/viewer` of
 [Viewer host](./viewer-host.md). The account trigger, the account menu and its

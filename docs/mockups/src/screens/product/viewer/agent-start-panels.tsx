@@ -1,6 +1,5 @@
-import type { ReactNode } from "react";
-
 import type { Viewport } from "@mokly/mokly";
+import { AgentTabState } from "@mokly/ui/agent-tab";
 
 import { agentCopy } from "../../../fixtures/agent-copy";
 import { billing } from "../../../fixtures/product-states";
@@ -8,8 +7,8 @@ import { AgentGlyph } from "../agent-icons";
 import { Icon, iconSize } from "../icons";
 import { Action } from "../page-parts";
 
-import { AgentComposer } from "./agent-composer";
-import { AgentPanel, PanelState } from "./agent-panel";
+import { AgentPanel } from "./agent-panel";
+import type { StopNotice } from "./agent-stop-notices";
 
 /**
  * The Agent tab on a branch that Mokly did not make, such as the default
@@ -34,22 +33,18 @@ export function BranchDraftPanel({
   /** The shown branch, which the new branch starts from. */
   branch: string;
   /** A notice in the place of the line and the composer. */
-  notice?: ReactNode;
+  notice?: StopNotice;
 }) {
   return (
     <AgentPanel
       viewport={viewport}
-      expanded={notice !== undefined}
-      footer={
-        notice ?? (
-          <>
-            <p className="fo-agent-starts">{agentCopy.startsFrom(branch)}</p>
-            <AgentComposer />
-          </>
-        )
+      under={
+        notice === undefined
+          ? { kind: "composer", startsFrom: branch }
+          : { kind: "notice", notice }
       }
     >
-      <PanelState
+      <AgentTabState
         glyph={<AgentGlyph name="agent" size={iconSize.state} />}
         title={agentCopy.draft.title}
       />
@@ -63,8 +58,8 @@ export function BranchDraftPanel({
  */
 export function ReviewerBranchPanel({ viewport }: { viewport: Viewport }) {
   return (
-    <AgentPanel viewport={viewport}>
-      <PanelState
+    <AgentPanel viewport={viewport} under={{ kind: "none" }}>
+      <AgentTabState
         glyph={<AgentGlyph name="agent" size={iconSize.state} />}
         title={agentCopy.noSessions}
       />
@@ -84,8 +79,8 @@ export function PlanPanel({
   owner: boolean;
 }) {
   return (
-    <AgentPanel viewport={viewport}>
-      <PanelState
+    <AgentPanel viewport={viewport} under={{ kind: "none" }}>
+      <AgentTabState
         glyph={<Icon name="private" size={iconSize.state} />}
         title={agentCopy.plan.title}
         {...(owner

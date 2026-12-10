@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+
 import type { AgentPool as Pool } from "../../api/types";
 import { Field } from "../../components/field";
 import { Facts, Section } from "../../components/page-parts";
@@ -27,6 +29,7 @@ export function AgentPool({
   pool,
   manageable,
   onSaved,
+  opened = false,
 }: {
   workspaceId: string;
   pool: Pool;
@@ -34,9 +37,20 @@ export function AgentPool({
   manageable: boolean;
   /** Put the pool that the limit's write stored into the billing read. */
   onSaved: (pool: Pool) => void;
+  /**
+   * Whether the address opens Billing at the pool: the pool then scrolls into
+   * view and its heading takes the focus, once, when it shows.
+   */
+  opened?: boolean;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!opened) return;
+    heading.current?.scrollIntoView({ block: "start" });
+    heading.current?.focus({ preventScroll: true });
+  }, [opened]);
   return (
-    <Section title={poolCopy.section}>
+    <Section title={poolCopy.section} headingRef={opened ? heading : undefined}>
       <Facts rows={poolRows(pool)} />
       {pool.plan === "team" &&
         (manageable ? (

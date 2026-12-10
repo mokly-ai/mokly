@@ -70,6 +70,7 @@ test("the focus policy answers only for elements tabindex makes focusable", asyn
       '<div class="mbk-nav-resize" role="separator" tabindex="0"></div>' +
       '<div data-mokly-slot="stageOverlay">' +
       '<div class="fo-slot" role="region" aria-label="Slot" tabindex="0">Slot</div>' +
+      '<div class="mbk-part mbk-reset" role="region" aria-label="Part" tabindex="0">Part</div>' +
       "</div></div>" +
       '<div class="fo-hidden" role="region" aria-label="Hidden" tabindex="0" hidden></div>' +
       '<div inert><div class="fo-inert" role="region" aria-label="Inert" tabindex="0">Inert</div></div>' +
@@ -96,6 +97,7 @@ test("the shared rule leaves registered controls and the package's interface alo
       '<main class="mbk-main" tabindex="-1">Stage</main>' +
       '<div data-mokly-slot="stageOverlay">' +
       '<div class="fo-slot" role="region" aria-label="Slot" tabindex="0">Slot</div>' +
+      '<div class="mbk-part mbk-reset" role="region" aria-label="Part" tabindex="0">Part</div>' +
       "</div></div></main>",
   );
   await page.addStyleTag({ content: tokenStyle("light") });
@@ -111,9 +113,32 @@ test("the shared rule leaves registered controls and the package's interface alo
       ]);
   };
   // Each is focused from the keyboard; only the cloud's slot content takes
-  // the shared outline, and the others keep the browser's own ring.
+  // the shared outline, and the others keep the browser's own ring, also a
+  // package part that the cloud places in a slot.
   expect(await drawn(".firna-view")).toEqual([true, "auto"]);
   expect(await drawn(".mokly-viewer")).toEqual([true, "auto"]);
   expect(await drawn(".mbk-main")).toEqual([true, "auto"]);
+  expect(await drawn(".mbk-part")).toEqual([true, "auto"]);
   expect(await drawn(".fo-slot")).toEqual([true, "solid"]);
+});
+
+test("the focus policy rejects a cloud element in a slot without the shared rule", async ({
+  page,
+}) => {
+  await page.setContent(
+    "<main><h1>Fixture</h1>" +
+      '<div class="mbk mokly-viewer" tabindex="-1">' +
+      '<div data-mokly-slot="hostTab">' +
+      '<div class="fo-slot" role="region" aria-label="Slot" tabindex="0">Slot</div>' +
+      '<div class="mbk-part mbk-reset" role="region" aria-label="Part" tabindex="0">Part</div>' +
+      "</div></div></main>",
+  );
+  await page.addStyleTag({ content: tokenStyle("light") });
+  const problems = await focusPolicyViolations(page, "light");
+  expect(
+    problems.some((problem) => problem.startsWith("div.fo-slot draws ")),
+  ).toBe(true);
+  expect(problems.some((problem) => problem.startsWith("div.mbk-part"))).toBe(
+    false,
+  );
 });

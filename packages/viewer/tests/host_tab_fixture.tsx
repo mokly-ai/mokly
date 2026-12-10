@@ -13,6 +13,7 @@ import type { FrameAdapter, FrameEvent } from "@mokly/frame";
 import type { EntryDetailV4 } from "@mokly/model";
 
 import type { MoklyViewerProps, ViewerHostTab } from "../src/host/types.js";
+import { NARROW_SHELL } from "../src/shell/layout_breakpoint.js";
 import { MoklyViewer } from "../src/viewer/component.js";
 
 import { rawIndexFixture } from "./catalogue_v10_fixture.js";
@@ -70,22 +71,37 @@ function recordingAdapter() {
   return { adapter, receivers };
 }
 
-/** Render the viewer on the home screen and wait for its frames. */
-export async function renderHostedViewer(t: TestContext, props: HostProps) {
+/**
+ * Render the viewer on the home screen and wait for its frames. A `layout`
+ * makes the window's media queries say that the shell draws that layout.
+ */
+export async function renderHostedViewer(
+  t: TestContext,
+  props: HostProps,
+  layout?: "compact" | "full",
+) {
   registerShellDocument(t, "/");
+  if (layout !== undefined)
+    t.mock.method(window, "matchMedia", (query: string) => ({
+      matches: query === NARROW_SHELL && layout === "compact",
+      addEventListener() {},
+      removeEventListener() {},
+    }));
   const details = new Map<string, EntryDetailV4>(
     richDetails().map((detail) => [detail.entry.path, detail]),
   );
   const { adapter, receivers } = recordingAdapter();
   const index = rawIndexFixture();
+  // One detail source for every render, so that a rerender keeps the shell.
+  const detail = (path: string) => {
+    const found = details.get(path);
+    if (!found) throw new Error(`No detail for ${path}`);
+    return found;
+  };
   const node = (next: HostProps) => (
     <MoklyViewer
       baseUrl={ORIGIN}
-      detail={(path) => {
-        const detail = details.get(path);
-        if (!detail) throw new Error(`No detail for ${path}`);
-        return detail;
-      }}
+      detail={detail}
       frameAdapter={adapter}
       index={index}
       {...next}

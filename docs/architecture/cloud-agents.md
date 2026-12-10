@@ -1,7 +1,5 @@
 # Architecture: Agent Sessions
 
-Status: The [agents panel milestone](../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel.
-
 This page is part of the [architecture doc](./cloud.md). It describes the
 components that let a member change a project's mockups with Claude from the
 viewer, their responsibilities and the boundaries between them.

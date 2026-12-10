@@ -3,19 +3,16 @@ import type { ReactNode } from "react";
 import type { Viewport } from "@mokly/mokly";
 
 import type { ChangedFile } from "../../../fixtures/agent-files";
-import type { LoginScope } from "../../../fixtures/agent-logins";
 import { alexDone, turn } from "../../../fixtures/agent-session";
 
-import { AgentComposer } from "./agent-composer";
-import type { ComposerState } from "./agent-composer";
-import { CreditNotice, SkippedLoginNotice } from "./agent-notices";
-import type { CreditLine } from "./agent-notices";
-import { AgentLog, AgentPanel } from "./agent-panel";
+import { AgentPanel, SessionLog } from "./agent-panel";
 import { RefusedBranchLine } from "./agent-pull-request";
 import type { PullRequestRefusal } from "./agent-pull-request";
 import { BranchLine, SessionTabs } from "./agent-tabs";
 import type { PullRequestOffer, SessionTab } from "./agent-tabs";
 import { FinishedTurn } from "./agent-turns";
+import { composerAtRest } from "./agent-under";
+import type { UnderLog } from "./agent-under";
 
 /**
  * The Agent tab on Cal's agent branch, `calummoore/lisbon-7k2q`: its tab
@@ -55,41 +52,27 @@ export interface BranchHead {
 /**
  * The Agent tab of an agent branch: the tab row and the branch line, with
  * the refusal of Open pull request around it, then the body, and under it
- * the line of a skipped login, a credit line, a notice and the composer, or
- * what takes the composer's place.
+ * what `under` holds: the reader's composer with its lines, or what takes
+ * its place or stands around it.
  */
 export function BranchPanel({
   viewport,
   head,
   children,
-  skipped,
-  credits,
-  notice,
-  composer = {},
-  footer,
+  under = composerAtRest,
   sheet,
 }: {
   viewport: Viewport;
   head: BranchHead;
   children: ReactNode;
-  /**
-   * The refused login that the turn skipped, the starter's or the
-   * workspace's, whose line only the starter reads, over the composer.
-   */
-  skipped?: LoginScope;
-  credits?: CreditLine;
-  /** A notice over the composer, such as a refusal. */
-  notice?: ReactNode;
-  composer?: ComposerState;
-  /** What takes the composer's place, such as a notice or a reader's line. */
-  footer?: ReactNode;
+  under?: UnderLog;
   /** Whether a phone's sheet is open on the tab, as by default, or closed. */
   sheet?: "open" | "closed";
 }) {
   return (
     <AgentPanel
       viewport={viewport}
-      expanded={notice !== undefined || footer !== undefined}
+      under={under}
       {...(sheet === undefined ? {} : { sheet })}
       head={
         <>
@@ -105,14 +88,6 @@ export function BranchPanel({
           ) : (
             <RefusedBranchLine refusal={head.refusal} commits={head.commits} />
           )}
-        </>
-      }
-      footer={
-        <>
-          {skipped && <SkippedLoginNotice login={skipped} />}
-          {credits && <CreditNotice line={credits} />}
-          {notice}
-          {footer ?? <AgentComposer {...composer} />}
         </>
       }
     >
@@ -139,7 +114,7 @@ export function pushedHead(screen: string): BranchHead {
  * the reader. `openDiff` names the file whose diff shows under the turn,
  * `after` adds what followed the turn in the log, `pullRequest` what the
  * branch line offers, `refusal` the refusal of Open pull request around
- * the branch line, and `skipped` the refused login that the turn skipped.
+ * the branch line, and `under` what stands under the log.
  */
 export function FinishedPanel({
   viewport,
@@ -149,11 +124,7 @@ export function FinishedPanel({
   refusal,
   openDiff,
   after,
-  skipped,
-  credits,
-  notice,
-  composer,
-  footer,
+  under,
   sheet,
 }: {
   viewport: Viewport;
@@ -164,11 +135,7 @@ export function FinishedPanel({
   refusal?: PullRequestRefusal;
   openDiff?: ChangedFile["name"];
   after?: ReactNode;
-  skipped?: LoginScope;
-  credits?: CreditLine;
-  notice?: ReactNode;
-  composer?: ComposerState;
-  footer?: ReactNode;
+  under?: UnderLog;
   sheet?: "open" | "closed";
 }) {
   return (
@@ -180,20 +147,16 @@ export function FinishedPanel({
         pullRequest,
         ...(refusal === undefined ? {} : { refusal }),
       }}
-      {...(skipped === undefined ? {} : { skipped })}
-      {...(credits === undefined ? {} : { credits })}
-      {...(notice === undefined ? {} : { notice })}
-      {...(composer === undefined ? {} : { composer })}
-      {...(footer === undefined ? {} : { footer })}
+      {...(under === undefined ? {} : { under })}
       {...(sheet === undefined ? {} : { sheet })}
     >
-      <AgentLog>
+      <SessionLog>
         <FinishedTurn
           facts={shown === "dark" ? alexDone : turn}
           {...(openDiff === undefined ? {} : { openDiff })}
         />
         {after}
-      </AgentLog>
+      </SessionLog>
     </BranchPanel>
   );
 }

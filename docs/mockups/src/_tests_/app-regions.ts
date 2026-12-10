@@ -24,7 +24,7 @@ export const regions = {
   pane: "fo-dialog-body",
   panelled: "fo-account-content",
   recovery: "fo-recovery-body",
-  agent: "fo-agent-tab",
+  agent: "mbk-agent-tab",
 } as const;
 
 /** Where a region stops, for the one region that is not the last on its page. */

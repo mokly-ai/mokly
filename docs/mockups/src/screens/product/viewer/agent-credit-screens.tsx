@@ -60,7 +60,7 @@ export function AgentCreditsScreen({ viewport }: { viewport: Viewport }) {
         <FinishedPanel
           viewport={viewport}
           screen={creditsPath}
-          credits="inUse"
+          under={{ kind: "composer", credits: "inUse" }}
         />
       }
     />
@@ -76,7 +76,11 @@ export function AgentCreditsLowScreen({ viewport }: { viewport: Viewport }) {
       screen={screen}
       edited
       panel={
-        <FinishedPanel viewport={viewport} screen={screen} credits="low" />
+        <FinishedPanel
+          viewport={viewport}
+          screen={screen}
+          under={{ kind: "composer", credits: "low" }}
+        />
       }
     />
   );
@@ -95,7 +99,11 @@ export function AgentCreditsOverageScreen({
       screen={screen}
       edited
       panel={
-        <FinishedPanel viewport={viewport} screen={screen} credits="overage" />
+        <FinishedPanel
+          viewport={viewport}
+          screen={screen}
+          under={{ kind: "composer", credits: "overage" }}
+        />
       }
     />
   );
@@ -111,7 +119,11 @@ export function AgentCreditsTrialScreen({ viewport }: { viewport: Viewport }) {
       project={publicProject}
       edited
       panel={
-        <FinishedPanel viewport={viewport} screen={screen} credits="trial" />
+        <FinishedPanel
+          viewport={viewport}
+          screen={screen}
+          under={{ kind: "composer", credits: "trial" }}
+        />
       }
     />
   );

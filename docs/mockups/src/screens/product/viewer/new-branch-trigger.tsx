@@ -3,7 +3,6 @@ import { SharedUiThemeProvider, useSharedUiTheme } from "@firna/ui/theme";
 import { quietOnMutedUiTheme } from "@mokly-cloud/tokens/shared-ui-theme";
 import type { ReactNode } from "react";
 
-import "../../../../styles/product/viewer-new-branch.css";
 import { touchTarget } from "../../../components/button";
 import { newBranchCopy } from "../../../fixtures/agent-copy";
 import { useMockupRenderContext } from "../../../render-context";
@@ -20,15 +19,15 @@ export const newBranchPath = "product/viewer/standalone/agent/new-branch";
  * the New branch dialog. It is the quiet registered Button with the + alone,
  * named and titled New branch, in a frame of the pill's own look on the
  * muted surface, whose theme gives the Button the pill's hover and press
- * washes, so the pill and the + share one hairline, as
- * `viewer-new-branch.css` draws them. A reader who can start a branch sees
- * it, in the ready viewer's bar and in the cloud's own bar alike. Each
+ * washes, so the pill and the + share one hairline, as the shared
+ * `viewer-new-branch.css` draws them for the drawings and the application.
+ * A reader who can start a branch sees it, in the ready viewer's bar and in
+ * the cloud's own bar alike, as the application's bar draws it. Each
  * composition keeps its own instance key. The cloud's own bar leads to the
  * dialog's drawing, as its other controls lead to theirs. A published slot
  * opens no catalogue entry, so there the control leads nowhere, as the pill
  * does.
  */
-// status: "ahead" (agent sessions)
 function NewBranchTrigger({ bar, to }: { bar: SlotBar; to?: string }) {
   const quiet = quietOnMutedUiTheme(useSharedUiTheme());
   return (

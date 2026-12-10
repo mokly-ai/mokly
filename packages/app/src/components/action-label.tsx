@@ -73,3 +73,31 @@ export function LeadLabel({
     </>
   );
 }
+
+/**
+ * A Button's label in the Button's own label type and its tone's ink, for
+ * content that draws a glyph after the label, such as Create before the
+ * glyph of the key that sends it, as the catalogue's registered Button draws
+ * it. The glyph takes the same ink from what holds it.
+ */
+export function ToneLabel({
+  label,
+  tone,
+  size,
+}: {
+  label: string;
+  tone: ActionTone;
+  size: "sm" | "md" | "lg";
+}) {
+  const theme = useSharedUiTheme();
+  const type = useMemo(
+    () => createButtonStyles(theme, size).label,
+    [theme, size],
+  );
+  const ink = { color: resolveTypographyColor(theme.colors, labelRoles[tone]) };
+  return (
+    <Text numberOfLines={1} style={[type, ink]}>
+      {label}
+    </Text>
+  );
+}

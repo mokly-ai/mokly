@@ -42,7 +42,9 @@ Contract owners:
   Mokly docs link them and do not repeat them.
 - `docs/protocol/cloud/agent-sessions.md` for the branches, the sessions and
   the limits. `docs/protocol/cloud/agent-sessions-routes.md` for the routes,
-  and `docs/protocol/cloud/agent-sessions-sandbox.md` for the sandboxes.
+  `docs/protocol/cloud/agent-sessions-notices.md` for the notices and the
+  panel's reads, and `docs/protocol/cloud/agent-sessions-sandbox.md` for the
+  sandboxes.
   `docs/protocol/cloud/agent-logins.md` and
   `docs/protocol/cloud/model-gateway.md` for the logins and the gateway.
 - [GitHub App](../docs/protocol/cloud/github-app.md) and
@@ -2367,6 +2369,283 @@ route (#813) found the item. #813 built C and merged into `origin/main` as
 `37ad6166f`, and it deleted the follow-up item
 `hosted-probe-rejection-keeps-ready-usage.md`, which held the problem since
 review item 342 of 2026-12-05.
+
+### 2700. The Agent tab's phone sheet: F, a design call
+
+Decided 2026-12-09 by the plan's orchestrator: **F**, as a design call under
+rule 185, which Cal can reverse. Reason: F only adds an optional sheet height
+to `ViewerHostTab`, a type that only the plan branch has, and one method to
+`MoklyViewerHandle`. A host that uses neither sees the sheet exactly as on
+`origin/main`, so no shipped output changes. Conditions: both additions stay
+optional, `mokly-viewer-api.md` and `mokly-shell-device-chrome.md` state them
+as new behaviour only for a host that uses them, a viewer test holds that the
+default stays compact and closed, and the plan records which notices expand
+the sheet, with the sign-in notice over another member's session settled as
+a design call (call 2713). Not chosen: **A**, **B**, **C**, **D**, **E** and
+**G**. The item below stays as the record.
+
+Asked 2026-12-09 by Milestone 13, whose TODO asks for this proposal. Under
+rule 185 Cal answers it: each option that keeps the rule changes the sheet
+store or the handle of `@mokly/viewer`, which `origin/main` ships, and the
+brief of Milestone 13 names that store as such. Until the answer, the Agent
+tab's sheet opens at its compact height, as every sheet of the viewer does,
+and after Create on a phone the dock names the Agent tab with the sheet
+closed. The options check of 2026-12-09 rewrote the root question to cover
+the sheet after Create, added options E, F and G, corrected the effort of A,
+and changed the recommendation from A to F. Its report is in
+`.context/agents-panel/m13/reports/options-check-2700.md`.
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Implementation.
+- **Category:** Docs or spec.
+- **Location:** `packages/viewer/src/shell/sheets.tsx` and
+  `packages/viewer/src/shell/store_actions.ts` (the store opens each sheet
+  at its compact height), `packages/viewer/src/shell/store_panel_tab.ts` (a
+  tab that the host names selects the tab and opens no sheet),
+  `packages/viewer/src/host/types.ts` (`ViewerHostTab` and
+  `MoklyViewerHandle`), `docs/protocol/mokly-viewer-api.md` (section "Host
+  Tab"), `docs/protocol/mokly-shell-device-chrome.md` (section "Compact
+  Layout", which `origin/main` ships) and
+  `docs/protocol/cloud/viewer-chrome-agent.md` (sections "New Branch" and
+  "The Agent Tab").
+- **Terms:**
+  - **Sheet:** on a phone, the viewer draws the right panel as a bottom
+    sheet. At its compact height, 64% of the area, a strip of the stage
+    stays visible above it. At its expanded height, 88%, it covers most of
+    the screen.
+  - **Sheet store:** the state of `@mokly/viewer` that says which sheet is
+    open and whether it is expanded.
+  - **Host tab:** the one tab that a host adds to the right panel, through
+    the `hostTab` slot of `MoklyViewer`. The cloud's Agent tab is one.
+- **Background:**
+  - `viewer-chrome-agent.md` says that the Agent tab's sheet opens at its
+    compact height, and at its expanded height where a notice or a refusal
+    stands under the log. It also says that after Create the viewer shows the
+    new branch, and the Agent tab shows its first session.
+  - The store opens every sheet at its compact height. Only the reader's
+    drag or the grabber expands it. `origin/main` also lowers an expanded
+    panel sheet when the reader selects something
+    (`packages/viewer/src/shell/use_sheet_pan.ts`).
+  - The host tab gives the viewer its id, label, glyph, content and width,
+    and nothing about the sheet. When the host names a tab through
+    `panelTab`, the viewer selects it but opens no sheet on a phone. The
+    host tab and its width are on the plan branch only. The sheet store and
+    the handle are on `origin/main`.
+  - The expanded rule came from a design call of 2026-12-02, made while the
+    panel filled `sidePanel` and the app held its own sheet. Decision 30 C
+    then moved the panel into the viewer's right panel and kept the rule.
+- **Problem:** On a phone, the app cannot open the Agent tab's sheet at its
+  expanded height where a notice under the log needs the room, and it cannot
+  open the sheet at all after Create.
+- **Impact if no action:** A notice, such as the sign-in notice, a spent
+  notice or the limit refusal, crowds the log into a thin strip until the
+  reader drags the sheet up. After Create, the reader must tap the dock to
+  see the new session. The drawings show both differently, so the product
+  and the drawings differ.
+- **Root question:** On a phone, how does the reader see the Agent tab, and
+  enough of its log, when the tab needs it: after Create, and while a notice
+  stands under the log?
+- **Options:**
+  - **A.** `ViewerHostTab` gains an optional sheet height, compact or
+    expanded. While the host tab is current, the viewer opens the right
+    panel's sheet at that height, and expands an open sheet when the value
+    turns to expanded. The reader can still drag it. Every other tab keeps
+    its behaviour. The sheet stays closed after Create. Effort: Medium.
+  - **B.** `MoklyViewer` gains a controlled sheet: props that name whether
+    the right panel's sheet is open and expanded, as `panelTab` names the
+    tab. The host then keeps the sheet's state for every tab, also under the
+    rules that `origin/main` ships. Effort: Medium.
+  - **C.** Drop the rule: the Agent tab's sheet opens at its compact height,
+    as every sheet does, and the reader drags it up. Change
+    `viewer-chrome-agent.md` and the drawings that show the sheet expanded.
+    Effort: Small.
+  - **D.** `MoklyViewerHandle` gains a method that expands the right panel's
+    sheet, which the host calls when a notice shows. The host must then know
+    when the sheet is open. Effort: Small.
+  - **E.** Keep the compact sheet, and fit the notices to it on a phone:
+    each notice under the log takes a short form below the layout
+    breakpoint, and the limit refusal folds its rows into one line that
+    opens them. Change the `@mokly/ui` notice parts, their phone drawings and
+    `viewer-chrome-agent.md`. The reader sees fewer of the words that help
+    the reader act. Effort: Medium.
+  - **F.** Do A, and add one method to `MoklyViewerHandle` that opens the
+    right panel's sheet in the compact layout, at the height that A gives
+    while the host tab is current. The app calls it after Create. Each rule
+    goes into `mokly-viewer-api.md` and `mokly-shell-device-chrome.md`, with
+    its test. Effort: Medium.
+  - **G.** Do C, and also drop the open after Create on a phone. The sheet
+    keeps the state that the reader left, and the dock names the Agent tab.
+    Change the sentence on Create in `viewer-chrome-agent.md` for a phone,
+    and the phone drawing of the start. Effort: Small.
+- **Left out:**
+  - A sheet of the app's own over the viewer, because it breaks decision 30
+    C: the Agent tab is a tab of the right panel, whose sheet and dock hold
+    it on a phone.
+  - A viewer that keeps the reader's last sheet height, because the first
+    notice still opens compact, and the expanded sheet then stays while a
+    turn changes the screens.
+  - A taller compact height, because it makes the strip of the stage smaller
+    at all times, also while Claude changes the screens.
+  - A sheet that opens when the host names the tab through `panelTab`,
+    because it fails when the Agent tab is already current.
+  - A viewer that finds the notice in the slot, because the shell never
+    reads a slot's content.
+  - Change nothing, because the product then differs from the doc and the
+    drawings.
+- **Wider fix:** F. The class is "the app cannot control the phone sheet of
+  its own tab", with two cases here. B also covers the class, but it gives
+  every sheet rule of the viewer to the host.
+- **Previous examples:** decision 72 B, which decision 180 replaced: its
+  Agent control had to open the sheet on a phone.
+- **Related:** [`plans/follow-ups/agent-reader-line-sheet-height.md`](https://github.com/mokly-ai/mokly/blob/5d5e796008b99bd653de1fecc5c6c5ba43dfae39/plans/follow-ups/agent-reader-line-sheet-height.md) asks
+  whether the line "{starter} runs this session." expands the sheet, and
+  [`plans/follow-ups/agent-sheet-height-rule-untested.md`](https://github.com/mokly-ai/mokly/blob/5d5e796008b99bd653de1fecc5c6c5ba43dfae39/plans/follow-ups/agent-sheet-height-rule-untested.md) asks for a test of
+  the rule. Both wait for this answer. C, E and G make the first moot. Under
+  A, D or F the answer also names the notices that expand the sheet: the
+  sign-in notice over another member's session stands while that member's
+  turn changes the stage, where the compact height's own reason applies.
+- **Recommendation:** F. It is A plus the one handle method that the sheet
+  after Create needs, so one answer on the shipped sheet store closes both
+  cases. The first recommendation was A, which leaves the sheet closed after
+  Create. If the sheet may stay closed after Create, A is the best option.
+- **Action:** ask the user, because a TODO of this branch waits for the
+  answer, and the brief asks Cal to answer each change of the shipped sheet
+  store and handle of `@mokly/viewer`.
+
+### 2715. Focus style of package parts in a host slot: A, a design call
+
+Decided 2026-12-09 by the plan's orchestrator: **A**, as a design call under
+rule 185, which Cal can reverse. Reason: nothing on `origin/main` places a
+package part in a host slot, so no shipped drawing or screen changes. A only
+states the case that the two sentences of `design-tokens.md` did not foresee,
+and it matches call 2701. Conditions: the exemption keys on the documented
+`mbk-reset` class only, `design-tokens.md` and `mockup-verification.md` state
+the rule once each, and the policy test keeps failing for a cloud element in
+a slot that lacks the shared outline, with a case that proves it. Not chosen:
+**B**. The item below stays as the record.
+
+Asked 2026-12-09 by Milestone 13. The redrawn Agent tab drawings found that
+the shared focus rule and the catalogue's focus policy want the cloud's
+outline on the package parts that the cloud now places in the `hostTab`
+slot. Until the answer, the drawings and the app keep the package's glow,
+and the mockup disk suite fails on the Agent tab pages.
+
+- **Severity:** High. **Effort:** Small.
+- **Source:** Implementation.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/cloud/design-tokens.md` ("Radius, elevation
+  and focus"), `docs/protocol/cloud/mockup-verification.md` ("Disk and HTTP
+  smoke"), `docs/mockups/styles/base.css` (the shared focus rule),
+  `docs/mockups/src/_tests_/focus-policy.ts` and `responsive.spec.ts`.
+- **Background:**
+  - `design-tokens.md` on `origin/main` says that the viewer drawings'
+    `@mokly/ui` parts keep the package's focus treatment, and that the
+    content that the cloud places in their host slots takes the shared rule.
+  - The shared rule and the policy test identify package parts by place:
+    inside the viewer and outside every slot.
+  - Call 2701 put the Agent tab's parts in `@mokly/ui`, and the cloud places
+    them in the `hostTab` slot, so the two sentences conflict for the first
+    time. The log region, with `tabindex="0"`, draws the package's glow in
+    the drawings and in the app.
+  - Nothing on `origin/main` places a package part in a host slot.
+- **Problem:** The policy test wants the cloud outline on the package parts
+  in the Agent tab, and they draw the package's glow.
+- **Impact if no action:** The mockup disk and responsive suites fail on
+  every Agent tab page.
+- **Root question:** Which focus treatment does a package part take when the
+  cloud places it in a host slot?
+- **Options:**
+  - **A.** A package part keeps the package's glow everywhere, also in a
+    host slot. The shared rule and the policy test also exempt each element
+    with the package's documented reset class `mbk-reset`, and both pages
+    say so. Effort: Small.
+  - **B.** The cloud outline wins in a host slot. The cloud adds a stronger
+    rule that reaches into the package's elements by class and turns off
+    their glow, in the drawings and in the app. Effort: Small.
+- **Left out:** A focus prop on each package part, because the package draws
+  one look, and the prop only moves the rule of B into the package.
+- **Wider fix:** A, because it honours a marker that the package documents.
+- **Previous examples:** None found.
+- **Recommendation:** A. It matches call 2701 and what the app draws, and B
+  makes the host restyle the package's elements by class.
+- **Action:** ask the user, because the gate fails until the answer, and A
+  changes the wording of a requirement that `origin/main` ships, while no
+  shipped output changes.
+
+### 2741. The start right of a member by grant: A, a design call
+
+Decided 2026-12-10 by the plan's orchestrator: **A**, as a design call under
+rule 185, which Cal can reverse. Reason: A adds one capability field to the
+project read and changes nothing that the read already returns, so no shipped
+output, refusal or stored format changes. Conditions: the server takes the
+capability from `can_start`, its name follows the other capabilities, such as
+`canStartAgents`, `memberAccess` counts it so that a member by grant skips the
+probe, `rest-api.md`, `agent-sessions.md` ("Roles") and the OpenAPI document
+state it, and a test with builds off and branch sandboxes on covers a member
+by a direct grant and a workspace reviewer that a grant raises to member. Not
+chosen: **B**, **C** and **E**. **D** goes further: its member-access
+capability changes which build controls a reviewer with a direct grant sees,
+which is shipped behaviour, so its remainder stays `decide after merge` in
+the follow-up item `project-read-hides-role-from-grant-readers.md`. The item
+below stays as the record.
+
+Asked 2026-12-10 by Milestone 13, from finding 2741 of its second review
+round.
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium.
+- **Source:** Review.
+- **Category:** Product bug.
+- **Location:** `packages/app/src/viewer/agent-access.ts` (the start rule),
+  `packages/app/src/viewer/member-access.ts` (`memberAccess`),
+  `crates/mkc-api/src/platform/projection.rs` (the project read's
+  capabilities) and `crates/mkc-api/src/agent_sessions/admission.rs`
+  (`can_start`).
+- **Terms:**
+  - **Direct project grant:** a role on one project that a reader holds
+    without a role in its workspace.
+  - **Effective project role:** the role that the API applies: the higher of
+    the workspace role and the project grant.
+  - **Probe:** the read of the member-only session list of the shown branch,
+    which the app makes when no other read proves that the reader has member
+    access.
+- **Background:**
+  - The API lets a reader with the effective role member or above start
+    agent work.
+  - The app offered a start only when `canAdmin` or `canRequestBuilds` was
+    true, or when the workspace role was above reviewer.
+  - `canRequestBuilds` is false for every reader when cloud builds are off.
+  - A deployment configures cloud builds and branch sandboxes separately.
+- **Problem:** With cloud builds off and branch sandboxes on, a member by a
+  direct project grant got the read-only Agent tab and no +, although the API
+  accepts the start of that reader.
+- **Impact if no action:** That member cannot start a branch, add a
+  session, or use their own composer in the viewer while builds are off.
+- **Root question:** How does the viewer learn what the API lets a reader do
+  in the project, without guessing it from build rights or the workspace
+  role: read agent branches and builds, or also start agent work?
+- **Options:**
+  - **A.** Add an agent-start capability to the project read, from
+    `can_start`. `memberAccess` counts it. Effort: Medium.
+  - **B.** Return the effective project role in the project read, and use it
+    for every role-based viewer control. Effort: Large.
+  - **C.** Add a separate agent-access read with the read and write rights.
+    Effort: Large.
+  - **D.** Add two capabilities to the project read: member access, true for
+    any effective role, and the agent start. A is the first half of D.
+    Effort: Large.
+  - **E.** Keep the read-only tab, and state the limit in
+    `agent-sessions.md` ("Roles"). Effort: Small.
+- **Left out:** A successful probe as write access, and write controls with
+  a fallback on `permission-denied`, because both offer writes to reviewers.
+  A refusal of branch sandboxes without builds, because it adds a rejection.
+  C, because A is better on every point.
+- **Wider fix:** D.
+- **Previous examples:** Finding 2732 of the same branch, which the probe
+  fixed, and `plans/follow-ups/project-read-hides-role-from-grant-readers.md`.
+- **Recommendation:** A. One server fact gives the exact start right at
+  Medium effort.
+- **Action:** ask the user, because the severity is High and A adds a field
+  to the project read, an API on `origin/main`.
 
 ### Answers of 2026-12-06 recorded in other places
 
@@ -5483,6 +5762,182 @@ SameSite=None; Partitioned; Max-Age=300`. The HMAC capability binds the
   follow-up item `private-catalogues-lose-changes-and-blocked-cookie-access.md`
   owns that change, and the transport now gives its option B.
 
+**Calls from the agents panel (Milestone 13)**
+
+My calls of 2026-12-09, under rule 185, numbered for Cal from 2700. Cal can
+reverse each one. None of this is on `origin/main`.
+
+- 2701: the Agent tab's parts live in `@mokly/ui`: the tab's column, the
+  session tab row, the branch line, the log with its turns, changed files and
+  diff, the start steps, the composer's frame, and the frames of the notices
+  and of the lines over the composer. Each part takes every word and every
+  glyph as a prop. A control that the drawings draw with a registered
+  component, such as a button, the message field or the write-failure
+  fragment, comes in as a slot, so the app passes its own `Action`, Firna
+  field and `WriteFailure`, and the drawings pass the registered ones. The
+  parts draw the elements that have no registered control themselves: a
+  session's tab, a turn's fold, a file's chip and the diff, with props in,
+  callbacks out and a static depiction for the drawings. Reason: `AGENTS.md`
+  keeps every element and every stylesheet of the shell in `@mokly/ui`, and
+  the app's writes, busy words and refusals follow the app's own controls and
+  checks. Left out: parts in the app with Folio sheets, because the plan and
+  the brief put them in `@mokly/ui`. Parts that draw their own buttons, because
+  the app's write rules and the parity checks read the app's controls.
+- 2702: the drawings draw the Agent tab from the same `@mokly/ui` parts, as
+  they draw the rest of the right panel, and the drawing sheets of those parts
+  go. Reason: one source of markup and style keeps the drawings and the app
+  aligned.
+- 2703: the New branch dialog stays an app panel, as the switcher and History
+  are, and its sheet joins the Folio sheets that the app loads. It composes
+  the package's composer frame for its field and foot. Reason: the dialog is
+  cloud chrome over the viewer, not a part of the shell.
+- 2704: while the viewer shows an agent branch in a visible tab, the app
+  follows the branch read for the pill and the tab. While the Agent tab shows
+  a session, it also follows the session list and that session's events. It
+  reads them on each `agent-branch`, `agent-session` and `agent-event` notice
+  of the branch, and on each resync. It also polls every 30 seconds with an
+  open live socket and every three seconds without one. A hidden tab pauses
+  the reads, and the app reads at once when the tab shows again. Reason: the
+  build card's poll rule, which `live-channel.md` asks each kind to give.
+- 2705: the app reports the reader of the shown agent branch when the branch
+  shows and once a minute while it shows, only in a visible tab. A hidden tab
+  sends no report, and the app reports at once when the tab shows again.
+  Reason: a reader of a hidden tab does not watch the screens, so the sandbox
+  can pause 10 minutes after the tab hides.
+- 2706: the pill says Starting for a `starting` sandbox, Live for a `running`
+  sandbox with an online link, and Paused for a `paused` or `lost` sandbox.
+  While the link of a `running` sandbox is offline, the pill says Starting,
+  the stage keeps the screens that it shows until the link is back or the
+  sandbox is lost, and its tag row drops Live. Reason: the link of a running
+  sandbox comes back within about 90 seconds after a deploy or a resume, and
+  Starting already means "until serve is ready". A switch to the newest
+  publication would flash for each reconnect, and Live would say that the
+  screens follow the sandbox while they do not. The stage part waits for the
+  live stage of Milestone 12.
+- 2707: only a session's starter reads the credit line, as only the starter
+  has the composer and the line of a skipped login. The credit line stays
+  under a finished turn that ran on Mokly credits, until a turn of the session
+  runs on another login. The line of a skipped login stands over the
+  composer of each draft too, the draft tab and the draft on a branch that
+  Mokly did not make, for its reader. Reason: the lines then do not move the
+  composer at each turn, and a draft's first message starts a turn that
+  skips the refused login, so Replace helps before the send.
+- 2708: the Billing pane's agent pool gets an address: the settings address
+  of Billing with the optional key `settingsSection=pool`. The pane then
+  scrolls the pool into view and moves the focus to its heading. Other panes
+  ignore the key, and every existing address keeps its meaning. An owner's
+  Open billing opens that address. Reason: decision 61 B opens Billing at the
+  pool, and an optional key changes no shipped address.
+- 2709: the bar counts New branch's + in its switch width and its narrowing
+  widths only while it draws the +. A reader without the + keeps the widths
+  that `origin/main` ships. Reason: no shipped output changes for a reader who
+  cannot start a branch.
+- 2710: the branch selector needs a route that lists the agent branches of a
+  project with their sandboxes, and the credit line needs the credit facts of
+  a turn that its starter can read. No route gives either, so Milestones 60
+  and 61 add them, and Milestone 62 moves the two TODOs there.
+- 2711: when the spent notice and the sign-in notice both apply, the spent
+  notice shows. Reason: a sign-in then still cannot start a turn, and the
+  no-login notice already yields to the spent notice. This settles the
+  follow-up item `agent-notice-order-spent-and-sign-in.md`, which asked for a
+  design call of this milestone.
+- 2712: the row of the branch line under the start branch keeps one height
+  for Open pull request, its working word and the pull request link. A taller
+  link's touch area reaches outside the row's box. This applies the follow-up
+  item `agent-branch-line-grows-with-pull-request-link.md`.
+- 2713: on a phone, the Agent tab's sheet opens at its expanded height only
+  while a notice or a refusal takes the place of the reader's own composer,
+  or stands around it: the sign-in notice in the reader's own session or
+  draft, a spent notice, the no-login notice and the limit refusal. The line
+  "{starter} runs this session.", the sign-in notice over it in another
+  member's session, the credit line and the line of a skipped login keep the
+  compact height, and so do the Team card and "No sessions on this branch".
+  Reason: the compact height keeps the stage in view while Claude changes
+  the screens, which matters most to a reader who follows another member's
+  turn, and a line stops no message of the reader. This applies option B of
+  the follow-up item `agent-reader-line-sheet-height.md`, and decision 2700
+  F. The drawings derive the height from the kind of what stands under the
+  log, and a mockup test reads it, which applies options C and A of the
+  follow-up item `agent-sheet-height-rule-untested.md`.
+- 2714: the app declares the workspace `@mokly/ui` as a direct dependency,
+  because it composes the Agent tab from the package's parts (call 2701).
+  The record:
+  - **Dependency:** `@mokly/ui` 0.26.0, an npm package of this workspace.
+  - **Need:** the Agent tab's parts, which call 2701 puts in the package.
+  - **Candidates:** none, because the parts live only there.
+  - **Signals:** a package of this repository, at the version that
+    `@mokly/viewer` already pins.
+  - **Brings:** no new package. `@mokly/viewer` already brings it into the
+    app's build, and npm links the one workspace copy.
+  - **Artifact needs:** none.
+  - **Licence:** MIT, already in the app's build through `@mokly/viewer`.
+  - **Consumers inherit:** none.
+
+My calls of 2026-12-09 from the build of Milestone 13, and the calls of its
+implementors that set behaviour, under rule 185. Cal can reverse each one.
+
+- 2716: every reader with member access follows the read of the shown agent
+  branch where the deployment runs branch sandboxes, also a member without
+  the Agent tab, so the pill says Starting, Live or Paused to every reader.
+  Reason: the pill says what the stage shows, and the branch read needs only
+  member access.
+- 2717: the Agent tab shows the newest session that the reader has not
+  hidden. With every tab hidden, a reader who can start gets the draft.
+- 2718: a `stop` event draws no line of its own, because the end of the turn
+  says who stopped it. Try again under a failed turn sends its message again.
+- 2719: while the tab reads the branch, it shows the tab's state part titled
+  "Reading the agent branch", and a failed read is an alert with Try again
+  and Details. No drawing shows either state yet.
+- 2720: the tab follows the branch that the address names, or the branch of
+  the publication that it names. A pull request's publication has no Agent
+  tab of a branch, and its draft starts from the default branch, unless the
+  pull request's head is a branch of the repository.
+- 2721: the commit count of the branch line stays empty until the branch
+  read gives `commits`, so the line never shows a wrong count.
+- 2722: the New branch dialog is not in the address. It belongs to the page
+  that opened it, because `viewer-address-state.md` allows only four panel
+  values. Back leaves it behind, and its close returns the focus to the +.
+- 2723: Create waits for the proposed name and a known start branch, and
+  says "Creating…" with "Creating the branch" for a screen reader. A failed
+  read of the name shows "new branch" with no name, and the start then sends
+  none, so the API makes one.
+- 2724: the Start from list reads the first page of start branches, and its
+  search reaches the rest. The shown branch leads the list, and during a
+  search only when its name holds the text. A branch's time counts whole
+  minutes, then hours, then days.
+- 2725: the bar draws no + while another panel or the settings dialog is
+  open, so the New branch dialog never stands over them. A notice in the
+  dialog closes it when it opens Billing or the Agents pane.
+- 2726: a start that the limit of two refuses shows its cause by the Write
+  failure rule around the dialog's field and foot, with the rows of the
+  running branches above, as the Agent tab shows a refused message, and
+  `viewer-chrome-agent.md` says so. Reason: the rule reports each refused
+  write beside its control, and the dialog's composer is the Agent tab's
+  composer. No drawing shows it yet, so Milestone 63 draws it.
+- 2728, replacing call 2725 on 2026-12-10: the + stays drawn and inert
+  beneath another panel or the settings dialog, as every other trigger of
+  the bar does, and the bar keeps its widths there. The New branch dialog
+  still never stands over another overlay, because the address panel and
+  the settings dialog come first. Share's fill comes from one value that
+  says that an overlay is open, the New branch dialog included, and Share is
+  secondary while the Agent tab is current, as the drawings draw it. Reason:
+  review finding 2738 and its check found that the drawings and
+  `viewer-chrome.md` keep every trigger mounted beneath an overlay, and
+  call 2725 had no reason that the overlay order does not already give.
+- 2727: the waits of the Agent tab and of the New branch dialog have no
+  drawing, and the Start from list waits with one text row, not with its
+  rows' placeholder form. Implementation found this gap, so the new mockup
+  Milestone 63 draws the waits first, and Milestone 64 then gives the app the
+  drawn forms, as the `plans` skill asks for a mockup gap.
+- 2729, from review finding 2740 on 2026-12-10: during a search, the start
+  branches route lists the branch whose name equals the search text directly
+  after the default branch, so the first page of a search always holds the
+  exact name. Milestone 65 builds it. Until then, the app finds the bar's
+  branch with a walk of the search's pages under the reference cap of 20
+  pages. Reason: a substring search that 50 newer names match pushes the
+  exact name to a later page, which hid the bar's branch from Create and a
+  typed name from the Start from list.
+
 **Replaced design calls**
 
 Decision 180 replaced these calls on 2026-12-04. Git history keeps their
@@ -6041,111 +6496,270 @@ Tags: ui
 
 Depends on: 1, 11, 12, 23, 24, 25, 30, 32, 34, 35, 36, 38, 39, 43, 47, 48, 50
 
-- [ ] Add the panel parts to `@mokly/ui`: the session tab row with + and the
+- [x] Add the panel parts to `@mokly/ui`: the session tab row with + and the
       session history, the branch line with Open pull request, the log, the
-      start steps, and the composer with its model menu.
-- [ ] Add the + joined to the branch selector, and the New branch dialog
-      with its Start from list, to the app's bar.
-- [ ] When the New branch dialog opens, read its proposed name from the
+      start steps, and the composer with its model menu. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] Add the + joined to the branch selector, and the New branch dialog
+      with its Start from list, to the app's bar. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] When the New branch dialog opens, read its proposed name from the
       name suggestion route of Milestone 35, show it in "→ new branch
       {name}", and send it back as `name` in the start. Found by review
-      finding 3 of Milestone 35 on 2026-12-08.
-- [ ] List every agent branch of the project in the branch selector, with
-      the state of its sandbox from the branch read of Milestone 9.
-- [ ] Add the app container that reads the agent branch, the sessions and the
+      finding 3 of Milestone 35 on 2026-12-08. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] Add the app container that reads the agent branch, the sessions and the
       notices, and fills the Agent tab of Milestone 25 with the 440px width
       of Milestone 36. It reads again on each `agent-branch`,
       `agent-session` and `agent-event` notice of Milestone 5. State in
-      `agent-sessions.md` how it polls these kinds while it has no open live
-      socket, as the live channel requires and as the build reads do. It
-      reads only while the page is visible, because a read records session
-      activity when the last record is older than five minutes, and a hidden
-      tab must not extend the seven-day idle sign-in. A visible tab still
-      does, as `plans/follow-ups/latest-publication-poll-extends-idle-sessions.md`
-      records for every automatic read.
-- [ ] Show the + and the Agent tab only to a reader with a connected GitHub
-      account, on a project that Mokly can push to (decision 152 A).
-- [ ] Add the pill's Starting, Live and Paused states.
+      `agent-sessions-notices.md` how it polls these kinds while it has no
+      open live socket, as the live channel requires and as the build reads
+      do. It reads only while the page is visible, because a read records
+      session activity when the last record is older than five minutes, and a
+      hidden tab must not extend the seven-day idle sign-in. A visible tab
+      still does, as `plans/follow-ups/latest-publication-poll-extends-idle-sessions.md`
+      records for every automatic read. The page took the notices of
+      `agent-sessions.md` on 2026-12-09, because that page reached its line
+      cap (call 2704). Branch: `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] Show the + and the Agent tab only to a reader with a connected GitHub
+      account, on a project that Mokly can push to (decision 152 A). Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] Add the pill's Starting, Live and Paused states. Every reader with
+      member access follows the branch for the pill (call 2716). Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
 - [ ] Draw the parts of the live stage on the stage source of Milestone 12:
       the start branch's screens dimmed, with the note "Screens of {start
       branch} until the live screens start", while the first sandbox starts,
       and Live in the stage's tag row while the live screens show, as
-      `viewer-chrome-agent.md` says.
-- [ ] Show the sign-in notice to a member whose token Mokly cannot use, as
-      the calls from the docs of Milestone 30 say.
-- [ ] Add the credit notices.
-- [ ] Show the Free and the Team spent notices from the spent fact of the
+      `viewer-chrome-live-stage.md` says.
+- [x] Show the sign-in notice to a member whose token Mokly cannot use, as
+      the calls from the docs of Milestone 30 say. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] Show the Free and the Team spent notices from the spent fact of the
       project read and from the `agent-minutes-spent` refusal, in the Agent
       tab, a draft tab and the New branch dialog, as Milestone 43 draws them
-      (decisions 500 E and 501 E).
-- [ ] Open Billing at the agent pool from an owner's **Open billing**, as
+      (decisions 500 E and 501 E). Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] Open Billing at the agent pool from an owner's **Open billing**, as
       decision 61 B and `agent-usage-notices.md` say: give the pool section
       of the Billing pane an address that the settings dialog opens at.
-      Milestone 20 found that the pane has no such address yet.
-- [ ] Give the agents panel drawings in
+      Milestone 20 found that the pane has no such address yet. The address is
+      `settingsSection=pool` (call 2708). Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] Give the agents panel drawings in
       `docs/mockups/src/_tests_/owners/agent-panel.ts` the app's files in
-      place of their pending owners.
-- [ ] Count the + in the switch width and the narrowing widths of
+      place of their pending owners. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] Count the + in the switch width and the narrowing widths of
       `docs/mockups/styles/product/viewer-bar.css`, and change `switchWidth`
       in `packages/app/src/_tests_/viewer/widest-centre.ts` to match. Move
       the rules of `docs/mockups/styles/product/viewer-new-branch.css` into a
       sheet that the app loads. Then remove the drawn-ahead text of the + in
       `docs/mockups/README.md`, `viewer-bar.css` and `viewer-new-branch.css`,
       and the `ahead` mark in `new-branch-trigger.tsx` (review finding 202).
-- [ ] Draw the Agent tab's strip, dock and body in the drawings with the
+      The widths count the + only while the bar draws it (call 2709). Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] Draw the Agent tab's strip, dock and body in the drawings with the
       host tab parts of `@mokly/ui` from Milestone 25 and the right panel
       width of Milestone 36. Then delete
       `docs/mockups/src/screens/product/viewer/host-tab.tsx` and
-      `docs/mockups/styles/product/viewer-host-tab.css`.
+      `docs/mockups/styles/product/viewer-host-tab.css`. The drawings also draw
+      the panel's content from the `@mokly/ui` parts (call 2702). Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
 - [ ] Show the line of a turn that skipped a refused login, from the
       drawings and the design calls of Milestone 38 (decision 403 C).
-- [ ] Settle as design calls, and state in `agent-usage-notices.md` and
+- [x] Settle as design calls, and state in `agent-usage-notices.md` and
       `viewer-chrome-agent.md`, what the pages leave open about the lines
       and notices over the composer: that only the starter reads the credit
       line, whether the credit line stays under a finished turn, and whether
       the line of a skipped login stands over a draft tab's composer. Found
       by the docs of Milestone 39 on 2026-12-05. Calls 2303 and 2311 of
-      Milestone 48 settled where the limit refusal stands.
-- [ ] Propose, as one decision, how the app opens the Agent tab's phone sheet
+      Milestone 48 settled where the limit refusal stands. Call 2707, stated
+      in `agent-usage-notices.md` and `agent-logins.md`. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] Propose, as one decision, how the app opens the Agent tab's phone sheet
       at its expanded height where a notice stands under the log, as
       `viewer-chrome-agent.md` requires: `@mokly/viewer` keeps the sheet's
       height in its own store, and a host tab cannot ask for it
       (`packages/viewer/src/shell/sheets.tsx`). Found by the review of
-      Milestone 38 on 2026-12-05.
-- [ ] Show the + and the Agent tab only where `GET /v1/configuration`
+      Milestone 38 on 2026-12-05. Decision 2700, asked and settled as F on
+      2026-12-09. Branch: `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] Build decision 2700 F: an optional sheet height on `ViewerHostTab` and
+      one `MoklyViewerHandle` method that opens the right panel's sheet on a
+      phone, both stated in `mokly-viewer-api.md` and
+      `mokly-shell-device-chrome.md` as behaviour only for a host that uses
+      them, with a viewer test that the default stays compact and closed.
+      The Agent tab sets the height by call 2713 and opens the sheet after
+      Create, and the drawings draw the height by call 2713. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] Show the + and the Agent tab only where `GET /v1/configuration`
       reports `agentLogins: true`. The calls from GitHub access of
-      Milestone 32 give the reason.
-- [ ] Show the + and the Agent tab only where `GET /v1/configuration`
+      Milestone 32 give the reason. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] Show the + and the Agent tab only where `GET /v1/configuration`
       reports `branchSandboxes: true`, as the calls from the session sandbox
-      of Milestone 9 say.
-- [ ] Report the reader of the shown agent branch to the reader route of
+      of Milestone 9 say. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] Report the reader of the shown agent branch to the reader route of
       Milestone 9 when the branch shows, and once a minute while it shows,
       so that its sandbox pauses only 10 minutes after the last reader leaves.
-- [ ] Draw "Starting the sandbox" from the branch read's `sandbox.step`, and
+      Branch: `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] Draw "Starting the sandbox" from the branch read's `sandbox.step`, and
       the line of each `sandbox` event of the log from its `cause`, with the
-      words of `agent-sessions-sandbox-ends.md`.
-- [ ] Show the answers of Open pull request as Milestone 47 draws them: the
+      words of `agent-sessions-sandbox-ends.md`. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] Show the answers of Open pull request as Milestone 47 draws them: the
       link of a 201 or a 200 answer; for each refusal, the cause above the
       branch line by the Write failure rule, with the words of
       `viewer-chrome-agent.md` and the shared copy of the other reasons; the
       sign-in link for `github-sign-in-required`; and no Open pull request
       while the API cannot use the reader's GitHub token (design call 1500 F
-      and the calls from the mockups of Milestone 47).
-- [ ] Build the Agent tab as Milestone 48 draws it: the titles of the
+      and the calls from the mockups of Milestone 47). Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] Build the Agent tab as Milestone 48 draws it: the titles of the
       sign-in and no-login notices, Open pull request's working word while
       its request runs, a branch line that wraps the start branch's name, the
       refusal at the workspace's limit around the composer by the Write
       failure rule, and the sign-in notice in the New branch dialog, in each
       draft and over the line of another member's session (calls 2300 to
-      2305, 2310 and 2311).
+      2305, 2310 and 2311). The no-login notice is built, and its refusal
+      reason comes with Milestone 11. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
+- [x] Build decision 2741 A: the project read's agent-start capability,
+      `canStartAgents`, from `can_start`, which `memberAccess` counts and the
+      Agent tab's start rule reads, with a test with builds off and branch
+      sandboxes on for a member by a direct grant and for a workspace
+      reviewer that a grant raises to member (review finding 2741). Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
 - [ ] Propose, as one decision, how the live stage shows that serve's newest
       rebuild failed. The stage then still says Live and shows the last good
       screens. The options check of decision 2200 found this on 2026-12-09.
-- [ ] Read the agent branch again on each `connect-link` notice, as the
-      notices of `agent-sessions.md` say. Propose, as one decision, what the
-      pill and the stage show while the link of a running sandbox is offline,
-      from the branch read's `sandbox.link`. Milestone 10 added the read on
-      2026-12-09, and no drawing shows that state.
+      Serve answers its build state at `/mokly-viewer/build.json`
+      ([build state](../docs/protocol/mokly-serve-build-state.md), on `main`
+      since #813), which the proposal can read once Milestone 12's live stage
+      lands.
+- [x] Read the agent branch again on each `connect-link` notice, as the
+      notices of `agent-sessions-notices.md` say. Propose, as one decision,
+      what the pill and the stage show while the link of a running sandbox is
+      offline, from the branch read's `sandbox.link`. Milestone 10 added the
+      read on 2026-12-09, and no drawing shows that state. Call 2706 settles
+      what the pill and the stage show. Branch:
+      `calummoore/agents-panel-m13-agents-panel-aae3`.
+
+- [ ] Show the stage of call 2706 while the link of a running sandbox is
+      offline: keep the screens that it shows and drop Live from its tag row,
+      until the link is back or the sandbox is lost. Waits for the live stage
+      of Milestone 12.
+- [ ] With the live stage of Milestone 12, let the decision that picks the
+      stage also give the pill its state, and say in `viewer-chrome-agent.md`
+      and `viewer-builds.md` which stage an agent branch with an active build
+      shows (the wider fix of review finding 2734).
+- [ ] After Milestones 11 and 12 merge, wire the Agent tab to their generated
+      types and to the live stage: the turn events, `activity`, `commits`,
+      the model and effort of each send, the data of `agent-login-required`,
+      and the phone sheet that `showPanel()` opens after a start once the new
+      branch shows its screens. A failed turn's line then says the cause of
+      its `error.code` from `agent-sessions-turns.md`: `login-required`,
+      `end-refused`, and, since Milestone 11's commit `9ffdc9390`,
+      `permission-denied` and `plan-required`, with Try again only where a
+      new send can help. The tab shows each turn's changed files by the
+      paths that the event gives, which can be the runner's masked copies.
+
+On 2026-12-09 the TODOs of the branch selector's agent branches and of the
+credit notices moved to Milestone 62, because no route gives their data
+(call 2710).
+
+## Milestone 60: A list of a project's agent branches
+
+Depends on: 9
+
+The branch selector lists every agent branch of the project with the state of
+its sandbox, and no route lists them (call 2710).
+
+- [ ] Add `GET /v1/projects/{projectId}/agent-branches`, which lists the agent
+      branches of the project, newest first, each as the branch read gives it,
+      with the routes' member access. State it in `agent-sessions-routes.md`
+      and the OpenAPI document, with a test against Postgres.
+
+## Milestone 61: The credit facts of a turn for its starter
+
+Depends on: 11, 19
+
+The credit line over the composer says what is left of the pool while a turn
+runs on Mokly credits. Only owners and admins read the pool, in the billing
+read, and no read says which login pays for a turn (call 2710).
+
+- [ ] Give the starter of a session, in a read of the session or of its
+      turns, whether its newest turn runs on Mokly credits, the credits left
+      of the pool and the day it renews, whether they are low, the overage
+      spent and its limit, and the starter's trial credit, unless Milestone 11
+      already gives them. State the read in `agent-usage-notices.md`.
+
+## Milestone 62: Agent branches in the selector, and the credit line
+
+Tags: ui
+
+Depends on: 13, 60, 61
+
+- [ ] List every agent branch of the project in the branch selector, with
+      the state of its sandbox from the branch read of Milestone 9.
+- [ ] Add the credit notices.
+
+## Milestone 63: Mockups of the agents panel's waits
+
+Tags: mockup
+
+Depends on: 13
+
+The build of Milestone 13 found states of the Agent tab and of the New branch
+dialog that no drawing shows (calls 2726 and 2727).
+
+- [ ] Draw the Agent tab while it reads the shown branch, with the read's
+      name, and its failed read with Try again and Details, as screens of
+      their own beside the canonical drawing, which holds four variants.
+- [ ] Draw the New branch dialog while it reads: the proposed name as a bar,
+      the branch control in its placeholder form, and the Start from list
+      with its rows in their placeholder form. Draw the list's failed read
+      with Try again as the list's active row, as the search keeps the focus
+      (review finding 2744), and Create while its write runs, "Creating…".
+- [ ] Draw the dialog's start that the limit of two refuses, by the Write
+      failure rule around its field and foot, with the running branches'
+      rows above, as call 2726 says. This replaces the follow-up item
+      `agent-start-limit-refusal-in-new-branch-dialog.md`.
+- [ ] Draw the refusal of a hide or a show of a session's tab, above the tab
+      row by the Write failure rule, with Details below it (review finding
+      2735), and the Agent tab of a reader who cannot start and hid every
+      tab, whose body stays empty under the tab row. Draw also a reader who
+      can start and hid every tab: the draft is the row's only tab and draws
+      no × (review finding 2745).
+- [ ] List the new drawings in `product-mockups-viewer-agent.md`, run the
+      mockup checks of `docs/mockups/README.md`, and smoke-test the pages.
+
+## Milestone 64: The agents panel's drawn waits in the app
+
+Tags: ui
+
+Depends on: 63
+
+- [ ] Give the Agent tab and the New branch dialog the waits, the failed
+      reads and the limit refusal that Milestone 63 draws, in `Pending` with
+      the parts of `src/components/placeholders.tsx`, as
+      `packages/app/README.md` asks, and give the drawings' owners the app's
+      files, so the parity tests compare each name.
+
+## Milestone 65: The exact start branch first in a search
+
+Depends on: 32
+
+A substring search of the start branches route can push the branch whose name
+equals the text past the first page (call 2729).
+
+- [ ] During a search, list the branch whose name equals the search text
+      directly after the default branch, in the order and the keyset of
+      `crates/mkc-store-pg/src/start_branch.rs`, with store tests against
+      Postgres. Remove the status line of `agent-sessions-routes.md`. Then let
+      the app's lookup of the bar's branch read one search page again, and
+      show a typed exact name in the Start from list.
 
 ## Milestone 14: Publish to the branch
 

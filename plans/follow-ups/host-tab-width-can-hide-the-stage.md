@@ -148,12 +148,12 @@
     Its option B gives each width of the 73.75rem rules of
     `floating-panel.css` and `shell-layout.css` a named constant, and options
     B and E here rewrite those rules.
-  - `plans/follow-ups/agent-sheet-height-rule-untested.md` and
-    `plans/follow-ups/agent-reader-line-sheet-height.md`: the same section of
-    `viewer-chrome-agent.md` and the same goal, a visible stage beside the
-    Agent tab. Options C and E here show the right panel as a sheet in some
-    desktop windows, where the sheet's height rule of those items then
-    applies.
+  - `docs/protocol/cloud/viewer-chrome-agent.md`, section "The Agent Tab":
+    the same goal, a visible stage beside the Agent tab. Its sheet's height
+    rule, set on 2026-12-09, expands the phone sheet only while a notice or a
+    refusal takes the place of the reader's own composer. Options C and E
+    here show the right panel as a sheet in some desktop windows, where that
+    rule then applies.
 - **Recommendation:** B. It changes only the panel whose tab the reader
   opened, it works for every host down to Inspect's width, and it keeps the
   host's width wherever the room allows.

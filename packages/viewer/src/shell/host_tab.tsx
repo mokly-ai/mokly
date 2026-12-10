@@ -72,3 +72,15 @@ export function hostTabWidth(
     ? width
     : undefined;
 }
+
+/**
+ * The height that the host asks of the right panel's sheet while `tab` is
+ * the panel's tab: the host tab's `sheetHeight` while the host tab is
+ * current. Otherwise nothing, and the sheet keeps its own height.
+ */
+export function hostTabSheetHeight(
+  tab: PanelStripTab,
+  hostTab: ViewerHostTab | undefined,
+): ViewerHostTab["sheetHeight"] {
+  return tab === "host" ? hostTab?.sheetHeight : undefined;
+}

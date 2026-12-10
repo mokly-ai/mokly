@@ -1,6 +1,6 @@
 # Agent Sessions
 
-Status: The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel and its sign-in notice, and the follow-up item [Claude's web tools stay on in turns](../../../plans/follow-ups/claude-web-tools-stay-on-in-turns.md) starts Claude with no web tools.
+Status: The follow-up item [Claude's web tools stay on in turns](../../../plans/follow-ups/claude-web-tools-stay-on-in-turns.md) starts Claude with no web tools.
 
 An agent branch lets a member change a project's mockups from the viewer. The
 member writes a message in the New branch dialog. That message makes a new
@@ -10,8 +10,8 @@ sandbox, the stage shows the branch's live screens, and Claude commits and
 pushes with `git` and `gh`. **Open pull request** opens the branch's pull
 request.
 
-This page owns the agent branches, their sessions, the roles, Open pull
-request and the notices.
+This page owns the agent branches, their sessions, the roles and Open pull
+request.
 [Agent sessions: turns](./agent-sessions-turns.md) owns the turns of each
 session. [Agent sessions: routes](./agent-sessions-routes.md) owns the REST
 routes of agent branches, their sessions and their start branches.
@@ -25,6 +25,8 @@ lost sandbox and the log line of each end of a sandbox.
 [Agent sessions: names and tabs](./agent-sessions-names-and-tabs.md) owns the
 name of each agent branch, the title of each session, the hidden tabs and the
 session history, and their routes.
+[Agent sessions: notices](./agent-sessions-notices.md) owns the live notices of
+agent branches and sessions, and the panel's reads that follow them.
 [Agent logins](./agent-logins.md) owns the logins that pay for each turn,
 [Model gateway](./model-gateway.md) the gateway that adds a login to each model
 request, [Agent usage](./agent-usage.md) the pools and the meter, and
@@ -84,9 +86,11 @@ of any role. Public visibility alone never grants it.
 
 - Each reader with member access can read every agent branch and session of
   the project: the log, the state and the screens.
-- Owners, admins and members start agent branches, and they add sessions to
-  every agent branch of the project. A reviewer starts nothing, because the
-  role is read-only.
+- Owners, admins and members can start agent branches and add sessions to
+  every agent branch of the project. The project read reports this right as
+  `canStartAgents` from the reader's effective project role. The app also
+  checks configuration, publishing permission and repository access.
+  Reviewers have read-only access.
 - Only a session's starter sends its messages and stops its turns. Another
   reader's tab shows the same log, with "{starter} runs this session." in the
   composer's place.
@@ -169,67 +173,3 @@ files.
 - The branch line links to the branch's pull request only while it is open,
   as [Viewer chrome: agents panel](./viewer-chrome-agent.md#the-agent-tab)
   says.
-
-## Notices
-
-Agent branches and sessions send three [notice kinds](./live-channel.md#notices)
-to the live sockets of their project. Only members hold a live socket, so these
-notices reach only the readers that the reads admit.
-
-| Kind            | Sent on                                                                                                                                                                                                                  | `id`           | `sequence`                   |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- | ---------------------------- |
-| `agent-branch`  | A new agent branch, a change to a column of the branch row that the branch read shows, a new sandbox of the branch or a change of its state or setup step, or a stored push or pull request that changes the branch read | The branch ID  | Always 0                     |
-| `agent-session` | A new session, a change to a column of the session row that the session read shows, other than `lastSequence`, or a change of the session's `activity` that no new event brings                                          | The session ID | The session's `lastSequence` |
-| `agent-event`   | A new event of a session                                                                                                                                                                                                 | The session ID | The event's `sequence`       |
-
-A new event raises the session's `lastSequence` to the event's `sequence`. The
-`agent-event` notice carries that value, so the new event sends no
-`agent-session` notice. Decision: one notice for each event, rather than an
-`agent-session` notice as well, because a turn writes many events.
-
-The session read takes `activity` from the turns and the messages of the
-session. A write that changes it with no new event sends the session's
-`agent-session` notice: a stop cause that Mokly gives a turn, a waiting
-message that is dropped, and a message that waits again.
-
-A hide or a show of a session's tab sends no notice, as
-[Hidden tabs](./agent-sessions-names-and-tabs.md#hidden-tabs) says.
-
-A `message` event takes its `body` from the stored message. The write that
-adds the event also stores the message. No write changes the text of a stored
-message. So the `agent-event` notice covers the `body`.
-
-When a branch's sandbox ends, each session of the branch gets one `sandbox`
-event, with the `cause` of the end and no actor. Its `agent-event` notice is
-the notice of any new event. A `sandbox` event is not a message. The start
-steps of a sandbox leave no event, because the branch read gives them, and
-each change of them sends the branch's `agent-branch` notice.
-
-Mokly stores the pushes and the pull requests of GitHub, as
-[GitHub App](./github-app.md#event-handlers) says. A stored push or pull
-request sends an `agent-branch` notice for each agent branch whose read it
-changes. The pull request that
-[Open pull request](./github-app-requests.md#open-pull-request) stores also
-sends one.
-
-The branch read takes the link of the branch's pull request from the name of
-the project's repository. A rename of the repository sends no `agent-branch`
-notice. A reader of the branch sees the new link on its next read, as the
-[live channel](./live-channel.md#notices) says.
-
-The session read takes `branch` from the name of its agent branch. A change
-to that name sends an `agent-branch` notice but no `agent-session` notice. A
-reader of the session sees the new name on its next read, as the
-[live channel](./live-channel.md#notices) says.
-
-The branch read takes `sandbox.link` from the current link of the branch's
-sandbox. A write of that link sends only its
-[`connect-link` notice](./connected-machines.md#notices). The panel then
-reads again the branch whose `sandbox.link.id` is the notice's `id`, and each
-branch whose `sandbox.link` is null. Decision: the panel follows that notice,
-rather than an `agent-branch` notice from each link write, because
-Connected machines leaves the read after a link notice to the panel.
-
-The panel reads the branch, the session and its events through the
-[routes](./agent-sessions-routes.md) after each notice. A notice that the
-panel missed loses nothing, because the events read in sequence order.

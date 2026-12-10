@@ -64,7 +64,7 @@ function atClip(element: Element): boolean {
   let node: Element | undefined = element;
   while (node) {
     const classes = (attribute(node, "class") ?? "").split(/\s+/);
-    if (classes.includes("fo-agent-attach")) return true;
+    if (classes.includes("mbk-agent-attach")) return true;
     const parent: Element["parentNode"] = node.parentNode;
     node = parent && "tagName" in parent ? parent : undefined;
   }
@@ -84,7 +84,7 @@ function clipDestinations(page: DrawnPage): string[] {
 
 /** Each popover notice: its words, its role, and whether it is at the clip. */
 function notices(page: DrawnPage): [string, string | undefined, boolean][] {
-  return byClass(page.main, "fo-agent-soon").map((notice) => [
+  return byClass(page.main, "mbk-agent-popover-status").map((notice) => [
     label(notice),
     attribute(notice, "role"),
     atClip(notice),

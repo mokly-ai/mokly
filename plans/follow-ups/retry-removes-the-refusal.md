@@ -23,5 +23,6 @@
 - **Related:**
   - `plans/follow-ups/write-failure-survives-changed-input.md` decides the other half of the same rule in `packages/app/src/settings/write.ts`: when a refusal leaves a form after its input changes. Both items change the refused form of Save limit in `packages/app/src/settings/panes/billing-limit.tsx`. Neither item waits for the other.
   - `plans/follow-ups/team-read-without-limit-shows-zero.md` changes the props of `OverageLimitForm` in the same `billing-limit.tsx` with its option A. Neither item waits for the other.
+  - `plans/follow-ups/pressed-writes-bypass-use-write.md` changes the same `packages/app/src/settings/write.ts`: its option H changes the signature of the work that `run` takes. Neither item waits for the other.
 - **Recommendation:** B. It keeps the control in place, as Write in progress asks, and the old cause stays until the new answer replaces it.
 - **Action:** ask the user, because B changes visible behaviour that no requirement states.

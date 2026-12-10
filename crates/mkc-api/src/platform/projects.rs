@@ -9,7 +9,6 @@ use mkc_store_interface::project::Project;
 use mkc_store_interface::store::Queries;
 
 use crate::action::Action;
-use crate::agent_sessions::admission::can_start;
 use crate::error_data::AgentMinutesSpent;
 use crate::payload::{Payload, Reply};
 use crate::views::projects::ProjectView;
@@ -157,7 +156,7 @@ impl Execution<'_> {
         let connected = self.repository_connected(queries, project.id)?;
         let mut view = projection::project(project, workspace, role, connected, self.configured());
         if view.publishing_allowed
-            && role.is_some_and(can_start)
+            && view.can_start_agents
             && let Some(actor) = self.actor
             && queries
                 .user_github_identity(actor)

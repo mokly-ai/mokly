@@ -1,19 +1,13 @@
 import type { Viewport } from "@mokly/mokly";
+import { AgentNote } from "@mokly/ui/agent-log";
 
 import { agentCopy } from "../../../fixtures/agent-copy";
 import { keptMessage, sessions } from "../../../fixtures/agent-session";
 import { creditCopy } from "../../../fixtures/agent-usage";
 
 import { FinishedPanel } from "./agent-branch-panel";
-import { AgentNote } from "./agent-log";
-import {
-  LimitRefusal,
-  NoLoginBlock,
-  RunsLine,
-  SignInBlock,
-  SpentBlock,
-} from "./agent-notices";
-import type { SpentPlan } from "./agent-notices";
+import type { SpentPlan } from "./agent-stop-notices";
+import { signInInPlace } from "./agent-under";
 
 /**
  * The Agent tab of Cal's agent branch after its first turn, where something
@@ -38,7 +32,7 @@ export function LimitPanel({
     <FinishedPanel
       viewport={viewport}
       screen={screen}
-      footer={<LimitRefusal message={keptMessage} />}
+      under={{ kind: "limit", message: keptMessage }}
     />
   );
 }
@@ -80,7 +74,10 @@ export function NoLoginPanel({
     <FinishedPanel
       viewport={viewport}
       screen={screen}
-      footer={<NoLoginBlock detail={agentCopy.noLogin.detail} />}
+      under={{
+        kind: "notice",
+        notice: { kind: "no-login", detail: agentCopy.noLogin.detail },
+      }}
     />
   );
 }
@@ -109,11 +106,14 @@ export function SignInPanel({
       screen={screen}
       pullRequest="none"
       {...(starter
-        ? { footer: <SignInBlock /> }
+        ? { under: signInInPlace }
         : {
             shown: "dark",
-            notice: <SignInBlock />,
-            footer: <RunsLine starter={sessions.dark.starter} />,
+            under: {
+              kind: "runs",
+              starter: sessions.dark.starter,
+              signIn: true,
+            },
           })}
     />
   );
@@ -140,7 +140,10 @@ export function CreditLimitPanel({
       viewport={viewport}
       screen={screen}
       shown={owner ? "wider" : "dark"}
-      footer={<NoLoginBlock detail={creditCopy.limit} billing={owner} />}
+      under={{
+        kind: "notice",
+        notice: { kind: "no-login", detail: creditCopy.limit, billing: owner },
+      }}
     />
   );
 }
@@ -170,7 +173,7 @@ export function SpentPanel({
       viewport={viewport}
       screen={screen}
       shown={owner ? "wider" : "dark"}
-      footer={<SpentBlock plan={plan} owner={owner} />}
+      under={{ kind: "notice", notice: { kind: "spent", plan, owner } }}
     />
   );
 }

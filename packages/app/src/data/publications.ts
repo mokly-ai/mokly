@@ -140,26 +140,42 @@ export interface ReferenceReads {
   listPullRequests: typeof listPullRequests;
 }
 
+/**
+ * Follow one list's cursor for the first row that `match` accepts, and stop
+ * at the page that holds it, at the last page or at the page limit, the cap
+ * by default. It answers the row, or nothing when the list or the limit ended
+ * first, so a row past the limit counts as not found.
+ */
+export async function findRow<T>(
+  read: (cursor?: string) => Promise<Page<T>>,
+  match: (row: T) => boolean,
+  limit = referencePageLimit,
+): Promise<T | undefined> {
+  for await (const page of pages(read, limit)) {
+    const row = page.items.find(match);
+    if (row !== undefined) return row;
+  }
+  return undefined;
+}
+
 /** Read one reference's row, stopping at its page or the given list limit. */
-export async function readReferenceRow(
+export function readReferenceRow(
   projectId: string,
   ref: PublicationRef,
   reads: ReferenceReads = { listBranches, listPullRequests },
   limit = referencePageLimit,
 ): Promise<Branch | PullRequest | undefined> {
-  const read =
-    ref.kind === "branch"
-      ? (cursor?: string) => reads.listBranches(projectId, cursor)
-      : (cursor?: string) => reads.listPullRequests(projectId, cursor);
-  for await (const page of pages<Branch | PullRequest>(read, limit)) {
-    const row = page.items.find((entry) =>
-      ref.kind === "branch"
-        ? "name" in entry && entry.name === ref.name
-        : "number" in entry && entry.number === ref.number,
+  if (ref.kind === "branch")
+    return findRow(
+      (cursor) => reads.listBranches(projectId, cursor),
+      (branch) => branch.name === ref.name,
+      limit,
     );
-    if (row) return row;
-  }
-  return undefined;
+  return findRow(
+    (cursor) => reads.listPullRequests(projectId, cursor),
+    (pullRequest) => pullRequest.number === ref.number,
+    limit,
+  );
 }
 
 /** Find the first ready catalogue in the branch's newest-first history. */

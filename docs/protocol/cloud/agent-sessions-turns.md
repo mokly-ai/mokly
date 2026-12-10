@@ -109,7 +109,7 @@ session runs at most one turn at a time.
 The log of a session shows its events in sequence order, as the
 [events read](./agent-sessions-routes.md) gives them. The newest entries stay
 at the log's foot. Every event has `kind`, `sequence` and `createdAt`.
-[Notices](./agent-sessions.md#notices) owns the `message`, `stop` and
+[Notices](./agent-sessions-notices.md#notice-kinds) owns the `message`, `stop` and
 `sandbox` events. A turn writes these kinds:
 
 - `turn`: a turn started. It holds `turnId`, the turn's UUID, its `model` and

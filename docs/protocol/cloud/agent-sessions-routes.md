@@ -1,6 +1,6 @@
 # Agent Sessions: Routes
 
-Status: The follow-up item [A partial changes report sets the commit count](../../../plans/follow-ups/partial-changes-report-sets-commit-count.md) takes `commits` only from a complete changes report.
+Status: A search of the start branches does not yet list the exact name first, which the [exact start branch milestone](../../../plans/agents-panel.md#milestone-65-the-exact-start-branch-first-in-a-search) adds. The follow-up item [A partial changes report sets the commit count](../../../plans/follow-ups/partial-changes-report-sets-commit-count.md) takes `commits` only from a complete changes report.
 
 This is the routes sub-contract of [Agent sessions](./agent-sessions.md),
 which owns the agent branches, the sessions and the roles, and of
@@ -84,8 +84,10 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
 - `committedAt` is null when the API has no date for the branch, such as for
   a default branch that the API never saw.
 - An optional `search` keeps the names that contain its text, ignoring case.
-  `search` holds 1 to 2048 UTF-8 bytes after one URL decode, with no control
-  characters. Another value gets `validation-failed`.
+  The branch whose name equals the text comes directly after the default
+  branch, so the first page of a search holds it. `search` holds 1 to 2048
+  UTF-8 bytes after one URL decode, with no control characters. Another value
+  gets `validation-failed`.
 - A project with no linked repository gets an empty page.
 - `GET /v1/projects/{projectId}/agent-branches/{branchId}` reads an agent
   branch.
@@ -180,7 +182,7 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
   the session waits. Else it is `idle`.
 - `activity` changes only when a write commits, and each change comes with a
   new event of the session or with the session's `agent-session` notice, as
-  [Notices](./agent-sessions.md#notices) says. A turn whose turn token
+  [Notices](./agent-sessions-notices.md#notice-kinds) says. A turn whose turn token
   expired keeps its `activity` until Mokly ends it, within a minute.
 - Reason: the composer shows Stop and "Steer Claude while it works" from one
   read.
@@ -239,12 +241,10 @@ bodies, cursors, CSRF, cache headers and error envelopes. Every route needs
   gives a grant for the live screens of the branch. It takes no body.
 - The screen grant route checks, in this order: a signed-in reader, CSRF, the
   empty body, member access, and the branch. Without member access, and for an
-  unknown branch, it answers `not-found`.
-- Any role may ask, so a reviewer can. The branch sandbox settings do not gate
-  the route.
+  unknown branch, it answers `not-found`. Any role may ask, so a reviewer can.
+  The branch sandbox settings do not gate the route.
 - The route answers 201 with `grant`, `exchangeUrl` and `screensUrl`. `grant`
   works once, within 60 seconds. `exchangeUrl` is `/_access` on the
   [session host](./catalogue-session-host.md) of the branch. `screensUrl` is
-  the root of that session host.
-- The API stores only the SHA-256 of the grant, with the branch, the user and
-  the expiry.
+  the root of that session host. The API stores only the SHA-256 of the grant,
+  with the branch, the user and the expiry.

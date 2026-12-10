@@ -49,6 +49,16 @@
 @import "./highlight-mask/highlight-mask.css";
 @import "./floating-panel/floating-panel.css";
 @import "./panel-tabs/panel-tabs.css";
+@import "./agent-shared/agent-shared.css";
+@import "./agent-tab/agent-tab.css";
+@import "./agent-session-tabs/agent-session-tabs.css";
+@import "./agent-branch-line/agent-branch-line.css";
+@import "./agent-log/agent-log.css";
+@import "./agent-work/agent-work.css";
+@import "./agent-files/agent-files.css";
+@import "./agent-start-steps/agent-start-steps.css";
+@import "./agent-notices/agent-notices.css";
+@import "./agent-composer/agent-composer.css";
 @import "./shell-layout/shell-layout.css";
 @import "./workspace-layout/workspace-layout.css";
 @import "./embedded-layout/embedded-layout.css";

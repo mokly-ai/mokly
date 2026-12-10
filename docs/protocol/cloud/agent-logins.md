@@ -1,6 +1,6 @@
 # Agent Logins
 
-Status: The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the panel's notices and its line for a skipped login.
+Status: The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds the line for a skipped login, also over the composer of each draft.
 
 A login pays for the model use of Claude's turns. This page owns the logins
 that Mokly stores for sessions in Mokly sandboxes, where they live, the mark of
@@ -190,8 +190,15 @@ cache headers and error envelopes. `{agent}` is `claude`.
   the next turn, the notice below takes the composer's place, with no line
   over it.
 - Only the session's starter reads the line, as only the starter has the
-  composer. [The Agent Tab](./viewer-chrome-agent.md#the-agent-tab) gives its
-  place in the tab and the height of the sheet on a phone.
+  composer.
+- The line also stands over the composer of each draft, for its reader, with
+  the reader in the starter's place. A draft is the draft tab of the tab
+  row's +, or the draft on a branch that Mokly did not make. There the line
+  stands while the login is refused, because the draft has no failed turn.
+  Reason: the draft's first message starts a turn that skips the refused
+  login, so **Replace** helps before the send.
+- [The Agent Tab](./viewer-chrome-agent.md#the-agent-tab) gives its place in
+  the tab and the height of the sheet on a phone.
 - **Replace** ends the line of the starter's personal login and opens the
   starter's Agents pane, because the starter can always replace their own
   login. The workspace login's line has no **Replace**, whatever the

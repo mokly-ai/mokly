@@ -55,12 +55,13 @@ const keepsLabel = new Set<FragmentRefusal>([
 
 /**
  * The branch line after a refused Open pull request, with the commits of
- * the branch. A refused GitHub sign-in takes the link exception of the
- * Write failure rule: its cause offers Sign in with GitHub as the link at
- * the start of its sentence, which leads where the sign-in notice leads,
- * so it has no Details and Open pull request keeps its label. Every other
- * refusal goes through the fragment, with the whole branch line in its
- * control slot.
+ * the branch, in the cloud's class of a refusal in the tab's head. A
+ * refused GitHub sign-in takes the link exception of the Write failure
+ * rule: its cause offers Sign in with GitHub as the link at the start of
+ * its sentence, which leads where the sign-in notice leads, so it has no
+ * Details and Open pull request keeps its label. It takes the fragment's
+ * shape, as the application draws it. Every other refusal goes through the
+ * fragment, with the whole branch line in its control slot.
  */
 export function RefusedBranchLine({
   refusal,
@@ -71,25 +72,29 @@ export function RefusedBranchLine({
 }) {
   if (refusal === "github-sign-in-required")
     return (
-      <>
-        <p className="fo-copy fo-agent-branch-cause" role="alert">
-          <MockLink to="product/account/sign-in">{copy.signIn.link}</MockLink>
-          {copy.signIn.after}
-        </p>
-        <BranchLine commits={commits} pullRequest="offered" />
-      </>
+      <div className="fo-agent-head-failure">
+        <div className="fo-write-failure">
+          <p className="fo-copy" role="alert">
+            <MockLink to="product/account/sign-in">{copy.signIn.link}</MockLink>
+            {copy.signIn.after}
+          </p>
+          <BranchLine commits={commits} pullRequest="offered" />
+        </div>
+      </div>
     );
   return (
-    <WriteFailure
-      moklyInstance="agent-pull-request-failure"
-      cause={fragmentCauses[refusal]}
-      reference={failureReference}
-      control={
-        <BranchLine
-          commits={commits}
-          pullRequest={keepsLabel.has(refusal) ? "offered" : "retry"}
-        />
-      }
-    />
+    <div className="fo-agent-head-failure">
+      <WriteFailure
+        moklyInstance="agent-pull-request-failure"
+        cause={fragmentCauses[refusal]}
+        reference={failureReference}
+        control={
+          <BranchLine
+            commits={commits}
+            pullRequest={keepsLabel.has(refusal) ? "offered" : "retry"}
+          />
+        }
+      />
+    </div>
   );
 }

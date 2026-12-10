@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 
 import type { Project, Session } from "../../api/types";
@@ -23,6 +23,20 @@ import { RequireSession } from "../../session/guard";
 import { AccountShell } from "../account/account-shell";
 import type { WaitingIdentity } from "../account/account-shell";
 
+/**
+ * The project read's own answers, for a screen that learns a newer project
+ * fact than the read on screen holds, such as a write's refusal.
+ */
+export interface ProjectRead {
+  /** Store the spent fact that a write's refusal gave, over the read on screen. */
+  writeSpent: (spent: NonNullable<Project["agentMinutesSpent"]>) => void;
+  /**
+   * Read the project again in the background. A failed read keeps the value
+   * on screen, and a newer `set` or read wins over an older answer.
+   */
+  recheck: () => void;
+}
+
 interface ProjectRouteInput {
   workspaceSlug: string;
   projectSlug: string;
@@ -35,7 +49,11 @@ interface ProjectRouteInput {
    * reader is sent to `/dashboard`.
    */
   waiting: (identity: WaitingIdentity) => ReactNode;
-  children: (input: { session: Session; project: Project }) => ReactNode;
+  children: (input: {
+    session: Session;
+    project: Project;
+    projectRead: ProjectRead;
+  }) => ReactNode;
 }
 
 function Resolved({
@@ -57,6 +75,35 @@ function Resolved({
       workspaceResourceScope(value.workspaceId),
       projectResourceScope(value.id),
     ],
+  );
+  const { set } = project;
+  const held =
+    project.state.status === "ready" ? project.state.value : undefined;
+  const latest = useRef(held);
+  useEffect(() => {
+    latest.current = held;
+  });
+  // Each write and each read again takes a turn. Only the newest may answer.
+  const turn = useRef(0);
+  const projectRead = useMemo(
+    (): ProjectRead => ({
+      writeSpent(spent) {
+        const value = latest.current;
+        if (value === undefined) return;
+        turn.current += 1;
+        set({ ...value, agentMinutesSpent: spent });
+      },
+      recheck() {
+        const mine = (turn.current += 1);
+        getProjectBySlug(workspaceSlug, projectSlug).then(
+          (value) => {
+            if (turn.current === mine) set(value);
+          },
+          () => undefined,
+        );
+      },
+    }),
+    [set, workspaceSlug, projectSlug],
   );
   const unauthorized =
     project.state.status === "error" &&
@@ -89,7 +136,9 @@ function Resolved({
   }, [moved, pathname, project.state, router, search]);
 
   if (project.state.status === "ready" && !moved) {
-    return <>{children({ session, project: project.state.value })}</>;
+    return (
+      <>{children({ session, project: project.state.value, projectRead })}</>
+    );
   }
   if (!shownError) {
     return <>{waiting({ kind: "signed-in", user: session.user })}</>;
