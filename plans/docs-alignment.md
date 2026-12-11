@@ -61,6 +61,8 @@ applies each one deletes it or narrows it:
   option A, in Milestone 3.
 - [Pages that pass caps through long lines](./follow-ups/protocol-pages-pass-caps-through-long-lines.md),
   option B, in Milestone 12.
+- [Operator docs past 300 lines](./follow-ups/operator-docs-pass-300-lines.md),
+  option A for the pages under `docs/ops`, in Milestone 13.
 - [Repository cutover after the merge](./follow-ups/repository-cutover-after-merge.md),
   its third task only, in Milestone 13.
 - The three items of decisions 1 to 3, after the user answers.
