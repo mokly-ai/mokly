@@ -41,8 +41,8 @@ pub(super) fn dispatcher(
 pub(super) fn identity() -> Identity {
     let now: DateTime<Utc> = "2026-09-27T09:00:00Z".parse().unwrap();
     let user_id = UserId(Uuid::from_u128(7));
-    Identity {
-        session: Session {
+    Identity::for_session(
+        Session {
             token_hash: hash("session"),
             user_id,
             csrf_token: "csrf".to_owned(),
@@ -50,13 +50,13 @@ pub(super) fn identity() -> Identity {
             expires_at: now + Duration::days(30),
             last_seen_at: now,
         },
-        user: User {
+        User {
             id: user_id,
             email: "person@example.com".to_owned(),
             name: "Person".to_owned(),
             created_at: now,
         },
-    }
+    )
 }
 
 /// Return the body for a configured optional operation.

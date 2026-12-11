@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use mkc_auth::runtime::{Runtime, hash};
+use mkc_auth::scopes::ScopeSet;
 use mkc_auth::service::Authenticator;
 use mkc_auth::session_policy::expired;
 use mkc_domain::ids::{ProjectId, UserId};
@@ -10,6 +11,7 @@ use mkc_store_interface::store::{Queries, Store};
 
 use crate::builds::reads::member_role;
 use crate::error::{ApiError, ApiErrorResultExt, Result};
+use crate::operation::Operation;
 use crate::store_work::ApiWork;
 
 pub(crate) trait SocketAccess: Send + Sync {
@@ -76,6 +78,7 @@ impl DatabaseSocketAccess {
             if expired(&current, now) {
                 return Err(ApiError::SessionExpired);
             }
+            Operation::OpenLiveChannel.require_scope(ScopeSet::all())?;
             member_role(queries, Some(current.user_id), project)?;
             user = Some(current.user_id);
             Ok(())

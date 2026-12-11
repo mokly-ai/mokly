@@ -100,7 +100,7 @@ impl AuthService {
             let session =
                 new_session_until(user.id, &credential, &csrf, now, record.session_expires_at);
             let session = self.save_replacement(queries, session, previous)?;
-            output = Some((Identity { session, user }, record.return_to));
+            output = Some((Identity::for_session(session, user), record.return_to));
             Ok(())
         })?;
         let (identity, return_to) = output.ok_or(Error::InvalidDesktopGrant)?;

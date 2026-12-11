@@ -170,6 +170,15 @@ pub enum ApiError {
         message = "Refresh the page and try again."
     )]
     CsrfRejected,
+    /// The credential lacks the scope required for this action.
+    #[error("[mkc-api/error] scope-missing")]
+    #[rpc_error(
+        code = "permission-denied",
+        severity = "warn",
+        reason = "scope-missing",
+        message = "Use a key or sign-in that allows this action."
+    )]
+    ScopeMissing,
     /// Sign in to continue.
     #[error("[mkc-api/error] session-expired")]
     #[rpc_error(

@@ -10,6 +10,7 @@ mod preview;
 pub mod preview_verifier;
 pub mod prune;
 pub mod runtime;
+pub mod scopes;
 pub mod service;
 pub mod session_policy;
 mod sessions;

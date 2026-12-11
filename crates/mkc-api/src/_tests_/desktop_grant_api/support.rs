@@ -38,14 +38,8 @@ pub(super) fn now() -> DateTime<Utc> {
 
 pub(super) fn identity() -> Identity {
     let user_id = UserId(Uuid::from_u128(7));
-    Identity {
-        user: User {
-            id: user_id,
-            name: "Person".into(),
-            email: "person@example.com".into(),
-            created_at: now(),
-        },
-        session: Session {
+    Identity::for_session(
+        Session {
             token_hash: hash("old"),
             user_id,
             csrf_token: "csrf".into(),
@@ -53,7 +47,13 @@ pub(super) fn identity() -> Identity {
             expires_at: now() + Duration::hours(3),
             last_seen_at: now(),
         },
-    }
+        User {
+            id: user_id,
+            name: "Person".into(),
+            email: "person@example.com".into(),
+            created_at: now(),
+        },
+    )
 }
 
 pub(super) fn reads() -> Unimock {

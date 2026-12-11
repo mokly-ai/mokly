@@ -88,6 +88,7 @@ fn the_live_operation_requires_a_session_and_documents_the_upgrade_and_refusals(
             "internal-error",
             "not-found",
             "operation-unavailable",
+            "scope-missing",
             "session-expired",
             "unauthenticated",
             "validation-failed"

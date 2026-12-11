@@ -35,6 +35,7 @@ pub(super) struct Doc;
         reasons::INTERNAL_ERROR,
         reasons::NOT_FOUND,
         reasons::OPERATION_UNAVAILABLE,
+        reasons::SCOPE_MISSING,
         reasons::SESSION_EXPIRED,
         reasons::UNAUTHENTICATED,
         reasons::VALIDATION_FAILED,

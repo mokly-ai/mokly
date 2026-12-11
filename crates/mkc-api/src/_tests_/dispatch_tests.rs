@@ -5,17 +5,23 @@
 use std::sync::Arc;
 
 use mkc_auth::error::Error;
-use mkc_auth::service::AuthenticatorMock;
+use mkc_auth::scopes::Scope;
+use mkc_auth::service::{AuthenticatorMock, Identity};
 use mkc_domain::client_origins::ClientOrigin;
+use rpc_error::RpcError;
 use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::action::Action;
 use crate::contract::route_fixture::routes;
-use crate::dispatch::Dispatcher;
+use crate::dispatch::{ApiDispatcher, DispatchOutcome, Dispatcher, Request};
 use crate::error::ApiError;
 use crate::github::service::GitHubIntegration;
 use crate::operation::Operation;
+use crate::payload::{Payload, Reply};
+use crate::platform::service::ExecutePlatformMock;
 use crate::sign_in_error::SignInError;
+use crate::views::account::UserView;
 
 #[path = "dispatch_fixture.rs"]
 mod fixture;
@@ -23,6 +29,67 @@ mod fixture;
 use fixture::{dispatcher, identity, request, valid_body};
 
 const APP_ORIGIN: &str = "https://app.example.com";
+
+#[test]
+fn account_update_refuses_credential_with_only_read_scope() {
+    let mut limited = identity();
+    limited.scopes = [Scope::AccountRead].into_iter().collect();
+    let dispatcher = account_dispatcher(limited);
+    let Err(error) = dispatcher.dispatch(account_update()) else {
+        panic!("account update accepted a credential without account:write");
+    };
+    let error = RpcError::from(error);
+    assert_eq!(error.reason(), "scope-missing");
+    assert_eq!(error.status_code_u16(), 403);
+}
+
+#[test]
+fn browser_session_reaches_scoped_account_update() {
+    let session = identity();
+    let actor = session.user.id;
+    let mut dispatcher = account_dispatcher(session);
+    dispatcher.platform = Arc::new(Unimock::new(
+        ExecutePlatformMock
+            .some_call(matching!((Some(_), Action::Account(_), _)))
+            .answers_arc(Arc::new(move |_, user, _, _| {
+                assert_eq!(user, Some(actor));
+                Ok(Reply::ok(Payload::User(UserView {
+                    id: actor,
+                    name: "Updated".to_owned(),
+                    email: "person@example.com".to_owned(),
+                    github_connected: false,
+                })))
+            }))
+            .once(),
+    ));
+    let outcome = dispatcher.dispatch(account_update()).unwrap();
+    let DispatchOutcome::Reply(reply) = outcome else {
+        panic!("account update did not produce a reply");
+    };
+    assert!(matches!(reply.payload, Payload::User(user) if user.id == actor));
+    assert_eq!(reply.status, 200);
+}
+
+fn account_dispatcher(credential: Identity) -> ApiDispatcher {
+    let auth = Unimock::new((
+        AuthenticatorMock::authenticate
+            .each_call(matching!("session"))
+            .answers_arc(Arc::new(move |_, _| Ok(credential.clone()))),
+        AuthenticatorMock::csrf
+            .each_call(matching!(_, Some(APP_ORIGIN), Some("csrf")))
+            .answers(&|_, _, _, _| Ok(ClientOrigin::App)),
+    ));
+    dispatcher(Arc::new(auth), None)
+}
+
+fn account_update() -> Request {
+    request(
+        Operation::UpdateAccount,
+        br#"{"name":"Updated"}"#.to_vec(),
+        Some(APP_ORIGIN),
+        Some("csrf"),
+    )
+}
 
 #[test]
 fn unconfigured_optional_operations_precede_request_validation() {

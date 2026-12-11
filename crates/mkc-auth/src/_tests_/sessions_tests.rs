@@ -11,7 +11,8 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::error::Error;
 use crate::runtime::hash;
-use crate::service::{AuthService, Authenticator};
+use crate::scopes::Scope;
+use crate::service::{AuthService, Authenticator, CredentialKind};
 
 use super::support::{clock, identity, now, pure, read_service};
 
@@ -38,7 +39,7 @@ fn both_idle_and_absolute_deadlines_reject_at_the_exact_boundary() {
 }
 
 #[test]
-fn fresh_session_reads_never_write_activity() {
+fn fresh_session_has_every_scope_without_writing_activity() {
     let original = identity();
     let query = Unimock::new((
         SessionsMock::session
@@ -49,7 +50,11 @@ fn fresh_session_reads_never_write_activity() {
             .returns(Ok(Some(original.user))),
     ));
     let auth = read_service(query, Arc::new(Unimock::new(())), clock());
-    assert!(auth.authenticate("cookie").is_ok());
+    let identity = auth.authenticate("cookie").unwrap();
+    assert_eq!(identity.credential_kind, CredentialKind::Session);
+    for &scope in Scope::ALL {
+        assert!(identity.scopes.contains(scope), "session lacks {scope:?}");
+    }
 }
 
 #[test]

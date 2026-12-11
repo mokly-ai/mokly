@@ -30,7 +30,9 @@ destination unchanged, and a rejected or absent destination resolves to
 `/dashboard`. A first-time verified email creates the account.
 
 `authenticate` enforces the 30-day absolute and seven-day idle expiry and
-refreshes activity at most every five minutes; `rotate` replaces the
+refreshes activity at most every five minutes. It returns the user, the
+session, the credential kind and the full set of
+[scopes](../../docs/protocol/cloud/scopes.md). `rotate` replaces the
 credential and the CSRF token and keeps the absolute expiry; `sign_out`
 revokes at once; `csrf` and `origin` bind browser requests to an admitted
 origin and compare tokens in constant time. `session_policy` shares session
@@ -135,6 +137,7 @@ returns `Option` for absence, and this crate decides what absence means.
 ### Key Code
 
 - [service.rs](./src/service.rs) — `Authenticator`, the trait the API calls; `AuthService`, its implementation with the injected store, mailer, runtime and admitted origins; `PreviewSignIn`, the preview configuration with its optional verifier; and the results `LinkIssued`, `LinkVerified`, `SessionIssued` and `Identity`.
+- [scopes.rs](./src/scopes.rs) — `Scope` lists the API scopes in protocol order. `ScopeSet` holds the scopes granted to one credential.
 - [error.rs](./src/error.rs) — the authentication outcome contract: invalid, expired and used links, expired sessions, CSRF rejection and rate limits, with `Internal` keeping a query failure's source.
 - [links.rs](./src/links.rs) — magic-link issue and exchange with one public app landing for every admitted Origin; `LINK_LIFETIME_MINUTES` names the 15-minute lifetime once for the stored link and the email copy.
 - [preview.rs](./src/preview.rs) — preview sign-in commits peer admission and returns a password check. A match returns the session issue operation. The preview seed uses the same account policy.

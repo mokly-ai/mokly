@@ -47,10 +47,10 @@ pub(super) fn github_user() -> Account {
 }
 
 pub(super) fn identity() -> Identity {
-    Identity {
-        user: user(),
-        session: session_policy::new_session(USER, "previous", "csrf", now()),
-    }
+    Identity::for_session(
+        session_policy::new_session(USER, "previous", "csrf", now()),
+        user(),
+    )
 }
 
 pub(super) fn member(role: Role) -> Member {

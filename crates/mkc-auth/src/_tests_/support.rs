@@ -21,14 +21,8 @@ pub(super) fn now() -> DateTime<Utc> {
 
 pub(super) fn identity() -> Identity {
     let user_id = UserId(Uuid::from_u128(7));
-    Identity {
-        user: User {
-            id: user_id,
-            email: "person@example.com".to_owned(),
-            name: "Person".to_owned(),
-            created_at: now(),
-        },
-        session: Session {
+    Identity::for_session(
+        Session {
             token_hash: hash("cookie"),
             user_id,
             csrf_token: "csrf".to_owned(),
@@ -36,7 +30,13 @@ pub(super) fn identity() -> Identity {
             expires_at: now() + Duration::days(30),
             last_seen_at: now(),
         },
-    }
+        User {
+            id: user_id,
+            email: "person@example.com".to_owned(),
+            name: "Person".to_owned(),
+            created_at: now(),
+        },
+    )
 }
 
 pub(super) fn service(queries: Unimock, mailer: Arc<dyn Mailer>, runtime: Unimock) -> AuthService {

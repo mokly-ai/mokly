@@ -1,6 +1,6 @@
 # REST API
 
-Status: No operation emits `scope-missing` yet, and only the upload routes take a bearer. [Milestone 3 of the OAuth login plan](../../../plans/oauth-login.md#milestone-3-scopes-at-the-check-point) adds the scope check, [Milestone 4](../../../plans/oauth-login.md#milestone-4-api-keys) and [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server) add the API keys and the OAuth routes, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes the desktop grant routes and `desktop-grant-invalid`.
+Status: Only the upload routes take a bearer. [Milestone 4 of the OAuth login plan](../../../plans/oauth-login.md#milestone-4-api-keys) and [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server) add the API keys and the OAuth routes, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes the desktop grant routes and `desktop-grant-invalid`.
 
 The REST API serves the [OpenAPI 3.1 operations](../../api/openapi.json) under `/v1`,
 and the OAuth discovery document of [OAuth server](./oauth-server.md#discovery).

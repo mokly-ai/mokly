@@ -28,6 +28,7 @@ pub(super) const PAYLOAD_TOO_LARGE: &str = "payload-too-large";
 pub(super) const PERMISSION_DENIED: &str = "permission-denied";
 pub(super) const PLAN_REQUIRED: &str = "plan-required";
 pub(super) const RATE_LIMITED: &str = "rate-limited";
+pub(super) const SCOPE_MISSING: &str = "scope-missing";
 pub(super) const SESSION_EXPIRED: &str = "session-expired";
 pub(super) const SLUG_RESERVED: &str = "slug-reserved";
 pub(super) const SLUG_TAKEN: &str = "slug-taken";

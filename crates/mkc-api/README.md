@@ -50,6 +50,14 @@ envelope; the reason catalogue in [REST API](../../docs/protocol/cloud/rest-api.
 is the contract. Client failures (4xx) log at warn and internal or unavailable
 failures (5xx) at error, each correlated with the echoed `X-Request-ID`.
 
+Each API operation has one classification in the
+[route scope table](../../docs/protocol/cloud/scope-routes.md). Dispatch
+checks the scope after it verifies the credential and any required CSRF token.
+The live channel checks the scope before it checks project membership.
+A credential without the required scope gets 403 `scope-missing`. Browser
+sessions hold every scope. The publication upload handlers use their own
+bearer checks.
+
 `GET /v1/live/projects/{projectId}` opens a project WebSocket for an authorized
 member. The API starts one hub with the Postgres relay when it begins serving.
 Each replica opens two dedicated relay connections on `MKC_DATABASE_URL`, one
@@ -575,6 +583,7 @@ setting or test detection that selects the fake runner. The
 - [operation.rs](./src/operation.rs) — `Operation`, the typed operation identifiers shared by the OpenAPI contract and dispatch.
 - [operation_policy.rs](./src/operation_policy.rs) — implementation and authentication capabilities for the typed operation inventory; `Operation::anonymous_read()` names the reads that need no session, which the route contract compares with the document's GET security requirements.
 - [dispatch.rs](./src/dispatch.rs) — `ApiDispatcher` uses `Operation::implemented()` to refuse deferred operations. Its `cookie` helper writes the session cookie with `SameSite=None` for the admitted desktop origin and `Lax` for the app. It answers `exchangeConnectCode` with `exchange_connect_code` in [connect/dispatch.rs](./src/connect/dispatch.rs), before any session, Origin or CSRF check.
+- [route_scope.rs](./src/route_scope.rs) — `Operation::require_scope` applies the exhaustive route scope mapping to a verified credential.
 - [preview_dispatch.rs](./src/preview_dispatch.rs) — preview password validation and admission. Admitted requests await one of two hash permits outside the blocking pool. The worker releases the permit when the password check ends.
 - [configuration.rs](./src/configuration.rs) — `dispatch_target` gates preview sign-in, GitHub and billing before handler validation. `GET /v1/configuration` reads from the same gate.
 - [contract/configuration.rs](./src/contract/configuration.rs) — the OpenAPI contract for the public configuration answer.

@@ -1,6 +1,6 @@
 # Scopes
 
-Status: The API checks no scope yet. Every route takes the session alone, and only the upload routes take a bearer. [Milestone 3 of the OAuth login plan](../../../plans/oauth-login.md#milestone-3-scopes-at-the-check-point) adds the check point and `scope-missing`, [Milestone 4](../../../plans/oauth-login.md#milestone-4-api-keys) adds the API keys, and [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the OAuth access tokens.
+Status: Only browser sessions reach the check point yet, and the upload routes still check their bearer on their own. [Milestone 4 of the OAuth login plan](../../../plans/oauth-login.md#milestone-4-api-keys) adds the API keys, and [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the OAuth access tokens.
 
 Every request that carries a credential acts as one identity with scopes. A
 browser session, an [OAuth login](./oauth-server.md#logins) and an

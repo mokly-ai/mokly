@@ -235,6 +235,7 @@ fn verify_magic_link() {}
         reasons::CSRF_REJECTED,
         reasons::INTERNAL_ERROR,
         reasons::PAYLOAD_TOO_LARGE,
+        reasons::SCOPE_MISSING,
         reasons::SESSION_EXPIRED,
         reasons::UNAUTHENTICATED,
         reasons::VALIDATION_FAILED,

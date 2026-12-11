@@ -179,14 +179,8 @@ fn request(operation: Operation, origin: &str) -> Request {
 fn identity() -> Identity {
     let now: DateTime<Utc> = "2026-10-15T12:00:00Z".parse().unwrap();
     let user_id = UserId(Uuid::from_u128(7));
-    Identity {
-        user: User {
-            id: user_id,
-            name: "Person".into(),
-            email: "person@example.com".into(),
-            created_at: now,
-        },
-        session: Session {
+    Identity::for_session(
+        Session {
             token_hash: "hash".into(),
             user_id,
             csrf_token: "csrf".into(),
@@ -194,7 +188,13 @@ fn identity() -> Identity {
             expires_at: now + Duration::days(1),
             last_seen_at: now,
         },
-    }
+        User {
+            id: user_id,
+            name: "Person".into(),
+            email: "person@example.com".into(),
+            created_at: now,
+        },
+    )
 }
 
 fn issued() -> SessionIssued {

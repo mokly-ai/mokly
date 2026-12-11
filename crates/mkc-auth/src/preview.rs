@@ -67,7 +67,7 @@ impl AuthService {
             let user = self.find_or_create_user(queries, email, user_id, now)?;
             let session =
                 self.replace_session(queries, user.id, &credential, &csrf_token, now, previous)?;
-            output = Some(Identity { session, user });
+            output = Some(Identity::for_session(session, user));
             Ok(())
         })?;
         Ok(SessionIssued {

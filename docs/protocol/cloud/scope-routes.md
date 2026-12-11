@@ -1,6 +1,6 @@
 # Route Scopes
 
-Status: No route checks a scope yet. [Milestone 3 of the OAuth login plan](../../../plans/oauth-login.md#milestone-3-scopes-at-the-check-point) adds the check. The project token routes under `/v1/projects/{projectId}/tokens` stay until [Milestone 4](../../../plans/oauth-login.md#milestone-4-api-keys) replaces them with the API key routes and adds the publish-target lookup. The OAuth and Signed-in apps routes do not exist until [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server). The desktop grant routes stay until [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes them.
+Status: The project token routes under `/v1/projects/{projectId}/tokens` stay, with `keys:read` to list and `keys:write` to create and revoke, until [Milestone 4 of the OAuth login plan](../../../plans/oauth-login.md#milestone-4-api-keys) replaces them with the API key routes and adds the publish-target lookup. The OAuth and Signed-in apps routes do not exist until [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server). The desktop grant routes stay, `POST /v1/auth/desktop/grants` credential-only with the session and its CSRF token and `POST /v1/auth/desktop/callback` anonymous, until [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes them.
 
 This is the route table of [Scopes](./scopes.md). It holds each operation of
 the [OpenAPI document](../../api/openapi.json) and the scope that the

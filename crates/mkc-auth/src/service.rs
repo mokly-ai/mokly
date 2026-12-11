@@ -13,6 +13,7 @@ use uuid::Uuid;
 use crate::error::Result;
 use crate::preview_verifier::PreviewVerifier;
 use crate::runtime::Runtime;
+use crate::scopes::ScopeSet;
 
 /// Public acknowledgement, identical for existing and new accounts.
 pub struct LinkIssued {
@@ -22,13 +23,36 @@ pub struct LinkIssued {
     pub resend_after: DateTime<Utc>,
 }
 
-/// Authenticated session and verified user.
+/// The kind of credential used to authenticate a request.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CredentialKind {
+    /// A browser session cookie.
+    Session,
+}
+
+/// The authenticated caller and the scopes of its credential.
 #[derive(Clone, Debug)]
 pub struct Identity {
     /// Internal session record; do not serialize the hash.
     pub session: Session,
     /// Verified user record.
     pub user: User,
+    /// The kind of credential that resolved to this identity.
+    pub credential_kind: CredentialKind,
+    /// Scopes granted to the credential.
+    pub scopes: ScopeSet,
+}
+
+impl Identity {
+    /// Build an identity for a validated session, which holds every scope.
+    pub fn for_session(session: Session, user: User) -> Self {
+        Self {
+            session,
+            user,
+            credential_kind: CredentialKind::Session,
+            scopes: ScopeSet::all(),
+        }
+    }
 }
 
 /// Session issuance result, delivered as an HttpOnly cookie by the API.

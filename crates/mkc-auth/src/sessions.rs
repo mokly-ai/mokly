@@ -225,5 +225,5 @@ fn resolve(queries: &mut dyn Queries, hash: &str, now: DateTime<Utc>) -> Result<
         .user(session.user_id)
         .context("user query")?
         .ok_or(Error::Unauthenticated)?;
-    Ok(Identity { session, user })
+    Ok(Identity::for_session(session, user))
 }

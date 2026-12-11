@@ -1,6 +1,6 @@
 # Repository Rust Workspace
 
-Status: `mkc-auth` still holds desktop grants and has no scopes or OAuth rules yet. [Milestone 3 of the OAuth login plan](../../../plans/oauth-login.md#milestone-3-scopes-at-the-check-point) adds the scopes, [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the OAuth rules, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes desktop grants.
+Status: `mkc-auth` still holds desktop grants and has no OAuth rules yet. [Milestone 5 of the OAuth login plan](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the OAuth rules, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes desktop grants.
 
 This is the Rust workspace sub-contract of
 [Repository layout](./repository-layout.md): the Cargo workspace, crate

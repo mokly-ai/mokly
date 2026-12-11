@@ -1,0 +1,110 @@
+//! Scope requirements for every operation in the API contract.
+
+use mkc_auth::scopes::{Scope, ScopeSet};
+
+use crate::error::{ApiError, Result};
+use crate::operation::Operation;
+
+enum ScopeRequirement {
+    Required(Scope),
+    CredentialOnly,
+    Anonymous,
+}
+
+impl Operation {
+    fn scope_requirement(self) -> ScopeRequirement {
+        match self {
+            Self::GetHealth
+            | Self::GetConfiguration
+            | Self::SendMagicLink
+            | Self::VerifyMagicLink
+            | Self::VerifyPreviewSignIn
+            | Self::StartGitHubSignIn
+            | Self::VerifyGitHubSignIn
+            | Self::ExchangeDesktopGrant
+            | Self::ExchangeConnectCode
+            | Self::ReceiveGitHubWebhook
+            | Self::ReceiveBillingWebhook => ScopeRequirement::Anonymous,
+            Self::GetSession
+            | Self::RotateSession
+            | Self::SignOut
+            | Self::IssueDesktopGrant
+            | Self::OpenConnectLink => ScopeRequirement::CredentialOnly,
+            Self::UpdateAccount => ScopeRequirement::Required(Scope::AccountWrite),
+            Self::ListWorkspaces
+            | Self::SuggestWorkspaceSlug
+            | Self::GetWorkspaceBySlug
+            | Self::GetWorkspace => ScopeRequirement::Required(Scope::WorkspacesRead),
+            Self::CreateWorkspace | Self::UpdateWorkspace | Self::DeleteWorkspace => {
+                ScopeRequirement::Required(Scope::WorkspacesWrite)
+            }
+            Self::ListMembers | Self::ListProjectGrants => {
+                ScopeRequirement::Required(Scope::MembersRead)
+            }
+            Self::InviteMember
+            | Self::UpdateMember
+            | Self::RemoveMember
+            | Self::AcceptInvitation
+            | Self::CreateProjectGrant
+            | Self::UpdateProjectGrant
+            | Self::RemoveProjectGrant => ScopeRequirement::Required(Scope::MembersWrite),
+            Self::ListProjects
+            | Self::SuggestProjectSlug
+            | Self::GetProjectBySlug
+            | Self::GetProject
+            | Self::OpenLiveChannel => ScopeRequirement::Required(Scope::ProjectsRead),
+            Self::CreateProject | Self::UpdateProject | Self::DeleteProject => {
+                ScopeRequirement::Required(Scope::ProjectsWrite)
+            }
+            Self::ListHistory
+            | Self::ListBranches
+            | Self::ListPullRequests
+            | Self::ListPublications
+            | Self::GetPublication
+            | Self::ListScreens
+            | Self::GetShareLink
+            | Self::IssueCatalogueGrant => ScopeRequirement::Required(Scope::PublicationsRead),
+            Self::UploadPublication
+            | Self::UploadPublicationBlob
+            | Self::CompletePublicationUpload => ScopeRequirement::Required(Scope::Publish),
+            Self::GetBuild | Self::ListBuildLog => ScopeRequirement::Required(Scope::BuildsRead),
+            Self::RequestBuild | Self::CancelBuild => {
+                ScopeRequirement::Required(Scope::BuildsWrite)
+            }
+            Self::ListThreads | Self::GetThread | Self::GetReview | Self::ListReviewAudit => {
+                ScopeRequirement::Required(Scope::ReviewsRead)
+            }
+            Self::CreateThread
+            | Self::ResolveThread
+            | Self::ReplyToThread
+            | Self::EditComment
+            | Self::DeleteComment
+            | Self::ApprovePublication
+            | Self::WithdrawApproval => ScopeRequirement::Required(Scope::ReviewsWrite),
+            Self::ListInstallations | Self::ListRepositories | Self::ListConfigPaths => {
+                ScopeRequirement::Required(Scope::GitHubRead)
+            }
+            Self::ConnectGitHub
+            | Self::DisconnectGitHub
+            | Self::InstallGitHubApp
+            | Self::CompleteGitHubInstallation
+            | Self::DisconnectGitHubInstallation => ScopeRequirement::Required(Scope::GitHubWrite),
+            Self::GetBilling => ScopeRequirement::Required(Scope::BillingRead),
+            Self::StartCheckout | Self::OpenBillingPortal => {
+                ScopeRequirement::Required(Scope::BillingWrite)
+            }
+            Self::ListTokens => ScopeRequirement::Required(Scope::KeysRead),
+            Self::CreateToken | Self::RevokeToken => ScopeRequirement::Required(Scope::KeysWrite),
+        }
+    }
+
+    /// Apply the scope check to a request with a verified credential.
+    pub(crate) fn require_scope(self, scopes: ScopeSet) -> Result<()> {
+        if let ScopeRequirement::Required(scope) = self.scope_requirement()
+            && !scopes.contains(scope)
+        {
+            return Err(ApiError::ScopeMissing);
+        }
+        Ok(())
+    }
+}

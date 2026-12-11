@@ -31,19 +31,8 @@ impl ApiDispatcher {
                 ..Reply::empty()
             });
         }
-        let identity = self.auth.authenticate(
-            request
-                .credential
-                .as_deref()
-                .ok_or(ApiError::Unauthenticated)?,
-        )?;
-        if request.mutating {
-            self.auth.csrf(
-                &identity,
-                request.origin.as_deref(),
-                request.csrf.as_deref(),
-            )?;
-        }
+        let (identity, _) = self.authorize_request(&request)?;
+        let identity = identity.ok_or(ApiError::Unauthenticated)?;
         let workspace = workspace(&request)?;
         match request.operation {
             Operation::GetBilling => Ok(Reply::ok(Payload::Billing(

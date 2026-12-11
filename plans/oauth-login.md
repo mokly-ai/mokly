@@ -436,12 +436,12 @@ Depends on: 2
 Resolve every credential to one identity with scopes, and map every route to
 one scope. Sessions hold every scope, so no behaviour changes yet.
 
-- [ ] Add the scope type to `mkc-auth` and the identity with its credential
+- [x] Add the scope type to `mkc-auth` and the identity with its credential
       kind and scopes.
-- [ ] Map every route to its scope in one exhaustive `match` in `mkc-api`.
-- [ ] Check the scope in `ApiDispatcher::authenticated` before the services
+- [x] Map every route to its scope in one exhaustive `match` in `mkc-api`.
+- [x] Check the scope in `ApiDispatcher::authenticated` before the services
       run. Add `scope-missing` to the error mapping and the OpenAPI document.
-- [ ] Add tests for a refused scope and for a session that passes every
+- [x] Add tests for a refused scope and for a session that passes every
       route.
 
 ## Milestone 4: API keys

@@ -101,7 +101,7 @@ impl Socket {
                 Some(result) = checking.join_next() => {
                     match result.context("join live access check").and_then(|result| result) {
                         Ok(()) => {}
-                        Err(ApiError::Unauthenticated | ApiError::SessionExpired | ApiError::NotFound) => {
+                        Err(ApiError::Unauthenticated | ApiError::SessionExpired | ApiError::ScopeMissing | ApiError::NotFound) => {
                             return End::Close(ACCESS_LOST);
                         }
                         Err(error) => tracing::warn!(?error, "could not recheck live access"),

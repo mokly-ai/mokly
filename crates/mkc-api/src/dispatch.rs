@@ -184,20 +184,7 @@ impl Dispatcher for ApiDispatcher {
 
 impl ApiDispatcher {
     fn authenticated(&self, request: Request, endpoint: Endpoint) -> Result<Reply> {
-        let identity = match request.credential.as_deref() {
-            Some(credential) => Some(self.auth.authenticate(credential)?),
-            None if request.operation.anonymous_read() => None,
-            None => return Err(ApiError::Unauthenticated),
-        };
-        let client = if request.mutating {
-            self.auth.csrf(
-                identity.as_ref().ok_or(ApiError::Unauthenticated)?,
-                request.origin.as_deref(),
-                request.csrf.as_deref(),
-            )?
-        } else {
-            ClientOrigin::App
-        };
+        let (identity, client) = self.authorize_request(&request)?;
         match endpoint {
             Endpoint::GetHealth | Endpoint::GetConfiguration => {
                 Err(ApiError::internal(PublicReadRouting))

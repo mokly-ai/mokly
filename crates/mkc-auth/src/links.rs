@@ -89,7 +89,7 @@ impl AuthService {
                 .context("save magic link query")?;
             let session =
                 self.replace_session(queries, user.id, &credential, &csrf_token, now, previous)?;
-            output = Some((Identity { session, user }, link.return_to));
+            output = Some((Identity::for_session(session, user), link.return_to));
             Ok(())
         })?;
         let (identity, return_to) = output.ok_or(Error::Unauthenticated)?;

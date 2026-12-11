@@ -107,7 +107,7 @@ impl GitHubService {
             queries
                 .insert_session(&session)
                 .context("issue GitHub sign-in session")?;
-            output = Some(Identity { user, session });
+            output = Some(Identity::for_session(session, user));
             Ok(())
         })?;
         Ok(LinkVerified {

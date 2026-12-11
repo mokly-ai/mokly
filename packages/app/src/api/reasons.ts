@@ -22,6 +22,7 @@ const values = [
   "slug-reserved",
   "last-owner",
   "csrf-rejected",
+  "scope-missing",
   "magic-link-invalid",
   "magic-link-expired",
   "magic-link-used",
