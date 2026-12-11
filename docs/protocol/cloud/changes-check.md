@@ -82,7 +82,7 @@ A check without a comparison says
 `Catalogue published.` with a viewer link and no made-up comparison counts.
 
 A failure check requires a parsed upload-v3 envelope whose repository and
-config were authorized with the active project token. Ingest
+config were authorized with an active upload credential. Ingest
 retains that identity before recording rejection, including a later
 framing/content/limit error.
 An unparseable envelope or an error before it is read produces no check.

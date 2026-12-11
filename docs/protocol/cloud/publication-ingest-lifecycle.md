@@ -1,5 +1,7 @@
 # Publication Upload Lifecycle
 
+Status: Projects still upload with project tokens. [Milestone 4 of the OAuth login plan](../../../plans/oauth-login.md#milestone-4-api-keys) moves them to API keys, and [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server) adds OAuth access tokens.
+
 This sub-contract of [Publication ingest](./publication-ingest.md) defines
 preflight, blob upload, completion and build-token uploads. Ingest owns the
 shared HTTP authorization, attempt states and atomic visibility rules.
@@ -107,8 +109,9 @@ one exception is a retried completion of the attempt a consumed grant made
 ready, which answers 201 again as the exchange promises, including after
 its build finishes or the publication is expired. A consumed replay
 grant cannot repeat a 200 or complete the winner directly. The workspace's
-plan gates a build upload exactly as it gates a project token's. Build tokens
-and project tokens share the routes, limits, admission and authorization rules
+plan gates a build upload exactly as it gates an upload with an API key or an
+OAuth access token. Build tokens, API keys and access tokens share the routes,
+limits, admission and authorization rules
 of [publication ingest](./publication-ingest.md#http-boundary). A build upload's deadline is the earlier of sixty minutes after
 admission and the grant's expiry. A grant can access only uploads that name
 its build and were admitted during its attempt, from its mint time to its

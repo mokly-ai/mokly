@@ -156,7 +156,7 @@ rather than through the fragment, because the same request cannot be made to
 succeed and the fragment's control is a way back — today the repository that
 already has a project, whose way on is that project. The viewer's panels draw
 it the same way: the share panel's Copy link reports a clipboard the browser
-refused and keeps its own label, like the token reveal's Copy. A message a
+refused and keeps its own label, like the key reveal's Copy. A message a
 surface says about a control that is not a refusal of it — an operation that
 is not open yet — takes the flush notice line instead, announced politely and
 placed where that control's causes are placed, because it offers no way back

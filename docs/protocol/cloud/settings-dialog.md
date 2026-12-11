@@ -1,5 +1,7 @@
 # Settings Dialog
 
+Status: The dialog still has the `tokens` pane, and it has no Personal API keys or Signed-in apps pane yet. [Milestone 7 of the OAuth login plan](../../../plans/oauth-login.md#milestone-7-cloud-screens) builds the three panes on the routes of [Milestone 4](../../../plans/oauth-login.md#milestone-4-api-keys) and [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server).
+
 Settings for the account, the workspace and the project are panes of one
 dialog layered over the viewer the user is in, in the `settings` slot of the
 [package host](./viewer-host.md#package-host). Opening settings never
@@ -25,7 +27,7 @@ preserves byte for byte.
   sections and one active pane. The dialog is centered, at most 960px wide
   and between 700px and 90dvh tall, with the page beneath inert.
 - A confirmation that interrupts a row or a field renders as a modal over the
-  pane: the visibility change, a token revoke, a member removal. The reader is
+  pane: the visibility change, a key revoke, a member removal. The reader is
   answering a question about one subject, so the question is drawn over that
   subject rather than displacing the list around it. The dialog beneath stays
   open and inert, one confirmation modal is open at a time, and a modal opens
@@ -101,17 +103,19 @@ preserves byte for byte.
 
 ## Sections And Panes
 
-| Section   | Pane        | Contents                                                                     |
-| --------- | ----------- | ---------------------------------------------------------------------------- |
-| You       | `account`   | Name, email, GitHub connection, sign out                                     |
-| Workspace | `workspace` | Name, plan, slug/address, GitHub accounts fact, projects overview            |
-| Workspace | `github`    | GitHub accounts, account actions and connection states                       |
-| Workspace | `members`   | Members and roles, pending invitations, invite form, member details          |
-| Workspace | `billing`   | Plan, seats in use, renewal and trial facts, Upgrade to Team, Manage billing |
-| Project   | `project`   | Name, slug/address, repository and config path, visibility, Automatic builds |
-| Project   | `tokens`    | Publishing tokens, a three-dot row menu, modal create/reveal/revoke          |
-| Project   | `access`    | Inherited workspace access and project grants                                |
-| Project   | `danger`    | Delete project with name confirmation                                        |
+| Section   | Pane             | Contents                                                                     |
+| --------- | ---------------- | ---------------------------------------------------------------------------- |
+| You       | `account`        | Name, email, GitHub connection, sign out                                     |
+| You       | `personal-keys`  | Personal API keys, a three-dot row menu, modal create/reveal/revoke          |
+| You       | `signed-in-apps` | The CLI and apps the reader allowed, a three-dot row menu, modal revoke      |
+| Workspace | `workspace`      | Name, plan, slug/address, GitHub accounts fact, projects overview            |
+| Workspace | `github`         | GitHub accounts, account actions and connection states                       |
+| Workspace | `members`        | Members and roles, pending invitations, invite form, member details          |
+| Workspace | `billing`        | Plan, seats in use, renewal and trial facts, Upgrade to Team, Manage billing |
+| Project   | `project`        | Name, slug/address, repository and config path, visibility, Automatic builds |
+| Project   | `project-keys`   | Project API keys, a three-dot row menu, modal create/reveal/revoke           |
+| Project   | `access`         | Inherited workspace access and project grants                                |
+| Project   | `danger`         | Delete project with name confirmation                                        |
 
 Repository and config path are read-only. The `project` pane's Automatic
 builds switch is defined in
@@ -119,6 +123,17 @@ builds switch is defined in
 
 The Workspace pane's **GitHub accounts** fact row and its administrator-only
 **Manage** action follow the rules in [GitHub accounts](./settings-dialog-github.md).
+
+Every signed-in reader sees the You section's key and app panes.
+[API keys](./api-keys.md#panes) defines the two key panes. The
+`signed-in-apps` pane lists each login of [OAuth server](./oauth-server.md#logins)
+with its client, its device label, what it may do and its last use, with
+**Revoke** behind its row menu. The login that the
+[list](./oauth-server.md#logins) marks `current`, the login of the calling
+app, carries a **This app** badge beside its client. Its revoke confirmation
+says "This signs you out of this app." Every other revoke confirmation says "It stops working
+until you sign it in again." A browser runs on its session, which is no
+login, so the browser marks no row.
 
 Project panes appear only when a project is in scope. Administrators see every
 pane; members and reviewers see You and read-only Workspace and Project
@@ -149,18 +164,20 @@ protocol; the parameter never carries credentials and its query is never
 decoded or serialized as part of a settings handoff.
 Mobile and the durable deep-link form use routes:
 
-| Route                                  | Pane           |
-| -------------------------------------- | -------------- |
-| `/settings`                            | Settings index |
-| `/settings/account`                    | `account`      |
-| `/:workspace/-/settings`               | `workspace`    |
-| `/:workspace/-/settings/github`        | `github`       |
-| `/:workspace/-/settings/members`       | `members`      |
-| `/:workspace/-/settings/billing`       | `billing`      |
-| `/:workspace/:project/settings`        | `project`      |
-| `/:workspace/:project/settings/tokens` | `tokens`       |
-| `/:workspace/:project/settings/access` | `access`       |
-| `/:workspace/:project/settings/danger` | `danger`       |
+| Route                                        | Pane             |
+| -------------------------------------------- | ---------------- |
+| `/settings`                                  | Settings index   |
+| `/settings/account`                          | `account`        |
+| `/settings/personal-keys`                    | `personal-keys`  |
+| `/settings/signed-in-apps`                   | `signed-in-apps` |
+| `/:workspace/-/settings`                     | `workspace`      |
+| `/:workspace/-/settings/github`              | `github`         |
+| `/:workspace/-/settings/members`             | `members`        |
+| `/:workspace/-/settings/billing`             | `billing`        |
+| `/:workspace/:project/settings`              | `project`        |
+| `/:workspace/:project/settings/project-keys` | `project-keys`   |
+| `/:workspace/:project/settings/access`       | `access`         |
+| `/:workspace/:project/settings/danger`       | `danger`         |
 
 On desktop these routes redirect to the project's viewer (the workspace's
 last opened project for workspace routes) with `?settings=` set,
@@ -178,7 +195,7 @@ surface's, in [Web product shell](./web-product-shell.md#settings). On the full-
 layer each pane is its own screen, so reaching one is a step Back takes the
 reader out of, to the index they came from. Entry points are the account
 menu's Settings, which opens the index because it names no pane, the workspace
-and project switcher's settings actions, and the token-created flow, which
+and project switcher's settings actions, and the key-created flow, which
 lands on its pane with the relevant row selected. The viewer bar carries no
 Settings action of its own, as [Viewer chrome](./viewer-chrome.md#slot-inventory)
 defines. Invitation acceptance opens the accepted workspace's viewer or

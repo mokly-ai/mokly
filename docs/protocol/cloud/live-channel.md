@@ -1,5 +1,7 @@
 # Live Channel
 
+Status: The upgrade takes only the session cookie and checks no scope. [Milestone 3 of the OAuth login plan](../../../plans/oauth-login.md#milestone-3-scopes-at-the-check-point) adds the scope check, and [Milestone 6](../../../plans/oauth-login.md#milestone-6-bearer-on-the-live-channel-and-cors) adds the bearer protocol value.
+
 The live channel pushes changes to the app. Each tab shares one WebSocket on
 the API origin per project with active subscribers. A socket carries two
 kinds of traffic. A notice tells the socket that a stored record of its
@@ -20,41 +22,55 @@ request to a WebSocket. The client opens it on the API origin with the `wss`
 scheme. A successful upgrade answers 101 Switching Protocols. The route is an
 operation of the [OpenAPI document](../../api/openapi.json), as
 [Contract source](./rest-api.md#contract-source) requires of every route, and
-it requires the session. The `/v1/live/` prefix keeps every socket under one
+it requires the session or a bearer. The `/v1/live/` prefix keeps every socket under one
 path, so the deployment can give sockets a longer idle timeout than requests.
 
 ## Authentication And Access
 
 The upgrade authenticates with the `mkc_session` cookie of
-[Sessions](./auth-sessions.md#sessions). No other token, key or query
-credential exists. Decision: the session cookie, not a separate socket token,
-because the browser already sends it with each API request, upgrades included.
+[Sessions](./auth-sessions.md#sessions), or with the bearer of the desktop
+app. A browser socket cannot set `Authorization`, so the desktop app sends its
+access token as a second `Sec-WebSocket-Protocol` value,
+`mokly.bearer.{token}`, beside `mokly.live.v1`. The server answers with
+`mokly.live.v1` only, so the token never comes back in the answer. No query
+credential exists. Decision: the session cookie for the web app, not a
+separate socket token, because the browser already sends it with each API
+request, upgrades included. Decision: the bearer travels as a protocol value.
+Rejected: a query credential, because it would reach access logs.
 
-An upgrade cannot carry a CSRF token, so its `Origin` must be an admitted Origin
-of [CSRF, Origins and Redirects](./auth-sessions.md#csrf-origins-and-redirects):
-the app origin, or the desktop origin when `MKC_DESKTOP_CLIENT` is `true`.
+An upgrade with the cookie cannot carry a CSRF token, so its `Origin` must be
+an admitted Origin of
+[CSRF, Origins and Redirects](./auth-sessions.md#csrf-origins-and-redirects):
+the app origin, or the desktop origin when `MKC_DESKTOP_CLIENT` is `true`. An
+upgrade with a bearer needs no admitted Origin, because the browser never
+sends a bearer by itself.
 
 Only a signed-in reader with [member access](./cloud-build-api.md#access) to the
-project gets a socket. For an anonymous reader, the client opens no socket and
-keeps polling. Decision: members only, because a notice can name a member-only
-record, such as a build, and each client event reaches the other readers.
-The server checks an upgrade in the order below. The first failed check refuses
-it with the `rpc-error` envelope of [REST transport](./rest-transport.md).
+project, or a project key of the project, gets a socket. The credential must
+hold `projects:read`, as
+[Route scopes](./scope-routes.md#projects) gives. For an anonymous reader, the
+client opens no socket and keeps polling. Decision: members only, because a
+notice can name a member-only record, such as a build, and each client event
+reaches the other readers. The server checks an upgrade in the order below.
+The first failed check refuses it with the `rpc-error` envelope of
+[REST transport](./rest-transport.md).
 
-| Check                                                               | Refusal                     |
-| ------------------------------------------------------------------- | --------------------------- |
-| The request asks for a WebSocket upgrade, and `projectId` is a UUID | 400 `validation-failed`     |
-| The `Origin` header is an admitted Origin                           | 403 `csrf-rejected`         |
-| The cookie names an existing session                                | 401 `unauthenticated`       |
-| The session has not reached its absolute or idle deadline           | 401 `session-expired`       |
-| The reader has member access to the project                         | 404 `not-found`             |
-| The replica's relay has subscribed at least once                    | 503 `operation-unavailable` |
+| Check                                                                                | Refusal                                                     |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| The request asks for a WebSocket upgrade, and `projectId` is a UUID                  | 400 `validation-failed`                                     |
+| The request does not carry both the cookie and a bearer                              | 400 `validation-failed`                                     |
+| An upgrade with the cookie has an admitted `Origin` header                           | 403 `csrf-rejected`                                         |
+| The cookie or the bearer names an existing session or login that is not revoked      | 401 `unauthenticated`                                       |
+| The session has not reached its absolute or idle deadline, and the bearer is current | 401 `session-expired` for a session, `unauthenticated` else |
+| The credential holds `projects:read`                                                 | 403 `scope-missing`                                         |
+| The reader has member access to the project, or the project key belongs to it        | 404 `not-found`                                             |
+| The replica's relay has subscribed at least once                                     | 503 `operation-unavailable`                                 |
 
 REST continues to serve while the relay waits for its first subscription. Each
-refusal uses an existing reason of the
+refusal uses a reason of the
 [REST catalogue](./rest-api.md#reason-catalogue), so the channel adds no reason.
-A cookie that is present fails as on a project read. A missing cookie fails as
-on every operation that requires the session. Without member access, the upgrade
+A credential that is present fails as on a project read. A missing credential
+fails as on every operation that requires the session. Without member access, the upgrade
 fails as the member-only build reads do, so it does not tell an unknown project
 from an inaccessible one. The operation's `x-reasons` lists these reasons and
 `internal-error`. A page cannot see the status of a refused upgrade. See
@@ -64,11 +80,13 @@ from an inaccessible one. The operation's `x-reasons` lists these reasons and
 
 Elsewhere in the API, a removed member or a signed-out session loses access
 on its next request. A socket is one long request, so every 30 seconds the
-server checks again the session and the member access of each socket. A
+server checks again the credential and the member access of each socket. A
 socket loses access when one of these is true:
 
-- The cookie that opened it no longer authenticates, for example after a
-  sign-out, a session rotation or an expiry.
+- The credential that opened it no longer authenticates, for example after a
+  sign-out, a session rotation, a revoke or an expiry. An access token
+  expires after one hour, so the desktop app then opens a new socket with its
+  next access token.
 - Its reader no longer has member access to the project.
 
 The server then closes the socket with code 4403. The upgrade and periodic
@@ -147,29 +165,9 @@ it polls each kind that the app shows by the poll rule of that kind.
 
 ## Client Events
 
-A client event comes from one socket. The server sends it to other sockets
-of its project on a best-effort basis. A client event kind can name a
-coalesce key. The server collects client events in ticks of 50 ms. In each
-tick, it keeps only the last event of each socket and coalesce key, and every
-event of a kind without a key. At the end of the tick, it sends the kept
-events to its own sockets of the project, except the socket that sent each
-event, and to the relay. The server stores no client event, so a socket that
-is not open when a tick goes out never gets the events of that tick.
-
-The replicas relay client events through the Postgres channel
-`mkc_live_relay`. A relay message holds the ID of the sending replica, the
-project and the events. It stays under 7,900 bytes, because Postgres refuses
-a payload of 8,000 bytes or more. A larger tick splits into more messages. A
-replica sends all relay messages of one tick in one transaction, because each
-notifying commit takes a lock that serializes every notifying commit of the
-database. A replica ignores the relay messages with its own ID, because it
-already sent those events to its own sockets.
-
-The relay drops events if the send queue is full, a send fails, the sender
-is waiting to reconnect, or an event cannot fit in a relay payload. The
-sender records the project of each dropped event. The next relay transaction
-includes a gap mark for each recorded project. The optional `gap` field is
-`true` when a relay message carries a mark.
+[Live channel client events](./live-channel-client-events.md) defines how a
+client event reaches the other sockets of its project, the relay between the
+replicas, and the gap marks of dropped events.
 
 ## Resync
 

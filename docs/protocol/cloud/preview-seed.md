@@ -1,5 +1,7 @@
 # Preview Seed
 
+Status: The seed still creates a project token. [Milestone 4 of the OAuth login plan](../../../plans/oauth-login.md#milestone-4-api-keys) moves it to a project API key.
+
 This sub-contract of [PR preview environments](./pr-preview-environments.md)
 gives every labelled PR a shared account and a sample project holding the PR's
 own mockups and comparison against `main`. The
@@ -85,8 +87,8 @@ The seed identities are workspace `Mokly` with slug `mokly-ai`, and project
 `Mokly Cloud` with slug `mokly`, repository `mokly-ai/mokly` and config path
 `mokly.config.json`. The repository is the one that runs the preview, because
 [capture](./preview-capture.md#catalogue-capture) uploads for that repository.
-The sample project has no repository link and publishes through its project
-token. The seed log names each step, and a failure names the failed step and
+The sample project has no repository link and publishes through a project API
+key. The seed log names each step, and a failure names the failed step and
 its reason:
 
 1. Read `request.json`. Require a valid environment, a pull request number
@@ -104,24 +106,25 @@ its reason:
 7. Before any upload, require the head SHA in the captured plan's envelope
    to equal the request's revision. The seed reads upload envelope 3 only, so
    a plan with another envelope version fails this step.
-8. Create a project token named `Preview seed`.
+8. Create a project [API key](./api-keys.md) named `Preview seed` with the
+   scope `publish`.
 9. Replay the captured [upload exchange](./publication-upload-exchange.md)
-   with that token, under the same rules as an HTTP upload: the plan, each
+   with that key, under the same rules as an HTTP upload: the plan, each
    blob that the plan names as missing, then the completion. An expired or
    superseded attempt starts one fresh attempt, as the CLI does.
 10. Require a `ready` publication with the request's revision as its head SHA,
     the request's pull request, and a viewer URL that starts with the app
     origin.
-11. Once the token exists, always revoke it, also after a failure.
+11. Once the key exists, always revoke it, also after a failure.
 12. Write the status again. Write the proof only after steps 10 and 11
     succeed. Exit 0 only when the project is seeded.
 
 A mismatched existing workspace or project fails with the field, the expected
-value and the received value before a token exists. A missing catalogue logs
+value and the received value before a key exists. A missing catalogue logs
 `catalogue missing`. The seed retries a failed bucket request for up to two
 minutes, because the deploy grants the API's bucket access shortly before.
 Diagnostics name steps, reasons, slugs, IDs and hashes only. The verifier, the
-publishing token, and the plan and blob bytes never reach logs, evidence or
+API key, and the plan and blob bytes never reach logs, evidence or
 artifacts.
 
 The preview sign-in plan setting accepts `free` or `team` and defaults to
@@ -162,12 +165,12 @@ configured, and `refused` otherwise. It does not say whether the preview
 accepts a password; the
 [configuration answer](./preview-sign-in.md#configuration-answer) says that.
 No deploy check sends a password.
-`project` is `seeded` only after the publication checks, the token revocation
+`project` is `seeded` only after the publication checks, the key revocation
 and the proof write all succeed; otherwise it is `failed`. The seed reads the
 catalogue after the account step, so a failed capture can still produce
 `accepted`.
 
-Only after the publication checks and the token revocation succeed, the seed
+Only after the publication checks and the key revocation succeed, the seed
 atomically writes this exact proof from the validated publication:
 
 ```json

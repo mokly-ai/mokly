@@ -1,5 +1,7 @@
 # Desktop Application
 
+Status: The desktop app still signs in with a desktop grant and a `SameSite=None` session cookie, and the API still gives the desktop origin CORS with credentials. [Milestone 6 of the OAuth login plan](../../../plans/oauth-login.md#milestone-6-bearer-on-the-live-channel-and-cors) gives the desktop origin CORS without credentials, [Milestone 9](../../../plans/oauth-login.md#milestone-9-the-desktop-app-on-oauth) moves the desktop app to OAuth, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes the desktop grant and the cookie.
+
 `packages/desktop` is the installed desktop surface of Mokly Cloud: an Electron
 shell that ships the web application's export inside its package, serves it
 from its own origin and adds the operating-system integration a browser tab
@@ -10,8 +12,9 @@ first; Windows is a later change.
 The shell contains no product screens, no React Native and no second viewer.
 Every page is the same export of [`packages/app`](./web-app.md) that the app image
 serves, built with the same two baked origins; the shell adds the window, the
-page's origin, the navigation policy, the scheme handoff and the updater, and
-never reads the session cookie or the CSRF token. The product therefore opens
+page's origin, the navigation policy, the scheme handoff, the store of the
+refresh token and the updater. The page holds no session cookie and no CSRF
+token. The product therefore opens
 without the network, which local mode needs. Local mode lands in a later plan
 after Mokly gains a serve contract for a host program.
 
@@ -19,7 +22,7 @@ Read [Web application](./web-app.md) for the export it serves,
 [Desktop sign-in](./desktop-sign-in.md) for the screens of browser sign-in,
 [Authentication and sessions](./auth-sessions.md) and
 [Authentication callbacks](./auth-callbacks.md) for the origin admission, the
-desktop grant and its landing, [Catalogue hosting](./catalogue-hosting.md) and
+bearer credentials and the landing, [Catalogue hosting](./catalogue-hosting.md) and
 [Viewer](./viewer.md) for the catalogue isolation the window preserves, and
 [Repository layout](./repository-layout.md) for the npm workspace and pins.
 
@@ -82,20 +85,18 @@ origin literal.
 
 - **Origin checks and CORS.** Every Origin check of
   [Authentication and sessions](./auth-sessions.md#csrf-origins-and-redirects),
-  including public magic-link issue, the callbacks and the desktop grant
-  exchange, accepts the app origin or the desktop origin. CORS permits
-  credentials for exactly those two origins, echoes the matching one and sends
-  `Vary: Origin`; it never reflects another origin.
-- **Session cookie.** A session issued to an exchange whose Origin is the
-  desktop origin carries `SameSite=None` in place of `Lax`, with every other
-  attribute unchanged, because the desktop page's requests to the API are
-  cross-site and a `Lax` cookie would never travel. Desktop grant, magic-link,
-  preview and GitHub exchanges, rotation with `POST /v1/session`, and sign-out
-  with `DELETE /v1/session` select `SameSite` from that request's Origin. The
-  cookie lives only in the shell's own cookie store.
-  A catalogue frame inside the window is the untrusted party: a mutation it
-  attempts fails the Origin and CSRF checks, and a read it attempts is blocked
-  by CORS before any byte reaches it.
+  including public magic-link issue and the callbacks, accepts the app origin
+  or the desktop origin. The API's CORS echoes the matching one of those two
+  origins and sends `Vary: Origin`; it never reflects another origin. It
+  permits credentials for the app origin only. The desktop origin gets CORS
+  without credentials, because the desktop page sends bearer tokens and no
+  cookie.
+- **Bearer credentials.** The desktop page holds no session cookie. It sends
+  an OAuth access token on each API request, as
+  [Desktop sign-in](./desktop-sign-in.md#tokens-in-the-shell) defines. A
+  catalogue frame inside the window is the untrusted party: it cannot read the
+  access token, which the page holds in memory, and a read it attempts is
+  blocked by CORS before any byte reaches it.
 - **Catalogue hosts.** The catalogue server adds the desktop origin to
   `frame-ancestors` and to the CORS allowlist for the catalogue grant
   exchange, the confirmation read and the read-model requests, so catalogue
@@ -106,8 +107,7 @@ origin literal.
   [screen frames](#screen-frames) says.
 
 The local development servers set the flag, so an
-unpackaged shell runs against the local stack; Chromium accepts the API's
-`Secure` cookie from `http://localhost` there. The chart renders the flag for
+unpackaged shell runs against the local stack. The chart renders the flag for
 every environment, and [Environments](../../ops/environment.md) records it.
 
 ## Navigation
@@ -148,50 +148,13 @@ GitHub, and an installation would need two returns.
 
 Inside the shell, `/sign-in` and `/sign-up` show the entry screen of
 [Desktop sign-in](./desktop-sign-in.md), with no email form and no GitHub
-action. Its action keeps a verifier in the window and opens
-`/connect/desktop` in the browser. That page signs the browser in with any
-method, and after **Open Mokly** it requests a one-use
-[desktop grant](./auth-sessions.md#desktop-grants) bound to the verifier's
-challenge. The grant returns through the [sign-in handoff](#sign-in-handoff),
-and the [desktop landing](./auth-callbacks.md#desktop-callback) exchanges it
-with the verifier for the window's own session.
-
-## Sign-In Handoff
-
-The grant reaches the shell through the `mokly` scheme, which the app's Expo
-configuration declares. The scheme was chosen over a loopback listener or
-polling for the browser's approval, because the scheme already exists and a
-polled approval can be phished.
-
-The shell receives the address through the macOS `open-url` event or, on
-Linux, as an argument of the launch or of the second instance. It accepts
-exactly `mokly://auth/desktop/callback` with a fragment of one `grant` whose
-value is 64 lowercase hexadecimal characters, the format the API issues. Any
-other scheme address is ignored. The shell creates or focuses the main window,
-loads `about:blank`, waits for that document, then loads
-`mokly-app://desktop/auth/desktop/callback#grant=<grant>`. Every accepted
-handoff therefore starts a fresh landing document, even after an expired
-grant left the window on the same route. The app entry captures the fragment
-before the router starts, and the landing exchanges the grant with the desktop
-Origin and receives the desktop session cookie.
-
-A grant already received in this run is ignored, so repeated **Open Mokly**
-presses, which deliver the same grant, leave the shell in place. While the
-reset and the landing's exchange run, another grant cannot navigate away from
-them, and reset navigation cannot release that guard. After the new landing
-commits, the shell watches that landing's own grant exchange request. Only
-that request's completion or failure, or navigation away from the landing,
-releases the guard. An older request or load failure cannot release a newer
-handoff. A reset or landing load failure warns and releases only its own
-attempt.
-
-The scheme is registered by the macOS bundle and by the `.deb` desktop entry.
-An AppImage registers it only when the reader integrates the AppImage into the
-desktop, so an AppImage that is not integrated cannot receive the grant. The
-reader integrates the AppImage or installs the `.deb` instead. Another
-installed program can claim the same scheme on either platform. The grant it
-could receive is single use, expires at most five minutes after issue, and is
-useless without the verifier, which never leaves the window.
+action. Its action keeps a verifier in the window and opens the approval page
+for the known client `mokly-desktop` in the browser. That page signs the
+browser in with any method, and after **Allow** it issues a one-use code
+bound to the verifier's challenge. The code returns through the
+[sign-in handoff](./desktop-sign-in.md#sign-in-handoff), and the
+[desktop landing](./auth-callbacks.md#desktop-callback) exchanges it with the
+verifier for the window's own tokens.
 
 ## Web Setup
 
@@ -206,8 +169,9 @@ its own glyph, because it leaves the app. The reader finishes the action on
 the web, where it applies to the account that the browser is signed in to.
 
 Setup opens on the web for the same reason as sign-in. Keeping connection and
-installation bound to the window's session through a relay of GitHub's return
-was rejected, because it needs a second return mechanism beside the grant.
+installation bound to the window's sign-in through a relay of GitHub's return
+was rejected, because it needs a second return mechanism beside the sign-in
+return.
 
 In the shell, the app reads the session and the GitHub connection and
 installations of the open screen again whenever its window gets focus, so a
@@ -217,7 +181,7 @@ connection or an installation finished on the web appears without a reload.
 
 In the shell, **Upgrade to Team**, **Manage billing** and
 **Update payment method** open Stripe's pages in the system browser. The
-window's session asks the API for the Stripe session, so the payment applies
+window's sign-in asks the API for the Stripe session, so the payment applies
 to the window's workspace. Each action carries the external glyph, and its
 control returns to rest once the browser opens the page. Stripe returns to the
 Billing pane on the public app origin in the browser. The window reads the
@@ -240,7 +204,8 @@ Local mode is the first version's purpose and lands in a later plan, after
 Mokly gains a serve contract for a host program: start and stop, the local
 address, the serving, ready and error states, and change events. The shell
 starts the Mokly CLI for a chosen
-checkout, hands the page the local address through one bridge method and adds
+checkout, adds one method to the preload bridge that hands the page the local
+address, and adds
 the loopback origin to the policy its handler sets. The viewer host accepts a
 local source without a session, the branch switcher gains a Local entry and
 Changes compares the local source with the published branch, so the product

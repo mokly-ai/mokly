@@ -1,5 +1,7 @@
 # Web API Client
 
+Status: In the desktop shell, the client still sends the session cookie and exchanges a desktop grant. [Milestone 9 of the OAuth login plan](../../../plans/oauth-login.md#milestone-9-the-desktop-app-on-oauth) moves it to the bearer and the OAuth code.
+
 This is the session and API client sub-contract of
 [Web application](./web-app.md). The API boundary follows
 [REST API](./rest-api.md).
@@ -14,6 +16,11 @@ reads or writes it. `Origin` is in the generated contract because the API
 requires it, but the browser sets it and refuses a page that tries to, so only
 the CSRF token is the application's to send. Both origins are `localhost` in
 development so the `SameSite=Lax` cookie travels with the app's own requests.
+In the desktop shell, the client sends `Authorization: Bearer` with the access
+token of [Desktop sign-in](./desktop-sign-in.md#tokens-in-the-shell) on every
+request in place of the cookie. It sends no CSRF token and does not ask the
+browser to send credentials, and its session read answers without a CSRF
+token, as [Sessions](./auth-sessions.md#sessions) defines.
 
 Sign-in is one process for new and returning readers.
 `POST /v1/auth/magic-links` sends the link; the mail carries `#token=` in the
@@ -25,19 +32,20 @@ preview password through `POST /v1/auth/preview`, as
 [Preview sign-in](./preview-sign-in.md#sign-in-section) defines. Inside the
 desktop shell, which the app recognizes by the page's own `mokly-app:`
 location protocol, account entry signs in through the browser instead, and
-`/auth/desktop/callback` exchanges the returned grant through
-`POST /v1/auth/desktop/callback`, as [Desktop sign-in](./desktop-sign-in.md)
-defines. `returnTo` is validated exactly as
+`/auth/desktop/callback` exchanges the returned code at
+`POST /v1/oauth/token`, as [Desktop sign-in](./desktop-sign-in.md) defines. `returnTo` is validated exactly as
 [Navigation](./product-navigation.md#routes-and-entry) requires: an accepted
 destination keeps its path and query bytes and their order through email,
-GitHub, desktop grant and preview password sign-in, and an absent or
+GitHub, desktop and preview password sign-in, and an absent or
 rejected value becomes `/dashboard`.
 
 A session state is `loading`, `signed-in`, `signed-out` or `error`. Only
 `unauthenticated` and `session-expired` sign the reader out; any other failure
 stays an error state with a retry, because a flaky network must not lose their
-place. In the desktop app, a session read on window focus that fails for any
-other reason keeps the current state, for the same reason. While the state is
+place. In the desktop app, `unauthenticated` signs the reader out only after
+the shell cannot give a fresh access token. In the desktop app, a session read
+on window focus that fails for any other reason keeps the current state, for
+the same reason. While the state is
 still `loading`, such a failure has the outcome of a failed start-up read
 instead. Otherwise the state could stay `loading`, because the start-up answer
 no longer applies.

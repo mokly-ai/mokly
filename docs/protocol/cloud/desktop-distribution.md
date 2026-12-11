@@ -1,5 +1,7 @@
 # Desktop Distribution And Verification
 
+Status: The Electron smoke test still mints a desktop grant and checks the desktop session cookie. [Milestone 9 of the OAuth login plan](../../../plans/oauth-login.md#milestone-9-the-desktop-app-on-oauth) moves it to the OAuth code and the bearer.
+
 This is the delivery and test contract for the
 [desktop shell](./desktop-app.md).
 
@@ -216,18 +218,17 @@ and formats it.
   launcher) runs the main process against the export and the real API the
   application harness starts. It launches first with no API reachable and
   proves the session error state with **Try again**. It then presses the entry
-  screen's action, mints a grant through the API for the challenge that the
-  action opened, delivers the grant address as a scheme-form launch argument
-  and proves the session survives a relaunch. It proves that a used grant
-  shows the expired state and that a valid grant delivered next starts a fresh
+  screen's action, gets a code through the API for the challenge that the
+  action opened, delivers the code address as a scheme-form launch argument
+  and proves the sign-in survives a relaunch. It proves that a used code
+  shows the expired state and that a valid code delivered next starts a fresh
   landing document and signs the window in. It opens the viewer route and
   proves that a public-origin product link is rewritten into the bundle, that a
   site link, an external link, a GitHub page and a Stripe page reach the
   system-browser opener, and that a public-origin callback path is rewritten
   into the bundle before any request reaches the hosted server. It proves
-  Chromium sends `Origin: mokly-app://desktop`, the API admits it, and the
-  `SameSite=None; Secure` session cookie is stored, sent and kept across a
-  relaunch. It loads the catalogue index through CORS. It proves
+  Chromium sends `Origin: mokly-app://desktop`, the API admits it and its
+  bearer requests, and the refresh token is kept across a relaunch. It loads the catalogue index through CORS. It proves
   that a plain catalogue document renders with desktop `frame-ancestors`
   admission and is blocked without it. It presses the share panel's
   **Copy link** action and awaits a read of the system clipboard from the main

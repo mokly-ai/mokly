@@ -295,6 +295,60 @@ The mockups of Milestone 1 raised these questions. Each item is my call of
 - **What leads the CLI project page.** Waits for Cal: item 13.
 - **The legal text names publishing tokens.** Waits for Cal: item 14.
 
+### Calls from the documentation
+
+The protocol docs of Milestone 2 raised these questions. Each item is my call
+of 2026-12-11, unless it says that it waits for Cal.
+
+- **Who publishes with their own credential.** Owners, admins and members of
+  the project, as for a build request, which also publishes. Reviewers may
+  not. Reason: the same rule as builds, and decision 1 rejected a login for
+  admins only.
+- **A project key's rights** come from its scopes alone, inside its own
+  project. It passes no role check. Reason: the plan already limits it to
+  five scopes on one project, as build grants authorize with no role.
+- **Who sees a project's API keys.** Waits for Cal: item 15.
+- **Signed-in apps routes.** `GET /v1/account/logins` with `keys:read`, and
+  `DELETE /v1/account/logins/{loginId}` with `keys:write`. Reason: a login is
+  a credential like a key, so a leaked CLI token cannot revoke other logins.
+- **`/v1/session` with a bearer.** `GET` answers a bearer with the user and
+  workspace IDs and no CSRF token. `POST` and `DELETE` refuse a bearer with
+  `validation-failed`. Reason: one read for both kinds of client.
+- **What `mokly login --status` reads.** The token answer carries optional
+  extra fields for the account and the end of the login, as RFC 6749 allows.
+  The CLI prints them when they are present. Reason: no extra call, and no
+  Mokly-only route in the CLI.
+- **The device label** is the extra query parameter `device_label` of the
+  authorization request. The server removes control characters and cuts it
+  to 100 UTF-8 bytes, as for the `mokly connect` machine label.
+- **The publish-target answer** is `{targets: [{workspaceSlug, projectSlug,
+planUrl}]}`. `--project` takes `{workspace}/{project}`, or a project slug
+  that is unique in the answer. It needs the `publish` scope.
+- **`--scope`** adds to the default scopes, separated by commas. Reason: a
+  person who asks for more still wants to publish, and commas need no shell
+  quotes.
+- **The approval page knows the clients** from a generated fixture of the
+  known clients that `mkc-auth` and the app both read, as the desktop origin
+  fixture is shared. It adds no route.
+- **The code page** removes the code from its address before its router
+  starts, as the sign-in landings do.
+- **OAuth details that the RFCs leave open.** A code is 64 lowercase hex
+  digits, as desktop grants are. A request without `scope` gets
+  `invalid_scope`. A 429 on the token and revoke routes answers
+  `{"error": "temporarily_unavailable"}` with `Retry-After`. A refused bearer
+  request carries no `WWW-Authenticate`.
+- **CLI failures** get their own codes in the terminal error table, such as
+  `login-failed` and `publish-target-invalid`. `logout` warns and still
+  deletes the local login when the revoke fails.
+- **Last use.** A login records its last code exchange or refresh. On the
+  upload routes, a key keeps the rule of project tokens: its last use changes
+  only on a ready commit or a plan replay. On every other route, a key records
+  its use at most once every five minutes, as session activity does. Reason:
+  the upload rule is on `origin/main`, and this keeps it.
+- **The reason catalogue test.** `rest-api.md` names `scope-missing` before
+  the code does, so the reason catalogue test of `mkc-api` fails until
+  Milestone 3 adds the reason. Milestone 3 follows at once.
+
 ## Milestone 1: Mockups
 
 Tags: mockup
@@ -349,35 +403,31 @@ Depends on: 1
 State the requirements and the decisions of this plan in the docs, each with
 a status line that links the milestone that builds it.
 
-- [ ] Write `docs/protocol/mokly-login.md`: the public client contract of the
+- [x] Write `docs/protocol/mokly-login.md`: the public client contract of the
       MIT CLI. Discovery, PKCE, the loopback and pasted-code returns, the
       token and revoke calls, the store, the credential order of `publish`,
       the default receiver, the publish-target lookup, and the listener's own
       page after **Allow**.
-- [ ] Update `docs/protocol/mokly-upload.md` "CLI" for the credential order,
+- [x] Update `docs/protocol/mokly-upload.md` "CLI" for the credential order,
       the default receiver and the lookup. Update
       `docs/protocol/mokly-terminal-help.md` for `login` and `logout`.
-- [ ] Update the credentials row of `docs/architecture/package-boundary.md`.
-- [ ] Write `docs/protocol/cloud/oauth-server.md`: known clients, codes,
+- [x] Update the credentials row of `docs/architecture/package-boundary.md`.
+- [x] Write `docs/protocol/cloud/oauth-server.md`: known clients, codes,
       tokens, logins, rotation, ends, revoke, discovery, rate limits, and the
       error returns with **Cancel**.
-- [ ] Add the `ComboboxMultiSelect` to `docs/protocol/cloud/shared-controls.md`.
-- [ ] Write `docs/protocol/cloud/scopes.md`: the scope list, the table of
+- [x] Add the `ComboboxMultiSelect` to `docs/protocol/cloud/shared-controls.md`.
+- [x] Write `docs/protocol/cloud/scopes.md`: the scope list, the table of
       every route and its scope, what each credential holds, and the check
       order.
-- [ ] Write `docs/protocol/cloud/api-keys.md` and update
+- [x] Write `docs/protocol/cloud/api-keys.md` and update
       `docs/protocol/cloud/platform-model.md` for the key entity, the OAuth
       login entity, and the removal of project tokens and desktop grants.
-- [ ] Update `auth-sessions.md`, `auth-callbacks.md`, `desktop-sign-in.md`,
+- [x] Update `auth-sessions.md`, `auth-callbacks.md`, `desktop-sign-in.md`,
       `desktop-app.md` and `live-channel.md` for bearer credentials, the
       desktop client and the socket protocol value.
-- [ ] Add the new refusal reasons to `docs/protocol/cloud/rest-api.md`.
-- [ ] Update `docs/protocol/cloud/settings-dialog.md` and its mockup pages
+- [x] Add the new refusal reasons to `docs/protocol/cloud/rest-api.md`.
+- [x] Update `docs/protocol/cloud/settings-dialog.md` and its mockup pages
       for the two key panes and the signed-in apps pane.
-- [ ] Write `docs/guides/cli/login.md`. Update `docs/guides/cli/publish.md`,
-      `docs/guides/cli/options-and-exit-status.md`,
-      `docs/guides/ci/project-tokens.md` and `docs/guides/ci/publish-from-ci.md`
-      for API keys and the login.
 
 ## Milestone 3: Scopes at the check point
 
@@ -411,6 +461,7 @@ Replace project tokens with API keys of two owners.
 - [ ] Add `GET /v1/publish-targets`.
 - [ ] Regenerate the OpenAPI document and the app client with
       `cargo xtask openapi`. Update the preview seed.
+- [ ] Update `docs/api/README.md` for API keys and bearer credentials.
 - [ ] Add the store, route and upload tests for both owners, the scope
       limits and the end of a key.
 
@@ -443,6 +494,7 @@ Depends on: 5
 - [ ] Give the desktop origin CORS without credentials, and keep
       credentials for the app origin.
 - [ ] Add the upgrade and CORS tests.
+- [ ] Move `infra/scripts/smoke.py` and its tests to the new CORS rule.
 
 ## Milestone 7: Cloud screens
 
@@ -474,6 +526,15 @@ Depends on: 2, 5
 - [ ] Give `publish` the credential order, the default receiver, the
       refresh before the build, the publish-target lookup and `--project`.
 - [ ] Give the redactor every stored token.
+- [ ] Apply the guide draft in `.context/oauth-login/m8-guides.patch`:
+      `docs/guides/cli/login.md` and `docs/guides/cli/logout.md`, and the
+      updates of `docs/guides/cli/publish.md`,
+      `docs/guides/cli/options-and-exit-status.md`,
+      `docs/guides/ci/project-tokens.md` and `docs/guides/ci/publish-from-ci.md`.
+      Update the guide inventories of the guide tests and the site, and the
+      guide count in `docs/protocol/cloud/site-docs.md`, to 37 guides. The
+      guides move here from Milestone 2, because the guide tests compare each
+      guide with the command help, and they describe the released product.
 - [ ] Add tests against a local double of the OAuth routes. Smoke-test a
       login and a publish against the local cloud stack.
 
@@ -499,6 +560,8 @@ Depends on: 9
       migration that drops their table and a `down.sql` that restores it.
 - [ ] Delete `/connect/desktop`, the desktop grant landing and the
       `SameSite=None` cookie rule.
+- [ ] Update `docs/ops/` and `docs/development/cloud.md` for API keys,
+      OAuth logins and the end of desktop grants.
 - [ ] Remove the status lines that link Milestones 3 to 10.
 
 ## Milestone 11: Verification, commit, review, and pull request

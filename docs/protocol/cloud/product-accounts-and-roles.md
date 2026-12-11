@@ -1,5 +1,7 @@
 # Product Accounts And Roles
 
+Status: Projects still have the `tokens` pane, and project-created shows no CLI commands yet. [Milestone 4 of the OAuth login plan](../../../plans/oauth-login.md#milestone-4-api-keys) adds the API keys, and [Milestone 7](../../../plans/oauth-login.md#milestone-7-cloud-screens) builds the `project-keys` pane and the commands.
+
 Account entry and onboarding, the workspace and project roles, the slug
 rules, and the states every owning screen has. The routes these screens live
 on, their resolution and fallbacks, and the navigation shell are in
@@ -120,8 +122,8 @@ project slug with its address preview, then offers **Create project**. Repositor
 accepts the [CLI identity grammar](./platform-model.md#projects-and-visibility).
 The back link opens the repository step when the workspace has a connected
 installation. Otherwise it opens `/install?workspaceId=W`. The form creates a
-project without a repository link, which publishes with the CLI by hand or from
-CI through a project token.
+project without a repository link, which publishes with the CLI by hand after
+`mokly login` or from CI with an [API key](./api-keys.md).
 
 A project belongs to one workspace and has one repository identity and config
 path. It can also link an installed repository chosen by its API identifier.
@@ -143,6 +145,8 @@ details are defined by [Publication upload](./publication-upload.md). When the
 default branch's first [cloud build](./cloud-builds.md) is active,
 project-created says that branch is being published and leads with Open
 project, keeping the CI setup guide secondary; otherwise the guide leads.
+With nothing publishing, project-created shows `npx mokly login` and then
+`npx mokly publish` above its controls.
 
 ## Roles And Settings
 
@@ -169,7 +173,7 @@ The create and settings forms show the suggested/current address, but the API
 alone decides grammar, reserved words and availability. A taken or reserved
 workspace slug and a taken project slug return a safe suggested replacement.
 
-Project settings are the `project`, `tokens`, `access` and `danger` panes of
+Project settings are the `project`, `project-keys`, `access` and `danger` panes of
 the [settings dialog](./settings-dialog.md). The project pane includes name,
 repository/config (read-only after creation), visibility (`private` default on
 Team, `public` on the free plan) and the administrator-only Automatic builds
@@ -185,7 +189,9 @@ adds it.
 Public makes publications readable to anyone with a link; it does not grant
 write access. Making private invalidates public access on subsequent requests.
 
-Tokens are shown as name, prefix, creation and last-use timestamps. A created
+API keys are shown as name, prefix, what the key may do, the projects that
+limit a personal key, the end and the last use, as
+[API keys](./api-keys.md#panes) defines. A created
 secret is revealed once in a dedicated state and never appears in lists or URL
 state. Revoke requires confirmation; an authorized replacement can be created
 first. Mockups use a clearly non-secret example, never a working credential.

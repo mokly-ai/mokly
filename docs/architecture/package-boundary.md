@@ -1,6 +1,6 @@
 # Package And Consumer Boundary
 
-Status: No receiver checks the catalogue content of an upload yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud.
+Status: No receiver checks the catalogue content of an upload yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud. The CLI has no OAuth client login yet. [Milestone 8 of the OAuth login plan](../../plans/oauth-login.md#milestone-8-the-cli-login) adds it.
 
 ## Rule
 
@@ -10,17 +10,17 @@ is enforced through the package layout, the renderer module of each
 [part](../protocol/mokly-configuration-parts.md), declarative paths, and
 synthetic tests.
 
-| Mokly owns                                                  | Consumer owns                                    | Configured at the boundary        |
-| ----------------------------------------------------------- | ------------------------------------------------ | --------------------------------- |
-| Discovery, paths, the catalogue model, and validation       | Product screens, components, and fixture data    | Roots and file globs              |
-| HTML templating: substitution, slots, `mokly-if`, viewports | Product component library                        | Module resolution for the sidecar |
-| Sidecar bundling and React, page, and Storybook renders     | Theme, tokens, providers, and the renderer       | A part's renderer and stylesheets |
-| Stylesheet bundling and PostCSS orchestration               | Imported CSS, fonts, images, and PostCSS plugins | A part's `postcss` module         |
-| The Vite adapter and its `mokly` plugin                     | The Vite setup and its plugins                   | The `compiler` field              |
-| The render cache and the static output transaction          | Product CSS, fonts, and images                   | Watch inputs                      |
-| Safe paths and catalogue navigation                         | Product route semantics                          | Declared `path` and `movedFrom`   |
-| Git comparison and Review-ignore rules                      | Comparison policy                                | The comparison base               |
-| The static build and publication                            | Hosting, credentials, and deployment             | `--out` and the receiver          |
+| Mokly owns                                                  | Consumer owns                                                                | Configured at the boundary                        |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------- |
+| Discovery, paths, the catalogue model, and validation       | Product screens, components, and fixture data                                | Roots and file globs                              |
+| HTML templating: substitution, slots, `mokly-if`, viewports | Product component library                                                    | Module resolution for the sidecar                 |
+| Sidecar bundling and React, page, and Storybook renders     | Theme, tokens, providers, and the renderer                                   | A part's renderer and stylesheets                 |
+| Stylesheet bundling and PostCSS orchestration               | Imported CSS, fonts, images, and PostCSS plugins                             | A part's `postcss` module                         |
+| The Vite adapter and its `mokly` plugin                     | The Vite setup and its plugins                                               | The `compiler` field                              |
+| The render cache and the static output transaction          | Product CSS, fonts, and images                                               | Watch inputs                                      |
+| Safe paths and catalogue navigation                         | Product route semantics                                                      | Declared `path` and `movedFrom`                   |
+| Git comparison and Review-ignore rules                      | Comparison policy                                                            | The comparison base                               |
+| The static build, publication, and the OAuth client login   | The authorization server, the credentials it issues, hosting, and deployment | `--out`, the receiver, and its discovery document |
 
 ## Dependency Direction
 
@@ -177,7 +177,10 @@ under the [static build contract](../protocol/mokly-export.md), and it stamps
 the deployment identity of the
 [static delivery contract](../protocol/mokly-export-delivery.md). `publish`
 builds into its own directory outside the repository and uploads through the
-[upload exchange](../protocol/mokly-upload-exchange.md). The viewer is a
+[upload exchange](../protocol/mokly-upload-exchange.md). `login` signs the CLI
+in through the OAuth server of the receiver, as the
+[CLI login contract](../protocol/mokly-login.md) defines, and the receiver
+owns that server and the credentials that it issues. The viewer is a
 separate rendering API. It exposes no build engine and takes over no
 deployment or authentication.
 

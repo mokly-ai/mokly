@@ -1,0 +1,152 @@
+# Route Scopes
+
+Status: No route checks a scope yet. [Milestone 3 of the OAuth login plan](../../../plans/oauth-login.md#milestone-3-scopes-at-the-check-point) adds the check. The project token routes under `/v1/projects/{projectId}/tokens` stay until [Milestone 4](../../../plans/oauth-login.md#milestone-4-api-keys) replaces them with the API key routes and adds the publish-target lookup. The OAuth and Signed-in apps routes do not exist until [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server). The desktop grant routes stay until [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes them.
+
+This is the route table of [Scopes](./scopes.md). It holds each operation of
+the [OpenAPI document](../../api/openapi.json) and the scope that the
+operation names. A credential-only route takes its own credential and names
+no scope. An anonymous route takes no credential. A route that also serves
+anonymous reads of public projects names its scope for a request with a
+credential.
+
+## Credential-Only And Anonymous Routes
+
+| Method and path                               | Credential                                      |
+| --------------------------------------------- | ----------------------------------------------- |
+| `GET /v1/health`                              | Anonymous                                       |
+| `GET /v1/configuration`                       | Anonymous                                       |
+| `GET /.well-known/oauth-authorization-server` | Anonymous                                       |
+| `POST /v1/oauth/token`                        | Anonymous; a public client with PKCE            |
+| `POST /v1/oauth/revoke`                       | Anonymous; the token in the body                |
+| `POST /v1/oauth/authorizations`               | Credential-only; the session and its CSRF token |
+| `GET /v1/session`                             | Credential-only; the session or a bearer        |
+| `POST /v1/session`                            | Credential-only; the session only               |
+| `DELETE /v1/session`                          | Credential-only; the session only               |
+| `POST /v1/auth/magic-links`                   | Anonymous                                       |
+| `POST /v1/auth/callback`                      | Anonymous; the magic link in the body           |
+| `POST /v1/auth/preview`                       | Anonymous; the preview password in the body     |
+| `POST /v1/auth/github`                        | Anonymous                                       |
+| `POST /v1/auth/github/callback`               | Anonymous; the GitHub flow in the body          |
+| `POST /v1/connect/exchange`                   | Anonymous; the connect code in the body         |
+| `GET /v1/connect/link`                        | Credential-only; the link token                 |
+| `POST /v1/github/webhooks`                    | Anonymous; the signature of the delivery        |
+| `POST /v1/billing/webhooks`                   | Anonymous; the signature of the delivery        |
+
+## Account, API Keys And Logins
+
+| Method and path                                    | Scope           |
+| -------------------------------------------------- | --------------- |
+| `PATCH /v1/account`                                | `account:write` |
+| `GET /v1/account/api-keys`                         | `keys:read`     |
+| `POST /v1/account/api-keys`                        | `keys:write`    |
+| `DELETE /v1/account/api-keys/{keyId}`              | `keys:write`    |
+| `GET /v1/account/logins`                           | `keys:read`     |
+| `DELETE /v1/account/logins/{loginId}`              | `keys:write`    |
+| `GET /v1/projects/{projectId}/api-keys`            | `keys:read`     |
+| `POST /v1/projects/{projectId}/api-keys`           | `keys:write`    |
+| `DELETE /v1/projects/{projectId}/api-keys/{keyId}` | `keys:write`    |
+
+## Workspaces And Members
+
+| Method and path                                                   | Scope              |
+| ----------------------------------------------------------------- | ------------------ |
+| `GET /v1/workspaces`                                              | `workspaces:read`  |
+| `POST /v1/workspaces`                                             | `workspaces:write` |
+| `GET /v1/workspaces/slug-suggestion`                              | `workspaces:read`  |
+| `GET /v1/workspaces/by-slug/{workspaceSlug}`                      | `workspaces:read`  |
+| `GET /v1/workspaces/{workspaceId}`                                | `workspaces:read`  |
+| `PATCH /v1/workspaces/{workspaceId}`                              | `workspaces:write` |
+| `DELETE /v1/workspaces/{workspaceId}`                             | `workspaces:write` |
+| `GET /v1/workspaces/{workspaceId}/members`                        | `members:read`     |
+| `POST /v1/workspaces/{workspaceId}/members`                       | `members:write`    |
+| `PATCH /v1/workspaces/{workspaceId}/members/{memberId}`           | `members:write`    |
+| `DELETE /v1/workspaces/{workspaceId}/members/{memberId}`          | `members:write`    |
+| `POST /v1/workspaces/{workspaceId}/invitations/{memberId}/accept` | `members:write`    |
+| `GET /v1/projects/{projectId}/members`                            | `members:read`     |
+| `POST /v1/projects/{projectId}/members`                           | `members:write`    |
+| `PATCH /v1/projects/{projectId}/members/{grantId}`                | `members:write`    |
+| `DELETE /v1/projects/{projectId}/members/{grantId}`               | `members:write`    |
+
+## Projects
+
+| Method and path                                                     | Scope            |
+| ------------------------------------------------------------------- | ---------------- |
+| `GET /v1/workspaces/{workspaceId}/projects`                         | `projects:read`  |
+| `POST /v1/workspaces/{workspaceId}/projects`                        | `projects:write` |
+| `GET /v1/workspaces/{workspaceId}/projects/slug-suggestion`         | `projects:read`  |
+| `GET /v1/workspaces/by-slug/{workspaceSlug}/projects/{projectSlug}` | `projects:read`  |
+| `GET /v1/projects/{projectId}`                                      | `projects:read`  |
+| `PATCH /v1/projects/{projectId}`                                    | `projects:write` |
+| `DELETE /v1/projects/{projectId}`                                   | `projects:write` |
+| `GET /v1/live/projects/{projectId}`                                 | `projects:read`  |
+
+The [live channel](./live-channel.md) names `projects:read`, because its
+notices carry no content, and each read that follows a notice names its own
+scope.
+
+## Publications
+
+| Method and path                                                                   | Scope               |
+| --------------------------------------------------------------------------------- | ------------------- |
+| `GET /v1/projects/{projectId}/history`                                            | `publications:read` |
+| `GET /v1/projects/{projectId}/branches`                                           | `publications:read` |
+| `GET /v1/projects/{projectId}/pull-requests`                                      | `publications:read` |
+| `GET /v1/projects/{projectId}/publications`                                       | `publications:read` |
+| `GET /v1/projects/{projectId}/publications/{publicationId}`                       | `publications:read` |
+| `GET /v1/projects/{projectId}/publications/{publicationId}/screens`               | `publications:read` |
+| `GET /v1/projects/{projectId}/publications/{publicationId}/share`                 | `publications:read` |
+| `POST /v1/projects/{projectId}/publications/{publicationId}/access-grants`        | `publications:read` |
+| `GET /v1/publish-targets`                                                         | `publish`           |
+| `POST /v1/projects/{projectId}/publications`                                      | `publish`           |
+| `PUT /v1/projects/{projectId}/publication-uploads/{publicationId}/blobs/{sha256}` | `publish`           |
+| `POST /v1/projects/{projectId}/publication-uploads/{publicationId}/complete`      | `publish`           |
+
+A catalogue grant opens a catalogue for reading, so it names
+`publications:read`. The publish-target lookup names `publish`, because a
+project key that came from a project token holds `publish` alone.
+
+## Builds
+
+| Method and path                                         | Scope          |
+| ------------------------------------------------------- | -------------- |
+| `POST /v1/projects/{projectId}/builds`                  | `builds:write` |
+| `GET /v1/projects/{projectId}/builds/{buildId}`         | `builds:read`  |
+| `GET /v1/projects/{projectId}/builds/{buildId}/log`     | `builds:read`  |
+| `POST /v1/projects/{projectId}/builds/{buildId}/cancel` | `builds:write` |
+
+## Reviews
+
+| Method and path                                                     | Scope           |
+| ------------------------------------------------------------------- | --------------- |
+| `GET /v1/projects/{projectId}/publications/{publicationId}/threads` | `reviews:read`  |
+| `POST /v1/projects/{projectId}/threads`                             | `reviews:write` |
+| `GET /v1/threads/{threadId}`                                        | `reviews:read`  |
+| `PATCH /v1/threads/{threadId}`                                      | `reviews:write` |
+| `POST /v1/threads/{threadId}/comments`                              | `reviews:write` |
+| `PATCH /v1/comments/{commentId}`                                    | `reviews:write` |
+| `DELETE /v1/comments/{commentId}`                                   | `reviews:write` |
+| `GET /v1/reviews/{reviewId}`                                        | `reviews:read`  |
+| `POST /v1/reviews/{reviewId}/approvals`                             | `reviews:write` |
+| `DELETE /v1/reviews/{reviewId}/approvals/{approvalId}`              | `reviews:write` |
+| `GET /v1/reviews/{reviewId}/audit`                                  | `reviews:read`  |
+
+## GitHub
+
+| Method and path                                              | Scope          |
+| ------------------------------------------------------------ | -------------- |
+| `POST /v1/github/connection`                                 | `github:write` |
+| `DELETE /v1/github/connection`                               | `github:write` |
+| `GET /v1/github/installations`                               | `github:read`  |
+| `POST /v1/github/installations`                              | `github:write` |
+| `POST /v1/github/installations/callback`                     | `github:write` |
+| `DELETE /v1/github/installations/{installationId}`           | `github:write` |
+| `GET /v1/github/installations/{installationId}/repositories` | `github:read`  |
+| `GET /v1/github/repositories/{repositoryId}/config-paths`    | `github:read`  |
+
+## Billing
+
+| Method and path                                      | Scope           |
+| ---------------------------------------------------- | --------------- |
+| `GET /v1/workspaces/{workspaceId}/billing`           | `billing:read`  |
+| `POST /v1/workspaces/{workspaceId}/billing/checkout` | `billing:write` |
+| `POST /v1/workspaces/{workspaceId}/billing/portal`   | `billing:write` |

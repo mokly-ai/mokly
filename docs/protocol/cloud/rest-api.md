@@ -1,6 +1,9 @@
 # REST API
 
-The REST API serves the [OpenAPI 3.1 operations](../../api/openapi.json) under `/v1`.
+Status: No operation emits `scope-missing` yet, and only the upload routes take a bearer. [Milestone 3 of the OAuth login plan](../../../plans/oauth-login.md#milestone-3-scopes-at-the-check-point) adds the scope check, [Milestone 4](../../../plans/oauth-login.md#milestone-4-api-keys) and [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server) add the API keys and the OAuth routes, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes the desktop grant routes and `desktop-grant-invalid`.
+
+The REST API serves the [OpenAPI 3.1 operations](../../api/openapi.json) under `/v1`,
+and the OAuth discovery document of [OAuth server](./oauth-server.md#discovery).
 The application and published catalogues are served by other origins; this
 API never serves publication HTML.
 
@@ -141,18 +144,19 @@ implemented operation.
 | Reason                         | Code                  | HTTP | When returned                                                                                                                    | Data                                     |
 | ------------------------------ | --------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
 | `validation-failed`            | `bad-request`         | 400  | Invalid JSON, content type, field, ID or cursor                                                                                  | —                                        |
-| `unauthenticated`              | `unauthenticated`     | 401  | Missing, unknown or revoked session                                                                                              | —                                        |
+| `unauthenticated`              | `unauthenticated`     | 401  | Missing, unknown or revoked session, API key or OAuth access token, or an ended key or login                                     | —                                        |
 | `permission-denied`            | `permission-denied`   | 403  | Authenticated action lacks permission                                                                                            | —                                        |
 | `not-found`                    | `not-found`           | 404  | Unknown route, absent or inaccessible resource                                                                                   | —                                        |
 | `version-conflict`             | `failed-precondition` | 400  | Supplied resource version is stale                                                                                               | `{currentVersion: integer}`              |
 | `head-changed`                 | `failed-precondition` | 400  | Deferred: publication head changed                                                                                               | —                                        |
-| `rate-limited`                 | `resource-exhausted`  | 429  | Email, preview, desktop grant, connect or OAuth admission, or a GitHub or Stripe rate limit; positive Retry-After seconds        | —                                        |
+| `rate-limited`                 | `resource-exhausted`  | 429  | Email, preview, connect or OAuth admission, or a GitHub or Stripe rate limit; positive Retry-After seconds                       | —                                        |
 | `unavailable`                  | `unavailable`         | 503  | Explicitly retryable dependency outage, full preview password queue, or full or stopping link replica                            | —                                        |
 | `duplicate-project`            | `already-exists`      | 409  | Repository/config already belongs to a project                                                                                   | `{existingProjectId: UUID}`              |
 | `slug-taken`                   | `already-exists`      | 409  | Submitted workspace or project slug is claimed by another live subject                                                           | `{field: "slug", suggestedSlug: string}` |
 | `slug-reserved`                | `bad-request`         | 400  | Submitted workspace slug is reserved                                                                                             | `{field: "slug", suggestedSlug: string}` |
 | `last-owner`                   | `failed-precondition` | 400  | Mutation would remove the last workspace owner                                                                                   | —                                        |
 | `csrf-rejected`                | `permission-denied`   | 403  | Missing or mismatched Origin or CSRF token                                                                                       | —                                        |
+| `scope-missing`                | `permission-denied`   | 403  | The credential does not hold the scope that the route names                                                                      | —                                        |
 | `magic-link-invalid`           | `bad-request`         | 400  | Malformed or unknown magic link, or a preview password that the preview's verifier does not accept                               | —                                        |
 | `magic-link-expired`           | `failed-precondition` | 400  | Unused link reached its expiry deadline                                                                                          | —                                        |
 | `magic-link-used`              | `failed-precondition` | 400  | Previously consumed magic link, including a concurrent loser                                                                     | —                                        |
@@ -203,8 +207,10 @@ Comments and approvals are registered, documented and unavailable.
 The document marks every deferred operation with `x-deferred: true` and omits
 the marker on implemented operations.
 Inaccessible reads return 404 even when the ID exists. Authentication precedes
-private store access. Publishing bearer authentication is implemented only on
-the plan, blob and completion upload routes. Some reasons carry their own
+private store access. A bearer authenticates every route that names a scope,
+as [Scopes](./scopes.md#the-check-point) defines. The OAuth token and revoke
+routes answer request errors with the error shape of RFC 6749, not this
+envelope, as [OAuth server](./oauth-server.md#tokens) defines. Some reasons carry their own
 HTTP status in place of the status of their code, as the HTTP column of the
 catalogue gives. Every other reason uses the standard status of its code. The
 envelope is the `rpc-error` envelope that [REST transport](./rest-transport.md)

@@ -1,0 +1,119 @@
+# Scopes
+
+Status: The API checks no scope yet. Every route takes the session alone, and only the upload routes take a bearer. [Milestone 3 of the OAuth login plan](../../../plans/oauth-login.md#milestone-3-scopes-at-the-check-point) adds the check point and `scope-missing`, [Milestone 4](../../../plans/oauth-login.md#milestone-4-api-keys) adds the API keys, and [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the OAuth access tokens.
+
+Every request that carries a credential acts as one identity with scopes. A
+browser session, an [OAuth login](./oauth-server.md#logins) and an
+[API key](./api-keys.md) pass one check point in the API. The check point
+checks the scope of the credential, then the role of the user, so the cloud
+has one credential and scope system. [Route scopes](./scope-routes.md) gives
+the scope of each route.
+
+Decision: a credential acts as its user, limited by its scopes, and the cloud,
+the OAuth logins and the API keys use the same scopes. Rejected: logins for
+one project, logins for every project with `publish` only, and account scopes
+without one shared system. Decision: the desktop app becomes a known OAuth
+client, and the web app keeps its cookie. Rejected: tokens in the web app too,
+because page scripts could read them.
+
+## Scope List
+
+| Area         | Read scope          | Write scope        |
+| ------------ | ------------------- | ------------------ |
+| Account      | `account:read`      | `account:write`    |
+| Workspaces   | `workspaces:read`   | `workspaces:write` |
+| Members      | `members:read`      | `members:write`    |
+| Projects     | `projects:read`     | `projects:write`   |
+| Publications | `publications:read` | `publish`          |
+| Builds       | `builds:read`       | `builds:write`     |
+| Reviews      | `reviews:read`      | `reviews:write`    |
+| GitHub       | `github:read`       | `github:write`     |
+| Billing      | `billing:read`      | `billing:write`    |
+| API keys     | `keys:read`         | `keys:write`       |
+
+The scope list is the order of this table, each read scope before its write
+scope. `publish` covers the plan, blob and completion routes of the upload and
+the publish-target lookup. A write scope does not include its read scope.
+Decision: a read and a write scope for each area. Rejected: three broad
+scopes, and `publish` and `read` only.
+
+## Words On Screens
+
+Screens say what a credential holds area by area, in the area names of the
+table. They never name a scope. A credential gets one line for each area that
+it reaches:
+
+| Scopes of the area | Line                                                          |
+| ------------------ | ------------------------------------------------------------- |
+| The read scope     | `{Area}: read`                                                |
+| The write scope    | `{Area}: write`, or `Publications: publish`                   |
+| Both scopes        | `{Area}: read and write`, or `Publications: read and publish` |
+
+A credential that holds every scope reads `Everything you can do in Mokly`.
+A create form offers one choice for each area: `No access`, `Read`, and
+`Read and write`, or `Read and publish` for Publications. Publications also
+offers `Publish` alone, the one change that a key for CI holds without its
+read scope. A form offers only the levels that its kind of key may hold. A
+project key names its Projects area `Project`, because it reads one project.
+
+## What Each Credential Holds
+
+| Credential       | Acts as                               | Scopes                                                                                    |
+| ---------------- | ------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Browser session  | Its user                              | Every scope                                                                               |
+| OAuth login      | Its user                              | The scopes that the person approved, within the scopes of its client                      |
+| Personal API key | Its user, within its list of projects | The scopes chosen at creation, never `keys:write`                                         |
+| Project API key  | Its project                           | At most `publish`, `publications:read`, `projects:read`, `builds:read` and `builds:write` |
+
+Decision: no token creates a token, so a leaked key cannot make itself
+permanent. Only a browser session and the desktop app hold `keys:write`.
+
+A project key reaches only its own project. A personal key with a list of
+projects reaches only the projects in its list, and a personal key without a
+list reaches every project of its user. Every other project is inaccessible
+to the key, as to a reader without access: its reads answer `not-found`, and
+lists leave it out.
+
+A project key passes no role check. Its scopes alone decide what it may do in
+its own project, such as requesting a build with `builds:write` or opening
+the live channel with `projects:read`. Decision: no role for a project key,
+because five scopes on one project already bound it, as a build upload grant
+authorizes with no role. Rejected: the member or the reviewer role for a
+project key.
+
+A build upload grant is not an account credential. It keeps its own table and
+reaches only the upload routes of its own build attempt, as
+[build uploads](./publication-ingest-lifecycle.md) define, because a build
+sandbox is not a user.
+
+## The Check Point
+
+The API takes a credential from the `mkc_session` cookie or from
+`Authorization: Bearer`. A bearer is an API key (`mkc_`), an OAuth access
+token (`mka_`), or a build upload grant (`mkb_`) on the upload routes. A
+request that carries both a cookie and a bearer returns 400
+`validation-failed`.
+
+Each route names exactly one scope, or is credential-only or anonymous. The
+API checks a request with a credential in this order, and the first failed
+check refuses it:
+
+| Check                                                                      | Refusal                                                     |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| The credential names an existing session, key or login that is not revoked | 401 `unauthenticated`                                       |
+| A session has not reached a deadline, and a key or a login has not ended   | 401 `session-expired` for a session, `unauthenticated` else |
+| A mutation with the cookie carries an admitted Origin and the CSRF token   | 403 `csrf-rejected`                                         |
+| The credential holds the scope of the route                                | 403 `scope-missing`                                         |
+| The role checks of the service pass; a project key skips them              | The refusal of that service, such as `permission-denied`    |
+
+The upload routes refuse a missing, unknown or revoked bearer with
+`upload-unauthorized`, as [publication ingest](./publication-ingest.md#http-boundary)
+defines. The role checks of the services stay as they are. A bearer needs no
+CSRF token and no admitted Origin, because the browser never sends a bearer
+by itself. Decision: the API resolves every credential at the one place that
+already resolves the caller.
+
+Credential-only routes take their own credential and name no scope: the
+authentication exchanges, `/v1/session`, the OAuth routes and the connect
+link. Anonymous routes take no credential. An anonymous read of a public
+project carries no credential, so no scope applies to it.

@@ -1,6 +1,8 @@
 # Authentication Callback Landings
 
-Email, the desktop grant, GitHub identity authorization and GitHub App setup
+Status: The desktop landing still takes a desktop grant from its fragment and exchanges it at `POST /v1/auth/desktop/callback`. [Milestone 9 of the OAuth login plan](../../../plans/oauth-login.md#milestone-9-the-desktop-app-on-oauth) moves it to the OAuth code.
+
+Email, the desktop app's OAuth code, GitHub identity authorization and GitHub App setup
 return to separate application routes. A
 landing never guesses its provider from a shared query,
 and `/auth/callback` is not a route. The API is the only authority that
@@ -11,7 +13,7 @@ consumes credentials, binds a GitHub flow or chooses the stored `returnTo`.
 | Route                    | Browser input                                                                                | API call                                                                                            | Completion                                                                                     |
 | ------------------------ | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `/auth/email/callback`   | One `token` in the fragment                                                                  | `POST /v1/auth/callback` with Origin                                                                | Adopt the session and replace with the returned `returnTo`                                     |
-| `/auth/desktop/callback` | One `grant` in the fragment; the verifier in tab storage                                     | `POST /v1/auth/desktop/callback` with Origin                                                        | Adopt the session and replace with the returned `returnTo`                                     |
+| `/auth/desktop/callback` | One `code` or one `error` in the query; the verifier and `returnTo` in tab storage           | `POST /v1/oauth/token` with the code and the verifier                                               | Give the tokens to the shell and replace with the stored `returnTo`                            |
 | `/auth/github/callback`  | One `code` and `state` in the query                                                          | `POST /v1/auth/github/callback` with Origin, plus session CSRF for a connected or installation flow | Adopt the rotated session and replace with the returned `returnTo`                             |
 | `/auth/github/install`   | `installation_id` with `state`, `installation_id` without `state`, or `setup_action=request` | Callback POST for the stateful arrival; no API call for the other arrivals                          | Continue authorization, replace with `/install?installationId=<id>`, or draw the request state |
 
@@ -23,8 +25,8 @@ provider-specific recovery below.
 A landing's provider input leaves the address before the app router starts.
 The cleanup removes the whole GitHub query, except that a stateless
 `installation_id` arrival replaces the address with
-`/install?installationId=<id>`. It removes the email or desktop fragment
-while keeping any query. It creates no history entry, never copies a
+`/install?installationId=<id>`. It removes the email fragment while keeping
+any query, and it removes the whole query of the desktop landing. It creates no history entry, never copies a
 credential into a path or query, and sets a `no-referrer` policy on the GitHub
 landings. No address a landing's document takes after it loads carries its
 credential.
@@ -57,7 +59,8 @@ two provider returns in one server-side installation flow. A candidate flow
 started on `/install` stores the returned state and verifier as installation
 authorization directly. Browser storage
 never holds an OAuth code, installation ID,
-authorization URL, `returnTo`, session or CSRF token.
+authorization URL, session or CSRF token, and a GitHub flow record never
+holds `returnTo`.
 
 Each landing requires exactly one non-empty value for every required query or
 fragment field. It compares query `state` with the relevant stored state before
@@ -93,28 +96,37 @@ failure also shows its error details; missing local input has none.
 
 ## Desktop Callback
 
-The desktop landing takes the `grant` captured from its fragment and the
-verifier that the window's [entry screen](./desktop-sign-in.md#entry-screen)
-keeps in tab storage. It consumes the verifier when it starts, so a reload or
-a later landing finds none. With both values it posts `grant` and `verifier`
-once to `POST /v1/auth/desktop/callback`, whatever the session state. Success
-adopts the session, validates the API's stored `returnTo` with the shared
-validator and replaces the route. The landing renders no part of either value.
+The desktop landing takes the `code` or the `error` captured from its query,
+and the verifier and `returnTo` that the window's
+[entry screen](./desktop-sign-in.md#entry-screen) keeps in tab storage. It
+consumes that tab record when it starts, so a reload or a later landing finds
+none. With a code and a verifier, it posts the code once to
+`POST /v1/oauth/token`, with the verifier, the redirect and the client
+`mokly-desktop`. Success gives the tokens to the shell, as
+[Desktop sign-in](./desktop-sign-in.md#tokens-in-the-shell) defines,
+validates the stored `returnTo` with the shared validator and replaces the
+route. The landing renders no part of the code or the tokens.
 
-A landing without a grant or without its verifier sends no request and waits
+An `error` in the query, such as `access_denied` after **Cancel** on the
+approval page, or another OAuth error, sends no request. The landing replaces
+the route with the window's entry screen at `/sign-in`, with the stored
+`returnTo`, and shows no failed state.
+
+A landing without a code or without its verifier sends no request and waits
 for the session read. A signed-in app then replaces the route with
 `/dashboard`, a signed-out app shows the expired state, and a failed read
 shows the application's session error state.
 
-| State                                                     | Screen title               | Message                                               | Action               |
-| --------------------------------------------------------- | -------------------------- | ----------------------------------------------------- | -------------------- |
-| Pending                                                   | `Signing you in`           | Skeleton; screen-reader-only `Signing you in…` status | None                 |
-| Success                                                   | No rendered state          | None                                                  | None; route replaced |
-| Signed out with missing input, or `desktop-grant-invalid` | `This sign-in has expired` | None                                                  | **Back to sign in**  |
-| Any other API or transport failure                        | `We couldn’t sign you in`  | None                                                  | **Back to sign in**  |
+| State                                             | Screen title               | Message                                               | Action                                     |
+| ------------------------------------------------- | -------------------------- | ----------------------------------------------------- | ------------------------------------------ |
+| Pending                                           | `Signing you in`           | Skeleton; screen-reader-only `Signing you in…` status | None                                       |
+| Success                                           | No rendered state          | None                                                  | None; route replaced                       |
+| An OAuth error in the query                       | No rendered state          | None                                                  | None; route replaced with the entry screen |
+| Signed out with missing input, or `invalid_grant` | `This sign-in has expired` | None                                                  | **Back to sign in**                        |
+| Any other API or transport failure                | `We couldn’t sign you in`  | None                                                  | **Back to sign in**                        |
 
 **Back to sign in** is the sole primary action and goes to `/sign-in`, which
-in the window is the entry screen. No state offers a retry, because the grant
+in the window is the entry screen. No state offers a retry, because the code
 is single use. The account shell owns the one visible heading, so each failed
 state draws the shared error state: one problem glyph and one `role="alert"`
 section, with no state title or body that repeats the heading. The alert

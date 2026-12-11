@@ -46,7 +46,14 @@ Use public subpaths so a button does not load the entire library:
 `/dropdown`, `/segmented`, `/switch`, `/modal`, `/toast`, `/skeleton`,
 `/list`, `/table`, `/typography`, and `/theme`, prefixed with `@firna/ui`.
 Another published subpath may be used when an owning screen needs it;
-document that use first. A settings row gathers the actions that belong to it
+document that use first. A choice of several values uses `ComboboxMultiSelect`
+from `/dropdown`, registered as `design/multi-select`: a labelled field that
+holds each chosen value as a chip with its own remove control, with a search
+input for the other choices. The projects of a personal API key use it.
+Decision: the multi-select for the projects of a key, because it scales to
+large workspaces and the app can use the same control. Rejected: one switch
+for each project, which gets long, and one project only, which drops the
+limit to several projects. A settings row gathers the actions that belong to it
 behind one icon-only trigger, so a list of rows carries one control each
 rather than a line of competing buttons: a quiet square Button drawing the
 lucide `Ellipsis` glyph, named for its row, announcing a menu popup and whether

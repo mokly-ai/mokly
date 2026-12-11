@@ -1,10 +1,10 @@
 # CLI Terminal Compatibility And Errors
 
-Status: Serve does not show the issues of a base catalogue that fails validation yet. It shows `catalogue validation failed` in their place. The [Serve base diagnostics item](../../plans/follow-ups/serve-hides-base-diagnostics.md) shows each issue. Eleven catalogue diagnostics, such as `invalid-segment` and `document-front-matter`, still print their location twice, until [the location item](../../plans/follow-ups/catalogue-diagnostics-print-location-twice.md) prints it once.
+Status: Serve does not show the issues of a base catalogue that fails validation yet. It shows `catalogue validation failed` in their place. The [Serve base diagnostics item](../../plans/follow-ups/serve-hides-base-diagnostics.md) shows each issue. Eleven catalogue diagnostics, such as `invalid-segment` and `document-front-matter`, still print their location twice, until [the location item](../../plans/follow-ups/catalogue-diagnostics-print-location-twice.md) prints it once. The CLI has no `login` or `logout` command and no `login-failed` or `publish-target-invalid` code yet. [Milestone 8 of the OAuth login plan](../../plans/oauth-login.md#milestone-8-the-cli-login) adds them.
 
 This document supplements [CLI Terminal Output](./mokly-terminal-output.md)
 with the exact plain output, the rich error presentation, and the exit
-statuses of `serve`, `build`, `publish`, and `connect`. The
+statuses of `serve`, `build`, `publish`, `connect`, `login`, and `logout`. The
 [connect output contract](./mokly-connect-output.md) gives the stdout lines and
 the warnings of `connect`.
 
@@ -105,6 +105,21 @@ prefix, not on the number. A `build` that fails leaves its last successful
 output directory unchanged; a failed `publish` leaves its local build
 available and is not rolled back.
 
+## Login Failures
+
+`login-failed` covers each failure of a sign-in and of a stored login. These
+are a discovery document that cannot be read or used, an error return such as
+`access_denied`, a refused code exchange, and a stored login whose refresh
+the receiver refuses during `publish`. Its detail names the cause.
+`publish-target-invalid` covers a
+[publish-target lookup](./mokly-login.md#publish-target-lookup) that finds no
+target, that finds more than one without `--project`, or that finds none that
+`--project` names. Its detail says which. A failed revoke does not fail
+`logout`: it writes one warning on stderr, deletes the stored login and exits
+`0`. Decision: each login failure has its own code, because automation
+branches on the code. Rejected: `cli-invalid` and `upload-unauthorized` with
+new messages, because each code would then have two meanings.
+
 ## Rich Errors
 
 Rich errors use `✖ <headline>  [mokly/<code>]`, with the code dimmed, followed
@@ -139,6 +154,8 @@ repeat the same sentence.
 | `export-invalid`               | The static output could not be written.       | Fix the reported output directory or input and retry.    |
 | `git-failed`                   | Git information could not be read.            | Check the repository and configured base.                |
 | `git-uncommitted`              | The checkout has uncommitted changes.         | Commit, stash or ignore these files, then publish again. |
+| `login-failed`                 | The sign-in did not complete.                 | Run `mokly login` again.                                 |
+| `publish-target-invalid`       | No single project to publish to was found.    | Pass `--project`, or a full Plan URL in `--endpoint`.    |
 | `review-invalid`               | The comparison could not be created.          | Fix the reported comparison input and retry.             |
 | `server-failed`                | The catalogue server could not start.         | Check the reported port or process and retry.            |
 | `upload-failed`                | The catalogue could not be published.         | Check the endpoint and connection, then retry.           |

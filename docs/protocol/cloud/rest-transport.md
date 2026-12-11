@@ -1,5 +1,7 @@
 # REST Requests And Responses
 
+Status: The API has no OAuth routes and no API keys yet, and it permits credentials for the desktop origin. [Milestone 4 of the OAuth login plan](../../../plans/oauth-login.md#milestone-4-api-keys) adds the API keys, [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the OAuth routes, and [Milestone 6](../../../plans/oauth-login.md#milestone-6-bearer-on-the-live-channel-and-cors) removes the credentials of the desktop origin.
+
 This is the transport sub-contract of [REST API](./rest-api.md).
 
 JSON objects reject unknown fields. Invalid JSON, path IDs, cursors, body
@@ -7,7 +9,10 @@ limits and validation failures return the typed envelope, never Axum's plain
 text rejection. JSON command bodies are limited to 16 KiB, except signed GitHub
 deliveries (2 MiB); streaming publication uploads use the separate limits in
 [Publication ingest](./publication-ingest.md). `Content-Type` must be
-`application/json` for body-bearing commands. UUID path inputs are parsed
+`application/json` for body-bearing commands. The OAuth token and revoke
+routes take `application/x-www-form-urlencoded` instead, and answer their
+request errors with the error shape of RFC 6749, as
+[OAuth server](./oauth-server.md#tokens) defines. UUID path inputs are parsed
 before store access. Entity generation uses UUID v7.
 
 Lists return `items` and nullable `nextCursor`. Platform lists use ascending
@@ -26,7 +31,7 @@ a sibling.
 Versions use optimistic concurrency. A mismatch returns `version-conflict`
 and `data.currentVersion`. Every write rechecks access in the transaction; no
 caller-supplied role, inherited flag or owner ID is trusted. List and read
-DTOs never carry stored credential hashes. Tokens return their raw secret
+DTOs never carry stored credential hashes. API keys return their raw secret
 once with 201; listing and revocation cannot recover it.
 
 All responses include `Cache-Control: no-store` and `X-Request-ID`. The public
@@ -56,4 +61,7 @@ The generated correlation UUID is independent of UUID v7 entity IDs. Request
 IDs carry no authority and must never be used for authentication or deduplication.
 CORS exposes `X-Request-ID` and `Retry-After` to the configured app origin
 and, when `MKC_DESKTOP_CLIENT=true`, to `mokly-app://desktop`. The API echoes
-only an admitted origin, permits credentials and sends `Vary: Origin`.
+only an admitted origin and sends `Vary: Origin`. It permits credentials for
+the app origin only, as
+[CSRF, origins and redirects](./auth-sessions.md#csrf-origins-and-redirects)
+defines.

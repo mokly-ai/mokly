@@ -82,7 +82,7 @@ fails with `git-failed` outside a Git work tree, and in a repository with no
 commit. The exchange describes the checkout with these values:
 
 - `repository` comes from the remotes by the rules of
-  [repository identity](./mokly-upload.md#repository-and-revision-identity),
+  [repository identity](./mokly-upload-manifest.md#repository-and-revision-identity),
   with no `--repository` override.
 - `configPath` is the path from the work tree root to the configuration.
 - `branch` is the symbolic branch of Git, or `null` when the checkout is

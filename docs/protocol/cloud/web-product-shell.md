@@ -1,5 +1,7 @@
 # Web Product Shell
 
+Status: The desktop connect page still opens the `mokly://` address. [Milestone 7 of the OAuth login plan](../../../plans/oauth-login.md#milestone-7-cloud-screens) builds the approval page that opens it in its place.
+
 The signed-in web application composes the settings surfaces and the published
 viewer into one browser-history contract. Read [Web application](./web-app.md)
 for routes, sessions and API access, [Settings dialog](./settings-dialog.md) for
@@ -230,8 +232,8 @@ press handler of its own: **Publish from CI** on the project created page, and
 the site's CI setup guide. The viewer's panel host gives the panels that
 address only for a reader who administers the project. An address that the flow
 builds from what the API returns after a press, such as GitHub's authorization
-page, a Stripe page or the `mokly://` address of the desktop connect page's
-**Open Mokly**, is assigned by the flow that requested it. In the desktop
+page, a Stripe page or the `mokly://` address that **Allow** opens on the
+desktop approval page, is assigned by the flow that requested it. In the desktop
 shell, the GitHub actions open their web pages as popups instead, as
 [Desktop application](./desktop-app.md#web-setup) defines, and the billing
 actions open Stripe's page as a popup, as its [Billing](./desktop-app.md#billing)

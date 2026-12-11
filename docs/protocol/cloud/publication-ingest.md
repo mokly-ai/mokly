@@ -1,5 +1,7 @@
 # Publication Ingest
 
+Status: The upload routes still take only project tokens and build tokens. [Milestone 4 of the OAuth login plan](../../../plans/oauth-login.md#milestone-4-api-keys) adds API keys, and [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server) adds OAuth access tokens.
+
 The API accepts the published [upload contract](./publication-upload.md); it
 never extracts archives, executes catalogue code or imports Mokly internals.
 [Hosting](./catalogue-hosting.md) owns delivery. The wire shapes are in
@@ -14,10 +16,15 @@ the components that consume a ready publication.
 `PUT /v1/projects/{projectId}/publication-uploads/{publicationId}/blobs/{sha256}`
 (blob) and
 `POST /v1/projects/{projectId}/publication-uploads/{publicationId}/complete`
-(completion) all require exactly one
-`Authorization: Bearer mkc_<64 lowercase hex digits>` header, or a cloud
-build's `mkb_` token under [Build uploads](#build-uploads). The project must
-exist, the digest must belong to its active token, and the validated envelope
+(completion) all require exactly one `Authorization: Bearer` header. The
+bearer is an [API key](./api-keys.md) (`mkc_`), an OAuth access token
+(`mka_`) of [OAuth server](./oauth-server.md#tokens), or a cloud build's
+`mkb_` token under [Build uploads](#build-uploads). The project must exist,
+and the credential must be active and hold `publish`, as
+[Scopes](./scopes.md#the-check-point) defines. A project key must belong to
+the project. A personal key or an access token must act for an effective
+owner, admin or member of the project, as for a build request, and a personal
+key with a list of projects must list it. A reviewer may not publish. The validated envelope
 must name the project's canonical repository identity and exact config path.
 Ingest compares the envelope's canonical identity with the stored identity,
 ASCII case-insensitive. The canonical form uses `<owner>/<name>` for
@@ -26,8 +33,9 @@ publish under the same authorization rule. [Platform model](./platform-model.md#
 defines the identity grammar and storage form. Session cookies cannot authorize these
 operations. Bearer requests need no Origin or CSRF token. Authorization runs
 before any body byte is read on every request, at reservation and again at the
-ready commit, including token revocation and project deletion. Token last-use
-time changes only on a ready commit or a plan replay.
+ready commit, including the revocation of a key or a login and project
+deletion. A key records its last use as [API keys](./api-keys.md#format)
+defines, and a login as [OAuth server](./oauth-server.md#logins) defines.
 
 A plan answers 200 with the plan document; blob requests answer 204;
 completion answers 201 for the attempt that became ready or 200 for an attempt

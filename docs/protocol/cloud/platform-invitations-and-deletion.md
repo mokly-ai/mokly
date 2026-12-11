@@ -1,7 +1,10 @@
 # Platform Model: Invitations And Deletion
 
+Status: Projects still have project tokens, and no OAuth login exists yet. [Milestone 4 of the OAuth login plan](../../../plans/oauth-login.md#milestone-4-api-keys) replaces the tokens with API keys, and [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the logins.
+
 This continues [Platform model](./platform-model.md) for workspace
-invitations and for the deletion of projects, workspaces, sessions and tokens.
+invitations and for the deletion of projects, workspaces, sessions, OAuth
+logins and API keys.
 
 ## Invitations
 
@@ -28,8 +31,10 @@ projects and memberships. Detachment preserves repository references from
 projects in other workspaces that previously disconnected from the same
 installation. Deleted reads return 404;
 there is no restore or soft-delete state. Sessions end on sign-out, expiry or
-rotation. Token revocation is idempotent and keeps the token's metadata. Token
-secrets are returned only by creation, never stored or returned by any read API.
+rotation. An OAuth login ends on revoke or at an end that
+[OAuth server](./oauth-server.md#logins) defines. API key revocation is
+idempotent and keeps the key's metadata. Key secrets are returned only by
+creation, never stored or returned by any read API.
 
 Related: [Platform model](./platform-model.md), [Email](./email.md),
 [Persistence](./persistence-boundaries.md).

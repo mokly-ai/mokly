@@ -165,7 +165,8 @@ new head silently.
 
 ## Sharing
 
-URLs never contain email addresses, sessions, access cookies or project tokens.
+URLs never contain email addresses, sessions, access cookies, API keys or OAuth
+tokens.
 Sharing changes no visibility and grants no access. Private sharing says
 “Project members can open this link.” Public sharing says “Anyone with the link
 can view.”

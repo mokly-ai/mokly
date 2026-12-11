@@ -1,5 +1,7 @@
 # Catalogue Upload v3
 
+Status: `publish` still requires `--endpoint` with the Plan route and a token in `--token` or `MOKLY_TOKEN`. It has no default receiver, no stored login and no publish-target lookup yet. [Milestone 8 of the OAuth login plan](../../plans/oauth-login.md#milestone-8-the-cli-login) adds them.
+
 ## Boundary
 
 Receivers, hosted or self-hosted, need only the published `@mokly/mokly`
@@ -19,6 +21,9 @@ as a pull request check agrees with the viewer's Changes list.
 ## CLI
 
 ```bash
+npx mokly login
+npx mokly publish
+npx mokly publish --project marketing-site
 npx mokly publish --endpoint https://api.mokly.ai/v1/projects/<projectId>/publications --token TOKEN
 npx mokly publish --config tools/mokly.config.json --base main
 npx mokly publish --no-changes --repository git.example.com/team/project
@@ -27,14 +32,20 @@ npx mokly publish --upload-concurrency 4
 
 Install `@mokly/mokly` first, or use `npx --package @mokly/mokly mokly publish`.
 Explicit `--endpoint` and `--token` override `MOKLY_ENDPOINT` and `MOKLY_TOKEN`.
-Both are required; empty values fail before the build. An endpoint URL must
-not contain a fragment. The endpoint identifies the
-receiver's Plan route and must satisfy the exchange request URL boundary. For
-Mokly Cloud it is
+Neither is required; empty values fail before the build. An endpoint URL must
+not contain a fragment. Without an endpoint, the receiver is
+`https://api.mokly.ai`. An endpoint whose path is empty or `/` names the
+receiver's origin, and `publish` finds the Plan route through the
+[publish-target lookup](./mokly-login.md#publish-target-lookup). Any other
+endpoint identifies the receiver's Plan route and must satisfy the exchange
+request URL boundary. For Mokly Cloud it is
 `https://api.mokly.ai/v1/projects/<projectId>/publications`. HTTPS is
 recommended for remote services. The
 [exchange contract](./mokly-upload-exchange.md#upload-exchange) defines the
 accepted URL, exact Plan target and receiver-supplied Blob and Complete URLs.
+The credential comes from `--token`, then `MOKLY_TOKEN`, then the stored login
+of the receiver, as [publish credentials](./mokly-login.md#publish-credentials)
+defines.
 
 Tokens use the bearer-token grammar `[A-Za-z0-9._~+/-]+=*`. Mokly redacts
 tokens in CLI output, errors and diagnostic stacks included. Response bodies,
@@ -116,7 +127,8 @@ labels, and the words of its own errors, warnings, and status lines. Input is
 every other text, such as an argument, an environment or configuration value, a
 path, a URL, a Git name, an answer of a receiver or a host, the output of a
 child process, the text of a system error, or the message of a source diagnostic
-or a library error. Mokly redacts the `--token` and `MOKLY_TOKEN` values in
+or a library error. Mokly redacts the `--token` and `MOKLY_TOKEN` values, and
+each token that it reads from the [login store](./mokly-login.md#store), in
 input, also a value that fails the token grammar. Each match that overlaps input
 becomes `[redacted]`, also one that starts in fixed copy. Overlapping matches
 become one marker. Fixed copy and the numbers that Mokly formats print
@@ -151,81 +163,11 @@ through `/proc/{pid}/environ`, `ps -E`, or the Windows process environment
 block. Set the token in `MOKLY_TOKEN`, not with `--token`, because
 `/proc/{pid}/cmdline` shows the command line to every user.
 
-## Repository And Revision Identity
+## Identity And Manifest
 
-`--repository <host>/<owner>/<name>` overrides remote detection. Otherwise use
-`origin`, or the sole remote if `origin` is absent; multiple other remotes are
-ambiguous and fail. HTTPS, SSH URLs and scp-style Git remotes are supported.
-Local paths are not repository identities. Remove one trailing `.git` suffix.
-Host is lowercase DNS or IPv4 without a port. Owner may contain slash-separated
-groups, such as GitLab subgroups; repository name is one segment. Segments
-contain only ASCII letters, digits, `.`, `_`, and `-`, and cannot be `.` or
-`..`. Credentials in remote URLs are discarded and never printed.
-
-Branch is `GITHUB_HEAD_REF` in GitHub Actions pull-request runs, otherwise
-`GITHUB_REF_NAME` for branch runs (`GITHUB_REF_TYPE=branch`), otherwise Git's
-symbolic branch. Detached checkouts fall back to `HEAD`; `headSha` is always
-the actual checked-out commit, never a substituted pull-request SHA.
-`pullRequest` is the positive number in
-`GITHUB_REF=refs/pull/<number>/merge` or `/head`, otherwise null. Read Actions
-context only when `GITHUB_ACTIONS=true`. For pull-request-head semantics, check
-out the head explicitly as in the action guide.
-
-## Upload Manifest
-
-`mokly-upload.json` is UTF-8 JSON at the output root with exactly these fields:
-
-```ts
-interface MoklyUploadV3 {
-  schemaVersion: 3;
-  moklyVersion: string;
-  repository: { host: string; owner: string; name: string };
-  branch: string;
-  headSha: string;
-  baseRef: string | null;
-  baseSha: string | null;
-  pullRequest: number | null;
-  configPath: string;
-  exportedAt: string;
-}
-```
-
-Readers reject missing/extra upload-manifest fields and duplicate JSON keys.
-
-- `moklyVersion` is the installed package's exact SemVer, including prerelease
-  or build metadata, at most 255 UTF-8 bytes. `schemaVersion` versions this
-  envelope independently of the catalogue index version.
-- `repository` obeys the identity grammar above; it is an assertion to authorize,
-  not proof of repository ownership. `host` is at most 253 bytes; owner and name
-  are each at most 255 bytes.
-- `branch` is nonempty, at most 255 UTF-8 bytes, with no Unicode category Cc
-  character.
-- `headSha` and non-null `baseSha` are full lowercase hexadecimal Git object
-  ids, exactly 40 or 64 characters. Resolve HEAD before the build and reject a
-  changed HEAD before Plan.
-- With a ready comparison generation, `baseRef` is the effective ref. It is
-  nonempty, at most 255 UTF-8 bytes, and has no category Cc character. `baseSha` is the pinned merge
-  base, never the current tip of `baseRef`. `baseSha` equals the index's
-  `baseCommit`, and `baseRef` equals the index's `base`, the effective ref of
-  the pinned comparison. With disabled or unavailable Changes, `baseRef` and
-  `baseSha` are both null and no comparison generation is present.
-- `pullRequest` is null or a positive JavaScript-safe integer.
-- `configPath` is the slash-separated path from the Git repository root to the
-  resolved config and follows the ownership marker's portable-path grammar.
-  The config is not included. Metadata uses the Git root even when a
-  current-only catalogue is scoped to a subdirectory.
-- `exportedAt` is UTC ISO 8601, exactly `YYYY-MM-DDTHH:mm:ss.sssZ`, recorded
-  while finalizing the build. It is client-reported time, not authorization.
-
-The manifest is written before ownership finalization. Publish declares it as
-publication metadata, so it is excluded from the deployment identity while
-remaining an owned file whose exact bytes are hashed in the ownership marker.
-Changing only publication metadata therefore changes the marker without
-changing `deploymentId`, the index, the deployment file, or any detail. The Plan
-archive and every Blob request send the bytes that the build finalized. A
-Blob reads its file back from the installed output and checks it under the
-[publication snapshot rule](./mokly-publication.md#consistent-publication-snapshot).
-Publish never walks the output directory to find files.
+[Upload identity and manifest](./mokly-upload-manifest.md) defines the
+repository and revision identity that `publish` reads, and the
+`mokly-upload.json` envelope.
 
 ## Output
 

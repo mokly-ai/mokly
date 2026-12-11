@@ -1,0 +1,100 @@
+# OAuth Pages
+
+Status: The app has no approval page and no code page yet. [Milestone 7 of the OAuth login plan](../../../plans/oauth-login.md#milestone-7-cloud-screens) builds them.
+
+This is the screen sub-contract of [OAuth server](./oauth-server.md): the
+approval page `/oauth/authorize` and the code page `/oauth/code`. Both are
+account-shell pages on the public app origin.
+[Product mockups: account](./product-mockups-account.md#oauth-pages) lists
+their drawings, and copy follows [Product copy](./product-copy.md).
+
+## Approval Page
+
+`/oauth/authorize` asks the reader to let one known client act as them. It
+checks the request first, under the
+[request rules](./oauth-server.md#authorization-request), against the shared
+list of [known clients](./oauth-server.md#known-clients). A request from an
+unknown client, or with a redirect that the client does not own, shows the
+invalid state and sends nothing. The page sends every other request error
+back to the redirect of the client.
+
+A browser with no session replaces the page with `/sign-in`, with the page's
+complete address as `returnTo`, so the reader signs in with any method and
+comes back. The header names the reader, as on every signed-in account
+screen.
+
+| State           | Title                       | Line                                     | Actions                                             |
+| --------------- | --------------------------- | ---------------------------------------- | --------------------------------------------------- |
+| Confirmation    | `Sign in to the {client}`   | `Signed in as {email}`                   | **Allow**, **Use another account**, then **Cancel** |
+| Session loading | `Sign in to the {client}`   | `Loading your account…`                  | The same three actions, disabled                    |
+| Invalid request | `This link isn’t valid`     | `Start again from the Mokly CLI or app.` | None                                                |
+| Done            | `Continue in the Mokly app` | None                                     | **Open Mokly**                                      |
+
+`{client}` is the client's name of [known clients](./oauth-server.md#known-clients):
+`Mokly CLI` or `Mokly app`. Under the line, the **Access** fact names what
+the client asks for. It gives one line for each area that the scopes reach,
+in the words of [Words on screens](./scopes.md#words-on-screens). A request
+for every scope reads `Everything you can do in Mokly`. While the session
+read runs, the request is known from the address, so the page draws the
+confirmation's layout with its controls disabled.
+
+The page shows the account, the client and the scopes, and no device label.
+Decision: the page shows only facts that the server knows. Reason: a client
+chooses its device label, so a phishing link could show the reader's own
+computer name where the reader decides.
+
+**Allow** is primary. The page asks for a code only after that press, never
+on load, so the reader sees which account the client receives before it
+receives it. While the request runs, the control reads `Allowing…`, refuses a
+second press, and screen readers hear `Allowing the {client}`. On success the
+page opens the redirect with the code. A refused request is reported beside
+the control through the [write failure](./folio-chrome.md#compositions)
+fragment with its reference, and the control reads **Try again**.
+
+**Use another account** is secondary. It signs the browser out and replaces
+the page with `/sign-in`, with the page's complete address as `returnTo`.
+
+**Cancel** is quiet. It opens the redirect with the error `access_denied`.
+
+The controls are package Buttons, which render no anchor, so no `href` shows
+the code on hover or offers to copy it. The page renders no part of the code
+as text.
+
+## Clients
+
+For `mokly-cli`, **Allow** and **Cancel** carry no glyph. After either press
+the browser leaves the app for the CLI's loopback listener, which answers with
+a page of its own. The app draws no done state for the CLI. A CLI that reads
+a pasted code names the code page as its redirect, so **Allow** opens the code
+page.
+
+For `mokly-desktop`, **Allow** and **Cancel** carry the external glyph,
+because each hands its answer to the desktop app and leaves the browser.
+After **Allow**, the page shows the done state. Its **Open Mokly** opens the
+same `mokly://` address again, so the app takes a second look at the same
+code. [Desktop sign-in](./desktop-sign-in.md#sign-in-handoff) defines what the
+shell does with the address.
+
+## Code Page
+
+`/oauth/code` shows the one-use code from its address, so that the reader can
+paste it into the terminal that waits for it. The page takes the code off its
+address before its router starts, as the
+[sign-in landings](./auth-callbacks.md#address-cleanup) do, so no later
+address or history entry holds it. The page reads nothing, so its header
+names nobody.
+
+| State   | Title                                | Line                                     | Actions                      |
+| ------- | ------------------------------------ | ---------------------------------------- | ---------------------------- |
+| Default | `Paste this code into your terminal` | `Use it only where you ran mokly login.` | The code, then **Copy code** |
+| Invalid | `This link isn’t valid`              | `Run mokly login again.`                 | None                         |
+
+The line names `mokly login` as code. An address without a code shows the
+invalid state, an error return included. **Copy code** is primary and copies
+the code. A browser that refuses the copy keeps the code on screen and the
+control's label. The cause beside the control has no reference, because
+nothing was sent:
+
+```text
+Copying didn’t work here. Select the code above and copy it.
+```

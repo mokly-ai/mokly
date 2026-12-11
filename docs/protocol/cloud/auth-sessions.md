@@ -1,9 +1,13 @@
 # Authentication And Sessions
 
+Status: The API takes a bearer only on the upload routes, and the desktop app still signs in with a desktop grant and a `SameSite=None` session cookie. [Milestone 3 of the OAuth login plan](../../../plans/oauth-login.md#milestone-3-scopes-at-the-check-point) adds the check point, [Milestone 4](../../../plans/oauth-login.md#milestone-4-api-keys) adds API keys, [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server) adds OAuth access tokens, [Milestone 6](../../../plans/oauth-login.md#milestone-6-bearer-on-the-live-channel-and-cors) gives the desktop origin CORS without credentials, [Milestone 9](../../../plans/oauth-login.md#milestone-9-the-desktop-app-on-oauth) moves the desktop app to OAuth, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes desktop grants and the desktop cookie.
+
 Email sign-in and sign-up share one flow. [GitHub sign-in](./github-sign-in.md)
 links by verified primary email and uses the same session policy. Previews add
-one [shared password](./preview-sign-in.md). The desktop app signs in with a
-[desktop grant](#desktop-grants) from a browser session. The
+one [shared password](./preview-sign-in.md). The web app keeps the session
+cookie. The desktop app and the CLI sign in through the
+[OAuth server](./oauth-server.md) and send
+[bearer credentials](#bearer-credentials). The
 [API document](../../api/openapi.json) owns transport shapes.
 
 ## Magic Links
@@ -51,71 +55,34 @@ A preview signs one shared account in with a shared preview password, which
 verifier, the exchange and the configuration answer. The exchange issues
 sessions exactly as this page defines.
 
-## Desktop Grants
+## Bearer Credentials
 
-A desktop grant signs the [desktop app](./desktop-app.md#sign-in) in to the
-account of a browser session. [Desktop sign-in](./desktop-sign-in.md) defines
-the page that requests it, and
-[Authentication callbacks](./auth-callbacks.md#desktop-callback) the landing
-that exchanges it.
+An OAuth access token or an API key authenticates a request with
+`Authorization: Bearer`. [OAuth server](./oauth-server.md#tokens) defines the
+access tokens, and [API keys](./api-keys.md) defines the keys. Each bearer
+passes the check point of [Scopes](./scopes.md#the-check-point), as the
+session does. A bearer request needs no CSRF token and no admitted Origin,
+because the browser never sends a bearer by itself. A request that carries
+both the session cookie and a bearer returns 400 `validation-failed`. A
+refused bearer request answers with the `rpc-error` envelope and carries no
+`WWW-Authenticate` header. Decision: no challenge header, because the API
+keeps one error envelope. Rejected: the `WWW-Authenticate` challenge of
+RFC 6750.
 
-The app holds a verifier of 32 cryptographically random bytes as 64 lowercase
-hex digits. Its challenge is the S256 challenge: the base64url encoding,
-without padding, of the SHA-256 digest of the verifier's text, 43 characters.
-
-`POST /v1/auth/desktop/grants` accepts `challenge` and optional `returnTo`. It
-requires the session, its CSRF token and an admitted Origin. A challenge that
-is not 43 base64url characters returns `desktop-grant-invalid`. The grant is
-32 cryptographically random bytes encoded as 64 lowercase hex digits. The API
-stores only its SHA-256 digest, with the challenge, the issuing user, the
-issuing session's absolute deadline and the normalized `returnTo`. A grant is
-single use. It expires five minutes after issue, or at that deadline when it
-is earlier. The response carries the grant and its expiry under
-`Cache-Control: no-store` and sets no cookie.
-
-`POST /v1/auth/desktop/callback` accepts `grant` and `verifier` and requires an
-admitted Origin; like the magic-link exchange, it cannot require a session
-CSRF token. One transaction consumes the grant only when it is unexpired,
-unused and bound to the challenge of `verifier`. The same transaction revokes
-a supplied existing session and issues a session for the grant's user.
-Every other input returns `desktop-grant-invalid`: a malformed grant or
-verifier, an unknown, expired or used grant, or a verifier that does not
-match. One reason covers every invalid input, as `github-auth-invalid` does,
-because the app recovers from each in the same way. Concurrent exchanges of
-one grant yield one session. A program that receives a grant without its
-verifier cannot exchange it.
-
-The new session keeps the absolute deadline of the session that issued the
-grant, and its cookie's `Max-Age` is the time left until that deadline. A
-grant therefore never extends the 30-day limit from authentication. A fresh
-30 days for each grant was rejected, because a session could then renew itself
-through grants without end. The response sets the cookie by the
-[session rule](#sessions), with `SameSite` from the request's Origin, and
-returns the ordinary `SessionIssued` object with the stored `returnTo` and
-`Cache-Control: no-store`.
-
-Each endpoint admits at most 20 attempts per selected peer IP per 60 seconds
-in a persistent fixed window. A rejected admission returns 429 `rate-limited`
-with a positive `Retry-After` in seconds. An attempt consumes admission once
-it passes the session, Origin, CSRF and body-shape checks that its endpoint
-makes. The authentication pruning job removes grants on the magic-link
-retention, `MKC_AUTH_LINK_RETENTION_SECONDS`: seven days after expiry by
-default, used grants included.
+The desktop app signs in with the known client `mokly-desktop`, as
+[Desktop sign-in](./desktop-sign-in.md) defines, and holds no session cookie.
+[Scopes](./scopes.md) records why the web app keeps its cookie.
 
 ## Sessions
 
 The response sets `mkc_session=<random secret>; Path=/; Secure; HttpOnly;
-SameSite=Lax; Max-Age=2592000`. There is no Domain attribute. An exchange
-whose Origin is the desktop origin receives `SameSite=None` in place of `Lax`
-with every other attribute unchanged, because the desktop page is cross-site
-to the API. All desktop grant, magic-link, preview and GitHub exchanges,
-rotation with `POST /v1/session`, and clearing with `DELETE /v1/session` select
-`SameSite` from that request's Origin. The credential
+SameSite=Lax; Max-Age=2592000`. There is no Domain attribute. Every exchange,
+rotation with `POST /v1/session` and clearing with `DELETE /v1/session` use
+these attributes. The credential
 has 256 random bits; only its SHA-256 digest is stored. Cookies stay Secure
 in development too.
-The absolute lifetime is 30 days; idle lifetime is seven days. A session from
-a [desktop grant](#desktop-grants) keeps the absolute deadline of the session
-that issued the grant. Successful authentication records activity only when
+The absolute lifetime is 30 days; idle lifetime is seven days. Successful
+authentication records activity only when
 the last recorded activity is older than five minutes.
 [Live channel](./live-channel.md#access-checks) upgrades and periodic checks
 record no session activity. Idle expiry is the last recorded activity plus
@@ -125,29 +92,35 @@ At either boundary (`now >= deadline`) authentication fails with 401 `session-ex
 return 401 `unauthenticated`.
 
 `GET /v1/session` returns the user, workspace IDs and a session-bound CSRF
-token. Its response and every auth/token response use `Cache-Control: no-store`.
+token. It answers a bearer with the user and the workspace IDs and no CSRF
+token, so the desktop app reads its account the same way. `POST` and
+`DELETE /v1/session` refuse a bearer with `validation-failed`. The answer of
+`GET /v1/session` and every auth/token response use `Cache-Control: no-store`.
 `POST /v1/session` rotates the credential and CSRF token, preserving the
-absolute deadline, invalidating the old credential atomically. Rotation selects
-`SameSite` from that request's Origin, exactly as the exchanges do. A successful
-desktop grant, magic-link, preview or GitHub exchange also revokes a supplied
-existing session before issue.
+absolute deadline, invalidating the old credential atomically. A successful
+magic-link, preview or GitHub exchange also revokes a supplied existing session
+before issue.
 `DELETE /v1/session` revokes it and clears the cookie using the same attributes.
 Invalid credentials never create a replacement session.
 
 ## CSRF, Origins And Redirects
 
-Every authenticated mutation requires both `Origin` equal to the configured
+Every mutation that the session cookie authenticates requires both `Origin`
+equal to the configured
 app origin (scheme, host and port), or to the desktop origin when
 `MKC_DESKTOP_CLIENT` is `true`, and `X-CSRF-Token` equal to the stored token.
 Token comparison is constant time. Missing/mismatched values
 return `csrf-rejected` (403). Public magic-link issue and callback require Origin
-but cannot require a session CSRF token. CORS permits credentials only for
-those explicit origins, echoing the matching one with `Vary: Origin`, with
-the supported methods and CSRF/content-type headers. Never reflect arbitrary
-origins. Bearer project-token publishing uses a separate
-transport and cannot authenticate account or workspace routes.
+but cannot require a session CSRF token. The API's CORS admits only those
+explicit origins, echoing the matching one with `Vary: Origin`, with the
+supported methods and the CSRF, content-type and authorization headers. It
+permits credentials for the app origin only. The desktop origin gets CORS
+without credentials, because the desktop app sends bearer tokens and no
+cookie. Never reflect arbitrary origins.
 
-The API and the catalogue server share that exact set. `MKC_DESKTOP_CLIENT`
+The API and the catalogue server share that exact set of admitted origins.
+The catalogue server keeps credentials for both origins, as
+[Catalogue delivery](./catalogue-delivery.md) defines. `MKC_DESKTOP_CLIENT`
 accepts only `true` or `false`; absence means `false`, and any other value
 stops startup with a typed configuration error.
 
@@ -166,19 +139,18 @@ and credential query keys (`token`, `secret`, `code`, `session`) after strict
 form decoding of each key. Query values are not decoded or serialized for
 storage, so accepted query text survives the issue and exchange round trip
 byte for byte. Invalid, absent or rejected values become `/dashboard`. The
-normalized destination is stored with the magic link, desktop grant or GitHub
-flow and returned by the exchange; no caller-supplied callback redirect
-overrides it.
+normalized destination is stored with the magic link or the GitHub flow and
+returned by the exchange; no caller-supplied callback redirect overrides it.
 API authorization still applies after navigation. The site and app share one
 public origin in production; main-preview uses a separate app host. The API
 has its own configured origin.
 
 ## Tokens And Email Delivery
 
-Publishing secrets are `mkc_` plus 64 random lowercase hex digits. The visible
-prefix is `mkc_` plus its first eight hex digits. Hash the entire secret using
-SHA-256; random 256-bit credentials do not need a password stretching scheme.
-The same rationale applies to magic links, desktop grants and sessions. Human
+Magic links, sessions, [API keys](./api-keys.md#format) and the
+[OAuth codes and tokens](./oauth-server.md#tokens) are random 256-bit
+credentials. The API hashes each entire credential with SHA-256; random
+256-bit credentials do not need a password stretching scheme. Human
 passwords are not accepted, except the
 [preview password](./preview-sign-in.md#verifier), which only a preview
 accepts and which a slow scrypt verifier checks. Hashes never appear in

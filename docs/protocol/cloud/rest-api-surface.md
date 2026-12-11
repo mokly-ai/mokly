@@ -1,14 +1,19 @@
 # REST API Surface
 
+Status: The API still implements desktop grant issue and exchange and project token creation, listing and revocation, and none of the OAuth, API key, publish-target or Signed-in apps routes. [Milestone 4 of the OAuth login plan](../../../plans/oauth-login.md#milestone-4-api-keys) adds the API keys and the publish-target lookup, [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the OAuth routes and Signed-in apps, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes desktop grants.
+
 This is the operation and response sub-contract of [REST API](./rest-api.md).
 
 ## Implemented Surface
 
-The API implements magic-link issue/exchange, desktop grant issue/exchange,
-session read/rotation/sign-out, account name editing, personal workspace
-creation/read/edit/deletion, members and invitations (including acceptance),
-projects, additive project grants, and one-time publishing-token
-creation/list/revocation.
+The API implements magic-link issue/exchange, the OAuth discovery document
+and its authorization, token and revoke routes, session
+read/rotation/sign-out, account name editing, the Signed-in apps list
+`GET /v1/account/logins` and revoke `DELETE /v1/account/logins/{loginId}`,
+personal workspace creation/read/edit/deletion, members and
+invitations (including acceptance), projects, additive project grants,
+personal and project [API key](./api-keys.md) creation/list/revocation and
+the publish-target lookup.
 
 `GET /v1/health` has explicit OpenAPI `security: []`; it needs no session or
 token and never sets a session cookie. Its 200 JSON contains `status: "ok"`,
@@ -50,8 +55,9 @@ Origin, CSRF or JSON-body validation, so malformed JSON and a missing or wrong
 Origin or CSRF never mask absent configuration. A configured operation
 performs required session authentication, validates Origin and CSRF before the
 body, and consumes admission only after JSON decoding and body-shape checks
-pass; an operation skips the steps it does not use. The preview, desktop grant
-and GitHub authentication operations follow the same precedence.
+pass; an operation skips the steps it does not use. The preview, OAuth and
+GitHub authentication operations follow the same precedence; the OAuth token
+and revoke routes decode a form body in place of JSON.
 
 The [cloud build API](./cloud-build-api.md) implements five operations,
 project and reference fields, and four reasons. The generated document and

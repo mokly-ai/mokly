@@ -43,7 +43,7 @@ entry module, `src/entries/product/<family>/<screen>.mockup.tsx` or a directory-
 `<screen>/index.mockup.tsx`, defines a screen and its variants.
 A screen with sibling screens takes a folder named
 after it, and its module and theirs move into the matching directory, such as
-`src/entries/product/settings/tokens/index.mockup.tsx`. State variants use
+`src/entries/product/settings/project-keys/index.mockup.tsx`. State variants use
 slugs `empty`, `loading`, `error`, giving `<parent-path>/<slug>`.
 
 A state variant draws a situation the running route can reach. A situation the
@@ -149,7 +149,7 @@ registered `switch` draws the project pane's Automatic builds setting.
 
 ## Flows
 
-Product owns three journeys; the site's separate tour belongs to Design at
+Product owns five journeys; the site's separate tour belongs to Design at
 `design/site/tour`.
 
 - `flows/product-onboarding`: product/account/sign-up → product/account/magic-link →
@@ -161,6 +161,11 @@ Product owns three journeys; the site's separate tour belongs to Design at
 
 - `flows/product-invitation`: product/settings/members → design/email/invitation →
   product/account/sign-in → product/account/invitation-accept.
+- `flows/product-cli-login`: product/account/project-created/empty →
+  product/account/oauth-authorize → product/account/oauth-code.
+- `flows/product-desktop-sign-in`: product/account/sign-in/desktop →
+  product/account/sign-in/desktop/waiting → product/account/oauth-authorize/desktop →
+  product/account/oauth-authorize/desktop/done → product/account/callback.
 
 The two email steps use the Design screens in [Email](./email.md). A journey
 may include a Design screen when that document is what the reader sees next.
@@ -195,7 +200,7 @@ or filename guess.
 The test inventory declares the expected screens and asserts their count; no
 prose repeats the number. The [fixture guide](../../mockups/src/fixtures/README.md)
 owns scenario transitions, invitation acceptance and the nonfunctional
-one-time token. The publications fixture owns the viewer's refs, publication
+one-time key and sign-in code. The publications fixture owns the viewer's refs, publication
 and history: one SHA per publication used consistently wherever that
 publication appears, the default branch first, every publication state among
 the branches, and a pull request authored by an active member rather than the

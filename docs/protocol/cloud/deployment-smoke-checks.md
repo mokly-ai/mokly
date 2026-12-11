@@ -1,5 +1,7 @@
 # Deployment Smoke Checks
 
+Status: The API still echoes the desktop Origin with credentials. [Milestone 6 of the OAuth login plan](../../../plans/oauth-login.md#milestone-6-bearer-on-the-live-channel-and-cors) removes them, and the smoke check follows.
+
 Every complete rollout runs `python3 infra/scripts/smoke.py`. It uses real HTTPS
 origins, verifies server certificates and does not follow redirects. Every
 request sends `User-Agent: mkc-smoke`: Cloudflare Pages rejects the default
@@ -142,8 +144,11 @@ not match another publication subdomain. App and API hosts must differ, and
 neither may sit below the catalogue domain.
 
 Both services must echo the app Origin with
-`Access-Control-Allow-Credentials: true` and `Vary: Origin`. They must echo
-the desktop Origin under the same rule only when the flag is `true`.
+`Access-Control-Allow-Credentials: true` and `Vary: Origin`. Only when the
+flag is `true`, the catalogue server must echo the desktop Origin under the
+same rule, and the API must echo it with `Vary: Origin` and without
+`Access-Control-Allow-Credentials`, because the desktop app sends bearer
+tokens.
 `https://smoke-untrusted.invalid` must receive no allow-origin grant. The
 same checks apply to preflights, which request `POST` and `content-type`;
 admitted preflights must allow both. A CORS mismatch names the service,
@@ -219,26 +224,8 @@ release with the connect objects would restore a release without them.
 
 ## Cloud Build Readiness
 
-Build-enabled stable releases require at least two ready API replicas and an
-API HPA minimum of two or greater. Their complete GitHub and build groups must
-be present, and only the API mounts `e2b-api-key`. Migration, maintenance,
-catalogue and app mount no E2B key. The prune workload receives
-`MKC_BUILD_RETENTION_SECONDS` even when builds are disabled.
-
-The public health response and automated smoke remain provider-independent.
-They do not claim E2B readiness. A configured project reports build
-availability from configuration and repository access; a provider outage does
-not change that predicate. First enablement and template/key rotations require
-the credentialed proof in [Build template](../../ops/build-template.md): the
-candidate assertion through `stream_process` with one added environment entry,
-then a real build reaching a ready publication, completed check and sandbox
-cleanup. Record that evidence separately from deployment-smoke JSON.
-
-Unprovisioned stable releases and every PR preview omit all API build values
-and the E2B mount. The API schedules nothing and runs no build worker. A member
-read of an installation-linked project reports `buildsAvailable: false`; a
-build request receives `builds-unavailable`. CI publication remains available.
-Helm and renderer tests prove PR enablement fails before deployment.
+[Deployment build readiness](./deployment-build-readiness.md) defines the
+replicas, the build values and the proof that a build-enabled release needs.
 
 ## Verification Boundary
 

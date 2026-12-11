@@ -1,5 +1,7 @@
 # Platform Model
 
+Status: Projects still have project tokens, nobody publishes with a login or a personal key, and desktop grants still exist. [Milestone 4 of the OAuth login plan](../../../plans/oauth-login.md#milestone-4-api-keys) replaces the tokens with API keys, [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server) adds OAuth codes and logins, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes desktop grants.
+
 The platform is the account and workspace boundary of the
 [REST API](./rest-api.md). [GitHub App](./github-app.md) defines installation
 authorization within this workspace and project model.
@@ -19,15 +21,19 @@ clients. Timestamps are UTC RFC 3339. Mutable resources carry an integer
 | Project        | UUID, workspace, repository identity, repository-relative config path, optional repository link, name, current slug, visibility, version       |
 | Project slug   | Workspace, project and current or retired slug claim unique within that workspace                                                              |
 | Project grant  | Project and existing user, role, version; additive to workspace membership                                                                     |
-| Project token  | Project, name, public prefix, hash, creation/last-use time, revocation time                                                                    |
+| API key        | Name, user or project owner, scopes, optional project list, public prefix, hash, optional end, creation/last-use time, revocation time         |
 | Build          | Project, reference, head SHA and lifecycle state of one [cloud build](./cloud-builds.md)                                                       |
 | Magic link     | Email, secret hash, return destination, expiry; consumed atomically once                                                                       |
-| Desktop grant  | User, secret hash, challenge, return destination, expiry, inherited session deadline; consumed atomically once                                 |
+| OAuth code     | User, client, redirect URI, challenge, scopes, secret hash, expiry; consumed atomically once                                                   |
+| OAuth login    | User, client, scopes, device label, token hashes, creation/last-use time, 12-month end, revocation time                                        |
 | Session        | User, credential hash, CSRF token, absolute/idle deadlines                                                                                     |
 
 The configured [preview account](./preview-sign-in.md#account-and-capability) is the
 one user created without email verification, and only where its capability
 allows it.
+
+[API keys](./api-keys.md) defines the keys, and [OAuth server](./oauth-server.md)
+defines the codes and the logins.
 
 A personal workspace is independent of GitHub, may have multiple members,
 and is explicitly created during onboarding. Account verification does not
@@ -135,6 +141,7 @@ safe candidate so a race has a useful recovery.
 | Administer every workspace project               | Yes   | Yes   | No     | No       |
 | Request a build                                  | Yes   | Yes   | Yes    | No       |
 | Cancel a build                                   | Yes   | Yes   | Yes    | No       |
+| Publish with a login or a personal key           | Yes   | Yes   | Yes    | No       |
 | Change Automatic builds                          | Yes   | Yes   | No     | No       |
 | Read billing status, seats and renewal facts     | Yes   | Yes   | No     | No       |
 | Start Checkout, open the Customer Portal         | Yes   | No    | No     | No       |
@@ -153,7 +160,9 @@ projects and cannot read workspace metadata or its member directory.
 Inherited grant rows have `id: null` and omit `version`; only direct grants
 have editable grant IDs and versions. Grant-list cursors carry an internal
 source identifier for stable pagination without presenting it as a grant ID.
-Only effective project admins manage grants, tokens, settings and deletion.
+Only effective project admins manage grants, project API keys, settings and deletion.
+A project API key passes no role check, as [Scopes](./scopes.md#what-each-credential-holds)
+defines.
 Only workspace owners/admins read the email-bearing member directory.
 
 Every project response carries `publishingAllowed`. It is always true for a
@@ -168,7 +177,8 @@ to workspace owners.
 
 A project has an optional repository link. A linked project uses an installed
 GitHub repository. A project without a repository link publishes with the
-Mokly CLI, by hand or from CI, through its project token. It has no builds,
+Mokly CLI, by hand after `mokly login` or from CI with an
+[API key](./api-keys.md). It has no builds,
 GitHub check or pull request details. Its `buildsAvailable` is false and its
 publication `pullRequest` context is null. Mokly hosts publications, compares
 versions and keeps history for either project.
@@ -212,7 +222,7 @@ one project per stored identity and config path. A duplicate returns
 visibility of a new project on each plan and the plan that a change to private
 needs. Changing a project to public and editing an existing private project do
 not require Team. Public visibility grants anonymous project reads and
-publication reads; it never grants mutations or member/token-directory access.
+publication reads; it never grants mutations or member/key-directory access.
 A private transition takes effect on the next request. Lists under a
 workspace still require membership. Approval policy is persisted as false;
 enabling it returns `operation-unavailable` because there is no review
@@ -230,8 +240,8 @@ holds; reviewers may read builds.
 ## Invitations And Deletion
 
 [Invitations and deletion](./platform-invitations-and-deletion.md) defines
-invitations, their acceptance, and project, workspace, session and token
-deletion.
+invitations, their acceptance, and project, workspace, session, login and API
+key deletion.
 
 Related: [Navigation](./product-navigation.md),
 [Settings](./settings-dialog.md), [Persistence](./persistence-boundaries.md).

@@ -1,5 +1,7 @@
 # Persistence Boundaries
 
+Status: `project_tokens` and `desktop_grants` still exist, and no table holds API keys, OAuth codes or logins yet. [Milestone 4 of the OAuth login plan](../../../plans/oauth-login.md#milestone-4-api-keys) replaces `project_tokens` with `api_keys`, [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the OAuth tables, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) drops `desktop_grants`.
+
 Each table has one query owner and one behavior owner. The query owner holds
 the SQL and the row mappings; the behavior owner decides what a row means.
 The [architecture doc](../../architecture/cloud.md) describes the store, service and
@@ -33,9 +35,8 @@ name no user reads.
 | projects                    | mkc-store-pg | platform service in mkc-api                    |
 | project_slugs               | mkc-store-pg | platform service in mkc-api                    |
 | project_grants              | mkc-store-pg | platform service in mkc-api                    |
-| project_tokens              | mkc-store-pg | platform service in mkc-api                    |
+| api_keys                    | mkc-store-pg | platform service in mkc-api                    |
 | magic_links                 | mkc-store-pg | mkc-auth                                       |
-| desktop_grants              | mkc-store-pg | mkc-auth                                       |
 | sessions                    | mkc-store-pg | mkc-auth                                       |
 | integrations                | mkc-store-pg | GitHub integration service in mkc-api          |
 | auth_rate_limits            | mkc-store-pg | mkc-auth                                       |
@@ -68,6 +69,9 @@ name no user reads.
 | connect_codes               | mkc-store-pg | connect service in mkc-api                     |
 | connect_links               | mkc-store-pg | connect service and link listener in mkc-api   |
 | connect_replicas            | mkc-store-pg | link listener in mkc-api                       |
+
+The tables of OAuth codes and logins have the query owner `mkc-store-pg` and
+the behavior owner `mkc-auth`.
 
 The generated Diesel schema in `mkc-db` is the column reference for every
 table; its [README](../../../crates/mkc-db/README.md) names it.
@@ -122,7 +126,8 @@ losing write to the typed slug outcome. A user email, a workspace member
 email, a project repository and config identity, and a project and user grant
 pair are each unique. A consumed magic link keeps its digest and its
 consumption time, so a replay is told apart from an unknown credential. Only
-hashes of link, desktop grant, session and token credentials are stored. The
+hashes of link, OAuth code, OAuth token, session and API key credentials are
+stored. The
 CSRF token is stored for exact session binding. No email body or raw magic
 link is persisted.
 

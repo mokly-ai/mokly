@@ -1,5 +1,7 @@
 # Repository Rust Workspace
 
+Status: `mkc-auth` still holds desktop grants and has no scopes or OAuth rules yet. [Milestone 3 of the OAuth login plan](../../../plans/oauth-login.md#milestone-3-scopes-at-the-check-point) adds the scopes, [Milestone 5](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the OAuth rules, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes desktop grants.
+
 This is the Rust workspace sub-contract of
 [Repository layout](./repository-layout.md): the Cargo workspace, crate
 naming, what each crate owns, the pinned public dependencies, and the
@@ -41,8 +43,8 @@ The crates and what each owns:
 - `mkc-store-interface` and `mkc-store-pg`: the store traits and their
   Postgres queries, including the billing queries;
   [Persistence boundaries](./persistence-boundaries.md) assigns the tables.
-- `mkc-auth`: magic links, preview sign-in, desktop grants, sessions and
-  admission.
+- `mkc-auth`: magic links, preview sign-in, sessions, the scopes, the OAuth
+  known clients, codes, logins and tokens, and admission.
 - `mkc-mokly-contract`: bounded gzip/tar decoding and the typed upload,
   ownership and review artifacts, returned as immutable validated bytes
   without HTTP, database or filesystem extraction; see

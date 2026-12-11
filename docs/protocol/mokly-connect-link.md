@@ -42,7 +42,7 @@ body is one JSON object with exactly these fields:
 | `headSha`      | The commit of `HEAD`: 40 or 64 lowercase hexadecimal characters        |
 
 `repository`, `configPath` and a non-null `branch` use the grammar of the
-[upload manifest](./mokly-upload.md#upload-manifest). The
+[upload manifest](./mokly-upload-manifest.md#upload-manifest). The
 [connect command](./mokly-connect.md#checkout) says how the machine reads each
 value. A host refuses a body with a missing, extra or invalid field.
 

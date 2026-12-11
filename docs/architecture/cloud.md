@@ -1,6 +1,6 @@
 # Architecture
 
-Status: The branch sandboxes are not built yet. [Milestone 9 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-9-session-sandbox) starts them, [Milestone 10](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-10-sessions-on-the-link) runs their agent sessions, and [Milestone 12](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-12-session-screens) adds the session host that requests their live screens.
+Status: The branch sandboxes are not built yet. [Milestone 9 of the agents panel plan](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-9-session-sandbox) starts them, [Milestone 10](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-10-sessions-on-the-link) runs their agent sessions, and [Milestone 12](https://github.com/mokly-ai/mokly/blob/calummoore/adding-agents-panel-plan-brrd/plans/agents-panel.md#milestone-12-session-screens) adds the session host that requests their live screens. The API has no OAuth server, scopes or API keys yet, the CLI has no login, and the desktop app still signs in with a desktop grant and a session cookie. [Milestone 3 of the OAuth login plan](../../plans/oauth-login.md#milestone-3-scopes-at-the-check-point) adds the scopes, [Milestone 4](../../plans/oauth-login.md#milestone-4-api-keys) the API keys, [Milestone 5](../../plans/oauth-login.md#milestone-5-oauth-server) the OAuth server, [Milestone 8](../../plans/oauth-login.md#milestone-8-the-cli-login) the CLI login, [Milestone 9](../../plans/oauth-login.md#milestone-9-the-desktop-app-on-oauth) the desktop app on OAuth, and [Milestone 10](../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes desktop grants and the desktop cookie.
 
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud
@@ -14,20 +14,20 @@ every boundary live in the [protocol docs](../protocol/cloud/README.md).
 
 ## Components
 
-| Component        | Runs as                                                                                                         | Responsibility                                                                                                              |
-| ---------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Producer         | The `@mokly/mokly` CLI in the customer's CI or in a build sandbox                                               | Builds the catalogue, compares it with its base, and publishes the export through the upload exchange                       |
-| Public site      | A static Astro build on Cloudflare Pages                                                                        | Marketing, documentation rendered from the installed Mokly package, changelog, and legal pages                              |
-| Origin router    | A Cloudflare Worker on the public apex and preview hosts                                                        | Gives the site and the product one public origin and selects Pages or the app by path                                       |
-| App              | The Expo web build, served by its own workload                                                                  | Account entry, onboarding, settings, and the viewer: the workspace `@mokly/viewer` with the cloud chrome in its slots       |
-| Desktop app      | An Electron shell for macOS and Linux, released from a public releases repository                               | Ships the app's web export, serves it from its own origin, and adds the window, browser sign-in, and the updater            |
-| API              | The `mkc-api` Rust binary                                                                                       | Accounts, sessions, workspaces, projects, GitHub integration, publication ingest, viewer reads, billing, and the workers    |
-| Catalogue server | The `mkc-catalogue-server` Rust binary                                                                          | Serves a ready publication on that publication's own host, with exact bytes except the frame probe                          |
-| Build sandbox    | A one-shot E2B sandbox per build attempt, from the environment's released build template                        | Checks out the head commit and runs the consumer's own `mokly publish` with a build-scoped token                            |
-| Branch sandbox   | An E2B sandbox for one branch, running `mokly connect`                                                          | Holds one outbound link to the API, serves the live screens of the branch, and runs its agent sessions                      |
-| Database         | Postgres, one database per environment                                                                          | The platform, publication, GitHub, and billing records, and the durable queues the workers drain                            |
-| Blob storage     | A GCS bucket per stable environment, a prefix of the shared preview bucket per PR preview, or a local directory | The content-addressed publication files, deduplicated within a project                                                      |
-| Providers        | GitHub, Stripe, Postmark, E2B, Cloudflare, GCP                                                                  | Identity and check runs, payment, email delivery, build sandboxes, DNS and edge delivery, and the cluster and cloud storage |
+| Component        | Runs as                                                                                                         | Responsibility                                                                                                                                                      |
+| ---------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Producer         | The `@mokly/mokly` CLI on a developer's computer, in the customer's CI or in a build sandbox                    | Signs a computer in with `mokly login`, builds the catalogue, compares it with its base, and publishes the export through the upload exchange                       |
+| Public site      | A static Astro build on Cloudflare Pages                                                                        | Marketing, documentation rendered from the installed Mokly package, changelog, and legal pages                                                                      |
+| Origin router    | A Cloudflare Worker on the public apex and preview hosts                                                        | Gives the site and the product one public origin and selects Pages or the app by path                                                                               |
+| App              | The Expo web build, served by its own workload                                                                  | Account entry, onboarding, settings, and the viewer: the workspace `@mokly/viewer` with the cloud chrome in its slots                                               |
+| Desktop app      | An Electron shell for macOS and Linux, released from a public releases repository                               | Ships the app's web export, serves it from its own origin, and adds the window, browser sign-in as an OAuth client, the store of its refresh token, and the updater |
+| API              | The `mkc-api` Rust binary                                                                                       | Accounts, sessions, the OAuth server, scopes and API keys, workspaces, projects, GitHub integration, publication ingest, viewer reads, billing, and the workers     |
+| Catalogue server | The `mkc-catalogue-server` Rust binary                                                                          | Serves a ready publication on that publication's own host, with exact bytes except the frame probe                                                                  |
+| Build sandbox    | A one-shot E2B sandbox per build attempt, from the environment's released build template                        | Checks out the head commit and runs the consumer's own `mokly publish` with a build-scoped token                                                                    |
+| Branch sandbox   | An E2B sandbox for one branch, running `mokly connect`                                                          | Holds one outbound link to the API, serves the live screens of the branch, and runs its agent sessions                                                              |
+| Database         | Postgres, one database per environment                                                                          | The platform, publication, GitHub, and billing records, and the durable queues the workers drain                                                                    |
+| Blob storage     | A GCS bucket per stable environment, a prefix of the shared preview bucket per PR preview, or a local directory | The content-addressed publication files, deduplicated within a project                                                                                              |
+| Providers        | GitHub, Stripe, Postmark, E2B, Cloudflare, GCP                                                                  | Identity and check runs, payment, email delivery, build sandboxes, DNS and edge delivery, and the cluster and cloud storage                                         |
 
 The producer and the viewer are the open-source Mokly packages of this
 repository, which the cloud uses from the workspace, not from published
@@ -45,13 +45,20 @@ the producer call. The API's Rust types generate the OpenAPI document of that
 surface; the API serves exactly the document's operations, and the app's
 typed client is generated from it. Its services own the behavior of each
 record: the account and platform services own users, workspaces,
-projects, grants, slugs, and publishing tokens; the authentication service
-owns magic links, desktop grants, sessions, and rate limits; the GitHub integration service
+projects, grants, slugs, and API keys; the authentication service
+owns magic links, sessions, the scopes, the known OAuth clients, OAuth codes,
+logins and tokens, and rate limits; the GitHub integration service
 owns installations, repository state, and webhook deliveries; the
 publication service owns upload attempts, ready publications, branch
 aliases, access grants, retention, blob collection, the check outbox, and
 cloud builds with their attempts, logs, and build-scoped tokens; the billing
 service owns customers, subscriptions, seat commands, and plan entitlements.
+
+Every request passes one check point. It resolves the credential, a session
+cookie, an OAuth access token or an API key, to one identity with scopes, and
+checks the scope of the route before the services check roles. The
+[scopes](../protocol/cloud/scopes.md) and the
+[OAuth server](../protocol/cloud/oauth-server.md) hold the requirements.
 
 The same process runs the workers that drain the durable queues in the
 database: the GitHub delivery worker that applies webhook deliveries, the
@@ -115,10 +122,12 @@ workspace `@mokly/viewer` owns Browse, Changes, and the catalogue tree, and
 the app composes workspace and project switching, branch switching,
 history, sharing, settings, and the account menu into the viewer's slots.
 Settings are panes of one dialog over the working page on desktop and
-full-screen routes on mobile. The desktop app serves the same web export
+full-screen routes on mobile. The app also serves the approval page and the
+code page of the OAuth server. The desktop app serves the same web export
 from its own `mokly-app://desktop` origin, so the product opens without the
-network; iOS and Android host the web build in a web view with native chrome
-around it.
+network. It signs in as the known OAuth client `mokly-desktop` and sends a
+bearer token in place of the cookie. iOS and Android host the web build in a
+web view with native chrome around it.
 
 ## Boundaries
 
@@ -138,7 +147,9 @@ declared paths to Pages and proxies every other path to the app workload,
 and it holds no state. The API and the catalogue origins are reached
 directly. The desktop app's page is cross-site to both, so they admit the
 desktop origin beside the app origin only where the deployment enables the
-desktop client.
+desktop client. The API admits it without credentials, because the desktop
+app sends bearer tokens, and the catalogue server admits it with credentials
+for its access cookie.
 
 ### Crate layering
 

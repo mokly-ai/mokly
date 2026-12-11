@@ -23,7 +23,7 @@ again. Its cause and reference still draw in the same place. Both kinds draw
 the [write failure](./folio-chrome.md#compositions) composition: one shared
 fragment, the cause above the control and the reference Mokly answered with in
 a collapsed `Details` disclosure beneath it. A failure raised in the browser —
-a clipboard that refused the revealed token — carries no reference, so it draws
+a clipboard that refused the revealed key — carries no reference, so it draws
 none. Pending forms name the operation on the control that sent it while it
 runs — "Saving…", "Revoking…", "Making public…" — and refuse a second press
 until it is done, as [write in progress](./folio-chrome.md#compositions)

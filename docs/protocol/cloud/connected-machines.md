@@ -49,7 +49,7 @@ CLI learns that it must update, also when its fields differ or its code is bad.
 
 The rate window admits at most 20 attempts for each selected peer IP in 60
 seconds, in a persistent fixed window, as for
-[desktop grants](./auth-sessions.md#desktop-grants). An attempt uses admission
+the [OAuth routes](./oauth-server.md#rate-limits). An attempt uses admission
 once it passes the body checks. The 429 answer carries a positive `Retry-After`
 in seconds. [REST trusted proxies](./rest-proxies.md) select the peer IP.
 Decision: the exchange gets a rate window, because the route is public and a

@@ -1,5 +1,7 @@
 # CLI Help And Version Bytes
 
+Status: The CLI has no `login` or `logout` command yet, and `publish` has no `--project` option and no default receiver. [Milestone 8 of the OAuth login plan](../../plans/oauth-login.md#milestone-8-the-cli-login) adds them.
+
 Help and version write UTF-8 to stdout, end with exactly one LF, write no
 stderr, and exit 0. They contain no ANSI sequences or progress. The bytes do
 not depend on output mode, colour, terminal width, or timing mode.
@@ -25,6 +27,8 @@ Commands:
   serve    Serve the catalogue and comparisons; watch by default
   build    Validate, render every view, and write the static site
   publish  Build into a private directory and upload
+  login    Sign the CLI in to a receiver
+  logout   Sign the CLI out of a receiver
 
 Options:
   -v, --version                  Show the installed package version
@@ -111,9 +115,11 @@ Options:
       --debug-timings
           Write timing JSON to stderr and select plain output
       --endpoint <ENDPOINT>
-          Plan endpoint; overrides MOKLY_ENDPOINT
+          Receiver or Plan endpoint; overrides MOKLY_ENDPOINT (default https://api.mokly.ai)
       --token <TOKEN>
-          Bearer credential; overrides MOKLY_TOKEN
+          Bearer credential; overrides MOKLY_TOKEN and the stored login
+      --project <PROJECT>
+          Project to publish to, as workspace/project or a unique project slug
       --repository <REPOSITORY>
           Repository identity as host/owner/name
       --upload-concurrency <UPLOAD_CONCURRENCY>
@@ -124,4 +130,33 @@ Options:
           Skip comparisons and base lookup
   -h, --help
           Print help
+```
+
+## mokly login
+
+```text
+Sign the CLI in to a receiver
+
+Usage: mokly login [OPTIONS]
+
+Options:
+  -v, --version              Show the installed package version
+      --endpoint <ENDPOINT>  Receiver; overrides MOKLY_ENDPOINT (default https://api.mokly.ai)
+      --scope <SCOPES>       Add scopes to the defaults, separated by commas
+      --no-browser           Print the address and read a pasted code
+      --status               Print the stored login of the receiver
+  -h, --help                 Print help
+```
+
+## mokly logout
+
+```text
+Sign the CLI out of a receiver
+
+Usage: mokly logout [OPTIONS]
+
+Options:
+  -v, --version              Show the installed package version
+      --endpoint <ENDPOINT>  Receiver; overrides MOKLY_ENDPOINT (default https://api.mokly.ai)
+  -h, --help                 Print help
 ```

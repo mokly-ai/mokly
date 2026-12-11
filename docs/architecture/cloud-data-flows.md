@@ -1,13 +1,17 @@
 # Architecture: Data Flows
 
+Status: The producer still publishes with a project token, and the desktop app still signs in with a desktop grant. [Milestone 4 of the OAuth login plan](../../plans/oauth-login.md#milestone-4-api-keys) adds API keys and the publish-target lookup, [Milestone 5](../../plans/oauth-login.md#milestone-5-oauth-server) adds the OAuth server, [Milestone 8](../../plans/oauth-login.md#milestone-8-the-cli-login) adds the CLI login, and [Milestone 9](../../plans/oauth-login.md#milestone-9-the-desktop-app-on-oauth) moves the desktop app to OAuth.
+
 This page is part of the [architecture doc](./cloud.md). It
 describes the flow of data across the boundaries between the components
 that the architecture doc names.
 
 ## Publishing
 
-1. The producer runs `mokly publish`, in CI with a project publishing token
-   or in a build sandbox with a build-scoped token. It builds the catalogue
+1. The producer runs `mokly publish`: by hand with the login that
+   `mokly login` stored, in CI with an API key, or in a build sandbox with a
+   build-scoped token. With a login or a key and no Plan URL, it first asks
+   the API which project the checkout publishes to. It builds the catalogue
    and sends the plan: the upload envelope, the ownership marker, and the
    catalogue index, whose records carry the Changes against the branch's base.
 2. The API validates the plan within its limits, records the upload attempt,
@@ -51,12 +55,15 @@ check outbox posts the `Mokly` check for each build state.
 A reader signs in with a magic link, sent through Postmark from a template
 generated out of the mockup catalogue, or with GitHub OAuth. Either path
 issues one session cookie; browser mutations also carry a CSRF token. The
-desktop app signs in through a Mokly page in the browser, which hands a
-one-use desktop grant to the app through the `mokly` scheme; the app exchanges
-it for its own session, and its GitHub setup opens on the web. A
-workspace connects a GitHub installation; its repositories become projects,
-and the installation's webhooks keep branch and pull request state current
-through the durable delivery queue.
+desktop app and the CLI sign in on the approval page in the browser, as known
+clients of the API's OAuth server. The desktop app receives a one-use code
+through the `mokly` scheme, and the CLI receives it on its loopback listener
+or as a pasted code. Each exchanges the code for an access token and a
+refresh token and sends the access token as a bearer; the desktop app's
+GitHub setup opens on the web. Scripts and CI use API keys, which people
+create in the settings dialog. A workspace connects a GitHub installation;
+its repositories become projects, and the installation's webhooks keep
+branch and pull request state current through the durable delivery queue.
 
 ## Billing
 

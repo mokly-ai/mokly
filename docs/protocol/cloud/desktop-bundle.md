@@ -1,6 +1,6 @@
 # Desktop Bundle And Origin
 
-Status: In the Mac window, the focused cloud skip link does not yet take presses where it lies over the free room of the viewer package's top bar. The [cloud skip link item](../../../plans/follow-ups/cloud-skip-link-over-package-bar.md) adds that.
+Status: In the Mac window, the focused cloud skip link does not yet take presses where it lies over the free room of the viewer package's top bar. The [cloud skip link item](../../../plans/follow-ups/cloud-skip-link-over-package-bar.md) adds that. The shell has no preload script and no token bridge yet. [Milestone 9 of the OAuth login plan](../../../plans/oauth-login.md#milestone-9-the-desktop-app-on-oauth) adds them.
 
 This is the bundle and window sub-contract of
 [Desktop application](./desktop-app.md): the privileged scheme and the
@@ -39,8 +39,10 @@ defines.
 
 Renderer settings are fixed: context isolation on, sandbox on, Node
 integration off, web security on, no `webview` tag, no insecure content, and
-no preload script until [local mode](./desktop-app.md#local-mode) adds its one
-bridge. The shell grants
+one preload script. Its bridge gives the page the access token of
+[Desktop sign-in](./desktop-sign-in.md#tokens-in-the-shell), and
+[local mode](./desktop-app.md#local-mode) adds one method to it. The shell
+grants
 `clipboard-sanitized-write` only to the main frame on `mokly-app://desktop`.
 Both permission requests and checks use this rule. All other requests and
 checks are denied, including clipboard reads and requests from catalogue
@@ -69,7 +71,7 @@ an event channel that the cloud does not provide.
 
 Both reopen events, Dock activation and a second launch, focus an existing
 window or create one and load the dashboard. A
-[sign-in handoff](./desktop-app.md#sign-in-handoff) can replace the initial
+[sign-in handoff](./desktop-sign-in.md#sign-in-handoff) can replace the initial
 dashboard load without quitting the app. Navigation failures warn and leave the process
 running; configuration and initialization failures still stop startup.
 Main-process warnings emit only a fixed operation label and a safe error code.

@@ -1,5 +1,7 @@
 # Persistence Transactions, Migrations And Retention
 
+Status: The pruning job still removes desktop grants, and it removes no OAuth code or login yet. [Milestone 5 of the OAuth login plan](../../../plans/oauth-login.md#milestone-5-oauth-server) adds the OAuth records, and [Milestone 10](../../../plans/oauth-login.md#milestone-10-remove-desktop-grants-and-the-desktop-cookie) removes desktop grants.
+
 This sub-contract of [Persistence boundaries](./persistence-boundaries.md)
 defines atomic work, the migration lifecycle and the retention of
 authentication and GitHub records. The parent defines table ownership, and
@@ -58,13 +60,16 @@ these authentication records:
 
 - Magic links with `expires_at <= now - MKC_AUTH_LINK_RETENTION_SECONDS`
   (default 604800, seven days), including consumed-link digests.
-- Desktop grants with the same expiry cutoff as magic links, including used
-  grants, as [Desktop grants](./auth-sessions.md#desktop-grants) requires.
+- OAuth codes with the same expiry cutoff as magic links, including used
+  codes, and OAuth logins whose end is at or before that cutoff, as
+  [OAuth server](./oauth-server.md#pruning) requires. A login ends at its
+  revoke time, at its 12-month end, or 30 days after the issue of its latest
+  refresh token, whichever comes first.
 - Sessions whose absolute expiry or seven-day idle expiry is at or before
   `now - MKC_AUTH_SESSION_RETENTION_SECONDS` (default 86400, one day).
 - Counters with `resets_at <= now - MKC_AUTH_RATE_RETENTION_SECONDS`
   (default 86400, one day), including email, GitHub, preview sign-in and
-  desktop grant admission keys.
+  OAuth admission keys.
 
 Each delete statement removes at most 1,000 rows of one of these kinds and
 commits in its own serializable transaction. Batches continue until no
@@ -89,8 +94,8 @@ them.
 After the build cleanup, `mkc-api prune` runs a separate connect step for the
 records of [connected machines](./connected-machines.md#retention). The step
 reads the clock once when it starts. Its cutoff is that time minus
-`MKC_AUTH_LINK_RETENTION_SECONDS`, the window of magic links and desktop
-grants. The step deletes connect codes that expired at or before the cutoff,
+`MKC_AUTH_LINK_RETENTION_SECONDS`, the window of magic links and OAuth
+codes. The step deletes connect codes that expired at or before the cutoff,
 used codes included. It deletes link records that were replaced, or whose
 sandbox record ended, at or before the cutoff. It deletes the heartbeat
 records of replicas whose last heartbeat is at or before the cutoff and that

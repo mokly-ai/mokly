@@ -189,9 +189,9 @@ filename suffixes do not determine them.
 | `product/account/callback/email-invalid`     | `failure`        |
 | `product/settings/project/visibility`        | `plan`           |
 | `product/settings/project/visibility`        | `plan-admin`     |
-| `product/settings/tokens/create`             | `reveal`         |
-| `product/settings/tokens/create`             | `copy`           |
-| `product/settings/tokens/revoke`             | `menu`           |
+| `product/settings/project-keys/create`       | `reveal`         |
+| `product/settings/project-keys/create`       | `copy`           |
+| `product/settings/project-keys/revoke`       | `menu`           |
 | `product/viewer/standalone/build/failed`     | `timed-out`      |
 | `product/viewer/standalone/build/failed`     | `infrastructure` |
 | `product/viewer/standalone/build/failed`     | `plan`           |

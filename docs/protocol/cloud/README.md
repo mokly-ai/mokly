@@ -39,7 +39,9 @@ Change a doc only when a requirement or a decision changes.
   failure codes.
 - [Deployment smoke checks](./deployment-smoke-checks.md) — health, build revision,
   migration readiness, app serving, catalogue isolation and the connect routes
-  after every rollout, and the main-preview connect probe.
+  after every rollout, and the main-preview connect probe;
+  [build readiness](./deployment-build-readiness.md) owns the build-enabled
+  release rules.
 - [Infrastructure promotion](./infrastructure-promotion.md) — the promotion
   sequence, exact-plan apply, destructive-action approval and single-use
   cleanup and recovery;
@@ -71,10 +73,15 @@ Change a doc only when a requirement or a decision changes.
   command, deployment, credential, failure and operator contracts.
 - [Billing workers](./billing-workers.md) — Stripe webhooks, retries, seat
   reconciliation and the workers' use of verified prices.
-- [Authentication and sessions](./auth-sessions.md) — links, desktop grants,
-  cookies, rotation and CSRF; [preview sign-in](./preview-sign-in.md) owns the
+- [Authentication and sessions](./auth-sessions.md) — links, bearer
+  credentials, cookies, rotation and CSRF; [preview sign-in](./preview-sign-in.md) owns the
   shared account, the preview password, its verifier and the configuration
   answer's password field.
+- [OAuth server](./oauth-server.md) — known clients, discovery, codes, tokens,
+  logins and revoke, with the approval and code [pages](./oauth-pages.md);
+  [scopes](./scopes.md) own the scope list, what each credential holds and the
+  check point, with the [route scopes](./scope-routes.md), and
+  [API keys](./api-keys.md) own the personal and project keys.
 - [Authentication callbacks](./auth-callbacks.md) — provider-scoped browser
   landings, tab state, cleanup, recovery and resume behavior.
 - [Email](./email.md) — the sign-in and invitation messages: typed content,
@@ -94,8 +101,9 @@ Change a doc only when a requirement or a decision changes.
   [trusted proxies](./rest-proxies.md) the verified client-IP selection and
   hop configuration.
 - [Live channel](./live-channel.md) — the WebSocket of each open project:
-  authentication, access checks, messages, notices, client events, resync,
-  limits, reconnect and close codes.
+  authentication, access checks, messages, notices, resync, limits, reconnect
+  and close codes; [client events](./live-channel-client-events.md) owns the
+  client events and their relay.
 - [Persistence boundaries](./persistence-boundaries.md) — table ownership;
   [transactions, migrations and retention](./persistence-transactions.md)
   owns atomic work, the migration lifecycle and the retention of
@@ -175,7 +183,7 @@ Change a doc only when a requirement or a decision changes.
   deferred local mode; [bundle and origin](./desktop-bundle.md) owns the
   privileged scheme, the desktop origin, the renderer settings and the window
   lifecycle, and [sign-in](./desktop-sign-in.md) owns the window's entry
-  screen and the browser page that issues a desktop grant.
+  screen, the browser step, the scheme handoff and the tokens in the shell.
 - [Settings dialog](./settings-dialog.md) — settings panes over the working page, URL grammar, mobile routes;
   [states](./settings-dialog-states.md) owns pane loading, writes, failures and address editing;
   [GitHub accounts](./settings-dialog-github.md) owns the workspace account pane.
@@ -201,6 +209,7 @@ Change a doc only when a requirement or a decision changes.
 - [Approvals](./approvals.md) — review-phase draft: identity, staleness, optional gate and audit.
 - [Product mockups](./product-mockups.md) — complete screen/state inventory and journeys.
 - Product inventories: [account](./product-mockups-account.md) with its
+  [install steps](./product-mockups-account-steps.md) and
   [desktop app](./product-mockups-account-desktop.md) drawings,
   [settings](./product-mockups-settings.md), [viewer](./product-mockups-viewer.md)
   with its [builds](./product-mockups-viewer-builds.md), and
