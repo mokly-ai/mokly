@@ -1,6 +1,6 @@
 # Publication Viewer
 
-Status: The blocked-cookie card of the app still offers **Open catalogue in a new tab**, until [the blocked-cookie message item](../../../plans/follow-ups/blocked-cookie-message-has-no-words.md) gives the card its words. The package still reads the element maps through the host transport, until [Milestone 3 of the element data plan](../../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) removes the map reads.
+Status: The blocked-cookie card of the app still offers **Open catalogue in a new tab**, until [the blocked-cookie message item](../../../plans/follow-ups/blocked-cookie-message-has-no-words.md) gives the card its words.
 
 The viewer is the application: once signed in with a project, the user is
 always inside it, and one viewer serves standalone browsing and pull request

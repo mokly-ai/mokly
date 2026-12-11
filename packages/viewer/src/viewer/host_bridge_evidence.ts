@@ -77,8 +77,8 @@ export function useViewerEvidenceRestoration({
         pickSessions.current?.has(session),
       );
       if (picking.target === "element" && changedPick.length) {
-        // An active element pick starts its frames again after their new
-        // runtime check. A pending activation, and new usage that is not
+        // An active element pick starts its frames again after a new list
+        // of their layers. A pending activation, and new usage that is not
         // ready or valid, end it now, in the run of the update.
         if (
           picking.active &&

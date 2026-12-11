@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { ElementPlace } from "@mokly/model";
-
 import {
-  elementMap,
+  elementLayers,
   inst,
   instance,
   ranges,
@@ -12,6 +10,7 @@ import {
   slot,
   slotOf,
   type PageElement,
+  type PagePlace,
 } from "./layers_fixture.js";
 import { allRows, treeOf } from "./layers_pages_fixture.js";
 
@@ -19,7 +18,7 @@ import { allRows, treeOf } from "./layers_pages_fixture.js";
 function notesPage(
   ids: readonly string[],
   elements: readonly PageElement[],
-  places: Readonly<Record<number, ElementPlace>>,
+  places: Readonly<Record<number, PagePlace>>,
 ) {
   const pageRanges = ranges(...ids.map((id) => [inst(id)] as const));
   return {
@@ -27,7 +26,7 @@ function notesPage(
       instances: ids.map((id) => instance(id, "components/note", id)),
       ranges: pageRanges,
     }),
-    map: elementMap(pageRanges, elements, places),
+    list: elementLayers(pageRanges, elements, places),
   };
 }
 
@@ -49,7 +48,7 @@ test("a region without elements stands at its place inside the region around it,
       slots: [slot("toolbar-children", "toolbar", "children")],
       ranges: pageRanges,
     }),
-    map: elementMap(
+    list: elementLayers(
       pageRanges,
       [
         ["div.toolbar", null, 0],
@@ -61,11 +60,11 @@ test("a region without elements stands at its place inside the region around it,
   };
   assert.deepEqual(allRows(treeOf(page)), [
     "▾ Toolbar · top (r-0)",
-    "  ▾ div.toolbar (0)",
+    "  ▾ div.toolbar (1)",
     "    ▾ children · from Welcome (r-1)",
-    "      · p (1)",
+    "      · p (2)",
     "      · components/spinner · busy (r-2)",
-    "    · span (2)",
+    "    · span (3)",
   ]);
 });
 
@@ -81,12 +80,12 @@ test("empty regions at the first position of two elements, and at the start of b
     { 0: [0, 0], 1: [2, 0] },
   );
   assert.deepEqual(allRows(treeOf(twoParents)), [
-    "▾ div.one (0)",
+    "▾ div.one (1)",
     "  · Note · a (r-0)",
-    "  · span (1)",
-    "▾ div.two (2)",
+    "  · span (2)",
+    "▾ div.two (3)",
     "  · Note · b (r-1)",
-    "  · span (3)",
+    "  · span (4)",
   ]);
   const bodyStart = notesPage(
     ["a"],
@@ -98,8 +97,8 @@ test("empty regions at the first position of two elements, and at the start of b
   );
   assert.deepEqual(allRows(treeOf(bodyStart)), [
     "· Note · a (r-0)",
-    "· main (0)",
-    "· footer (1)",
+    "· main (1)",
+    "· footer (2)",
   ]);
 });
 
@@ -114,16 +113,16 @@ test("an instance that renders nothing at the end of an element with children st
     { 0: [0, 1] },
   );
   assert.deepEqual(allRows(treeOf(sectionEnd)), [
-    "▾ section (0)",
-    "  · p (1)",
+    "▾ section (1)",
+    "  · p (2)",
     "  · Note · a (r-0)",
-    "· footer (2)",
+    "· footer (3)",
   ]);
 });
 
-test("a map that breaks a rule that only the writer checks still gives a finite tree with every row", () => {
+test("a list that breaks a rule that the viewer does not check still gives a finite tree with every row", () => {
   // The outer region holds its element through the inner region, but the
-  // writer gave it a place inside that element. The inner row then stands
+  // frame gave it a place inside that element. The inner row then stands
   // under the element that holds its place, as the outer row joins later.
   const outerRanges = ranges([inst("outer")], [inst("inner"), 0]);
   const broken = {
@@ -134,7 +133,7 @@ test("a map that breaks a rule that only the writer checks still gives a finite 
       ],
       ranges: outerRanges,
     }),
-    map: elementMap(
+    list: elementLayers(
       outerRanges,
       [
         ["article", null, null],
@@ -144,9 +143,9 @@ test("a map that breaks a rule that only the writer checks still gives a finite 
     ),
   };
   assert.deepEqual(allRows(treeOf(broken)), [
-    "▾ article (0)",
+    "▾ article (1)",
     "  ▾ Badge · in (r-1)",
-    "    ▾ b (1)",
+    "    ▾ b (2)",
     "      · Card · out (r-0)",
   ]);
   // A region with neither an element nor a place stands at the end.
@@ -160,8 +159,8 @@ test("a map that breaks a rule that only the writer checks still gives a finite 
   );
   assert.deepEqual(allRows(treeOf(lost)), [
     "▾ Note · b (r-1)",
-    "  · main (0)",
-    "· p (1)",
+    "  · main (1)",
+    "· p (2)",
     "· Note · a (r-0)",
   ]);
 });

@@ -18,12 +18,12 @@ import {
   array,
   boxes,
   coordinate,
-  elementId,
   key,
   navigation,
   object,
   rangeId,
   requestId,
+  sessionId,
   shape,
   type JsonObject,
 } from "./values.js";
@@ -36,7 +36,7 @@ const validElementBoundaries = (value: unknown): value is ElementBoundary[] => {
     if (
       !object(item) ||
       !shape(item, 2) ||
-      !elementId(item.element) ||
+      !sessionId(item.element) ||
       item.element <= previous ||
       !boxes(item.boxes)
     )
@@ -166,7 +166,7 @@ export const validFrameMessage = (
       const hasElement = version === 7 && Object.hasOwn(value, "element");
       return (
         messageFields(value, hasElement ? 3 : 2) &&
-        (!hasElement || elementId(value.element)) &&
+        (!hasElement || sessionId(value.element)) &&
         boxes(value.boxes) &&
         (key(value.key) ||
           ((value.type === "hover" || hasElement) &&

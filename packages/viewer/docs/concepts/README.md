@@ -1,6 +1,6 @@
 # Core concepts
 
-Status: The viewer still reads element maps and runs the runtime check, until [Milestone 3 of the element data plan](../../../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) lists the element layers of each frame. An `ElementRef` still names a document key and an element number, until [Milestone 4 of the element data plan](../../../../plans/element-data-from-the-page.md#milestone-4-element-descriptions) makes it a description.
+Status: An `ElementRef` still names a document key and the element's session id, until [Milestone 4 of the element data plan](../../../../plans/element-data-from-the-page.md#milestone-4-element-descriptions) makes it a description.
 
 This page belongs to the [`@mokly/viewer` README](../../README.md). It explains how the viewer reads a catalogue, what a selection holds, and how a host connects to the viewer.
 

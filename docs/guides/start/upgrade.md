@@ -279,7 +279,14 @@ no longer writes element maps, and element inspection needs no extra file.
   You do not need to republish for element inspection.
 - On another host, rebuild and deploy the catalogue with this release.
 - You can stop serving `mokly-viewer/elements/**`. `build`, `publish`, and
-  Serve no longer write or answer these paths.
+  Serve no longer write or answer these paths. A host `transport` gets no
+  read of the kind `"element-map"`, and `ViewerRead` no longer names it.
+- A custom frame adapter gives element inspection through `listElements`,
+  which lists the element layers of its page. `MountedFrame` has no
+  `checkElements`, and `@mokly/viewer` no longer exports `ElementCheck`.
+  `@mokly/model` no longer exports `MAX_ELEMENT_COUNT`, `tagDigest`,
+  `extendTagChecksum`, and `FNV1A_OFFSET_BASIS`, which only the element maps
+  used.
 - An `ElementRef` now describes its element: its owner, its path in the
   owner, its tag, its `id`, its `class`, and a digest of its own text. It no
   longer holds `documentKey` and `element`. Store the references that the

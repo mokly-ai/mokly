@@ -35,6 +35,7 @@ export interface ElementRef {
   viewport: "mobile" | "desktop";
   colorScheme: "light" | "dark";
   documentKey: string;
+  /** The element's session id, which names it in its frame's document only. */
   element: number;
 }
 export interface InstanceEvent {
@@ -141,7 +142,7 @@ export type ViewerTheme = "auto" | "dark" | "light";
 /** A read that the viewer makes itself, which a host transport carries. */
 export interface ViewerRead {
   url: URL;
-  kind: "element-map" | "comparison" | "previous-version";
+  kind: "comparison" | "previous-version";
   signal: AbortSignal;
 }
 export type ViewerTransport = (read: ViewerRead) => Promise<Response>;

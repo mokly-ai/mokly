@@ -1,8 +1,8 @@
 /**
  * A host's element pick offers the elements of a use case's step frames,
- * which read the map of their screen's view, so the hover outline of the
- * pick stands on the step frame under the pointer. A use case has no
- * Inspect, so no outline shows outside a pick.
+ * which list the layers of their own pages, so the hover outline of the pick
+ * stands on the step frame under the pointer. A use case has no Inspect, so
+ * no outline shows outside a pick.
  */
 
 import assert from "node:assert/strict";
@@ -20,11 +20,11 @@ import {
   type ShellFrameRegistry,
 } from "../src/shell/frame_registry.js";
 
-import { ORIGIN, registerDom, renderInShell } from "./canvas_frame_fixture.js";
+import { registerDom, renderInShell } from "./canvas_frame_fixture.js";
 import { indexFixture, shellModelFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
 import { layout } from "./element_canvas_fixture.js";
-import { atMapUrl, elementMount, map } from "./frame_elements_fixture.js";
+import { elementMount } from "./frame_elements_fixture.js";
 
 /** The box of the step screen's `main`, in its boundary list. */
 const MAIN = { x: 4, y: 8, width: 120, height: 60 };
@@ -65,12 +65,6 @@ test("during a host's element pick, the outline of the element under the pointer
         entry={tour}
       />
     </>,
-    "",
-    {
-      baseUrl: ORIGIN,
-      fetch: async (input) => atMapUrl(String(input), map),
-      delivery: () => ({ kind: "live" }) as const,
-    },
   );
   unmount = view.unmount;
   await act(flush);
@@ -85,7 +79,8 @@ test("during a host's element pick, the outline of the element under the pointer
   const mount = mounts.find(({ mounted }) => mounted === second.mounted);
   assert.ok(mount);
   const emit = (event: FrameEvent) => act(() => mount.view.onEvent?.(event));
-  const hover = { type: "hover", key: null, boxes: [], element: 0 } as const;
+  // The step page's `main` has the session id 1 in the mount's layers.
+  const hover = { type: "hover", key: null, boxes: [], element: 1 } as const;
   const outline = () =>
     view.container.querySelector<HTMLElement>("[data-canvas-hover]");
 

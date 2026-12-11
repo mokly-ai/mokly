@@ -1,6 +1,6 @@
 # Rust Core Architecture
 
-Status: The sidecar release thread and finite file response bodies do not tell the render store that Serve is busy yet. The [remaining writer activity owners item](../../plans/follow-ups/render-store-idle-work-owners.md) adds them. The core still numbers the elements of each screen and component view into an element map, Serve and `build` still deliver the maps, and the workspace still holds `mokly-element-match`, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) removes them. The shell still reads the element map of a frame, until [Milestone 3 of the element data plan](../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) lists the frame's element layers instead.
+Status: The sidecar release thread and finite file response bodies do not tell the render store that Serve is busy yet. The [remaining writer activity owners item](../../plans/follow-ups/render-store-idle-work-owners.md) adds them. The core still numbers the elements of each screen and component view into an element map, Serve and `build` still deliver the maps, and the workspace still holds `mokly-element-match`, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) removes them.
 
 Mokly is a Rust core, a Node render sidecar, and a browser viewer. This page is
 the map: the processes, the components and their responsibilities, the

@@ -10,9 +10,10 @@ import type { ShellFrameRegistry } from "../src/shell/frame_registry.js";
 
 import { sessionFixture } from "./frame_inspection_fixture.js";
 import {
-  elementMap,
+  elementLayers,
   inst,
   instance,
+  pageLayers,
   ranges,
   readyUsage,
   slot,
@@ -60,15 +61,19 @@ export const PAGE = readyUsage({
 });
 
 /**
- * The page's elements: the Toolbar's heading, the first Action's label, a
- * paragraph of the entry, and the paragraph in the Toolbar's slot.
+ * The page's layers: the Toolbar's heading, the first Action's label, a
+ * paragraph of the entry, and the paragraph in the Toolbar's slot, with the
+ * session ids 1 to 4.
  */
-export const MAP = elementMap(PAGE_RANGES, [
-  ["h2", null, 1],
-  ["span.label", null, 2],
-  ["p", null, null],
-  ["p.slotted", null, 4],
-]);
+export const LAYERS = pageLayers(
+  PAGE,
+  elementLayers(PAGE_RANGES, [
+    ["h2", null, 1],
+    ["span.label", null, 2],
+    ["p", null, null],
+    ["p.slotted", null, 4],
+  ]),
+);
 
 /** The instances of the outermost depth: those that the entry writes. */
 export const OUTERMOST = [NAVIGATION, TOOLBAR, BADGE];

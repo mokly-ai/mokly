@@ -10,12 +10,27 @@ import type { messageTransport, Request } from "./message_transport.js";
 type ElementMethods = Pick<
   MountedFrame,
   | "listElements"
-  | "checkElements"
   | "listElementBoundaries"
   | "elementBoxModel"
   | "scrollToElement"
   | "pickElements"
 >;
+
+/**
+ * The requests that check the usage and the markers in the probe. A usage or
+ * marker error of such a request ends the probe's element pick.
+ */
+const CHECKS_MARKERS: ReadonlySet<Request["type"]> = new Set([
+  "list",
+  "highlight",
+  "scroll-to",
+  "measure",
+  "list-layers",
+  "list-elements",
+  "measure-element",
+  "scroll-to-element",
+  "pick-elements",
+]);
 
 export function elementPickState() {
   const starts = new Set<number>();
@@ -36,17 +51,11 @@ export function elementPickState() {
     replied(type: Request["type"], requestId: number, reply?: Message) {
       if (starts.delete(requestId) && reply?.type !== "error")
         activeStart = Math.max(activeStart, requestId);
-      // An element reply can use invalid-boundary for a map mismatch.
       if (
         reply?.type === "error" &&
         requestId >= activeStart &&
         (reply.code === "unavailable" ||
-          (reply.code === "invalid-boundary" &&
-            (type === "list" ||
-              type === "list-layers" ||
-              type === "highlight" ||
-              type === "scroll-to" ||
-              type === "measure")))
+          (reply.code === "invalid-boundary" && CHECKS_MARKERS.has(type)))
       )
         activeStart = 0;
     },
@@ -59,8 +68,8 @@ export function elementPickState() {
 }
 
 /**
- * The element methods of a negotiated version 7 session: the element layers
- * by session id, and the map converter's `checkElements`.
+ * The element methods of a negotiated version 7 session: the element layers,
+ * and the requests that name an element by its session id.
  */
 export function messageElements(
   transport: ReturnType<typeof messageTransport>,
@@ -105,8 +114,6 @@ export function messageElements(
         throw new FrameError("invalid-message");
       return layerObjects(reply);
     },
-    checkElements: ({ count, tagChecksum }) =>
-      acknowledge({ type: "check-elements", count, tagChecksum }),
     async listElementBoundaries(elements) {
       const requested: readonly number[] = Array.isArray(elements)
         ? elements.slice()

@@ -19,18 +19,18 @@ const action: CanvasSelected = {
   copy: "r-2",
 };
 const DEFAULT_ROWS = [
-  "▾ main.page (0)",
-  "  ▾ header (1)",
+  "▾ main.page (1)",
+  "  ▾ header (2)",
   "    ▸ Toolbar · top (r-0)",
-  "  ▾ section (6)",
-  "    ▸ h2 (7)",
+  "  ▾ section (7)",
+  "    ▸ h2 (8)",
   "    · Badge · new (r-3)",
   "    · Note · tip (r-4)",
-  "    · p (9)",
+  "    · p (10)",
   "    ▸ Card · main (r-5)",
 ];
 
-test("when the check passes, the element rows join: each row that the reader opened stays open, and the selection's path opens", () => {
+test("when the first list settles with layers, the element rows join: each row that the reader opened stays open, and the selection's path opens", () => {
   const pending = treeOf(WELCOME, { kind: "pending" });
   // The reader opens the Card while the element details load.
   let state = followSelection(DEFAULT_OPEN_ROWS, frame, []);
@@ -47,37 +47,37 @@ test("when the check passes, the element rows join: each row that the reader ope
   const joined = treeOf(WELCOME);
   state = followSelection(state, frame, layersPath(joined, action));
   assert.deepEqual(lines(layersRows(joined, state, state.path.at(-1))), [
-    "▾ main.page (0)",
-    "  ▾ header (1)",
+    "▾ main.page (1)",
+    "  ▾ header (2)",
     "    ▾ Toolbar · top (r-0)",
-    "      ▾ div.toolbar (2)",
-    "        · span.label (3)",
+    "      ▾ div.toolbar (3)",
+    "        · span.label (4)",
     "        ▾ children · from Welcome (r-1)",
-    "          ▾ p.intro (4)",
+    "          ▾ p.intro (5)",
     "            ▾ Action · save (r-2) *",
-    "              · a.action (5)",
-    "  ▾ section (6)",
-    "    ▸ h2 (7)",
+    "              · a.action (6)",
+    "  ▾ section (7)",
+    "    ▸ h2 (8)",
     "    · Badge · new (r-3)",
     "    · Note · tip (r-4)",
-    "    · p (9)",
+    "    · p (10)",
     "    ▾ Card · main (r-5)",
-    "      ▾ article.card (10)",
+    "      ▾ article.card (11)",
     "        ▾ footer · from Welcome (r-6)",
     "          · Note · help (r-7)",
   ]);
 });
 
-test("a failed check takes the element rows away and a later passed check brings them back: the reader's rows stay, and the path opens again", () => {
+test("a failed list takes the element rows away and a later list brings them back: the reader's rows stay, and the path opens again", () => {
   const joined = treeOf(WELCOME);
-  const failed = treeOf(WELCOME, { kind: "unavailable", reason: "check" });
+  const failed = treeOf(WELCOME, { kind: "unavailable", reason: "list" });
   let state = followSelection(
     DEFAULT_OPEN_ROWS,
     frame,
     layersPath(joined, action),
   );
   state = setRowOpen(state, "instance:r-5:card", true);
-  state = setRowOpen(state, "element:2", false);
+  state = setRowOpen(state, "element:3", false);
   state = followSelection(state, frame, layersPath(failed, action));
   assert.deepEqual(lines(layersRows(failed, state, state.path.at(-1))), [
     "▾ Toolbar · top (r-0)",
@@ -91,12 +91,12 @@ test("a failed check takes the element rows away and a later passed check brings
   const rows = lines(layersRows(joined, state, state.path.at(-1)));
   assert.deepEqual(rows.slice(2, 9), [
     "    ▾ Toolbar · top (r-0)",
-    "      ▾ div.toolbar (2)",
-    "        · span.label (3)",
+    "      ▾ div.toolbar (3)",
+    "        · span.label (4)",
     "        ▾ children · from Welcome (r-1)",
-    "          ▾ p.intro (4)",
+    "          ▾ p.intro (5)",
     "            ▾ Action · save (r-2) *",
-    "              · a.action (5)",
+    "              · a.action (6)",
   ]);
   assert.equal(rows[14], "    ▾ Card · main (r-5)");
 });
@@ -111,12 +111,12 @@ test("another frame opens at the default depth, and a cleared selection keeps ea
   const cleared = followSelection(selected, frame, []);
   assert.deepEqual(lines(layersRows(tree, cleared, undefined)).slice(2, 9), [
     "    ▾ Toolbar · top (r-0)",
-    "      ▾ div.toolbar (2)",
-    "        · span.label (3)",
+    "      ▾ div.toolbar (3)",
+    "        · span.label (4)",
     "        ▾ children · from Welcome (r-1)",
-    "          ▾ p.intro (4)",
+    "          ▾ p.intro (5)",
     "            ▾ Action · save (r-2)",
-    "              · a.action (5)",
+    "              · a.action (6)",
   ]);
   const other = followSelection(cleared, "mobile-light", []);
   assert.deepEqual(lines(layersRows(tree, other, undefined)), DEFAULT_ROWS);
@@ -134,21 +134,21 @@ test("the reader opens and closes any row, also a row that the default depth or 
     layersPath(tree, action),
   );
   state = setRowOpen(state, "instance:r-0:toolbar", false);
-  state = setRowOpen(state, "element:6", false);
   state = setRowOpen(state, "element:7", false);
-  state = setRowOpen(state, "element:7", true);
+  state = setRowOpen(state, "element:8", false);
+  state = setRowOpen(state, "element:8", true);
   // The same path opens nothing again.
   state = followSelection(state, frame, layersPath(tree, action));
   assert.deepEqual(lines(layersRows(tree, state, undefined)), [
-    "▾ main.page (0)",
-    "  ▾ header (1)",
+    "▾ main.page (1)",
+    "  ▾ header (2)",
     "    ▸ Toolbar · top (r-0)",
-    "  ▸ section (6)",
+    "  ▸ section (7)",
   ]);
-  state = setRowOpen(state, "element:6", true);
+  state = setRowOpen(state, "element:7", true);
   assert.deepEqual(lines(layersRows(tree, state, undefined)).slice(3, 6), [
-    "  ▾ section (6)",
-    "    ▾ h2 (7)",
-    "      · small (8)",
+    "  ▾ section (7)",
+    "    ▾ h2 (8)",
+    "      · small (9)",
   ]);
 });

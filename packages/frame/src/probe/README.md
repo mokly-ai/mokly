@@ -1,7 +1,5 @@
 # Frame probe
 
-Status: Beside the session ids, the runtime still numbers the elements and runs the runtime check of the element maps, and after a passed check its requests and pointer events use those numbers, until [Milestone 3 of the element data plan](../../../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) deletes them.
-
 The frame probe is a dependency-free browser IIFE for the optional cross-origin
 frame adapter. The [package README](../../README.md#frame-probe) says how
 Serve and the static build deliver it.
@@ -124,16 +122,15 @@ commands and the path of the built script.
   can cover a box.
 - [`elements.ts`](./elements.ts) holds `elementInspection`, the element state
   of one document. It binds a session id to each element that it reports,
-  keeps the ids across the runtimes of a same-origin mount, and finds the
-  element of an id for a request. It also decides whether pointer events and
-  requests use session ids or the map numbers of
-  [`element_numbers.ts`](./element_numbers.ts).
+  keeps the ids across the runtimes of a same-origin mount, finds the
+  element of an id for a request, and gives the id of the element under the
+  pointer to pointer events.
 - [`layer_walk.ts`](./layer_walk.ts) lists the element layers and the region
   places of the document in one walk of its tree, with the own-text digest,
   and finds the innermost element with a layer that holds a pointer target.
 - [`element_requests.ts`](./element_requests.ts) lists the boundaries of
-  elements, measures the box model of one, and scrolls to one, for both
-  kinds of element number.
+  elements, measures the box model of one, and scrolls to one, by session
+  id.
 - [`element_geometry.ts`](./element_geometry.ts) measures the unclipped box
   model and scrolls a first box into view for instances and elements.
 - [`pieces.ts`](./pieces.ts) cuts a covered box into its visible parts and

@@ -49,7 +49,7 @@ test("requests name elements by session id and reject an id the frame does not h
   );
 });
 
-test("after a layer list an element pick needs no map and stops a click on a layer", (t) => {
+test("an element pick stops a click on a layer and reports its session id", (t) => {
   const fixture = layerFixture(
     t,
     [[inner, null]],

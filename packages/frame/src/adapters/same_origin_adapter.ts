@@ -66,7 +66,6 @@ function localAdapter(resolveUrl: typeof frameUrl): FrameAdapter {
             boxModel: (key) => runtime.__boxModel(key),
             contentBox: () => runtime.__contentBox(),
             listLayers: () => layerObjects(runtime.__listLayers()),
-            checkElements: (check) => runtime.__checkElements(check),
             listElements: (elements) => runtime.__listElements(elements),
             elementBoxModel: (element) => runtime.__elementBoxModel(element),
             scrollToElement: (element) => runtime.__scrollToElement(element),

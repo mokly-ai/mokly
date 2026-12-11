@@ -18,7 +18,6 @@ const earlier = (nonce: string, type: string) =>
 function assertNoNewerMethods(mounted: object) {
   for (const method of [
     "listElements",
-    "checkElements",
     "listElementBoundaries",
     "elementBoxModel",
     "scrollToElement",
@@ -140,10 +139,10 @@ test("a page whose probe answers the version 4 handshake runs a version 4 sessio
   for (const body of [
     click,
     hover,
-    { ...click, element: 0 },
-    { ...hover, element: 0 },
+    { ...click, element: 1 },
+    { ...hover, element: 1 },
     { ...click, key: null },
-    { ...click, key: null, element: 0 },
+    { ...click, key: null, element: 1 },
   ] as const)
     fake.raw(encodeMessage(nonce, body, 4));
   assert.deepEqual(events, [{ type: "canvas-blur" }, click, hover]);
@@ -210,9 +209,9 @@ test("a version 5 probe keeps component inspection and canvas scroll and press",
     exit,
     press,
     scroll,
-    { ...click, element: 0 },
-    { ...hover, element: 0 },
-    { ...click, key: null, element: 0 },
+    { ...click, element: 1 },
+    { ...hover, element: 1 },
+    { ...click, key: null, element: 1 },
     { ...click, key: null },
   ])
     send(body);

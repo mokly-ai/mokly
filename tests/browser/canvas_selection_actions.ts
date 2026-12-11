@@ -52,8 +52,8 @@ export const selectionValue = (scope: Page | Locator, mark: string) =>
 /**
  * Expect Inspect to have the element details of the frame that it lists:
  * the frame that holds the selection, else the first frame that the canvas
- * draws. Until that frame's runtime check passes, Selection says that the
- * details load, and a click there selects no element. The frame must have
+ * draws. Until that frame's first list of its layers settles, Selection says
+ * that the details load, and a click there selects no element. The frame must have
  * its mount, so that the line describes it.
  */
 export async function expectElementDetails(

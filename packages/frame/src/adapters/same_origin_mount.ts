@@ -3,7 +3,6 @@ import type { CatalogueUsage } from "@mokly/model";
 import type {
   Box,
   ElementBoundary,
-  ElementCheck,
   ElementLayers,
   FrameEvent,
   InstanceBoundary,
@@ -32,7 +31,6 @@ interface LocalOperations {
   boxModel(key: string): InstanceBoxModel | null;
   contentBox(): Box | null;
   listLayers(): ElementLayers;
-  checkElements(check: ElementCheck): void;
   listElements(elements: readonly number[]): readonly ElementBoundary[];
   elementBoxModel(element: number): InstanceBoxModel | null;
   scrollToElement(element: number): void;
@@ -223,7 +221,6 @@ export function mountLocalDocument(
         boxModel: (key) => run(() => operations!.boxModel(key)),
         contentBox: () => run(() => operations!.contentBox()),
         listElements: () => run(() => operations!.listLayers()),
-        checkElements: (check) => run(() => operations!.checkElements(check)),
         listElementBoundaries: (elements) =>
           run(() => operations!.listElements(elements)),
         elementBoxModel: (element) =>

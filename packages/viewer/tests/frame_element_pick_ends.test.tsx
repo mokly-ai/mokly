@@ -6,14 +6,17 @@ import { act, fireEvent } from "@testing-library/react";
 import { FrameError } from "@mokly/frame/internal";
 
 import { flush } from "./data_fakes.js";
-import { elementHost, visibleBox } from "./frame_element_host_fixture.js";
-import { elementMount } from "./frame_elements_fixture.js";
+import {
+  elementHost,
+  hostMount,
+  visibleBox,
+} from "./frame_element_host_fixture.js";
 import { deferred } from "./frame_inspection_fixture.js";
 
 /** A desktop mount that records each element pick request of the viewer. */
 function pickRecorder() {
   const framePicks: boolean[] = [];
-  const mounted = elementMount();
+  const mounted = hostMount();
   mounted.pickElements = async (active) => {
     framePicks.push(active);
   };
@@ -33,7 +36,7 @@ test("a pick-end from the frame ends the element pick once with escape and stops
 
 test("another target cancels an active element pick before the instance pick starts", async (t) => {
   const calls: string[] = [];
-  const mounted = elementMount();
+  const mounted = hostMount();
   mounted.highlight = async (_keys, mode) => {
     calls.push(mode);
   };
@@ -63,7 +66,7 @@ test("another target cancels an active element pick before the instance pick sta
 
 test("another target cancels a pending element pick, which rejects with disposed, before the instance pick starts, and a click then selects the instance", async (t) => {
   const calls: string[] = [];
-  const mounted = elementMount();
+  const mounted = hostMount();
   mounted.highlight = async (_keys, mode) => {
     calls.push(mode);
   };
@@ -103,7 +106,7 @@ test("another target cancels a pending element pick, which rejects with disposed
     type: "click",
     key: host.instance.key,
     boxes: [visibleBox],
-    element: 0,
+    element: 1,
   });
   assert.deepEqual(host.picks, [
     "start",
@@ -118,20 +121,6 @@ test("Escape at the focused element after an element pick starts ends the pick w
   assert.ok(focused);
   fireEvent.keyDown(focused, { key: "Escape" });
   assert.deepEqual(host.picks, ["start", { reason: "escape" }]);
-});
-
-test("an element pick start with a missing map rejects with unavailable, sends no pick event, and reports one frame error", async (t) => {
-  const host = await elementHost(t, { mapStatus: 404 });
-  await act(async () => {
-    await assert.rejects(host.handle().startPick("element"), {
-      code: "unavailable",
-    });
-  });
-  assert.deepEqual(host.picks, []);
-  assert.deepEqual(
-    host.errors.map(({ code }) => code),
-    ["frame"],
-  );
 });
 
 test("a box limit from an element highlight rejects the call and leaves the element pick active", async (t) => {

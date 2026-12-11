@@ -1,5 +1,3 @@
-import type { ElementCheck } from "../frame_adapter.js";
-
 import type { elementInspection } from "./elements.js";
 import type { ProbeMetadata } from "./metadata.js";
 
@@ -20,17 +18,13 @@ export const runtimeElementRequests = (
     return elements;
   };
   return {
-    __checkElements(check: ElementCheck) {
-      if (!elements) throw "unavailable";
-      elements.__check(check, validate);
-    },
     __listLayers: () => request().__layers(metadata),
     __listElements: (requested: readonly number[]) => request().list(requested),
     __elementBoxModel: (element: number) => request().boxModel(element),
     __scrollToElement: (element: number) => request().scroll(element),
     __pickElements(active: boolean) {
       if (!active) pick(false);
-      request().__pickable();
+      request();
       pick(active);
     },
   };

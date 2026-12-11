@@ -79,10 +79,10 @@ export const probeRuntime = (
     last = time;
     canvas.__flush();
     flushFocus();
-    let hover: ReturnType<typeof point>[0] | undefined;
+    let hover: ReturnType<typeof point> | undefined;
     try {
       if (pointer !== false && events.includes("hover"))
-        [hover] = point(pointer, active ? keys : undefined);
+        hover = point(pointer, active ? keys : undefined);
       else if (active) reader.__cached();
     } catch (error) {
       pointer = false;
@@ -152,12 +152,11 @@ export const probeRuntime = (
   };
   const activate = (event: MouseEvent) => {
     if (event.type === "auxclick" && event.button === 2) return;
-    let hit: ReturnType<typeof point>[0] | undefined;
-    let layered = false;
+    let hit: ReturnType<typeof point> | undefined;
     let error: ReturnType<typeof inspectionError> | undefined;
     try {
       if (active || pickingElement || events.includes("click"))
-        [hit, layered] = point(event, active ? keys : undefined);
+        hit = point(event, active ? keys : undefined);
     } catch (failure) {
       active = false;
       error = inspectionError(failure);
@@ -166,7 +165,7 @@ export const probeRuntime = (
     if (
       (event.type === "click" && takesInput(event)) ||
       (hit?.key && active) ||
-      (pickingElement && layered)
+      (pickingElement && hit?.element !== undefined)
     )
       stop(event);
     else link = linkEvent(event, doc, navigate);

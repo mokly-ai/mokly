@@ -8,7 +8,6 @@ import { inner, runtimeFixture } from "./probe_runtime_fixture.js";
 function elementPick(
   t: TestContext,
   rangeBoxes: readonly number[],
-  tagChecksum: number,
   navigation?: FrameNavigation,
 ) {
   const navigate = t.mock.fn(() => navigation);
@@ -44,7 +43,8 @@ function elementPick(
   rangeBoxes.forEach((count, row) => setRangeBoxes(row, count));
   doc.elementFromPoint = (x) => (x === 10 ? outside! : inside);
   runtime.__subscribe(["hover", "click", "navigation"]);
-  runtime.__checkElements({ count: 1 + links.length, tagChecksum });
+  // A list gives the ids in tree order: 1 outside, and 2 for the first inside.
+  runtime.__listLayers();
   runtime.__pickElements(true);
   return { ...fixture, outside: outside!, inside, navigate, setRangeBoxes };
 }
@@ -67,10 +67,10 @@ function assertElementOnlyPicks(fixture: ReturnType<typeof elementPick>) {
     },
     {
       events: [
-        { type: "hover", key: null, boxes: [], element: 0 },
-        { type: "click", key: null, boxes: [], element: 0 },
         { type: "hover", key: null, boxes: [], element: 1 },
         { type: "click", key: null, boxes: [], element: 1 },
+        { type: "hover", key: null, boxes: [], element: 2 },
+        { type: "click", key: null, boxes: [], element: 2 },
       ],
       prevented: [true, true],
       navigationCalls: 0,
@@ -79,23 +79,19 @@ function assertElementOnlyPicks(fixture: ReturnType<typeof elementPick>) {
 }
 
 test("element picking continues when one instance range exceeds 64 boxes", (t) => {
-  const fixture = elementPick(t, [65], 589776677);
+  const fixture = elementPick(t, [65]);
   assert.throws(fixture.runtime.__list, (error) => error === "limit");
   assertElementOnlyPicks(fixture);
 });
 
 test("element picking continues when the instance list exceeds 8,192 boxes", (t) => {
-  const fixture = elementPick(
-    t,
-    [...Array.from({ length: 128 }, () => 64), 1],
-    530603813,
-  );
+  const fixture = elementPick(t, [...Array.from({ length: 128 }, () => 64), 1]);
   assert.throws(fixture.runtime.__list, (error) => error === "limit");
   assertElementOnlyPicks(fixture);
 });
 
 test("element picking continues when an instance exceeds 64 boxes across ranges", (t) => {
-  const fixture = elementPick(t, [64, 1], 1723562894);
+  const fixture = elementPick(t, [64, 1]);
   assert.deepEqual(
     fixture.runtime
       .__list()
@@ -106,7 +102,7 @@ test("element picking continues when an instance exceeds 64 boxes across ranges"
 });
 
 test("a marker error during hover ends the element pick", (t) => {
-  const fixture = elementPick(t, [1], 589776677);
+  const fixture = elementPick(t, [1]);
   const { doc, inside, events, navigate } = fixture;
   const marker = inside.previousSibling!;
   marker.remove();
@@ -126,7 +122,7 @@ test("a marker error during hover ends the element pick", (t) => {
           type: "click",
           key: inner,
           boxes: [{ x: 25, y: 25, width: 1, height: 1 }],
-          element: 1,
+          element: 2,
         },
       ],
       prevented: false,
@@ -142,7 +138,7 @@ for (const request of ["element list", "instance list"] as const) {
       target: { kind: "self" },
       activation: "primary",
     };
-    const fixture = elementPick(t, [1], 589776677, navigation);
+    const fixture = elementPick(t, [1], navigation);
     const { doc, inside, events, runtime } = fixture;
     inside.setAttribute("href", "/details");
     const marker = inside.previousSibling!;
@@ -151,7 +147,7 @@ for (const request of ["element list", "instance list"] as const) {
     assert.throws(
       () =>
         request === "element list"
-          ? runtime.__listElements([1])
+          ? runtime.__listElements([2])
           : runtime.__list(),
       (error) => error === "invalid-boundary",
     );
@@ -164,7 +160,7 @@ for (const request of ["element list", "instance list"] as const) {
         type: "click",
         key: inner,
         boxes: [{ x: 25, y: 25, width: 1, height: 1 }],
-        element: 1,
+        element: 2,
       },
       { type: "navigation", navigation },
     ]);
@@ -172,89 +168,49 @@ for (const request of ["element list", "instance list"] as const) {
 }
 
 test("a highlight of an absent instance keeps the element pick", (t) => {
-  const fixture = elementPick(t, [1], 589776677);
+  const fixture = elementPick(t, [1]);
   assert.throws(
     () => fixture.runtime.__highlight(["f".repeat(64)], "highlight"),
     (error) => error === "missing-instance",
   );
   assert.equal(fixture.point("click", 10, fixture.outside), true);
   assert.deepEqual(fixture.events, [
-    { type: "click", key: null, boxes: [], element: 0 },
+    { type: "click", key: null, boxes: [], element: 1 },
   ]);
 });
 
 test("a list with an instance box limit keeps the element pick after layout recovers", (t) => {
-  const fixture = elementPick(t, [65], 589776677);
+  const fixture = elementPick(t, [65]);
   assert.throws(fixture.runtime.__list, (error) => error === "limit");
   fixture.setRangeBoxes(0, 1);
   fixture.changed();
   assert.equal(fixture.point("click", 10, fixture.outside), true);
   assert.deepEqual(fixture.events, [
-    { type: "click", key: null, boxes: [], element: 0 },
+    { type: "click", key: null, boxes: [], element: 1 },
   ]);
 });
 
-test("element measurement and runtime check errors keep the element pick", (t) => {
-  const fixture = elementPick(t, [65], 589776677);
+test("element measurement errors keep the element pick", (t) => {
+  const fixture = elementPick(t, [65]);
   const { runtime } = fixture;
   assert.throws(
-    () => runtime.__listElements([1]),
+    () => runtime.__listElements([2]),
     (error) => error === "limit",
   );
   fixture.setRangeBoxes(0, 1);
   fixture.changed();
   assert.throws(
-    () => runtime.__listElements([2]),
+    () => runtime.__listElements([3]),
     (error) => error === "missing-instance",
   );
-  assert.throws(
-    () => runtime.__checkElements({ count: 2, tagChecksum: 0 }),
-    (error) => error === "invalid-boundary",
-  );
-  assert.throws(
-    () => runtime.__pickElements(true),
-    (error) => error === "invalid-boundary",
-  );
   assert.equal(fixture.point("click", 10, fixture.outside), true);
-  assert.deepEqual(fixture.events, []);
-});
-
-test("ending an element pick after a page change rejects and restores link navigation", (t) => {
-  const fixture = elementPick(t, [1], 589776677);
-  const { doc, inside, runtime, win } = fixture;
-  const open = t.mock.method(win, "open", () => null);
-  inside.setAttribute("href", "https://frames.test/details");
-  const added = doc.createElement("p");
-  doc.body.append(added);
-  fixture.changed([
-    {
-      type: "childList",
-      target: doc.body,
-      addedNodes: doc.body.querySelectorAll("p"),
-      removedNodes: doc.createDocumentFragment().childNodes,
-      previousSibling: added.previousSibling,
-      nextSibling: null,
-      attributeName: null,
-      attributeNamespace: null,
-      oldValue: null,
-    },
+  assert.deepEqual(fixture.events, [
+    { type: "click", key: null, boxes: [], element: 1 },
   ]);
-
-  assert.throws(
-    () => runtime.__pickElements(false),
-    (error) => error === "invalid-boundary",
-  );
-  assert.deepEqual(
-    {
-      prevented: fixture.point("click", 25, inside),
-      opened: open.mock.calls.map(({ arguments: [url] }) => url),
-    },
-    { prevented: false, opened: ["https://frames.test/details"] },
-  );
 });
 
 test("an idle instance box limit ends the highlight and keeps the element pick", (t) => {
-  const fixture = elementPick(t, [1], 589776677);
+  const fixture = elementPick(t, [1]);
   const { runtime, outside, setRangeBoxes, events, navigate } = fixture;
   runtime.__highlight([inner], "highlight");
   setRangeBoxes(0, 65);
@@ -278,8 +234,8 @@ test("an idle instance box limit ends the highlight and keeps the element pick",
     },
     {
       events: [
-        { type: "click", key: null, boxes: [], element: 0 },
-        { type: "click", key: null, boxes: [], element: 0 },
+        { type: "click", key: null, boxes: [], element: 1 },
+        { type: "click", key: null, boxes: [], element: 1 },
       ],
       afterRecovery: true,
       overLimit: true,

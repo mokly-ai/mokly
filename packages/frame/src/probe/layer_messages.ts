@@ -8,9 +8,9 @@ import type { WireLayer, WirePlace } from "./schema.js";
 import {
   array,
   boundedInteger,
-  elementId,
   MAX_LAYERS,
   rangeId,
+  sessionId,
 } from "./values.js";
 
 /** A string of at most 1,024 code points. One code point takes one or two units. */
@@ -19,10 +19,6 @@ const layerText = (value: unknown): value is string =>
   (value.length <= 1024 || (value.length <= 2048 && [...value].length <= 1024));
 const nullable = (value: unknown, check: (value: unknown) => boolean) =>
   value === null || check(value);
-
-/** A session id: an integer from 1 to 9,007,199,254,740,991. */
-const sessionId = (value: unknown): value is number =>
-  elementId(value) && value > 0;
 
 export const validWireLayers = (value: unknown): value is WireLayer[] =>
   array(value, MAX_LAYERS) &&

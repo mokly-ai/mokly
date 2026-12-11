@@ -1,7 +1,7 @@
 /**
  * Escape from inside a frame steps the canvas selection up: a nested
  * instance to the instance that holds it, and a selected element to the top
- * instance of its copy, with the frame's checked map.
+ * instance of its copy, with the frame's listed layers.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -15,7 +15,7 @@ import {
   renderInShell,
 } from "./canvas_frame_fixture.js";
 import { Root, Selection, type Seen } from "./canvas_shell_keys_fixture.js";
-import { BADGE, COPY_MAP, renderCopies } from "./copy_selection_fixture.js";
+import { BADGE, COPY_LAYERS, renderCopies } from "./copy_selection_fixture.js";
 import { flush } from "./data_fakes.js";
 import { inst, instance, ranges, root } from "./layers_fixture.js";
 
@@ -73,15 +73,15 @@ test("Escape from inside a frame steps a nested instance up to the instance that
   }
 });
 
-test("Escape from inside a frame steps a selected element up with the frame's checked map", async (t) => {
-  const copies = await renderCopies(t, async () => [], "", COPY_MAP);
+test("Escape from inside a frame steps a selected element up with the frame's listed layers", async (t) => {
+  const copies = await renderCopies(t, async () => [], "", COPY_LAYERS);
   const { escape, plan, registry, seen, session } = copies;
   assert.equal((await registry.elements.prepare(session)).kind, "ready");
   act(() =>
     seen.dispatch!({
       type: "select",
       generation: session.generation,
-      selected: { kind: "element", frame: plan.key, element: 2 },
+      selected: { kind: "element", frame: plan.key, element: 3 },
       reveal: false,
     }),
   );

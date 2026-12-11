@@ -1,10 +1,4 @@
-import type { PickTarget } from "../host/types.js";
-
-import {
-  FrameElementMapCache,
-  type FrameElementReads,
-} from "./frame_element_cache.js";
-import { isElementPickRequestError } from "./frame_element_pick_errors.js";
+import { isPickRequestError } from "./frame_element_pick_errors.js";
 import {
   FRAME_USAGE_UNAVAILABLE,
   FrameElementSession,
@@ -21,13 +15,12 @@ interface FrameElementDemand {
 
 interface ElementPick {
   sessions: ReadonlySet<ShellFrameSession>;
-  onFailedCheck(session: ShellFrameSession): void;
+  onFailedList(session: ShellFrameSession): void;
   onRequestError?: (error: unknown) => void;
 }
 
-/** Map reads, runtime checks, and element state owned by one shell root. */
+/** Layer lists and element state owned by one shell root. */
 export class ShellFrameElementController {
-  private readonly cache: FrameElementMapCache | undefined;
   private readonly frames = new Map<ShellFrameSession, FrameElementSession>();
   private readonly listeners = new Set<() => void>();
   private demand: FrameElementDemand = { inspect: false, hostListens: false };
@@ -37,12 +30,11 @@ export class ShellFrameElementController {
   private readonly pickErrors = new WeakSet<object>();
 
   constructor(
-    reads?: FrameElementReads,
     /** Hears each change of whether the right panel shows Inspect. */
     private readonly onInspectShown?: () => void,
-  ) {
-    this.cache = reads && new FrameElementMapCache(reads);
-  }
+    /** Hears each list of a frame's layers that settles with layers. */
+    private readonly onListed?: (session: ShellFrameSession) => void,
+  ) {}
 
   add(session: ShellFrameSession): void {
     this.frames.set(session, this.frame(session));
@@ -61,9 +53,6 @@ export class ShellFrameElementController {
     this.frames.delete(session);
     frame.dispose();
     this.resize?.unobserve(session.element);
-    const identity = session.elementMapIdentity;
-    if (identity?.kind === "render" && !this.hasPreview(identity.renderId))
-      this.cache?.releasePreview(identity.renderId);
     this.publish();
   }
 
@@ -97,23 +86,22 @@ export class ShellFrameElementController {
       const inspect = shown && this.demand.inspect;
       const host =
         shown && this.demand.hostListens && session.status === "ready";
-      const enteringInspect = inspect && !frame.inspect;
-      const newlyShown = enteringInspect || (host && !frame.host);
+      const newlyShown = (inspect && !frame.inspect) || (host && !frame.host);
       frame.inspect = inspect;
       frame.host = host;
-      const hasMapSource = Boolean(this.cache && session.elementMapIdentity);
-      frame.syncIdle(hasMapSource);
-      if (newlyShown && hasMapSource) void frame.prepare(this.cache);
-      if (enteringInspect) void frame.recheckIfChanged();
+      frame.syncIdle();
+      if (newlyShown) void frame.prepare();
     }
   }
 
-  geometry(session: ShellFrameSession): void {
-    const checkNow = Boolean(
-      this.pick?.sessions.has(session) ||
-      (this.demand.inspect && frameIsShown(session)),
-    );
-    this.frames.get(session)?.geometry(checkNow);
+  /** The frame's `layers` event: list the layers again while held. */
+  layersChanged(session: ShellFrameSession): void {
+    this.frames.get(session)?.layersChanged();
+  }
+
+  /** A `hover` or `click` named an element: list again if the layers lack it. */
+  named(session: ShellFrameSession, element: number): void {
+    this.frames.get(session)?.named(element);
   }
 
   /** Read a stable snapshot for a session. */
@@ -126,20 +114,15 @@ export class ShellFrameElementController {
     return () => this.listeners.delete(listener);
   };
 
-  /** Resolve the map and first runtime check before an element interaction. */
+  /**
+   * List the layers before an element interaction, unless the frame holds
+   * them, and wait for a list that runs.
+   */
   prepare(session: ShellFrameSession): Promise<FrameElementState> {
     return (
-      this.frames.get(session)?.prepare(this.cache) ??
+      this.frames.get(session)?.prepare() ??
       Promise.resolve(FRAME_USAGE_UNAVAILABLE)
     );
-  }
-
-  /** Read first, then check changes that arrived while no check was due. */
-  async preparePick(session: ShellFrameSession): Promise<FrameElementState> {
-    const frame = this.frames.get(session);
-    if (!frame) return FRAME_USAGE_UNAVAILABLE;
-    await frame.prepare(this.cache);
-    return frame.recheckIfChanged();
   }
 
   /** Whether an active element pick watches the frame of `session`. */
@@ -147,15 +130,15 @@ export class ShellFrameElementController {
     return this.pick?.sessions.has(session) ?? false;
   }
 
-  /** Check these frames on geometry events and report their failed checks. */
+  /** Report the failed lists and the request errors of these frames. */
   watchPick(
     sessions: Iterable<ShellFrameSession>,
-    onFailedCheck: (session: ShellFrameSession) => void,
+    onFailedList: (session: ShellFrameSession) => void,
     onRequestError?: (error: unknown) => void,
   ): () => void {
     const pick = {
       sessions: new Set(sessions),
-      onFailedCheck,
+      onFailedList,
       ...(onRequestError ? { onRequestError } : {}),
     };
     this.pick = pick;
@@ -166,7 +149,6 @@ export class ShellFrameElementController {
 
   async inspect<T>(
     session: ShellFrameSession,
-    target: PickTarget,
     request: () => Promise<T>,
   ): Promise<T> {
     const pick = this.pick;
@@ -182,8 +164,7 @@ export class ShellFrameElementController {
         pick?.onRequestError &&
         pick.sessions.has(session) &&
         current() &&
-        (await isElementPickRequestError(session, target, error)) &&
-        current()
+        isPickRequestError(session, error)
       ) {
         if (typeof error === "object" && error !== null)
           this.pickErrors.add(error);
@@ -220,38 +201,29 @@ export class ShellFrameElementController {
     this.resize = undefined;
     for (const frame of this.frames.values()) frame.dispose();
     this.frames.clear();
-    this.cache?.clear();
   }
 
   private frame(session: ShellFrameSession): FrameElementSession {
-    return new FrameElementSession(session, this.publish, () =>
-      this.captureFailedCheck(session),
+    return new FrameElementSession(
+      session,
+      this.publish,
+      () => this.captureFailedList(session),
+      () => this.onListed?.(session),
     );
-  }
-
-  private hasPreview(renderId: string): boolean {
-    for (const { elementMapIdentity } of this.frames.keys()) {
-      if (
-        elementMapIdentity?.kind === "render" &&
-        elementMapIdentity.renderId === renderId
-      )
-        return true;
-    }
-    return false;
   }
 
   private publish = (): void => {
     for (const listener of this.listeners) listener();
   };
 
-  private captureFailedCheck(
+  private captureFailedList(
     session: ShellFrameSession,
   ): (() => void) | undefined {
     const pick = this.pick;
     if (!pick?.sessions.has(session)) return;
     return () => {
       queueMicrotask(() => {
-        if (this.pick === pick) pick.onFailedCheck(session);
+        if (this.pick === pick) pick.onFailedList(session);
       });
     };
   }

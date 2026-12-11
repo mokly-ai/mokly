@@ -17,7 +17,6 @@ import type {
 import type { GeneratedComponentView } from "../components/views.js";
 
 import type { CanvasInputListener } from "./canvas_input.js";
-import type { FrameElementMapIdentity } from "./frame_element_cache.js";
 import {
   useMountedShellFrame,
   type FrameReadyListener,
@@ -34,7 +33,6 @@ import {
   generatedUsage,
   shellFrameUsage,
   stageDocumentKey,
-  stageRenderId,
   temporaryView,
 } from "./stage_sources.js";
 import { useShellStore } from "./store_context.js";
@@ -98,18 +96,11 @@ export function useViewFrame(input: ViewFrameInput) {
     [entry.path, preview, view, stepIndex, variantPath, viewport],
   );
   const documentKey = stageDocumentKey(view, preview);
-  const renderId = stageRenderId(preview?.path);
-  const elementMapIdentity = useMemo<
-    FrameElementMapIdentity | undefined
-  >(() => {
-    if (renderId) return { kind: "render", renderId };
-    if (documentKey) return { kind: "document", documentKey };
-  }, [renderId, documentKey]);
   const generation = useFrameGeneration(source, documentKey);
   const mounted = useMountedShellFrame({
     ...(temporary ? { adapter: previewAdapter } : {}),
     enabled: store.interactive,
-    elementMapIdentity,
+    documentKey,
     generation,
     identity,
     forwardScroll: input.forwardScroll,

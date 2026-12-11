@@ -1,6 +1,6 @@
 # Component Controls
 
-Status: The [select option builder](../../plans/follow-ups/select-option-builder.md) repairs duplicate or unusable select choices from Storybook and schema choices. A control render still keeps an element map at `mokly-viewer/components/renders/{render id}/elements.json`, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) removes it. The viewer still reads that map, until [Milestone 3 of the element data plan](../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) lists the layers of the preview's frame.
+Status: The [select option builder](../../plans/follow-ups/select-option-builder.md) repairs duplicate or unusable select choices from Storybook and schema choices. A control render still keeps an element map at `mokly-viewer/components/renders/{render id}/elements.json`, until [Milestone 5 of the element data plan](../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) removes it.
 
 ## Scope And User Behaviour
 

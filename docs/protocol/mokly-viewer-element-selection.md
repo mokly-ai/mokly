@@ -1,7 +1,5 @@
 # Element Selection
 
-Status: The viewer still reads an element map and runs a runtime check for each frame, and lists no element layers, until [Milestone 3 of the element data plan](../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) reads the layers from the frame.
-
 This continues the [canvas selection contract](./mokly-viewer-selection-canvas.md)
 and the [selection contract](./mokly-viewer-selection.md). It defines how a
 reader selects a plain element of a frame in Inspect, such as a heading or a

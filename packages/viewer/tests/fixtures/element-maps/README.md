@@ -2,8 +2,9 @@
 
 Status: No protocol doc states the element map rules any longer. [Milestone 5 of the element data plan](../../../../../plans/element-data-from-the-page.md#milestone-5-core-stops-writing-maps) deletes the map readers and this corpus.
 
-This corpus supplies the same element maps to the Rust reader and the
-viewer's reader tests. It covers the rules of a valid element map.
+This corpus supplies element maps to the tests of the Rust map reader and the
+render graph. It covers the rules of a valid element map. The viewer reads no
+element maps.
 
 Each entry in `cases.json` has a `name`, a `rule`, and one input field.
 The `text` field holds the exact JSON text. The `base64` field holds the
@@ -36,12 +37,12 @@ The cases cover decimal, exponent, and negative zero spellings of integers.
 They also cover the portable integer range of 0 to 9,007,199,254,740,991.
 A valid case can have an `expectedNumbers` object. Each key is a JSON
 Pointer into the decoded map, and each value is the expected integer at
-that location. Every reader compares these values with numeric equality,
-so `-0` equals `0`.
+that location. The reader compares these values with numeric equality, so
+`-0` equals `0`.
 
 Other cases cover repeated object keys, lone surrogates, a leading byte
-order mark, and invalid UTF-8. Every reader gives the recorded result for
-each case.
+order mark, and invalid UTF-8. The reader gives the recorded result for each
+case.
 
 The files in `core/` hold the exact bytes that the render graph writes.
 The `.json.txt` suffix lets the files keep their original format.
@@ -55,4 +56,4 @@ The `.json.txt` suffix lets the files keep their original format.
 The `mokly-model` test `shared_corpus_enforces_each_element_map_rule` reads
 the cases and the core files. The `mokly-graph` test
 `core_maps_match_shared_reader_corpus` compares each core file with a fresh
-render. The viewer's reader tests also read the cases and the core files.
+render.

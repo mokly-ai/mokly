@@ -1,7 +1,5 @@
 # Frame Usage
 
-Status: An element pick still restarts after a usage update only when a new runtime check of the frame passes, until [Milestone 3 of the element data plan](../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) lists the element layers instead.
-
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines when a mount inspects its document, how an adapter takes new usage
 for the same document, and how the viewer coordinates a usage change.

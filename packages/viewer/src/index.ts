@@ -3,7 +3,8 @@ export type {
   Box,
   BoxSides,
   ElementBoundary,
-  ElementCheck,
+  ElementLayer,
+  ElementLayers,
   FrameAdapter,
   FrameErrorCode,
   FrameEvent,
@@ -13,6 +14,7 @@ export type {
   InstanceBoxModel,
   MountedFrame,
   NavigationTarget,
+  RegionPlace,
 } from "@mokly/frame";
 export type * from "./components/view_types.js";
 export type {

@@ -21,12 +21,6 @@ import {
 } from "@mokly/frame/internal";
 import type { CatalogueUsage } from "@mokly/model";
 
-import type { CatalogueReadEnvironment } from "../catalogue/catalogue_response.js";
-
-import type {
-  FrameElementMapIdentity,
-  FrameElementReads,
-} from "./frame_element_cache.js";
 import { ShellFrameElementController } from "./frame_element_controller.js";
 import { ShellFrameElementGeometry } from "./frame_element_geometry.js";
 import { ShellFrameGeometryController } from "./frame_geometry_controller.js";
@@ -63,7 +57,8 @@ export interface ShellFrameSession {
   readonly controller: AbortController;
   readonly element: HTMLIFrameElement;
   readonly generation: number;
-  readonly elementMapIdentity?: FrameElementMapIdentity;
+  /** The document key of a saved view, which an element reference names. */
+  readonly documentKey?: string;
   appliedUsageRevision?: number;
   identity: ShellFrameIdentity;
   layout?: FrameLayout;
@@ -100,7 +95,6 @@ export class ShellFrameRegistry {
   constructor(
     readonly adapter: FrameAdapter,
     readonly baseUrl?: string | URL,
-    elementReads?: FrameElementReads,
   ) {
     this.geometry = new ShellFrameGeometryController(this);
     this.elementGeometry = new ShellFrameElementGeometry(this);
@@ -109,8 +103,11 @@ export class ShellFrameRegistry {
       () => this.values(),
       () => this.elements.inspectShown(),
     );
-    this.elements = new ShellFrameElementController(elementReads, () =>
-      this.inspectState.changed(),
+    // A new list can hold an element that a marker or a highlight names.
+    this.elements = new ShellFrameElementController(
+      () => this.inspectState.changed(),
+      (session) =>
+        void this.elementGeometry.refresh([session]).catch(() => undefined),
     );
   }
 
@@ -136,10 +133,13 @@ export class ShellFrameRegistry {
 
   emit(session: ShellFrameSession, event: FrameEvent): void {
     if (!this.sessions.has(session)) return;
-    if (event.type === "geometry") {
-      this.elements.geometry(session);
-      this.refreshGeometry([session]);
-    }
+    if (event.type === "geometry") this.refreshGeometry([session]);
+    else if (event.type === "layers") this.elements.layersChanged(session);
+    else if (
+      (event.type === "hover" || event.type === "click") &&
+      event.element !== undefined
+    )
+      this.elements.named(session, event.element);
     for (const listener of this.eventListeners) listener(session, event);
   }
 
@@ -187,27 +187,18 @@ export function ShellFrameRegistryProvider({
   adapter,
   baseUrl,
   children,
-  credentials = "same-origin",
   hostListens = false,
-  readEnvironment,
 }: {
   adapter?: FrameAdapter;
   baseUrl?: string | URL;
   children: ReactNode;
-  credentials?: FrameElementReads["credentials"];
   hostListens?: boolean;
-  readEnvironment?: CatalogueReadEnvironment;
 }) {
   const [localAdapter] = useState(sameOriginAdapter);
   const selected = adapter ?? localAdapter;
   const registry = useMemo(
-    () =>
-      new ShellFrameRegistry(
-        selected,
-        baseUrl,
-        readEnvironment && { environment: readEnvironment, credentials },
-      ),
-    [baseUrl, credentials, readEnvironment, selected],
+    () => new ShellFrameRegistry(selected, baseUrl),
+    [baseUrl, selected],
   );
   useLayoutEffect(() => () => registry.elements.reset(), [registry]);
   useLayoutEffect(() => {

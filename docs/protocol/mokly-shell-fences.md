@@ -1,6 +1,6 @@
 # Shell Fetch And Fences
 
-Status: A read through the host transport whose body cancel never settles still never settles, until [the body cancel item](../../plans/follow-ups/catalogue-read-waits-for-body-cancel.md) ends it. A preview metadata response of the host transport with no final URL still passes the final URL check, until [the transport final URL item](../../plans/follow-ups/transport-metadata-skips-final-url-check.md) checks it. The viewer still reads element maps, with the kind `element-map` through a host transport, until [Milestone 3 of the element data plan](../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) removes the reads.
+Status: A read through the host transport whose body cancel never settles still never settles, until [the body cancel item](../../plans/follow-ups/catalogue-read-waits-for-body-cancel.md) ends it. A preview metadata response of the host transport with no final URL still passes the final URL check, until [the transport final URL item](../../plans/follow-ups/transport-metadata-skips-final-url-check.md) checks it.
 
 This page supplements the [shell delivery contract](./mokly-shell-delivery.md)
 with the rules that fetch the read model and fence each detail file.

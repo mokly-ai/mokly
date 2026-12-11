@@ -1,12 +1,12 @@
 /**
  * Hand-worked pages of the Layers tests, and the shown rows as indented
  * lines: `▾` open, `▸` closed, `·` with no rows below, and `*` on the marked
- * row. An element row reads as its name and number, a component row as its
- * title, instance id, and copy, and a slot row as its name, writer, and
+ * row. An element row reads as its name and session id, a component row as
+ * its title, instance id, and copy, and a slot row as its name, writer, and
  * range.
  */
 
-import type { ElementMapV1 } from "@mokly/model";
+import type { ElementLayers } from "@mokly/frame";
 
 import type { FrameElementState } from "../src/shell/frame_element_session.js";
 import {
@@ -21,9 +21,10 @@ import {
 } from "../src/shell/layers_rows.js";
 
 import {
-  elementMap,
+  elementLayers,
   inst,
   instance,
+  pageLayers,
   ranges,
   readyUsage,
   slot,
@@ -60,18 +61,25 @@ export const TITLES: ReadonlyMap<string, string> = new Map([
   ["components/toolbar", "Toolbar"],
 ]);
 
-/** A frame whose check passed with `map`. */
-export function checked(map: ElementMapV1): FrameElementState {
+/** A page: its ready usage, and the layers that its frame lists. */
+export interface LayersPage {
+  usage: ReadyUsage;
+  list: ElementLayers;
+}
+
+/** A frame that listed the layers of `page`. */
+export function listed(page: LayersPage): FrameElementState {
   return {
     kind: "ready",
-    map,
+    layers: pageLayers(page.usage, page.list),
+    usage: page.usage,
     mounted: {
       dispose() {},
       highlight: async () => undefined,
       listInstanceBoundaries: async () => [],
       scrollTo: async () => undefined,
       subscribe: () => () => undefined,
-      checkElements: async () => undefined,
+      listElements: async () => page.list,
       listElementBoundaries: async () => [],
       elementBoxModel: async () => null,
       scrollToElement: async () => undefined,
@@ -96,8 +104,8 @@ export const allRows = (tree: LayersTreeModel): string[] =>
 
 /** The tree of a page in one element state. */
 export function treeOf(
-  page: { usage: ReadyUsage; map: ElementMapV1 },
-  elements: FrameElementState = checked(page.map),
+  page: LayersPage,
+  elements: FrameElementState = listed(page),
 ): LayersTreeModel {
   const { tree } = layersModel({
     usage: page.usage,
@@ -148,7 +156,7 @@ export const WELCOME = {
     ],
     ranges: welcomeRanges,
   }),
-  map: elementMap(
+  list: elementLayers(
     welcomeRanges,
     [
       ["main.page", null, null],
@@ -192,7 +200,7 @@ export const GALLERY = {
     ],
     ranges: galleryRanges,
   }),
-  map: elementMap(galleryRanges, [
+  list: elementLayers(galleryRanges, [
     ["article.card", null, 0],
     ["div.panel", 0, 1],
     ["b.badge", 1, 3],

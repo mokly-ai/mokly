@@ -1,6 +1,5 @@
 import type { ElementBoundary } from "@mokly/frame";
 import { FrameError } from "@mokly/frame/internal";
-import type { ElementMapV1 } from "@mokly/model";
 
 import type { ElementRef } from "../host/types.js";
 
@@ -8,13 +7,14 @@ import {
   exactElementFrame,
   matchesFrameElement,
   prepareFrameElements,
-  requireElementNumbers,
+  requireElements,
 } from "./frame_element_targets.js";
 import {
   captureFrame,
   currentFrameCapture,
   frameIsShown,
 } from "./frame_instances.js";
+import type { FrameLayers } from "./frame_layers.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -23,8 +23,9 @@ import { ObsoleteInspection } from "./inspection_work.js";
 
 export interface FrameElementHighlight {
   session: ShellFrameSession;
-  numbers: ReadonlySet<number>;
-  map: ElementMapV1;
+  /** The session ids of the frame's highlighted elements. */
+  elements: ReadonlySet<number>;
+  layers: FrameLayers;
   boundaries: readonly ElementBoundary[];
 }
 
@@ -37,26 +38,24 @@ export async function measureElementHighlight(
   const requested = new Map<ShellFrameSession, Set<number>>();
   for (const reference of references) {
     const session = exactElementFrame(scope, reference);
-    const numbers = requested.get(session) ?? new Set();
-    numbers.add(reference.element);
-    requested.set(session, numbers);
+    const elements = requested.get(session) ?? new Set();
+    elements.add(reference.element);
+    requested.set(session, elements);
   }
   const captures = [...requested.keys()].map(captureFrame);
   const targets = await Promise.all(
-    [...requested].map(async ([session, numbers]) => {
-      const { mounted, map } = await prepareFrameElements(
+    [...requested].map(async ([session, elements]) => {
+      const { mounted, layers } = await prepareFrameElements(
         registry,
         session,
         current,
       );
-      const list = [...numbers];
-      requireElementNumbers(map, list);
-      const boundaries = await registry.elements.inspect(
-        session,
-        "element",
-        () => mounted.listElementBoundaries(list),
+      const list = [...elements];
+      requireElements(layers, list);
+      const boundaries = await registry.elements.inspect(session, () =>
+        mounted.listElementBoundaries(list),
       );
-      return { session, numbers, map, boundaries };
+      return { session, elements, layers, boundaries };
     }),
   );
   if (
@@ -66,10 +65,11 @@ export async function measureElementHighlight(
     throw new ObsoleteInspection();
   for (const reference of references)
     exactElementFrame(scope.filter(frameIsShown), reference);
-  for (const { session } of targets) {
+  // A list that settled during the measurement decides the highlight.
+  for (const { session, elements } of targets) {
     const state = registry.elements.getState(session);
-    if (state.kind === "unavailable" && state.reason === "check")
-      throw new FrameError("invalid-boundary");
+    if (state.kind !== "ready") throw new FrameError("unavailable");
+    requireElements(state.layers, [...elements]);
   }
   return targets;
 }
@@ -90,8 +90,8 @@ export async function scrollToFrameElement(
 }
 
 /**
- * Scroll one session's page to a numbered element after the frame's runtime
- * check passes, while `targets` still holds after the check.
+ * Scroll one session's page to an element, by its session id, once the
+ * frame has listed layers that hold it, while `targets` still holds.
  */
 export async function scrollSessionToElement(
   registry: ShellFrameRegistry,
@@ -100,13 +100,13 @@ export async function scrollSessionToElement(
   targets: () => boolean = () => true,
 ): Promise<void> {
   const capture = captureFrame(session);
-  const { mounted, map } = await registry.inspection.runCurrent((current) =>
+  const { mounted, layers } = await registry.inspection.runCurrent((current) =>
     prepareFrameElements(registry, session, current),
   );
   if (!currentFrameCapture(registry, capture)) throw new ObsoleteInspection();
   if (!targets()) throw new FrameError("missing-instance");
-  requireElementNumbers(map, [element]);
-  await registry.elements.inspect(session, "element", () =>
+  requireElements(layers, [element]);
+  await registry.elements.inspect(session, () =>
     registry.inspection.runCurrent(async () => {
       await mounted.scrollToElement(element);
       if (!currentFrameCapture(registry, capture))

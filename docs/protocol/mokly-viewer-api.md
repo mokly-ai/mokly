@@ -1,6 +1,6 @@
 # Embeddable Viewer API
 
-Status: `ViewerRead.kind` still holds `element-map`, until [Milestone 3 of the element data plan](../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) removes the map reads. `ElementRef` still names an element by a document key and a number, and `ElementMatch` does not exist, until [Milestone 4 of the element data plan](../../plans/element-data-from-the-page.md#milestone-4-element-descriptions) makes it a description.
+Status: `ElementRef` still names an element by a document key and its session id, and `ElementMatch` does not exist, until [Milestone 4 of the element data plan](../../plans/element-data-from-the-page.md#milestone-4-element-descriptions) makes it a description.
 
 These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md). The contract defines their

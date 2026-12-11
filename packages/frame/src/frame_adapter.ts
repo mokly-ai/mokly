@@ -23,14 +23,6 @@ export interface InstanceBoxModel {
   border: BoxSides;
   padding: BoxSides;
 }
-/**
- * The element map check of the map converter. A passed `checkElements` makes
- * the element numbers of a mount map numbers until `listElements` runs.
- */
-export interface ElementCheck {
-  count: number;
-  tagChecksum: number;
-}
 export interface ElementLayer {
   /** The session id of the element. */
   element: number;
@@ -100,10 +92,7 @@ export type FrameEvent =
       type: "hover";
       key: string | null;
       boxes: readonly Box[];
-      /**
-       * The session id of the element under the pointer, or its map number
-       * after a passed `checkElements`.
-       */
+      /** The session id of the element under the pointer. */
       element?: number;
     }
   | {
@@ -156,11 +145,6 @@ export interface MountedFrame {
   contentBox?(): Promise<Box | null>;
   /** List the element layers of the document, by session id. */
   listElements?(): Promise<ElementLayers>;
-  /**
-   * The map converter: check the document against an element map. The
-   * element methods then take map numbers until `listElements` runs.
-   */
-  checkElements?(check: ElementCheck): Promise<void>;
   listElementBoundaries?(
     elements: readonly number[],
   ): Promise<readonly ElementBoundary[]>;

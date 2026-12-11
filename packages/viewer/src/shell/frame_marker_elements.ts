@@ -58,9 +58,9 @@ export function markerElementDemand(
       matchesFrameElement(frame, element),
     );
     if (!session) continue;
-    const numbers = matched.get(session) ?? new Set<number>();
-    numbers.add(element.element);
-    matched.set(session, numbers);
+    const elements = matched.get(session) ?? new Set<number>();
+    elements.add(element.element);
+    matched.set(session, elements);
   }
   return matched;
 }
@@ -81,7 +81,7 @@ export function elementMarkerMeasurement(
   const snapshot = registry.elementGeometry.snapshot(session);
   if (state.kind !== "ready") return { present: false, pending: false };
   const pending = snapshot.pending;
-  const present = Boolean(state.map.rows[reference.element]);
+  const present = state.layers.positions.has(reference.element);
   const result = snapshot.result;
   const boundary =
     present && result?.kind === "ready"

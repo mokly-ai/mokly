@@ -1,5 +1,4 @@
 import { FrameError } from "@mokly/frame/internal";
-import type { ElementMapV1 } from "@mokly/model";
 
 import type { ElementRef } from "../host/types.js";
 
@@ -9,6 +8,7 @@ import {
   currentFrameCapture,
   matchesFrameScope,
 } from "./frame_instances.js";
+import type { FrameLayers } from "./frame_layers.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -19,27 +19,31 @@ export function matchesFrameElement(
   session: ShellFrameSession,
   reference: ElementRef,
 ): boolean {
-  const identity = session.elementMapIdentity;
   return Boolean(
     session.mounted &&
     matchesFrameScope(session, reference) &&
-    identity?.kind === "document" &&
-    identity.documentKey === reference.documentKey,
+    session.documentKey !== undefined &&
+    session.documentKey === reference.documentKey,
   );
 }
 
+/**
+ * The reference of an element of a frame's listed layers, by its session id,
+ * or null for a frame without the element or without a saved view's
+ * document key.
+ */
 export function frameElementRef(
   session: ShellFrameSession,
   state: FrameElementState | undefined,
   element: number | undefined,
 ): ElementRef | null {
-  const identity = session.elementMapIdentity;
+  const { documentKey } = session;
   const { entryPath, viewport, colorScheme, stepIndex } = session.identity;
   if (
     element === undefined ||
     state?.kind !== "ready" ||
-    !state.map.rows[element] ||
-    identity?.kind !== "document" ||
+    !state.layers.positions.has(element) ||
+    documentKey === undefined ||
     !viewport ||
     !colorScheme
   )
@@ -49,7 +53,8 @@ export function frameElementRef(
     viewport,
     colorScheme,
     ...(stepIndex === undefined ? {} : { stepIndex }),
-    documentKey: identity.documentKey,
+    documentKey,
+    // The session id names the element in this frame's document only.
     element,
   };
 }
@@ -65,6 +70,7 @@ export function exactElementFrame(
   return session;
 }
 
+/** The listed layers of a frame, which an element interaction lists first. */
 export async function prepareFrameElements(
   registry: ShellFrameRegistry,
   session: ShellFrameSession,
@@ -76,62 +82,14 @@ export async function prepareFrameElements(
     throw new ObsoleteInspection();
   const state = registry.elements.getState(session);
   if (state.kind === "ready") return state;
-  throw new FrameError(
-    state.kind === "unavailable" && state.reason === "check"
-      ? "invalid-boundary"
-      : "unavailable",
-  );
+  throw new FrameError("unavailable");
 }
 
-export function requireElementNumbers(
-  map: ElementMapV1,
+/** Reject session ids that the listed layers do not hold. */
+export function requireElements(
+  layers: FrameLayers,
   elements: readonly number[],
 ): void {
-  if (elements.some((number) => !map.rows[number]))
+  if (elements.some((element) => !layers.positions.has(element)))
     throw new FrameError("missing-instance");
-}
-
-/** An element's name: its tag, and its first class after a dot. */
-export function elementName(map: ElementMapV1, number: number): string {
-  const [firstClass] = elementClasses(map, number);
-  const tag = elementTag(map, number);
-  return firstClass ? `${tag}.${firstClass}` : tag;
-}
-
-/** The tag of an element of the map, such as `button`. */
-export function elementTag(map: ElementMapV1, number: number): string {
-  return map.strings[map.rows[number]![0]]!;
-}
-
-/** The authored `id` of an element of the map, if it has one. */
-export function elementId(
-  map: ElementMapV1,
-  number: number,
-): string | undefined {
-  const id = map.rows[number]![4];
-  return id === null ? undefined : map.strings[id];
-}
-
-/** The classes of an element's authored `class`, in their order. */
-export function elementClasses(
-  map: ElementMapV1,
-  number: number,
-): readonly string[] {
-  const className = map.rows[number]![5];
-  if (className === null) return [];
-  return map.strings[className]?.match(/[^\t\n\f\r ]+/g) ?? [];
-}
-
-/**
- * The element's own line: the path and the line of its start tag, which the
- * map records only for an element that an HTML file authored.
- */
-export function elementLine(
-  map: ElementMapV1,
-  number: number,
-): { path: string; line: number } | undefined {
-  const source = map.rows[number]![6];
-  if (source === null) return undefined;
-  const path = map.strings[source[0]];
-  return path === undefined ? undefined : { path, line: source[1] };
 }

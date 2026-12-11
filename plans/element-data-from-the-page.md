@@ -215,6 +215,66 @@ element shows the same source as a React element.
   asks for a client refresh only when the CLI refuses the client or its file
   set changes, and neither holds. `cargo xtask mokly-fixtures` wrote equal
   bytes, and its check passed.
+- 2026-12-11, non-ui implementor call: the viewer builds one table from each
+  list of a frame's layers. A layer's position in tree order indexes its
+  typed arrays, and a session id names the element everywhere else: in
+  events, requests, the canvas selection, a Layers row id, and a host's
+  reference. Reason: the Layers links and the copy rules walk the page in one
+  pass, and positions move when a list changes.
+- 2026-12-11, non-ui implementor call: the viewer checks every list against
+  the wire rules that it reads, also from the same-origin adapter and a
+  custom adapter, and a list that breaks one counts as a failed list. Reason:
+  the layer reads say so, and only `postMessageAdapter` checked a list.
+- 2026-12-11, non-ui implementor call: a list while the viewer holds layers
+  keeps them until it settles, and only the first list and a list after a
+  failed one show the pending state. At most one list runs, and `layers`
+  events during it give one more list. Reason: the Layers head rule names
+  only those two pending states, and a page that changes often would
+  otherwise list without end.
+- 2026-12-11, non-ui implementor call: after a failed list, the viewer lists
+  again at the next `layers` event and at the next read moment: the first
+  show in Inspect, a host that starts to listen, an element pick, highlight,
+  or scroll, and a new markers value. The geometry refresh of a marker or a
+  highlight does not list again. Reason: a refresh comes after each scroll.
+- 2026-12-11, non-ui implementor call: a click or a hover that names an
+  element that the held layers lack selects nothing and gives a null
+  `element`, and the viewer lists again. Reason: the layer reads say that
+  the viewer lists again, not that the click waits.
+- 2026-12-11, non-ui implementor call: an element pick lists only the frames
+  whose layers the viewer does not hold, and a pick without an eligible frame
+  rejects with `unavailable`. One rule decides whether an element or an
+  instance request error ends a pick. Reason: the `layers` events keep held
+  layers current, and without the runtime check no `invalid-boundary`
+  comes from a map mismatch.
+- 2026-12-11, non-ui implementor call: an element highlight ends when a later
+  list fails or no longer holds a highlighted element. Reason: element
+  highlights follow the lifecycle of their instance form.
+- 2026-12-11, non-ui implementor call: each list that settles with layers
+  measures the element markers and highlights of its frame again. Reason: a
+  new list can hold an element that a marker names, and a list after a
+  `hover` or `click` comes with no `geometry` event.
+- 2026-12-11, non-ui implementor call: until Milestone 4, `ElementRef`
+  keeps its document key, and its `element` is the session id. A control
+  render preview lists its layers for the Layers tree and Selection, but
+  gives and takes no element reference. Reason: the reference still names a
+  saved view's document.
+- 2026-12-11, non-ui implementor call: the layers carry no source line, so
+  Selection loses an element's own line in this milestone, and
+  `selected_element.ts` no longer reads one. Milestone 7 removes the unused
+  `element` source kind from `@mokly/ui` and its README. The status line of
+  the inspector design no longer names the own line. Reason: decision 3 A,
+  and the maps were the only source of the line.
+- 2026-12-11, non-ui implementor call: the version 7 validators accept
+  session ids from 1 only, in requests, element boundaries, and hover and
+  click. Reason: without map numbers no element number is 0.
+- 2026-12-11, non-ui implementor call: in `postMessageAdapter`, an
+  `invalid-boundary` reply to any request that checks the usage and the
+  markers, an element request included, ends the tracked element pick.
+  Reason: without the runtime check that error comes only from the marker
+  check, which ends the frame's pick.
+- 2026-12-11, non-ui implementor call: the probe budget stays 21,760 bytes,
+  though the built probe now takes 20,230 bytes. Reason: the budget rule
+  raises the budget for a change that needs room, and it does not lower it.
 
 Contract owners:
 
@@ -280,12 +340,12 @@ Depends on: 1
 
 Depends on: 2
 
-- [ ] Build Layers, Selection, and element events from the frame's layers.
-- [ ] Remove the map fetch, readers, validation, and routes from the viewer
+- [x] Build Layers, Selection, and element events from the frame's layers.
+- [x] Remove the map fetch, readers, validation, and routes from the viewer
       and the model package.
-- [ ] Delete the converter of Milestone 2: the map-based element methods,
+- [x] Delete the converter of Milestone 2: the map-based element methods,
       the runtime check, and their wire messages in version 7.
-- [ ] Rewrite the passages of `packages/viewer/src/shell/README.md` that
+- [x] Rewrite the passages of `packages/viewer/src/shell/README.md` that
       describe the map code.
 
 ## Milestone 4: Element descriptions

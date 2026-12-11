@@ -66,17 +66,22 @@ export function ViewerElementHighlight({
     },
     () => false,
   );
-  const failedCheck = useSyncExternalStore(
+  // A failed list, or a list without a highlighted element, ends the highlight.
+  const lost = useSyncExternalStore(
     registry.elements.subscribe,
     () =>
-      frames.some(({ session }) => {
+      frames.some(({ session, elements }) => {
         const state = registry.elements.getState(session);
-        return state.kind === "unavailable" && state.reason === "check";
+        if (state.kind === "unavailable") return state.reason === "list";
+        return (
+          state.kind === "ready" &&
+          [...elements].some((element) => !state.layers.positions.has(element))
+        );
       }),
     () => false,
   );
   const demand = useMemo(
-    () => new Map(frames.map(({ session, numbers }) => [session, numbers])),
+    () => new Map(frames.map(({ session, elements }) => [session, elements])),
     [frames],
   );
   useEffect(() => {
@@ -93,7 +98,7 @@ export function ViewerElementHighlight({
     };
   }, [demand, geometry, root]);
   useEffect(() => {
-    if (!mounted || failedCheck) {
+    if (!mounted || lost) {
       onUnavailable();
       return;
     }
@@ -107,22 +112,23 @@ export function ViewerElementHighlight({
     }
   });
 
-  const origin =
-    mounted && !failedCheck ? layer?.getBoundingClientRect() : undefined;
+  const origin = mounted && !lost ? layer?.getBoundingClientRect() : undefined;
   // Each frame draws the scheduler's boxes once they hold every element of
   // the highlight, and the highlight's own boxes until then.
   const measured = origin
-    ? frames.map(({ session, map, numbers, boundaries }) => {
+    ? frames.map(({ session, layers, elements, boundaries }) => {
         const result = geometry.snapshot(session).result;
         return {
           boundaries:
             result?.kind === "ready" &&
-            [...numbers].every((number) =>
-              result.boundaries.some(({ element }) => element === number),
+            [...elements].every((element) =>
+              result.boundaries.some(
+                (boundary) => boundary.element === element,
+              ),
             )
-              ? result.boundaries.filter(({ element }) => numbers.has(element))
+              ? result.boundaries.filter(({ element }) => elements.has(element))
               : boundaries,
-          map,
+          layers,
           session,
         };
       })

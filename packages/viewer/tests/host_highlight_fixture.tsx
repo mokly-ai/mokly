@@ -40,7 +40,7 @@ import {
   pageBoundaries,
   PRIMARY,
 } from "./label_places_fixture.js";
-import { elementMap } from "./layers_fixture.js";
+import { elementLayers, pageLayers } from "./layers_fixture.js";
 
 /** The first and the second Action's boxes in the frame's document. */
 export const FIRST: CanvasSelectionBox = {
@@ -85,8 +85,9 @@ export const INSTANCE_HIGHLIGHT: HostHighlight = {
 };
 
 /**
- * The host's highlight of the element `span.label` at the first Action's box.
- * The highlight's own boundaries place it, as before a measurement.
+ * The host's highlight of the element `span.label`, with the session id 1,
+ * at the first Action's box. The highlight's own boundaries place it, as
+ * before a measurement.
  */
 export const ELEMENT_HIGHLIGHT: HostHighlight = {
   presentation: (session) => ({
@@ -95,9 +96,12 @@ export const ELEMENT_HIGHLIGHT: HostHighlight = {
     frames: [
       {
         session,
-        numbers: new Set([0]),
-        map: elementMap(PAGE.ranges, [["span.label", null, 2]]),
-        boundaries: [{ element: 0, boxes: [FIRST] }],
+        elements: new Set([1]),
+        layers: pageLayers(
+          PAGE,
+          elementLayers(PAGE.ranges, [["span.label", null, 2]]),
+        ),
+        boundaries: [{ element: 1, boxes: [FIRST] }],
       },
     ],
   }),

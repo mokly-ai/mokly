@@ -5,7 +5,7 @@ import { measureBoxModel, scrollFirstBox } from "./element_geometry.js";
 import { elementGeometry } from "./geometry.js";
 
 /**
- * The measurements of the elements that `find` resolves by number: the
+ * The measurements of the elements that `find` resolves by session id: the
  * boundaries of a list, the box model of one element, and a scroll to one.
  * `find` throws `missing-instance` for an element it does not hold.
  */

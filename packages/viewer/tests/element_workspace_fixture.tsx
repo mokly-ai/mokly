@@ -2,7 +2,7 @@
  * A workspace's selection views around a page with element details, in a
  * live shell: the frame of the page with the overlay that the workspace
  * gives its canvas, Inspect with the Selection section that the workspace
- * gives, and the compact layout's pill. The page is `checkedPage` of
+ * gives, and the compact layout's pill. The page is `listedPage` of
  * `element_canvas_fixture.tsx`, whose Action records the line where the
  * entry uses it, on the frame of the Action's set that the test chooses. The
  * routed entry is the Action, as on the Action's component page. The

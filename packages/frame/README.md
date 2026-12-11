@@ -1,7 +1,5 @@
 # @mokly/frame
 
-Status: Both adapters still offer `checkElements`, and after a passed check their element methods and pointer events still use the element numbers of the element maps, until [Milestone 3 of the element data plan](../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) deletes them.
-
 `@mokly/frame` holds Mokly's frame adapter interface, the built-in adapters,
 and the frame probe that runs inside published pages. The Browse shell uses
 these adapters to read and inspect catalogue previews. A host that embeds a

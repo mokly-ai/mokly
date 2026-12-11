@@ -4,20 +4,20 @@
  * rule. The reader measures the border box and the box model through the
  * frame adapter's `elementBoxModel`, else takes the smallest rectangle that
  * holds the element's boxes from `listElementBoundaries`. It measures again
- * after each `geometry` event and once the frame's checked map changes, and
+ * after each `geometry` event and after each list of the frame's layers, and
  * the core of `frame_box_reader.ts` fences each result to the session
- * revision that asked for it. A frame without its checked map, or a map
+ * revision that asked for it. A frame without listed layers, or layers
  * without the element, measures nothing.
  */
 
 import { FrameBoxReader, type BoxReading } from "./frame_box_reader.js";
-import { sessionCheckedElements } from "./frame_element_details.js";
+import { sessionListedElements } from "./frame_element_details.js";
 import type { ShellFrameSession } from "./frame_registry.js";
 import { elementBoundaryBox, instanceBoxSizes } from "./instance_box_sizes.js";
 
 /** Serialize the measurements of a selected element. */
 export class ElementBoxModelReader extends FrameBoxReader<number> {
-  /** Measure the element numbered `element` on a session. */
+  /** Measure the element with the session id `element` on a session. */
   select(
     session: ShellFrameSession | undefined,
     element: number | undefined,
@@ -37,7 +37,7 @@ export class ElementBoxModelReader extends FrameBoxReader<number> {
   }
 
   protected override evidence(session: ShellFrameSession): unknown {
-    return sessionCheckedElements(this.registry, session);
+    return sessionListedElements(this.registry, session);
   }
 
   protected async measureTarget(
@@ -46,20 +46,18 @@ export class ElementBoxModelReader extends FrameBoxReader<number> {
     element: number,
     apply: (reading: BoxReading | undefined) => void,
   ): Promise<void> {
-    const checked = sessionCheckedElements(this.registry, session);
-    if (!checked?.map.rows[element]) return;
-    const { mounted } = checked;
-    const model = await this.registry.elements.inspect(session, "element", () =>
+    const listed = sessionListedElements(this.registry, session);
+    if (!listed?.layers.positions.has(element)) return;
+    const { mounted } = listed;
+    const model = await this.registry.elements.inspect(session, () =>
       mounted.elementBoxModel(element),
     );
     if (model) {
       apply({ box: model.box, model, sizes: instanceBoxSizes(model) });
       return;
     }
-    const boundaries = await this.registry.elements.inspect(
-      session,
-      "element",
-      () => mounted.listElementBoundaries([element]),
+    const boundaries = await this.registry.elements.inspect(session, () =>
+      mounted.listElementBoundaries([element]),
     );
     const box = elementBoundaryBox(boundaries, element);
     apply(box ? { box } : undefined);

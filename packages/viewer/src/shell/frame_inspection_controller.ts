@@ -188,7 +188,7 @@ export class ShellInspectionController {
   ): Promise<void> {
     const target = matchFrameInstances(scope, [instance])[0]!;
     const capture = captureFrame(target.session);
-    await this.registry.elements.inspect(target.session, "instance", () =>
+    await this.registry.elements.inspect(target.session, () =>
       this.runCurrent(async (current) => {
         const mounted = await target.session.ready;
         if (!current() || !currentFrameCapture(this.registry, capture))

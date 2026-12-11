@@ -1,10 +1,7 @@
-import { MAX_ELEMENT_COUNT } from "@mokly/model";
-
 import type {
   FrameEvent,
   FrameNavigation,
   ElementBoundary,
-  ElementCheck,
   InstanceBoundary,
   InstanceBoxModel,
   Box,
@@ -12,11 +9,10 @@ import type {
 
 import {
   array,
-  boundedInteger,
-  elementId,
   key,
   object,
   requestId,
+  sessionId,
   shape,
   textMatch,
   unique,
@@ -49,7 +45,6 @@ export type WireLayers = {
   places: readonly WirePlace[];
 };
 export type ElementRequest =
-  | ({ type: "check-elements" } & ElementCheck)
   | { type: "list-layers" }
   | { type: "list-elements"; elements: readonly number[] }
   | { type: "measure-element" | "scroll-to-element"; element: number }
@@ -193,20 +188,13 @@ export const validHostMessage = (
         ? !value.keys.length
         : value.mode === "highlight" || value.mode === "pick")
     );
-  // The map converter keeps the element check in version 7.
-  if (version === 7 && type === "check-elements")
-    return (
-      shape(value, 7) &&
-      boundedInteger(value.count, MAX_ELEMENT_COUNT) &&
-      boundedInteger(value.tagChecksum, 0xffffffff)
-    );
   if (!shape(value, 6)) return false;
   if (type === "scroll-to" || type === "measure") return key(value.key);
   if (version === 7) {
     if (type === "list-elements")
-      return uniqueList(value.elements, 1024, elementId);
+      return uniqueList(value.elements, 1024, sessionId);
     if (type === "measure-element" || type === "scroll-to-element")
-      return elementId(value.element);
+      return sessionId(value.element);
     if (type === "pick-elements") return typeof value.active === "boolean";
   }
   if (version >= 6 && type === "inspect") return typeof value.on === "boolean";

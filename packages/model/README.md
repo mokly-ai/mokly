@@ -1,6 +1,6 @@
 # @mokly/model
 
-Status: The frame probe and the viewer routes still check the key form of an `instance` or a `slot` region with their own copies of the pattern, until [the key form item](../../plans/follow-ups/instance-key-form-copied-beside-model.md) makes them use this package. The package still holds `MAX_ELEMENT_COUNT`, `tagDigest`, `extendTagChecksum`, and `FNV1A_OFFSET_BASIS` of the element maps, until [Milestone 3 of the element data plan](../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) removes them.
+Status: The frame probe and the viewer routes still check the key form of an `instance` or a `slot` region with their own copies of the pattern, until [the key form item](../../plans/follow-ups/instance-key-form-copied-beside-model.md) makes them use this package.
 
 `@mokly/model` holds the catalogue rules and the generated types that Mokly's
 browser code shares: the path and link grammar, the static paths of current
@@ -108,7 +108,7 @@ rejects the spelled name.
 - [`src/catalogue/delivery_paths.ts`](./src/catalogue/delivery_paths.ts) —
   `currentDocumentPath` with its inverse `currentDocumentRoute`, and
   `RENDERS_PATH` and `RENDER_ID` of temporary renders
-- [`src/catalogue/element_map.ts`](./src/catalogue/element_map.ts) —
+- [`src/catalogue/region_key.ts`](./src/catalogue/region_key.ts) —
   `isRegionKey`, the region key form
 - [`src/catalogue/storybook_link.ts`](./src/catalogue/storybook_link.ts) —
   `showsStorybookLink`, the rule that hides a story page's Storybook link

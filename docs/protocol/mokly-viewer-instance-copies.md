@@ -1,6 +1,6 @@
 # Instance Copies
 
-Status: The copy rules still read an element map and wait for a runtime check, until [Milestone 3 of the element data plan](../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) reads the frame's layers. On a page that scrolls smoothly, the chosen copy can still be a copy from before the scroll, until [the smooth scroll item](../../plans/follow-ups/frame-scroll-follows-smooth-scroll-behavior.md) measures the copy that the scroll brings into view.
+Status: On a page that scrolls smoothly, the chosen copy can still be a copy from before the scroll, until [the smooth scroll item](../../plans/follow-ups/frame-scroll-follows-smooth-scroll-behavior.md) measures the copy that the scroll brings into view.
 
 This continues the [canvas selection contract](./mokly-viewer-selection-canvas.md).
 It defines the copies of an instance, the copy that a selection keeps, and what

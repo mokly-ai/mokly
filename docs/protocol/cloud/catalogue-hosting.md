@@ -1,7 +1,5 @@
 # Catalogue Hosting
 
-Status: The packaged viewer still reads the element map of each current screen and component view at `mokly-viewer/elements/{document key}.json`, until [Milestone 3 of the element data plan](../../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) lists the frame's element layers instead.
-
 The catalogue server serves user-authored catalogues from a wildcard
 catalogue domain, never from the API or app origin. It serves the exact indexed
 bytes of an authorized ready publication, except for the [frame probe](#frame-probe).

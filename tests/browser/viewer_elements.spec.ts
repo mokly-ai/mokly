@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import type {
   CatalogueReadModel,
@@ -6,7 +6,6 @@ import type {
   InstanceEvent,
 } from "@mokly/viewer";
 
-import { elementMapPath } from "../../packages/viewer/src/catalogue/delivery_paths.js";
 import { viewerFixture } from "../../packages/viewer/tests/browser_fixture.js";
 import { readDetailEntry } from "../helpers/detail_files.js";
 
@@ -15,7 +14,38 @@ import type {} from "./viewer_harness.js";
 import { awaitViewerWork } from "./viewer_work.js";
 import { canvasFrame } from "./workspace_actions.js";
 
-test("Changes reports checked element references and an element pick keeps a frame link on the current page", async ({
+const latestEvent = (page: Page, name: string) =>
+  page.evaluate(
+    (eventName) =>
+      window.viewerHarness
+        .get("one")
+        .events.findLast((event) => event.name === eventName)?.value,
+    name,
+  );
+
+/**
+ * The element reference of the newest `hover` event, once the viewer holds
+ * the frame's layers. Each poll moves the pointer inside the target, so the
+ * frame sends a new `hover` event after the layers arrive.
+ */
+async function hoveredElement(
+  page: Page,
+  target: ReturnType<ReturnType<Page["frameLocator"]>["getByRole"]>,
+): Promise<ElementRef> {
+  let nudge = 0;
+  await expect
+    .poll(async () => {
+      await target.hover({ position: { x: 4 + (nudge++ % 3), y: 4 } });
+      const event = (await latestEvent(page, "hover")) as
+        InstanceEvent | undefined;
+      return event?.element ?? null;
+    })
+    .not.toBeNull();
+  const event = (await latestEvent(page, "hover")) as InstanceEvent;
+  return event.element!;
+}
+
+test("Changes reports listed element references and an element pick keeps a frame link on the current page", async ({
   page,
 }) => {
   const fixture = await viewerFixture({
@@ -27,15 +57,12 @@ test("Changes reports checked element references and an element pick keeps a fra
       ({ viewport, colorScheme }) =>
         viewport === "desktop" && colorScheme === "light",
     )!;
-    const mapUrl = new URL(elementMapPath(view.documentKey), fixture.frames.url)
-      .href;
-    const reference: ElementRef = {
+    const scope = {
       screenPath: "home",
       viewport: "desktop",
       colorScheme: "light",
       documentKey: view.documentKey,
-      element: 1,
-    };
+    } as const;
     await page.goto(fixture.host.url);
     await page.waitForFunction(() => Boolean(window.viewerHarness));
     await page.evaluate(() => {
@@ -56,56 +83,46 @@ test("Changes reports checked element references and an element pick keeps a fra
     const changes = page.getByRole("tab", { name: "Changes" });
     await changes.click();
     await expect(changes).toHaveAttribute("aria-selected", "true");
-    const [mapResponse] = await Promise.all([
-      page.waitForResponse((response) => response.url() === mapUrl),
-      page.evaluate(() =>
-        window.viewerHarness
-          .get("one")
-          .ref.current.select({ viewport: "desktop" }),
-      ),
-    ]);
-    expect(mapResponse.status()).toBe(200);
+    await page.evaluate(() =>
+      window.viewerHarness
+        .get("one")
+        .ref.current.select({ viewport: "desktop" }),
+    );
     await expect(changes).toHaveAttribute("aria-selected", "true");
     const frame = page.frameLocator(`#one ${canvasFrame("desktop")}`);
     const button = frame.getByRole("button", { name: "Visible" });
-    await button.hover();
-    const latestEvent = (name: string) =>
-      page.evaluate(
-        (eventName) =>
-          window.viewerHarness
-            .get("one")
-            .events.findLast((event) => event.name === eventName)?.value,
-        name,
-      );
+    const link = frame.getByRole("link", { name: "Open Action" });
+    const reference = await hoveredElement(page, button);
+    expect(reference).toEqual({ ...scope, element: expect.any(Number) });
     await expect
-      .poll(() => latestEvent("hover"))
+      .poll(() => latestEvent(page, "hover"))
       .toMatchObject({
         instance: { screenPath: "home", viewport: "desktop" },
         element: reference,
       });
     await button.click();
     await expect
-      .poll(() => latestEvent("click"))
+      .poll(() => latestEvent(page, "click"))
       .toMatchObject({
         element: reference,
       } satisfies Partial<InstanceEvent>);
+    const linked = await hoveredElement(page, link);
+    expect(linked.element).not.toBe(reference.element);
     await awaitViewerWork(page, () =>
       window.holdViewerWork(
         window.viewerHarness.get("one").ref.current.startPick("element"),
       ),
     );
-    await frame.getByRole("link", { name: "Open Action" }).click();
+    await link.click();
     await expect
-      .poll(() => latestEvent("pick-end"))
+      .poll(() => latestEvent(page, "pick-end"))
       .toEqual({
         reason: "selected",
-        element: { ...reference, element: 2 },
+        element: { ...scope, element: linked.element },
       });
-    await expect(
-      frame.getByRole("link", { name: "Open Action" }),
-    ).toBeVisible();
-    expect(await latestEvent("navigate")).toBeUndefined();
-    expect(await latestEvent("error")).toBeUndefined();
+    await expect(link).toBeVisible();
+    expect(await latestEvent(page, "navigate")).toBeUndefined();
+    expect(await latestEvent(page, "error")).toBeUndefined();
   } finally {
     await page.goto("about:blank");
     await fixture.close();

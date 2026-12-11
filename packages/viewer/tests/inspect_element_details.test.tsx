@@ -2,9 +2,9 @@
  * Inspect's Selection section while the element details of the frame that
  * Inspect lists load: the note `Loading element details…` shows while the
  * frame's element state is pending, in every state of the section, and goes
- * once the map read and its runtime check settle, whatever their result. A
- * failed check gives a selected instance the unavailable note in its place,
- * and a passed check gives no note.
+ * once the list of the frame's layers settles, whatever its result. A failed
+ * list gives a selected instance the unavailable note in its place, and a
+ * list that settles with layers gives no note.
  */
 
 import assert from "node:assert/strict";
@@ -30,8 +30,8 @@ import { canvasPlans, registerDom } from "./canvas_frame_fixture.js";
 import { flush } from "./data_fakes.js";
 import {
   addFrame,
-  atMapUrl,
   elementMount,
+  layers,
   origin,
 } from "./frame_elements_fixture.js";
 import { deferred } from "./frame_inspection_fixture.js";
@@ -79,13 +79,7 @@ function renderInspect(
   selection: InspectSelectionState,
 ) {
   return render(
-    <ShellFrameRegistryProvider
-      baseUrl={origin}
-      readEnvironment={{
-        baseUrl: origin,
-        fetch: async (input) => atMapUrl(String(input)),
-      }}
-    >
+    <ShellFrameRegistryProvider baseUrl={origin}>
       <Probe />
       <WorkspaceInspect
         model={{
@@ -114,7 +108,7 @@ function showFrame(frame: CanvasFramePlan, mounted = elementMount()) {
   return added;
 }
 
-test("Selection notes that element details load while the listed frame's check is pending, in each state", async (t) => {
+test("Selection notes that element details load while the listed frame's first list is pending, in each state", async (t) => {
   registerDom(t);
   const frame = canvasPlans("product/browse/home")[0];
   assert.ok(frame);
@@ -126,38 +120,43 @@ test("Selection notes that element details load while the listed frame's check i
       name + " before Inspect shows a frame",
     );
 
-    const checkStarted = deferred<void>();
-    const check = deferred<void>();
+    const listStarted = deferred<void>();
+    const list = deferred<void>();
     const mounted = elementMount(async () => {
-      checkStarted.resolve();
-      await check.promise;
+      listStarted.resolve();
+      await list.promise;
+      return layers;
     });
     await act(async () => {
       showFrame(frame, mounted);
-      await checkStarted.promise;
+      await listStarted.promise;
     });
     assert.deepEqual(
       notes(container),
       [LOADING],
-      name + " while the check runs",
+      name + " while the list runs",
     );
 
     await act(async () => {
-      check.resolve();
+      list.resolve();
       await flush();
     });
-    assert.deepEqual(notes(container), [], name + " after the check passes");
+    assert.deepEqual(
+      notes(container),
+      [],
+      name + " after the list settles with layers",
+    );
     cleanup();
   }
 });
 
-test("Selection takes the note from the head's rule: a frame that waits for its first read loads, as the Layers head says", async (t) => {
+test("Selection takes the note from the head's rule: a frame that waits for its first list loads, as the Layers head says", async (t) => {
   registerDom(t);
   const frame = canvasPlans("product/browse/home")[0];
   assert.ok(frame);
   const { container } = renderInspect(frame, selections.none);
   try {
-    // The frame has no box yet, so no read moment has come for it.
+    // The frame has no box yet, so no moment to list its layers has come.
     const { session } = await act(async () => {
       registry!.elements.setDemand({ inspect: true });
       const added = addFrame(registry!, { shown: false });
@@ -183,36 +182,37 @@ test("Selection takes the note from the head's rule: a frame that waits for its 
   }
 });
 
-test("once a failed runtime check settles, the loading note leaves, and with an instance selected the unavailable note takes its place", async (t) => {
+test("once a failed list settles, the loading note leaves, and with an instance selected the unavailable note takes its place", async (t) => {
   registerDom(t);
   const frame = canvasPlans("product/browse/home")[0];
   assert.ok(frame);
-  // The notes of each state once the check fails.
+  // The notes of each state once the list fails.
   const cases = [
     ["none", []],
     ["instance", [UNAVAILABLE]],
   ] as const;
   for (const [name, failed] of cases) {
     const { container } = renderInspect(frame, selections[name]);
-    const checkStarted = deferred<void>();
-    const check = deferred<void>();
+    const listStarted = deferred<void>();
+    const list = deferred<void>();
     const mounted = elementMount(async () => {
-      checkStarted.resolve();
-      await check.promise;
+      listStarted.resolve();
+      await list.promise;
+      return layers;
     });
     const shown = await act(async () => {
       const added = showFrame(frame, mounted);
-      await checkStarted.promise;
+      await listStarted.promise;
       return added;
     });
     assert.deepEqual(
       notes(container),
       [LOADING],
-      name + " while the check runs",
+      name + " while the list runs",
     );
 
     await act(async () => {
-      check.reject(new Error("The page changed."));
+      list.reject(new Error("The page changed."));
       await flush();
     });
     assert.equal(
@@ -220,7 +220,7 @@ test("once a failed runtime check settles, the loading note leaves, and with an 
       "unavailable",
       name,
     );
-    assert.deepEqual(notes(container), failed, name + " after the check fails");
+    assert.deepEqual(notes(container), failed, name + " after the list fails");
     cleanup();
   }
 });

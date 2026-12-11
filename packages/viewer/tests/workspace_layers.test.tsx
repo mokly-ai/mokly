@@ -3,7 +3,8 @@
  * the element, shows it in Selection, and scrolls the frame's page to it;
  * and while the frame's element details load, the head says so and the tree
  * lists the component rows alone, whose press selects at once, until the
- * check passes and the element rows join, or fails and the rows stay.
+ * first list settles with layers and the element rows join, or fails and the
+ * rows stay.
  * `workspace_layers_hover.test.tsx` holds the row's outline.
  */
 
@@ -12,9 +13,14 @@ import test from "node:test";
 
 import { act } from "@testing-library/react";
 
+import type { ElementLayers } from "@mokly/frame";
+
 import { flush } from "./data_fakes.js";
 import { TOOLBAR } from "./element_canvas_fixture.js";
-import { renderElementWorkspace } from "./element_workspace_fixture.js";
+import {
+  renderElementWorkspace,
+  WORKSPACE_PAGE,
+} from "./element_workspace_fixture.js";
 import { deferred } from "./frame_inspection_fixture.js";
 import { measured, reader } from "./workspace_layers_fixture.js";
 
@@ -39,18 +45,18 @@ test("a press on an element row selects the element on the tree's frame, shows i
   assert.deepEqual(workspace.selected(), {
     kind: "element",
     frame: plan.key,
-    element: 3,
+    element: 4,
   });
-  assert.deepEqual(scrolls, [3]);
+  assert.deepEqual(scrolls, [4]);
   assert.equal(seen.picks?.state.reveal, reveal + 1);
   assert.equal(layers.marked(), "button.action");
   assert.equal(seen.views?.details.kind, "element");
 });
 
-test("while element details load, the head and Selection say so, the component rows stand alone and select at once, and the element rows join when the check passes", async (t) => {
-  const check = deferred<void>();
+test("while element details load, the head and Selection say so, the component rows stand alone and select at once, and the element rows join when the first list settles with layers", async (t) => {
+  const list = deferred<ElementLayers>();
   const workspace = await renderElementWorkspace(t, {
-    check: () => check.promise,
+    list: () => list.promise,
     shape: measured([]),
   });
   const { container, plan, registry, session } = workspace;
@@ -70,7 +76,7 @@ test("while element details load, the head and Selection say so, the component r
   });
   // The selection opens its own row, which holds the Action.
   assert.deepEqual(layers.rows(), ["Toolbar · top", "Action · save"]);
-  check.resolve();
+  list.resolve(WORKSPACE_PAGE.list);
   assert.equal((await prepared).kind, "ready");
   await act(flush);
   assert.equal(layers.head(), `Layers Action · Light${count}`);
@@ -88,9 +94,9 @@ test("while element details load, the head and Selection say so, the component r
 });
 
 test("when the loading line ends without element details, the unavailable line replaces it and the component rows stay", async (t) => {
-  const check = deferred<void>();
+  const list = deferred<ElementLayers>();
   const workspace = await renderElementWorkspace(t, {
-    check: () => check.promise,
+    list: () => list.promise,
     shape: measured([]),
   });
   const { container, registry, session } = workspace;
@@ -99,7 +105,7 @@ test("when the loading line ends without element details, the unavailable line r
   const layers = reader(container);
   await layers.open("Toolbar · top");
   assert.deepEqual(layers.rows(), ["Toolbar · top", "Action · save"]);
-  check.reject(new Error("The page changed."));
+  list.reject(new Error("The page changed."));
   assert.equal((await prepared).kind, "unavailable");
   await act(flush);
   assert.equal(

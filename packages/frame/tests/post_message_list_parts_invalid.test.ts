@@ -14,34 +14,34 @@ import {
 
 const cases = [
   {
-    name: "duplicate element numbers",
-    first: element(1),
-    next: { boundaries: [element(1)] },
+    name: "duplicate session ids",
+    first: element(2),
+    next: { boundaries: [element(2)] },
   },
   {
-    name: "descending element numbers",
-    first: element(1),
-    next: { boundaries: [element(0)] },
+    name: "descending session ids",
+    first: element(2),
+    next: { boundaries: [element(1)] },
   },
   { name: "an empty middle part", next: { boundaries: [], more: true } },
-  { name: "an empty final part", requested: [0], next: { boundaries: [] } },
-  { name: "more false", next: { boundaries: [element(1)], more: false } },
-  { name: "more null", next: { boundaries: [element(1)], more: null } },
-  { name: "more one", next: { boundaries: [element(1)], more: 1 } },
-  { name: "more text", next: { boundaries: [element(1)], more: "true" } },
-  { name: "an unknown field", next: { boundaries: [element(1)], extra: true } },
+  { name: "an empty final part", requested: [1], next: { boundaries: [] } },
+  { name: "more false", next: { boundaries: [element(2)], more: false } },
+  { name: "more null", next: { boundaries: [element(2)], more: null } },
+  { name: "more one", next: { boundaries: [element(2)], more: 1 } },
+  { name: "more text", next: { boundaries: [element(2)], more: "true" } },
+  { name: "an unknown field", next: { boundaries: [element(2)], extra: true } },
   {
     name: "a range-list reply for an element request",
     next: { type: "boundaries", boundaries: [boundary()] },
   },
   {
     name: "more than 64 boxes on an element",
-    next: { boundaries: [element(1, 65)] },
+    next: { boundaries: [element(2, 65)] },
   },
   {
-    name: "a final number set different from the request",
-    requested: [0, 2],
-    next: { boundaries: [element(1)] },
+    name: "a final id set different from the request",
+    requested: [1, 3],
+    next: { boundaries: [element(2)] },
   },
 ];
 
@@ -49,12 +49,12 @@ for (const scenario of cases) {
   test(`element list parts reject ${scenario.name}`, async (t) => {
     const fake = await listFixture(t);
     const result = outcome(
-      fake.mounted.listElementBoundaries!(scenario.requested ?? [0, 1]),
+      fake.mounted.listElementBoundaries!(scenario.requested ?? [1, 2]),
     );
     fake.send({
       type: "element-boundaries",
       requestId: 1,
-      boundaries: [scenario.first ?? element(0)],
+      boundaries: [scenario.first ?? element(1)],
       more: true,
     });
     assert.equal(fake.timers.size, 1);

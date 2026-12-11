@@ -20,7 +20,6 @@ test("a version 6 page keeps Inspect, external links, and list parts, without el
   };
   const methods = [
     "listElements",
-    "checkElements",
     "listElementBoundaries",
     "elementBoxModel",
     "scrollToElement",

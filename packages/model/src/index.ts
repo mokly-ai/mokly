@@ -6,13 +6,7 @@ export {
   RENDER_ID,
   RENDERS_PATH,
 } from "./catalogue/delivery_paths.js";
-export {
-  extendTagChecksum,
-  FNV1A_OFFSET_BASIS,
-  isRegionKey,
-  MAX_ELEMENT_COUNT,
-  tagDigest,
-} from "./catalogue/element_map.js";
+export { isRegionKey } from "./catalogue/region_key.js";
 export { showsStorybookLink } from "./catalogue/storybook_link.js";
 export { encodeUrlPath, isSafeCatalogueRoute } from "./data/paths.js";
 export {

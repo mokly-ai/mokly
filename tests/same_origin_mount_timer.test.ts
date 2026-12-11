@@ -107,7 +107,6 @@ test("loads restart the limit until acceptance, then an unaccepted load ends the
     boxModel: () => null,
     contentBox: () => null,
     listLayers: () => ({ layers: [], places: [] }),
-    checkElements: () => undefined,
     listElements: () => [],
     elementBoxModel: () => null,
     scrollToElement: () => undefined,

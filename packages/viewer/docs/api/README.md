@@ -1,6 +1,6 @@
 # API reference
 
-Status: The viewer still names an element by a document key and an element number, until [Milestone 4 of the element data plan](../../../../plans/element-data-from-the-page.md#milestone-4-element-descriptions) makes `ElementRef` a description. The viewer still reads element maps, with the read kind `"element-map"`, and still runs the runtime check, until [Milestone 3 of the element data plan](../../../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) lists the element layers of each frame instead.
+Status: The viewer still names an element by a document key and its session id, until [Milestone 4 of the element data plan](../../../../plans/element-data-from-the-page.md#milestone-4-element-descriptions) makes `ElementRef` a description.
 
 This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the props, the handle methods, and the package entry points.
 

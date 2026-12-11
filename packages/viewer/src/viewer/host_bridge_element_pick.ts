@@ -40,7 +40,7 @@ interface ActiveElementPick {
 }
 
 /**
- * Own the frame requests, the runtime-check listener, and the restarts after
+ * Own the frame requests, the failed-list listener, and the restarts after
  * usage updates for one element pick.
  */
 export class ViewerElementPick {
@@ -113,31 +113,25 @@ export class ViewerElementPick {
       await registry.elements.waitForPickStop();
       if (!valid()) throw new ObsoleteInspection();
       const states = await Promise.all(
-        scope.map((frame) => registry.elements.preparePick(frame)),
+        scope.map((frame) => registry.elements.prepare(frame)),
       );
       if (
         !valid() ||
         captures.some((capture) => !currentFrameCapture(registry, capture))
       )
         throw new ObsoleteInspection();
+      // An element reference names the document key of a saved view.
       const eligible = new Map<ShellFrameSession, ElementMountedFrame>();
       for (const [index, session] of scope.entries()) {
         const state = states[index];
         if (
           state?.kind === "ready" &&
-          session.elementMapIdentity?.kind === "document" &&
+          session.documentKey !== undefined &&
           validFrameUsage(session)
         )
           eligible.set(session, state.mounted);
       }
-      if (!eligible.size)
-        throw new FrameError(
-          states.some(
-            (state) => state.kind === "unavailable" && state.reason === "check",
-          )
-            ? "invalid-boundary"
-            : "unavailable",
-        );
+      if (!eligible.size) throw new FrameError("unavailable");
       await turnOffFrameHighlights(registry, eligible);
       if (!valid()) throw new ObsoleteInspection();
       setSessions(new Set(eligible.keys()));

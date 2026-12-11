@@ -1,6 +1,6 @@
 # Layers Tree
 
-Status: The tree still reads its element rows and the places of regions without elements from an element map, until [Milestone 3 of the element data plan](../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) reads them from the frame's layers. A row's outline can stay on the canvas after its row goes, or names a layer that the row no longer names, while the pointer rests. [The follow-up item for the row outline](../../plans/follow-ups/layers-row-outline-outlives-row.md) ends it.
+Status: A row's outline can stay on the canvas after its row goes, or names a layer that the row no longer names, while the pointer rests. [The follow-up item for the row outline](../../plans/follow-ups/layers-row-outline-outlives-row.md) ends it.
 
 This continues the [inspector design](./mokly-component-inspector-design.md#inspect)
 and the [element selection contract](./mokly-viewer-element-selection.md). The

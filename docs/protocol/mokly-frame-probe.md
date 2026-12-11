@@ -1,7 +1,5 @@
 # Frame Probe
 
-Status: The probe and the adapters still accept element numbers of an element map and a runtime check beside the session ids, until [Milestone 3 of the element data plan](../../plans/element-data-from-the-page.md#milestone-3-viewer-reads-layers-from-the-frame) removes them.
-
 The frame probe is the in-frame script of the cross-origin
 [frame adapter](./mokly-frame-adapter.md). The
 [frame package](./mokly-frame-package.md) builds it. Decision: the script and

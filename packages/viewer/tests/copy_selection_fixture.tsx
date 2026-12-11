@@ -3,8 +3,8 @@
  * that slot has the copies `r-3` and `r-5`, in a live shell with the canvas
  * selection and the selection view of its variant set. The frame's mount
  * records each key scroll, and it answers each boundary list request with
- * the list that the test gives at that moment. With a map, the shell reads it
- * for the frame, so the frame can have element details.
+ * the list that the test gives at that moment. With layers, the frame lists
+ * them, so the frame can have element details; without, its list rejects.
  */
 
 import assert from "node:assert/strict";
@@ -13,8 +13,13 @@ import type { TestContext } from "node:test";
 import { act } from "@testing-library/react";
 import type { Dispatch, ReactNode } from "react";
 
-import type { FrameAdapter, FrameMount, InstanceBoundary } from "@mokly/frame";
-import type { ElementMapV1 } from "@mokly/model";
+import type {
+  ElementLayers,
+  FrameAdapter,
+  FrameMount,
+  InstanceBoundary,
+} from "@mokly/frame";
+import { FrameError } from "@mokly/frame/internal";
 
 import { useCanvasActiveFrame } from "../src/shell/canvas_active_frame.js";
 import { DESKTOP_FRAME_SIZE } from "../src/shell/canvas_frame_size.js";
@@ -35,15 +40,14 @@ import { useWorkspaceSelection } from "../src/shell/workspace_selection_view.js"
 
 import {
   canvasPlans,
-  ORIGIN,
   registerDom,
   renderInShell,
 } from "./canvas_frame_fixture.js";
 import { workspace } from "./canvas_workspace_fixture.js";
 import { flush } from "./data_fakes.js";
-import { atMapUrl, elementMount } from "./frame_elements_fixture.js";
+import { elementMount } from "./frame_elements_fixture.js";
 import {
-  elementMap,
+  elementLayers,
   inst,
   instance,
   ranges,
@@ -81,16 +85,15 @@ const COPY_RANGES = ranges(
   [inst(BADGE), 4],
 );
 
-/** The page's map: the Toolbar's `div` holds a `b` of each Badge copy. */
-export const COPY_MAP: ElementMapV1 = {
-  ...elementMap(COPY_RANGES, [
-    ["div", null, 1],
-    ["b", 0, 3],
-    ["b", 0, 5],
-  ]),
-  // The FNV-1a tag checksum of div, b, and b.
-  tagChecksum: 3318943441,
-};
+/**
+ * The page's layers: the Toolbar's `div` (1) holds a `b` of each Badge copy,
+ * `b` (2) and `b` (3), by session id.
+ */
+export const COPY_LAYERS: ElementLayers = elementLayers(COPY_RANGES, [
+  ["div", null, 1],
+  ["b", 0, 3],
+  ["b", 0, 5],
+]);
 
 function copyPlan(): CanvasFramePlan {
   const [base] = canvasPlans("components/action");
@@ -182,14 +185,14 @@ function layout(t: TestContext): void {
 }
 
 /**
- * Render the page; `list` answers each boundary list request, and the shell
- * reads `map` as the frame's map.
+ * Render the page; `list` answers each boundary list request, and the frame
+ * lists `layers` as its layers, or rejects each list without them.
  */
 export async function renderCopies(
   t: TestContext,
   list: () => Promise<readonly InstanceBoundary[]>,
   search = "",
-  map?: ElementMapV1,
+  layers?: ElementLayers,
 ) {
   // The view unmounts before the DOM goes, as the hooks run in this order.
   let unmount = () => {};
@@ -202,18 +205,16 @@ export async function renderCopies(
   const adapter: FrameAdapter = {
     async mount(_frame, view) {
       mount = view;
-      const mounted = elementMount();
+      const mounted = elementMount(async () => {
+        if (layers) return layers;
+        throw new FrameError("unavailable");
+      });
       mounted.listInstanceBoundaries = list;
       mounted.scrollTo = async (key) => {
         scrolls.push(key);
       };
       return mounted;
     },
-  };
-  const environment = map && {
-    baseUrl: ORIGIN,
-    fetch: async (input: RequestInfo | URL) => atMapUrl(String(input), map),
-    delivery: () => ({ kind: "live" }) as const,
   };
   const seen: Seen = {};
   // The shell reads its route again from the address of the document.
@@ -225,7 +226,6 @@ export async function renderCopies(
       <CopySelection plan={plan} seen={seen} />
     </Root>,
     search,
-    environment,
   );
   unmount = view.unmount;
   await act(flush);

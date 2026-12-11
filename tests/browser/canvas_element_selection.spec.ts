@@ -40,7 +40,7 @@ test("in Inspect a second click on an Action selects its element, which the canv
   await openWelcome(page);
   const action = primaryAction(page);
   // The first click selects the innermost component under the pointer, and
-  // an element click waits for the frame's runtime check.
+  // an element click waits for the frame's first list of its layers.
   await action.click();
   await expect(drawnSelection(page, "Action")).toBeVisible();
   await expectElementDetails(page);

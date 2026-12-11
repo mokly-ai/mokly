@@ -155,7 +155,6 @@ test("Inspect stops empty unsubscribed input across highlight, pick, and Escape 
   runtime.__highlight([], "off");
   assertStopped("highlight cleared");
 
-  runtime.__checkElements({ count: 3, tagChecksum: 1615485600 });
   runtime.__pickElements(true);
   runtime.__inspect(false);
   assert.equal(click(target, { ctrlKey: true }), true, "pick still active");

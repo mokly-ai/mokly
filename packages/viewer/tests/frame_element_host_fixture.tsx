@@ -4,10 +4,14 @@ import type { TestContext } from "node:test";
 import { act, fireEvent, render } from "@testing-library/react";
 import { createRef } from "react";
 
-import type { Box, FrameAdapter, FrameEvent, MountedFrame } from "@mokly/frame";
-import type { ElementMapV1 } from "@mokly/model";
+import type {
+  Box,
+  ElementLayers,
+  FrameAdapter,
+  FrameEvent,
+  MountedFrame,
+} from "@mokly/frame";
 
-import { elementMapPath } from "../src/catalogue/delivery_paths.js";
 import type {
   ElementRef,
   InstanceEvent,
@@ -17,7 +21,6 @@ import type {
   PickEnd,
   ViewerError,
   ViewerMarker,
-  ViewerTransport,
 } from "../src/host/types.js";
 import { MoklyViewer } from "../src/viewer/component.js";
 
@@ -29,12 +32,7 @@ import {
 import { flush } from "./data_fakes.js";
 import { fixtureDetailFiles } from "./detail_file_fixture.js";
 import { entryInstanceKey, expectedPropsKey } from "./expected_keys.js";
-import {
-  atMapUrl,
-  elementMount,
-  map,
-  readyUsage,
-} from "./frame_elements_fixture.js";
+import { elementMount, layers, readyUsage } from "./frame_elements_fixture.js";
 
 export const screenPath = "product/browse/home";
 const component = {
@@ -60,33 +58,39 @@ type MountedUsage = Extract<
   { status: "ready" }
 >;
 
-/** The element map that matches `usage`: `main`, and its Action region. */
-export const fixtureMap: ElementMapV1 = {
-  ...map,
-  strings: ["main", "  action secondary"],
-  regions: [["instance", component.key, null]],
-  rows: [[0, 0, null, 0, null, 1, null, 2166136261]],
+/**
+ * The layers that match `usage`: one `main` with the session id 1 in the
+ * Action's region, whose `class` names `action` first.
+ */
+export const fixtureLayers: ElementLayers = {
+  layers: [
+    { ...layers.layers[0]!, region: "r-0", className: "  action secondary" },
+  ],
+  places: [],
 };
+
+/** A mount whose layer lists answer `list`, the layers of `usage` unless given. */
+export function hostMount(list: ElementLayers = fixtureLayers) {
+  return elementMount(async () => list);
+}
 
 /**
  * A viewer of the home screen whose frames mount through the test's mounts.
- * `page` gives the screen's usage and map, and `tab` the tab that the
- * right panel shows.
+ * `page` gives the screen's usage and the layers that each default mount
+ * lists, and `tab` the tab that the right panel shows.
  */
 export async function elementHost(
   t: TestContext,
   {
-    mapStatus = 200,
-    mounted = elementMount(),
-    mobileMounted = elementMount(),
-    page = { usage, map: fixtureMap },
+    page = { usage, list: fixtureLayers },
+    mounted = hostMount(page.list),
+    mobileMounted = hostMount(page.list),
     tab = "Changes",
     viewport = "desktop",
   }: {
-    mapStatus?: number;
+    page?: { usage: MountedUsage; list: ElementLayers };
     mounted?: MountedFrame;
     mobileMounted?: MountedFrame;
-    page?: { usage: MountedUsage; map: ElementMapV1 };
     tab?: "Changes" | "Inspect";
     viewport?: "desktop" | "both";
   } = {},
@@ -118,7 +122,7 @@ export async function elementHost(
     viewport: "desktop",
     colorScheme: "light",
     documentKey: view.documentKey,
-    element: 0,
+    element: 1,
   };
   const mobileElement: ElementRef = {
     ...element,
@@ -134,11 +138,6 @@ export async function elementHost(
     },
   };
   const errors: ViewerError[] = [];
-  const reads: string[] = [];
-  const transport: ViewerTransport = async ({ url }) => {
-    reads.push(url.pathname);
-    return atMapUrl(url.href, page.map, mapStatus);
-  };
   const hovered: InstanceEvent[] = [];
   const clicked: InstanceEvent[] = [];
   const picks: ("start" | PickEnd)[] = [];
@@ -157,7 +156,6 @@ export async function elementHost(
       onPickEnd={(end) => picks.push(end)}
       onPickStart={() => picks.push("start")}
       ref={ref}
-      transport={transport}
       {...(markers ? { markers } : {})}
       {...(listens
         ? {
@@ -174,7 +172,7 @@ export async function elementHost(
   act(() => ref.current?.select({ viewport }));
   await act(flush);
   if (tab === "Inspect") {
-    // Inspect reads the map of each frame that shows when the tab opens.
+    // Inspect lists the layers of each frame that shows when the tab opens.
     fireEvent.click(rendered.getByRole("tab", { name: "Inspect" }));
     await act(flush);
   }
@@ -191,8 +189,6 @@ export async function elementHost(
     instance,
     markerStates,
     picks,
-    reads,
-    mapPath: `/${elementMapPath(view.documentKey)}`,
     rendered,
     handle: () => {
       assert.ok(ref.current);

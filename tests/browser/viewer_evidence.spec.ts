@@ -110,7 +110,7 @@ test("same-origin ready evidence starts an active element pick again on its reta
   expect(await picks()).toBe(1);
   await page.evaluate(() => window.evidence.update("mobile"));
   await expect.poll(() => page.evaluate(() => window.evidence.updates)).toBe(1);
-  // The frame picks again after the runtime check of its new usage.
+  // The frame picks again after a new list of its layers for its new usage.
   await expect.poll(picks).toBe(2);
   expect(await page.evaluate(() => window.evidence.events)).toEqual(["start"]);
   await page
@@ -128,13 +128,15 @@ test("same-origin ready evidence starts an active element pick again on its reta
     documentKey: window.evidence.documentKeys.mobile,
     picked: window.evidence.pickedElement,
   }));
-  // Element 1 of the page is the Action's Visible button.
+  // The frame lists its layers before any event names an element, so the
+  // session ids follow tree order, and the Action's Visible button, the
+  // page's second element, has the id 2.
   expect(picked).toEqual({
     screenPath: "home",
     viewport: "mobile",
     colorScheme: "light",
     documentKey,
-    element: 1,
+    element: 2,
   });
   expect(await page.evaluate(() => window.evidence.mounts)).toBe(2);
 });

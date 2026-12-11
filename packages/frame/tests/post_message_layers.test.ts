@@ -7,7 +7,7 @@ import type { FrameEvent } from "../dist/frame_adapter.js";
 import { mounted } from "./post_message_fixture.js";
 import { listFixture, outcome } from "./post_message_list_parts_fixture.js";
 
-/** A session id beyond the largest map number. */
+/** A session id above the most layers of one list, as a long session gives. */
 const id = 2_000_000;
 const layer = (element: number, parent: number | null = null) =>
   [element, "p", 0, parent, "r-0", null, null, 2166136261] as const;

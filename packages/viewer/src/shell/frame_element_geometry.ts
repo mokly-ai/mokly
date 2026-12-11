@@ -45,16 +45,17 @@ export class ShellFrameElementGeometry extends FrameGeometryController<ElementBo
   ): Promise<readonly ElementBoundary[] | undefined> {
     const { elements } = this.ownerRegistry;
     const previous = elements.getState(session);
-    if (previous.kind === "unavailable" && previous.reason === "map") return;
+    // A failed list waits for the frame's next `layers` event.
+    if (previous.kind === "unavailable" && previous.reason === "list") return;
     const state = await elements.prepare(session);
     if (!current() || state.kind !== "ready") return;
-    const numbers = new Set<number>();
+    const listed = new Set<number>();
     for (const demand of this.targets.values())
-      for (const number of demand().get(session) ?? [])
-        if (state.map.rows[number]) numbers.add(number);
-    if (!numbers.size) return [];
-    return elements.inspect(session, "element", () =>
-      state.mounted.listElementBoundaries([...numbers]),
+      for (const element of demand().get(session) ?? [])
+        if (state.layers.positions.has(element)) listed.add(element);
+    if (!listed.size) return [];
+    return elements.inspect(session, () =>
+      state.mounted.listElementBoundaries([...listed]),
     );
   }
 }

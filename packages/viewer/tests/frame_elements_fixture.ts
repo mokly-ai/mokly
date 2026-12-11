@@ -1,7 +1,6 @@
-import type { ElementCheck, FrameAdapter, MountedFrame } from "@mokly/frame";
-import type { CatalogueUsage, ElementMapV1 } from "@mokly/model";
+import type { ElementLayers, FrameAdapter, MountedFrame } from "@mokly/frame";
+import type { CatalogueUsage } from "@mokly/model";
 
-import type { FrameElementMapIdentity } from "../src/shell/frame_element_cache.js";
 import type { FrameElementState } from "../src/shell/frame_element_session.js";
 import {
   ShellFrameRegistry,
@@ -10,27 +9,28 @@ import {
 
 export const origin = "https://catalogue.test";
 export const documentKey = "a".repeat(64);
-export const savedView = { kind: "document", documentKey } as const;
 export const readyUsage = {
   status: "ready",
   instances: [],
   ranges: [],
   slots: [],
 } satisfies CatalogueUsage;
-export const map: ElementMapV1 = {
-  schemaVersion: 1,
-  count: 1,
-  tagChecksum: 4052844837,
-  strings: ["main"],
-  regions: [],
-  rows: [[0, 0, null, null, null, null, null, 2166136261]],
+/** The layers of a page whose `body` holds one `main`, with session id 1. */
+export const layers: ElementLayers = {
+  layers: [
+    {
+      element: 1,
+      tag: "main",
+      namespace: "html",
+      parent: null,
+      region: null,
+      id: null,
+      className: null,
+      text: 2166136261,
+    },
+  ],
+  places: [],
 };
-
-export function atMapUrl(url: string, body: unknown = map, status = 200) {
-  const response = Response.json(body, { status });
-  Object.defineProperty(response, "url", { value: url });
-  return response;
-}
 
 const adapter: FrameAdapter = {
   async mount() {
@@ -38,26 +38,14 @@ const adapter: FrameAdapter = {
   },
 };
 
-export function elementRegistry(answer = atMapUrl) {
-  const reads: { url: string; credentials?: RequestCredentials | undefined }[] =
-    [];
-  const registry = new ShellFrameRegistry(adapter, origin, {
-    credentials: "same-origin",
-    environment: {
-      baseUrl: origin,
-      fetch: async (input, init) => {
-        const url = String(input);
-        reads.push({ url, credentials: init?.credentials });
-        return answer(url);
-      },
-    },
-  });
-  return { registry, reads };
+export function elementRegistry() {
+  return { registry: new ShellFrameRegistry(adapter, origin) };
 }
 
+/** A mount with every element method, whose lists `list` answers. */
 export function elementMount(
-  check: (input: ElementCheck) => Promise<void> = async () => undefined,
-): Required<Pick<MountedFrame, "listElementBoundaries" | "checkElements">> &
+  list: () => Promise<ElementLayers> = async () => layers,
+): Required<Pick<MountedFrame, "listElementBoundaries" | "listElements">> &
   MountedFrame {
   return {
     dispose() {},
@@ -65,7 +53,7 @@ export function elementMount(
     listInstanceBoundaries: async () => [],
     scrollTo: async () => undefined,
     subscribe: () => () => undefined,
-    checkElements: check,
+    listElements: list,
     listElementBoundaries: async () => [],
     elementBoxModel: async () => null,
     scrollToElement: async () => undefined,
@@ -73,16 +61,30 @@ export function elementMount(
   };
 }
 
+/** A mount whose lists the test counts and answers in turn. */
+export function countedMount(
+  ...answers: readonly (() => Promise<ElementLayers>)[]
+) {
+  const counted = { lists: 0 };
+  const mounted = elementMount(async () => {
+    const answer = answers[Math.min(counted.lists, answers.length - 1)];
+    counted.lists += 1;
+    return answer ? answer() : layers;
+  });
+  return { counted, mounted };
+}
+
 export function addFrame(
   registry: ShellFrameRegistry,
   {
-    identity = savedView,
+    documentKey: key = documentKey,
     loading,
     mounted = elementMount(),
     usage = readyUsage,
     shown = true,
   }: {
-    identity?: FrameElementMapIdentity | null;
+    /** The saved view's document key, or null for a control preview. */
+    documentKey?: string | null;
     loading?: Promise<MountedFrame>;
     mounted?: MountedFrame;
     usage?: CatalogueUsage;
@@ -101,7 +103,7 @@ export function addFrame(
   const session: ShellFrameSession = {
     controller: new AbortController(),
     element: element as HTMLIFrameElement,
-    ...(identity ? { elementMapIdentity: identity } : {}),
+    ...(key === null ? {} : { documentKey: key }),
     generation: registry.nextGeneration(),
     identity: { entryPath: "home", viewport: "desktop", colorScheme: "light" },
     ...(loading ? {} : { mounted }),

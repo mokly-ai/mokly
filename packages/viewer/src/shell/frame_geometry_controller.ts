@@ -148,7 +148,7 @@ export class ShellFrameGeometryController extends FrameGeometryController<Instan
     registry: ShellFrameRegistry,
     create: GeometryFactory<InstanceBoundary> = (root) =>
       new ShellFrameGeometry(root, (session, mounted) =>
-        registry.elements.inspect(session, "instance", () =>
+        registry.elements.inspect(session, () =>
           mounted.listInstanceBoundaries(),
         ),
       ),

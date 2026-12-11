@@ -111,12 +111,6 @@ const receive = (event: MessageEvent<unknown>): void => {
           contentBox: runtime.__contentBox(),
         };
         break;
-      case "check-elements":
-        runtime.__checkElements({
-          count: message.count,
-          tagChecksum: message.tagChecksum,
-        });
-        break;
       case "list-layers":
         reply = {
           type: "element-layers",

@@ -11,9 +11,9 @@
  * alone, from `canvas_use_case_pick.ts`; the others stay mounted out of the
  * section.
  *
- * A host's element pick offers the elements of every step frame, which reads
- * the map of its screen's view, so the pick's hover outline stands on the
- * step frame under the pointer. A use case has no Inspect, so its canvas
+ * A host's element pick offers the elements of every step frame, which lists
+ * the layers of its own page, so the pick's hover outline stands on the step
+ * frame under the pointer. A use case has no Inspect, so its canvas
  * draws no other outline.
  */
 

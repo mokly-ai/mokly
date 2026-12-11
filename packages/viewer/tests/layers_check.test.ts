@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setImmediate } from "node:timers/promises";
 
-import type { MountedFrame } from "@mokly/frame";
+import type { ElementLayers, MountedFrame } from "@mokly/frame";
 import { FrameError } from "@mokly/frame/internal";
 
 import type {
@@ -23,26 +24,23 @@ import { layersRows } from "../src/shell/layers_rows.js";
 import { canvasPlans } from "./canvas_frame_fixture.js";
 import {
   addFrame,
-  atMapUrl,
-  elementMount,
+  countedMount,
   elementRegistry,
 } from "./frame_elements_fixture.js";
 import { deferred } from "./frame_inspection_fixture.js";
-import { checkedPage, instance, readyUsage } from "./layers_fixture.js";
+import { instance, listedPage, readyUsage } from "./layers_fixture.js";
 import { lines, TITLES } from "./layers_pages_fixture.js";
 
-test("the Layers model loses its element rows when a later runtime check fails, and gets them back when a check passes", async () => {
-  const page = checkedPage();
-  const { registry } = elementRegistry((url) => atMapUrl(url, page.map));
-  const changedPage = deferred<void>();
-  const restoredPage = deferred<void>();
-  const answers = [
-    Promise.resolve(),
-    changedPage.promise,
-    restoredPage.promise,
-  ];
-  let checks = 0;
-  const mounted = elementMount(() => answers[checks++]!);
+test("the Layers model loses its element rows when a later list fails, and gets them back when a list succeeds", async () => {
+  const page = listedPage();
+  const { registry } = elementRegistry();
+  const changedPage = deferred<ElementLayers>();
+  const restoredPage = deferred<ElementLayers>();
+  const { counted, mounted } = countedMount(
+    async () => page.list,
+    () => changedPage.promise,
+    () => restoredPage.promise,
+  );
   registry.elements.setDemand({ inspect: true, hostListens: false });
   const { session } = addFrame(registry, { mounted, usage: page.usage });
   const toolbar = page.usage.instances[0]!.key;
@@ -61,11 +59,11 @@ test("the Layers model loses its element rows when a later runtime check fails, 
   };
   const componentRows = ["▾ Toolbar · top (r-0)", "  · Action · save (r-2)"];
   const elementRows = [
-    "▾ main (0)",
+    "▾ main (1)",
     "  ▾ Toolbar · top (r-0)",
-    "    ▾ div.toolbar (1)",
+    "    ▾ div.toolbar (2)",
     "      ▾ children · from Welcome (r-1)",
-    "        ▾ p (2)",
+    "        ▾ p (3)",
     "          ▸ Action · save (r-2)",
   ];
 
@@ -73,16 +71,17 @@ test("the Layers model loses its element rows when a later runtime check fails, 
   assert.equal((await registry.elements.prepare(session)).kind, "ready");
   assert.deepEqual(shown(), { line: undefined, rows: elementRows });
 
-  registry.emit(session, { type: "geometry" });
-  changedPage.reject(new FrameError("invalid-boundary"));
+  registry.emit(session, { type: "layers" });
+  changedPage.reject(new FrameError("invalid-message"));
   await changedPage.promise.catch(() => undefined);
+  await setImmediate();
   assert.deepEqual(shown(), { line: "unavailable", rows: componentRows });
 
-  registry.emit(session, { type: "geometry" });
-  restoredPage.resolve();
-  await restoredPage.promise;
+  registry.emit(session, { type: "layers" });
+  restoredPage.resolve(page.list);
+  assert.equal((await registry.elements.prepare(session)).kind, "ready");
   assert.deepEqual(shown(), { line: undefined, rows: elementRows });
-  assert.equal(checks, 3);
+  assert.equal(counted.lists, 3);
 });
 
 const unavailable = {
@@ -124,7 +123,7 @@ test("a frame without a session waits while its plan holds a page, and a frame t
 });
 
 test("a frame with a failed page, or with usage beyond the inspector's bounds, gives the unavailable head and no tree", () => {
-  const page = checkedPage();
+  const page = listedPage();
   const { registry } = elementRegistry();
   const model = (session: ShellFrameSession) => shownModel(registry, session);
   const failed = addFrame(registry, { usage: page.usage }).session;
@@ -146,7 +145,7 @@ test("a frame with a failed page, or with usage beyond the inspector's bounds, g
 });
 
 test("the Layers head waits while the frame's page loads, even with ready usage, and while a ready page's usage is pending", () => {
-  const page = checkedPage();
+  const page = listedPage();
   const { registry } = elementRegistry();
   const mount = deferred<MountedFrame>();
   const loading = addFrame(registry, {

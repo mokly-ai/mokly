@@ -11,12 +11,13 @@
  * row selects nothing, so it focuses nothing.
  */
 
-import type { ComponentRangeRecord, ElementMapV1 } from "@mokly/model";
+import type { ComponentRangeRecord } from "@mokly/model";
 
 import { drawnSelection, type CanvasMode } from "./canvas_modes.js";
 import type { CanvasSelected } from "./canvas_selection.js";
-import { sessionCheckedElements } from "./frame_element_details.js";
+import { sessionListedElements } from "./frame_element_details.js";
 import { frameEntryKeys, readyFrameUsage } from "./frame_instances.js";
+import type { FrameLayers } from "./frame_layers.js";
 import type {
   ShellFrameRegistry,
   ShellFrameSession,
@@ -65,10 +66,10 @@ export interface HighlightFocus {
 function focusedCopy(
   ranges: readonly ComponentRangeRecord[],
   selected: Exclude<CanvasSelected, { kind: "frame" }>,
-  map: ElementMapV1 | undefined,
+  layers: FrameLayers | undefined,
 ): HoldingRange | undefined {
   if (selected.kind === "element")
-    return map && elementHolder(map, ranges, selected.element);
+    return layers && elementHolder(layers, ranges, selected.element);
   const copy = keptCopy(copiesOf(ranges, selected.key), selected.copy);
   const index = copy === undefined ? undefined : rangeIndex(copy);
   return copy === undefined || index === undefined
@@ -78,17 +79,17 @@ function focusedCopy(
 
 /**
  * The nested depth that a drawn selection focuses on its session, with the
- * session's checked map for an element; none at the outermost depth.
+ * session's listed layers for an element; none at the outermost depth.
  */
 export function highlightFocus(
   selected: CanvasSelected | undefined,
   session: ShellFrameSession | undefined,
-  map: ElementMapV1 | undefined,
+  layers: FrameLayers | undefined,
 ): HighlightFocus | undefined {
   const usage = readyFrameUsage(session);
   if (!session || !usage || !selected || selected.kind === "frame")
     return undefined;
-  const focused = focusedCopy(usage.ranges, selected, map);
+  const focused = focusedCopy(usage.ranges, selected, layers);
   const holder = focused && copyHolder(usage.ranges, focused.index);
   return focused && holder
     ? { session, focused: focused.key, holder: holder.key }
@@ -131,11 +132,11 @@ export function canvasHighlightFocus(
   registry: ShellFrameRegistry | undefined,
 ): HighlightFocus | undefined {
   const { selected, session } = drawnCanvasSelection(canvas);
-  const map =
+  const layers =
     selected?.kind === "element"
-      ? sessionCheckedElements(registry, session)?.map
+      ? sessionListedElements(registry, session)?.layers
       : undefined;
-  return highlightFocus(selected, session, map);
+  return highlightFocus(selected, session, layers);
 }
 
 /**

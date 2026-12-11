@@ -1,12 +1,9 @@
 /**
  * A page whose Badge renders in two places, one copy in a Panel's slot and
  * one in a Frame's slot, with the keys that the viewer computes when it reads
- * a family file and the map's real tag checksum, on a registry frame whose
- * mount records each scroll; and the same page whose later copy holds no
- * element.
+ * a family file, on a registry frame whose mount lists the page's layers and
+ * records each scroll; and the same page whose later copy holds no element.
  */
-
-import type { ElementMapV1 } from "@mokly/model";
 
 import {
   entryInstanceKey,
@@ -15,20 +12,19 @@ import {
 } from "./expected_keys.js";
 import {
   addFrame,
-  atMapUrl,
   elementMount,
   elementRegistry,
 } from "./frame_elements_fixture.js";
 import {
-  elementMap,
+  elementLayers,
   inst,
   instance,
   ranges,
   readyUsage,
   slot,
   slotOf,
-  type ReadyUsage,
 } from "./layers_fixture.js";
+import type { LayersPage } from "./layers_pages_fixture.js";
 
 export const CARD = entryInstanceKey("main");
 export const PANEL = ownedInstanceKey(CARD, "outer");
@@ -37,7 +33,7 @@ export const PANEL_SLOT = expectedSlotKey(PANEL, "children");
 export const FRAME_SLOT = expectedSlotKey(FRAME, "children");
 export const BADGE = entryInstanceKey("new", PANEL_SLOT);
 
-export function checkedCopiesPage(): { usage: ReadyUsage; map: ElementMapV1 } {
+export function listedCopiesPage(): LayersPage {
   const pageRanges = ranges(
     [inst(CARD)],
     [inst(PANEL), 0],
@@ -47,7 +43,7 @@ export function checkedCopiesPage(): { usage: ReadyUsage; map: ElementMapV1 } {
     [slotOf(FRAME_SLOT), 4],
     [inst(BADGE), 5],
   );
-  const map = elementMap(pageRanges, [
+  const list = elementLayers(pageRanges, [
     ["article", null, 0],
     ["div", 0, 1],
     ["b", 1, 3],
@@ -68,20 +64,19 @@ export function checkedCopiesPage(): { usage: ReadyUsage; map: ElementMapV1 } {
       ],
       ranges: pageRanges,
     }),
-    // The FNV-1a tag checksum of article, div, b, div, and b.
-    map: { ...map, tagChecksum: 3962738447 },
+    list,
   };
 }
 
 /**
  * The same page, where the Badge's later copy in the Frame's slot renders
- * only text, so it holds no element. The map records its place: the first
+ * only text, so it holds no element. The list gives its place: the first
  * child of the Frame's own `div`, before the `i` that the slot holds after
  * it.
  */
-export function textCopyPage(): { usage: ReadyUsage; map: ElementMapV1 } {
-  const { usage } = checkedCopiesPage();
-  const map = elementMap(
+export function textCopyPage(): LayersPage {
+  const { usage } = listedCopiesPage();
+  const list = elementLayers(
     usage.ranges,
     [
       ["article", null, 0],
@@ -92,23 +87,22 @@ export function textCopyPage(): { usage: ReadyUsage; map: ElementMapV1 } {
     ],
     { 6: [3, 0] },
   );
-  // The FNV-1a tag checksum of article, div, b, div, and i.
-  return { usage, map: { ...map, tagChecksum: 2006448287 } };
+  return { usage, list };
 }
 
 /** A registry frame of the page, whose mount records its scrolls. */
 export function copiesFrame() {
-  const page = checkedCopiesPage();
+  const page = listedCopiesPage();
   const keyScrolls: string[] = [];
   const elementScrolls: number[] = [];
-  const mounted = elementMount();
+  const mounted = elementMount(async () => page.list);
   mounted.scrollTo = async (key) => {
     keyScrolls.push(key);
   };
   mounted.scrollToElement = async (element) => {
     elementScrolls.push(element);
   };
-  const { registry } = elementRegistry((url) => atMapUrl(url, page.map));
+  const { registry } = elementRegistry();
   const { session } = addFrame(registry, { mounted, usage: page.usage });
   return { page, registry, session, keyScrolls, elementScrolls };
 }

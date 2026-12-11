@@ -14,10 +14,10 @@ import { CanvasHoverReader } from "../src/shell/canvas_hover_reader.js";
 import { flush } from "./data_fakes.js";
 import {
   addFrame,
-  atMapUrl,
+  elementMount,
   elementRegistry,
 } from "./frame_elements_fixture.js";
-import { checkedPage } from "./layers_fixture.js";
+import { listedPage } from "./layers_fixture.js";
 import { TITLES } from "./layers_pages_fixture.js";
 
 /** The box of the page's Action, which a hover over it carries. */
@@ -28,11 +28,16 @@ const BOX = { x: 5, y: 6, width: 70, height: 20 };
  * Inspect with no selection, and the key of the page's Action.
  */
 function twoFrames(t: TestContext) {
-  const page = checkedPage();
+  const page = listedPage();
   const action = page.usage.instances[1]!.key;
-  const { registry } = elementRegistry((url) => atMapUrl(url, page.map));
-  const light = addFrame(registry, { usage: page.usage }).session;
-  const dark = addFrame(registry, { usage: page.usage }).session;
+  const { registry } = elementRegistry();
+  const frame = () =>
+    addFrame(registry, {
+      mounted: elementMount(async () => page.list),
+      usage: page.usage,
+    }).session;
+  const light = frame();
+  const dark = frame();
   const reader = new CanvasHoverReader(registry);
   t.after(reader.connect());
   reader.update({

@@ -14,8 +14,8 @@ import { presentWorkspaceInspection } from "../src/shell/workspace_inspection_ru
 import { adapter } from "./frame_inspection_fixture.js";
 import {
   BADGE,
+  LAYERS,
   LINK,
-  MAP,
   OUTERMOST,
   pageSession,
   PRIMARY,
@@ -55,17 +55,18 @@ test("a selected element focuses the highlight on its holding component only whe
   const keys = (element: number) =>
     highlightKeys(
       session,
-      highlightFocus(selectedElement(element), session, MAP),
+      highlightFocus(selectedElement(element), session, LAYERS),
     );
-  assert.deepEqual(keys(1), TOOLBAR_DEPTH);
+  // The first Action's label, session id 2.
+  assert.deepEqual(keys(2), TOOLBAR_DEPTH);
   // The Toolbar's heading, the entry's paragraph, and the paragraph in the
   // Toolbar's slot, which the Toolbar holds, leave the outermost depth.
-  assert.deepEqual(keys(0), OUTERMOST);
-  assert.deepEqual(keys(2), OUTERMOST);
+  assert.deepEqual(keys(1), OUTERMOST);
   assert.deepEqual(keys(3), OUTERMOST);
-  // Without a checked map, an element focuses nothing.
+  assert.deepEqual(keys(4), OUTERMOST);
+  // Without listed layers, an element focuses nothing.
   assert.equal(
-    highlightFocus(selectedElement(1), session, undefined),
+    highlightFocus(selectedElement(2), session, undefined),
     undefined,
   );
 });

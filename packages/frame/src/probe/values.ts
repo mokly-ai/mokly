@@ -71,11 +71,11 @@ export const boundedInteger = (value: unknown, max: number): value is number =>
   value >= 0 &&
   value <= max;
 /**
- * An element of a version 7 request, reply, or pointer event: a session id,
- * or an element number of the map converter, which starts at 0.
+ * A session id, which names an element in a version 7 layer list, request,
+ * reply, or pointer event: an integer from 1 to 9,007,199,254,740,991.
  */
-export const elementId = (value: unknown): value is number =>
-  boundedInteger(value, Number.MAX_SAFE_INTEGER);
+export const sessionId = (value: unknown): value is number =>
+  boundedInteger(value, Number.MAX_SAFE_INTEGER) && value > 0;
 export const array = (value: unknown, max: number): value is unknown[] =>
   Array.isArray(value) && value.length <= max;
 export const unique = (value: readonly unknown[]): boolean =>

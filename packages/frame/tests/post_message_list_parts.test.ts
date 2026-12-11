@@ -104,12 +104,12 @@ test("a list holds its request slot until the final part", async (t) => {
 
 test("the five-second reply timer runs from the request to its final part", async (t) => {
   const fake = await listFixture(t);
-  const result = outcome(fake.mounted.listElementBoundaries!([0, 1]));
+  const result = outcome(fake.mounted.listElementBoundaries!([1, 2]));
   fake.advance(4999);
   fake.send({
     type: "element-boundaries",
     requestId: 1,
-    boundaries: [element(0)],
+    boundaries: [element(1)],
     more: true,
   });
   assert.equal(fake.timers.size, 1);
@@ -120,11 +120,11 @@ test("the five-second reply timer runs from the request to its final part", asyn
 
 test("a final part before the deadline clears the reply timer", async (t) => {
   const fake = await listFixture(t);
-  const result = outcome(fake.mounted.listElementBoundaries!([0, 1]));
+  const result = outcome(fake.mounted.listElementBoundaries!([1, 2]));
   fake.send({
     type: "element-boundaries",
     requestId: 1,
-    boundaries: [element(0)],
+    boundaries: [element(1)],
     more: true,
   });
   assert.equal(fake.timers.size, 1);
@@ -132,23 +132,23 @@ test("a final part before the deadline clears the reply timer", async (t) => {
   fake.send({
     type: "element-boundaries",
     requestId: 1,
-    boundaries: [element(1)],
+    boundaries: [element(2)],
   });
   assert.equal(fake.timers.size, 0);
   fake.advance(1);
   assert.deepEqual(await result, {
     status: "fulfilled",
-    value: [element(0), element(1)],
+    value: [element(1), element(2)],
   });
 });
 
 test("an error reply ends a partial list with the probe's error code", async (t) => {
   const fake = await listFixture(t);
-  const result = outcome(fake.mounted.listElementBoundaries!([0, 1]));
+  const result = outcome(fake.mounted.listElementBoundaries!([1, 2]));
   fake.send({
     type: "element-boundaries",
     requestId: 1,
-    boundaries: [element(0)],
+    boundaries: [element(1)],
     more: true,
   });
   assert.equal(fake.timers.size, 1);
@@ -220,7 +220,7 @@ test("instance list parts still check the complete usage range order", async (t)
 test("interleaved list replies keep each request's parts separate", async (t) => {
   const fake = await listFixture(t);
   const instances = outcome(fake.mounted.listInstanceBoundaries());
-  const elements = outcome(fake.mounted.listElementBoundaries!([0, 1]));
+  const elements = outcome(fake.mounted.listElementBoundaries!([1, 2]));
   fake.send({
     type: "boundaries",
     requestId: 1,
@@ -231,7 +231,7 @@ test("interleaved list replies keep each request's parts separate", async (t) =>
   fake.send({
     type: "element-boundaries",
     requestId: 2,
-    boundaries: [element(0)],
+    boundaries: [element(1)],
     more: true,
   });
   fake.send({ type: "boundaries", requestId: 1, boundaries: [boundary()] });
@@ -243,10 +243,10 @@ test("interleaved list replies keep each request's parts separate", async (t) =>
   fake.send({
     type: "element-boundaries",
     requestId: 2,
-    boundaries: [element(1)],
+    boundaries: [element(2)],
   });
   assert.deepEqual(await elements, {
     status: "fulfilled",
-    value: [element(0), element(1)],
+    value: [element(1), element(2)],
   });
 });

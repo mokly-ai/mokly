@@ -1,7 +1,7 @@
 /**
  * Element selection in a static build, under the element selection
- * contract: the shell reads the element maps that the build writes, so in
- * Inspect on the copied example's Welcome screen a second click on the
+ * contract: the shell lists the element layers of each frame, so in Inspect
+ * on the copied example's Welcome screen a second click on the
  * Toolbar's primary Action selects the Action's link, which the canvas and
  * the Selection section show. `canvas_element_selection.spec.ts` holds the
  * rest of the journey in Serve.
@@ -20,7 +20,7 @@ import {
 } from "./canvas_selection_actions.js";
 import { test } from "./static_test.js";
 
-test("in a static build a second click in Inspect selects an element of the Action, from the build's element maps", async ({
+test("in a static build a second click in Inspect selects an element of the Action, from the frame's layers", async ({
   page,
 }) => {
   await openWelcome(page);

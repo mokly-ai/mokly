@@ -61,20 +61,37 @@ function readyCopies(
   return usage && instanceCopies(usage);
 }
 
-/** The state that the selection reads of each frame of the canvas. */
+/** A selected element, its frame, and the element state of that frame. */
+interface ElementSelection {
+  frame: string;
+  /** The session id of the selected element. */
+  element: number;
+  state: FrameElementState | undefined;
+}
+
+/** The element state of a selected element's frame, as the selection reads it. */
+function selectedElementState(
+  selection: ElementSelection,
+): CanvasFrameState["elements"] {
+  const { element, state } = selection;
+  return state?.kind === "ready"
+    ? { kind: "ready", holds: state.layers.positions.has(element) }
+    : state;
+}
+
+/**
+ * The state that the selection reads of each frame of the canvas. The frame
+ * of a selected element also gives its element state, and whether its listed
+ * layers hold the element.
+ */
 export function canvasFrameStates(
   plans: readonly CanvasFramePlan[],
   sessions: ReadonlyMap<string, ShellFrameSession>,
-  elementSelection:
-    { frame: string; state: FrameElementState | undefined } | undefined,
+  elementSelection: ElementSelection | undefined,
 ): ReadonlyMap<string, CanvasFrameState> {
   return new Map(
     plans.map((plan) => {
       const session = sessions.get(plan.key);
-      const elements =
-        elementSelection?.frame === plan.key
-          ? elementSelection.state
-          : undefined;
       return [
         plan.key,
         {
@@ -82,9 +99,9 @@ export function canvasFrameStates(
           shown: plan.hidden !== true,
           usage: readyCopies(session),
           elements:
-            elements?.kind === "ready"
-              ? { kind: "ready", count: elements.map.count }
-              : elements,
+            elementSelection?.frame === plan.key
+              ? selectedElementState(elementSelection)
+              : undefined,
         },
       ];
     }),
@@ -106,7 +123,7 @@ export function frameStatesSignature(
             : "-"
         }:${
           state.elements?.kind === "ready"
-            ? `ready:${state.elements.count}`
+            ? `ready:${state.elements.holds}`
             : (state.elements?.kind ?? "-")
         }`,
     )

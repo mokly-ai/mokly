@@ -10,10 +10,10 @@ import {
 
 import { addFrame, elementRegistry } from "./frame_elements_fixture.js";
 import { deferred } from "./frame_inspection_fixture.js";
-import { checkedPage, instance, readyUsage } from "./layers_fixture.js";
+import { instance, listedPage, readyUsage } from "./layers_fixture.js";
 
 test("a session gives its usage only while its page is ready and its usage is ready, well formed, and inside the inspector's bounds", () => {
-  const { usage } = checkedPage();
+  const { usage } = listedPage();
   const { registry } = elementRegistry();
   const ready = addFrame(registry, { usage }).session;
   assert.equal(readyFrameUsage(ready), usage);
