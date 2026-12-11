@@ -58,5 +58,6 @@
   - `plans/follow-ups/store-pg-readme-passes-300-lines.md`: the same class for the store crate README, with the same code page fix.
   - `plans/follow-ups/store-interface-readme-passes-300-lines.md`: the same class for the README of the store contracts. Neither item waits for the other.
   - `plans/follow-ups/store-autocommit-runs-callbacks-outside-a-transaction.md`: a weak link. Its option A rewords the entry of `connect/link/records.rs` at `crates/mkc-api/README.md:990`, which option E here moves into the code page, so the change that lands second keeps the other's words.
+  - `plans/follow-ups/overage-writes-state-shares-the-verification-type.md`, a weak link: the same README. Its option E edits the Key Code entry of `billing_services.rs` in `crates/mkc-api/README.md`, which a split here can move. The change that lands second edits that entry where it then is. Neither item waits for the other.
 - **Recommendation:** E. It brings the README under the split limit with word-for-word moves alone, it follows the code pages of two crates of this repository, and F reaches the same length only with new summary text at Medium effort.
 - **Action:** fix after merge, apply E, because the split moves the text of many API areas outside the session title work of the branch of the Added line, and it updates the line citations of six other items.

@@ -42,5 +42,6 @@
   - `plans/follow-ups/break-checks-miss-constant-pass-through.md`: the same file. It also edits `skills/testing/SKILL.md`, so one skills branch can carry both rules.
   - `plans/follow-ups/fake-store-rule-only-in-review.md`: the same file. It also edits `skills/testing/SKILL.md`, so one skills branch can carry both rules.
   - `plans/follow-ups/test-dispatchers-list-every-service.md`: the same cause. Seven unit tests build `ApiDispatcher` by hand, in place of the dispatcher that the composition builds. Its option B builds them through `ConfiguredApplicationFactory`, which follows the rule of A. Neither item waits for the other.
+  - `plans/follow-ups/overage-writes-state-shares-the-verification-type.md`: a close class. The webhook tests run the composed delivery worker, so the rule here does not catch a dropped overage state of that worker; that item makes the state required. Neither item waits for the other.
 - **Recommendation:** A. It covers each case whatever the language and the visibility of the type. C cannot hide the seat reconciler that another crate builds.
 - **Action:** ask the user, because A changes the shared skills, and Cal's standing rule of 2026-12-08 gives each change of the shared skills to him.

@@ -9973,8 +9973,14 @@ the proof.
       `python3 infra/helm/tests/check.py --update` and reviews the goldens of
       `main-preview`, and updates the sentences that say neither stable
       overlay sets the value, in the Helm README, `docs/ops/environment.md`
-      and `docs/ops/billing-smoke.md`. Verify, commit and review it, then open
-      and merge it:
+      and `docs/ops/billing-smoke.md`. It also applies
+      `plans/follow-ups/saved-checkout-replays-ignore-the-writes-value.md`,
+      which edits the same sentences. Just before it merges, check that the
+      API revision that serves `main-preview` contains the merge of
+      Milestone 22, as
+      `plans/follow-ups/values-rollout-checks-the-serving-reader.md` says
+      (review finding 4200). Verify, commit and review it, then open and
+      merge it:
   - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
   - [ ] Commit with Conventional Commits and push the branch.
   - [ ] Review the complete local diff against `origin/main` with the
@@ -11026,14 +11032,27 @@ Milestone 17 runs after this merge, and Milestone 67 deletes the plan.
     those of `main-preview`, and "Post-merge follow-up" holds those of
     production. The comparison is in
     `.context/agents-panel/m22-operations-comparison.md`.
-- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
+- [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
       The main merge resolutions are recorded in `.context/agents-panel/merge-main.md`.
-- [ ] Commit with Conventional Commits and push the branch.
-- [ ] Review the complete local diff against `origin/main` with the
+  - Result of 2026-12-11: every suite of the complete gate passed on
+    `f27eeba7c`. The infrastructure suite passed on a rerun, after the
+    BuildKit daemon of the machine was started; its first run stopped at
+    the image check with no daemon. The evidence is in
+    `.context/agents-panel/gate/`.
+- [x] Commit with Conventional Commits and push the branch.
+  - Result of 2026-12-11: `1701d8331` merges `origin/main`, `0e8697dbd`
+    records the comparison and the switch check, `56ad276e2` is fix round
+    1, and `f27eeba7c` is fix round 2 with Cal's answers.
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review
       once, and report.
+  - Result of 2026-12-11: round 1 at `0e8697dbd` gave 70 findings, round 2
+    at `56ad276e2` gave 28, and a review of Cal's answers at `f27eeba7c`
+    gave 3. Cal answered the four findings that waited for him. The
+    findings file is in
+    `.context/reviews/calummoore/agents-panel-m22-first-pull-request-into-m898/`.
 - [x] Delete `plans/follow-ups/agent-session-runtime.md` if it is on
       `main`, because decision 1 answers it. Branch:
       `calummoore/agents-panel-m22-first-pull-request-into-m898`.
@@ -11288,8 +11307,10 @@ Decision 181 C keeps these items out of the milestones. Each one waits in
         production entry of `DEFAULTS` in
         `infra/helm/tests/overage_writes_contract.py`, the goldens of
         production and the same doc sentences as the values pull request of
-        `main-preview` in Milestone 17. Verify, commit and review it, then
-        open and merge it:
+        `main-preview` in Milestone 17. Just before it merges, check that the
+        API revision that serves production contains the merge of Milestone
+        22, as `plans/follow-ups/values-rollout-checks-the-serving-reader.md`
+        says. Verify, commit and review it, then open and merge it:
     - [ ] Run the targeted tests and the complete gate named in
           `AGENTS.md`.
     - [ ] Commit with Conventional Commits and push the branch.

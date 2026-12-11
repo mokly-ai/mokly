@@ -40,3 +40,6 @@
 Before the merge, the archive item graded its dry run Low severity and Small effort (estimate).
 
 Source: [the billing post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/billing.md?plain=1#L1090-L1106) and [the catalogue sync post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/stripe-catalogue-sync.md?plain=1#L548-L569) of the deleted plans.
+
+- `plans/follow-ups/values-rollout-checks-the-serving-reader.md`, a weak link: the same values pull request. The overage checks of this smoke run after the values pull request of `main-preview`, which first checks the serving release. Neither item waits for the other.
+- `plans/follow-ups/saved-checkout-replays-ignore-the-writes-value.md`, a weak link: the same runbook. It edits the overage sentences of `docs/ops/billing-smoke.md` that the price step of this smoke reads. Neither item waits for the other.
